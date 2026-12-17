@@ -1,0 +1,35 @@
+# 測試
+
+用 puppeteer 開 `abendrot-game/dev.html`（含測試掛鉤 `window.g`）實際跑遊戲。截圖輸出到執行時的資料夾，建議在 `tests/out/`（不進倉庫）跑。
+
+## 準備
+
+```
+cd abendrot-game && python3 build.py     # 產生 dev.html
+cd ../tests && npm i                     # 裝 puppeteer-core
+mkdir -p out && cd out
+```
+
+Chrome 路徑預設 `/usr/bin/google-chrome`，可用環境變數 `CHROME` 指定。雲端沒有 GPU，用 swiftshader 軟體渲染。
+
+## 測試清單
+
+| 檔案 | 測什麼 | 通過時印出 |
+|---|---|---|
+| `regression.mjs` | 回歸：開局、移動、射擊等基本流程，看有沒有執行錯誤 | 最後一行 `errors []` |
+| `phone-layout.mjs` | 手機橫拿、直拿版面截圖（`ph_land.png`、`ph_port.png`） | 沒有錯誤；要親眼看截圖 |
+| `first-person.mjs` | 第一人稱截圖（`fp0～2.png`） | `開火 2/2 \| … []` |
+| `multitouch.mjs` | 移動中同時按其他按鍵（雙指觸控） | `fpv after tap while moving: true []` |
+| `fire-drag.mjs` | 開火鍵：輕點、拖曳放開、拖回中心取消 | 彈數依序 30→29→28→28 |
+| `ammo-loadout.mjs` | 整備配彈與戰鬥中切換彈種 | `[]` |
+| `encyclopedia.mjs` | 百科：每個單位都能切換、友軍分頁 | 12 個敵人代號與 `[]` |
+| `damage-diagram.mjs` | 右上角裝甲受損圖 | 敵人名稱、擊穿與 `[]` |
+| `kill-label.mjs` | 擊毀時頭上跳出「擊毀」 | labels 裡有 `擊毀:r k` |
+| `sound-decode.mjs` | 所有音效取樣都能解碼 | `[]` |
+| `artillery.mjs` | 榴彈砲射擊與傷害 | `errors []` |
+| `title.mjs` | 標題畫面截圖 | 沒有錯誤 |
+
+## 注意
+
+- 觸控測試的 `deviceScaleFactor` 要設 1：設 2 時 touchMove 座標會減半。
+- 沒跑的測試回報時寫「未測試（原因）」；手機實機一律寫「待主人實機驗收」。

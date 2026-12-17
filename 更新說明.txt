@@ -1,0 +1,21 @@
+往日餘暉 開發文件（不升版，遊戲仍為 v0.37.0）
+時間：2026-12-17（Asia/Taipei）
+- 主人要求參考《零號病例》文字版倉庫，把適合的開發文件搬過來。依本作實際內容改寫，不照抄零號病例專屬的規則（劇情資料、重播基準、CI、兌換碼等本作沒有的東西都沒搬）。
+- 新增：
+  1. AGENTS.md（給所有 AI 的入口與硬規則）、CLAUDE.md（指向 AGENTS.md）。
+  2. docs/RULES.md：開工與決策原則、主人定案的鐵律、原始碼架構與重建順序、測試、發布流程（claude.ai 作品＋倉庫）、回報格式、HANDOFF 寫法、對話流程。
+  3. docs/HANDOFF.md：現況 5 段（目前版本、進行中的 PR、待主人決定 D-001～003、待辦 T-001～003、已知問題 K-001～003）。
+  4. docs/VERSIONS.md：v0.32.0～v0.37.0 與倉庫建立前的開發經過。
+  5. docs/DESIGN.md：主人定案的設計決定（平衡與殉爆、地圖、要塞配置、敵人、座機、彈藥、操作介面、特效、音效）。
+  6. docs/MODULE_MAP.md：函式、資料、Blender 零件在哪個檔案。
+  7. docs/ART_STYLE.md：像素畫風規格（取自 abendrot-pixel-style 技能，座機顏色改成現行的黑色），附主人核准的畫面 docs/art/approved-look.jpg。
+  8. docs/WRITING_STYLE.md：中文 AI 腔檢查清單（從零號病例改寫）。
+  9. docs/proposals/README.md：提案資料夾說明。
+  10. tests/：12 支 puppeteer 測試（回歸、手機版面、第一人稱、多指觸控、開火拖曳、配彈、百科、裝甲受損圖、擊毀標籤、音效解碼、榴彈砲、標題）與 tests/README.md。路徑改成相對於倉庫，Chrome 路徑可用環境變數 CHROME 指定。
+- README.md：補上正確的模型重建順序、測試與開發文件的連結。
+- 測試：12 支測試在倉庫內重新建置的 dev.html 上全部跑過，沒有錯誤（雲端 swiftshader）。
+- 遊戲程式沒有改，abendrot-game/index.html 維持初版 commit 的檔案。
+
+往日餘暉 v0.37.0（倉庫初版）
+時間：2026-12-17（Asia/Taipei）
+- 建立私人倉庫 RyouShiro0329/abendrot，放入遊戲主程式、像素渲染核心、Blender 建模腳本、音效與建置腳本，內容與 claude.ai 作品第 37 版相同。

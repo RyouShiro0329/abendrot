@@ -19,6 +19,8 @@
 | `renderer/gfx.js` | 像素渲染核心（three.js 0.170.0） |
 | `blender/blib.py` | 建模工具函式 |
 | `sfx/` | 音效原檔、候選音效與試聽頁 |
+| `tests/` | puppeteer 測試 |
+| `docs/` | 開發文件 |
 
 ## 建置
 
@@ -34,15 +36,27 @@ python3 build.py        # 產生 index.html（正式版）與 dev.html（含測�
 重建模型（需要 `bpy`、`numpy`），依序執行：
 
 ```
-python turret.py
-python mechs.py
-python fort.py
-python newunits.py
-python quad.py
-python indep.py
-python backgun.py
+python turret.py && python mechs.py && python undertaker.py && python tank_art.py && python rkmount.py
+python fort.py && python newunits.py && python quad.py && python indep.py && python backgun.py
 python3 build.py
 ```
+
+測試見 `tests/README.md`。
+
+## 開發文件
+
+給參與開發的人與 AI，入口是 `AGENTS.md`：
+
+| 文件 | 內容 |
+|---|---|
+| `docs/RULES.md` | 共用開發規則、發布流程、回報格式 |
+| `docs/HANDOFF.md` | 目前版本、待決定、待辦、已知問題 |
+| `docs/VERSIONS.md` | 版本紀錄 |
+| `docs/DESIGN.md` | 主人定案的設計決定 |
+| `docs/MODULE_MAP.md` | 函式與零件在哪個檔案 |
+| `docs/ART_STYLE.md` | 像素畫風規格 |
+| `docs/WRITING_STYLE.md` | 中文寫作檢查清單 |
+| `更新說明.txt` | 每次更新的詳細說明 |
 
 ## 操作（手機）
 

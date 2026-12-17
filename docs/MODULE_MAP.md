@@ -1,0 +1,43 @@
+# 模組位置（MODULE_MAP）
+
+只寫「東西在哪個檔案」，不寫行號（行號會一直變；要找用 `grep -n "function 名稱" 檔案`）。新增、搬移、改名列出的函式時，同一次更新改這張表。
+
+## 原始碼
+
+| 檔案 | 用途與主要函式／資料 |
+|---|---|
+| `abendrot-game/game.js` | 遊戲主程式。音效：`SB` 解碼、`playS`、`SND`、`BRKS`（部位破壞音候選）。特效：`smoke`、`dust`、`sparks`、`flash`、`fire`、`splinter`、`boom`、`muzzle`、`detach`。機體動作：`setup`、`gait`、`pose`。傷害：`kill`（擊毀與殉爆、頭上「擊毀／喪失戰鬥能力」）、`breakPart`（部位被打掉：砲塔、引擎殉爆機率在這裡）、`hurt`（玩家命中紀錄）、`hurt0`（裝甲、跳彈、傷害計算）、`splash`（範圍傷害）。射擊：`shoot`、`stepShots`、`launch`、`stepRockets`、`fireSlot`（雙臂武器、主砲彈種）、`fireBack`（背部飛彈／曲射砲）。右上角：`hitCam`。介面：`hud`、`banner`、`label`、`stepLabs`、`resize`、開火鍵拖曳（`#bc` 的 pointer 事件）。改裝與彈藥：`MODS`、`AT`（主砲彈種表）、`fixLoad`、`setAT`、`cycleAT`、`calcLD`、`applyMod`、`loadUI`、`modUI`、`AM`（彈藥上限）。百科：`PT`（零件說明）、`WHO`（單位清單、陣營）、`whoUI`、`stage`、`part`、`stepShow`。瞄準與視角：`setFree`、`camFree`、`setFPV`、`camFPV`、`cockpit`、`ckDash`、`fpvBody`。敵人：`TY`（敵人種類）、`PATROLS`、`spawnAll`、`alert`、`patrol`、`retarget`、`nextTarget`、`stepFoe`、`howAI`、`podAI`、`SAFE`（安全區）。地圖：`reveal`、`drawMap`。流程：`rest`（休整）、`save`、`buildP`（建立座機）、`reset`、`step`（主迴圈）。測試掛鉤：`window.g`（只在 `dev.html`） |
+| `abendrot-game/models.js` | 模型組裝與場景：`PAL`（色票，座機黑色 `blk`）、`part`、`leg`、`player`、`enemy`、`podPair`、`stdTurret`、`undertaker`、`tank`、`destroyer`、`atgun`、`quadAA`、`artillery`、`bunker`、`scenery`（含要塞、據點）、`BASE`、`ATP`、`AAP`、`MINES`、`useBlender`（換成 Blender 模型） |
+| `abendrot-game/xr.js` | 右上角裝甲受損圖：`XR`（`build`、`hit`、`step`、`flashPart`、`fade`） |
+| `abendrot-game/snd.js` | 音效取樣 `SB`（base64 OGG） |
+| `abendrot-game/tpl.html` | 頁面樣板、CSS、按鈕版面（開火圈與圓弧按鈕、`#hc` 右上角、`#ck` 座艙） |
+| `abendrot-game/build.py` | 字型子集、esbuild 打包，產生 `index.html` 與 `dev.html` |
+| `renderer/gfx.js` | 像素渲染核心：`Pipe`（`draw`、`inset` 畫右上角小畫面）、`mat`（材質，`GHOST`、`XMOD`、`GRASS`、`TINT` 選項）、`B`（幾何積木）、`Parts`（粒子）、`height`、`rim`、`swamp`、`hill`、`PLAT`（要塞台地）、`SUN`、`G`（共用 uniform） |
+| `blender/blib.py` | Blender 建模工具函式（`reg`、`lathe`、`loft`、`sect`、`ring` 等） |
+
+## Blender 建模腳本（`abendrot-game/`）
+
+依重建順序排列。每支會把零件加進 `bl.js`（`turret.py` 產生 `bl0.js`）。
+
+| 檔案 | 產生的零件 |
+|---|---|
+| `turret.py` | 砲塔、主砲（`bl0.js`） |
+| `mechs.py` | 掘墓者 `e_*`、座機 `p_*` |
+| `undertaker.py` | 送葬者低矮砲塔 `u_tur`、火箭莢艙 `u_pod` |
+| `tank_art.py` | 守墓人 `t_*`、喪鐘榴彈砲 `a_*` |
+| `rkmount.py` | 座機火箭莢艙臂座 `p_rkmR`、`p_rkmL` |
+| `fort.py` | 機槍碉堡 `g_hull`、`g_mg` |
+| `newunits.py` | 八八型反戰車砲 `k_*`、斷頭台 `h_*`、肩掛飛彈 `s_pod`、座機背部飛彈架 `p_msl` |
+| `quad.py` | 四聯裝防空機槍 `q_*` |
+| `indep.py` | 拆掉共用：坦克專用砲塔與主砲 `t_tur`／`t_gun`／`t_opt`／`t_mg`、榴彈砲測距儀 `a_opt`、送葬者專用車體與腿 `u_*` |
+| `backgun.py` | 敵方背掛榴彈砲 `b_how`、座機背掛曲射砲 `p_how` |
+
+## 其他
+
+| 路徑 | 內容 |
+|---|---|
+| `sfx/index.html` | 音效試聽頁（主人用代號指出要換的音效） |
+| `sfx/ogg/` | 音效原檔與候選 |
+| `sfx/synth_gen.py` | 機槍合成音產生腳本 |
+| `tests/*.mjs` | puppeteer 測試，見 `tests/README.md` |
+| `docs/art/approved-look.jpg` | 主人核准的畫面參考 |

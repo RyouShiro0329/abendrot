@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:2});
+await p.goto(new URL('../abendrot-game/index.html',import.meta.url).href);await new Promise(r=>setTimeout(r,2500));
+await p.evaluate(()=>document.querySelector('#g2').click());await new Promise(r=>setTimeout(r,1500));
+const c=await p.target().createCDPSession();
+const pos=async s=>p.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}},s);
+const st=await pos('#st'),fp=await pos('#fp');
+const T=(type,pts)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+await T('touchStart',[{...st,id:1}]);await T('touchMove',[{x:st.x,y:st.y-30,id:1}]);await new Promise(r=>setTimeout(r,300));
+await T('touchStart',[{x:st.x,y:st.y-30,id:1},{...fp,id:2}]);await new Promise(r=>setTimeout(r,80));await T('touchEnd',[{x:st.x,y:st.y-30,id:1}]);await new Promise(r=>setTimeout(r,300));
+const r1=await p.evaluate(()=>document.body.classList.contains('fpv'));
+await T('touchEnd',[]);
+await p.screenshot({path:'mt.png'});
+console.log('fpv after tap while moving:',r1,errs);await b.close();
