@@ -248,6 +248,21 @@ export function igel(scene,C,name){
    艙底吊自衛雙聯機槍塔。活著時小隊更準、射得更快；雷達被打掉就斷開指揮鏈；本體被擊毀小隊陷入混亂（commander.py）。 */
 /* 第三代・胡蜂 共軸攻擊直升機（空中襲擊）：細長裝甲機身沒有座艙玻璃，機頂共軸雙層旋翼、機尾導管推進風扇，
    短翼掛兩具火箭莢艙，機鼻下方雙聯 30 公尺機砲塔。在 13 公尺高度繞著你飛、找機會低空掃射；打掉旋翼就墜毀（hornet.py）。 */
+/* 導彈基地（第三代 AI 原生）：導彈井（井蓋翻開、導彈升起再發射，升起時打導彈會殉爆）與雷達站（旋轉天線，活著時導彈更準更快）（silo.py） */
+export const MBASE=[140,140];
+export function silo(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'o',heavy:true,loaded:true,dA:0,rise:0};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);
+ let b=new B();b.cyl(3.4,3.4,.7,0,.35,0,C.c,{seg:16});part(M,'hull','導彈井',900,80,M.body,b,{main:true,bk:'o_silo'});M.exh=[];M.fireP=[0,.8,0];
+ const hm=M.parts.hull.mesh,dg=blGeo('o_door',C);M.doors=[];for(const s of[1,-1]){const pv=new T.Group();pv.position.set(s*2.4,.85,0);pv.rotation.y=s>0?0:Math.PI;hm.add(pv);const d=new T.Mesh(dg,M.parts.hull.m);d.layers.enable(1);d.raycast=()=>{};pv.add(d);M.doors.push(d)}
+ M.rk=hold(M.body,0,-5,0);b=new B();b.cyl(.75,.75,9,0,0,0,C.c,{seg:10});const p=part(M,'msl','彈道導彈',70,10,M.rk,b,{bk:'o_rkt',ammo:true});p.mesh.visible=false;p.mesh.raycast=()=>{};M.muzR=hold(p.mesh,0,4.7,0);
+ M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
+export function radar(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'j',heavy:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);
+ let b=new B();b.box(2.6,6,2.6,0,3,0,C.d);part(M,'hull','雷達塔',380,35,M.body,b,{main:true,bk:'j_mast'});M.exh=[];M.fireP=[0,2,0];
+ M.antG=hold(M.body,0,7.05,0);const ag=hold(M.antG,0,0,0);ag.rotation.x=-.3;b=new B();b.cyl(2.1,2.1,.8,0,0,.4,C.c,{ax:'z',seg:12});part(M,'ant','雷達天線',110,15,ag,b,{bk:'j_dish'});
+ M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
 /* 武裝導彈列車 Panzerzug（第一代・接管兵器改裝）：機關車、砲車、導彈車、防空車沿南部鐵道移動；車站旁兩座燃料庫（train.py） */
 export const railZ=x=>-150+14*Math.sin(x*.011+.5);
 export const RAIL=(()=>{const a=[];let s=0,px=-182,pz=railZ(-182);for(let x=-182;x<=182;x+=2){const z=railZ(x);s+=Math.hypot(x-px,z-pz);a.push([x,z,s]);px=x;pz=z}return a})(),RLEN=RAIL[RAIL.length-1][2];
@@ -445,7 +460,7 @@ export function scenery(scene,rnd){
  // rocks on the highland
  for(let i=0;i<14;i++){const a=rnd()*6.28,r=8+rnd()*24,x=68+Math.cos(a)*r/.8,z=-62+Math.sin(a)*r,b=new B(),s=.8+rnd()*1.4;if(Math.hypot(x-FORT[0],z-FORT[1])<50)continue;b.add(new T.IcosahedronGeometry(s,0),[0x8b8170,0x9a907c,0x7a7264][i%3],0,s*.4,0,{rx:rnd()*3,ry:rnd()*3,k:6});add(b,x,z,{r:s*.9,col:0x8b8170})}
  // scattered trees and obstacles across the plain, kept off the base, the town and the swamp
- for(let i=0,n=0;i<1200&&n<130;i++){const x=(rnd()-.5)*350,z=(rnd()-.5)*350;if(Math.hypot(x-BASE[0],z-BASE[1])<18||Math.hypot(x-60,z-58)<28||Math.hypot(x-FORT[0],z-FORT[1])<50||(()=>{const dx=x-FORT[0],dz=z-FORT[1],sv=dx*.2+dz*.98;return sv>0&&sv<90&&Math.abs(-dx*.98+dz*.2)<12})()||swamp(x,z)>.2||Math.hypot(x,z)<34||Math.abs(x*.45+z*.12-5+3*Math.sin(z*.07))<3||Math.abs(z-railZ(x))<8||Math.hypot(x-19,z+132)<22)continue;n++;if(n%5==0)hog(x,z);else tree(x,z,.85+rnd()*.5)}
+ for(let i=0,n=0;i<1200&&n<130;i++){const x=(rnd()-.5)*350,z=(rnd()-.5)*350;if(Math.hypot(x-BASE[0],z-BASE[1])<18||Math.hypot(x-60,z-58)<28||Math.hypot(x-FORT[0],z-FORT[1])<50||(()=>{const dx=x-FORT[0],dz=z-FORT[1],sv=dx*.2+dz*.98;return sv>0&&sv<90&&Math.abs(-dx*.98+dz*.2)<12})()||swamp(x,z)>.2||Math.hypot(x,z)<34||Math.abs(x*.45+z*.12-5+3*Math.sin(z*.07))<3||Math.abs(z-railZ(x))<8||Math.hypot(x-MBASE[0],z-MBASE[1])<46||Math.hypot(x-19,z+132)<22)continue;n++;if(n%5==0)hog(x,z);else tree(x,z,.85+rnd()*.5)}
  // field artillery position on a cliff-walled mesa, facing west; the only way up is the north ramp
  {const [fx,fz]=FORT;const sand=SAND;
   const bagrow=(x0,z0,x1,z1,h=2)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/2.2)),ry=Math.atan2(x1-x0,z1-z0);for(let i=0;i<n;i++){const t=(i+.5)/n,b=new B();for(let r=0;r<h;r++)for(let k=-1;k<=1;k++)b.box(.62,.26,.36,0,.14+r*.25,k*.66+(r%2)*.2,sand[(i+r+k+3)%3],{ry:.05*k,k:0});add(b,x0+(x1-x0)*t,z0+(z1-z0)*t,{ry,r:1.1,hp:160,kind:'sand',col:0xbba87a})}};
@@ -491,6 +506,11 @@ export function scenery(scene,rnd){
  // anti-tank gun pits: continuous sandbag horseshoe, open to the rear, dug-earth floor
  {const sand=[0xbba87a,0xa99669,0xc7b68a];for(const[x,z,f]of ATP){const b=new B(),r=3.3,a0=f-2.05,a1=f+2.05,n=Math.round((a1-a0)*r/.56),h0=height(x,z);for(let k=0;k<3;k++)for(let i=0;i<=n-(k%2);i++){const a=a0+(a1-a0)*(i+(k%2)*.5)/n,px=Math.sin(a)*r,pz=Math.cos(a)*r;b.box(.6,.25,.38,px,height(x+px,z+pz)-h0+.13+k*.24,pz,sand[(i+k)%3],{ry:a+(i%2?.04:-.04),k:0})}
   b.cyl(r-.3,r-.3,.05,0,.03,0,0x5a4a36,{seg:18,k:0});add(b,x,z,{r:0,kind:'solid',col:0xbba87a})}}
+ // 導彈基地：混凝土地坪與一圈鐵絲網圍籬（西南面留大門）
+ {const[bx,bz]=MBASE;const b=new B();b.cyl(30,30,.08,0,.04,0,0x8a857a,{seg:28,k:6});for(let i=0;i<10;i++)b.box(.5,.02,4,Math.sin(i*.6)*18,.09,Math.cos(i*.6)*18,0xd8c24a,{ry:i*.6,k:3});const p=add(b,bx,bz,{r:0,kind:'flat'});p.mesh.raycast=()=>{};
+  for(let i=0;i<36;i++){const a=i/36*Math.PI*2,c=Math.atan2(-1,-1);if(Math.abs(Math.atan2(Math.sin(a-c),Math.cos(a-c)))<.22)continue;const x=bx+Math.sin(a)*36,z=bz+Math.cos(a)*36,L=36*Math.PI*2/36,f=new B();
+   f.rod(-L/2,0,0,-L/2,2.2,0,.06,0x5d5a52,{k:2});for(const y of[.5,1.1,1.7,2.15])f.rod(-L/2,y,0,L/2,y+.04,0,.015,0x8a8478,{k:2});f.rod(-L/2,2.2,0,-L/2,2.5,-.3,.03,0x5d5a52,{k:2});
+   add(f,x,z,{ry:a+Math.PI/2,r:.9,hp:14,kind:'brick',col:0x5d5a52})}}
  // 南部鐵道：碎石道床、枕木、兩條鋼軌，每 20 公尺一段；車站月台
  {for(let i=0;i<RAIL.length-1;i+=10){const j=Math.min(RAIL.length-1,i+10),x0=RAIL[i][0],z0=RAIL[i][1],h0=height(x0,z0),b=new B();
    for(let k=i;k<j;k++){const[ax,az]=RAIL[k],[bx,bz]=RAIL[k+1],yw=Math.atan2(bx-ax,bz-az),L=Math.hypot(bx-ax,bz-az);
