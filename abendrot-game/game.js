@@ -39,7 +39,7 @@ const SND={boom:(k=1)=>{playS('xboom',.85*Math.min(1.5,.6+k*.5),1.12/Math.sqrt(M
  gat:(pl)=>{const key=sp?Math.round(sp.x/3)+','+Math.round(sp.z/3):'',t=AC?AC.currentTime:0;if(t-(gatT.get(key)||0)<(pl?.28:.38))return;gatT.set(key,t);playS(pl?'mgP':'mgE',pl?.6:.65)},
  msl:()=>playS('msl',.7),
  // artillery report carries across the whole map: wide falloff, arrives late (sound at 343 m/s), the farther the duller
- arty:(at,k=1)=>{if(!AC||mute)return;const d=cam.position.distanceTo(at),dl=d/343,g=clamp(1.15-d/420,.18,1)*k;sp=null;playS('rf',.9*g,.62-Math.min(.12,d/2500),dl);playS('xboom',.55*g,.7,dl);const t=AC.currentTime+dl,o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(28,t+.9);gg.gain.setValueAtTime(.0001,AC.currentTime);gg.gain.setValueAtTime(.45*g,t);gg.gain.exponentialRampToValueAtTime(.001,t+1);o.connect(gg).connect(AC.destination);o.start(t);o.stop(t+1.05)},whistle:()=>playS('whistle',.9),ping:()=>tone(rand(1800,2900),rand(700,1100),.22,.07,'triangle'),hit:()=>playS('hit',.75),step:()=>{playS('step',.32,.85)},tear:()=>{playS(brkS,1)}};
+ arty:(at,k=1)=>{if(!AC||mute)return;const d=cam.position.distanceTo(at),dl=d/343,g=clamp(1.15-d/420,.18,1)*k;sp=null;playS('rf',.9*g,.62-Math.min(.12,d/2500),dl);playS('xboom',.55*g,.7,dl);const t=AC.currentTime+dl,o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(28,t+.9);gg.gain.setValueAtTime(.0001,AC.currentTime);gg.gain.setValueAtTime(.45*g,t);gg.gain.exponentialRampToValueAtTime(.001,t+1);o.connect(gg).connect(AC.destination);o.start(t);o.stop(t+1.05)},whistle:()=>playS('whistle',.9),ping:()=>tone(rand(1800,2900),rand(700,1100),.22,.07,'triangle'),hit:()=>playS('hit',.75),step:(k=1)=>{playS('step',.42*k,.85/Math.sqrt(k))},tear:()=>{playS(brkS,1)}};
 const BRKS=['pd_6','pd_7','pd_8','pd_9'];let brkS='pd_6';try{const v=localStorage.getItem('abendrot-brk');if(BRKS.includes(v))brkS=v}catch(e){}
 $('#brk').textContent='部位破壞音：'+brkS;$('#brk').onclick=()=>{brkS=BRKS[(BRKS.indexOf(brkS)+1)%BRKS.length];$('#brk').textContent='部位破壞音：'+brkS;try{localStorage.setItem('abendrot-brk',brkS)}catch(e){}sp=null;playS(brkS,1)};
 /* ---- effects ---- */
@@ -75,7 +75,7 @@ function detach(mesh,vel,ax='x',mech){if(!mesh.parent)return;mesh.visible=true;c
  debris.push({g:pv,v:vel,w:v(rand(-5,5),rand(-4,4),rand(-5,5)),ax,h:ext[ax]/2,q:old.quaternion.clone(),rest:0});
  while(debris.length>64)scene.remove(debris.shift().g)}
 function stepDebris(dt){for(const d of debris){if(d.rest>1.5)continue;d.v.y-=16*dt;d.g.position.addScaledVector(d.v,dt);const h=height(d.g.position.x,d.g.position.z)+d.h*.8;
-  if(d.g.position.y<h){if(d.v.y<-3){dust(d.g.position,5,.7);SND.step()}d.g.position.y=h;d.v.y*=-.28;if(Math.abs(d.v.y)<.8)d.v.y=0;d.v.x*=.65;d.v.z*=.65;d.w.multiplyScalar(.5);d.rest+=dt;
+  if(d.g.position.y<h){if(d.v.y<-3){dust(d.g.position,5,.7);sp=d.g.position;SND.step(.6)}d.g.position.y=h;d.v.y*=-.28;if(Math.abs(d.v.y)<.8)d.v.y=0;d.v.x*=.65;d.v.z*=.65;d.w.multiplyScalar(.5);d.rest+=dt;
    const w=d.g.children[0].getWorldQuaternion(q0.clone()),a=v(d.ax=='x'?1:0,d.ax=='y'?1:0,d.ax=='z'?1:0).applyQuaternion(w),u=v(0,a.y<0?-1:1,0);const r=new T.Quaternion().setFromUnitVectors(a,u);d.g.quaternion.premultiply(new T.Quaternion().slerp(r,Math.min(1,dt*9)))}
   else{const l=d.w.length();if(l>.01)d.g.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(d.w.clone().divideScalar(l),l*dt))}}
  for(let i=0;i<chips.length;i++){const c=chips[i];if(!c.on)continue;c.v.y-=18*dt;c.p.addScaledVector(c.v,dt);const l=c.w.length();c.q.premultiply(q0.setFromAxisAngle(c.w.clone().divideScalar(l+1e-5),l*dt));const h=height(c.p.x,c.p.z)+.05;if(c.p.y<h){c.p.y=h;c.v.y*=-.35;c.v.x*=.55;c.v.z*=.55;c.w.multiplyScalar(.5);if(Math.abs(c.v.y)<.5){c.on=false}}cm.setMatrixAt(i,m4.compose(c.p,c.q,c.s))}cm.instanceMatrix.needsUpdate=true}
@@ -84,13 +84,17 @@ function setup(M,x,z,yaw){Object.assign(M,{pos:v(x,0,z),vel:v(),yaw,ty:yaw,pitch
 function home(M,L,o){const s=Math.sin(M.yaw),c=Math.cos(M.yaw),k=1+M.drop*.12;o.set(M.pos.x+(L.home.x*c+L.home.z*s)*k,0,M.pos.z+(-L.home.x*s+L.home.z*c)*k);o.y=height(o.x,o.z);return o}
 const X=v(),Y=v(),Z=v(),MB=new T.Matrix4();
 function orient(o,a,b,pole){Y.copy(a).sub(b).normalize();Z.copy(pole).addScaledVector(Y,-pole.dot(Y)).normalize();X.crossVectors(Y,Z);MB.makeBasis(X,Y,Z);o.quaternion.setFromRotationMatrix(MB);o.position.copy(a)}
+// 腳步聲對齊落地：扣掉裝置的音訊輸出延遲（安卓常有 0.05～0.15 秒），提前一點播放，聽到的瞬間剛好踩地
+const stepLead=()=>AC?Math.min(.15,(AC.outputLatency||AC.baseLatency||0)+.015):0;
+function stepSnd(p,k){sp=p;SND.step(k)}
 function gait(M,dt){const sp=M.vel.length();let moving=M.legs.filter(L=>L.t<1);
  for(const L of M.legs){if(!L.part.alive)continue;if(L.t<1){L.t=Math.min(1,L.t+dt/(M.player?LD.step:.36));const u=L.t,e=u*u*(3-2*u);home(M,L,L.to).addScaledVector(M.vel,M.player?.2:.24);L.to.y=height(L.to.x,L.to.z);L.foot.lerpVectors(L.from,L.to,e);L.foot.y+=Math.sin(u*PI)*(M.player?.62:.75);L.yaw=turn(L.yaw,M.yaw,dt*6);
-   if(L.t>=1){dust(L.foot,M.player?4:6,M.player?.55:.8);SND.step();shake=Math.max(shake,M.player?.035:.06);decal.decal({x:L.foot.x,y:L.foot.y+.04,z:L.foot.z,s:M.player?.7:1.15,st:M.player?1.6:1,c:[.5,.4,.28],a:.62,k:M.player?0:1,r:L.yaw,sd:rand(50)});M.bob=-.11}}}
+   if(!L.snd&&L.t>=1-stepLead()/(M.player?LD.step:.36)){L.snd=1;if(M.stepAt!==G.uTime.value){M.stepAt=G.uTime.value;stepSnd(L.to,M.player?1:1.25)}}
+   if(L.t>=1){dust(L.foot,M.player?4:6,M.player?.55:.8);shake=Math.max(shake,M.player?.035:.06);decal.decal({x:L.foot.x,y:L.foot.y+.04,z:L.foot.z,s:M.player?.7:1.15,st:M.player?1.6:1,c:[.5,.4,.28],a:.62,k:M.player?0:1,r:L.yaw,sd:rand(50)});M.bob=-.11}}}
  moving=M.legs.filter(L=>L.t<1);if(!M.mobile)return;
  const grp=moving.length?moving[0].grp:-1;let best=null,bd=sp>.3?(M.player?.55:.7):.22;
  for(const L of M.legs){if(!L.part.alive||L.t<1)continue;const h=home(M,L,X.clone());const d=Math.hypot(h.x-L.foot.x,h.z-L.foot.z)+Math.abs(wrap(L.yaw-M.yaw))*.5;L.d=d;if(d>bd&&(grp<0||(!M.player&&L.grp==grp))){bd=d;best=L}}
- if(best){const go=M.player?[best]:M.legs.filter(L=>L.grp==best.grp&&L.part.alive&&L.t>=1&&L.d>.25);for(const L of go){L.from.copy(L.foot);L.t=0}}}
+ if(best){const go=M.player?[best]:M.legs.filter(L=>L.grp==best.grp&&L.part.alive&&L.t>=1&&L.d>.25);for(const L of go){L.from.copy(L.foot);L.t=0;L.snd=0}}}
 function pose(M,dt){const h0=height(M.pos.x,M.pos.z);M.pos.y+=(h0-M.pos.y)*Math.min(1,dt*6);M.bob*=Math.exp(-dt*7);
  const st=M.legs.filter(L=>L.t<1).length?Math.sin(M.legs.reduce((a,L)=>L.t<1?Math.max(a,L.t):a,0)*PI)*.09:0;
  M.tilt.lerp(M.tiltT,Math.min(1,dt*5));M.root.position.copy(M.pos);M.root.rotation.y=M.yaw;
