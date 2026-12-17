@@ -1,0 +1,369 @@
+import * as T from 'three';
+import {B,mat,nextObj,height,swamp,hill} from '../renderer/gfx.js';
+import {BL} from './bl.js';
+const PI=Math.PI;
+const raw={},geos=new Map(),KEYS=['a','b','c','d','m','dk','x','w'],FIX=[0xb08a3e,0xe7604a,0xf3d98a,0xf1c65a,0x9ed4d0,0x9a6b3c,0xb3a27e];
+function blGeo(k,C){const id=k+C.a;if(geos.has(id))return geos.get(id);if(!raw[k])raw[k]=Uint8Array.from(atob(BL[k]),c=>c.charCodeAt(0)).buffer;
+ const b=raw[k],[nv,ni]=new Uint32Array(b,0,2),p=new Int16Array(b,8,nv*3),n=new Int8Array(b,8+nv*6,nv*3),q=new Uint8Array(b,8+nv*9,nv*4);let o=8+nv*13;o+=o%2;const ix=new Uint16Array(b,o,ni);
+ const P=new Float32Array(nv*3),N=new Float32Array(nv*3),A=new Float32Array(nv*3),I=new Float32Array(nv*2);
+ for(let i=0;i<nv;i++){const key=q[i*4],h=key<8?C[KEYS[key]]:FIX[key-8],ao=q[i*4+2]==3?1:.42+.58*q[i*4+3]/255;for(let j=0;j<3;j++){P[i*3+j]=p[i*3+j]/4000;N[i*3+j]=n[i*3+j]/127;A[i*3+j]=(h>>(16-8*j)&255)/255*ao}I[i*2]=q[i*4+1];I[i*2+1]=q[i*4+2]}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('aCol',new T.BufferAttribute(A,3));g.setAttribute('aInf',new T.BufferAttribute(I,2));g.setIndex(new T.BufferAttribute(ix.slice(),1));g.computeBoundingBox();g.computeBoundingSphere();geos.set(id,g);return g}
+// swap every box-built mesh for its Blender twin; hits always use the simple shape
+const GK={hull:'g_hull',mg:'g_mg'};
+const TK={hull:'t_hull',eng:'t_eng',trkL:'t_trk',trkR:'t_trk',plL:'t_skirt',plR:'t_skirt',tur:'t_tur',gun:'t_gun',opt:'t_opt',mg:'t_mg'},AK={hull:'a_base',tur:'a_tur',gun:'a_gun',shd:'a_shd',amm:'a_amm',opt:'a_opt'};
+export function blMap(M){if(M.bl)return M.bl;const L=M.bl=[],add=(m,k)=>L.push([m,k]),p=M.parts,e=!M.player;for(const k in p){const q=p[k];if(q.nobl)continue;if(q.bk){add(q.mesh,q.bk);continue}if(q.kind=='leg'){const lp=!e?'p_':M.kind=='u'?'u_':'e_';add(q.leg.up,lp+'up');add(q.leg.lo,lp+'lo');add(q.leg.ft,lp+'ft')}else if(e)add(q.mesh,M.kind=='t'?TK[k]:M.kind=='a'?AK[k]:M.kind=='g'?GK[k]:M.kind=='u'?(q.pod?'u_pod':k.startsWith('sh')?'u_sh':'u_'+k):k=='tur'||k=='gun'?k:k.startsWith('sh')?'e_sh':'e_'+k);else if(k!='cannon'&&k!='gat')add(q.mesh,'p_'+k)}
+ if(!e){add(M.pel,'p_pel');for(const x of M.blx)add(...x)}return L}
+export function useBlender(M,on){for(const[m,k]of blMap(M)){if(!m.userData.box){const bx=m.userData.box=m.geometry;m.raycast=function(r,h){const g=this.geometry;this.geometry=bx;T.Mesh.prototype.raycast.call(this,r,h);this.geometry=g}}m.geometry=on?blGeo(k,M.C):m.userData.box}}
+export const tris=M=>blMap(M).reduce((a,[m])=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
+export const PAL={tan:{a:0xa79a6c,b:0x8f8459,c:0xc3b88c,d:0x6f6748,m:0x55524a,dk:0x3b3833,x:0xe7dcc0,w:0x8a6f4c},
+ slate:{a:0x6c7f86,b:0x586a73,c:0x8a9a9c,d:0x46545c,m:0x4b4d50,dk:0x33353a,x:0xd8d2bd,w:0x7a6148},
+ rust:{a:0x9a6250,b:0x7f5043,c:0xb88068,d:0x60403a,m:0x504b49,dk:0x37322f,x:0xe2d5b4,w:0x75604a},
+ conc:{a:0x9c968a,b:0x8a857a,c:0xa8a294,d:0x77736a,m:0x4b4d50,dk:0x33353a,x:0xd8d2bd,w:0x7a6148},
+ blk:{a:0x3e3d3a,b:0x34332f,c:0x5a5852,d:0x2b2a27,m:0x4a4844,dk:0x1f1e1c,x:0xd8cfb4,w:0x6b5a44},
+ moss:{a:0x737657,b:0x5f6349,c:0x8f9170,d:0x484b39,m:0x4c4b45,dk:0x34332f,x:0xd9d0b0,w:0x7d6747}};
+function part(M,key,label,hp,ar,parent,build,o={}){const m=mat(M.obj,M.flag);const mesh=build.mesh(m);parent.add(mesh);const p={key,label,hp,max:hp,ar,mesh,meshes:[mesh],m,alive:true,mech:M,...o};mesh.userData.part=p;M.parts[key]=p;return p}
+const hold=(par,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);par.add(g);return g};
+function leg(M,scene,key,label,side,o){const m=mat(M.obj,M.flag);const g=M.legsG;const mk=b=>{const x=b.mesh(m);g.add(x);return x};
+ const up=mk(o.up),lo=mk(o.lo),ft=mk(o.ft);const p={key,label,hp:o.hp,max:o.hp,ar:o.ar,meshes:[up,lo,ft],mesh:lo,m,alive:true,mech:M,kind:'leg'};for(const x of p.meshes)x.userData.part=p;M.parts[key]=p;
+ const L={part:p,up,lo,ft,side,hip:o.hip,home:o.home,l1:o.l1,l2:o.l2,ank:o.ank,pole:o.pole,foot:new T.Vector3(),from:new T.Vector3(),to:new T.Vector3(),t:1,yaw:0,grp:o.grp};M.legs.push(L);p.leg=L;return L}
+
+/* player: two-legged reverse-joint walker */
+const v3=(x,y,z)=>new T.Vector3(x,y,z);
+export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false){
+ const M={obj:nextObj(),flag:0,parts:{},legs:[],root:new T.Group(),bodyH:2.35,name:'鐵鷺 二型',player:true,C};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();
+ b.box(1.5,.5,1.7,0,0,0,C.d,{tx:.9}).cyl(.28,.28,2.3,0,-.02,0,C.m,{ax:'x'});
+ for(const s of[-1,1])b.cyl(.42,.42,.3,s*1.02,-.02,0,C.b,{ax:'x',k:1}).cyl(.2,.2,.36,s*1.06,-.02,0,C.dk,{ax:'x'});
+ b.box(1.1,.3,.35,0,.02,.95,C.b,{k:1}).box(.9,.34,.3,0,0,-.95,C.m,{k:4}).cyl(.75,.85,.22,0,.34,0,C.m,{seg:14});
+ const pel=M.pel=b.mesh(M.matH=mat(M.obj,0));M.body.add(pel);
+ M.tur=hold(M.body,0,.45,0);
+ // torso
+ b=new B();
+ b.box(1.75,.95,1.9,0,.55,.15,C.a,{tx:.82,tz:.84,sz:-.08})      // cab
+  .box(1.5,.5,.5,0,.42,1.2,C.a,{rx:-.35,tx:.9})
+  .box(.95,.16,.1,0,.82,1.09,C.dk,{k:0}).box(.8,.07,.12,0,.82,1.1,0xf1c65a,{k:3})
+  .box(1.55,.8,1.25,0,.5,-1.15,C.b,{tx:.9,tz:.9})                // engine bay
+  .box(1.2,.08,.85,0,.93,-1.15,C.dk,{k:4})
+  .cyl(.36,.4,.2,.36,1.12,.05,C.c,{seg:12,k:1}).cyl(.28,.28,.08,.36,1.25,.05,C.b,{seg:12,k:1}).box(.1,.06,.3,.36,1.32,.05,C.dk,{k:0})
+  .box(.42,.08,.5,-.38,1.06,.2,C.b,{k:1}).box(.22,.2,.16,-.4,1.15,.45,C.m,{k:2}).box(.14,.1,.05,-.4,1.17,.54,0x9ed4d0,{k:3})
+  .cyl(.2,.2,1.35,0,.32,-1.95,C.d,{ax:'x'}).cyl(.2,.2,1.35,0,.74,-1.92,C.c,{ax:'x',k:1});
+ for(const s of[-1,1]){b.cyl(.13,.15,.95,s*.6,1.25,-1.5,C.m,{rx:-.12}).cyl(.17,.17,.12,s*.6,1.72,-1.56,C.dk,{rx:-.12}).cyl(.17,.17,.1,s*.6,1.12,-1.48,C.dk)
+  .box(.12,.5,.06,s*.35,.53,-2.14,C.m,{k:0}).rod(s*.8,1.0,.9,s*.8,1.22,.5,.025,C.dk).rod(s*.8,1.22,.5,s*.8,1.22,-.4,.025,C.dk)
+  .box(.1,.36,.7,s*.92,.5,-1.05,C.d,{k:1})}
+ b.box(.62,.3,.36,-.3,1.1,-.62,C.w,{k:6}).cyl(.15,.15,.95,.0,1.12,-.45,0xb7a681,{ax:'x',k:6}).box(.36,.26,.3,.48,1.1,-.75,C.d,{k:1})
+  .rod(-.75,1.0,-.75,-.92,2.7,-.95,.028,C.dk).rod(.78,1.,-.5,.86,1.9,-.6,.024,C.dk)
+  .box(.5,.04,.12,0,1.05,.75,C.x,{k:0}).box(.5,.04,.12,0,1.05,.52,C.x,{k:0});
+ const hull=part(M,'hull','車體',400,60,M.tur,b,{main:true});hull.meshes.push(pel);pel.userData.part=hull;pel.material=hull.m;
+ // weapon slots: right arm (-x) keeps the key 'cannon', left arm (+x) the key 'gat'; any weapon fits either arm (mirrored)
+ M.arm=hold(M.tur,0,.62,.1);M.barrel=new T.Group();M.blx=[];M.slots=[];
+ for(const side of['R','L']){const w=arms[side],key=side=='R'?'cannon':'gat',nat=w=='can'?'R':w=='gat'?'L':side;let par=M.arm;if(nat!=side){par=new T.Group();par.scale.x=-1;M.arm.add(par)}
+  const S={side,w,key,par,recoil:0,cd:0,spin:0};M.slots.push(S);const lb=(side=='R'?'右臂':'左臂')+({can:'主砲',gat:'旋轉機砲',rkt:'火箭莢艙'})[w];let b;
+  if(w=='can'){b=new B();b.cyl(.34,.34,.5,-1.12,0,0,C.d,{ax:'x'}).box(.62,.62,1.35,-1.42,0,.05,C.a,{tx:.85}).box(.5,.3,.6,-1.42,.02,-.85,C.m,{k:2}).box(.3,.14,.5,-1.42,.4,-.2,C.b).cyl(.17,.17,.7,-1.42,-.4,.4,C.m,{ax:'z'});
+   const p=part(M,key,lb,150,40,par,b);M.blx.push([p.mesh,'p_cannon']);
+   b=new B();b.cyl(.15,.2,1.4,-1.42,.04,1.3,C.b,{ax:'z',k:1}).cyl(.115,.13,1.2,-1.42,.04,2.4,C.m,{ax:'z'}).cyl(.2,.2,.16,-1.42,.04,1.95,C.dk,{ax:'z'}).cyl(.22,.22,.42,-1.42,.04,3.05,C.m,{ax:'z',seg:8}).box(.5,.14,.16,-1.42,.04,3.02,C.dk,{k:0});
+   S.barrel=b.mesh(p.m);par.add(S.barrel);p.meshes.push(S.barrel);S.barrel.userData.part=p;M.blx.push([S.barrel,'p_barrel']);S.muz=hold(S.barrel,-1.42,.04,3.35);S.eject=v3(-1.8,.3,-.4)}
+  else if(w=='gat'){b=new B();b.cyl(.34,.34,.5,1.12,0,0,C.d,{ax:'x'}).box(.6,.58,1,1.42,0,-.02,C.a,{tx:.85}).cyl(.36,.36,.55,1.42,-.02,-.78,C.b,{ax:'z',k:1,seg:12}).box(.2,.5,.3,1.12,.3,-.5,0xb08a3e,{k:4,rz:.5}).cyl(.27,.27,.3,1.42,.02,.62,C.dk,{ax:'z',seg:12});
+   const p=part(M,key,lb,110,30,par,b);M.blx.push([p.mesh,'p_gat']);
+   b=new B();for(let i=0;i<6;i++){const a=i/6*PI*2;b.cyl(.052,.052,1.75,Math.cos(a)*.16,Math.sin(a)*.16,.85,i%2?C.m:C.dk,{ax:'z',seg:5,k:0})}for(const z of[.35,1,1.6])b.cyl(.24,.24,.09,0,0,z,C.dk,{ax:'z',seg:12,k:0});
+   S.rot=b.mesh(p.m);S.rot.position.set(1.42,.02,.75);par.add(S.rot);p.meshes.push(S.rot);S.rot.userData.part=p;M.blx.push([S.rot,'p_rot']);S.muz=hold(par,1.42,.02,2.7);S.eject=v3(1.75,.1,-.1)}
+  else{const x=side=='R'?-1.42:1.42;b=new B();b.cyl(.3,.3,.5,x*.79,0,0,C.d,{ax:'x'});const p=part(M,key,lb,100,24,par,b);M.blx.push([p.mesh,'p_rkm'+side]);
+   const g=hold(par,x,.05,.35);g.scale.setScalar(.85);b=new B();b.box(.64,.74,2.0,0,.03,.05,C.a,{tx:.92,tz:.95});for(let i=0;i<6;i++){const xx=(i%3-1)*.17,y=i<3?.2:-.15;b.cyl(.085,.085,.08,xx,y,1.06,C.dk,{ax:'z',seg:8,k:0});b.cyl(.06,.01,.16,xx,y,.98,i%2?0xe7604a:0xb08a3e,{ax:'z',seg:6,k:4})}b.box(.6,.6,.04,0,.02,-.99,C.b,{k:1});
+   const pod=b.mesh(p.m);g.add(pod);p.meshes.push(pod);pod.userData.part=p;M.blx.push([pod,'u_pod']);S.muz=hold(g,0,.02,1.15);S.eject=null}}
+ // plates: the side shields bolt onto the arm receivers and go with them
+ for(const s of[-1,1]){b=new B();b.box(.12,.85,1.15,0,0,0,s>0?C.c:C.a,{tz:.75}).box(.05,.5,.16,s*.08,.02,0,C.x,{k:0}).box(.3,.1,.8,-s*.12,.36,0,C.m,{k:2});
+  const g=hold(M.arm,s*1.88,.13,-.15);g.rotation.z=s*.1;part(M,s>0?'plL':'plR',s>0?'左側裝甲':'右側裝甲',90,45,g,b,{kind:'plate',ax:'x'})}
+ b=new B();b.box(1.35,.62,.12,0,0,0,C.c,{tx:.85}).box(.16,.5,.04,-.3,0,.08,C.x,{k:0}).box(.3,.12,.05,.35,.05,.08,C.x,{k:0});
+ {const g=hold(M.tur,0,.28,1.5);g.rotation.x=-.3;part(M,'plF','前裝甲',120,80,g,b,{kind:'plate',ax:'z'})}
+ // legs
+ for(const s of[-1,1]){
+  const up=new B();up.box(.46,1.35,.62,0,-.6,0,C.a,{tx:.9,tz:.75}).cyl(.3,.3,.56,0,0,0,C.m,{ax:'x'}).cyl(.09,.09,1,0,-.62,-.42,C.x,{k:2}).box(.14,.9,.2,s*.26,-.6,0,C.b);
+  const lo=new B();lo.cyl(.27,.27,.6,0,0,0,C.dk,{ax:'x'}).box(.34,1.45,.36,0,-.74,0,C.b,{tx:1.1,tz:1.25}).box(.44,.8,.12,0,-.55,.24,C.c,{tx:1.1}).cyl(.07,.07,1,0,-.75,-.28,C.x);
+  const ft=new B();ft.cyl(.2,.2,.5,0,.36,0,C.dk,{ax:'x'}).box(.6,.26,.7,0,.16,0,C.b,{tx:.7,tz:.6});for(const t of[-1,1])ft.box(.24,.2,.75,t*.2,.1,.55,C.m,{ry:t*.2,tz:.6,k:2});ft.box(.26,.2,.5,0,.1,-.5,C.m,{k:2});
+  leg(M,scene,s>0?'legL':'legR',s>0?'左腿':'右腿',s,{up,lo,ft,hp:160,ar:45,hip:new T.Vector3(s*1.12,-.02,0),home:new T.Vector3(s*1.18,0,.05),l1:1.3,l2:1.5,ank:.36,pole:[0,.1,-1],grp:s>0?0:1})}
+ if(back===true||back=='msl')podPair(M,C,M.tur,.6,1.5,-.6,70,'背部飛彈',true);
+ if(back=='how'){const g=hold(M.tur,0,1.62,-.75);g.rotation.x=-.75;const b=new B();b.box(.7,.12,.6,0,-.28,-.1,C.d).cyl(.14,.14,2.1,0,.08,.55,C.b,{ax:'z',seg:10}).box(.26,.3,.5,.42,-.15,-.15,C.c);part(M,'how','背掛曲射砲',90,20,g,b,{bk:'p_how'});M.muzH=hold(g,0,.08,1.62)}
+ return M}
+
+/* enemy: four-legged siege crab */
+export function enemy(scene,C,name,kind='',o={}){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:2.25,name,C,kind};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();
+ b.box(2.7,.7,4.1,0,-.28,0,C.d,{tx:1.12,tz:1.05}).box(3.05,.62,4.2,0,.36,0,C.a,{tx:.82,tz:.9})
+  .box(2.5,.5,.6,0,.2,2.2,C.a,{rx:-.5}).box(.5,.22,.3,.85,.48,2.15,C.m,{k:2}).box(.3,.1,.06,.85,.5,2.33,0xf3b64a,{k:3})
+  .box(1.1,.08,.7,-.5,.7,1.35,C.b).box(.5,.1,.5,.75,.72,1.35,C.c);
+ for(const s of[-1,1]){b.box(.5,.34,2.4,s*1.36,.62,-.1,C.b,{tx:.8}).cyl(.17,.17,.16,s*1.1,.46,2.3,C.x,{ax:'z',k:0}).rod(s*1.3,.8,1.2,s*1.3,1.0,.9,.03,C.dk).rod(s*1.3,1.0,.9,s*1.3,1.0,-.9,.03,C.dk);
+  for(const z of[-1.5,1.5])b.cyl(.5,.5,.5,s*1.5,-.2,z,C.m,{k:1,seg:10}).cyl(.3,.3,.7,s*1.5,-.15,z,C.dk)}
+ b.box(.7,.26,.5,-1.36,.9,-.6,C.w,{k:6}).cyl(.15,.15,1,1.36,.92,-.3,0xb3a27e,{ax:'z',k:6}).box(.45,.3,.6,1.36,.9,.75,C.d);
+ for(let i=0;i<4;i++)b.box(.3,.1,.34,-.45+i*.3,.42,2.36,C.m,{rx:-.5,k:2});
+ const hull=part(M,'hull','車體',620,95,M.body,b,{main:true});
+ // engine
+ b=new B();const E=hold(M.body,0,.55,-1.85);
+ b.cyl(.62,.62,1.9,0,.18,-.25,C.b,{ax:'x',k:1,seg:12}).cyl(.66,.66,.14,-.55,.18,-.25,C.m,{ax:'x',seg:12}).cyl(.66,.66,.14,.55,.18,-.25,C.m,{ax:'x',seg:12})
+  .box(1.5,.6,.5,0,-.1,-.75,C.dk,{k:4}).cyl(.2,.2,.1,0,.2,-.9,0xd8c9a0,{ax:'z',k:0}).box(2.1,.2,.9,0,-.4,-.4,C.d);
+ for(const s of[-1,1])b.cyl(.15,.2,1.5,s*.62,1.1,-.35,C.m,{rx:-.1}).cyl(.22,.22,.16,s*.62,1.82,-.42,C.dk,{rx:-.1}).cyl(.21,.21,.1,s*.62,1.25,-.37,0xb08a3e,{rx:-.1}).rod(s*.95,.2,-.25,s*.95,-.4,.4,.08,0x9a6b3c);
+ part(M,'eng','引擎',120,18,E,b);
+ // turret
+ M.tur=hold(M.body,0,.72,.15);
+ if(kind=='u'){undertaker(M,C);M.exh=[[.75,1.9,-2.3]]}else stdTurret(M,C);
+ if(o.msl)podPair(M,C,M.tur,1.3,1.0,-.75,60,'肩飛彈');
+ if(o.how){M.how=true;const g=hold(M.tur,0,1.25,-1.05);g.rotation.x=-.7;const b=new B();b.box(1.1,.18,1,0,-.35,-.2,C.d).box(.5,.42,1.2,0,.1,.1,C.b).cyl(.13,.16,2.0,0,.12,1.6,C.m,{ax:'z',seg:10}).box(.44,.4,.45,0,.12,-.6,C.dk);part(M,'how','背掛榴彈砲',110,25,g,b,{bk:'b_how'});M.muzH=hold(g,0,.12,2.9)}
+ // hull mg
+ M.mgH=hold(M.body,-.8,.42,2.25);b=new B();b.sph(.22,0,0,0,C.m,{k:2}).cyl(.05,.05,.7,0,0,.45,C.dk,{ax:'z',seg:6}).cyl(.08,.08,.3,0,0,.3,C.m,{ax:'z',seg:6});
+ part(M,'mg','前機槍',35,15,M.mgH,b);M.muz2=hold(M.mgH,0,0,.85);
+ // plates
+ for(const s of[-1,1]){b=new B();b.box(.12,1.05,2.1,0,0,0,C.c,{tz:.9}).box(.04,.3,.3,s*.08,.1,.5,C.x,{k:0}).box(.04,.5,.1,s*.08,-.1,-.4,C.x,{k:0}).box(.04,.5,.1,s*.08,-.1,-.65,C.x,{k:0});
+  const g=hold(M.body,s*1.85,.28,0);g.rotation.z=s*.12;part(M,s>0?'plL':'plR',s>0?'左側裙板':'右側裙板',80,40,g,b,{kind:'plate',ax:'x'})}
+ b=new B();b.box(1.9,.75,.14,0,0,0,C.c,{tx:.85}).box(.5,.1,.04,-.5,.1,.09,C.x,{k:0}).box(.5,.1,.04,-.5,-.1,.09,C.x,{k:0}).box(.12,.12,.06,.7,.25,.09,C.m,{k:0}).box(.12,.12,.06,.7,-.25,.09,C.m,{k:0});
+ {const g=hold(M.body,.25,.12,2.62);g.rotation.x=-.45;part(M,'plF','首上裝甲',130,90,g,b,{kind:'plate',ax:'z'})}
+ // legs
+ const nm={'1,1':['LF','左前腿'],'-1,1':['RF','右前腿'],'1,-1':['LB','左後腿'],'-1,-1':['RB','右後腿']};
+ for(const z of[1,-1])for(const s of[-1,1]){const[k,l]=nm[s+','+z];
+  const up=new B();up.cyl(.34,.34,.6,0,0,0,C.dk,{ax:'x'}).box(.55,1.35,.55,0,-.68,0,C.b,{tx:1.1}).cyl(.09,.09,1.1,.2,-.65,.36,C.x).box(.3,.5,.1,-.1,-.7,.32,C.d);
+  const lo=new B();lo.cyl(.36,.36,.66,0,0,0,C.m,{ax:'x'}).box(.46,2,.46,0,-1,0,C.d,{tx:1.2,tz:1.3}).cyl(.08,.08,1.3,-.16,-.95,-.32,C.x).cyl(.2,.2,.3,0,-1.75,0,C.m);
+  const ft=new B();ft.cyl(.45,.62,.28,0,.14,0,C.m,{seg:8}).cyl(.26,.3,.24,0,.36,0,C.dk);for(let i=0;i<3;i++)ft.box(.26,.16,.4,Math.sin(i*2.1)*.55,.08,Math.cos(i*2.1)*.55,C.dk,{ry:i*2.1,k:0});
+  const L=leg(M,scene,'leg'+k,l,s,{up,lo,ft,hp:115,ar:20,hip:new T.Vector3(s*1.55,-.1,z*1.5),home:new T.Vector3(s*2.75,0,z*2.35),l1:1.45,l2:2.05,ank:.35,pole:[s*.75,1,z*.45],grp:s*z>0?0:1});L.z=z;
+  b=new B();b.box(1.12,1.55,.13,0,0,0,C.a,{tx:.8}).box(.9,.4,.12,0,.88,-.14,C.c,{rx:-.5}).box(.4,.1,.04,0,.2,.08,C.x,{k:0}).box(.12,.3,.5,0,.2,-.22,C.m,{k:2});
+  const g=hold(L.lo,0,-.72,.52);part(M,'sh'+k,l+'護盾',70,42,g,b,{kind:'plate',ax:'z'})}
+ return M}
+
+/* a pair of small missile pods (same shape as the rocket walker's), scaled down, for a shoulder or back mount */
+export function podPair(M,C,par,x,y,z,hp,lab,player){M.muzP=M.muzP||{};for(const sd of[-1,1]){const b=new B();
+  if(player){b.box(.48,.6,1.0,0,0,0,C.a,{tx:.9}).box(.5,.62,.04,0,0,-.54,C.m,{k:1}).box(.16,.18,.3,0,-.36,0,C.dk);for(const yy of[-.17,0,.17])b.cyl(.06,.06,.08,0,yy,.5,0xb08a3e,{ax:'z',seg:8,k:2})}
+  else{b.box(.56,.56,1.2,0,0,0,C.a,{tx:.95}).box(.56,.05,.3,0,.36,.72,C.c,{rx:-.9}).box(.2,.22,.36,0,-.36,-.1,C.m);for(const xx of[-.11,.11])for(const yy of[-.11,.11])b.cyl(.08,.08,.08,xx,yy,.58,xx*yy>0?0xe7604a:0xb08a3e,{ax:'z',seg:8,k:4})}
+  const g=hold(par,sd*x,y,z);g.rotation.x=-.22;const k=sd>0?'podL':'podR';part(M,k,(sd>0?'左':'右')+lab,hp,18,g,b,{pod:true,bk:player?'p_msl':'s_pod'});M.muzP[k]=hold(g,0,0,player?.6:.7)}}
+/* the gun turret shared by the crab and the tank */
+function stdTurret(M,C){let b;
+ b=new B();
+ b.cyl(.95,1.05,.2,0,.06,0,C.m,{seg:14}).box(1.95,.85,2,0,.55,-.05,C.a,{tx:.75,tz:.78,sz:-.05}).box(1.5,.55,.75,0,.55,-1.25,C.b,{tx:.85}).box(1.2,.1,.5,0,.86,-1.25,C.d,{k:6})
+  .cyl(.34,.38,.26,.4,1.08,-.25,C.c,{seg:12,k:1}).cyl(.27,.27,.07,.4,1.24,-.25,C.b,{seg:12,k:1}).box(.5,.07,.5,-.4,1.0,-.35,C.b)
+  .rod(-.6,.95,-.7,-.75,2.6,-.95,.028,C.dk).box(.14,.5,.6,1,.5,.1,C.d).box(.14,.5,.6,-1,.5,.1,C.d)
+  .box(.5,.05,.14,-.15,1.0,.45,C.x,{k:0}).box(.5,.05,.14,-.15,1.0,.18,C.x,{k:0});
+ const tur=part(M,'tur','砲塔',200,70,M.tur,b);
+ b=new B();b.cyl(.11,.13,.5,0,.2,0,C.m).box(.5,.26,.3,0,.5,.02,C.dk,{k:0}).box(.16,.12,.06,-.13,.5,.19,0xe7604a,{k:3}).box(.16,.12,.06,.13,.5,.19,0xe7604a,{k:3});
+ {const g=hold(M.tur,-.42,.92,.3);part(M,'opt','觀測鏡',35,8,g,b)}
+ M.arm=hold(M.tur,0,.55,.85);
+ b=new B();b.cyl(.36,.36,1.1,0,0,0,C.d,{ax:'x'}).box(1.15,.72,.3,0,0,.25,C.c,{tx:.85,rx:-.08}).cyl(.2,.26,.8,0,0,.75,C.b,{ax:'z',k:1})
+  .cyl(.14,.18,1.9,0,0,2,C.m,{ax:'z'}).cyl(.22,.22,.3,0,0,1.9,C.b,{ax:'z',k:1}).cyl(.24,.24,.4,0,0,3.05,C.m,{ax:'z',seg:8}).box(.6,.16,.16,0,0,3.05,C.dk,{k:0});
+ const gun=part(M,'gun','主砲',110,30,M.arm,b);M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,3.35);
+}
+/* rocket walker: low turret, two rocket pods on a cradle; no gun */
+function undertaker(M,C){
+ let b=new B();
+ b.cyl(.95,1.05,.16,0,.06,-.1,C.m,{seg:14}).box(1.95,.6,2.7,0,.38,-.2,C.a,{tx:.8,tz:.8}).box(1.5,.3,.5,0,.5,-1.7,C.w,{k:6}).cyl(.3,.34,.22,.38,.72,-.55,C.c,{seg:12,k:1}).box(.5,.06,.5,-.4,.72,-.5,C.b)
+  .rod(-.7,.6,-1.1,-.86,2.7,-1.3,.028,C.dk).cyl(.09,.09,1.64,0,.55,.85,C.dk,{ax:'x'});
+ for(const s of[-1,1])b.box(.26,.6,.85,s*.66,.55,.78,C.b,{tx:.9}).cyl(.22,.22,.2,s*.8,.55,.85,C.m,{ax:'x'});
+ for(let i=0;i<4;i++)b.cyl(.07,.02,.2,-.66+i*.24,.78,-1.68,0xb08a3e,{k:4,seg:6});
+ part(M,'tur','砲塔',190,60,M.tur,b);
+ b=new B();b.cyl(.15,.15,.4,0,.2,0,C.m).box(.5,.26,.3,0,.45,.02,C.dk,{k:0}).box(.16,.12,.06,-.13,.45,.19,0xe7604a,{k:3}).box(.16,.12,.06,.13,.45,.19,0xe7604a,{k:3});
+ {const g=hold(M.tur,-.42,.62,.3);part(M,'opt','觀測鏡',35,8,g,b)}
+ M.arm=hold(M.tur,0,.55,.85);M.barrel=new T.Group();M.muzP={};
+ for(const s of[-1,1]){b=new B();b.box(.64,.74,2.0,0,.03,.05,C.a,{tx:.92,tz:.95});for(let i=0;i<6;i++){const x=(i%3-1)*.17,y=i<3?.2:-.15;b.cyl(.085,.085,.08,x,y,1.06,C.dk,{ax:'z',seg:8,k:0});if(i!=4)b.cyl(.06,.01,.16,x,y,.98,i%2?0xe7604a:0xb08a3e,{ax:'z',seg:6,k:4})}
+  b.box(.6,.6,.04,0,.02,-.99,C.b,{k:1}).box(.03,.08,.5,s*.33,.1,.3,C.x,{k:0});
+  const g=hold(M.arm,s*1.08,.1,0);const k=s>0?'podL':'podR';part(M,k,s>0?'左火箭莢艙':'右火箭莢艙',80,22,g,b,{pod:true});M.muzP[k]=hold(g,0,0,1.1)}
+}
+
+/* tracked tank: body origin on the ground; tracks can be broken but stay on */
+export function tank(scene,C,name,o={}){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:.02,name,C,kind:'t',heavy:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();b.box(3.5,.6,5.9,0,1.2,-.05,C.a,{tx:.97,tz:.95}).box(2.6,.55,.9,0,.95,2.75,C.a,{rx:.9}).box(2.0,.6,5.4,0,.55,0,C.d).box(.6,.08,.6,-.62,1.53,1.55,C.b).box(.56,.08,.58,.62,1.53,1.55,C.b)
+  .box(.5,.36,.9,1.55,1.68,-1.6,C.d,{k:1}).box(.5,.36,.9,-1.55,1.68,-1.6,C.b,{k:1}).cyl(.16,.16,1.2,.65,1.68,-1.55,C.w,{ax:'z',k:6});
+ for(const s of[-1,1])b.cyl(.15,.15,.12,s*1.25,1.18,2.55,0xd8c9a0,{ax:'z',k:3});
+ part(M,'hull','車體',680,100,M.body,b,{main:true});
+ b=new B();b.box(2.4,.1,1.5,0,1.52,-2.2,C.b).box(2.1,.05,1.1,0,1.58,-2.2,C.dk,{k:4});for(const s of[-1,1])b.cyl(.17,.17,.9,s*.75,1.05,-3.15,C.m,{ax:'x'});
+ part(M,'eng','引擎',130,20,M.body,b);M.exh=[[.75,1.25,-3.3],[-.75,1.25,-3.3]];M.fireP=[0,1.7,-2.2];
+ for(const s of[-1,1]){const g=hold(M.body,s*1.55,0,0);b=new B();b.box(.62,.95,6.2,0,.55,0,C.dk,{k:0,tz:.92});for(let i=0;i<6;i++)b.cyl(.36,.36,.6,0,.4,-2.15+i*.85,C.m,{ax:'x'});b.cyl(.4,.4,.56,0,.62,2.85,C.d,{ax:'x'});
+   part(M,s>0?'trkL':'trkR',s>0?'左履帶':'右履帶',130,35,g,b,{kind:'track'});
+   const k=hold(M.body,s*1.87,0,0);if(s<0)k.scale.x=-1;b=new B();b.box(.05,.55,4.6,0,.83,-.3,C.c,{k:1});part(M,s>0?'plL':'plR',s>0?'左側裙板':'右側裙板',70,30,k,b,{kind:'plate',ax:'x'})}
+ M.tur=hold(M.body,0,1.5,.15);stdTurret(M,C);M.parts.gun.hp=M.parts.gun.max=130;
+ if(o.msl)podPair(M,C,M.tur,1.3,.95,-.85,65,'飛彈莢艙');
+ M.mgH=hold(M.body,.62,1.02,2.85);b=new B();b.sph(.22,0,0,0,C.m,{k:2}).cyl(.05,.05,.7,0,0,.45,C.dk,{ax:'z',seg:6}).cyl(.08,.08,.3,0,0,.3,C.m,{ax:'z',seg:6});
+ part(M,'mg','前機槍',35,15,M.mgH,b);M.muz2=hold(M.mgH,0,0,.85);
+ return M}
+/* heavy casemate tank destroyer: fixed superstructure, ball mantlet with narrow traverse, very long gun */
+export function destroyer(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:.02,name,C,kind:'t',heavy:true,big:true,cas:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();b.box(3.3,.62,7.0,0,1.15,0,C.a,{tx:.97,tz:.95}).box(2.2,.6,6.4,0,.6,0,C.d).box(2.7,1.3,4.0,0,2.0,.5,C.a,{tx:.8,tz:.85}).box(2.2,.06,2.4,0,2.7,.3,C.b);
+ for(const s of[-1,1])b.box(.5,.34,1.0,s*1.62,1.2,-2.4,C.d,{k:1});
+ part(M,'hull','車體與戰鬥室',820,115,M.body,b,{main:true,bk:'h_hull'});
+ b=new B();b.box(2.5,.1,1.9,0,1.5,-2.55,C.b);for(const s of[-1,1])b.cyl(.13,.13,1,s,2.0,-3.3,C.m);
+ part(M,'eng','引擎',140,22,M.body,b,{bk:'h_eng'});M.exh=[[1,2.6,-3.3],[-1,2.6,-3.3]];M.fireP=[0,1.7,-2.5];
+ for(const s of[-1,1]){const g=hold(M.body,s*1.6,0,0);b=new B();b.box(.72,.95,7.2,0,.55,0,C.dk,{k:0,tz:.92});for(let i=0;i<8;i++)b.cyl(.33,.33,.32,0,.38,-2.75+i*.78,C.m,{ax:'x'});
+   part(M,s>0?'trkL':'trkR',s>0?'左履帶':'右履帶',150,40,g,b,{kind:'track',bk:'h_trk'});
+   const k=hold(M.body,s*1.98,0,0);if(s<0)k.scale.x=-1;b=new B();b.box(.05,.62,6.6,0,.81,0,C.c,{k:1});part(M,s>0?'plL':'plR',s>0?'左側裙板':'右側裙板',80,35,k,b,{kind:'plate',ax:'x',bk:'h_skirt'})}
+ M.tur=hold(M.body,0,1.85,2.45);b=new B();b.sph(.56,0,0,0,C.d,{k:1}).cyl(.68,.68,.2,0,0,-.25,C.b,{ax:'z',seg:14}).cyl(.23,.23,.5,0,0,.7,C.m,{ax:'z'});
+ part(M,'tur','砲盾',280,110,M.tur,b,{bk:'h_mant'});
+ M.arm=hold(M.tur,0,0,0);b=new B();b.cyl(.15,.2,5.6,0,0,3.4,C.b,{ax:'z'}).cyl(.24,.24,.6,0,0,6.5,C.dk,{ax:'z',seg:10});
+ const gun=part(M,'gun','長砲管',170,30,M.arm,b,{bk:'h_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,6.85);
+ b=new B();b.box(1.4,.18,.24,0,.16,0,C.m).box(.3,.2,.3,0,0,0,C.dk);{const g=hold(M.body,-.3,2.74,-.2);part(M,'opt','測距儀',40,10,g,b,{bk:'h_opt'})}
+ return M}
+/* anti-tank gun: cruciform platform, long high-velocity tube, low split shield; never moves */
+export function atgun(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'k',heavy:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);
+ let b=new B();b.box(.34,.24,4.6,0,.2,0,C.a).box(4.3,.2,.3,0,.18,0,C.b).cyl(.46,.5,.55,0,.27,0,C.d,{seg:14});
+ part(M,'hull','十字砲座',280,30,M.body,b,{main:true,bk:'k_base'});M.exh=[];M.fireP=[0,.8,0];
+ M.tur=hold(M.body,0,.55,0);b=new B();b.cyl(.72,.72,.12,0,.04,0,C.m,{seg:16}).box(1.0,.14,1.3,0,.13,-.05,C.b);for(const s of[-1,1])b.box(.08,.75,1.0,s*.42,.55,-.05,C.a);
+ part(M,'tur','旋轉座',160,25,M.tur,b,{bk:'k_tur'});
+ M.arm=hold(M.tur,0,.78,.1);b=new B();b.cyl(.09,.16,5.0,0,0,2.5,C.b,{ax:'z'}).box(.38,.34,1.5,0,-.02,.25,C.d).box(.34,.34,.55,0,0,-.62,C.m).cyl(.16,.16,.45,0,0,5.28,C.dk,{ax:'z',seg:8});
+ const gun=part(M,'gun','長砲管',110,20,M.arm,b,{bk:'k_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,5.5);
+ {const g=hold(M.tur,0,.45,.95);b=new B();b.box(1.6,.95,.05,0,.22,0,C.c,{k:1});for(const s of[-1,1])b.box(.5,.85,.05,s*1.05,.17,-.17,C.a,{ry:s*.6});part(M,'shd','防盾',100,40,g,b,{kind:'plate',ax:'z',bk:'k_shd'})}
+ {const g=hold(M.body,1.9,0,-1.7);b=new B();b.box(.46,.3,1.15,0,.15,0,C.w,{k:5}).box(.46,.3,1.15,.5,.15,.1,C.w,{k:5});part(M,'amm','彈藥箱',40,4,g,b,{ammo:true,bk:'k_amm'})}
+ {const g=hold(M.tur,-.62,.9,.3);b=new B();b.cyl(.06,.06,.55,0,.2,0,C.m,{ax:'z'}).box(.12,.2,.14,0,.08,0,C.dk);part(M,'opt','瞄準鏡',30,8,g,b,{bk:'k_opt'})}
+ return M}
+/* quad AA machine-gun mount: traverses 360 degrees, depresses to fire at the ground */
+export function quadAA(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'q',heavy:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);
+ let b=new B();b.cyl(.3,.36,.6,0,.3,0,C.d,{seg:12});for(let i=0;i<3;i++){const a=i*2.094+.3;b.box(.14,.12,1.5,Math.sin(a)*.8,.15,Math.cos(a)*.8,C.a,{ry:a})}b.box(.42,.3,.28,.9,.15,-.6,C.w,{k:5});
+ part(M,'hull','三腳架座',220,25,M.body,b,{main:true,bk:'q_base'});M.exh=[];M.fireP=[0,.6,0];
+ M.tur=hold(M.body,0,.62,0);b=new B();b.cyl(.5,.5,.1,0,.04,0,C.m,{seg:14});for(const s of[-1,1])b.box(.06,.7,.75,s*.42,.43,-.05,C.a);b.box(.34,.06,.3,0,.42,-.5,C.w,{k:6}).box(1.1,.45,.04,0,.57,.56,C.c,{k:1});
+ part(M,'tur','旋轉座',130,20,M.tur,b,{bk:'q_tur'});
+ M.arm=hold(M.tur,0,.78,.05);b=new B();b.box(.6,.34,.7,0,0,-.05,C.d);for(const x of[-.2,.2])for(const y of[-.12,.12])b.cyl(.04,.04,1.1,x,y,.85,C.dk,{ax:'z',seg:6});for(const s of[-1,1])b.cyl(.16,.16,.16,s*.42,0,-.05,C.b,{ax:'x',seg:10});
+ const gun=part(M,'gun','四聯機槍',90,18,M.arm,b,{bk:'q_gun'});M.barrel=gun.mesh;M.muzQ=[-.2,.2].flatMap(x=>[-.12,.12].map(y=>hold(gun.mesh,x,y,1.45)));M.muz=M.muzQ[0];
+ return M}
+/* artillery emplacement: towed howitzer dug in; never moves */
+export function artillery(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'a',heavy:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);
+ let b=new B();b.cyl(1.3,1.3,.12,0,.06,0,C.d,{seg:14}).box(1.1,.3,1.2,0,.45,.1,C.b);for(const s of[-1,1])b.box(.22,.22,3.1,s*.85,.25,-1.55,C.a,{ry:s*.42}).cyl(.6,.6,.22,s*1.05,.62,.25,C.dk,{ax:'x',seg:12});
+ part(M,'hull','砲架',300,30,M.body,b,{main:true});M.exh=[];M.fireP=[0,.8,0];
+ M.tur=hold(M.body,0,0,0);b=new B();b.box(.84,.4,1.1,0,.7,.05,C.a).box(.1,.55,.9,.38,1,.15,C.b).box(.1,.55,.9,-.38,1,.15,C.b).cyl(.14,.14,.05,.56,1,-.05,0xe7604a,{ax:'x',k:3});
+ part(M,'tur','上架',150,25,M.tur,b);
+ M.arm=hold(M.tur,0,1.12,.3);b=new B();b.cyl(.2,.12,3.6,0,0,1.6,C.b,{ax:'z'}).box(.46,.44,.6,0,0,-.5,C.d).cyl(.2,.2,.42,0,0,3.78,C.dk,{ax:'z',seg:8}).cyl(.1,.1,1.3,0,.27,.35,C.m,{ax:'z'}).cyl(.1,.1,1.3,0,-.27,.35,C.m,{ax:'z'});
+ const gun=part(M,'gun','榴彈砲管',120,20,M.arm,b);M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,4.0);
+ {const g=hold(M.tur,0,.9,.75);b=new B();b.box(1.9,1.15,.06,0,.22,.06,C.c,{k:1});part(M,'shd','防盾',90,35,g,b,{kind:'plate',ax:'z'})}
+ {const g=hold(M.body,1.7,0,-1.3);b=new B();b.box(.5,.32,.8,0,.18,0,C.w,{k:5}).box(.5,.32,.8,.55,.18,.05,C.w,{k:5}).box(.5,.32,.8,.25,.5,0,C.w,{k:5});for(let i=0;i<4;i++)b.cyl(.085,.085,.7,-.55,.1,-.3+i*.2,0xb08a3e,{ax:'x',k:4});part(M,'amm','彈藥堆',40,4,g,b,{ammo:true})}
+ {const g=hold(M.body,-1.7,0,-.8);b=new B();b.cyl(.15,.15,.4,0,.2,0,C.m).box(.5,.26,.3,0,.45,.02,C.dk,{k:0}).box(.16,.12,.06,-.13,.45,.19,0xe7604a,{k:3}).box(.16,.12,.06,.13,.45,.19,0xe7604a,{k:3});part(M,'opt','測距儀',35,8,g,b)}
+ return M}
+
+/* machine-gun bunker: concrete pillbox, the gun traverses inside the embrasure */
+export function bunker(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'g',heavy:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);
+ let b=new B();b.cyl(1.9,2,1.3,0,.65,0,C.c,{seg:8}).cyl(1.95,1.95,.35,0,1.45,0,C.c,{seg:8}).box(1.7,.36,.5,0,.95,1.75,0x2a2622,{k:0});for(let i=0;i<6;i++)b.box(.6,.5,.36,Math.sin(-1.4+i*.56)*2.35,.25,Math.cos(-1.4+i*.56)*2.35,0xbba87a,{ry:-1.4+i*.56,k:0});
+ part(M,'hull','碉堡',520,120,M.body,b,{main:true});M.exh=[];M.fireP=[0,1.4,0];
+ M.tur=hold(M.body,0,.85,1.15);M.arm=hold(M.tur,0,0,0);
+ b=new B();b.cyl(.07,.07,.6,0,-.3,0,C.m).box(.22,.22,.75,0,.12,.05,C.d).cyl(.06,.05,1.1,0,.12,.95,C.m,{ax:'z'}).box(.9,.6,.04,0,.1,.47,C.b,{k:1}).box(.24,.2,.38,.26,-.02,0,C.d);
+ part(M,'mg','重機槍',70,25,M.arm,b);M.muz2=hold(M.arm,0,.12,1.6);M.muz=M.muz2;M.mgH=M.tur;M.barrel=new T.Group();
+ return M}
+
+/* ---- scenery ---- */
+export const BASE=[-140,-40],SWAMP_C=[-66,58],FORT=[84,-52];
+// anti-tank guns: [x, z, facing]; the first sits on the mesa at the top of the ramp
+export const ATP=[[108,-40,.2],[34,-80,-.51],[82,32,-2.36],[6,40,Math.PI],[70,-76,-2.07]];
+// quad AA mounts inside the fort (absolute x, z), mines on the lower ramp (filled in by scenery)
+export const AAP=[[68,-42],[68,-62],[108,-68]],MINES=[];
+export function scenery(scene,rnd){
+ const props=[];const add=(b,x,z,o={})=>{const m=mat();const k=b.mesh(m);k.position.set(x,height(x,z)+(o.y||0),z);k.rotation.y=o.ry||0;scene.add(k);const p={mesh:k,m,r:o.r??1,hp:o.hp??1e9,kind:o.kind||'solid',col:o.col||0x8a7a60,x,z};k.userData.prop=p;props.push(p);k.updateMatrixWorld();return p};
+ // ruined farmhouse
+ const house=(x,z,ry)=>{const b=new B(),st=0xb5a98c,st2=0x9f947c,w=7,d=9,h=3.2;
+  for(const s of[-1,1])for(let i=0;i<9;i++){if(s>0&&i>5)continue;const hh=h*(s>0&&i>3?.55:1);b.box(.45,hh,1.02,s*w/2,hh/2,-d/2+.5+i,i%2?st:st2,{k:6})}
+  for(const s of[-1,1])for(let i=0;i<7;i++){const t=1-Math.abs(i-3)/3.5;const hh=h+(s<0?t*2.2:t*.8);b.box(1.02,hh,.45,-w/2+.5+i,hh/2,s*d/2,i%2?st2:st,{k:6})}
+  for(const i of[-2,1]){b.box(.1,1.1,.9,-w/2-.25,1.7,i*1.6,0x3a342c,{k:0}).box(.12,1.1,.42,-w/2-.3,1.7,i*1.6-.7,0x5f7a68,{k:4}).box(.12,1.1,.42,-w/2-.3,1.7,i*1.6+.7,0x5f7a68,{k:4})}
+  const pl=[0xb59a68,0xa58b5c,0xc2a978,0x97804f];
+  for(const s of[-1,1])for(let i=0;i<15;i++){if(s>0&&(i>8||i==4))continue;if(s<0&&(i==10||i==11))continue;const l=s>0&&i>5?2.6:4.4+rnd()*.4;b.box(l,.1,.62,s*(l/2)*.82,h+2.35-l*.29,-d/2+.2+i*.63,pl[(i*7+(s>0?1:0))%4],{rz:-s*.62,k:5})}
+  b.rod(0,h+2.4,-d/2-.3,0,h+2.4,d/2+.2,.12,0x6d583a,{k:5}).box(.8,2.6,.8,-1.8,h+2.2,-2.4,0x9b5b48,{k:6}).box(1,.2,1,-1.8,h+3.5,-2.4,0x7d4a3c,{k:0});
+  for(let i=0;i<16;i++)b.box(.4+rnd()*.5,.3+rnd()*.3,.4+rnd()*.4,w/2+(rnd()-.3)*2.6,.15,1+rnd()*4,rnd()>.5?st:st2,{ry:rnd()*3,rz:rnd(),k:6});
+  return add(b,x,z,{ry,r:4.6,col:0xb5a98c})};
+ house(-17,13,.5);house(19,-15,2.4);house(15,22,-.7);
+ const wall=(x,z,ry,n)=>{for(let j=0;j<n;j++){const b=new B();const hh=[5,6,4,6,3,5][j%6];for(let r=0;r<hh;r++)for(let i=0;i<3;i++){if(r==hh-1&&rnd()<.4)continue;b.box(.52,.25,.42,(i-1)*.55+(r%2?.14:-.14),.13+r*.265,0,[0xa75c47,0x95503e,0xb56d55][(i+r*2+j)%3],{k:0})}
+   add(b,x+Math.cos(ry)*j*1.66,z-Math.sin(ry)*j*1.66,{ry,r:.8,hp:40,kind:'brick',col:0xa75c47})}};
+ wall(6,10,.4,6);wall(-12,-7,1.9,5);wall(-4,-20,.1,5);wall(20,3,1.5,4);
+ const bags=(x,z,ry,n)=>{const b=new B();for(let r=0;r<3;r++)for(let i=0;i<n-r;i++){const a=(i+r*.5-n/2)*.24;b.sph(.4,Math.sin(a)*3.4,.2+r*.3,Math.cos(a)*3.4-3.4,[0xbba87a,0xa99669,0xc7b68a][(i+r)%3],{ex:1.05,ey:.48,ez:.62,ry:a,k:0})}add(b,x,z,{ry,r:1.5,hp:120,kind:'sand',col:0xbba87a})};
+ bags(-6,4,.7,8);bags(9,-6,-2.2,8);bags(-9,-15,2.6,7);bags(2,19,3,7);
+ const hog=(x,z)=>{const b=new B();b.box(.2,2.6,.2,0,.75,0,0x6d625a,{rx:.95,rz:.2,k:2}).box(.2,2.6,.2,0,.75,0,0x5b524c,{rx:-.95,rz:.2,k:2}).box(.2,2.6,.2,0,.75,0,0x7a6b60,{rz:1.05,k:2});add(b,x,z,{ry:x*3,r:.8,col:0x6d625a})};
+ [[-14,1],[-15.5,-1.5],[13,7],[14.5,9.2],[4,-14],[6.5,-15],[-3,26],[0,27]].forEach(p=>hog(...p));
+ const drum=(x,z,c)=>{const b=new B();b.cyl(.38,.38,1.05,0,.53,0,c,{seg:10,k:1});for(const y of[.2,.53,.86])b.cyl(.41,.41,.06,0,y,0,c,{seg:10,k:0});add(b,x,z,{r:.45,hp:15,kind:'drum',col:c})};
+ [[-5,11,0x9a4f3d],[-4.1,11.4,0x6e7d58],[-5.2,12,0x9a4f3d],[10,1,0x9a4f3d],[10.8,.4,0x9a4f3d],[-11,8,0x6e7d58],[3,-9,0x9a4f3d],[-18,-6,0x9a4f3d]].forEach(p=>drum(...p));
+ const crate=(x,z,ry)=>{const b=new B();b.box(1,.8,.8,0,.4,0,0xa98a58,{k:5}).box(1.06,.1,.86,0,.12,0,0x846a41,{k:0}).box(1.06,.1,.86,0,.7,0,0x846a41,{k:0});add(b,x,z,{ry,r:.6,hp:20,kind:'crate',col:0xa98a58})};
+ [[-8,12,.3],[-7.6,13.1,1.2],[8.5,2.5,.8],[-13,-12,.5],[12,-9,2],[0,14,.2]].forEach(p=>crate(...p));
+ const tree=(x,z,s)=>{const b=new B();b.rod(0,0,0,.1,2.2*s,0,.2*s,0x6b5540,{k:5}).rod(.1,2.2*s,0,-.5,4*s,.2,.12*s,0x6b5540,{k:5}).rod(.05,1.8*s,0,.9,3.2*s,-.2,.09*s,0x6b5540,{k:5});
+  for(let i=0;i<7;i++){const a=i*2.4,r=i?1.0*s:0;b.add(new T.IcosahedronGeometry((.85+rnd()*.35)*s,0),[0x8d9b52,0xa3a65a,0x77884a,0xb9a456][i%4],Math.cos(a)*r,(3.4+rnd()*1.3)*s,Math.sin(a)*r,{rx:i,ry:i*2,k:0})}
+  add(b,x,z,{r:.4,hp:60,kind:'tree',col:0x8d9b52})};
+ [[-22,2],[-24,-9],[23,6],[11,15],[-9,22],[-13,-19],[8,-23],[25,-4],[-20,24],[24,14],[-2,-27],[-28,14],[28,-22],[14,29],[-24,-22],[6,33]].forEach((p,i)=>tree(p[0],p[1],.9+(i*37%10)/22));
+ const pole=(x,z,r)=>{const b=new B();b.rod(0,0,0,.15,6,0,.12,0x6d583a,{k:5}).rod(-.9,5.3,0,1.1,5.4,0,.08,0x6d583a,{k:5});for(const i of[-.7,0,.8])b.cyl(.07,.07,.2,i,5.5,0,0xd8d2bd,{k:0,seg:6});add(b,x,z,{ry:r,r:.3,hp:30,kind:'tree',col:0x6d583a})};
+ [[9,-18,.3],[4,-1.5,.3],[-1,15,.3],[-7,30,.3]].forEach(p=>pole(...p));
+ // ---------------- the wider world ----------------
+ // relay station (the player's base): sandbag ring with a gate, radio mast, fuel tanks, tent, repair gantry over the pad
+ // continuous sandbag wall along an arc, cut into ~2 m props so it still blocks and can be shot apart; param angle a -> (cx+cos a*r, cz+sin a*r)
+ const SAND=[0xbba87a,0xa99669,0xc7b68a];
+ const bagArc=(cx,cz,r,a0,a1,h=3)=>{const L=Math.abs(a1-a0)*r,nc=Math.max(1,Math.round(L/2.1));for(let c=0;c<nc;c++){const ca=a0+(a1-a0)*(c+.5)/nc,px=cx+Math.cos(ca)*r,pz=cz+Math.sin(ca)*r,b=new B(),n=Math.max(2,Math.round(L/nc/.56)),h0=height(px,pz);
+   for(let k=0;k<h;k++)for(let i=0;i<=n-(k%2?1:0);i++){const a=a0+(a1-a0)*(c+(i+(k%2)*.5)/n)/nc,x=cx+Math.cos(a)*r-px,z=cz+Math.sin(a)*r-pz;b.box(.6,.25,.38,x,height(px+x,pz+z)-h0+.13+k*.24,z,SAND[(i+k+c)%3],{ry:-a-Math.PI/2+(i%2?.04:-.04),k:0})}
+   add(b,px,pz,{r:1.05,hp:220,kind:'sand',col:0xbba87a})}};
+ {const [bx,bz]=BASE;
+  bagArc(bx,bz,11,.4+.42,.4+6.283-.42,3);
+  let b=new B();for(const [x,z] of[[-.8,-.8],[.8,-.8],[.8,.8],[-.8,.8]])b.rod(x,0,z,x*.25,11,z*.25,.07,0x5d5a52,{k:2});for(let y=1.5;y<10;y+=2.2)b.rod(-.8+y*.055,y,-.8+y*.055,.8-y*.055,y+1.1,.8-y*.055,.04,0x5d5a52,{k:2});b.box(.9,.5,.5,0,11.2,0,0x7d4a3c,{k:0}).rod(0,11,0,0,14,0,.03,0x34332f,{k:2}).cyl(.12,.12,.12,0,14.05,0,0xe7604a,{k:3});add(b,bx+6,bz+5,{r:1});
+  b=new B();for(const z of[-1.2,1.2])b.cyl(1,1,4,0,1.1,z,0x6e7d58,{ax:'x',seg:12,k:1}).box(3.6,.4,.3,0,.15,z,0x4a453c);b.box(.3,.3,.3,2.1,1.1,1.2,0xb08a3e,{k:4});add(b,bx-6,bz+4,{ry:.4,r:2.4,col:0x6e7d58});
+  b=new B();b.box(3.2,1.8,3,0,.9,0,0x8f8a68,{tx:.25,k:6}).box(3.4,.1,3.2,0,.05,0,0x4a453c).box(.8,1.2,.05,0,.6,1.52,0x3a342c,{k:0});add(b,bx+5,bz-5,{ry:-.3,r:2});
+  b=new B();for(const s of[-1,1])b.rod(s*2.4,0,-1.6,s*2.4,5,-1.6,.12,0x6b6150,{k:2}).rod(s*2.4,0,1.6,s*2.4,5,1.6,.12,0x6b6150,{k:2}).rod(s*2.4,5,-1.6,s*2.4,5,1.6,.12,0x6b6150,{k:2});b.box(5.2,.3,.35,0,5,0,0x7d4a3c,{k:0}).box(.4,.5,.5,0,4.6,0,0x4a453c).rod(0,4.4,0,0,3.2,0,.03,0x34332f,{k:2});add(b,bx-1,bz-4,{r:.3});
+  for(let i=0;i<6;i++){b=new B();b.box(1,.06,.5,0,.03,0,i%2?0xd8c24a:0x34332f,{k:0});add(b,bx-1+(i-2.5)*1,bz-4+2.2,{r:0,kind:'flat'})}
+  [[3,2,.4],[3.8,2.6,1],[-3,-6,.2]].forEach(([x,z,r])=>crate(bx+x,bz+z,r))}
+ // ruined town to the north-east
+ house(52,48,.3);house(70,62,1.8);house(48,72,-.4);house(78,40,2.6);wall(58,58,.9,6);wall(40,60,2,4);wall(66,78,.2,5);bags(60,40,.4,8);bags(72,52,2.2,7);
+ [[56,66,.5],[62,44,1]].forEach(p=>crate(...p));[[55,55,0x9a4f3d],[56,56,0x6e7d58],[68,70,0x9a4f3d]].forEach(p=>drum(...p));
+ // dead trees and sunken drums in the swamp
+ const snag=(x,z,s)=>{const b=new B();b.rod(0,-.3,0,.2,3.4*s,.1,.16*s,0x4f4336,{k:5}).rod(.1,2.2*s,0,1,3.1*s,.3,.07*s,0x4f4336,{k:5}).rod(.15,2.8*s,0,-.7,3.6*s,-.2,.06*s,0x4f4336,{k:5});add(b,x,z,{r:.4,hp:40,kind:'tree',col:0x4f4336})};
+ for(let i=0;i<16;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*30;const x=SWAMP_C[0]+Math.cos(a)*r,z=SWAMP_C[1]+Math.sin(a)*r;if(i<11)snag(x,z,.8+rnd()*.6);else drum(x,z,0x6e7d58)}
+ // rocks on the highland
+ for(let i=0;i<14;i++){const a=rnd()*6.28,r=8+rnd()*24,x=68+Math.cos(a)*r/.8,z=-62+Math.sin(a)*r,b=new B(),s=.8+rnd()*1.4;if(Math.hypot(x-FORT[0],z-FORT[1])<50)continue;b.add(new T.IcosahedronGeometry(s,0),[0x8b8170,0x9a907c,0x7a7264][i%3],0,s*.4,0,{rx:rnd()*3,ry:rnd()*3,k:6});add(b,x,z,{r:s*.9,col:0x8b8170})}
+ // scattered trees and obstacles across the plain, kept off the base, the town and the swamp
+ for(let i=0,n=0;i<1200&&n<130;i++){const x=(rnd()-.5)*350,z=(rnd()-.5)*350;if(Math.hypot(x-BASE[0],z-BASE[1])<18||Math.hypot(x-60,z-58)<28||Math.hypot(x-FORT[0],z-FORT[1])<50||(()=>{const dx=x-FORT[0],dz=z-FORT[1],sv=dx*.2+dz*.98;return sv>0&&sv<90&&Math.abs(-dx*.98+dz*.2)<12})()||swamp(x,z)>.2||Math.hypot(x,z)<34||Math.abs(x*.45+z*.12-5+3*Math.sin(z*.07))<3)continue;n++;if(n%5==0)hog(x,z);else tree(x,z,.85+rnd()*.5)}
+ // field artillery position on a cliff-walled mesa, facing west; the only way up is the north ramp
+ {const [fx,fz]=FORT;const sand=SAND;
+  const bagrow=(x0,z0,x1,z1,h=2)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/2.2)),ry=Math.atan2(x1-x0,z1-z0);for(let i=0;i<n;i++){const t=(i+.5)/n,b=new B();for(let r=0;r<h;r++)for(let k=-1;k<=1;k++)b.box(.62,.26,.36,0,.14+r*.25,k*.66+(r%2)*.2,sand[(i+r+k+3)%3],{ry:.05*k,k:0});add(b,x0+(x1-x0)*t,z0+(z1-z0)*t,{ry,r:1.1,hp:160,kind:'sand',col:0xbba87a})}};
+  const floor=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),b=new B(),cx=(x0+x1)/2,cz=(z0+z1)/2,h0=height(cx,cz);for(let i=0;i<L/1.2;i++){const t=-L/2+.6+i*1.2,y=height(cx+(x1-x0)/L*t,cz+(z1-z0)/L*t)-h0;b.box(2.0,.06,1.25,0,y+.0,t,0x3e3226,{k:0}).box(1.5,.05,.12,0,y+.05,t,0x6b5540,{k:5})}add(b,(x0+x1)/2,(z0+z1)/2,{ry:Math.atan2(x1-x0,z1-z0),r:0,kind:'flat'})};
+  const ring=(cx,cz,r,a0,a1,h=3)=>{const b=new B(),n=Math.max(2,Math.round(Math.abs(a1-a0)*r/.56)),h0=height(cx,cz);for(let k=0;k<h;k++)for(let i=0;i<=n-(k%2);i++){const a=a0+(a1-a0)*(i+(k%2)*.5)/n,x=Math.sin(a)*r,z=Math.cos(a)*r;b.box(.6,.25,.38,x,height(cx+x,cz+z)-h0+.13+k*.24,z,sand[(i+k)%3],{ry:a+(i%2?.04:-.04),k:0})}add(b,cx,cz,{r:0,kind:'solid',col:0xbba87a})};
+  const pitFloor=(cx,cz,r)=>{const b=new B();b.cyl(r,r,.05,0,.03,0,0x5a4a36,{seg:18,k:0});add(b,cx,cz,{r:0,kind:'flat'})};
+  const wire=(x,z,ry)=>{const b=new B();for(const s of[-1.4,0,1.4])b.rod(s-.5,0,-.4,s+.5,1.2,.4,.04,0x5d5a52,{k:2}).rod(s+.5,0,-.4,s-.5,1.2,.4,.04,0x5d5a52,{k:2});for(const y of[.35,.7,1.05])b.rod(-2,y,0,2,y+.05,0,.012,0x8a8478,{k:2});for(let i=0;i<5;i++)b.rod(-2+i*.8,.2,-.3,-1.6+i*.8,1.1,.3,.012,0x8a8478,{k:2});add(b,x,z,{ry,r:.8,hp:12,kind:'brick',col:0x5d5a52})};
+  const trench=(pts,hi=1)=>{for(let i=0;i<pts.length-1;i++){const[a,c]=[pts[i],pts[i+1]],x0=fx+a[0],z0=fz+a[1],x1=fx+c[0],z1=fz+c[1],L=Math.hypot(x1-x0,z1-z0),nx=-(z1-z0)/L,nz=(x1-x0)/L;
+   floor(x0,z0,x1,z1);bagrow(x0+nx*1.35*hi,z0+nz*1.35*hi,x1+nx*1.35*hi,z1+nz*1.35*hi,2);bagrow(x0-nx*1.35*hi,z0-nz*1.35*hi,x1-nx*1.35*hi,z1-nz*1.35*hi,1);
+   const b=new B();for(let k=0;k<L/1.6;k++)b.rod(0,0,-L/2+k*1.6,0,.55,-L/2+k*1.6,.05,0x5d4a36,{k:5});add(b,(x0+x1)/2-nx*1.05*hi,(z0+z1)/2-nz*1.05*hi,{ry:Math.atan2(x1-x0,z1-z0),r:0,kind:'flat'})}};
+  const stub=(a,c)=>floor(fx+a[0],fz+a[1],fx+c[0],fz+c[1]);
+  // 1) fire trench behind the three west bunkers (doors open into it), arms running to the two flank bunkers
+  trench([[-30,-27],[-31.2,-20],[-30.2,-16],[-31.4,-13],[-30,-6.5],[-31.4,0],[-30,6.5],[-31.4,13],[-30.2,16],[-31.2,20],[-30,27]],1);
+  stub([-33.6,0],[-31.4,0]);trench([[-30,27],[-25,28.4],[-20,29]],-1);trench([[-30,-27],[-25,-28.4],[-20,-29]],1);
+  // 2) communication trench forward-to-rear, passing between the middle gun pits, to the battery trench behind the guns
+  trench([[-31.4,0],[-24,2],[-16,-1],[-8,1],[-3,0],[6,0]],-1);
+  // 3) battery trench behind the four howitzer pits, a short stub into each pit's rear gap; command post off its middle
+  trench([[6,-25],[7,-14],[6,0],[7,14],[6,25]],1);for(const z of[-21,-7,7,21])stub([6,z],[3.7,z]);trench([[6,0],[14.1,0]],1);
+  // 4) arms to the two bunkers flanking the ramp top (doors face away from the ramp)
+  trench([[6,25],[0,24.6],[-6,25.8],[-5.4,28.7]],-1);
+  trench([[7,14],[12,16],[15.6,21.4],[16.2,24.3]],1);
+  // 5) AA and AT positions tied in with short crawl trenches
+  trench([[-8,1],[-14,8]],-1);trench([[-8,1],[-14,-8]],1);trench([[7,-14],[20,-15]],1);trench([[12,16],[20,13]],1);trench([[-20,-29],[-15,-24.5]],1);
+  // howitzer pits: wall open at the muzzle (west) and at the rear (crew door); camouflage net on poles overhead
+  for(const z of[-21,-7,7,21]){const cx=fx,cz=fz+z;ring(cx,cz,3.9,-Math.PI/2+.5,Math.PI/2-.45);ring(cx,cz,3.9,Math.PI/2+.45,3*Math.PI/2-.5);pitFloor(cx,cz,3.6);
+   const b=new B();for(const[x,q]of[[-3.4,-3.4],[3.4,-3.4],[3.4,3.4],[-3.4,3.4]])b.rod(x,0,q,x,3.2,q,.06,0x6b5540,{k:5});b.rod(-3.4,3.2,-3.4,3.4,3.2,3.4,.02,0x4a453c,{k:2}).rod(3.4,3.2,-3.4,-3.4,3.2,3.4,.02,0x4a453c,{k:2});for(let i=0;i<9;i++)for(let j=0;j<9;j++){if((i*7+j*5)%10<3)continue;const sag=.35*(1-Math.hypot(i-4,j-4)/5.7);b.box(.7,.03,.55,-3.3+i*.82,3.2-sag,-3.3+j*.82,[0x6e7346,0x5b6139,0x7d7a4c,0x86754c][(i*3+j)%4],{ry:(i*j)%5*.4,k:6})}const p=add(b,cx,cz,{r:0,kind:'flat'});p.mesh.raycast=()=>{}}
+  // quad AA pits: low round wall with a rear gap
+  for(const[x,z]of AAP){ring(x,z,2.7,.45-Math.PI,Math.PI-.45);pitFloor(x,z,2.4)}
+  // command post (rear door into the battery trench), two half-buried ammunition magazines, watchtower
+  {const b=new B();b.box(5,2.2,3.6,0,1.1,0,0x9c968a,{k:6,tx:.92,tz:.92}).box(5.4,.4,4,0,2.35,0,0x8a857a,{k:6}).box(2.2,.22,.08,0,1.5,1.82,0x2a2622,{k:0}).box(.9,1.6,.1,1.6,.8,-1.82,0x5d5a52,{k:2}).rod(-1.8,2.5,-1,-1.9,5.5,-1.1,.03,0x34332f,{k:2});add(b,fx+16,fz,{ry:Math.PI/2,r:2.8,col:0x9c968a})}
+  for(const[x,z]of[[12,-30],[26,4]]){const b=new B();b.box(4.4,1.6,3.2,0,.6,0,0x8a857a,{k:6,tx:.85,tz:.8}).box(4.8,.5,3.6,0,1.55,0,0x6b6a55,{k:6,tx:.9}).box(1.1,1.2,.08,0,.6,1.62,0x4a453c,{k:2});for(let i=0;i<8;i++)b.box(.62,.26,.36,-2.2+i*.62,.13,1.9,sand[i%3],{k:0});add(b,fx+x,fz+z,{r:2.5,col:0x8a857a});crate(fx+x+2.8,fz+z+1.6,.3);crate(fx+x-2.6,fz+z+2,.9)}
+  {const b=new B();for(const [x,z] of[[-1,-1],[1,-1],[1,1],[-1,1]])b.rod(x,0,z,x*.7,6,z*.7,.1,0x6b5540,{k:5});b.box(2.2,.15,2.2,0,6,0,0x846a41,{k:5}).box(2.2,.8,.08,0,6.45,1.1,0x846a41,{k:5}).box(.08,.8,2.2,1.1,6.45,0,0x846a41,{k:5}).box(2.4,.1,2.4,0,7.6,0,0x5d5a52,{rx:.08}).rod(-1,6,-1,-1,7.6,-1,.05,0x6b5540,{k:5}).rod(1,6,1,1,7.6,1,.05,0x6b5540,{k:5});add(b,fx+22,fz-30,{r:1.2,hp:90,kind:'tree',col:0x6b5540})}
+  // the ramp: dragon's teeth across the foot with a dog-leg gate, a minefield, staggered hedgehogs and two wire belts
+  const RP=(sv,l)=>[fx+.2*sv-.98*l,fz+.98*sv+.2*l],rry=Math.atan2(.2,.98)+Math.PI/2;
+  const tooth=(x,z)=>{const b=new B();b.box(1.1,1.2,1.1,0,.55,0,[0x9c968a,0x8a857a,0xa8a294][Math.abs(Math.round(x*7))%3],{tx:.35,tz:.35,k:6}).box(1.3,.2,1.3,0,.08,0,0x77736a,{k:6});add(b,x,z,{r:.75,col:0x9c968a})};
+  for(let l=-7;l<=7;l+=1.6){if(l>1.2&&l<4.4)continue;tooth(...RP(66,l))}for(let l=-7;l<=7;l+=1.6){if(l>-4.6&&l<-1.4)continue;tooth(...RP(69.5,l))}
+  for(const[sv,l]of[[40,-3],[43,2.5],[47,-1],[51,3],[54,-3.5]]){const[x,z]=RP(sv,l);hog(x,z)}
+  for(const[sv,l]of[[37,-3.6],[37,.4],[49,3.6],[49,-.4]]){const[x,z]=RP(sv,l);wire(x,z,rry)}
+  MINES.length=0;for(const[sv,l]of[[56,-4],[57,1],[58.5,4.5],[59,-1.5],[61,2.5],[61.5,-5],[63,0],[64,4],[58,6.2],[62.5,-3]]){const[x,z]=RP(sv,l);MINES.push([x,z]);const b=new B();b.cyl(.28,.32,.12,0,.03,0,0x4b4d50,{seg:10,k:2}).cyl(.04,.04,.12,0,.12,0,0x34332f,{k:2});const p=add(b,x,z,{r:0,kind:'flat'});p.mesh.raycast=()=>{}}
+  // warning signs at the foot of the ramp
+  for(const l of[-8.5,8.5]){const[x,z]=RP(71,l),b=new B();b.rod(0,0,0,0,1.6,0,.05,0x6b5540,{k:5}).box(.7,.6,.04,0,1.5,0,0xd8c24a,{rz:.785,k:3}).box(.4,.35,.05,0,1.5,0,0x9a4f3d,{rz:.785,k:3});add(b,x,z,{ry:rry,r:.2,hp:20,kind:'tree',col:0x6b5540})}
+ }
+ // anti-tank gun pits: continuous sandbag horseshoe, open to the rear, dug-earth floor
+ {const sand=[0xbba87a,0xa99669,0xc7b68a];for(const[x,z,f]of ATP){const b=new B(),r=3.3,a0=f-2.05,a1=f+2.05,n=Math.round((a1-a0)*r/.56),h0=height(x,z);for(let k=0;k<3;k++)for(let i=0;i<=n-(k%2);i++){const a=a0+(a1-a0)*(i+(k%2)*.5)/n,px=Math.sin(a)*r,pz=Math.cos(a)*r;b.box(.6,.25,.38,px,height(x+px,z+pz)-h0+.13+k*.24,pz,sand[(i+k)%3],{ry:a+(i%2?.04:-.04),k:0})}
+  b.cyl(r-.3,r-.3,.05,0,.03,0,0x5a4a36,{seg:18,k:0});add(b,x,z,{r:0,kind:'solid',col:0xbba87a})}}
+ // grass
+ const g=new T.BufferGeometry(),P=[],Cc=[],I=[];for(let i=0;i<4;i++){const a=i*1.57+.4,r=.17*(i%2+.5),cx=Math.cos(a)*r,cz=Math.sin(a)*r,h=.42+i%3*.16;for(const q of[0,1.57]){const dx=Math.cos(a+q)*.13,dz=Math.sin(a+q)*.13;P.push(cx-dx,0,cz-dz,cx+dx,0,cz+dz,cx,h,cz)}}
+ for(let i=0;i<P.length/3;i++){Cc.push(1,1,1);I.push(0,0)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('aCol',new T.Float32BufferAttribute(Cc,3));g.setAttribute('aInf',new T.Float32BufferAttribute(I,2));g.computeVertexNormals();
+ const N=1300,tint=new Float32Array(N*3),gm=mat(0,0,{GRASS:1,TINT:1});gm.side=T.DoubleSide;const im=new T.InstancedMesh(g,gm,N),m=new T.Matrix4(),BX=new Float32Array(N*3);
+ const cs=[[.60,.66,.36],[.50,.58,.33],[.72,.68,.42],[.76,.66,.42]];let cx=0,cz=0;
+ for(let i=0;i<N;i++){if(i%6==0){cx=(rnd()-.5)*110;cz=(rnd()-.5)*110}BX[i*3]=cx+(rnd()-.5)*3;BX[i*3+1]=cz+(rnd()-.5)*3;BX[i*3+2]=rnd()*4|0}
+ const ta=new T.InstancedBufferAttribute(tint,3);g.setAttribute('iTint',ta);im.frustumCulled=false;im.raycast=()=>{};scene.add(im);
+ // grass lives in a 110 m tile that follows the player; in the swamp it turns into tall dark reeds
+ props.grass=(px,pz)=>{for(let i=0;i<N;i++){const x=px+((BX[i*3]-px)%110+165)%110-55,z=pz+((BX[i*3+1]-pz)%110+165)%110-55,w=swamp(x,z),s=(.7+(i%7)*.12)*(1+w*.9);m.makeScale(s,s*(1+w*.8),s);m.setPosition(x,height(x,z)-.02,z);im.setMatrixAt(i,m);const c=cs[BX[i*3+2]];tint.set(w>.5?[.42,.44,.28]:c,i*3)}im.instanceMatrix.needsUpdate=true;ta.needsUpdate=true};props.grass(0,0);
+ return props}

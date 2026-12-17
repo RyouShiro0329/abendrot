@@ -1,0 +1,5 @@
+node_modules/
+__pycache__/
+abendrot-game/o.js
+abendrot-game/dev.html
+*.blend1
