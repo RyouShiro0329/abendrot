@@ -136,16 +136,17 @@ export function enemy(scene,C,name,kind='',o={}){
   const g=hold(L.lo,0,-.72,.52);part(M,'sh'+k,l+'護盾',70,42,g,b,{kind:'plate',ax:'z'})}
  return M}
 
-// 敵方統一的紅色感測眼；第一代接管兵器另加車頂感測桿（取代艙蓋）。掛在砲塔（或主要部位）上，跟著部位一起飛走
-export function eyes(M,gen){const p=M.parts.tur||M.parts.mg||M.parts.hull;if(!p||M.eyes)return;const a=p.mesh.geometry.attributes.position.array,n=a.length/3,b=new B(),R=0xff3b28,DK=0x23201c;
- // 用頂點分佈找砲塔正面（忽略天線、砲管這類細長零件）
- const q=(arr,t)=>{const s=[...arr].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(t*s.length))]},X=[],Y=[],Z=[];for(let i=0;i<n;i++){X.push(a[i*3]);Y.push(a[i*3+1]);Z.push(a[i*3+2])}
- const z8=q(Z,.8),fy=[],fx=[];for(let i=0;i<n;i++)if(Z[i]>=z8){fy.push(Y[i]);fx.push(Math.abs(X[i]))}
- const y=q(fy,gen==3?.55:.62),w=Math.max(.5,q(fx,.7)),band=[];for(let i=0;i<n;i++)if(Math.abs(Y[i]-y)<.2&&Math.abs(X[i])<w)band.push(Z[i]);const zf=q(band.length?band:Z,.92),sc=Math.min(1,Math.max(.6,w/1));
- const pts=gen==3?[[-.42,0],[.42,0],[0,.26]]:[[-.45,0],[.45,0]];
- for(const[x,yy]of pts){const X0=x*w*.9,Y0=y+yy*sc;b.box(.36*sc,.3*sc,.34,X0,Y0,zf-.06,DK,{k:2}).cyl(.12*sc+.03,.12*sc+.03,.1,X0,Y0,zf+.15,R,{ax:'z',seg:10,k:3}).cyl(.05,.05,.04,X0,Y0,zf+.21,0xffc4a0,{ax:'z',seg:6,k:3})}
- if(gen==1){const yt=q(Y,.9),x0=w*.35,z0=q(Z,.4);b.rod(x0,yt-.05,z0,x0,yt+.45,z0,.04,DK,{k:2}).box(.3,.2,.26,x0,yt+.52,z0,0x4a453c,{k:2}).cyl(.07,.07,.06,x0,yt+.52,z0+.15,R,{ax:'z',seg:8,k:3})}
- const m=b.mesh(mat(M.obj,M.flag));m.raycast=()=>{};p.mesh.add(m);M.eyes=m}
+// AI 控制的痕跡：只放在合理的位置，少量。觀測鏡前端換成一顆紅色鏡片；守墓人砲塔頂一個小感測罩；碉堡屋頂一根通訊天線；四聯機槍不加
+export function eyes(M){if(M.eyes)return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
+ const vs=p=>{const a=p.mesh.geometry.attributes.position.array,o=[];for(let i=0;i<a.length;i+=3)o.push([a[i],a[i+1],a[i+2]]);return o},q=(arr,t)=>{const s=[...arr].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(t*s.length))]};
+ let p;
+ if(M.parts.opt){p=M.parts.opt;const v=vs(p),zf=q(v.map(a=>a[2]),.97),fr=v.filter(a=>a[2]>zf-.12),y=q(fr.map(a=>a[1]),.5),x=q(fr.map(a=>a[0]),.5);
+  b.cyl(.075,.075,.05,x,y,zf+.02,DK,{ax:'z',seg:10,k:2}).cyl(.055,.055,.05,x,y,zf+.04,R,{ax:'z',seg:10,k:3})}
+ else if(kind=='t'&&M.parts.tur){p=M.parts.tur;const v=vs(p),Z=v.map(a=>a[2]),zc=q(Z,.6),top=q(v.filter(a=>a[2]>zc-.3&&a[2]<zc+.3&&a[0]>.2&&a[0]<.8).map(a=>a[1]),.9);
+  const x=.5,z=zc;b.box(.34,.2,.4,x,top+.1,z,0x4a4740,{tz:.85,k:1}).box(.36,.05,.44,x,top+.21,z,DK,{k:2}).cyl(.055,.055,.04,x,top+.1,z+.21,R,{ax:'z',seg:10,k:3})}
+ else if(kind=='g'&&M.parts.hull){p=M.parts.hull;const v=vs(p),Y=v.map(a=>a[1]),top=q(Y,.96),zb=q(v.map(a=>a[2]),.25);
+  b.rod(-.9,top-.1,zb,-.9,top+1.9,zb,.035,DK,{k:2}).rod(-1.15,top+1.55,zb,-.65,top+1.55,zb,.02,DK,{k:2}).box(.16,.2,.16,-.9,top+.05,zb,0x4a453c,{k:2}).sph(.05,-.9,top+1.95,zb,R,{k:3})}
+ if(!p)return;const m=b.mesh(mat(M.obj,M.flag));m.raycast=()=>{};p.mesh.add(m);M.eyes=m}
 
 /* a pair of small missile pods (same shape as the rocket walker's), scaled down, for a shoulder or back mount */
 export function podPair(M,C,par,x,y,z,hp,lab,player){M.muzP=M.muzP||{};for(const sd of[-1,1]){const b=new B();
