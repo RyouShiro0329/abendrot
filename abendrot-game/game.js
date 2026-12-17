@@ -381,7 +381,7 @@ m:[
  ['all','整台',null,'掘墓者的方塊車體，兩肩各掛一個方盒。','四腳鑄造車體和主砲砲塔不變，砲塔後方兩側各架一具肩掛飛彈莢艙。遠看時肩上兩個方箱和紅黃彈頭最明顯。'],
  ['pod','肩掛飛彈莢艙',M=>PM(M,'podL','podR'),'方盒，前面四個圓點。','裝甲箱體裡是 2×2 發射管，前蓋往上掀開，有固定箍環、側軌、底部叉架和電纜；彈頭紅黃相間。被打掉可能殉爆。']],
 h:[
- ['all','整台',null,'方盒車體加一個大方盒戰鬥室，砲管是直筒。','低矮長車體上蓋固定式戰鬥室，前面是球形砲盾，砲管又長又粗，雙室制退器；八個交錯小負重輪，整片側裙板。正面極厚，要繞側面打。'],
+ ['all','整台',null,'方盒車體加一個大方盒戰鬥室，砲管是直筒。','低矮長車體上蓋固定式戰鬥室，前面是球形砲盾，砲管又長又粗，雙室制退器；八個交錯小負重輪，整片側裙板。正面極厚，要繞側面打。職能是獵殺：交戰時不正面硬拚，會加速繞到你的側翼或背後再開火，頭上跳出「側翼包抄」時要注意轉身。'],
  ['gun','砲盾與長砲管',M=>PM(M,'tur','gun'),'圓球加直筒。','鑄造球形砲盾嵌在環形座裡，左右只能轉約 11 度；砲管有抽煙器、擊殺環和雙室制退器。'],
  ['trk','履帶',M=>PM(M,'trkL','plL'),'方塊履帶和圓餅輪。','八個小負重輪交錯排列、四個托帶輪、前方主動輪，外側一整片側裙板掛著備用負重輪，後角被打凹。']],
 k:[
@@ -424,6 +424,7 @@ const WHO={p:['鐵鷲 二型','鐵鷲 二型（座機）',()=>player(scene,PAL.t
  u:['送葬者','Bestatter　送葬者 浮游火箭型',()=>enemy(scene,PAL.moss,'','u'),'u','x'],t:['守墓人','Grabwächter　守墓人 主力戰車',()=>tank(scene,PAL.slate,''),'t','x'],tm:['守墓人 飛彈','Grabwächter Ausf.R　守墓人 飛彈型',()=>tank(scene,PAL.slate,'',{msl:1}),'tm','x'],
  h:['斷頭台','Fallbeil　斷頭台 重型驅逐車',()=>destroyer(scene,PAL.moss,''),'h','x'],a:['喪鐘','Totenglocke　喪鐘 榴彈砲',()=>artillery(scene,PAL.rust,''),'a','x'],k:['八八砲','Pak 88　八八型 反戰車砲',()=>atgun(scene,PAL.slate,''),'k','x'],
  q:['四聯機槍','Flakvierling　四聯裝防空機槍',()=>quadAA(scene,PAL.slate,''),'q','x'],g:['碉堡','MG-Bunker　機槍碉堡',()=>bunker(scene,PAL.conc,''),'g','x']};
+const ROLEW={e:'突擊',e2:'突擊',m:'火力支援',r:'火力支援',u:'火力支援',t:'突擊',tm:'突擊',h:'獵殺',a:'陣地設施',k:'陣地設施',q:'陣地設施',g:'陣地設施'};
 const GEN={e:2,e2:2,m:2,r:2,u:3,t:1,tm:1,h:1,a:1,k:1,q:1,g:1},GENL=['','第一代・接管兵器','第二代・人造人機甲','第三代・AI 原生兵器'],GENK={'':2,u:3,t:1,h:1,a:1,k:1,q:1,g:1};
 let wSide='x';const ptOf=w=>{let k=WHO[w][3];while(typeof PT[k]=='string')k=PT[k];return k};
 function whoUI(){const W=$('#who');W.replaceChildren();const tb=document.createElement('div');tb.className='tabs';for(const[sd,n]of[['f','友軍'],['x','敵軍']]){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',wSide==sd);b.onclick=()=>{wSide=sd;whoUI()};tb.append(b)}W.append(tb);
@@ -439,7 +440,7 @@ function part(k){const s=show;s.q=PT[s.pk].find(x=>x[0]==k);s.z=1;for(const b of
  s.sel=s.ms.map(M=>s.q[2]?s.q[2](M):meshesOf(M));vis()}
 // only one machine is on stage; the other waits in the same pose so switching keeps angle and scale
 function vis(){const s=show;s.ms.forEach((M,i)=>{for(const m of meshesOf(M)){if(i==s.i&&s.sel[i].includes(m)){m.layers.enable(0);m.layers.enable(1)}else m.layers.disableAll()}});$('#v0').setAttribute('aria-pressed',!s.i);$('#v1').setAttribute('aria-pressed',!!s.i);$('#far').setAttribute('aria-pressed',s.far);
- $('#qt').textContent=WHO[s.who][1]+'　'+s.q[1]+(s.i?'　新版':'　舊版');$('#q0').textContent=(s.q[0]=='all'&&GEN[s.who]?'【'+GENL[GEN[s.who]]+'】':'')+s.q[3+s.i];$('#dt').textContent=`三角面 ${triN(s.sel[s.i]).toLocaleString()}`}
+ $('#qt').textContent=WHO[s.who][1]+'　'+s.q[1]+(s.i?'　新版':'　舊版');$('#q0').textContent=(s.q[0]=='all'&&GEN[s.who]?'【'+GENL[GEN[s.who]]+(ROLEW[s.who]?'・'+ROLEW[s.who]:'')+'】':'')+s.q[3+s.i];$('#dt').textContent=`三角面 ${triN(s.sel[s.i]).toLocaleString()}`}
 const bs=new T.Sphere(),bx=new T.Box3(),bq=new T.Box3();
 function bound(L){bx.makeEmpty();for(const m of L)bx.union(bq.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));return bx.getBoundingSphere(bs)}
 function stepShow(dt){const s=show,W=VW(),H=VH(),port=W<H;G.uTime.value+=dt;s.a+=s.v*dt;const P0=(M,x,z)=>{M.pos.set(x,height(x,z),z);M.yaw=M.ty=s.a;M.pitch=0;for(const L of M.legs){home(M,L,L.foot);L.yaw=M.yaw;L.t=1}pose(M,0)};
@@ -461,6 +462,15 @@ $('#cmp').onclick=()=>stage(true,'e');$('#back').onclick=()=>stage(false);
 const setBl=()=>{for(const b of document.querySelectorAll('#pan [data-bl]'))b.setAttribute('aria-pressed',+b.dataset.bl==look.bl)};for(const b of document.querySelectorAll('#pan [data-bl]'))b.onclick=()=>{look.bl=+b.dataset.bl;for(const M of[P,foe,...wrecks])if(M)useBlender(M,look.bl);setBl()};setBl();
 const drop=M=>{if(M)scene.remove(M.root,M.legsG)};
 const TY=[[PAL.slate,'Totengräber Ausf.A　掘墓者 甲型',''],[PAL.rust,'Totengräber Ausf.B　掘墓者 乙型',''],[PAL.moss,'Bestatter　送葬者 浮游火箭型','u'],[PAL.slate,'Grabwächter　守墓人 主力戰車','t'],[PAL.rust,'Totenglocke　喪鐘 榴彈砲','a'],[PAL.conc,'MG-Bunker　機槍碉堡','g'],[PAL.rust,'Totengräber Ausf.C　掘墓者 丙型 飛彈型','',{msl:1}],[PAL.slate,'Grabwächter Ausf.R　守墓人 飛彈型','t',{msl:1}],[PAL.moss,'Fallbeil　斷頭台 重型驅逐車','h'],[PAL.slate,'Pak 88　八八型 反戰車砲','k'],[PAL.slate,'Flakvierling　四聯裝防空機槍','q'],[PAL.moss,'Totengräber Ausf.D　掘墓者 丁型 砲兵型','',{how:1}]];
+// 機動單位職能：as 突擊（正面壓上）、fs 火力支援（保持距離）、hu 獵殺（繞側翼）、sc 偵察、cm 指揮；陣地設施不填
+const ROLE_T=['as','as','fs','as','','','fs','as','hu','','','fs'],ROLEN={as:'突擊',fs:'火力支援',hu:'獵殺',sc:'偵察',cm:'指揮'};
+// 各職能交戰距離（公尺）：太遠就靠近、太近就後退
+function roleRng(M){const r=M.role;return r=='fs'?(M.kind=='u'?[19,27]:[34,55]):r=='sc'?[40,58]:r=='cm'?[24,36]:M.kind=='t'?(M.big?[30,48]:[18,30]):[10,17]}
+// 職能移動目標：回傳 [目標x, 目標z, 前進(1)/後退(-1)/停(0), 面向角]
+function roleGoal(M,d,to){const GR=M.grp;if(GR.rout>0)return[M.pos.x*2-P.pos.x,M.pos.z*2-P.pos.z,1,Math.atan2(M.pos.x-P.pos.x,M.pos.z-P.pos.z)];
+ if(M.role=='hu'&&d>10){const ah=Math.atan2(M.pos.x-P.pos.x,M.pos.z-P.pos.z),af=P.yaw+M.fl*1.8,df=wrap(af-ah),a=Math.abs(df)>.8?ah+Math.sign(df)*.8:af,R=Math.abs(df)>.8?Math.max(26,Math.min(d,40)):24,fx_=P.pos.x+Math.sin(a)*R,fz_=P.pos.z+Math.cos(a)*R,gd=Math.hypot(fx_-M.pos.x,fz_-M.pos.z);
+  if(gd>5){if(!M.flk){M.flk=1;label(wp(M.parts.hull),'側翼包抄','r')}return[fx_,fz_,1,Math.atan2(fx_-M.pos.x,fz_-M.pos.z)]}M.flk=0;return[P.pos.x,P.pos.z,0,to]}
+ const[a,b]=roleRng(M);return[P.pos.x,P.pos.z,d>b?1:d<a?-1:0,to]}
 /* ---- free aim: drag to turn and to set the range, the guns fire at the screen centre ---- */
 let free=false,aimD=40;const aimPt=v(),aimRay=new T.Raycaster();
 function setFree(on){free=on;$('#fa').textContent=free?'鎖定瞄準':'自由瞄準';$('#fa').setAttribute('aria-pressed',free);$('#xh').hidden=!free;if(free){orb=wrap(cyaw+orb);cyaw=0;pitchO=0}}
@@ -509,10 +519,10 @@ const PATROLS=[{n:'城鎮巡邏隊',r:[[38,32],[80,36],[84,78],[40,80]],t:[0,6]}
   p:[[0,-21],[0,-7],[0,7],[0,21],[-34,-13],[-35.5,0],[-34,13],[-20,31],[-20,-31],[-5,30.6],[16.6,26.2]].map(([x,z])=>[FORT[0]+x,FORT[1]+z]).concat([[ATP[0][0],ATP[0][1]],[ATP[4][0],ATP[4][1]],...AAP]),
   y:[-PI/2,-PI/2,-PI/2,-PI/2,-PI/2,-PI/2,-PI/2,0,PI,.2,.2,ATP[0][2],ATP[4][2],-PI/2,-PI/2,PI/2]},
  {n:'南側要道反戰車砲',r:[ATP[1]],t:[9],fixed:1,p:[ATP[1]],y:[ATP[1][2]]},{n:'坡道下反戰車砲',r:[ATP[2]],t:[9],fixed:1,p:[ATP[2]],y:[ATP[2][2]]},{n:'北側要道反戰車砲',r:[ATP[3]],t:[9],fixed:1,p:[ATP[3]],y:[ATP[3][2]]},
- {n:'裝甲巡邏隊',r:[[-30,70],[8,80],[30,34],[-6,44]],t:[3,7]},{n:'砲兵觀測組',r:[[-40,-100],[-80,-130],[-10,-150],[20,-120]],t:[11,0]},{n:'北方砲兵組',r:[[100,100],[145,125],[120,155],[80,140]],t:[11,11]},{n:'東部巡邏隊',r:[[150,-10],[160,-90],[130,-140],[140,40]],t:[3,6]},{n:'重砲獵殺組',r:[[-70,-80],[-95,-100],[-50,-105]],t:[8]}];
+ {n:'裝甲巡邏隊',r:[[-30,70],[8,80],[30,34],[-6,44]],t:[3,8]},{n:'砲兵觀測組',r:[[-40,-100],[-80,-130],[-10,-150],[20,-120]],t:[11,0]},{n:'北方砲兵組',r:[[100,100],[145,125],[120,155],[80,140]],t:[11,11]},{n:'東部巡邏隊',r:[[150,-10],[160,-90],[130,-140],[140,40]],t:[3,6]},{n:'重砲獵殺組',r:[[-70,-80],[-95,-100],[-50,-105]],t:[8]}];
 let groups=[];
 function spawnAll(){for(const M of foes)drop(M);foes=[];groups=PATROLS.map((g,gi)=>{const GR={...g,i:gi,state:'patrol',wi:0,calm:0};g.t.forEach((ti,j)=>{const ty=TY[ti],[x,z]=g.p?g.p[j]:g.r[0],o=g.p?0:j;const M=ty[2]=='q'?quadAA(scene,ty[0],ty[1]):ty[2]=='h'?destroyer(scene,ty[0],ty[1]):ty[2]=='k'?atgun(scene,ty[0],ty[1]):ty[2]=='t'?tank(scene,ty[0],ty[1],ty[3]):ty[2]=='a'?artillery(scene,ty[0],ty[1]):ty[2]=='g'?bunker(scene,ty[0],ty[1]):enemy(scene,ty[0],ty[1],ty[2],ty[3]);eyes(M);useBlender(M,look.bl);setup(M,x-o*7,z-o*5,g.y?g.y[j]:ty[2]=='a'||ty[2]=='g'||ty[2]=='k'?-PI/2:0);for(const k in M.parts){const p=M.parts[k];p.max=p.hp=Math.round(p.max*(p.main?1.1:1))}
-  Object.assign(M,{mobile:!'agkq'.includes(ty[2])||!ty[2],bt:0,cd:ty[2]=='a'?4:ty[2]?5:3,mcd:4,dir:1,dT:4,grp:GR,slot:j,see:ty[2]=='q'?65:ty[2]=='k'?60:M.big?50:ty[2]=='g'?50:ty[2]=='a'?55:ty[2]=='u'?40:32});foes.push(M)});return GR})}
+  Object.assign(M,{role:ROLE_T[ti]||'',fl:j%2?-1:1,mobile:!'agkq'.includes(ty[2])||!ty[2],bt:0,cd:ty[2]=='a'?4:ty[2]?5:3,mcd:4,dir:1,dT:4,grp:GR,slot:j,see:ty[2]=='q'?65:ty[2]=='k'?60:M.big?50:ty[2]=='g'?50:ty[2]=='a'?55:ty[2]=='u'?40:32});foes.push(M)});return GR})}
 function alert(M,why){const GR=M.grp;if(!GR||GR.state=='fight')return;GR.state='fight';GR.calm=0;for(const X of foes)if(X.grp===GR&&X.alive)label(wp(X.parts.hull),'發現目標','r');banner(GR.n+'發現你');tone(880,440,.5,.08,'square');
  // the patrol radios the nearest other one for help
  const near=groups.filter(o=>o!==GR&&o.state!='fight'&&foes.some(X=>X.grp===o)).map(o=>[o,Math.min(...foes.filter(X=>X.grp===o).map(X=>X.pos.distanceTo(M.pos)))]).sort((a,b)=>a[1]-b[1])[0];
@@ -589,8 +599,9 @@ function stepFoe(M,dt){if(!M.alive)return;const a=M.parts,eng=a.eng?a.eng.alive:
  if(M===foes.find(X=>X.grp===GR)){if(safe())GR.calm+=dt*3;if((M.kind=='a'?d>130&&!groups.some(o=>o!==GR&&o.state=='fight'):d>85)||!P.alive){GR.calm+=dt;if(GR.calm>(M.kind=='a'?30:8)){GR.state='patrol';GR.wi=0;M.warn=M.pwarn=false;M.salvo=0}}else GR.calm=0}
  if(a.eng&&!eng){a.hull.hp-=3*dt;dia();if(a.hull.hp<=0){breakPart(a.hull,v(0,1,0));return}}
  M.dT-=dt;if(M.dT<0){M.dT=rand(3,7);M.dir=Math.random()<.5?-1:1}
- let sp=0;X.set(0,0,0);if(M.mobile&&eng&&M.kind!='t'){sp=M.lost?1:M.kind=='u'?2.5:2.1;const k=M.kind=='u'?(d>27?1:d<19?-1:0):M.how?(d>55?1:d<34?-1:0):d>17?1:d<11?-1:0;X.set(dx/d*k+dz/d*M.dir*.6,0,dz/d*k-dx/d*M.dir*.6).normalize().multiplyScalar(sp);M.yaw=turn(M.yaw,to+M.dir*.25,(M.lost?.2:.45)*dt)}
- if(M.kind=='t'&&M.mobile&&eng){const k=M.big?(d>48?1:d<30?-.6:0):d>34?1:d<20?-.6:0,f=k*(M.big?2.1:3.2)*Math.max(0,Math.cos(wrap(to-M.yaw)));M.yaw=turn(M.yaw,to,.5*dt);X.set(Math.sin(M.yaw)*f,0,Math.cos(M.yaw)*f);sp=Math.abs(f);if(sp>1&&Math.random()<dt*8)dust(M.body.localToWorld(v(Math.random()<.5?1.55:-1.55,0,-2.9)),2,.8)}
+ let sp=0;X.set(0,0,0);const[gx,gz,k,face]=M.mobile&&eng?roleGoal(M,d,to):[0,0,0,to],gdx=gx-M.pos.x,gdz=gz-M.pos.z,gd=Math.hypot(gdx,gdz)||1,str=M.role=='hu'||GR.rout>0?.15:.6;
+ if(M.mobile&&eng&&M.kind!='t'){sp=(M.lost?1:M.kind=='u'?2.5:2.1)*(M.role=='hu'&&k>0?1.35:1);X.set(gdx/gd*k+dz/d*M.dir*str,0,gdz/gd*k-dx/d*M.dir*str).normalize().multiplyScalar(sp);M.yaw=turn(M.yaw,face+M.dir*.25,(M.lost?.2:.45)*dt)}
+ if(M.kind=='t'&&M.mobile&&eng){const kk=k<0?-.6:k,f=kk*(M.big?2.1:3.2)*(M.role=='hu'&&k>0?1.4:1)*Math.max(0,Math.cos(wrap(face-M.yaw)));M.yaw=turn(M.yaw,face,.5*dt);X.set(Math.sin(M.yaw)*f,0,Math.cos(M.yaw)*f);sp=Math.abs(f);if(sp>1&&Math.random()<dt*8)dust(M.body.localToWorld(v(Math.random()<.5?1.55:-1.55,0,-2.9)),2,.8)}
  X.multiplyScalar(M.hover?1.15:1-.4*swamp(M.pos.x,M.pos.z));M.vel.lerp(X,Math.min(1,dt*2));M.pos.x+=M.vel.x*dt;M.pos.z+=M.vel.z*dt;if(sp)block(M,2.6);
  const tp=wp(P.parts[M.aimAt&&P.parts[M.aimAt].alive?M.aimAt:'hull']);if(!P.alive){M.vel.multiplyScalar(.9);return}
  if(M.kind=='g'){if(a.mg.alive&&d<60){aim(M,tp,1.4,dt);M.ty=M.yaw+clamp(wrap(M.ty-M.yaw),-1.05,1.05);const off=Math.abs(wrap(to-M.ty));M.bt-=dt;if(M.bt<-1.3)M.bt=rand(1.2,2);
@@ -710,6 +721,6 @@ function dropEnd(skip){const S=dropS;if(!S)return;dropS=null;if(skip&&S.land<0){
 $('#skip').onclick=()=>dropEnd(true);
 applyLook();reset();camT.copy(P.pos);if(mode=='hq')app.classList.add('hq');
 let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(document.hidden)return;if(show)stepShow(dt);else if(mode=='hq'){hqStep(dt);pipe.draw(hqS,hqCam,hqT);return}else if(dropS)dropStep(dt);else started?step(modOpen()?0:dt):(orb+=dt*.12,step(0));pipe.draw(scene,cam,camT);hitCam(dt)}
-if(DEV)window.g={fxt:(k,a,b,s)=>({blast:gunBlast,boom,launch:(m,t)=>launch(null,m,t,.85,{big:true,mark:t.clone()}),shoot:(m,t)=>shoot(P,m,t,0,220,{big:true,pen:100,dmg:60}),mg:(m,t)=>{for(let i=0;i<6;i++)shoot(P,m,t,.01,260,{pen:20,dmg:4})},msl:(m,t)=>launch(P,m,t,.5)})[k](a,b,s),V:(x,y,z)=>v(x,y,z),cam:()=>cam,fx:()=>fx,camT:()=>camT,step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):mode=='hq'?hqStep(dt):dropS?dropStep(dt):step(dt)},hq:r=>goHQ(r),sortie:(m,d)=>{msI=m??msI;dzI=d??dzI;sortie()},get mode(){return mode},get dropS(){return dropS},dropSkip:()=>dropEnd(true),get msn(){return msn},hqDraw:()=>{hqStep(1/30);pipe.draw(hqS,hqCam,hqT);return cv.toDataURL('image/png')},get kills(){return kills},tp:()=>tpAvail(),part,stage,get show(){return show},draw:()=>{pipe.draw(scene,cam,camT);hitCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset};
+if(DEV)window.g={grps:()=>groups,fxt:(k,a,b,s)=>({blast:gunBlast,boom,launch:(m,t)=>launch(null,m,t,.85,{big:true,mark:t.clone()}),shoot:(m,t)=>shoot(P,m,t,0,220,{big:true,pen:100,dmg:60}),mg:(m,t)=>{for(let i=0;i<6;i++)shoot(P,m,t,.01,260,{pen:20,dmg:4})},msl:(m,t)=>launch(P,m,t,.5)})[k](a,b,s),V:(x,y,z)=>v(x,y,z),cam:()=>cam,fx:()=>fx,camT:()=>camT,step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):mode=='hq'?hqStep(dt):dropS?dropStep(dt):step(dt)},hq:r=>goHQ(r),sortie:(m,d)=>{msI=m??msI;dzI=d??dzI;sortie()},get mode(){return mode},get dropS(){return dropS},dropSkip:()=>dropEnd(true),get msn(){return msn},hqDraw:()=>{hqStep(1/30);pipe.draw(hqS,hqCam,hqT);return cv.toDataURL('image/png')},get kills(){return kills},tp:()=>tpAvail(),part,stage,get show(){return show},draw:()=>{pipe.draw(scene,cam,camT);hitCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset};
 else requestAnimationFrame(loop);
 if(DEV){$('#load').remove();app.classList.remove('pre')}else $('#load').classList.add('ok');
