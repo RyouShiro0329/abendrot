@@ -4,19 +4,38 @@ export const hex=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
 // world features shared with the ground shader: swamp basin (north-west), highland ridge (south-east)
 export const SWAMP=[-66,58,36],HILL=[68,-62,34];
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
-export const swamp=(x,z)=>sm(1,.72,Math.hypot(x-SWAMP[0],z-SWAMP[1])/SWAMP[2]+.14*Math.sin(x*.13)*Math.cos(z*.11));
+const swampA=(x,z)=>sm(1,.72,Math.hypot(x-SWAMP[0],z-SWAMP[1])/SWAMP[2]+.14*Math.sin(x*.13)*Math.cos(z*.11));
 export const hill=(x,z)=>sm(1.05,.35,Math.hypot((x-HILL[0])*.8,z-HILL[1])/HILL[2]+.1*Math.sin(x*.09+z*.07));
 // flat-topped mesa for the fortress (the fortress sits on it)
 // sheer cliffs all round; one ramp climbs the north side (the only way up)
 export const PLAT=[84,-52,42,10],RAMP=[.2,.98];const plat=(x,z)=>sm(1,.95,Math.hypot(x-PLAT[0],z-PLAT[1])/PLAT[2]);
 const rampSL=(x,z)=>{const dx=x-PLAT[0],dz=z-PLAT[1];return[dx*RAMP[0]+dz*RAMP[1],Math.abs(-dx*RAMP[1]+dz*RAMP[0])]};
 const ramp=(x,z)=>{const[s,l]=rampSL(x,z);if(s<PLAT[2]-10||s>PLAT[2]+32||l>7.5)return null;return[Math.min(1,Math.max(0,(s-PLAT[2]+4)/30)),sm(7.5,5.2,l)]};
-export const height=(x,z)=>{const f=plat(x,z);let h=f>.999?PLAT[3]:base(x,z)*(1-f)+PLAT[3]*f;const r=ramp(x,z);if(r){const rh=PLAT[3]*(1-r[0])+base(x,z)*r[0];h+=(Math.max(h,rh)-h)*r[1]}return h};
+const heightA=(x,z)=>{const f=plat(x,z);let h=f>.999?PLAT[3]:base(x,z)*(1-f)+PLAT[3]*f;const r=ramp(x,z);if(r){const rh=PLAT[3]*(1-r[0])+base(x,z)*r[0];h+=(Math.max(h,rh)-h)*r[1]}return h};
 // true on the cliff rim anywhere except the ramp lane: nothing may climb through here
-export const rim=(x,z)=>{const r=Math.hypot(x-PLAT[0],z-PLAT[1])/PLAT[2];if(r<.9||r>1.04)return false;const[s,l]=rampSL(x,z);return !(s>0&&l<5.4)};
-const base=(x,z)=>{const w=swamp(x,z),h=hill(x,z);return (.32*Math.sin(x*.13+1)*Math.cos(z*.11)+.2*Math.sin(x*.27+z*.19))*(1-w*.8)-w*.55+h*(5.5+.8*Math.sin(x*.21)*Math.cos(z*.17))};
+const rimA=(x,z)=>{const r=Math.hypot(x-PLAT[0],z-PLAT[1])/PLAT[2];if(r<.9||r>1.04)return false;const[s,l]=rampSL(x,z);return !(s>0&&l<5.4)};
+const base=(x,z)=>{const w=swampA(x,z),h=hill(x,z);return (.32*Math.sin(x*.13+1)*Math.cos(z*.11)+.2*Math.sin(x*.27+z*.19))*(1-w*.8)-w*.55+h*(5.5+.8*Math.sin(x*.21)*Math.cos(z*.17))};
+
+// ---- 地圖地形（主人 2026-12-17：分級地圖）：TER.k 決定 height、swamp、rim 用哪一張圖 ----
+// ash＝灰燼平原（聯合作戰地圖）；bocage＝等級一 布雷瓦勒樹籬區（參考諾曼第樹籬區：樹籬圍田、低窪小路、石造村莊、河谷）
+export const TER={k:'ash'};
+// 樹籬區的固定地物：主幹低窪小路（南北）、橫向小路（東西）、北邊的河、東南的果園高地；田埂樹籬在 40 公尺的扭曲格線上
+export const BOC={lx:z=>-30+14*Math.sin(z*.018),lz:x=>18+10*Math.sin(x*.021+1),rz:x=>118+9*Math.sin(x*.017+.5),hill:[96,-50,46],
+ hx:(k,z)=>40*k-4*Math.sin(z*.045),hz:(k,x)=>40*k-4*Math.sin(x*.05)};
+{let z=118,x=0;for(let i=0;i<8;i++){x=BOC.lx(z);z=BOC.rz(x)}BOC.bridge=[x,z]}
+const onBr=(x,z)=>BOC.deck!=null&&Math.abs(x-BOC.bridge[0])<3.3&&Math.abs(z-BOC.bridge[1])<11.5;
+const swampB=(x,z)=>onBr(x,z)?0:sm(5.5,2.2,Math.abs(z-BOC.rz(x)));
+const heightB=(x,z)=>{let h=1.5*Math.sin(x*.021+.3)*Math.cos(z*.017)+.5*Math.sin(x*.06+z*.05)+.22*Math.sin(x*.17)*Math.cos(z*.13);
+ h+=sm(1,.25,Math.hypot((x-BOC.hill[0])*.75,z-BOC.hill[1])/BOC.hill[2])*7;
+ const dr=Math.abs(z-BOC.rz(x)),v=sm(26,6,dr);h=h*(1-v*.7)-v*.6-sm(7,2.5,dr)*2.2;
+ const ln=Math.max(sm(4.6,2.4,Math.abs(x-BOC.lx(z))),sm(4.6,2.4,Math.abs(z-BOC.lz(x))));h-=ln*1.5*(1-v);return onBr(x,z)?Math.max(h,BOC.deck):h};
+{const[x,z]=BOC.bridge;BOC.deck=Math.max(heightB(x,z-11.5),heightB(x,z+11.5))+.15}
+export const swamp=(x,z)=>TER.k=='bocage'?swampB(x,z):swampA(x,z);
+export const height=(x,z)=>TER.k=='bocage'?heightB(x,z):heightA(x,z);
+export const rim=(x,z)=>TER.k=='bocage'?false:rimA(x,z);
+export function setTerrain(k){TER.k=k;G.uMap.value=k=='bocage'?1:0}
 export const SUN=new T.Vector3(.55,.95,.42).normalize();
-export const G={uTime:{value:0},uShM:{value:new T.Matrix4()},uSh:{value:null},uFlash:{value:new T.Vector4(0,0,0,0)},uDith:{value:1},uBand:{value:1},uSun:{value:SUN}};
+export const G={uTime:{value:0},uShM:{value:new T.Matrix4()},uSh:{value:null},uFlash:{value:new T.Vector4(0,0,0,0)},uDith:{value:1},uBand:{value:1},uSun:{value:SUN},uMap:{value:0}};
 const NOISE=`
 float h1(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -109,11 +128,22 @@ p=instanceMatrix*p;
 gl_Position=projectionMatrix*modelViewMatrix*p;}`,fragmentShader:`precision mediump float;out vec4 o;void main(){o=vec4(1.);}`,side:T.DoubleSide});
 export const groundMat=mk({vertexShader:VERT,fragmentShader:`precision highp float;precision highp int;precision highp sampler2D;
 `+OUT+NOISE+SHADE+`
+uniform float uMap;
 void main(){vec2 p=vW.xz;
 vec2 q=mat2(.86,.5,-.5,.86)*p;
 float a=ns(vec3(q.x*.10,q.y*.22,1.))*.6+ns(vec3(q.x*.33,q.y*.8,4.))*.4;
 float s=ns(vec3(q.x*.7,q.y*3.,7.)),t=ns(vec3(q.x*1.1,q.y*5.2,2.));
-vec3 och=vec3(.68,.59,.42),lit=vec3(.76,.68,.50),grs=vec3(.50,.54,.35),dg=vec3(.39,.45,.30),mud=vec3(.50,.40,.30);
+vec3 c0;if(uMap>.5){
+float lx=-30.+14.*sin(p.y*.018),lz=18.+10.*sin(p.x*.021+1.),rz=118.+9.*sin(p.x*.017+.5);
+vec2 cid=floor(vec2(p.x+4.*sin(p.y*.045),p.y+4.*sin(p.x*.05))/40.);float hs=fract(sin(dot(cid,vec2(12.9898,78.233)))*43758.5453);
+vec3 c=mix(vec3(.45,.54,.31),vec3(.39,.49,.28),step(.55,a));
+if(hs<.32){float fur=step(.5,fract((hs>.16?p.x:p.y)*.85+ (s-.5)*.15));c=hs<.1?mix(vec3(.74,.66,.40),vec3(.67,.59,.35),fur):mix(vec3(.58,.50,.34),vec3(.50,.43,.30),fur);}
+else if(hs<.5)c=mix(vec3(.52,.60,.34),vec3(.58,.63,.37),step(.5,s));
+c=mix(c,c*.87,step(.72,t));c=mix(c,c*.82,step(.83,ns(vec3(p*2.6,9.)))*.5);
+float ld=min(abs(p.x-lx),abs(p.y-lz));float m=smoothstep(2.4,1.3,ld+(s-.5)*.9);vec3 mud=vec3(.47,.39,.29);c=mix(c,mud*(.9+.3*s),m*.85);
+float rut=min(abs(abs(p.x-lx)-.7),abs(abs(p.y-lz)-.7));c=mix(c,mud*.72,m*smoothstep(.2,.08,rut)*.7);
+float dr=abs(p.y-rz);c=mix(c,vec3(.33,.39,.28)*(.9+.2*s),smoothstep(7.5,4.,dr));c=mix(c,vec3(.34,.44,.48)+.06*step(.78,s),smoothstep(3.9,2.7,dr+(s-.5)*.7));
+c0=c;}else{vec3 och=vec3(.68,.59,.42),lit=vec3(.76,.68,.50),grs=vec3(.50,.54,.35),dg=vec3(.39,.45,.30),mud=vec3(.50,.40,.30);
 vec3 c=mix(och,lit,smoothstep(.5,.75,s));
 float gr=smoothstep(.44,.6,a+(s-.5)*.22);c=mix(c,mix(grs,dg,step(.6,t)),gr*.9);
 c=mix(c,c*.86,step(.7,t)*(1.-gr));
@@ -127,6 +157,8 @@ vec3 bog=mix(vec3(.36,.31,.23),vec3(.30,.33,.24),smoothstep(.4,.7,a));bog=mix(bo
 c=mix(c,bog*(.9+.2*s),w);if(w>.6&&ns(vec3(p*.35,3.))>.6)c=mix(c,vec3(.40,.46,.48)+.06*step(.8,s),.85);
 float hd=length(vec2((p.x-68.)*.8,p.y+62.))/34.+.1*sin(p.x*.09+p.y*.07);float hh=smoothstep(1.05,.35,hd);
 c=mix(c,mix(vec3(.66,.60,.47),vec3(.58,.55,.48),step(.6,t)),hh*smoothstep(.3,.7,a+.3)*.7);
+c0=c;}
+vec3 c=c0;
 {float st=1.-normalize(vN).y;float bd=fract(vW.y*1.3+ns(vec3(p*.4,3.))*.8);vec3 rk=mix(vec3(.55,.49,.41),vec3(.44,.39,.34),step(.62,bd))*(.88+.24*s);c=mix(c,rk,smoothstep(.32,.5,st));}
 c=shade(c*.97,normalize(vN),vW);oC=vec4(c,1.);oI=vec4(0.,0.,0.,1.);}`,uniforms:{...G}});
 

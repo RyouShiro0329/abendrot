@@ -1,9 +1,9 @@
 import * as T from 'three';
-import {B,mat,G,height,groundMat,Parts,Pipe,hex,swamp,rim} from '../renderer/gfx.js';
+import {B,mat,G,height,groundMat,Parts,Pipe,hex,swamp,rim,setTerrain,TER,BOC} from '../renderer/gfx.js';
 import {SB} from './snd.js';
 import {XR} from './xr.js';
 import {hqWorld,transport,chute} from './hq.js';
-import {goetter,silo,radar,MBASE,zugCar,depot,railAt,railProj,RLEN,DEPOT,spinne,geier,muecke,dreizack,hornisse,dirigent,igel,spaeher,player,enemy,tank,artillery,bunker,destroyer,atgun,quadAA,scenery,PAL,useBlender,tris,BASE,FORT,ATP,AAP,MINES,eyes} from './models.js';
+import {goetter,silo,radar,MBASE,zugCar,depot,railAt,railProj,RLEN,DEPOT,spinne,geier,muecke,dreizack,hornisse,dirigent,igel,spaeher,player,enemy,tank,artillery,bunker,destroyer,atgun,quadAA,scenery,bocage,B1,truck,PAL,useBlender,tris,BASE,FORT,ATP,AAP,MINES,eyes} from './models.js';
 const $=s=>document.querySelector(s),app=document.querySelector('#app'),PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,m)=>a+clamp(wrap(b-a),-m,m);
 const coarse=matchMedia('(pointer:coarse)').matches;let wide=true;try{wide=localStorage.getItem('abendrot-wide')!=='0'}catch(e){}
@@ -16,9 +16,10 @@ const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),q0=new T.Quaternion(),m4=new T.Matri
 const cv=$('#cv'),pipe=new Pipe(cv),scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,2,170);
 scene.matrixAutoUpdate=true;
 // ground
-{const g=new T.PlaneGeometry(400,400,220,220);g.rotateX(-PI/2);const a=g.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,height(a.getX(i),a.getZ(i)));g.computeVertexNormals();
+const groundG=new T.PlaneGeometry(400,400,220,220);groundG.rotateX(-PI/2);function groundH(){const g=groundG,a=g.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,height(a.getX(i),a.getZ(i)));a.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere()}groundH();
+{const g=groundG,a=g.attributes.position;
  const n=a.count;g.setAttribute('aCol',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aInf',new T.BufferAttribute(new Float32Array(n*2),2));const m=new T.Mesh(g,groundMat);m.raycast=()=>{};scene.add(m)}
-let props=scenery(scene,rnd);
+let props=[];
 // 基地主頁面用的另一個場景
 const hqS=new T.Scene(),hqCam=new T.PerspectiveCamera(38,1,1,170),hqT=v(0,3.2,0);hqWorld(hqS);let hqM=null,hqA=0,hqSync=true,mode=DEV?'field':'hq',dropS=null;const cineO=[];
 const decal=new Parts(260,true),fx=new Parts(1600,false);scene.add(decal.mesh,fx.mesh);
@@ -124,7 +125,7 @@ function kill(M,ammo){if(!M.alive)return;if(M.kind=='z')return zDie(M,false);M.a
   else if(M.player)for(const k of['cannon','gat'])if(M.parts[k].alive)breakPart(M.parts[k],v(0,1,0),true)}
  if(!M.player){const hb=new T.Box3().setFromObject(M.root);label(v(c.x,hb.max.y+1.2,c.z),ammo?'擊毀':'喪失戰鬥能力','r k')}
  if(M.role=='cm'&&M.grp)cmdLost(M);
- if(M.player){over=true;fpvBody();setTimeout(()=>{$('#over').hidden=false},1500)}else{kills++;$('#k').textContent=kills;msnKill(M);const pts=M.kind=='d'||M.kind=='n'?(dK++%3==2?1:0):{t:2,h:3,a:2,k:2,w:3,b:2,r:3,y:2,o:4,j:3,i:20}[M.kind]||1;tpEarn+=pts;skSave();total++;try{localStorage.setItem('abendrot-total',total)}catch(e){}banner(ammo?'敵機擊毀　彈藥殉爆':'敵機失去戰力');if(pts)setTimeout(()=>banner('技術點 +'+pts+'（可用 '+tpAvail()+'）'),2700);foes.splice(foes.indexOf(M),1);M.loot=true;wrecks.push(M);while(wrecks.length>10)drop(wrecks.shift());if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},1800)}}
+ if(M.player){over=true;fpvBody();setTimeout(()=>{$('#over').hidden=false},1500)}else{kills++;$('#k').textContent=kills;msnKill(M);const pts=M.kind=='d'||M.kind=='n'?(dK++%3==2?1:0):{t:2,h:3,a:2,k:2,w:3,b:2,r:3,y:2,o:4,j:3,i:20}[M.kind]||1;tpEarn+=pts;skSave();xpAdd(M.kind=='d'||M.kind=='n'?2:10+pts*2);total++;try{localStorage.setItem('abendrot-total',total)}catch(e){}banner(ammo?'敵機擊毀　彈藥殉爆':'敵機失去戰力');if(pts)setTimeout(()=>banner('技術點 +'+pts+'（可用 '+tpAvail()+'）'),2700);foes.splice(foes.indexOf(M),1);M.loot=true;wrecks.push(M);while(wrecks.length>10)drop(wrecks.shift());if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},1800)}}
 function breakPart(p,dir,quiet){if(!p.alive)return;p.alive=false;p.hp=0;const M=p.mech,c=wp(p);const out=c.clone().sub(M.pos);out.y=0;out.normalize();const vel=()=>out.clone().multiplyScalar(rand(2,5)).add(v(rand(-1,1),rand(4,7),rand(-1,1)));
  splinter(c,8,hex(M.C.b),5);sparks(c,14,out);smoke(c,3,.7);SND.tear();
  if(M.player&&(p.key=='cannon'||p.key=='gat')){const q=M.parts[p.key=='cannon'?'plR':'plL'];if(q&&q.alive){q.alive=false;q.hp=0;detach(q.mesh,vel(),'x')}}
@@ -189,7 +190,7 @@ function hurt0(p,pen,dmg,n,dir,at,big){const M=p.mech,LB=!M.alive&&!M.player?()=
 // blast damage: every live part within R takes a share, thinned by its armour
 function splash(T,at,R,dmg,skip){if(!T)return;let any=false;for(const k in T.parts){const p=T.parts[k];if(!p.alive||p===skip)continue;const d=wp(p).distanceTo(at);if(d>R)continue;const x=dmg*(1-d/R)*60/(60+p.ar)*rand(.85,1.15);p.hp-=x;any=true;const u=p.m.uniforms;u.uHit.value=Math.max(u.uHit.value,.6);u.uBurn.value=Math.max(u.uBurn.value,(1-Math.max(p.hp,0)/p.max)*.5);if(!p.main&&T.alive)T.parts.hull.hp-=x*.12;if(p.hp<=0&&T.alive){const o=wp(p).sub(T.pos);o.y=.4;breakPart(p,o.normalize())}}
  if(!any)return;if(T.alive&&T.parts.hull.hp<=0)breakPart(T.parts.hull,v(0,1,0));if(T.player)shake=Math.max(shake,.4);dia()}
-function hitProp(p,at,dmg,big){const c=hex(p.col);dust(at,big?6:1,big?.9:.4,c.map(x=>x*.95));if(big)splinter(at,5,c,4,.2);p.hp-=dmg;if(p.hp>0)return;
+function hitProp(p,at,dmg,big,by){if(p.kind=='truck'){truckHit(p,at,dmg,big,by);return}if(p.kind=='hedge'&&big)dmg*=2.2;const c=hex(p.col);dust(at,big?6:1,big?.9:.4,c.map(x=>x*.95));if(big)splinter(at,5,c,4,.2);p.hp-=dmg;if(p.hp>0)return;
  const o=v(p.x,height(p.x,p.z)+.7,p.z);if(p.kind=='tree'){detach(p.mesh,v(rand(-1,1),2,rand(-1,1)),'x')}else scene.remove(p.mesh);props.splice(props.indexOf(p),1);
  if(p.kind=='drum'){boom(o,1.1);splinter(o,8,c,7,.25);for(const M of[P,...foes])if(M&&M.alive){const d=M.pos.distanceTo(o);if(d<4.5)for(const L of M.legs)if(L.part.alive)hurt(L.part,200,45*(1-d/6),v(0,1,0),v(0,-1,0),wp(L.part),true)}for(const z of[...props])if(z.kind!='solid'&&Math.hypot(z.x-p.x,z.z-p.z)<2.5)hitProp(z,v(z.x,.6,z.z),60,true)}
  else{splinter(o,p.kind=='brick'?30:16,c,4.5,p.kind=='brick'?.36:.28);dust(o,12,1.3,c);SND.tear()}}
@@ -219,7 +220,7 @@ function shoot(M,from,to,sp,spd,o){if(M&&!M.player&&M.suppT>G.uTime.value)sp*=2.
 function meshes(M){const a=[];for(const k in M.parts){const p=M.parts[k];if(p.alive||p.key=='tur'||p.key=='eng')for(const m of p.meshes)if(m.userData.part)a.push(m)}return a}
 function stepShots(dt){const pm=props.filter(p=>p.mesh.visible).map(p=>p.mesh);const tg=new Map();const get=M=>{let a=tg.get(M);if(!a){a=[...pm];for(const X of[P,...foes,...wrecks])if(X&&X!==M&&X.pos.distanceTo(M.pos)<95)a.push(...meshes(X));tg.set(M,a)}return a};
  for(let i=shots.length-1;i>=0;i--){const s=shots[i];const L=s.spd*dt;ray.set(s.p,s.d);ray.near=0;ray.far=L;const h=ray.intersectObjects(get(s.M),false)[0];s.t+=dt;let dead=s.t>1.6;
-  if(h){dead=true;const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);const u=h.object.userData;if(u.part){const hp=u.part;hurtBy=s.M;fx.add({x:h.point.x,y:h.point.y,z:h.point.z,vx:0,vy:0,vz:0,k:1,s:s.big?1.3:.5,life:.07,a:1,fade:0,c:[1,.75,.35]});hurt(hp,s.pen,s.dmg,n,s.d,h.point,s.big);if(s.he){splash(hp.mech,h.point,3,s.he,hp);boom(h.point,.6)}tg.clear()}else if(u.prop){hitProp(u.prop,h.point,s.dmg,s.big);tg.clear();pm.length=0;for(const p of props)if(p.mesh.visible)pm.push(p.mesh)}}
+  if(h){dead=true;const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);const u=h.object.userData;if(u.part){const hp=u.part;hurtBy=s.M;fx.add({x:h.point.x,y:h.point.y,z:h.point.z,vx:0,vy:0,vz:0,k:1,s:s.big?1.3:.5,life:.07,a:1,fade:0,c:[1,.75,.35]});hurt(hp,s.pen,s.dmg,n,s.d,h.point,s.big);if(s.he){splash(hp.mech,h.point,3,s.he,hp);boom(h.point,.6)}tg.clear()}else if(u.prop){hitProp(u.prop,h.point,s.dmg,s.big,s.M);tg.clear();pm.length=0;for(const p of props)if(p.mesh.visible)pm.push(p.mesh)}}
   else{s.p.addScaledVector(s.d,L);const gh=height(s.p.x,s.p.z);if(s.p.y<gh){dead=true;s.p.y=gh+.1;dust(s.p,s.big?14:3,s.big?1.2:.5);if(s.big){scorch(s.p,1.9);splinter(s.p,9,[.55,.43,.3],6,.2);flash(s.p,1,1.6);for(let j=0;j<8;j++)fx.add({x:s.p.x,y:s.p.y,z:s.p.z,vx:rand(-1,1)+s.d.x*2,vy:rand(5,10),vz:rand(-1,1)+s.d.z*2,s:rand(.35,.6),gr:2,life:rand(.7,1.2),a:.85,c:[.42,.35,.26],dr:2.4});SND.hit()}else for(let j=0;j<2;j++)fx.add({x:s.p.x,y:s.p.y,z:s.p.z,vx:rand(-.5,.5),vy:rand(2,4),vz:rand(-.5,.5),s:.22,gr:1.6,life:rand(.3,.5),a:.8,c:[.5,.42,.32],dr:3})}
    if(!s.nm){const B_=s.big;fx.add({x:s.p.x,y:s.p.y,z:s.p.z,vx:s.d.x,vy:s.d.y,vz:s.d.z,k:2,s:B_?.28:.1,st:B_?12:9,life:dt*1.01,a:1,fade:0,c:[1,.74,.3]});fx.add({x:s.p.x,y:s.p.y,z:s.p.z,vx:0,vy:0,vz:0,k:3,s:B_?.4:.16,life:dt*1.01,a:1,fade:0,c:[1,.85,.5]});if(B_||Math.random()<.5)fx.add({x:s.p.x-s.d.x*L*.5,y:s.p.y-s.d.y*L*.5,z:s.p.z-s.d.z*L*.5,vx:s.d.x*.01,vy:s.d.y*.01,vz:s.d.z*.01,k:2,s:B_?.14:.06,st:B_?16:14,life:B_?.16:.09,a:.9,c:[.95,.45,.14]});if(s.big)smoke(s.p,1,.32,{life:.9,a:.6,c:[.78,.75,.68],up:.15,vx:0})}}
   if(dead)shots.splice(i,1)}}
@@ -681,7 +682,7 @@ function camFPV(dt){if(assist&&P.alive)assistAim(dt,cam.position);const a=cyaw+o
 $('#fa').onclick=()=>{if(fpv)setFPV(false);else setFree(!free)};addEventListener('keydown',e=>{if(e.code=='KeyF')setFree(!free)});
 /* ---- world: patrols, base, exploration ---- */
 // u: route waypoints; t: unit types (index into TY)
-const PATROLS=[{n:'城鎮巡邏隊',r:[[38,32],[80,36],[84,78],[40,80]],t:[0,6]},{n:'泥沼巡邏隊',r:[[-34,28],[-62,20],[-94,46],[-70,88],[-40,72]],t:[2]},
+let PATROLS=[];const PATROLS_A=[{n:'城鎮巡邏隊',r:[[38,32],[80,36],[84,78],[40,80]],t:[0,6]},{n:'泥沼巡邏隊',r:[[-34,28],[-62,20],[-94,46],[-70,88],[-40,72]],t:[2]},
  {n:'高地巡邏隊',r:[[28,-30],[30,-70],[18,-100],[8,-66]],t:[1,6]},{n:'道路哨兵',r:[[24,6],[26,40],[20,84],[26,40]],t:[6]},
  {n:'喪鐘要塞',r:[[86,-44]],t:[4,4,4,4,5,5,5,5,5,5,5,9,9,10,10,10],fixed:1,
   // four howitzers in a line; three bunkers on the west rim, one on each flank, one either side of the ramp top; two AT guns; three quad AA mounts
@@ -697,8 +698,10 @@ let groups=[];
 const HPK=1.15;
 // 各型射程（公尺）：[主砲, 飛彈或火箭, 背掛榴彈砲]；主人 2026-12-17「每一隻射程都要做出差異性」
 const RNG={'':[50],'+m':[50,80],'+h':[50,0,120],u:[0,65],t:[70],'t+m':[70,90],h:[110]};
-function spawnAll(){for(const M of foes)drop(M);foes=[];groups=PATROLS.filter(g=>msn.id=='boss'?g.only=='boss':!g.only||g.only==msn.id).map((g,gi)=>{const GR={...g,i:gi,state:'patrol',wi:0,calm:0};if(g.train){GR.tr={s:RLEN*.42,dir:1,v:0};GR.cars=[]}g.t.forEach((ti,j)=>{const ty=TY[ti],[x,z]=g.p?g.p[j]:g.r[0],o=g.p?0:j;const M=ty[2]=='i'?goetter(scene,ty[0],ty[1]):ty[2]=='o'?silo(scene,ty[0],ty[1]):ty[2]=='j'?radar(scene,ty[0],ty[1]):ty[2]=='r'?zugCar(scene,ty[0],ty[1],ty[3].sub):ty[2]=='y'?depot(scene,ty[0],ty[1]):ty[2]=='n'?spinne(scene,ty[0],ty[1]):ty[2]=='b'?geier(scene,ty[0],ty[1]):ty[2]=='d'?muecke(scene,ty[0],ty[1]):ty[2]=='w'?dreizack(scene,ty[0],ty[1]):ty[2]=='v'?hornisse(scene,ty[0],ty[1]):ty[2]=='c'?dirigent(scene,ty[0],ty[1]):ty[2]=='z'?igel(scene,ty[0],ty[1]):ty[2]=='s'?spaeher(scene,ty[0],ty[1]):ty[2]=='q'?quadAA(scene,ty[0],ty[1]):ty[2]=='h'?destroyer(scene,ty[0],ty[1]):ty[2]=='k'?atgun(scene,ty[0],ty[1]):ty[2]=='t'?tank(scene,ty[0],ty[1],ty[3]):ty[2]=='a'?artillery(scene,ty[0],ty[1]):ty[2]=='g'?bunker(scene,ty[0],ty[1]):enemy(scene,ty[0],ty[1],ty[2],ty[3]);eyes(M);useBlender(M,look.bl);setup(M,'zdn'.includes(ty[2])&&ty[2]?x+(j%4)*2.4:x-o*7,'zdn'.includes(ty[2])&&ty[2]?z+(j>>2)*2.4:z-o*5,g.y?g.y[j]:ty[2]=='a'||ty[2]=='g'||ty[2]=='k'?-PI/2:0);for(const k in M.parts){const p=M.parts[k];p.max=p.hp=Math.round(p.max*HPK)}const R0=RNG[ty[2]+(ty[3]&&ty[3].msl?'+m':ty[3]&&ty[3].how?'+h':'')]||RNG[ty[2]];if(R0){M.rng=R0[0];M.prng=R0[1];M.hrng=R0[2]}
-  Object.assign(M,{role:ROLE_T[ti]||'',fl:j%2?-1:1,mobile:!'agkqyoj'.includes(ty[2])||!ty[2],bt:0,cd:ty[2]=='a'?4:ty[2]?5:3,mcd:4,dir:1,dT:4,grp:GR,slot:j,see:ty[2]=='i'?120:ty[2]=='o'?0:ty[2]=='j'?120:ty[2]=='y'?0:ty[2]=='r'?110:ty[2]=='n'?42:ty[2]=='b'?110:ty[2]=='d'?55:ty[2]=='w'?70:ty[2]=='v'?85:ty[2]=='c'?70:ty[2]=='z'?45:ty[2]=='s'?75:ty[2]=='q'?65:ty[2]=='k'?60:M.big?72:ty[2]=='g'?50:ty[2]=='a'?55:ty[2]=='u'?40:32});foes.push(M);if(M.role=='cm')GR.cmdr=M;if(GR.cars){M.off=j*10.2;GR.cars.push(M)}if('yoji'.includes(ty[2])&&ty[2]||ty[3]&&'LM'.includes(ty[3].sub))M.goal=1});if(GR.tr)trainStep(GR,0);return GR})}
+// 小隊出場條件：only＝只在指定任務出現（字串或陣列）；solo 任務（終焉）只出現指定給它的小隊
+const grpOn=g=>{const o=g.only&&[].concat(g.only);return msn.solo?!!o&&o.includes(msn.id):!o||o.includes(msn.id)};
+function spawnAll(){for(const M of foes)drop(M);foes=[];groups=PATROLS.filter(grpOn).map((g,gi)=>{const GR={...g,i:gi,state:'patrol',wi:0,calm:0};if(g.train){GR.tr={s:RLEN*.42,dir:1,v:0};GR.cars=[]}g.t.forEach((ti,j)=>{const ty=TY[ti],[x,z]=g.p?g.p[j]:g.r[0],o=g.p?0:j;const M=ty[2]=='i'?goetter(scene,ty[0],ty[1]):ty[2]=='o'?silo(scene,ty[0],ty[1]):ty[2]=='j'?radar(scene,ty[0],ty[1]):ty[2]=='r'?zugCar(scene,ty[0],ty[1],ty[3].sub):ty[2]=='y'?depot(scene,ty[0],ty[1]):ty[2]=='n'?spinne(scene,ty[0],ty[1]):ty[2]=='b'?geier(scene,ty[0],ty[1]):ty[2]=='d'?muecke(scene,ty[0],ty[1]):ty[2]=='w'?dreizack(scene,ty[0],ty[1]):ty[2]=='v'?hornisse(scene,ty[0],ty[1]):ty[2]=='c'?dirigent(scene,ty[0],ty[1]):ty[2]=='z'?igel(scene,ty[0],ty[1]):ty[2]=='s'?spaeher(scene,ty[0],ty[1]):ty[2]=='q'?quadAA(scene,ty[0],ty[1]):ty[2]=='h'?destroyer(scene,ty[0],ty[1]):ty[2]=='k'?atgun(scene,ty[0],ty[1]):ty[2]=='t'?tank(scene,ty[0],ty[1],ty[3]):ty[2]=='a'?artillery(scene,ty[0],ty[1]):ty[2]=='g'?bunker(scene,ty[0],ty[1]):enemy(scene,ty[0],ty[1],ty[2],ty[3]);eyes(M);useBlender(M,look.bl);setup(M,'zdn'.includes(ty[2])&&ty[2]?x+(j%4)*2.4:x-o*7,'zdn'.includes(ty[2])&&ty[2]?z+(j>>2)*2.4:z-o*5,g.y?g.y[j]:ty[2]=='a'||ty[2]=='g'||ty[2]=='k'?-PI/2:0);for(const k in M.parts){const p=M.parts[k];p.max=p.hp=Math.round(p.max*HPK)}const R0=RNG[ty[2]+(ty[3]&&ty[3].msl?'+m':ty[3]&&ty[3].how?'+h':'')]||RNG[ty[2]];if(R0){M.rng=R0[0];M.prng=R0[1];M.hrng=R0[2]}
+  Object.assign(M,{role:ROLE_T[ti]||'',fl:j%2?-1:1,mobile:!'agkqyoj'.includes(ty[2])||!ty[2],bt:0,cd:ty[2]=='a'?4:ty[2]?5:3,mcd:4,dir:1,dT:4,grp:GR,slot:j,see:ty[2]=='i'?120:ty[2]=='o'?0:ty[2]=='j'?120:ty[2]=='y'?0:ty[2]=='r'?110:ty[2]=='n'?42:ty[2]=='b'?110:ty[2]=='d'?55:ty[2]=='w'?70:ty[2]=='v'?85:ty[2]=='c'?70:ty[2]=='z'?45:ty[2]=='s'?75:ty[2]=='q'?65:ty[2]=='k'?60:M.big?72:ty[2]=='g'?50:ty[2]=='a'?55:ty[2]=='u'?40:32});foes.push(M);if(M.role=='cm')GR.cmdr=M;if(GR.cars){M.off=j*10.2;GR.cars.push(M)}if('yoji'.includes(ty[2])&&ty[2]||ty[3]&&'LM'.includes(ty[3].sub)||g.goal)M.goal=1});if(GR.tr)trainStep(GR,0);return GR})}
 function alert(M,why){const GR=M.grp;if(!GR||GR.state=='fight')return;GR.state='fight';GR.calm=0;if(GR.amb){GR.sprung=1;banner('中了埋伏！'+GR.n+'開火');shake=Math.max(shake,.2)}for(const X of foes)if(X.grp===GR&&X.alive){label(wp(X.parts.hull),X.role=='sn'||GR.amb?'伏擊':GR.lure?'後撤':'發現目標',GR.lure?'y':'r');if(X.role=='sn'&&X.cd>1.6)X.cd=1.6}banner(GR.n+'發現你');tone(880,440,.5,.08,'square');
  // 交戰的小隊會呼叫附近所有小隊：越近越快趕到（主人 2026-12-17：旁邊的小隊不能裝沒看到）
  for(const o of groups){if(o===GR||o.state=='fight'||o.fixed||o.amb)continue;const ds=foes.filter(X=>X.grp===o&&X.alive).map(X=>X.pos.distanceTo(M.pos));if(!ds.length)continue;const dm=Math.min(...ds);if(dm<60)setTimeout(()=>join(o,GR),1200+dm*40)}
@@ -713,10 +716,15 @@ function retarget(force){if(!force&&foe&&foe.alive&&foe.pos.distanceTo(P.pos)<14
 function aimScore(M){const d=M.pos.distanceTo(P.pos),off=Math.abs(wrap(Math.atan2(M.pos.x-P.pos.x,M.pos.z-P.pos.z)-(cyaw+orb)));return off*90+d*.35+(off>.75?400:0)}
 function nextTarget(){const c=foes.filter(M=>M.alive&&M.root.visible&&M.pos.distanceTo(P.pos)<120).sort((a,b)=>aimScore(a)-aimScore(b));if(!c.length)return;foe=c[(c.indexOf(foe)+1)%c.length];tgt='hull';dia()}
 // map: 64x64 explored cells over 240 m; terrain picture drawn once
-const MW=370,MC=96,seen=new Uint8Array(MC*MC);try{const m=localStorage.getItem('abendrot-map2');if(m)seen.set(Uint8Array.from(atob(m),c=>c.charCodeAt(0)))}catch(e){}
-const mbg=document.createElement('canvas');mbg.width=mbg.height=MC*2;{const c=mbg.getContext('2d'),N=MC*2,im=c.createImageData(N,N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)/N*MW-MW/2,z=MW/2-(j+.5)/N*MW,w=swamp(x,z),h=height(x,z),rd=Math.abs(x*.45+z*.12-5+3*Math.sin(z*.07));
- let col=[176,156,110];if(rd<1.6)col=[128,102,76];col=col.map((v,k)=>v*(1-w)+[78,74,56][k]*w);col=col.map(v=>v*(1+h*.05));const o=(j*N+i)*4;im.data.set([col[0],col[1],col[2],255],o)}c.putImageData(im,0,0);
- c.fillStyle='#3a342c';for(const p of props)if(p.r>1.5&&p.kind!='flat'){const[u,q]=m2c(p.x,p.z,N);c.fillRect(u-1.5,q-1.5,3,3)}}
+const MW=370,MC=96,seen=new Uint8Array(MC*MC);
+const mbg=document.createElement('canvas');mbg.width=mbg.height=MC*2;
+// 小地圖底圖：每張地圖各自的配色（灰燼平原：黃土、泥沼、道路；樹籬區：田地拼布、低窪小路、河），再畫上房屋與樹籬
+const mapCol={ash:(x,z)=>{const w=swamp(x,z),h=height(x,z),rd=Math.abs(x*.45+z*.12-5+3*Math.sin(z*.07));let col=[176,156,110];if(rd<1.6)col=[128,102,76];col=col.map((v,k)=>v*(1-w)+[78,74,56][k]*w);return col.map(v=>v*(1+h*.05))},
+ bocage:(x,z)=>{const h=height(x,z),cx=Math.floor((x+4*Math.sin(z*.045))/40),cz=Math.floor((z+4*Math.sin(x*.05))/40),hs=((Math.sin(cx*12.9898+cz*78.233)*43758.5453)%1+1)%1;let col=hs<.1?[176,160,104]:hs<.32?[146,126,88]:hs<.5?[136,150,90]:[116,136,80];
+  if(Math.min(Math.abs(x-BOC.lx(z)),Math.abs(z-BOC.lz(x)))<2.2)col=[124,100,76];const dr=Math.abs(z-BOC.rz(x));if(dr<3.2)col=[88,112,122];else if(dr<6)col=[96,110,80];return col.map(v=>v*(1+h*.03))}};
+function buildMbg(){const c=mbg.getContext('2d'),N=MC*2,im=c.createImageData(N,N),f=mapCol[TER.k];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)/N*MW-MW/2,z=MW/2-(j+.5)/N*MW,col=f(x,z),o=(j*N+i)*4;im.data.set([col[0],col[1],col[2],255],o)}c.putImageData(im,0,0);
+ c.strokeStyle='#2f3a22';c.lineWidth=1.5;for(const p of props)if(p.seg){const[a,b]=m2c(p.seg[0],p.seg[1],N),[e,f2]=m2c(p.seg[2],p.seg[3],N);c.beginPath();c.moveTo(a,b);c.lineTo(e,f2);c.stroke()}
+ c.fillStyle='#3a342c';for(const p of props)if(p.r>1.5&&p.kind!='flat'&&!p.seg&&p.kind!='truck'){const[u,q]=m2c(p.x,p.z,N);c.fillRect(u-1.5,q-1.5,3,3)}}
 function m2c(x,z,N){return[(x+MW/2)/MW*N,(MW/2-z)/MW*N]}
 function reveal(){const R=(40+Math.max(0,P.pos.y)*4)*(has('e2')?1.4:1),c=MW/MC;let ch=false;for(let j=0;j<MC;j++)for(let i=0;i<MC;i++){const x=(i+.5)*c-MW/2,z=MW/2-(j+.5)*c;if(!seen[j*MC+i]&&Math.hypot(x-P.pos.x,z-P.pos.z)<R){seen[j*MC+i]=1;ch=true}}return ch}
 function drawMap(cv,big){const x=cv.getContext('2d'),N=cv.width;x.imageSmoothingEnabled=false;x.drawImage(mbg,0,0,N,N);x.fillStyle='#16130f';const c=N/MC;for(let j=0;j<MC;j++)for(let i=0;i<MC;i++)if(!seen[j*MC+i])x.fillRect(i*c,j*c,Math.ceil(c),Math.ceil(c));
@@ -724,12 +732,12 @@ function drawMap(cv,big){const x=cv.getContext('2d'),N=cv.width;x.imageSmoothing
  x.fillStyle='#8a8069';for(const W of wrecks){const[u,q]=m2c(W.pos.x,W.pos.z,N);x.fillRect(u-1,q-1,2,2)}
  x.fillStyle='#ff5a44';for(const M of foes)if(M.alive&&M.pos.distanceTo(P.pos)<(M.grp.state=='fight'?75:46)){const[u,q]=m2c(M.pos.x,M.pos.z,N);x.fillRect(u-2,q-2,4,4)}
  const[px,pz]=m2c(P.pos.x,P.pos.z,N);x.save();x.translate(px,pz);x.rotate(P.yaw);x.fillStyle='#efe6cc';x.beginPath();x.moveTo(0,-5);x.lineTo(3.5,4);x.lineTo(-3.5,4);x.fill();x.restore();
- if(big){x.fillStyle='#efe6cc';x.font=`${Math.round(N/32)}px Px,sans-serif`;for(const[t,X,Z]of[['泥沼',-66,58],['高地',68,-62],['廢墟城鎮',60,58],['喪鐘要塞',FORT[0],FORT[1]+26]]){const i=Math.floor((X+MW/2)/MW*MC),j=Math.floor((MW/2-Z)/MW*MC);if(seen[clamp(j,0,MC-1)*MC+clamp(i,0,MC-1)]){const[u,q]=m2c(X,Z,N);x.fillText(t,u-x.measureText(t).width/2,q)}}}}
+ if(big){x.fillStyle='#efe6cc';x.font=`${Math.round(N/32)}px Px,sans-serif`;for(const[t,X,Z]of MAP.labels){const i=Math.floor((X+MW/2)/MW*MC),j=Math.floor((MW/2-Z)/MW*MC);if(seen[clamp(j,0,MC-1)*MC+clamp(i,0,MC-1)]){const[u,q]=m2c(X,Z,N);x.fillText(t,u-x.measureText(t).width/2,q)}}}}
 $('#mm').onclick=()=>{$('#map').hidden=false;drawMap($('#mbig'),true)};$('#map').onclick=()=>{$('#map').hidden=true};
 const atBase=()=>mode=='hq';
 function hot(){return foes.some(M=>M.alive&&M.grp.state=='fight'&&M.pos.distanceTo(P.pos)<60)}
-function rest(){if(hot()||over)return;$('#bp').hidden=true;const got=msn.done&&msn.tp?msn.tp:0;if(got){tpEarn+=got;skSave()}save();goHQ({h:msn.done?'任務完成':'提前撤離',n:msn.n,k:kills,tk:tpEarn-msn.tp0-got,tm:got})}
-function save(){try{localStorage.setItem('abendrot-map2',btoa(String.fromCharCode(...seen)))}catch(e){}}
+function rest(){if(hot()||over)return;$('#bp').hidden=true;const got=msn.done&&msn.tp?msn.tp:0;if(got){tpEarn+=got;skSave()}const x0=xp0;let nu='';if(msn.done&&msn.id!='free'){const was=new Set(clear);xpAdd(msn.xp??msn.tp*20);clear.add(msn.id);try{localStorage.setItem('abendrot-clear',JSON.stringify([...clear]))}catch(e){}nu=MS.filter(m=>m.req==msn.id&&!was.has(msn.id)).map(m=>m.n).join('、')}save();goHQ({h:msn.done?'任務完成':msn.fail?'任務失敗':'提前撤離',n:msn.n,k:kills,tk:tpEarn-msn.tp0-got,tm:got,xp:xp-x0,nu})}
+function save(){try{localStorage.setItem(MAP.fog,btoa(String.fromCharCode(...seen)))}catch(e){}}
 $('#bb').onclick=()=>{if(dropS||over)return;const h=hot();$('#bp').hidden=false;$('#bt').textContent=h?'附近還有交戰中的敵人，回收機無法降落。先脫離接觸（60 公尺內沒有交戰中的敵人）。':msn.done?(msn.tp?`任務目標已達成。撤離後獲得任務獎勵 ${msn.tp} 技術點。`:'撤離後回到基地。'):msn.id=='free'?'自由作戰沒有任務獎勵。撤離後回到基地，擊毀取得的技術點會保留。':'任務目標還沒完成，現在撤離拿不到任務獎勵；擊毀取得的技術點會保留。';$('#rest').disabled=h};$('#rest').onclick=rest;$('#bx').onclick=()=>{$('#bp').hidden=true};
 $('#nt').onclick=nextTarget;addEventListener('keydown',e=>{if(e.code=='KeyE')nextTarget()});
 function buildP(x,z,yaw,keep){setTimeout(fpvBody,0);const old=keep?P:null;P=player(scene,PAL.blk,{R:mod.armR,L:mod.armL},mod.back,mod.eng,{R:mod.amR,L:mod.amL},mod.ad);useBlender(P,look.bl);setup(P,x,z,yaw);Object.assign(P,{mobile:true,noise:0});applyMod();fixLoad();for(const S of P.slots){S.ammo=AM[S.w];if(S.w=='can')fillCan(S)}P.at=ATK.find(k=>load[k]>0)||'ap';{const mm=has('s3')?18:12,hm=has('s3')?14:10;P.ms=P.muzP?{type:'msl',ammo:mm,max:mm,cd:0,salvo:0}:P.muzH?{type:'how',ammo:hm,max:hm,cd:0}:P.parts.pack?{type:mod.back,ammo:mod.back=='rep'?3:2,max:mod.back=='rep'?3:2,cd:0,ch:0}:null}P.era=has('ax')?(old&&old.era!=null?old.era:3):0;if(old&&old.ms&&P.ms&&old.ms.type==P.ms.type)P.ms.ammo=old.ms.ammo;$('#bm').hidden=!P.ms;if(P.ms)$('#bm').textContent=MSN[P.ms.type]+(P.ms.type=='rep'||P.ms.type=='amm'?' '+P.ms.ammo:'');
@@ -737,12 +745,16 @@ function buildP(x,z,yaw,keep){setTimeout(fpvBody,0);const old=keep?P:null;P=play
   for(const S of P.slots){const O=old.slots.find(q=>q.side==S.side);if(O.w==S.w&&O.l==S.l){S.ammo=O.ammo;if(O.am)S.am={...O.am}}}if(old.at&&atLeft(old.at)>0)P.at=old.at;drop(old)}
  $('#bg').textContent=wn(P.slots[1]);dia()}
 function reset(){drop(P);for(const M of foes)drop(M);wrecks.forEach(drop);wrecks=[];debris.splice(0).forEach(d=>scene.remove(d.g));shots.length=0;rockets.length=0;kills=0;$('#k').textContent=0;over=false;
- cineClear();const p0=DZ[dzI].p;buildP(p0[0],p0[1],Math.atan2(-p0[0],-p0[1]));spawnAll();foe=null;camT.copy(P.pos);cyaw=0;orb=0;props.grass(P.pos.x,P.pos.z);gx=P.pos.x;gz=P.pos.z;dia()}
+ cineClear();escClear();const p0=DZ[dzI].p;buildP(p0[0],p0[1],Math.atan2(-p0[0],-p0[1]));spawnAll();if(msn.esc)escStart();foe=null;camT.copy(P.pos);cyaw=0;orb=0;props.grass(P.pos.x,P.pos.z);gx=P.pos.x;gz=P.pos.z;dia()}
 let gx=0,gz=0,slowT=0,mapT=0;
 function cliff(M){const lx=M.lx??M.pos.x,lz=M.lz??M.pos.z,d=Math.hypot(M.pos.x-lx,M.pos.z-lz);
  if(d>1e-4&&d<3&&rim(M.pos.x,M.pos.z)&&height(M.pos.x,M.pos.z)>height(lx,lz)+.005){M.pos.x=lx;M.pos.z=lz;M.vel.multiplyScalar(.3)}
  else if(d>1e-4&&d<3){const h0=height(lx,lz),up=(x,z)=>(height(x,z)-h0)/Math.max(1e-4,Math.hypot(x-lx,z-lz))>1.1;if(up(M.pos.x,M.pos.z)){if(!up(M.pos.x,lz))M.pos.z=lz;else if(!up(lx,M.pos.z))M.pos.x=lx;else{M.pos.x=lx;M.pos.z=lz}M.vel.multiplyScalar(.5)}}M.lx=M.pos.x;M.lz=M.pos.z}
-function block(M,r){M.pos.x=clamp(M.pos.x,-180,180);M.pos.z=clamp(M.pos.z,-180,180);for(const p of[...props]){if(p.kind=='flat')continue;const dx=M.pos.x-p.x,dz=M.pos.z-p.z;if(Math.abs(dx)>8||Math.abs(dz)>8)continue;const d=Math.hypot(dx,dz),m=r*.75+p.r;if(d<m){if(p.kind!='solid'&&p.kind!='drum'&&M.vel.length()>1){hitProp(p,v(p.x,.8,p.z),99,false);continue}M.pos.x+=dx/d*(m-d);M.pos.z+=dz/d*(m-d)}}
+// 樹籬（主人 2026-12-17 分級地圖：諾曼第樹籬區）：土堤加灌木，擋路也擋視線；機體硬擠會慢慢把它推倒（重型約 6 秒、其他約 9 秒），主砲轟兩三發就開一個缺口；Igel 與 Spinne 太小，從灌木底下鑽過去
+let bdt=0;
+function hedgeBlock(M,r,p){const[ax,az,bx,bz]=p.seg,ex=bx-ax,ez=bz-az,t=clamp(((M.pos.x-ax)*ex+(M.pos.z-az)*ez)/(ex*ex+ez*ez),0,1),qx=M.pos.x-ax-ex*t,qz=M.pos.z-az-ez*t,d=Math.hypot(qx,qz)||1e-3,m=r*.75+1;if(d>=m)return;
+ M.pos.x+=qx/d*(m-d);M.pos.z+=qz/d*(m-d);if(M.vel.length()>.5){p.hp-=(M.player||M.kind=='t'||M.kind=='h'||M.big?90:60)*bdt;if(Math.random()<bdt*4)dust(v(M.pos.x-qx/d*m,height(M.pos.x,M.pos.z)+1.4,M.pos.z-qz/d*m),2,.7,[.36,.42,.26]);if(p.hp<=0){hitProp(p,v(p.x,height(p.x,p.z)+1.2,p.z),1,true);if(M.player)label(P.pos.clone().add(v(0,3.5,0)),'推倒樹籬','y')}else if(M.player&&!(hedgeBlock.t>G.uTime.value)){hedgeBlock.t=G.uTime.value+6;label(P.pos.clone().add(v(0,3.5,0)),'硬擠樹籬中（主砲轟開比較快）','y')}}}
+function block(M,r){M.pos.x=clamp(M.pos.x,-180,180);M.pos.z=clamp(M.pos.z,-180,180);for(const p of[...props]){if(p.kind=='flat')continue;const dx=M.pos.x-p.x,dz=M.pos.z-p.z;if(p.seg){if(Math.abs(dx)<9&&Math.abs(dz)<9&&M.kind!='z'&&M.kind!='n'&&!M.air)hedgeBlock(M,r,p);continue}if(Math.abs(dx)>8||Math.abs(dz)>8)continue;const d=Math.hypot(dx,dz)||1e-3,m=r*.75+p.r;if(d<m){if(p.kind!='solid'&&p.kind!='drum'&&p.kind!='truck'&&M.vel.length()>1){hitProp(p,v(p.x,.8,p.z),99,false);continue}M.pos.x+=dx/d*(m-d);M.pos.z+=dz/d*(m-d)}}
  for(const o of[P,...foes,...wrecks]){if(!o||o===M||o.air&&o.alive||M.air&&M.alive)continue;const dx=M.pos.x-o.pos.x,dz=M.pos.z-o.pos.z,d=Math.hypot(dx,dz)||1,m=r+(o.kind=="z"?.6:3.4);if(d<m){M.pos.x+=dx/d*(m-d);M.pos.z+=dz/d*(m-d)}}cliff(M)}
 function aim(M,t,rt,dt){const a=M.arm.getWorldPosition(v()),dx=t.x-a.x,dz=t.z-a.z,want=Math.atan2(dx,dz);M.ty=turn(M.ty,want,rt*dt);M.pitch+=clamp(clamp(Math.atan2(t.y-a.y,Math.hypot(dx,dz)),-.45,M.player?.95:.5)-M.pitch,-dt,dt);return Math.abs(wrap(want-M.ty))}
 let cyaw=0,camD=30,airK=0,aimPart=null;const camT=v();
@@ -954,7 +966,7 @@ function droneAI(M,dt,d,to){const a=M.parts,t=G.uTime.value;props4(M,dt);if(!P.a
  if(M.bst>0){M.mt=(M.mt||0)-dt;if(M.mt<=0){M.mt=.08;M.bst--;const m=M.muz.getWorldPosition(v());shoot(M,m,tp,.045,70,{pen:24,dmg:2});flash(m,.5,.6);SND.gat()}}}
 // 雜魚 刺蝟：成群蛇行衝向玩家，3 公尺內自爆；被打爆時炸藥殉爆，會波及 3.5 公尺內的同伴與玩家
 let zK=0,dK=0;
-function swarmAI(M,dt,d,to){if(!M.mobile||!P.alive){M.vel.multiplyScalar(.9);return}const t=G.uTime.value,w=d>9?Math.sin(t*2.3+M.obj*1.7)*.55:0,a=to+w;
+function swarmAI(M,dt,d,to){if(!M.mobile||!P.alive){M.vel.multiplyScalar(.9);return}if(esc&&esc.p.hp>0){const tx=esc.p.x-M.pos.x,tz=esc.p.z-M.pos.z,dT=Math.hypot(tx,tz);if(dT<d&&dT<30){d=dT;to=Math.atan2(tx,tz)}}const t=G.uTime.value,w=d>9?Math.sin(t*2.3+M.obj*1.7)*.55:0,a=to+w;
  let sx=0,sz=0;for(const X of foes)if(X!==M&&X.kind=='z'&&X.alive){const ox=M.pos.x-X.pos.x,oz=M.pos.z-X.pos.z,q=ox*ox+oz*oz;if(q<2.6&&q>1e-4){sx+=ox/q;sz+=oz/q}}
  const sp=(d<14?6.2:5.2)*(1-.4*swamp(M.pos.x,M.pos.z));X.set(Math.sin(a)*sp+sx*1.5,0,Math.cos(a)*sp+sz*1.5);M.vel.lerp(X,Math.min(1,dt*3));M.pos.x+=M.vel.x*dt;M.pos.z+=M.vel.z*dt;block(M,.8);
  const vl=M.vel.length();if(vl>.3)M.yaw=turn(M.yaw,Math.atan2(M.vel.x,M.vel.z),4*dt);M.ty=M.yaw;if(Math.random()<dt*5)smoke(M.body.localToWorld(v(.3,.4,-.78)),1,.22,{life:.8,a:.5,c:[.35,.33,.3]});
@@ -963,9 +975,10 @@ function swarmAI(M,dt,d,to){if(!M.mobile||!P.alive){M.vel.multiplyScalar(.9);ret
  if(d<4.8)zDie(M,true)}
 function zDie(M,self){if(!M.alive)return;M.alive=false;M.mobile=false;const c=wp(M.parts.hull);boom(c,.85);splinter(c,8,hex(M.C.a),6,.16);
  if(P.alive&&P.pos.distanceTo(c)<(self?8:5)){hurtBy=M;splash(P,c,self?8:5,self?70:30);P.hitT=G.uTime.value;dia()}
+ if(esc&&esc.p.hp>0){const dT=Math.hypot(esc.p.x-c.x,esc.p.z-c.z);if(dT<7)truckHit(esc.p,c,(self?320:120)*(1-dT/8),true,M)}
  for(const X of[...foes])if(X!==M&&X.alive&&X.pos.distanceTo(c)<3.5){if(X.kind=='z')setTimeout(()=>X.alive&&zDie(X,false),rand(80,220));else splash(X,c,3.5,30)}
  foes.splice(foes.indexOf(M),1);setTimeout(()=>drop(M),60);
- if(!self){kills++;$('#k').textContent=kills;msnKill(M);zK++;if(zK%4==0){tpEarn++;skSave();banner('技術點 +1（雜魚擊毀 4 台）')}}
+ if(!self){kills++;$('#k').textContent=kills;msnKill(M);xpAdd(2);zK++;if(zK%4==0){tpEarn++;skSave();banner('技術點 +1（雜魚擊毀 4 台）')}}
  if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},300)}
 // 指揮型：雷達連結小隊（散布 0.75 倍、主砲裝填 0.88 倍）；指揮者被擊毀小隊失控暴走（全員直衝、速度 1.3 倍、裝填 0.75 倍，但散布 1.45 倍、不再包抄）
 const linked=GR=>GR.cmdr&&GR.cmdr.alive&&GR.cmdr.parts.ant.alive,cmdK=M=>M.grp.broken?1.45:linked(M.grp)&&M!==M.grp.cmdr?.75:1;
@@ -987,18 +1000,18 @@ function ambient(M,dt){M.fireT-=dt;if(M.fireT>0)return;const far=M.pos.distanceT
   else{smoke(E,1,1.15,{life:2.4});fire(E,.9);if(Math.random()<.3)fire(E,.6)}if(M.parts.tur&&!M.parts.tur.alive)smoke(M.tur.localToWorld(v(0,1,0)),1,.6)}
  else if(M.burn>0){M.burn-=.12;const c=M.body.localToWorld(v(rand(-.6,.6),.9,rand(-1.4,.6)));smoke(c,1,1.3*Math.min(1,M.burn/8+.3),{life:2.8});if(M.burn>6){fire(c,.9);fire(c,.6)}}}
 let nFight=1;
-function step(dt){G.uTime.value+=dt;bt-=dt;stepPlayer(dt);for(const GR of groups)if(GR.tr)trainStep(GR,dt);nFight=Math.max(1,foes.filter(M=>M.alive&&M.grp.state=='fight'&&M.pos.distanceTo(P.pos)<75).length);P.noise=Math.max(0,(P.noise||0)-dt);
+function step(dt){G.uTime.value+=dt;bdt=dt;bt-=dt;stepPlayer(dt);for(const GR of groups)if(GR.tr)trainStep(GR,dt);nFight=Math.max(1,foes.filter(M=>M.alive&&M.grp.state=='fight'&&M.pos.distanceTo(P.pos)<75).length);P.noise=Math.max(0,(P.noise||0)-dt);
  for(const M of[...foes]){const d=M.pos.distanceTo(P.pos);M.near=M.kind=='a'||M.kind=='b'||M.kind=='r'||M.kind=='o'||d<105;if(M.near)stepFoe(M,dt);else if(M.alive&&M.mobile&&M.grp.state=='fight'&&!M.lost){const k=(M.air?9:M.kind=='z'?5:2.6)/d;M.pos.x+=(P.pos.x-M.pos.x)*k*dt;M.pos.z+=(P.pos.z-M.pos.z)*k*dt;M.yaw=Math.atan2(P.pos.x-M.pos.x,P.pos.z-M.pos.z);M.pos.y=height(M.pos.x,M.pos.z)}else if(M.grp.state!='fight'&&M.alive){M.mobile&&patrol(M,dt);M.pos.y=height(M.pos.x,M.pos.z)}}
  slowT-=dt;if(slowT<=0){slowT=.4;for(const p of props)p.mesh.visible=Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<100;for(const M of[...foes,...wrecks]){const on=M.pos.distanceTo(P.pos)<(M.air?190:100);M.root.visible=M.legsG.visible=on}
   if(Math.hypot(P.pos.x-gx,P.pos.z-gz)>6){gx=P.pos.x;gz=P.pos.z;props.grass(gx,gz)}reveal();retarget(false);
-  $('#bb').hidden=over;msnStep();const sw=swamp(P.pos.x,P.pos.z)>.5;if(sw&&!step.sw)label(P.pos.clone().add(v(0,3.5,0)),'泥沼：移動變慢','y');step.sw=sw;
+  $('#bb').hidden=over;msnStep();const sw=swamp(P.pos.x,P.pos.z)>.5;if(sw&&!step.sw)label(P.pos.clone().add(v(0,3.5,0)),TER.k=='bocage'?'涉水：移動變慢':'泥沼：移動變慢','y');step.sw=sw;
   for(const GR of groups)if(GR.rout>0){GR.rout-=dt;if(GR.rout<=0){GR.state='patrol';GR.wi=0;GR.calm=0}}
   for(const GR of groups)if(GR.fixed&&GR.state!='fight'&&P.alive){const A=foes.find(X=>X.grp===GR);if(A&&!safe()&&(A.kind=='a'||A.pos.distanceTo(P.pos)<125)&&groups.some(o=>o!==GR&&o.state=='fight'&&foes.some(X=>X.grp===o&&X.pos.distanceTo(P.pos)<60))){GR.state='fight';GR.calm=0;banner(GR.n+'收到座標')}}
   for(const m of MINES)if(!m.gone&&P.alive&&Math.hypot(P.pos.x-m[0],P.pos.z-m[1])<1.6){m.gone=true;const at=v(m[0],height(m[0],m[1])+.2,m[1]);boom(at,1.1);splash(P,at,3.6,80);label(at.clone().add(v(0,3,0)),'踩到地雷','r')}
   for(const W of wrecks)if(W.loot&&W.pos.distanceTo(P.pos)<6&&P.alive){W.loot=false;for(const S of P.slots){if(S.w=='can'){const L0=mixOf(S);for(let i=0;i<(S.l?2:3)&&S.ammo<capOf(S);i++){const k=ATK.filter(k=>L0[k]>0).sort((a,b)=>(S.am[a]-L0[a])-(S.am[b]-L0[b]))[0]||'ap';S.am[k]++;S.ammo++}}else S.ammo=Math.min(AM[S.w],S.ammo+{can:3,gat:150,rkt:6}[S.w])}if(P.ms)P.ms.ammo=Math.min(P.ms.max,P.ms.ammo+(P.ms.type=='how'?3:4));label(W.pos.clone().add(v(0,3,0)),'回收彈藥','y');dia()}
   mapT++;if(mapT%2==0)drawMap($('#mm'),false);if(!$('#map').hidden)drawMap($('#mbig'),true)}
  for(const M of[P,...foes.filter(M=>M.root.visible||M.air),...wrecks.filter(w=>w.root.visible||w.air&&!w.landed)]){if(M.dropT){M.vd=(M.vd||0)+14*dt;M.drop+=M.vd*dt;if(M.air&&M.drop<M.dropT){M.pos.x+=M.vel.x*dt;M.pos.z+=M.vel.z*dt;M.vel.multiplyScalar(Math.exp(-dt*.3));M.yaw+=dt*(M.kind=='b'?.8:2.6);if(Math.random()<dt*20)smoke(wp(M.parts.hull),1,.8,{life:1.6,a:.8,c:[.25,.23,.21]})}if(M.drop>=M.dropT){if(M.air&&!M.landed){M.landed=1;const q=v(M.pos.x,height(M.pos.x,M.pos.z)+.5,M.pos.z),big=M.kind=='v'||M.kind=='b';boom(q,big?2.4:.7);SND.boom(big?1.3:.5);shake=Math.max(shake,big?.4:.08);if(big&&P.alive&&P.pos.distanceTo(q)<9)splash(P,q,8,60);if(M.alive)kill(M,true)}if(M.vd>1.5&&M.dropT>1){dust(M.pos,16,1.3);shake=.35;SND.hit()}M.drop=M.dropT;M.vd=0;if(!M.alive||M.lost>1)M.dropT=M.drop}}gait(M,dt);pose(M,dt);ambient(M,dt);if(M.hover)hoverFx(M,dt)}
- stepShots(dt);stepRockets(dt);stepDebris(dt);fx.step(dt);stepCine(dt);G.uFlash.value.w*=Math.exp(-dt*22);
+ escStep(dt);stepShots(dt);stepRockets(dt);stepDebris(dt);fx.step(dt);stepCine(dt);G.uFlash.value.w*=Math.exp(-dt*22);
  if(bT>0&&(bT-=dt)<=0)$('#ban').hidden=true;
  // camera
  if(free){(fpv?camFPV:camFree)(dt);stepLabs(dt);hud();$('#ret').hidden=true;return}
@@ -1011,21 +1024,103 @@ function step(dt){G.uTime.value+=dt;bt-=dt;stepPlayer(dt);for(const GR of groups
  const lowK=clamp((.55-pt)/.45,0,1),rx=Math.cos(a)*lowK*5.5*zoom,rz=-Math.sin(a)*lowK*5.5*zoom;cam.position.set(camT.x-Math.sin(a)*Math.cos(pt)*dist-rx,camT.y+Math.sin(pt)*dist+lowK*3,camT.z-Math.cos(a)*Math.cos(pt)*dist-rz);cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+1.2);cam.lookAt(camT);cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
  stepLabs(dt);hud();const r=$('#ret');if(foe&&foe.alive&&foe.parts[tgt]){const[x,y]=proj(wp(foe.parts[tgt]));r.hidden=false;r.style.transform=`translate(${x|0}px,${y|0}px)`;if(G.uTime.value>(hud.t||0)){hud.t=G.uTime.value+.25;dirty=true}}else r.hidden=true}
 /* ---- 聯軍前進基地（主頁面）、任務、空投 ---- */
-const MS=[
+let MS=[];const MS_A=[
  {id:'rec',n:'武裝偵察',th:'中',tp:3,need:3,d:'聯軍準備收復灰燼平原，先要摸清 AI 的兵力配置。抵達地圖上的 3 個觀測點，再呼叫撤離。',pts:[[60,58,'甲'],[-66,58,'乙'],[30,-70,'丙']]},
  {id:'swp',n:'清剿巡邏隊',th:'中',tp:4,need:6,d:'AI 的機動巡邏隊擋住後續部隊的推進路線。擊毀 6 個機動敵人（會移動的機體與戰車）。'},
  {id:'fort',n:'拔除喪鐘',th:'極高',tp:8,need:4,d:'喪鐘要塞的榴彈砲涵蓋整個平原，不拔掉它，聯軍主力無法進入。摧毀要塞的 4 門榴彈砲。'},
  {id:'train',n:'截擊導彈列車',th:'高',tp:7,need:4,d:'AI 把接管的武裝列車改成導彈發射平台，沿南部鐵道來回移動，對聯軍集結地發射導彈。摧毀機關車與導彈車，再炸掉車站旁的 2 座燃料庫。建議從「南部鐵道」空降。'},
  {id:'msl',n:'摧毀導彈基地',th:'極高',tp:9,need:3,d:'東北角的導彈基地有 2 座導彈井，每隔一段時間掀開井蓋、升起彈道導彈打向你。摧毀 2 座導彈井與雷達站。導彈升起時是弱點，打爆它整座井一起殉爆。雷達站活著時，導彈更準、裝填更快。建議從「東北荒地」空降。'},
- {id:'boss',n:'終焉：Götterdämmerung',th:'極限',tp:15,need:1,d:'AI 的第四代「終焉世代」原型機在北部丘陵現身：一台核動力四足重型機，背負軌道砲、機首裝光束砲，由指揮機與直升機護衛。軌道砲充能約 3.5 秒（砲口發光、紅色雷射指向你），最後 0.6 秒鎖定方向，看到就橫移閃開。兩側電容組打掉就不能開軌道砲；背部散熱片打掉會過熱，光束砲停擺、反應爐受損；車體後段的反應爐被打穿會爐心熔毀，整台爆炸，離遠一點。建議從「西部草原」空降。'},
+ {id:'boss',n:'終焉：Götterdämmerung',th:'極限',tp:15,need:1,solo:1,d:'AI 的第四代「終焉世代」原型機在北部丘陵現身：一台核動力四足重型機，背負軌道砲、機首裝光束砲，由指揮機與直升機護衛。軌道砲充能約 3.5 秒（砲口發光、紅色雷射指向你），最後 0.6 秒鎖定方向，看到就橫移閃開。兩側電容組打掉就不能開軌道砲；背部散熱片打掉會過熱，光束砲停擺、反應爐受損；車體後段的反應爐被打穿會爐心熔毀，整台爆炸，離遠一點。建議從「西部草原」空降。'},
  {id:'free',n:'自由作戰',th:'—',tp:0,need:0,d:'沒有指定目標，自由偵察與交戰。擊毀敵人一樣取得技術點。'}];
-const DZ=[{n:'西部草原',p:[-140,-40]},{n:'西北荒原',p:[-130,120]},{n:'北部丘陵',p:[-20,165]},{n:'南部鐵道',p:[-160,-108]},{n:'東北荒地',p:[60,172]}];
+let DZ=[];const DZ_A=[{n:'西部草原',p:[-140,-40]},{n:'西北荒原',p:[-130,120]},{n:'北部丘陵',p:[-20,165]},{n:'南部鐵道',p:[-160,-108]},{n:'東北荒地',p:[60,172]}];
+
+/* ---- 地圖資料表（主人 2026-12-17：分級地圖、逐關解鎖、軍階）：每張圖各自的地形、場景、小隊、空降點、任務、地圖標示 ---- */
+// 等級一 布雷瓦勒樹籬區：敵人只有第一代接管兵器＋Igel、Spinne；圈套＝誘餌戰車退進只有一個田門的田，田裡兩角的 Pak 88 與 Fallbeil 交叉射擊
+const LN=z=>[BOC.lx(z),z],EW=x=>[x,BOC.lz(x)];
+const PATROLS_B1=[
+ {n:'樹籬碉堡線',fixed:1,goal:1,r:[B1.line[0]],t:[5,5,5,5,9,9],p:[...B1.line,...B1.pak],y:[PI,PI,PI,PI,PI,PI]},
+ {n:'碉堡線防空',fixed:1,r:[B1.flak],t:[10],p:[B1.flak],y:[PI]},
+ {n:'河北岸榴彈砲',fixed:1,r:[B1.bat[0]],t:[4,4],p:B1.bat,y:[PI,PI]},
+ {n:'橋頭守備',fixed:1,r:[[B1.bridge[0]+10,B1.bridge[1]-17]],t:[5,9],p:[[B1.bridge[0]+10,B1.bridge[1]-17],[B1.bridge[0]-11,B1.bridge[1]-19]],y:[PI,PI]},
+ {n:'巷道裝甲巡邏',r:[LN(-70),LN(-30),B1.vil,EW(40),EW(110),EW(40),B1.vil,LN(-30)],t:[3,7]},
+ {n:'西側巷道巡邏',r:[B1.vil,EW(-60),EW(-140),EW(-60)],t:[3]},
+ {n:'河谷驅逐車',r:[[30,BOC.rz(30)-8],[110,BOC.rz(110)-8],[165,BOC.rz(165)-8],[110,BOC.rz(110)-8]],t:[8]},
+ {n:'村莊 Igel 群',r:[[B1.vil[0]-9,B1.vil[1]-8],[B1.vil[0]+8,B1.vil[1]-9],[B1.vil[0]+7,B1.vil[1]+9],[B1.vil[0]-9,B1.vil[1]+8]],t:[13,13,13,13,13,13]},
+ {n:'果園 Spinne 群',r:[[B1.orchard[0]-10,B1.orchard[1]],[B1.orchard[0]+12,B1.orchard[1]+8],[B1.orchard[0],B1.orchard[1]-14]],t:[19,19,19,19]},
+ {n:'南方 Spinne 群',r:[[60,-125],[125,-140],[95,-100]],t:[19,19,19]},
+ {n:'誘餌戰車',r:[[46,10],[76,11]],t:[3],lure:{to:[60,-22]}},
+ {n:'樹籬伏擊組',amb:1,r:[B1.trap.amb[0]],p:B1.trap.amb,t:[9,8],y:[.39,-.49]},
+ {n:'反擊部隊',only:'b1esc',wave:1,r:[[B1.bridge[0]+30,172]],t:[3,3,13,13,13,13]},
+ {n:'反擊 Spinne 群',only:'b1esc',wave:1,r:[[B1.bridge[0]-30,174]],t:[19,19,19,19]}];
+const MS_B1=[
+ {id:'b1rec',n:'武裝偵察',th:'中',tp:3,xp:60,need:3,hold:5,dz:0,obj:'觀測點',pts:[[B1.church[0]-5,B1.church[1]+10,'甲'],[B1.orchard[0],B1.orchard[1],'乙'],[B1.ford[0],B1.ford[1]-9,'丙']],
+  d:'聯軍要從南岸灘頭往內陸推進，前面是一格一格被樹籬圍起來的田，看不遠也走不快。到 3 個觀測點各停 5 秒觀察：甲＝聖瓦勒村教堂鐘樓、乙＝東南果園高地、丙＝東邊河谷渡口。觀測時附近有敵人交戰會中斷。樹籬擋路也擋視線，主砲轟兩三發就能開出缺口。'},
+ {id:'b1brk',n:'突破碉堡線',th:'高',tp:5,xp:120,need:6,kg:1,lim:480,req:'b1rec',dz:2,obj:'摧毀碉堡與反戰車砲',
+  d:'AI 沿河南岸的樹籬築了一道碉堡線，在樹籬上開出射界缺口，缺口前有鐵絲網和地雷。限時 8 分鐘內摧毀 4 座機槍碉堡與 2 門 Pak 88，超過時間聯軍主力就會錯過渡河時機，任務失敗。別從缺口正面衝，從側面繞或轟開旁邊的樹籬。'},
+ {id:'b1esc',n:'護送工兵',th:'高',tp:6,xp:150,need:1,esc:1,req:'b1brk',dz:0,obj:'護送卡車到石橋',
+  d:'AI 在河上唯一的石橋埋了炸藥。聯軍工兵卡車會沿南北向的低窪小路開到橋頭，拆除炸藥需要 45 秒。卡車前方 45 公尺內有敵人、或你離卡車超過 60 公尺，卡車會停下來等；拆炸藥時 AI 會從北岸反擊。卡車被打爆就任務失敗（自己的砲彈也會傷到它）。從「南部集結地」空降，卡車就在旁邊。'},
+ {id:'free',n:'自由作戰',th:'—',tp:0,xp:0,need:0,d:'沒有指定目標，在樹籬區自由偵察與交戰。擊毀敵人一樣取得技術點與經驗。'}];
+const DZ_B1=[{n:'南部集結地',p:[BOC.lx(-166),-166]},{n:'西側田野',p:[-150,-30]},{n:'東南果園',p:[150,-150]},{n:'東側田野',p:[160,30]}];
+const MAPS={
+ b1:{k:'b1',n:'布雷瓦勒樹籬區',lv:'等級一',ter:'bocage',rank:0,build:bocage,seed:11,patrols:PATROLS_B1,ms:MS_B1,dz:DZ_B1,fog:'abendrot-fog-b1',
+  labels:[['聖瓦勒村',B1.vil[0],B1.vil[1]-20],['果園高地',B1.orchard[0],B1.orchard[1]-24],['石橋',B1.bridge[0],B1.bridge[1]-12],['碉堡線',80,BOC.hz(2,80)+22],['河',-120,BOC.rz(-120)+6]],boxes:[['碉堡線',81,BOC.hz(2,81)+8,64]]},
+ lv2:{k:'lv2',n:'施工中',lv:'等級二',soon:1},lv3:{k:'lv3',n:'施工中',lv:'等級三',soon:1},
+ ash:{k:'ash',n:'灰燼平原',lv:'聯合作戰',ter:'ash',rank:4,build:scenery,seed:7,patrols:PATROLS_A,ms:MS_A,dz:DZ_A,fog:'abendrot-map2',
+  labels:[['泥沼',-66,58],['高地',68,-62],['廢墟城鎮',60,58],['喪鐘要塞',FORT[0],FORT[1]+26]],boxes:[['喪鐘要塞',FORT[0],FORT[1],42]]}};
+const MAPO=['b1','lv2','lv3','ash'];
+// 軍階（主人 2026-12-17）：擊毀與完成任務取得經驗，升軍階解鎖更高等級的作戰地圖；之後的友軍戰術指令也用軍階解鎖
+const RANKS=[['二等兵',0],['一等兵',60],['上等兵',150],['下士',300],['中士',500],['上士',800],['三等士官長',1150],['少尉',1600],['中尉',2200],['上尉',3000]];
+let xp=0,xp0=0,clear=new Set();try{const x=localStorage.getItem('abendrot-xp');xp=x==null?total*10:+x||0;clear=new Set(JSON.parse(localStorage.getItem('abendrot-clear')||'[]'))}catch(e){}
+const rankI=x=>{let i=0;while(i<RANKS.length-1&&x>=RANKS[i+1][1])i++;return i};
+function xpAdd(n){if(!n)return;const r0=rankI(xp);xp+=n;try{localStorage.setItem('abendrot-xp',xp)}catch(e){}const r=rankI(xp);if(r>r0){setTimeout(()=>banner('晉升　'+RANKS[r][0]),1200);for(const k of MAPO){const m=MAPS[k];if(!m.soon&&m.rank==r)setTimeout(()=>banner('解鎖作戰地圖　'+m.lv+' '+m.n),3600)}}}
+const mapOpen=m=>!m.soon&&rankI(xp)>=m.rank,msOpen=m=>!m.req||clear.has(m.req);
+let MAP=null,mapK=null;
+function loadMap(k){if(mapK==k)return;if(MAP)save();for(const p of props)scene.remove(p.mesh);if(props.grassMesh)scene.remove(props.grassMesh);
+ const m=MAPS[k];MAP=m;mapK=k;setTerrain(m.ter);groundH();seed=m.seed;props=m.build(scene,rnd);PATROLS=m.patrols;MS=m.ms;DZ=m.dz;
+ seen.fill(0);try{const f=localStorage.getItem(m.fog);if(f)seen.set(Uint8Array.from(atob(f),c=>c.charCodeAt(0)))}catch(e){}buildMbg();if(esc){esc=null}}
+let esc=null;
+{let k='b1';try{k=localStorage.getItem('abendrot-mapsel')||(DEV?'ash':'b1')}catch(e){}if(!MAPS[k]||!mapOpen(MAPS[k]))k=DEV?'ash':'b1';loadMap(k)}
 let msI=0,dzI=0,msn={...MS.find(m=>m.id=='free'),c:0,got:new Set(),done:false,tp0:tpEarn};
-function objHUD(){const o=$('#obj');if(mode!='field'){o.hidden=true;return}o.hidden=false;const m=msn;o.textContent=m.id=='free'?'自由作戰　隨時可以撤離':m.done?m.n+'　目標達成，按「撤離」返回基地':m.n+'　'+({rec:'觀測點',swp:'擊毀機動敵人',fort:'摧毀榴彈砲',train:'摧毀列車與燃料庫',msl:'摧毀導彈井與雷達',boss:'擊毀終焉兵器'})[m.id]+' '+m.c+'/'+m.need}
-function msnDone(){if(msn.done||msn.c<msn.need)return;msn.done=true;banner('任務目標達成　可以撤離');tone(523,784,.25,.07,'square');setTimeout(()=>tone(784,1046,.3,.07,'square'),220)}
-function msnKill(M){if(msn.done)return;if(msn.id=='swp'&&M.mobile||msn.id=='fort'&&M.kind=='a'||(msn.id=='train'||msn.id=='msl'||msn.id=='boss')&&M.goal){msn.c++;objHUD();msnDone()}}
-function msnStep(){if(msn.id!='rec'||msn.done||!P.alive)return;for(const[x,z,n]of msn.pts)if(!msn.got.has(n)&&Math.hypot(P.pos.x-x,P.pos.z-z)<12){msn.got.add(n);msn.c=msn.got.size;label(P.pos.clone().add(v(0,4,0)),'觀測點'+n+'　回報完成','y');objHUD();msnDone()}}
-function msnMap(x,N){if(mode=='field'&&(msn.id=='train'||msn.id=='msl'||msn.id=='boss'))for(const M of foes)if(M.goal&&M.alive){const[u,q]=m2c(M.pos.x,M.pos.z,N),r=Math.max(3,N/40);x.fillStyle='#f0c04c';x.beginPath();x.moveTo(u,q-r);x.lineTo(u+r,q);x.lineTo(u,q+r);x.lineTo(u-r,q);x.fill();x.strokeStyle='#16130f';x.stroke()}if(mode=='field'&&msn.id=='rec')for(const[X,Z,n]of msn.pts){const[u,q]=m2c(X,Z,N),r=Math.max(3,N/40),g=msn.got.has(n);x.fillStyle=g?'#8a8069':'#f0c04c';x.beginPath();x.moveTo(u,q-r);x.lineTo(u+r,q);x.lineTo(u,q+r);x.lineTo(u-r,q);x.fill();x.strokeStyle='#16130f';x.stroke()}}
+const OBJ={rec:'觀測點',swp:'擊毀機動敵人',fort:'摧毀榴彈砲',train:'摧毀列車與燃料庫',msl:'摧毀導彈井與雷達',boss:'擊毀終焉兵器'};
+const mmss=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function objHUD(){const o=$('#obj');if(mode!='field'){o.hidden=true;return}o.hidden=false;const m=msn;
+ const lim=m.lim&&!m.done&&!m.fail?'　剩餘 '+mmss(m.lim-(G.uTime.value-m.t0)):'',ex=m.esc&&esc?(esc.phase=='work'?'　拆除炸藥 '+Math.floor(esc.work/45*100)+'%':esc.halt?'　卡車停車：'+esc.halt:'　卡車前進中')+'　卡車 '+Math.max(0,Math.ceil(esc.p.hp/esc.max*100))+'%':'';
+ o.textContent=m.id=='free'?'自由作戰　隨時可以撤離':m.fail?m.n+'　'+m.fail+'　撤離後可以重新出擊':m.done?m.n+'　目標達成，按「撤離」返回基地':m.n+'　'+(m.obj||OBJ[m.id])+(m.esc?'':' '+m.c+'/'+m.need)+lim+ex}
+function msnDone(){if(msn.done||msn.fail||msn.c<msn.need)return;msn.done=true;banner('任務目標達成　可以撤離');tone(523,784,.25,.07,'square');setTimeout(()=>tone(784,1046,.3,.07,'square'),220)}
+function msnFail(why){if(msn.done||msn.fail)return;msn.fail=why;banner('任務失敗　'+why);tone(392,196,.5,.08,'square');objHUD()}
+const goalMs=()=>msn.kg||msn.id=='train'||msn.id=='msl'||msn.id=='boss';
+function msnKill(M){if(msn.done||msn.fail)return;if(msn.id=='swp'&&M.mobile||msn.id=='fort'&&M.kind=='a'||goalMs()&&M.goal){msn.c++;objHUD();msnDone()}}
+// 每 0.4 秒：觀測點（hold＝要停留幾秒，附近 30 公尺有交戰中的敵人就中斷）、時限
+function msnStep(){if(msn.done||msn.fail||!P.alive)return;
+ if(msn.lim){if(G.uTime.value-msn.t0>msn.lim)msnFail('時限已過');objHUD()}
+ if(!msn.pts)return;for(const[x,z,n]of msn.pts){if(msn.got.has(n))continue;if(Math.hypot(P.pos.x-x,P.pos.z-z)<12){
+  if(msn.hold){const busy=foes.some(M=>M.alive&&M.grp.state=='fight'&&M.pos.distanceTo(P.pos)<30);msn.ht??={};if(busy){if(msn.ht[n]>0)label(P.pos.clone().add(v(0,4,0)),'觀測點'+n+'　附近有敵人，觀測中斷','r');msn.ht[n]=0;continue}
+   msn.ht[n]=(msn.ht[n]||0)+.4;if(msn.ht[n]<msn.hold){if(Math.abs(msn.ht[n]%1.2)<.41)label(P.pos.clone().add(v(0,4,0)),'觀測點'+n+'　觀測中 '+Math.min(99,Math.floor(msn.ht[n]/msn.hold*100))+'%','y');continue}}
+  msn.got.add(n);msn.c=msn.got.size;label(P.pos.clone().add(v(0,4,0)),'觀測點'+n+'　回報完成','y');objHUD();msnDone()}else if(msn.ht&&msn.ht[n])msn.ht[n]=0}}
+function msnMap(x,N){const dia_=(X,Z,c)=>{const[u,q]=m2c(X,Z,N),r=Math.max(3,N/40);x.fillStyle=c;x.beginPath();x.moveTo(u,q-r);x.lineTo(u+r,q);x.lineTo(u,q+r);x.lineTo(u-r,q);x.fill();x.strokeStyle='#16130f';x.stroke()};
+ if(mode!='field')return;if(goalMs())for(const M of foes)if(M.goal&&M.alive)dia_(M.pos.x,M.pos.z,'#f0c04c');
+ if(msn.pts)for(const[X,Z,n]of msn.pts)dia_(X,Z,msn.got.has(n)?'#8a8069':'#f0c04c');
+ if(esc&&esc.p.hp>0){const[u,q]=m2c(esc.p.x,esc.p.z,N);x.fillStyle='#7fd0ff';x.fillRect(u-3,q-3,6,6);x.strokeStyle='#16130f';x.strokeRect(u-3,q-3,6,6);const[bx,bz]=B1.bridge;dia_(bx,bz,'#f0c04c')}}
+/* ---- 護送工兵：卡車是會移動的場景物件（可以被打），沿低窪小路開到石橋南端，再拆 45 秒炸藥；拆的時候北岸反擊部隊出動 ---- */
+function escStart(){const mk=truck(scene),wp=[];for(let z=-150;z<B1.bridge[1]-12;z+=8)wp.push(LN(z));wp.push([B1.bridge[0],B1.bridge[1]-13]);
+ const p={mesh:mk,m:mk.material,r:2.3,hp:900,kind:'truck',col:0x5f6646,x:wp[0][0],z:wp[0][1]};mk.userData.prop=p;props.push(p);
+ esc={p,max:900,wp,i:1,phase:'drive',work:0,halt:'',yaw:0,spd:0};escPlace(0)}
+function escPlace(){const p=esc.p,k=p.mesh;k.position.set(p.x,height(p.x,p.z),p.z);k.rotation.y=esc.yaw;k.updateMatrixWorld()}
+function escClear(){if(!esc)return;scene.remove(esc.p.mesh);const i=props.indexOf(esc.p);if(i>=0)props.splice(i,1);esc=null}
+function truckHit(p,at,dmg,big,by){if(!esc||p.hp<=0)return;if(by===P)dmg*=.35;p.hp-=dmg;dust(at,big?5:1,big?.8:.3,[.4,.42,.3]);if(big)sparks(at,6,v(0,1,0));objHUD();
+ if(p.hp<=0){const o=v(p.x,height(p.x,p.z)+1.5,p.z);boom(o,1.8);fire(o,3);SND.boom(1.2);detach(p.mesh,v(rand(-1,1),3,rand(-1,1)),'x');const i=props.indexOf(p);if(i>=0)props.splice(i,1);msnFail('工兵卡車被擊毀')}
+ else if(!(truckHit.t>G.uTime.value)){truckHit.t=G.uTime.value+4;label(o2(p),'工兵卡車中彈 '+Math.ceil(p.hp/esc.max*100)+'%','r')}}
+const o2=p=>v(p.x,height(p.x,p.z)+4,p.z);
+function escStep(dt){if(!esc||esc.p.hp<=0||msn.done||msn.fail)return;const p=esc.p,tp=v(p.x,height(p.x,p.z)+1.6,p.z);
+ // 敵人：比你更靠近卡車、卡車在射程內又看得到，就改打卡車；Igel 會直接衝卡車（swarmAI）
+ for(const M of foes){if(!M.alive||!M.near||!M.muz||'zndbvarjoyq'.includes(M.kind||'-')&&M.kind||M.grp.state!='fight')continue;const dT=Math.hypot(M.pos.x-p.x,M.pos.z-p.z),dP=M.pos.distanceTo(P.pos);if(dT>Math.min(M.rng||55,70)||dT>dP*.85)continue;
+  M.tcd=(M.tcd??rand(2,4))-dt;if(M.tcd>0)continue;M.tcd=rand(5,8);const m=M.muz.getWorldPosition(v());if(!los(m,tp))continue;shoot(M,m,tp,.02,75,{pen:90,dmg:M.kind=='g'?14:55,big:M.kind!='g'});if(M.kind!='g'){flash(m,3,6);SND.can(1)}else SND.gat()}
+ if(esc.phase=='drive'){const thr=foes.find(M=>M.alive&&!'aq'.includes(M.kind||'-')&&Math.hypot(M.pos.x-p.x,M.pos.z-p.z)<45),far=P.pos.distanceTo(tp)>60;const h=thr?'前方有敵人':far?'等待護衛跟上':'';
+  if(h!=esc.halt){esc.halt=h;if(h)label(o2(p),'工兵卡車：'+h+'，停車','y');objHUD()}
+  const[wx,wz]=esc.wp[esc.i],dx=wx-p.x,dz=wz-p.z,d=Math.hypot(dx,dz);esc.spd+=((h?0:3.2)-esc.spd)*Math.min(1,dt*1.5);if(esc.spd>.05){esc.yaw=turn(esc.yaw,Math.atan2(dx,dz),.9*dt);const st=Math.min(d,esc.spd*dt);p.x+=Math.sin(esc.yaw)*st;p.z+=Math.cos(esc.yaw)*st;if(Math.random()<dt*3)smoke(p.mesh.localToWorld(v(1.18,3.7,1.45)),1,.35,{life:1.2,a:.5,c:[.3,.29,.27]});if(Math.random()<dt*4)dust(v(p.x,height(p.x,p.z)+.1,p.z),1,.6)}
+  if(d<2.5){esc.i++;if(esc.i>=esc.wp.length){esc.phase='work';esc.spd=0;banner('卡車抵達石橋　工兵開始拆除炸藥，守住 45 秒');for(const GR of groups)if(GR.wave){GR.state='fight';GR.help=1;GR.calm=0}setTimeout(()=>banner('北岸出現 AI 反擊部隊'),2600);objHUD()}}escPlace();return}
+ if(esc.phase=='work'){const busy=foes.some(M=>M.alive&&!'aq'.includes(M.kind||'-')&&Math.hypot(M.pos.x-p.x,M.pos.z-p.z)<22);if(busy!=!!esc.sup){esc.sup=busy;label(o2(p),busy?'工兵被壓制　暫停作業':'工兵恢復作業',busy?'r':'y')}
+  if(!busy)esc.work+=dt;if(Math.floor(esc.work)!=Math.floor(esc.work-dt)&&Math.floor(esc.work)%5==0)objHUD();if(esc.work>=45){msn.c=1;banner('炸藥拆除完成　石橋保住了');msnDone();objHUD()}}}
 // 主頁面
 function hqLay(){const W=VW(),H=VH(),port=W<H,m=$('#hqm'),n=$('#hqn');return port?{x:0,y:m.hidden?0:m.offsetHeight/2}:{x:-((n.offsetWidth+8)-(m.hidden?0:m.offsetWidth+8))/2,y:0}}
 function hqStep(dt){G.uTime.value+=dt;hqA+=dt;
@@ -1034,12 +1129,14 @@ function hqStep(dt){G.uTime.value+=dt;hqA+=dt;
  pose(hqM,0);hqM.tur.rotation.y=Math.sin(hqA*.23)*.25;hqM.arm.rotation.x=-.05-Math.sin(hqA*.31)*.06;hqM.root.updateMatrixWorld(true);
  const W=VW(),H=VH(),a=.62+Math.sin(hqA*.06)*.32,D=W<H?19:15.5;hqCam.aspect=W/H;hqCam.position.set(Math.sin(a)*D,4.4,Math.cos(a)*D);hqCam.lookAt(hqT);
  if(!(hqA%.5<dt))hqStep.l=hqStep.l||hqLay();else hqStep.l=hqLay();const l=hqStep.l;hqCam.setViewOffset(W,H,l.x,l.y,W,H);hqCam.updateProjectionMatrix();hqCam.updateMatrixWorld()}
-function hqUI(){if(mode!='hq')return;$('#hqs').innerHTML=`技術點 <b>${tpAvail()}</b><br>累計擊毀 ${total}`;
- const L=$('#hql');L.replaceChildren();MS.forEach((m,i)=>{const b=document.createElement('button');b.className='msb';b.setAttribute('aria-pressed',i==msI);b.innerHTML=`<span>${m.n}</span><i>威脅 ${m.th}　獎勵 ${m.tp?m.tp+' 點':'無'}</i>`;b.onclick=()=>{msI=i;hqUI()};L.append(b)});
+function hqUI(){if(mode!='hq')return;const ri=rankI(xp),nx=RANKS[ri+1];$('#hqs').innerHTML=`軍階 <b>${RANKS[ri][0]}</b><br>經驗 ${xp}${nx?'／'+nx[1]:''}<i>技術點 <b>${tpAvail()}</b></i>`;if(dzI>=DZ.length)dzI=0;
+ const MP=$('#hqmp');MP.replaceChildren();for(const k of MAPO){const m=MAPS[k],b=document.createElement('button'),op=mapOpen(m);b.setAttribute('aria-pressed',k==mapK);b.disabled=!op;b.innerHTML=`<span>${m.lv}</span><i>${m.soon?'施工中':op?m.n:'需要 '+RANKS[m.rank][0]}</i>`;b.onclick=()=>{if(k==mapK)return;loadMap(k);try{localStorage.setItem('abendrot-mapsel',k)}catch(e){}msI=Math.max(0,MS.findIndex(msOpen));dzI=MS[msI].dz||0;hqUI()};MP.append(b)}
+ $('#hqmt').textContent=`作戰地圖　${MAP.lv} ${MAP.n}`;if(!msOpen(MS[msI]))msI=Math.max(0,MS.findIndex(msOpen));
+ const L=$('#hql');L.replaceChildren();MS.forEach((m,i)=>{const b=document.createElement('button'),op=msOpen(m);b.className='msb';b.setAttribute('aria-pressed',i==msI);b.disabled=!op;const rq=!op&&MS.find(x=>x.id==m.req);b.innerHTML=`<span>${m.n}${clear.has(m.id)?'（已完成）':''}</span><i>${op?`威脅 ${m.th}　獎勵 ${m.tp?m.tp+' 點':'無'}${m.lim?'　限時 '+m.lim/60+' 分':''}`:'完成「'+rq.n+'」後開放'}</i>`;b.onclick=()=>{msI=i;if(m.dz!=null)dzI=m.dz;hqUI()};L.append(b)});
  $('#hqd').textContent=MS[msI].d;{const W=wt(),g=$('#go');g.disabled=W.over;g.textContent=W.noArm?`${W.A.R.no?'右':'左'}臂扛不動 ${(W.A.R.no?W.A.R:W.A.L).w} 噸的武器，先到整備換重型臂`:W.ow?`超重 ${W.tot.toFixed(1)}／${W.cap} 噸，先到整備減重`:'出擊'}const Z=$('#hqz');Z.replaceChildren();DZ.forEach((z,i)=>{const b=document.createElement('button');b.textContent=z.n;b.setAttribute('aria-pressed',i==dzI);b.onclick=()=>{dzI=i;hqUI()};Z.append(b)});drawDZ()}
 function drawDZ(){const c=$('#dzm'),x=c.getContext('2d'),N=c.width;x.imageSmoothingEnabled=false;x.drawImage(mbg,0,0,N,N);x.fillStyle='#16130f8c';const cs=N/MC;for(let j=0;j<MC;j++)for(let i=0;i<MC;i++)if(!seen[j*MC+i])x.fillRect(i*cs,j*cs,Math.ceil(cs),Math.ceil(cs));
- x.font=`${Math.round(N/18)}px Px,sans-serif`;const tx=(t,u,q,c)=>{x.fillStyle='#16130f';x.fillText(t,u-x.measureText(t).width/2+1,q+1);x.fillStyle=c;x.fillText(t,u-x.measureText(t).width/2,q)};
- {const[u,q]=m2c(FORT[0],FORT[1],N),r=N*42/MW;x.strokeStyle='#e0412e';x.lineWidth=2;x.strokeRect(u-r,q-r,2*r,2*r);tx('喪鐘要塞',u,q-r-4,'#ff8a70')}
+ x.font=`${Math.round(N/18)}px Px,sans-serif`;const tx=(t,u,q,c)=>{const hw=x.measureText(t).width/2;u=clamp(u,hw+2,N-hw-2);q=Math.min(q,N-3);x.fillStyle='#16130f';x.fillText(t,u-x.measureText(t).width/2+1,q+1);x.fillStyle=c;x.fillText(t,u-x.measureText(t).width/2,q)};
+ for(const[t,X,Z,R0]of MAP.boxes){const[u,q]=m2c(X,Z,N),r=N*R0/MW;x.strokeStyle='#e0412e';x.lineWidth=2;x.strokeRect(u-r,q-r,2*r,2*r);tx(t,u,q-r-4,'#ff8a70')}
  const m=MS[msI];if(m.pts)for(const[X,Z,n]of m.pts){const[u,q]=m2c(X,Z,N),r=N/34;x.fillStyle='#f0c04c';x.beginPath();x.moveTo(u,q-r);x.lineTo(u+r,q);x.lineTo(u,q+r);x.lineTo(u-r,q);x.fill();tx(n,u,q-r-3,'#f0c04c')}
  DZ.forEach((z,i)=>{const[u,q]=m2c(z.p[0],z.p[1],N),s=i==dzI,r=N/22;x.lineWidth=s?3:1.5;x.strokeStyle=s?'#f0c04c':'#efe6cc';x.beginPath();x.arc(u,q,r,0,6.283);x.stroke();if(s){x.beginPath();x.moveTo(u-r*1.6,q);x.lineTo(u+r*1.6,q);x.moveTo(u,q-r*1.6);x.lineTo(u,q+r*1.6);x.stroke();
   const yw=Math.atan2(-z.p[0],-z.p[1]),dx=Math.sin(yw),dz=-Math.cos(yw);x.setLineDash([4,4]);x.beginPath();x.moveTo(u-dx*N*.5,q-dz*N*.5);x.lineTo(u,q);x.stroke();x.setLineDash([])}tx(z.n,u,q+r+N/16,s?'#f0c04c':'#efe6cc')});x.lineWidth=1}
@@ -1049,8 +1146,8 @@ for(const b of document.querySelectorAll('#hqn button'))b.onclick=()=>{const h=b
 $('#go').onclick=()=>sortie();$('#debok').onclick=()=>{$('#deb').hidden=true};
 function goHQ(r){mode='hq';if(dropS)dropEnd(true);cineClear();if(fpv)setFPV(false);if(free)setFree(false);app.classList.add('hq');app.classList.remove('cine');for(const id of['#bp','#map','#over','#cine','#ban'])$(id).hidden=true;
  $('#mp').hidden=true;$('#hq').hidden=false;hqSync=true;hqStep.l=null;objHUD();hqPage('sortie');hqUI();
- if(r){$('#deb').hidden=false;$('#debh').textContent=r.h;$('#debt').innerHTML=`任務：${r.n}<br>擊毀：${r.k}<br>技術點：+${r.tk+r.tm}（擊毀 ${r.tk}${r.tm?'＋任務獎勵 '+r.tm:''}）<br>目前可用：<b>${tpAvail()}</b>`}else $('#deb').hidden=true}
-function sortie(){if(wt().over){mTab='mod';openMod(true);return}$('#hq').hidden=true;$('#deb').hidden=true;setClose(true);app.classList.remove('hq');mode='field';msn={...MS[msI],c:0,got:new Set(),done:false,tp0:tpEarn};reset();objHUD();dropStart()}
+ if(r){$('#deb').hidden=false;$('#debh').textContent=r.h;$('#debt').innerHTML=`任務：${r.n}<br>擊毀：${r.k}<br>技術點：+${r.tk+r.tm}（擊毀 ${r.tk}${r.tm?'＋任務獎勵 '+r.tm:''}）<br>目前可用：<b>${tpAvail()}</b><br>經驗：+${r.xp||0}　軍階 ${RANKS[rankI(xp)][0]}${r.nu?'<br>解鎖任務：'+r.nu:''}`}else $('#deb').hidden=true}
+function sortie(){if(wt().over){mTab='mod';openMod(true);return}$('#hq').hidden=true;$('#deb').hidden=true;setClose(true);app.classList.remove('hq');mode='field';msn={...MS[msI],c:0,got:new Set(),done:false,fail:'',tp0:tpEarn,t0:G.uTime.value};xp0=xp;reset();objHUD();dropStart()}
 // 空投：運輸機飛過投放點，機體出艙、開三具主傘，離地 9 公尺點燃制退火箭著陸
 function cineClear(){for(const o of cineO.splice(0))scene.remove(o.m);if(dropS){scene.remove(dropS.pl);for(const c of dropS.ch)scene.remove(c)}}
 function stepCine(dt){for(let i=cineO.length-1;i>=0;i--){const o=cineO[i];o.t+=dt;o.m.position.addScaledVector(o.v,dt);if(o.k=='ch'){o.v.y=Math.max(o.v.y-dt*1.5,-1.6);o.m.scale.y=Math.max(.12,o.m.scale.y-dt*.3);o.m.rotation.x+=dt*.25}o.m.updateMatrixWorld();if(o.t>o.life){scene.remove(o.m);cineO.splice(i,1)}}}
@@ -1087,6 +1184,6 @@ function dropEnd(skip){const S=dropS;if(!S)return;dropS=null;if(skip&&S.land<0){
 $('#skip').onclick=()=>dropEnd(true);
 applyLook();reset();camT.copy(P.pos);if(mode=='hq')app.classList.add('hq');
 let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(document.hidden)return;if(show)stepShow(dt);else if(mode=='hq'){hqStep(dt);pipe.draw(hqS,hqCam,hqT);if(setOpen())pvDraw(dt);return}else if(dropS)dropStep(dt);else started?step(modOpen()||setOpen()?0:dt):(orb+=dt*.12,step(0));pipe.draw(scene,cam,camT);hitCam(dt);meCam(dt);if(setOpen())pvDraw(dt)}
-if(DEV)window.g={asm:()=>({mod:{...mod},W:wt(),sp:LD.sp,ms:P&&P.ms&&{...P.ms},pack:!!(P&&P.parts.pack),go:$("#go").textContent}),setMod:o=>{Object.assign(mod,o);applyMod();if(P)buildP(P.pos.x,P.pos.z,P.yaw,true);hqUI()},pl:()=>P,pvf:()=>{pv.c.aspect=cv.width/cv.height;pv.c.updateProjectionMatrix();pipe.draw(pv.S,pv.c,v(3003,0,3005))},pvi:()=>pv,pvx:(R,re)=>{pipe.draw(scene,cam,camT);pipe.inset(pv.S,pv.c,...R,false,false,'pv')},pvy:()=>pipe.draw(pv.S,pv.c,v(3000,0,3000)),pvr:()=>[pvRect(),pipe.r.getDrawingBufferSize(v()),pipe.r.getSize(v()),pipe.rt.width,pipe.rt.height],pvd:(n=1,dt=1/30)=>{for(let i=0;i<n;i++){mode=='hq'?pipe.draw(hqS,hqCam,hqT):pipe.draw(scene,cam,camT);pvDraw(dt)}},grps:()=>groups,fxt:(k,a,b,s)=>({blast:gunBlast,boom,launch:(m,t)=>launch(null,m,t,.85,{big:true,mark:t.clone()}),shoot:(m,t)=>shoot(P,m,t,0,220,{big:true,pen:100,dmg:60}),mg:(m,t)=>{for(let i=0;i<6;i++)shoot(P,m,t,.01,260,{pen:20,dmg:4})},msl:(m,t)=>launch(P,m,t,.5)})[k](a,b,s),V:(x,y,z)=>v(x,y,z),cam:()=>cam,fx:()=>fx,camT:()=>camT,step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):mode=='hq'?hqStep(dt):dropS?dropStep(dt):step(dt)},hq:r=>goHQ(r),sortie:(m,d)=>{msI=m??msI;dzI=d??dzI;sortie()},get mode(){return mode},get dropS(){return dropS},dropSkip:()=>dropEnd(true),get msn(){return msn},hqDraw:()=>{hqStep(1/30);pipe.draw(hqS,hqCam,hqT);return cv.toDataURL('image/png')},get kills(){return kills},tp:()=>tpAvail(),part,stage,get show(){return show},draw:()=>{pipe.draw(scene,cam,camT);hitCam(1/30);meCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkM:(M,k)=>breakPart(M.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset};
+if(DEV)window.g={asm:()=>({mod:{...mod},W:wt(),sp:LD.sp,ms:P&&P.ms&&{...P.ms},pack:!!(P&&P.parts.pack),go:$("#go").textContent}),setMod:o=>{Object.assign(mod,o);applyMod();if(P)buildP(P.pos.x,P.pos.z,P.yaw,true);hqUI()},pl:()=>P,pvf:()=>{pv.c.aspect=cv.width/cv.height;pv.c.updateProjectionMatrix();pipe.draw(pv.S,pv.c,v(3003,0,3005))},pvi:()=>pv,pvx:(R,re)=>{pipe.draw(scene,cam,camT);pipe.inset(pv.S,pv.c,...R,false,false,'pv')},pvy:()=>pipe.draw(pv.S,pv.c,v(3000,0,3000)),pvr:()=>[pvRect(),pipe.r.getDrawingBufferSize(v()),pipe.r.getSize(v()),pipe.rt.width,pipe.rt.height],pvd:(n=1,dt=1/30)=>{for(let i=0;i<n;i++){mode=='hq'?pipe.draw(hqS,hqCam,hqT):pipe.draw(scene,cam,camT);pvDraw(dt)}},grps:()=>groups,fxt:(k,a,b,s)=>({blast:gunBlast,boom,launch:(m,t)=>launch(null,m,t,.85,{big:true,mark:t.clone()}),shoot:(m,t)=>shoot(P,m,t,0,220,{big:true,pen:100,dmg:60}),mg:(m,t)=>{for(let i=0;i<6;i++)shoot(P,m,t,.01,260,{pen:20,dmg:4})},msl:(m,t)=>launch(P,m,t,.5)})[k](a,b,s),V:(x,y,z)=>v(x,y,z),cam:()=>cam,fx:()=>fx,camT:()=>camT,step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):mode=='hq'?hqStep(dt):dropS?dropStep(dt):step(dt)},hq:r=>goHQ(r),sortie:(m,d)=>{msI=m??msI;dzI=d??dzI;sortie()},get mode(){return mode},get dropS(){return dropS},dropSkip:()=>dropEnd(true),get msn(){return msn},map:k=>{loadMap(k);hqUI()},get mapK(){return mapK},get MS(){return MS},get DZ(){return DZ},get esc(){return esc},get xp(){return xp},setXp:n=>{xp=n},clear,B1,BOC,height,get props(){return props},get groups(){return groups},rankI,hqDraw:()=>{hqStep(1/30);pipe.draw(hqS,hqCam,hqT);return cv.toDataURL('image/png')},get kills(){return kills},tp:()=>tpAvail(),part,stage,get show(){return show},draw:()=>{pipe.draw(scene,cam,camT);hitCam(1/30);meCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkM:(M,k)=>breakPart(M.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset};
 else requestAnimationFrame(loop);
 if(DEV){$('#load').remove();app.classList.remove('pre')}else $('#load').classList.add('ok');

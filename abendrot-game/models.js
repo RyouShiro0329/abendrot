@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {B,mat,nextObj,height,swamp,hill} from '../renderer/gfx.js';
+import {B,mat,nextObj,height,swamp,hill,BOC} from '../renderer/gfx.js';
 import {BL} from './bl.js';
 const PI=Math.PI;
 const raw={},geos=new Map(),KEYS=['a','b','c','d','m','dk','x','w'],FIX=[0xb08a3e,0xe7604a,0xf3d98a,0xf1c65a,0x9ed4d0,0x9a6b3c,0xb3a27e];
@@ -454,6 +454,17 @@ export const BASE=[-140,-40],SWAMP_C=[-66,58],FORT=[84,-52];
 export const ATP=[[108,-40,.2],[34,-80,-.51],[82,32,-2.36],[6,40,Math.PI],[70,-76,-2.07]];
 // quad AA mounts inside the fort (absolute x, z), mines on the lower ramp (filled in by scenery)
 export const AAP=[[68,-42],[68,-62],[108,-68]],MINES=[];
+// 草叢：110 公尺見方的一塊跟著玩家移動；泥沼或河邊變成高的深色蘆葦
+function grassField(scene,rnd,props){
+ const g=new T.BufferGeometry(),P=[],Cc=[],I=[];for(let i=0;i<4;i++){const a=i*1.57+.4,r=.17*(i%2+.5),cx=Math.cos(a)*r,cz=Math.sin(a)*r,h=.42+i%3*.16;for(const q of[0,1.57]){const dx=Math.cos(a+q)*.13,dz=Math.sin(a+q)*.13;P.push(cx-dx,0,cz-dz,cx+dx,0,cz+dz,cx,h,cz)}}
+ for(let i=0;i<P.length/3;i++){Cc.push(1,1,1);I.push(0,0)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('aCol',new T.Float32BufferAttribute(Cc,3));g.setAttribute('aInf',new T.Float32BufferAttribute(I,2));g.computeVertexNormals();
+ const N=1300,tint=new Float32Array(N*3),gm=mat(0,0,{GRASS:1,TINT:1});gm.side=T.DoubleSide;const im=new T.InstancedMesh(g,gm,N),m=new T.Matrix4(),BX=new Float32Array(N*3);
+ const cs=[[.60,.66,.36],[.50,.58,.33],[.72,.68,.42],[.76,.66,.42]];let cx=0,cz=0;
+ for(let i=0;i<N;i++){if(i%6==0){cx=(rnd()-.5)*110;cz=(rnd()-.5)*110}BX[i*3]=cx+(rnd()-.5)*3;BX[i*3+1]=cz+(rnd()-.5)*3;BX[i*3+2]=rnd()*4|0}
+ const ta=new T.InstancedBufferAttribute(tint,3);g.setAttribute('iTint',ta);im.frustumCulled=false;im.raycast=()=>{};scene.add(im);
+ // grass lives in a 110 m tile that follows the player; in the swamp it turns into tall dark reeds
+ props.grass=(px,pz)=>{for(let i=0;i<N;i++){const x=px+((BX[i*3]-px)%110+165)%110-55,z=pz+((BX[i*3+1]-pz)%110+165)%110-55,w=swamp(x,z),s=(.7+(i%7)*.12)*(1+w*.9);m.makeScale(s,s*(1+w*.8),s);m.setPosition(x,height(x,z)-.02,z);im.setMatrixAt(i,m);const c=cs[BX[i*3+2]];tint.set(w>.5?[.42,.44,.28]:c,i*3)}im.instanceMatrix.needsUpdate=true;ta.needsUpdate=true};props.grass(0,0);
+ props.grassMesh=im}
 export function scenery(scene,rnd){
  const props=[];const add=(b,x,z,o={})=>{const m=mat();const k=b.mesh(m);k.position.set(x,height(x,z)+(o.y||0),z);k.rotation.y=o.ry||0;scene.add(k);const p={mesh:k,m,r:o.r??1,hp:o.hp??1e9,kind:o.kind||'solid',col:o.col||0x8a7a60,x,z};k.userData.prop=p;props.push(p);k.updateMatrixWorld();return p};
  // ruined farmhouse
@@ -560,13 +571,88 @@ export function scenery(scene,rnd){
    const p=add(b,x0,z0,{r:0,kind:'flat'});p.mesh.raycast=()=>{}}
   const sx=19,sz=railZ(19),yw=Math.atan2(2,railZ(20)-railZ(18)),b=new B();b.box(4,.7,26,0,.35,0,0x9c968a,{k:6}).box(4.1,.08,26.1,0,.72,0,0x8a857a,{k:6});for(const z of[-10,0,10])b.rod(-1.6,.7,z,-1.6,3.4,z,.08,0x6b5540,{k:5});b.box(.9,.6,.08,-1.6,3.1,0,0xd8d2bd,{k:3});
   const p=add(b,sx-Math.cos(yw)*4.2,sz+Math.sin(yw)*4.2,{ry:yw,r:0,kind:'flat'});p.mesh.raycast=()=>{}}
- // grass
- const g=new T.BufferGeometry(),P=[],Cc=[],I=[];for(let i=0;i<4;i++){const a=i*1.57+.4,r=.17*(i%2+.5),cx=Math.cos(a)*r,cz=Math.sin(a)*r,h=.42+i%3*.16;for(const q of[0,1.57]){const dx=Math.cos(a+q)*.13,dz=Math.sin(a+q)*.13;P.push(cx-dx,0,cz-dz,cx+dx,0,cz+dz,cx,h,cz)}}
- for(let i=0;i<P.length/3;i++){Cc.push(1,1,1);I.push(0,0)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('aCol',new T.Float32BufferAttribute(Cc,3));g.setAttribute('aInf',new T.Float32BufferAttribute(I,2));g.computeVertexNormals();
- const N=1300,tint=new Float32Array(N*3),gm=mat(0,0,{GRASS:1,TINT:1});gm.side=T.DoubleSide;const im=new T.InstancedMesh(g,gm,N),m=new T.Matrix4(),BX=new Float32Array(N*3);
- const cs=[[.60,.66,.36],[.50,.58,.33],[.72,.68,.42],[.76,.66,.42]];let cx=0,cz=0;
- for(let i=0;i<N;i++){if(i%6==0){cx=(rnd()-.5)*110;cz=(rnd()-.5)*110}BX[i*3]=cx+(rnd()-.5)*3;BX[i*3+1]=cz+(rnd()-.5)*3;BX[i*3+2]=rnd()*4|0}
- const ta=new T.InstancedBufferAttribute(tint,3);g.setAttribute('iTint',ta);im.frustumCulled=false;im.raycast=()=>{};scene.add(im);
- // grass lives in a 110 m tile that follows the player; in the swamp it turns into tall dark reeds
- props.grass=(px,pz)=>{for(let i=0;i<N;i++){const x=px+((BX[i*3]-px)%110+165)%110-55,z=pz+((BX[i*3+1]-pz)%110+165)%110-55,w=swamp(x,z),s=(.7+(i%7)*.12)*(1+w*.9);m.makeScale(s,s*(1+w*.8),s);m.setPosition(x,height(x,z)-.02,z);im.setMatrixAt(i,m);const c=cs[BX[i*3+2]];tint.set(w>.5?[.42,.44,.28]:c,i*3)}im.instanceMatrix.needsUpdate=true;ta.needsUpdate=true};props.grass(0,0);
+ grassField(scene,rnd,props);
  return props}
+
+// ================= 等級一：布雷瓦勒樹籬區（架空地名；地形參考 1944 年諾曼第樹籬區）=================
+// 田地四周是土堤加灌木的樹籬（擋路、擋視線，主砲可以轟開，硬擠很慢），主幹是兩條低窪小路，十字路口是石造的聖瓦勒村，
+// 北邊一條河（只有一座石橋），東南是果園高地；AI 在河南岸沿樹籬築了一道碉堡線
+export const B1=(()=>{let x=-25,z=20;for(let i=0;i<8;i++){x=BOC.lx(z);z=BOC.lz(x)}
+ const line=[24,62,100,138].map(x=>[x,BOC.hz(2,x)+8]);
+ return{vil:[x,z],church:[x+16,z+16],bridge:BOC.bridge,orchard:[BOC.hill[0],BOC.hill[1]],start:[BOC.lx(-150),-150],line,
+  pak:[[42,BOC.hz(2,42)+10],[120,BOC.hz(2,120)+10]],flak:[82,BOC.hz(2,82)+16],bat:[[104,152],[126,147]],
+  trap:{gate:[60,BOC.hz(0,60)],cell:[40,80,-40,0],amb:[[47,-31],[73,-29]]},ford:[96,BOC.rz(96)]}})();
+export function bocage(scene,rnd){
+ const props=[];const add=(b,x,z,o={})=>{const m=mat();const k=b.mesh(m);k.position.set(x,height(x,z)+(o.y||0),z);k.rotation.y=o.ry||0;scene.add(k);const p={mesh:k,m,r:o.r??1,hp:o.hp??1e9,kind:o.kind||'solid',col:o.col||0x8a7a60,x,z};k.userData.prop=p;props.push(p);k.updateMatrixWorld();return p};
+ const HG=[0x4d5f34,0x56683a,0x44552f,0x5f6e3e],BANK=[0x6b6046,0x625a40],LEAF=[0x55693a,0x4a5d33,0x627340];
+ // 一段樹籬（約 10 公尺）：順著地面的土堤，上面長滿灌木，偶爾一棵老橡樹
+ const hedge=(ax,az,bx,bz)=>{const cx=(ax+bx)/2,cz=(az+bz)/2,L=Math.hypot(bx-ax,bz-az),ry=Math.atan2(bx-ax,bz-az),h0=height(cx,cz),b=new B(),n=Math.max(2,Math.round(L/2.2)),sx=Math.sin(ry),sz=Math.cos(ry);
+  for(let i=0;i<n;i++){const t=-L/2+(i+.5)*L/n,y=height(cx+sx*t,cz+sz*t)-h0;b.box(2.1,1.1,L/n+.12,0,y+.3,t,BANK[i%2],{tx:.55,tz:1,k:6});
+   b.add(new T.IcosahedronGeometry(1.05+rnd()*.4,0),HG[(i+(rnd()*4|0))%4],(rnd()-.5)*.6,y+1.55+rnd()*.45,t,{rx:rnd()*3,ry:rnd()*3,k:0});
+   if(rnd()<.55)b.add(new T.IcosahedronGeometry(.75+rnd()*.3,0),HG[(i+2)%4],(rnd()-.5)*.8,y+2.4+rnd()*.5,t+(rnd()-.5)*.8,{rx:rnd()*3,ry:rnd()*3,k:0})}
+  if(rnd()<.25){const t=(rnd()-.5)*L*.5,y=height(cx+sx*t,cz+sz*t)-h0,s=.9+rnd()*.4;b.rod(0,y,t,.1,y+4.6*s,t,.28*s,0x5d4a36,{k:5}).rod(.1,y+3.4*s,t,1.2,y+5*s,t+.3,.12*s,0x5d4a36,{k:5});
+   for(let i=0;i<6;i++){const a=i*1.9;b.add(new T.IcosahedronGeometry((1.3+rnd()*.5)*s,0),LEAF[i%3],Math.cos(a)*1.3*s,y+(5.2+rnd()*1.4)*s,t+Math.sin(a)*1.3*s,{rx:i,ry:i*2,k:0})}}
+  const p=add(b,cx,cz,{ry,r:1.2,hp:520,kind:'hedge',col:0x4d5f34});p.seg=[ax,az,bx,bz];return p};
+ const V=B1.vil,inVil=(x,z,r=40)=>Math.hypot(x-V[0],z-V[1])<r,[t0,t1,t2,t3]=B1.trap.cell,inTrap=(x,z)=>x>t0-3&&x<t1+3&&z>t2-3&&z<t3+3;
+ const gap=(x,z)=>[...B1.line,...B1.pak].some(([bx])=>Math.hypot(x-bx,z-BOC.hz(2,bx))<7)||Math.hypot(x-B1.trap.gate[0],z-B1.trap.gate[1])<5;
+ const skip=(x,z)=>Math.abs(x)>183||Math.abs(z)>183||Math.abs(z-BOC.rz(x))<12||inVil(x,z)||Math.hypot(x-B1.start[0],z-B1.start[1])<12;
+ // 田埂樹籬：南北向與東西向的扭曲格線，每 10 公尺一段；每段有一成多機率是缺口（田門）；圈套那塊田只留北邊一個門
+ for(let k=-4;k<=4;k++)for(let z=-184;z<184;z+=10){const ax=BOC.hx(k,z),bx=BOC.hx(k,z+10),mx=(ax+bx)/2,mz=z+5;
+  if(skip(mx,mz)||Math.abs(mz-BOC.lz(mx))<7||Math.abs(mx-BOC.lx(mz))<10||gap(mx,mz))continue;if(!inTrap(mx,mz)&&rnd()<.14)continue;hedge(ax,z,bx,z+10)}
+ for(let k=-4;k<=4;k++)for(let x=-184;x<184;x+=10){const az=BOC.hz(k,x),bz=BOC.hz(k,x+10),mx=x+5,mz=(az+bz)/2;
+  if(skip(mx,mz)||Math.abs(mx-BOC.lx(mz))<7||Math.abs(mz-BOC.lz(mx))<10||gap(mx,mz))continue;if(!inTrap(mx,mz)&&rnd()<.14)continue;hedge(x,az,x+10,bz)}
+ // 低窪小路兩側的樹籬（路面比田低 1.5 公尺，兩邊土堤加灌木，從路上看不到田裡）
+ for(const s of[-5.6,5.6]){for(let z=-184;z<184;z+=10){const ax=BOC.lx(z)+s,bx=BOC.lx(z+10)+s,mz=z+5;if(skip((ax+bx)/2,mz)||Math.abs(mz-BOC.lz(ax))<8||inVil(ax,mz,30)||rnd()<.12)continue;hedge(ax,z,bx,z+10)}
+  for(let x=-184;x<184;x+=10){const az=BOC.lz(x)+s,bz=BOC.lz(x+10)+s,mx=x+5;if(skip(mx,(az+bz)/2)||Math.abs(mx-BOC.lx(az))<8||inVil(mx,az,30)||rnd()<.12)continue;hedge(x,az,x+10,bz)}}
+ // 石造房屋：石牆、石板瓦屋頂、煙囪；dmg 時屋頂塌一半、牆邊有碎石
+ const ST=[0xb8ae98,0xa99f88,0xc2b8a0],SL=[0x5b5f66,0x50545b,0x666a70];
+ const house=(x,z,ry,w,d,dmg)=>{const b=new B(),h=3.6;b.box(w,h,d,0,h/2,0,ST[0],{k:6}).box(w+.1,.3,d+.1,0,.15,0,ST[1],{k:6});
+  for(let i=0;i<Math.floor(d/2.6);i++)for(const sd of[-1,1])b.box(.1,1,.8,sd*(w/2+.02),2.1,-d/2+1.6+i*2.6,0x2e2a25,{k:0}).box(.12,.12,1,sd*(w/2+.04),1.55,-d/2+1.6+i*2.6,ST[2],{k:6});
+  b.box(1.1,2,.1,0,1,d/2+.02,0x4a3a2a,{k:5});
+  for(const sd of[-1,1]){if(dmg&&sd>0)continue;b.box(w/2+.55,.22,d+.6,sd*w/4.2,h+1.15,0,SL[sd>0?0:1],{rz:-sd*.72,k:3})}
+  b.box(.16,1.8,d,0,h+.9,0,ST[1],{k:6,tz:1}).box(.8,2.2,.8,w*.25,h+1.6,-d*.3,ST[2],{k:6}).box(.95,.15,.95,w*.25,h+2.75,-d*.3,0x5f5a52,{k:6});
+  if(dmg){for(let i=0;i<14;i++)b.box(.4+rnd()*.5,.3+rnd()*.3,.4+rnd()*.4,w/2+(rnd()-.2)*2.4,.15,(rnd()-.5)*d,ST[i%3],{ry:rnd()*3,rz:rnd(),k:6});for(let i=0;i<5;i++)b.box(1.4,.1,.2,(rnd()-.2)*w/2,h+.2+rnd()*.6,(rnd()-.5)*d*.8,0x5d4a36,{rz:rnd()-.5,ry:rnd(),k:5})}
+  return add(b,x,z,{ry,r:Math.max(w,d)*.5,col:ST[0]})};
+ const wall=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/2.5));for(let i=0;i<n;i++){const t=(i+.5)/n,b=new B(),x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;for(let r=0;r<4;r++)for(let j=0;j<4;j++){if(r==3&&rnd()<.35)continue;b.box(.62,.3,.5,(j-1.5)*.64+(r%2?.16:-.16),.15+r*.31,0,ST[(i+r+j)%3],{k:6})}add(b,x,z,{ry:Math.atan2(x1-x0,z1-z0)+Math.PI/2,r:1.1,hp:90,kind:'brick',col:ST[0]})}};
+ // 聖瓦勒村：沿兩條路排的石屋，東北角是教堂（鐘樓是武裝偵察的觀測點）
+ {const[vx,vz]=V;const hs=[[-13,14,0,7,9,0],[-25,12,1.57,6,9,1],[-13,-14,0,7,10,0],[-26,-12,1.57,6,8,1],[13,-15,0,6,10,1],[26,-12,1.57,6,9,0],[-12,30,0,6,8,1],[34,-11,1.57,6,8,0],[36,11,1.57,7,8,1],[-38,10,1.57,6,8,0],[-12,-30,0,6,8,0],[12,-30,0,7,9,1]];
+  for(const[x,z,ry,w,d,dm]of hs)house(vx+x,vz+z,ry,w,d,dm);
+  const[cx,cz]=B1.church;{const b=new B();b.box(9,7,16,0,3.5,0,ST[1],{k:6}).box(9.2,.4,16.2,0,.2,0,ST[0],{k:6});for(const sd of[-1,1])b.box(5.4,.24,16.6,sd*2.35,8.6,0,SL[0],{rz:-sd*.83,k:3});b.box(.2,3.4,16,0,8.5,0,ST[1],{k:6,tx:.1});
+   for(let i=0;i<4;i++)for(const sd of[-1,1])b.box(.1,2.6,1,sd*4.52,4,-5.5+i*3.6,0x3a3a44,{k:0});b.box(2.2,3.2,.1,0,1.6,8.02,0x4a3a2a,{k:5});add(b,cx,cz,{r:6.5,col:ST[1]})}
+  {const b=new B();b.box(4.4,15,4.4,0,7.5,0,ST[0],{k:6}).box(4.8,.4,4.8,0,15.1,0,ST[2],{k:6});for(const[x,z]of[[2.22,0],[-2.22,0],[0,2.22],[0,-2.22]])b.box(x?.1:1.3,2.2,x?1.3:.1,x,12.6,z,0x2a2622,{k:0});
+   b.add(new T.ConeGeometry(3.1,6,4),SL[1],0,18.4,0,{ry:Math.PI/4,k:3}).rod(0,21.3,0,0,23,0,.05,0x34332f,{k:2}).rod(-.5,22.4,0,.5,22.4,0,.04,0x34332f,{k:2});add(b,cx,cz+10.2,{r:3,col:ST[0]})}
+  wall(vx+8,vz+8,vx+8,vz+30);wall(vx-30,vz-20,vx-18,vz-24);wall(vx+18,vz-24,vx+30,vz-18);wall(vx-20,vz+22,vx-32,vz+26);
+  {const b=new B();b.cyl(.9,.9,.9,0,.45,0,ST[1],{seg:10,k:6}).rod(-.8,.9,0,-.8,2.2,0,.06,0x5d4a36,{k:5}).rod(.8,.9,0,.8,2.2,0,.06,0x5d4a36,{k:5}).rod(-.8,2.2,0,.8,2.2,0,.06,0x5d4a36,{k:5});add(b,vx+6,vz+6,{r:1,col:ST[1]})}}
+ // 果園高地：一排排矮蘋果樹（Spinne 爬蟲群躲在這裡）
+ const apple=(x,z)=>{const b=new B(),s=.8+rnd()*.3;b.rod(0,0,0,.15,1.4*s,0,.16*s,0x5d4a36,{k:5});for(let i=0;i<4;i++){const a=i*1.6;b.add(new T.IcosahedronGeometry((.95+rnd()*.3)*s,0),LEAF[i%3],Math.cos(a)*.7*s,(2+rnd()*.6)*s,Math.sin(a)*.7*s,{rx:i,ry:i*2,k:0})}if(rnd()<.4)b.sph(.12,.6*s,1.7*s,.5*s,0xb0503a,{k:0});add(b,x,z,{r:.4,hp:50,kind:'tree',col:0x55693a})};
+ {const[ox,oz]=B1.orchard;for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const x=ox+i*7+(j%2)*2,z=oz+j*7;if(Math.hypot(i,j)>4.3)continue;let near=false;for(let k=-4;k<=4;k++){if(Math.abs(x-BOC.hx(k,z))<4||Math.abs(z-BOC.hz(k,x))<4)near=true}if(!near)apple(x,z)}}
+ // 河上的石拱橋（AI 在橋墩埋了炸藥，護送工兵要去拆）與河邊的柳樹、蘆葦
+ {const[bx,bz]=B1.bridge,dy=BOC.deck-height(bx,bz),b=new B();for(let i=0;i<12;i++){const z=-11+i*2+1;b.box(6.4,.5,2.02,0,dy-.13,z,ST[i%2],{k:6})}for(const sd of[-1,1])b.box(.5,.9,23,sd*3.1,dy+.45,0,ST[2],{k:6});
+  for(const z of[-3.5,3.5])b.box(5.6,dy+1.2,1.6,0,(dy-1.2)/2,z,ST[1],{k:6});for(let i=0;i<4;i++)b.box(.5,.4,.35,-1.5+i,dy-1.2,0,0x9a4f3d,{k:3});
+  const p=add(b,bx,bz,{r:0,kind:'flat'});p.mesh.raycast=()=>{}}
+ const willow=(x,z)=>{const b=new B(),s=.9+rnd()*.3;b.rod(0,0,0,.4,3*s,0,.3*s,0x5d4a36,{k:5});for(let i=0;i<7;i++){const a=i*.9;b.add(new T.IcosahedronGeometry((1+rnd()*.4)*s,0),[0x6d7a44,0x7a8650,0x5f6c3c][i%3],Math.cos(a)*1.6*s,(3.2+(i%3)*.5)*s,Math.sin(a)*1.6*s,{rx:i,ry:i*2,k:0})}add(b,x,z,{r:.5,hp:70,kind:'tree',col:0x6d7a44})};
+ for(let x=-176;x<176;x+=13+rnd()*10){if(Math.abs(x-B1.bridge[0])<14)continue;const sd=rnd()<.5?-1:1;willow(x,BOC.rz(x)+sd*(7+rnd()*3))}
+ // 碉堡線前的鐵絲網、地雷與警告牌（碉堡在樹籬後面，從開出的射界缺口往南打）
+ const wire=(x,z,ry)=>{const b=new B();for(const s of[-1.4,0,1.4])b.rod(s-.5,0,-.4,s+.5,1.2,.4,.04,0x5d5a52,{k:2}).rod(s+.5,0,-.4,s-.5,1.2,.4,.04,0x5d5a52,{k:2});for(const y of[.35,.7,1.05])b.rod(-2,y,0,2,y+.05,0,.012,0x8a8478,{k:2});add(b,x,z,{ry,r:.8,hp:12,kind:'brick',col:0x5d5a52})};
+ MINES.length=0;
+ for(const[bx,bz]of B1.line){const hz=bz-8;wire(bx-4,hz-9,0);wire(bx+4,hz-10,0);for(const[dx,dz]of[[-2,-5],[2.5,-6.5],[0,-13]]){const x=bx+dx,z=hz+dz;MINES.push([x,z]);const b=new B();b.cyl(.28,.32,.12,0,.03,0,0x4b4d50,{seg:10,k:2}).cyl(.04,.04,.12,0,.12,0,0x34332f,{k:2});const p=add(b,x,z,{r:0,kind:'flat'});p.mesh.raycast=()=>{}}
+  const b=new B();b.rod(0,0,0,0,1.6,0,.05,0x6b5540,{k:5}).box(.7,.6,.04,0,1.5,0,0xd8c24a,{rz:.785,k:3}).box(.4,.35,.05,0,1.5,0,0x9a4f3d,{rz:.785,k:3});add(b,bx+6.5,hz-4,{r:.2,hp:20,kind:'tree',col:0x6b5540})}
+ // 榴彈砲陣地（河北岸）：沙包圍成的砲坑
+ for(const[x,z]of B1.bat){const b=new B(),r=3.6,h0=height(x,z);for(let k=0;k<3;k++)for(let i=0;i<34;i++){const a=.5+i/34*(Math.PI*2-1),px=Math.sin(a)*r,pz=Math.cos(a)*r;b.box(.6,.25,.38,px,height(x+px,z+pz)-h0+.13+k*.24,pz,[0xbba87a,0xa99669,0xc7b68a][(i+k)%3],{ry:a,k:0})}add(b,x,z,{r:0,kind:'solid',col:0xbba87a})}
+ grassField(scene,rnd,props);
+ return props}
+// 聯軍工兵卡車（護送工兵任務）：長頭三軸卡車，柴油引擎（前置引擎蓋、右側直立排氣管），帆布車斗載著工兵、拆炸藥器材與架橋木料，
+// 車頂有吊桿；車門漆白色的聯軍三角識別（自創，不是任何真實國家的標誌）
+export function truck(scene){const b=new B(),O=[0x5f6646,0x535a3c,0x6c7350],DK=0x2a2a26,CV=0x7d7a5c;
+ for(const z of[-2.4,-1.1,2.1])for(const sd of[-1,1])b.cyl(.55,.55,.38,sd*1.05,.55,z,DK,{ax:'x',seg:12,k:2}).cyl(.28,.28,.4,sd*1.07,.55,z,0x4a4a44,{ax:'x',seg:8,k:2});
+ b.box(1.5,.25,6.2,0,.95,0,0x3a3a34,{k:2});
+ b.box(2.1,1.1,1.9,0,1.5,2.35,O[0],{k:2,tx:.9}).box(1.5,.7,.1,0,1.45,3.31,0x3a3a34,{k:2});for(let i=0;i<6;i++)b.box(.06,.6,.06,-.6+i*.24,1.45,3.36,0x77775f,{k:2});
+ for(const sd of[-1,1])b.box(.55,.25,1.6,sd*1.12,1.15,2.3,O[1],{k:2}).sph(.16,sd*.75,1.75,3.32,0xd8d2bd,{k:3});
+ b.box(2.2,1.5,1.5,0,2.0,.75,O[0],{k:2}).box(2.0,.6,.08,0,2.35,1.51,0x2c3438,{k:0}).box(2.3,.12,1.6,0,2.8,.75,O[1],{k:2});
+ for(const sd of[-1,1]){b.box(.04,.7,.8,sd*1.11,1.95,.75,O[2],{k:2});b.add(new T.CircleGeometry(.24,3),0xe8e2cc,sd*1.13,1.95,.75,{ry:sd*Math.PI/2,k:3})}
+ b.cyl(.09,.09,1.9,1.18,2.7,1.45,0x34332f,{k:2,seg:6}).cyl(.12,.12,.2,1.18,3.62,1.45,0x26241f,{k:2,seg:6});
+ b.box(2.3,.2,4.1,0,1.2,-1.6,O[1],{k:5});for(const sd of[-1,1])b.box(.08,.6,4.1,sd*1.12,1.5,-1.6,O[1],{k:5});
+ for(let i=0;i<5;i++)b.box(2.36,.08,.1,0,2.8,-3.4+i*.9,0x5d4a36,{k:5});b.box(2.32,1.45,4,0,2.1,-1.65,CV,{k:6,tx:.92});b.box(2.2,.05,4.05,0,2.86,-1.65,0x6f6c50,{k:6});
+ for(let i=0;i<4;i++)b.box(.22,.22,5.4,-.7+i*.46,3.0,-1.4,0x8a6f4c,{k:5});b.rod(-.9,3.1,.2,-.9,4.4,-.6,.07,0x4a4a44,{k:2}).rod(-.9,4.4,-.6,-.9,4.1,-2.6,.06,0x4a4a44,{k:2}).rod(-.9,4.1,-2.6,-.9,3.2,-2.9,.015,0x8a8478,{k:2});
+ b.box(.9,.5,.6,.6,3.35,-.4,0x6a3a2c,{k:3}).box(.5,.4,.5,-.3,3.3,-3.6,0x4b4d50,{k:2});
+ const m=mat();const k=b.mesh(m);scene.add(k);return k}

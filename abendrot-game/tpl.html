@@ -58,6 +58,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 #hqm h2{margin:2px 0 4px;font-size:1rem;font-weight:400;color:var(--yl);flex:none}
 #hql{display:grid;gap:4px;flex:none}.msb{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:36px;padding:0 8px}.msb i{font-style:normal;color:#a89f86;font-size:.85em;white-space:nowrap}
 .msb[aria-pressed=true],#hqz button[aria-pressed=true]{color:var(--yl);border-color:var(--yl);background:#2a2418}
+#hqmp{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:2px 0 4px;flex:none}#hqmp button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:40px;padding:2px;line-height:1.15;font-size:.9em}#hqmp button i{font-style:normal;color:#a89f86;font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#hqs i{display:block;font-style:normal}#app:not(.ls) #hqs i{display:inline;margin-left:1em}#hqmp button span{white-space:nowrap}#app:not(.ls) #hqmp button{font-size:.8em}#hqmp button[aria-pressed=true]{color:var(--yl);border-color:var(--yl);background:#2a2418}#hqmp button:disabled,.msb:disabled{opacity:.5}
 #hqd{margin:6px 0 0;color:#c9c0a2;line-height:1.4;font-size:.92em}
 #hqm .dzw{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:center}
 #dzm{display:block;width:min(100cqw,calc(100cqh - 8em));height:auto;aspect-ratio:1;image-rendering:pixelated;border:1px solid #57503f;touch-action:none}
@@ -213,7 +214,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <div id="wf"><div class="r" id="wf1"></div><div class="r" id="wf2"></div></div><div id="sw"><button id="v0">舊版</button><button id="v1">新版</button></div><button id="back">回到戰鬥</button><div id="pl"></div><section id="info"><div class="bt"><span id="who" style="display:contents"></span><button id="far">遠看</button><button id="txt" aria-pressed="false">說明</button></div><div class="tx"><h2 id="qt"></h2><p id="q0"></p><p id="dt"></p></div></section>
 <div id="hq" hidden><div id="hqh"><h1>前進基地　灰鴉</h1><p id="hqs"></p></div>
 <nav id="hqn"><button data-h="sortie">出擊作戰</button><button data-h="mod">整備改裝</button><button data-h="sk">技能樹</button><button data-h="who">百科</button><button data-h="set">設定</button></nav>
-<section id="hqm"><div class="c1"><h2>作戰地圖　灰燼平原（敵佔區）</h2><div id="hql"></div><p id="hqd"></p></div><div class="c2"><h2>空降地點</h2><div class="dzw"><canvas id="dzm" width="192" height="192" aria-label="空降地點地圖，點選地點"></canvas></div><div id="hqz"></div><button id="go">出擊</button></div></section>
+<section id="hqm"><div class="c1"><div id="hqmp"></div><h2 id="hqmt">作戰地圖</h2><div id="hql"></div><p id="hqd"></p></div><div class="c2"><h2>空降地點</h2><div class="dzw"><canvas id="dzm" width="192" height="192" aria-label="空降地點地圖，點選地點"></canvas></div><div id="hqz"></div><button id="go">出擊</button></div></section>
 <div id="deb" hidden><h2 id="debh"></h2><p id="debt"></p><button id="debok">確認</button></div></div>
 <div id="cine" hidden><i></i><i></i><p id="cns"></p><p id="cnt"></p><button id="skip">跳過</button></div>
 <div id="load"><h1>往日餘暉</h1><p class="en">Abendrot</p><p>暖機中</p><div class="row"><button id="g1">橫向全螢幕開始</button><button id="g2">直接開始</button><button id="g3">百科</button></div></div></div>
