@@ -21,6 +21,7 @@ Chrome 路徑預設 `/usr/bin/google-chrome`，可用環境變數 `CHROME` 指�
 | `multitouch.mjs` | 移動中同時按其他按鍵（雙指觸控） | `fpv after tap while moving: true []` |
 | `fire-drag.mjs` | 開火鍵：輕點、拖曳放開、拖回中心取消 | 彈數依序 30→29→28→28 |
 | `ammo-loadout.mjs` | 整備配彈與戰鬥中切換彈種 | `[]` |
+| `assembly.mjs` | 組裝重量、超重停用出擊、大型引擎佔背部、維修背包 | 維修前後車體數值上升、`[]` |
 | `skill-tree.mjs` | 技能樹：五大分支、前置條件、技術點、解鎖後改裝頁跟著開放 | `[]` |
 | `ui-sizes.mjs` | 手機橫拿／整頁旋轉／直拿、平板、電腦六種尺寸，逐一打開各介面，列出超出畫面的元素，截圖到 /tmp/ui | 每列 `ok`，最後 `[]` |
 | `hq-sortie.mjs` | 基地主頁面 → 出擊 → 空投過場 → 撤離 → 任務結算（截圖寫到 /tmp） | `[]` |

@@ -30,7 +30,7 @@ function leg(M,scene,key,label,side,o){const m=mat(M.obj,M.flag);const g=M.legsG
 
 /* player: two-legged reverse-joint walker */
 const v3=(x,y,z)=>new T.Vector3(x,y,z);
-export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false){
+export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='std'){
  const M={obj:nextObj(),flag:0,parts:{},legs:[],root:new T.Group(),bodyH:2.35,name:'鐵鷺 二型',player:true,C};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
  let b=new B();
@@ -56,6 +56,13 @@ export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false){
   .rod(-.75,1.0,-.75,-.92,2.7,-.95,.028,C.dk).rod(.78,1.,-.5,.86,1.9,-.6,.024,C.dk)
   .box(.5,.04,.12,0,1.05,.75,C.x,{k:0}).box(.5,.04,.12,0,1.05,.52,C.x,{k:0});
  const hull=part(M,'hull','車體',400,60,M.tur,b,{main:true});hull.meshes.push(pel);pel.userData.part=hull;pel.material=hull.m;
+ // 大型引擎：增壓器與中冷器（增壓）或加高的引擎艙（重型）佔掉背部，排氣管跟著加粗加高；算在車體上
+ if(eng!='std'){const H=eng=='heavy',b=new B();
+  b.box(H?1.5:1.1,H?.75:.45,H?1.35:.9,0,1.05+(H?.36:.2),-.95,C.b,{tx:.9,tz:.9}).box(H?1.3:.9,.07,H?1.1:.7,0,1.05+(H?.75:.44),-.95,C.dk,{k:4});
+  for(let i=0;i<(H?5:3);i++)b.box(.04,H?.5:.3,H?1.1:.7,(i-(H?2:1))*.22,1.05+(H?.36:.2),-1.66+(H?0:.2),C.dk,{k:0});
+  if(!H)b.cyl(.2,.2,.42,-.32,1.36,-.6,C.c,{ax:'x',seg:12,k:1}).cyl(.1,.1,.3,-.02,1.36,-.6,C.m,{ax:'x',seg:8});
+  for(const s of[-1,1])b.cyl(H?.16:.13,H?.18:.15,H?1.5:1.15,s*.62,(H?1.55:1.4),-1.5,C.m,{rx:-.12}).cyl(H?.2:.17,H?.2:.17,.12,s*.62,H?2.3:1.98,-1.58,C.dk,{rx:-.12});
+  const g=b.mesh(hull.m);M.tur.add(g);hull.meshes.push(g);g.userData.part=hull;M.exh=H?2.36:2.04}
  // weapon slots: right arm (-x) keeps the key 'cannon', left arm (+x) the key 'gat'; any weapon fits either arm (mirrored)
  M.arm=hold(M.tur,0,.62,.1);M.barrel=new T.Group();M.blx=[];M.slots=[];
  for(const side of['R','L']){const w=arms[side],key=side=='R'?'cannon':'gat',nat=w=='can'?'R':w=='gat'?'L':side;let par=M.arm;if(nat!=side){par=new T.Group();par.scale.x=-1;M.arm.add(par)}
@@ -83,6 +90,9 @@ export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false){
   const ft=new B();ft.cyl(.2,.2,.5,0,.36,0,C.dk,{ax:'x'}).box(.6,.26,.7,0,.16,0,C.b,{tx:.7,tz:.6});for(const t of[-1,1])ft.box(.24,.2,.75,t*.2,.1,.55,C.m,{ry:t*.2,tz:.6,k:2});ft.box(.26,.2,.5,0,.1,-.5,C.m,{k:2});
   leg(M,scene,s>0?'legL':'legR',s>0?'左腿':'右腿',s,{up,lo,ft,hp:160,ar:45,hip:new T.Vector3(s*1.12,-.02,0),home:new T.Vector3(s*1.18,0,.05),l1:1.3,l2:1.5,ank:.36,pole:[0,.1,-1],grp:s>0?0:1})}
  if(back===true||back=='msl')podPair(M,C,M.tur,.6,1.5,-.6,70,'背部飛彈',true);
+ if(back=='rep'||back=='amm'){const g=hold(M.tur,0,1.25,-.85),b=new B(),R=back=='rep';b.box(1.1,.62,.62,0,0,0,R?C.b:C.d,{tx:.92,tz:.9}).box(1.14,.08,.66,0,.33,0,C.dk,{k:0});for(const s of[-1,1])b.box(.06,.7,.68,s*.4,0,0,C.dk,{k:0}).box(.14,.1,.08,s*.25,.12,.33,C.m,{k:2});
+  if(R)b.box(.3,.22,.04,0,.05,.32,C.x,{k:0}).box(.08,.18,.05,0,.05,.34,0xc0392b,{k:3}).box(.18,.06,.05,0,.05,.34,0xc0392b,{k:3});else b.box(.5,.1,.04,0,.08,.32,0xb08a3e,{k:4});
+  part(M,'pack',R?'維修背包':'彈藥背包',60,15,g,b,{nobl:true})}
  if(back=='how'){const g=hold(M.tur,0,1.62,-.75);g.rotation.x=-.75;const b=new B();b.box(.7,.12,.6,0,-.28,-.1,C.d).cyl(.14,.14,2.1,0,.08,.55,C.b,{ax:'z',seg:10}).box(.26,.3,.5,.42,-.15,-.15,C.c);part(M,'how','背掛曲射砲',90,20,g,b,{bk:'p_how'});M.muzH=hold(g,0,.08,1.62)}
  return M}
 

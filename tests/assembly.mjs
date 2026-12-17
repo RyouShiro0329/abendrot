@@ -1,0 +1,24 @@
+// 機體組裝：重量、承載、超重不能出擊、大型引擎佔背部、背包道具
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('abendrot-tree','["a1","a_add","m_lite","m_hyd","m_servo"]')});await p.reload();await new Promise(r=>setTimeout(r,2500));await p.evaluate(()=>{g.hq();g.step(5)});
+const A=()=>p.evaluate(()=>{const a=g.asm();return `${JSON.stringify(a.mod)} 總重${a.W.tot.toFixed(2)}/${a.W.cap} over=${a.W.over} 功重${a.W.pw.toFixed(1)} sp=${a.sp.toFixed(3)} pack=${a.pack} ms=${a.ms&&a.ms.type} go=${a.go}`});
+console.log('預設',await A());
+await p.evaluate(()=>g.setMod({armR:'can',armL:'can',arm:'add'}));console.log('雙主砲重裝甲',await A());
+await p.evaluate(()=>g.setMod({back:'how'}));console.log('再加曲射砲',await A());
+await p.evaluate(()=>g.setMod({eng:'heavy'}));console.log('換重型引擎',await A());
+await p.evaluate(()=>g.setMod({leg:'servo',eng:'std',back:'how'}));console.log('輕腿超重',await A());
+await p.evaluate(()=>document.querySelector('#mod').onclick());await new Promise(r=>setTimeout(r,300));
+console.log('出擊鍵停用/整備畫面:',await p.evaluate(()=>document.querySelector('#go').disabled),await p.evaluate(()=>[!document.querySelector('#mp').hidden,document.querySelector('#ms').textContent]));
+await p.evaluate(()=>document.querySelector('#ms').scrollIntoView());await p.screenshot({path:'asm_over.png'});
+await p.evaluate(()=>g.setMod({eng:'heavy',back:'none'}));await p.evaluate(()=>{document.querySelector('#mok').onclick();g.hqDraw()});await p.screenshot({path:'asm_heavy.png'});
+await p.evaluate(()=>{g.setMod({armR:'can',armL:'gat',arm:'std',leg:'std',eng:'std',back:'rep'})});console.log('維修背包',await A());
+await p.evaluate(()=>g.sortie(0,1));await p.evaluate(()=>{let i=0;while(g.dropS&&i++<900)g.step(1);g.step(30)});
+const h0=await p.evaluate(()=>{const P=g.pl();P.parts.hull.hp*=.4;P.parts.legL.hp*=.5;return P.parts.hull.hp.toFixed(0)});
+await p.evaluate(()=>{const e=document.querySelector('#bm');e.dispatchEvent(new PointerEvent('pointerdown'));g.step(3);e.dispatchEvent(new PointerEvent('pointerup'));g.step(40)});
+await p.evaluate(()=>g.draw());await p.screenshot({path:'asm_rep.png'});await p.evaluate(()=>g.step(120));
+const r=await p.evaluate(h0=>{const P=g.pl();return [h0,P.parts.hull.hp.toFixed(0),P.ms.ammo,document.querySelector('#bm').textContent]},h0);
+console.log('維修 前/後/剩/鍵',r);
+console.log(errs);await b.close();
