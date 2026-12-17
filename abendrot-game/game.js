@@ -1065,7 +1065,8 @@ const MAPS={
  b1:{k:'b1',n:'布雷瓦勒樹籬區',lv:'等級一',ter:'bocage',rank:0,build:bocage,seed:11,patrols:PATROLS_B1,ms:MS_B1,dz:DZ_B1,fog:'abendrot-fog-b1',
   labels:[['聖瓦勒村',B1.vil[0],B1.vil[1]-20],['果園高地',B1.orchard[0],B1.orchard[1]-24],['石橋',B1.bridge[0],B1.bridge[1]-12],['碉堡線',80,BOC.hz(2,80)+22],['河',-120,BOC.rz(-120)+6]],boxes:[['碉堡線',81,BOC.hz(2,81)+8,64]]},
  lv2:{k:'lv2',n:'施工中',lv:'等級二',soon:1},lv3:{k:'lv3',n:'施工中',lv:'等級三',soon:1},
- ash:{k:'ash',n:'灰燼平原',lv:'聯合作戰',ter:'ash',rank:4,build:scenery,seed:7,patrols:PATROLS_A,ms:MS_A,dz:DZ_A,fog:'abendrot-map2',
+ // 灰燼平原：主人 2026-12-18「等全部地圖跟分級都完善之後再看那張地圖如何處理，現在先當各種新東西加入的測試地圖」→ 一開始就開放
+ ash:{k:'ash',n:'灰燼平原',lv:'測試地圖',ter:'ash',rank:0,build:scenery,seed:7,patrols:PATROLS_A,ms:MS_A,dz:DZ_A,fog:'abendrot-map2',
   labels:[['泥沼',-66,58],['高地',68,-62],['廢墟城鎮',60,58],['喪鐘要塞',FORT[0],FORT[1]+26]],boxes:[['喪鐘要塞',FORT[0],FORT[1],42]]}};
 const MAPO=['b1','lv2','lv3','ash'];
 // 軍階（主人 2026-12-17）：擊毀與完成任務取得經驗，升軍階解鎖更高等級的作戰地圖；之後的友軍戰術指令也用軍階解鎖
