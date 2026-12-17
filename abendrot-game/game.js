@@ -152,14 +152,14 @@ let bt=0;
 let hurtBy=null,hitc=null,hcF=0;const xr=new XR();const cam2=new T.PerspectiveCamera(40,1.6,.5,140);
 // 左上角：自己座機的即時模型，各部位依耐久由綠漸變到紅、打掉變黑；文字訊息顯示在模型上方
 const xrP=new XR({grad:1}),cam3=new T.PerspectiveCamera(34,1.6,.5,140);let msgT=0;
-function meCam(dt){const el=$('#pc');if(!started||show||!P||mode!='field'){el.hidden=true;$('#top').style.cssText='';return}el.hidden=false;
+// 自己座機的即時模型：只畫模型本身、半透明，疊在畫面正下方中央（主人 2026-12-17）；左上依序排擊毀／設定／彈藥、任務、戰場訊息，小地圖在其下
+function meCam(dt){const el=$('#pc');el.hidden=true;if(!started||show||!P||mode!='field'){return}
  if(xrP.M!==P){xrP.build(P);const b=new T.Box3();for(const it of xrP.items)b.expandByObject(it.src);const sz=b.getSize(v());xrP.R=clamp(Math.max(sz.x,sz.z,sz.y)*.62,2.4,9);xrP.cy=(b.min.y+b.max.y)/2-P.pos.y}xrP.step(dt);xrP.fade(dt);
- const W=cv.width,H=cv.height,w=Math.round(W*.26),h=Math.round(w*.62),x=Math.round(W*.012),y=H-h-Math.round(H*.035);
- const ce=v(P.pos.x,P.pos.y+xrP.cy,P.pos.z),a=P.yaw+PI+.6,R=xrP.R*2.5;cam3.aspect=w/h;cam3.updateProjectionMatrix();cam3.position.set(ce.x+Math.sin(a)*R,ce.y+xrP.R*.8,ce.z+Math.cos(a)*R);cam3.lookAt(ce);cam3.updateMatrixWorld();pipe.inset(xrP.s,cam3,x,y,w,h,false,true,'me');
- const k=VW()/W;el.style.cssText=`left:${x*k}px;top:${(H-y-h)*k}px;width:${w*k}px;height:${h*k}px`;
- const hp=P.parts.hull,pc=Math.max(0,Math.round(hp.hp/hp.max*100));$('#pch').textContent='車體 '+pc+'%';$('#pch').className=pc>60?'w':pc>30?'y':'r';
+ const W=cv.width,H=cv.height,w=Math.round(Math.min(W*.18,H*.42)),h=Math.round(w*.75),x=Math.round((W-w)/2),y=Math.round(H*.01);
+ const ce=v(P.pos.x,P.pos.y+xrP.cy,P.pos.z),a=P.yaw+PI+.6,R=xrP.R*2.5;cam3.aspect=w/h;cam3.updateProjectionMatrix();cam3.position.set(ce.x+Math.sin(a)*R,ce.y+xrP.R*.8,ce.z+Math.cos(a)*R);cam3.lookAt(ce);cam3.updateMatrixWorld();pipe.inset(xrP.s,cam3,x,y,w,h,false,2,'me');
+ const ob=$('#obj'),my0=8+$('#top').offsetHeight+6;ob.style.top=my0+'px';const my1=my0+(ob.hidden?0:ob.offsetHeight+4);$('#pcm').style.top=my1+'px';
  msgT-=dt;$('#pcm').hidden=msgT<=0;
- const lo=app.classList.contains('low'),by=(H-y)*k;$('#top').style.cssText=lo?`left:${(x+w)*k+8}px;top:8px`:`top:${by+8}px`;const mm=$('#mm'),my=lo?by+8:by+8+$('#top').offsetHeight+10;mm.style.top=my+'px';mm.style.transform='none';$('#bb').style.top=my+mm.offsetHeight/2+'px'}
+ $('#top').style.cssText='';const mm=$('#mm'),my=Math.max(my1+26,VH()/2-mm.offsetHeight/2);mm.style.top=my+'px';mm.style.transform='none';$('#bb').style.top=my+mm.offsetHeight/2+'px'}
 function hitCam(dt){const el=$('#hc');if(!started||show||!P){el.hidden=true;return}
  if(hitc){hitc.t+=dt;if(hitc.t>2.5||!hitc.M.root.visible)hitc=null}
  const M=hitc?hitc.M:foe&&foe.root.visible&&foe.pos.distanceTo(P.pos)<170?foe:null;if(!M){el.hidden=true;return}el.hidden=false;
@@ -275,7 +275,7 @@ addEventListener('resize',resize);
 {const pr=document.createElement('div');pr.style.cssText='position:fixed;inset:0;pointer-events:none;visibility:hidden';document.body.append(pr);try{new IntersectionObserver(es=>{const e=es[es.length-1],r=e.intersectionRect;if(r.height<200)return;const c=Math.round(innerHeight-r.bottom),n=c>6&&c<innerHeight*.45?c:0;if(Math.abs(n-auto)>3){auto=n;resize()}},{threshold:Array.from({length:41},(_,i)=>i/40)}).observe(pr)}catch(e){}}
 // panels are dragged by script: native scrolling is unreliable inside a page turned by 90 degrees
 for(const ev of['contextmenu','selectstart','dragstart'])addEventListener(ev,e=>e.preventDefault(),{passive:false});
-for(const q of['#load','#setb','#info','#pl','#mp','#hqm','#hqn','#deb']){const el=$(q);let id=null,l,s,v=[0,0],mv=0,t0=0,raf=0;const glide=()=>{v[0]*=.94;v[1]*=.94;el.scrollLeft-=v[0]*16;el.scrollTop-=v[1]*16;if(Math.abs(v[0])+Math.abs(v[1])>.03)raf=requestAnimationFrame(glide)};
+for(const q of['#wf1','#wf2','#load','#setb','#info','#pl','#mp','#hqm','#hqn','#deb']){const el=$(q);let id=null,l,s,v=[0,0],mv=0,t0=0,raf=0;const glide=()=>{v[0]*=.94;v[1]*=.94;el.scrollLeft-=v[0]*16;el.scrollTop-=v[1]*16;if(Math.abs(v[0])+Math.abs(v[1])>.03)raf=requestAnimationFrame(glide)};
  el.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse'&&e.button)return;cancelAnimationFrame(raf);id=e.pointerId;l=loc(e);s=[el.scrollLeft,el.scrollTop,...l];v=[0,0];mv=0;t0=e.timeStamp});
  addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const p=loc(e),dt=Math.max(1,e.timeStamp-t0);t0=e.timeStamp;v=[v[0]*.6+(p[0]-l[0])/dt*.4,v[1]*.6+(p[1]-l[1])/dt*.4];l=p;mv=Math.max(mv,Math.hypot(p[0]-s[2],p[1]-s[3]));if(mv>8){el.scrollLeft=s[0]-(p[0]-s[2]);el.scrollTop=s[1]-(p[1]-s[3])}},{passive:true});
  const end=e=>{if(e.pointerId!==id)return;id=null;if(mv>8&&e.timeStamp-t0<80)raf=requestAnimationFrame(glide);setTimeout(()=>{if(id===null)mv=0},60)};addEventListener('pointerup',end);addEventListener('pointercancel',end);
@@ -501,8 +501,16 @@ const WHO={p:['鐵鷲 二型','鐵鷲 二型（座機）',()=>player(scene,PAL.t
 const ROLEW={i:'最終頭目',o:'任務目標（設施）',j:'任務目標（設施）',rl:'任務目標',rg:'列車火力',rm:'任務目標',rf:'列車防空',y:'任務目標（設施）',n:'雜魚',b:'空中轟炸',d:'雜魚',w:'火力支援',v:'空中襲擊',c:'指揮',z:'雜魚',s:'偵察',e:'突擊',e2:'突擊',m:'火力支援',r:'火力支援',u:'獵殺',t:'突擊',tm:'突擊',h:'伏擊狙擊',a:'陣地設施',k:'陣地設施',q:'陣地設施',g:'陣地設施'};
 const GEN={i:4,o:3,j:3,rl:1,rg:1,rm:1,rf:1,y:1,n:3,b:3,d:3,w:2,v:3,c:3,z:1,s:3,e:2,e2:2,m:2,r:2,u:3,t:1,tm:1,h:1,a:1,k:1,q:1,g:1},GENL=['','第一代・接管兵器','第二代・人造人機甲','第三代・AI 原生兵器','第四代・終焉世代'],GENK={i:4,'':2,u:3,t:1,h:1,a:1,k:1,q:1,g:1};
 let wSide='x';const ptOf=w=>{let k=WHO[w][3];while(typeof PT[k]=='string')k=PT[k];return k};
-function whoUI(){const W=$('#who');W.replaceChildren();const tb=document.createElement('div');tb.className='tabs';for(const[sd,n]of[['f','友軍'],['x','敵軍']]){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',wSide==sd);b.onclick=()=>{wSide=sd;whoUI()};tb.append(b)}W.append(tb);
- for(const w in WHO){if(WHO[w][4]!=wSide)continue;const b=document.createElement('button');b.textContent=WHO[w][0];b.dataset.w=w;b.setAttribute('aria-pressed',!!show&&show.who==w);b.onclick=()=>stage(true,w);W.append(b)}}
+// 百科分類：上方橫列選陣營、世代、類型（主人 2026-12-17）
+const WTYP={e:'leg',e2:'leg',m:'leg',r:'leg',c:'leg',w:'leg',n:'leg',i:'leg',t:'veh',tm:'veh',h:'veh',z:'veh',s:'veh',u:'veh',rl:'rail',rg:'rail',rm:'rail',rf:'rail',v:'air',b:'air',d:'air',a:'fix',k:'fix',q:'fix',g:'fix',o:'fix',j:'fix',y:'fix'},
+ WTYN=[['','全部'],['leg','步行機甲'],['veh','車輛'],['rail','列車'],['air','飛行器'],['fix','陣地']],WGN=[[0,'全部'],[1,'一代'],[2,'二代'],[3,'三代'],[4,'四代']];
+let wGen=0,wTyp='';
+function whoUI(){const W=$('#who'),r1=$('#wf1'),r2=$('#wf2');$('#info').scrollTop=0;$('#info').classList.remove('more');W.replaceChildren();r1.replaceChildren();r2.replaceChildren();
+ const btn=(par,t,on,f)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=f;par.append(b);return b},lab=(par,t)=>{const i=document.createElement('i');i.textContent=t;par.append(i)};
+ for(const[sd,n]of[['f','友軍'],['x','敵軍']])btn(r1,n,wSide==sd,()=>{wSide=sd;whoUI()});
+ if(wSide=='x'){lab(r1,'世代');for(const[g_,n]of WGN)btn(r1,n,wGen==g_,()=>{wGen=g_;whoUI()});lab(r2,'類型');for(const[t,n]of WTYN)btn(r2,n,wTyp==t,()=>{wTyp=t;whoUI()})}
+ let n=0;for(const w in WHO){if(WHO[w][4]!=wSide)continue;if(wSide=='x'&&(wGen&&GEN[w]!=wGen||wTyp&&WTYP[w]!=wTyp))continue;n++;const b=btn(W,WHO[w][0],!!show&&show.who==w,()=>stage(true,w));b.dataset.w=w;b.title=WHO[w][1]}
+ if(!n){const d=document.createElement('div');d.className='none';d.textContent='沒有符合的單位';W.append(d)}}
 const meshesOf=M=>{const L=[];for(const r of[M.root,M.legsG])r.traverse(o=>{if(o.isMesh)L.push(o)});return L};
 const triN=L=>L.reduce((a,m)=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
 function stage(on,who){app.classList.toggle('cmp',on);app.classList.toggle('hq',!on&&mode=='hq');$('#hq').hidden=on||mode!='hq';$('#back').textContent=mode=='hq'?'回到基地':'回到戰鬥';if(show){for(const M of show.ms)scene.remove(M.root,M.legsG)}if(!on){for(const o of show.hid)o.visible=true;show=null;G.uFlash.value.w=0;resize();return}
@@ -521,7 +529,7 @@ function stepShow(dt){const s=show,W=VW(),H=VH(),port=W<H;G.uTime.value+=dt;s.a+
  const mid=()=>{const M=s.ms[1];P0(M,0,0);return s.q[2]?bound(s.sel[1]).center.clone():v(0,M.pos.y+({p:2.35,t:1.1,h:1.4,a:1.1,k:.9,g:1.0,q:.8,z:.55,s:1.4,c:3.2,v:2.9,w:3.4,d:1.2,b:2.2,n:.8,rl:2.2,rg:2,rm:2,rf:1.8,y:1.8,o:3,j:4,i:5.5}[s.pk]??1.75),0)};
  if(s.rk!==s.q){s.rk=s.q;let r=0,h=0;const a=s.a;for(let k=0;k<8;k++){s.a=k*PI/4;const c=mid();P0(s.ms[0],0,0);for(const L of s.sel)for(const m of L){bq.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);r=Math.max(r,Math.hypot(Math.max(Math.abs(bq.min.x-c.x),Math.abs(bq.max.x-c.x)),0));h=Math.max(h,Math.abs(bq.min.y-c.y),Math.abs(bq.max.y-c.y))}}s.a=a;s.r=r;s.h=h}
  const c=mid(),M=s.ms[s.i];P0(M,-c.x,-c.z);if(M.rot)M.rot.rotation.z+=dt*.6;if(M.antG)M.antG.rotation.y+=dt*1.1;if(M.prop)M.prop.rotation.z+=dt*20;const cy=c.y;
- const iw=$('#info').offsetWidth,ih=$('#info').offsetHeight;$('#pl').style.bottom=port?ih+'px':'';const L=port?0:$('#pl').offsetWidth+8,R=port?0:iw+8,B=port?ih+$('#pl').offsetHeight:0,top=port?60:10,bot=64,aw=W-L-R,ah=H-B-top-bot;
+ const iw=$('#info').offsetWidth,ih=$('#info').offsetHeight;$('#pl').style.bottom=port?ih+'px':'';const L=port?0:$('#pl').offsetWidth+8,R=port?0:iw+8,B=port?ih+$('#pl').offsetHeight:0,wf=$('#wf');wf.style.left=(port?W/2:L+(W-L-R)/2)+'px';wf.style.top=(port?56:6)+'px';wf.style.maxWidth=(port?W-16:W-L-R-8)+'px';const top=(port?56:6)+wf.offsetHeight+6,bot=64,aw=W-L-R,ah=H-B-top-bot;
  const sw=$('#sw');sw.style.left=(L+aw/2)+'px';sw.style.bottom=(B+8)+'px';
  const tn=Math.tan(cam.fov*PI/360);let vh=s.h*Math.cos(s.p)+s.r*Math.sin(s.p)*.8;if(!s.q[2])vh*=.78;let D=s.far?9.8/tn*(port?1.37:1):Math.max(s.r*1.06/tn*H/aw,vh*1.06/tn*H/ah);D*=s.z;
  cam.setViewOffset(W,H,-((L-R)/2),-((top+ah/2)-H/2),W,H);camT.set(0,cy,0);cam.far=D+70;cam.near=Math.max(1,D-50);cam.position.set(0,cy+Math.sin(s.p)*D,-Math.cos(s.p)*D);cam.lookAt(camT);cam.updateProjectionMatrix();cam.updateMatrixWorld()}

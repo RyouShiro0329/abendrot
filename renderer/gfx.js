@@ -195,9 +195,9 @@ export class Pipe{
  constructor(cv){const r=this.r=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false});r.autoClear=true;r.setPixelRatio(1);
   this.sh=new T.WebGLRenderTarget(1024,1024,{depthTexture:new T.DepthTexture(1024,1024,T.UnsignedIntType),minFilter:T.NearestFilter,magFilter:T.NearestFilter});G.uSh.value=this.sh.depthTexture;
   this.lc=new T.OrthographicCamera(-24,24,24,-24,1,110);this.lc.layers.set(1);
-  this.q=new T.Mesh(new T.PlaneGeometry(2,2),mk({depthTest:false,depthWrite:false,uniforms:{tC:{value:null},tI:{value:null},tD:{value:null},uO:{value:new T.Vector2()},uBg:{value:0},uN:{value:1},uF:{value:200},uLine:{value:1},uQ:{value:1},uDith:G.uDith,uPx:{value:1}},
+  this.q=new T.Mesh(new T.PlaneGeometry(2,2),mk({depthTest:false,depthWrite:false,uniforms:{tC:{value:null},tI:{value:null},tD:{value:null},uO:{value:new T.Vector2()},uBg:{value:0},uA:{value:1},uN:{value:1},uF:{value:200},uLine:{value:1},uQ:{value:1},uDith:G.uDith,uPx:{value:1}},
   vertexShader:`void main(){gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`precision highp float;precision highp int;precision highp sampler2D;out vec4 o;uniform sampler2D tC,tI,tD;uniform float uN,uF,uLine,uQ,uDith,uBg;uniform vec2 uO;
+  fragmentShader:`precision highp float;precision highp int;precision highp sampler2D;out vec4 o;uniform sampler2D tC,tI,tD;uniform float uN,uF,uLine,uQ,uDith,uBg,uA;uniform vec2 uO;
 `+NOISE+`
 float Z(ivec2 p){float d=texelFetch(tD,p,0).r;return uN*uF/(uF-d*(uF-uN));}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy-uO),R=textureSize(tC,0);vec3 c=texelFetch(tC,p,0).rgb;vec4 i=texelFetch(tI,p,0);
@@ -211,11 +211,12 @@ if(uLine>.5&&!pt){float z=Z(p);float dk=0.,in1=0.,hi=0.;bool red=false;
  if(dk>0.)c=red?vec3(.86,.12,.10):mix(c*.2,vec3(.15,.115,.09),.75);
  else if(in1>0.)c=mix(c,c*vec3(.34,.30,.32),in1);else if(hi>0.)c=c*(1.+.22*hi)+.03*hi;}
 {float dr=texelFetch(tD,p,0).r;vec3 hz=vec3(.80,.56,.38);float y=float(p.y)/float(R.y);
- if(uBg>.5){if(dr>=.99999&&!pt){vec2 gq=mod(gl_FragCoord.xy-uO,8.);c=mix(vec3(.10,.12,.13),vec3(.13,.16,.17),y);if(gq.x<1.||gq.y<1.)c+=.035;}}
+ if(uBg>1.5){if(dr>=.99999&&!pt)discard;}
+ else if(uBg>.5){if(dr>=.99999&&!pt){vec2 gq=mod(gl_FragCoord.xy-uO,8.);c=mix(vec3(.10,.12,.13),vec3(.13,.16,.17),y);if(gq.x<1.||gq.y<1.)c+=.035;}}
  else if(dr>=.99999){c=mix(vec3(.93,.62,.36),vec3(.42,.33,.40),smoothstep(.35,1.,y));c=mix(c,vec3(.98,.78,.48),smoothstep(.3,0.,y)*.6);}
  else{float f=smoothstep(uF*.55,uF*.97,Z(p));c=mix(c,hz,floor(f*5.+mix(.5,bayer(),uDith)*.999)/5.);}}
 if(uQ>.5){float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.0);c=floor(clamp(c,0.,1.)*20.+.5+(bayer()-.5)*.5*uDith)/20.;}
-o=vec4(clamp(c,0.,1.),1.);}`}));this.q.frustumCulled=false;this.qs=new T.Scene();this.qs.add(this.q);this.qc=new T.Camera()}
+o=vec4(clamp(c,0.,1.),uBg>1.5?uA:1.);}`}));this.q.frustumCulled=false;this.qs=new T.Scene();this.qs.add(this.q);this.qc=new T.Camera()}
  size(w,h){if(this.rt){this.rt.depthTexture.dispose();this.rt.dispose()}this.rt=new T.WebGLRenderTarget(w,h,{count:2,minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)});
   this.r.setSize(w,h,false);const u=this.q.material.uniforms;u.tC.value=this.rt.textures[0];u.tI.value=this.rt.textures[1];u.tD.value=this.rt.depthTexture}
  draw(s,cam,c){const l=this.lc;l.position.copy(c).addScaledVector(SUN,50);l.up.set(0,1,0);l.lookAt(c);l.updateMatrixWorld();
@@ -225,7 +226,7 @@ o=vec4(clamp(c,0.,1.),1.);}`}));this.q.frustumCulled=false;this.qs=new T.Scene()
   const u=this.q.material.uniforms;u.uN.value=cam.near;u.uF.value=cam.far;r.setRenderTarget(this.rt);r.render(s,cam);r.setRenderTarget(null);r.render(this.qs,this.qc)}
  // small second view drawn into a corner of the same canvas (x,y from the bottom-left, in canvas pixels); reuses the main frame's shadow map
  inset(s,cam,x,y,w,h,re,bg,slot=''){const r=this.r,K='rt2'+slot;if(!this[K]||this[K].width!=w||this[K].height!=h){if(this[K]){this[K].depthTexture.dispose();this[K].dispose()}this[K]=new T.WebGLRenderTarget(w,h,{count:2,minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)})}const rt2=this[K];
-  if(!this.q2){const m=this.q.material.clone(),u0=this.q.material.uniforms;m.uniforms.uDith=u0.uDith;this.q2=new T.Mesh(this.q.geometry,m);this.q2.frustumCulled=false;this.qs2=new T.Scene();this.qs2.add(this.q2)}
-  const u=this.q2.material.uniforms,u0=this.q.material.uniforms;u.tC.value=rt2.textures[0];u.tI.value=rt2.textures[1];u.tD.value=rt2.depthTexture;u.uN.value=cam.near;u.uF.value=cam.far;u.uO.value.set(x,y);u.uBg.value=bg?1:0;u.uLine.value=u0.uLine.value;u.uQ.value=u0.uQ.value;if(u.uPx)u.uPx.value=u0.uPx.value;
+  if(!this.q2){const m=this.q.material.clone(),u0=this.q.material.uniforms;m.uniforms.uDith=u0.uDith;m.transparent=true;this.q2=new T.Mesh(this.q.geometry,m);this.q2.frustumCulled=false;this.qs2=new T.Scene();this.qs2.add(this.q2)}
+  const u=this.q2.material.uniforms,u0=this.q.material.uniforms;u.tC.value=rt2.textures[0];u.tI.value=rt2.textures[1];u.tD.value=rt2.depthTexture;u.uN.value=cam.near;u.uF.value=cam.far;u.uO.value.set(x,y);u.uBg.value=bg===2?2:bg?1:0;u.uA.value=this.insA??.55;u.uLine.value=u0.uLine.value;u.uQ.value=u0.uQ.value;if(u.uPx)u.uPx.value=u0.uPx.value;
   if(!re){r.setRenderTarget(rt2);r.render(s,cam)}r.setRenderTarget(null);const sz=r.getSize(new T.Vector2());r.autoClear=false;r.setViewport(x,y,w,h);r.setScissor(x,y,w,h);r.setScissorTest(true);r.render(this.qs2,this.qc);r.setScissorTest(false);r.setViewport(0,0,sz.x,sz.y);r.autoClear=true}
 }

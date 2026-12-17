@@ -9,6 +9,6 @@ const ws=await p.evaluate(()=>[...document.querySelectorAll('#who button[data-w]
 for(const w of ws){await p.evaluate(w=>document.querySelector(`#who button[data-w="${w}"]`).click(),w);await p.evaluate(()=>g.step(2))}
 await p.evaluate(()=>document.querySelector(`#who button[data-w="tm"]`).click());await p.evaluate(()=>{g.step(3);g.draw()});
 await p.screenshot({path:n+'.png'});
-await p.evaluate(()=>document.querySelector('#who .tabs button').click());const fw=await p.evaluate(()=>[...document.querySelectorAll('#who button')].map(b=>b.textContent).join('|'));
+await p.evaluate(()=>document.querySelector('#wf1 button').click());const fw=await p.evaluate(()=>[...document.querySelectorAll('#who button, #wf1 button')].map(b=>b.textContent).join('|'));
 console.log(n,ws.join(','),'| friendly tab:',fw,errs);await p.close()}
 await b.close();
