@@ -35,7 +35,7 @@
 
 ## 四、測試
 - 測試是 `tests/*.mjs`（puppeteer，開 `dev.html` 實際跑遊戲），用法見 `tests/README.md`。
-- 每次改完至少跑 `regression.mjs`；改到畫面要跑 `phone-layout.mjs`、`first-person.mjs` 並親眼看截圖（橫拿 800×360、直拿 360×800 都要看）；改到哪個系統就跑那個系統的測試。
+- 每次改完至少跑 `regression.mjs`；改到畫面要跑 `phone-layout.mjs` 並親眼看截圖（橫拿 800×360、直拿 360×800 都要看）；改到哪個系統就跑那個系統的測試。
 - 新功能補一支聚焦測試。
 - 觸控測試的 `deviceScaleFactor` 要設 1：設 2 時 puppeteer 送出的 touchMove 座標會減半，會誤判。
 - **誠實回報**：沒跑的寫「未測試（原因）」，不能寫通過。手機實機一律寫「待主人實機驗收」。

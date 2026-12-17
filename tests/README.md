@@ -18,7 +18,6 @@ Chrome 路徑預設 `/usr/bin/google-chrome`，可用環境變數 `CHROME` 指�
 |---|---|---|
 | `regression.mjs` | 回歸：開局、移動、射擊等基本流程，看有沒有執行錯誤 | 最後一行 `errors []` |
 | `phone-layout.mjs` | 手機橫拿、直拿版面截圖（`ph_land.png`、`ph_port.png`） | 沒有錯誤；要親眼看截圖 |
-| `first-person.mjs` | 第一人稱截圖（`fp0～2.png`） | `開火 2/2 \| … []` |
 | `multitouch.mjs` | 移動中同時按其他按鍵（雙指觸控） | `fpv after tap while moving: true []` |
 | `fire-drag.mjs` | 開火鍵：輕點、拖曳放開、拖回中心取消 | 彈數依序 30→29→28→28 |
 | `ammo-loadout.mjs` | 整備配彈與戰鬥中切換彈種 | `[]` |
