@@ -151,12 +151,19 @@ let bt=0;
 // hit camera: a close-up of the enemy the player is shooting, top right
 let hurtBy=null,hitc=null,hcF=0;const xr=new XR();const cam2=new T.PerspectiveCamera(40,1.6,.5,140);
 // 左上角：自己座機的即時模型，各部位依耐久由綠漸變到紅、打掉變黑；文字訊息顯示在模型上方
-const xrP=new XR({grad:1}),cam3=new T.PerspectiveCamera(34,1.6,.5,140);let msgT=0;
+const xrP=new XR({grad:1,stat:1}),cam3=new T.PerspectiveCamera(34,1.6,.5,140);let msgT=0;
 // 自己座機的平面受損圖（#dp，固定在畫面正下方中央、半透明、不隨機體移動，主人 2026-12-17）；左上依序排擊毀／設定／彈藥、任務、戰場訊息，小地圖在其下
 function meCam(dt){const el=$('#pc');el.hidden=true;if(!started||show||!P||mode!='field'){return}
- const ob=$('#obj'),my0=8+$('#top').offsetHeight+6;ob.style.top=my0+'px';const my1=my0+(ob.hidden?0:ob.offsetHeight+4);$('#pcm').style.top=my1+'px';
+ // 受損圖用一台站姿的座機複本建模（含腿），部位顏色對應到實際座機
+ if(xrP.src!==P){xrP.src=P;const S=new T.Scene(),M2=player(S,PAL.tan,{R:mod.armR,L:mod.armL},mod.back);setup(M2,0,0,0);useBlender(M2,look.bl);M2.pos.set(0,0,0);M2.yaw=M2.ty=0;M2.pitch=0;for(const L of M2.legs){home(M2,L,L.foot);L.yaw=0;L.t=1}pose(M2,0);M2.root.updateMatrixWorld(true);M2.legsG.updateMatrixWorld(true);xrP.build(M2);for(const it of xrP.items)if(it.p)it.p=P.parts[it.p.key]||it.p;
+  const b=new T.Box3();for(const it of xrP.items)b.expandByObject(it.src);const sz=b.getSize(v());xrP.R=clamp(Math.max(sz.x,sz.z,sz.y*.6)*.6,1.6,9);xrP.cy=(b.min.y+b.max.y)/2}xrP.step(dt);xrP.fade(dt);
+ // 正上方俯視的半透明受損模型：固定在畫面正下方中央，姿勢與方向都不動（車頭朝上）；戰場訊息（黃字）顯示在模型上方
+ const W=cv.width,H=cv.height,w=Math.round(Math.min(W*.16,H*.36)),h=w,x=Math.round(W*.27-w/2),y=Math.round(H*.01),D=xrP.R/Math.tan(5*PI/180);
+ cam3.fov=10;cam3.aspect=1;cam3.near=Math.max(1,D-25);cam3.far=D+25;cam3.updateProjectionMatrix();cam3.position.set(0,xrP.cy+D*Math.cos(.5),-D*Math.sin(.5));cam3.up.set(0,1,0);cam3.lookAt(0,xrP.cy,0);cam3.updateMatrixWorld();pipe.inset(xrP.s,cam3,x,y,w,h,false,2,'me');
+ const k=VW()/W;$('#pcm').style.cssText=`left:${(x+w/2)*k}px;bottom:${(y+h)*k+4}px;top:auto;transform:translateX(-50%);text-align:center`;
+ const ob=$('#obj'),my0=8+$('#top').offsetHeight+6;ob.style.top=my0+'px';const my1=my0+(ob.hidden?0:ob.offsetHeight+4);
  msgT-=dt;$('#pcm').hidden=msgT<=0;
- $('#top').style.cssText='';const mm=$('#mm'),my=Math.max(my1+26,VH()/2-mm.offsetHeight/2);mm.style.top=my+'px';mm.style.transform='none';$('#bb').style.top=my+mm.offsetHeight/2+'px'}
+ $('#top').style.cssText='';const mm=$('#mm'),my=Math.max(my1+6,VH()/2-mm.offsetHeight/2);mm.style.top=my+'px';mm.style.transform='none';$('#bb').style.top=my+mm.offsetHeight/2+'px'}
 function hitCam(dt){const el=$('#hc');if(!started||show||!P){el.hidden=true;return}
  if(hitc){hitc.t+=dt;if(hitc.t>2.5||!hitc.M.root.visible)hitc=null}
  const M=hitc?hitc.M:foe&&foe.root.visible&&foe.pos.distanceTo(P.pos)<170?foe:null;if(!M){el.hidden=true;return}el.hidden=false;
@@ -1043,7 +1050,7 @@ function dropStep(dt){const S=dropS;S.t+=dt;G.uTime.value+=dt;fx.step(dt);stepDe
  cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateProjectionMatrix();cam.updateMatrixWorld();stepLabs(dt)}
 function dropEnd(skip){const S=dropS;if(!S)return;dropS=null;if(skip&&S.land<0){P.pos.set(S.x,S.gy,S.z);P.yaw=P.ty=S.yaw;P.root.visible=P.legsG.visible=true;for(const L of P.legs)home(P,L,L.foot);pose(P,0);for(const c of S.ch)scene.remove(c);dust(P.pos,20,1.6)}
  cineO.push({m:S.pl,t:0,life:skip?0:5,k:'pl',v:S.dir.clone().multiplyScalar(50)});if(skip)scene.remove(S.pl);
- cam.far=170;cam.updateProjectionMatrix();app.classList.remove('cine');$('#cine').hidden=true;cyaw=S.yaw;orb=0;pitchO=0;camT.copy(P.pos);P.grace=G.uTime.value+6;
+ cam.far=170;cam.updateProjectionMatrix();app.classList.remove('cine');$('#cine').hidden=true;cyaw=S.yaw;orb=0;pitchO=-.3;camT.copy(P.pos);P.grace=G.uTime.value+6;
  if(mode=='field'){banner(msn.n+'　'+(msn.id=='free'?'自由作戰':'開始'));objHUD();dia()}}
 $('#skip').onclick=()=>dropEnd(true);
 applyLook();reset();camT.copy(P.pos);if(mode=='hq')app.classList.add('hq');
