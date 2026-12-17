@@ -2,7 +2,7 @@ import puppeteer from 'puppeteer-core';
 const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:2});
-await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('abendrot-total','5')});await p.reload();await new Promise(r=>setTimeout(r,2500));
+await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('abendrot-tree','["f1","f2","f_he","f_apds"]')});await p.reload();await new Promise(r=>setTimeout(r,2500));
 await p.evaluate(()=>document.querySelector('#mod').onclick());await new Promise(r=>setTimeout(r,300));
 await p.evaluate(()=>{const ld=[...document.querySelectorAll('#ml .ld')];ld[0].querySelectorAll('button')[0].click()});await new Promise(r=>setTimeout(r,100));
 await p.evaluate(()=>{const ld=[...document.querySelectorAll('#ml .ld')];ld[2].querySelectorAll('button')[3].click();ld.length});

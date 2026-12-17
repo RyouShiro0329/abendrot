@@ -48,7 +48,35 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 .ls.cmp #pl{flex-direction:column;top:60px;bottom:0!important;right:auto;width:112px;padding:6px;overflow:hidden auto;border-top:0;border-right:2px solid #57503f}.ls #pl button{min-height:40px}
 .ls.cmp #info{left:auto;top:60px;bottom:0;width:92px;padding:6px;align-content:start;overflow-y:auto;border-left:2px solid #57503f}.ls #info .bt{flex-direction:column}.ls #info .bt button{flex:none;min-height:42px}.ls.cmp #info.open{width:250px}.ls #info.open .bt{display:grid;grid-template-columns:1fr 1fr}
 .nar.ls.cmp #pl{width:108px;padding:4px}.nar.ls #pl button{padding:0 2px}.nar.ls.cmp #info.open{width:210px}.low .card{width:124px}.low #top{left:148px;top:8px}.low.cmp #top{left:8px}.low #st{bottom:14px}.low #bc{bottom:14px}.low #bg{bottom:10px}.low #next{bottom:108px}.low #pan{top:8px}
-#mp{position:fixed;top:8px;bottom:8px;left:50%;transform:translateX(-50%);z-index:10;width:min(560px,calc(100% - 16px));background:#16130ff4;border:2px solid #57503f;padding:10px 12px;overflow-y:auto;touch-action:none}#mp h2{margin:0 0 4px;font-size:1rem;font-weight:400;color:var(--yl)}#mp p{margin:8px 0 4px}#ms{color:#c9c0a2}#ml div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#ml .md{margin:4px 0 6px;color:#c9c0a2}#mp button:disabled{color:#7a715d;border-color:#3a342a}#mok{width:100%;margin-top:10px;background:var(--yl);color:#16130f;border-color:var(--yl)}#over .row{display:flex;gap:10px}#over #ovm{background:#16130fe0;color:var(--ink)}.cmp #mp{display:none!important}
+#mp{position:fixed;top:8px;bottom:8px;left:50%;transform:translateX(-50%);z-index:10;width:min(560px,calc(100% - 16px));background:#16130ff4;border:2px solid #57503f;padding:10px 12px;overflow-y:auto;touch-action:none}#mtab{display:flex;gap:6px;margin:4px 0}
+#mtab button{flex:1}
+#mtab button[aria-pressed=true]{color:var(--yl);border-color:var(--yl)}
+#sk .skh{display:flex;justify-content:space-between;align-items:center;margin:4px 0}
+#sk .skh b{font-weight:400;color:var(--yl)}
+#sk .skb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:6px}
+#sk .skb button{padding:4px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center}
+#sk .skb i{font-style:normal;color:#8a8270}
+#sk .skb button[aria-pressed=true]{color:var(--yl);border-color:var(--yl);background:#2a2418}
+#sk .skt{position:relative;height:300px;border:1px solid #3a342a;background:#120f0c;background-image:linear-gradient(#1d1912 1px,transparent 1px),linear-gradient(90deg,#1d1912 1px,transparent 1px);background-size:24px 24px}
+#sk .skt svg{position:absolute;inset:0;width:100%;height:100%}
+#sk .skt path{fill:none;stroke:#3a342a;stroke-width:3}
+#sk .skt path.av{stroke:#7a715d}
+#sk .skt path.on{stroke:#d8b24a}
+#sk .skn{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;border:2px solid #57503f;background:#1d1912;color:#8a8270;font-size:12px;display:flex;align-items:center;justify-content:center}
+#sk .skn em{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;font-style:normal;white-space:nowrap;font-size:12px;color:#a89f86}
+#sk .skn.can{border-color:var(--yl);color:var(--yl)}
+#sk .skn.own{background:#4b4a2c;border-color:#b5a45a;color:#efe6c4}
+#sk .skn.own em{color:#efe6c4}
+#sk .skn.core{width:58px;height:58px;border-color:#8a3a2c}
+#sk .skn.core.can{border-color:#e7604a;color:#e7604a}
+#sk .skn.core.own{background:#5a2a20;border-color:#e7604a}
+#sk .skn[aria-pressed=true]{outline:2px solid #efe6c4;outline-offset:2px}
+#sk .skd{margin-top:8px;border:1px solid #3a342a;padding:6px 8px;min-height:68px}
+#sk .skd small{margin-left:8px;font-size:12px;color:#e7604a}
+#sk .skd h3{margin:0 0 2px;font-size:1rem;font-weight:400;color:var(--yl)}
+#sk .skd p{margin:2px 0 6px;color:#c9c0a2}
+#mp h2{margin:0 0 4px;font-size:1rem;font-weight:400;color:var(--yl)}#mp p{margin:8px 0 4px}#ms{color:#c9c0a2}#ml div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#ml .md{margin:4px 0 6px;color:#c9c0a2}#mp button:disabled{color:#7a715d;border-color:#3a342a}#mok{width:100%;margin-top:10px;background:var(--yl);color:#16130f;border-color:var(--yl)}#over .row{display:flex;gap:10px}#over #ovm{background:#16130fe0;color:var(--ink)}.cmp #mp{display:none!important}
+#mp [hidden]{display:none!important}
 #mm{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:96px;height:96px;image-rendering:pixelated;border:2px solid #57503f;touch-action:manipulation}
 #bb{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 106px);background:var(--yl);color:#16130f;border-color:var(--yl)}
 #bp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(340px,calc(100% - 16px));background:#16130ff4;border:2px solid #57503f;padding:10px 12px;display:grid;gap:8px}#bp h2{margin:0;font-size:1rem;font-weight:400;color:var(--yl)}#bp p{margin:0;color:#c9c0a2}#rest{background:var(--yl);color:#16130f;border-color:var(--yl)}
@@ -129,7 +157,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <div id="top"><p>擊毀 <span id="k">0</span></p><p id="am"></p><button id="set" aria-expanded="false">設定</button><button id="mod" aria-expanded="false">整備</button></div>
 <section class="card" id="em"><p id="en"></p><svg id="de" viewBox="-3 0 106 96"></svg><div class="bar"><i id="eh"></i></div><p id="tn"></p></section>
 <div id="pan" hidden><p>像素大小</p><div><button data-px="320">細</button><button data-px="230">中</button><button data-px="150">粗</button></div><p>效果開關</p><div><button id="ol">描邊</button><button id="di">網點</button><button id="raw">原始 3D</button></div><p>機體模型（敵機與座機）</p><div><button data-bl="0">積木</button><button data-bl="1">Blender</button></div><button id="cmp">百科</button><div class="two"><button id="snd">音效：開</button><button id="brk">部位破壞音：pd_6</button><button id="ori">方向：橫向</button></div><div class="two"><button id="fs">全螢幕</button><button id="cut">底部留空：自動</button></div><p>單指拖曳轉鏡頭，雙指縮放，點敵機或右上圖示鎖定部位。到據點可以休整、補給和存檔。按「整備」可改裝座機，打開時戰鬥暫停。</p></div>
-<div id="mp" hidden><h2>整備　改裝</h2><p id="ms"></p><div id="ml"></div><button id="mok">完成，繼續戰鬥</button></div>
+<div id="mp" hidden><h2>整備　改裝</h2><div id="mtab"><button data-t="mod" aria-pressed="true">改裝與配彈</button><button data-t="sk" aria-pressed="false">技能樹</button></div><p id="ms"></p><div id="ml"></div><div id="sk" hidden></div><button id="mok">完成，繼續戰鬥</button></div>
 <canvas id="mm" width="128" height="128" aria-label="小地圖，點一下放大"></canvas><button id="bb" hidden>進入據點</button>
 <div id="bp" hidden><h2>第七中繼站</h2><p id="bt"></p><button id="rest">休整（修理、補給、存檔）</button><button id="bmod">整備改裝</button><button id="bx">離開</button></div>
 <div id="map" hidden><canvas id="mbig" width="512" height="512"></canvas><p>黃色方塊是據點，紅點是看得到的敵機，暗處是還沒去過的地方。點一下關閉。</p></div>
