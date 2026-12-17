@@ -4,7 +4,7 @@
 <style>
 @font-face{font-family:Px;src:url(data:font/woff2;base64,__FONT__) format('woff2')}
 :root{color-scheme:dark;--bg:#16130f;--ink:#efe6cc;--ol:#b9b48c;--red:#e0412e;--yl:#f0c04c}
-*{box-sizing:border-box;min-width:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
 html{font-size:16px}html,body{margin:0;height:100%;overflow:hidden;background:#c9ae72;color:var(--ink);font:1rem/1.35 Px,'Noto Sans TC',sans-serif;touch-action:none;overscroll-behavior:none}
 [hidden]{display:none!important}
 button{font:inherit;color:var(--ink);background:#16130fe0;border:2px solid #57503f;border-radius:0;min-height:44px;padding:0 12px;touch-action:manipulation}
@@ -49,25 +49,28 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 .ls.cmp #info{left:auto;top:60px;bottom:0;width:92px;padding:6px;align-content:start;overflow-y:auto;border-left:2px solid #57503f}.ls #info .bt{flex-direction:column}.ls #info .bt button{flex:none;min-height:42px}.ls.cmp #info.open{width:250px}.ls #info.open .bt{display:grid;grid-template-columns:1fr 1fr}
 .nar.ls.cmp #pl{width:108px;padding:4px}.nar.ls #pl button{padding:0 2px}.nar.ls.cmp #info.open{width:210px}.low .card{width:124px}.low #top{left:148px;top:8px}.low.cmp #top{left:8px}.low #st{bottom:14px}.low #bc{bottom:14px}.low #bg{bottom:10px}.low #next{bottom:108px}.low #pan{top:8px}
 #mp{position:fixed;top:8px;bottom:8px;left:50%;transform:translateX(-50%);z-index:10;width:min(560px,calc(100% - 16px));background:#16130ff4;border:2px solid #57503f;padding:10px 12px;overflow-y:auto;touch-action:none}#hq{position:fixed;inset:0;z-index:4;pointer-events:none}#hq>*{pointer-events:auto}
-#hqh{position:absolute;left:8px;top:8px;background:#16130fdd;border:2px solid #57503f;padding:4px 10px}
+#hqh{position:absolute;left:8px;top:8px;width:9.5em;background:#16130fdd;border:2px solid #57503f;padding:4px 8px}
 #hqh h1{margin:0;font-size:1rem;font-weight:400;color:var(--yl)}#hqh p{margin:2px 0 0}#hqh b,#deb b{font-weight:400;color:var(--yl)}
-#hqn{position:absolute;left:8px;top:76px;display:flex;flex-direction:column;gap:6px;width:8.5em}
+#hqn{position:absolute;left:8px;top:calc(6.4em + 8px);bottom:8px;display:flex;flex-direction:column;gap:6px;width:9.5em;overflow:hidden auto}#hqn button{flex:none;min-height:40px}
 #hqn button[aria-pressed=true]{color:var(--yl);border-color:var(--yl);background:#2a2418}
 #app:not(.hq) #mod{display:none!important}
-#hqm{position:absolute;right:8px;top:8px;bottom:8px;width:min(26em,46%);background:#16130ff0;border:2px solid #57503f;padding:6px 10px;overflow-y:auto;touch-action:pan-y}
-#hqm h2{margin:4px 0;font-size:1rem;font-weight:400;color:var(--yl)}
-#hql{display:grid;gap:4px}.msb{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:36px}.msb i{font-style:normal;color:#a89f86;font-size:.85em}
+#hqm{position:absolute;right:8px;top:8px;bottom:8px;width:min(46em,66%,calc(100% - 9.5em - 32px));background:#16130ff0;border:2px solid #57503f;padding:6px 10px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 12px;overflow:hidden auto;touch-action:none}
+#hqm .c1,#hqm .c2{display:flex;flex-direction:column;min-height:0}
+#hqm .c2{container-type:size}
+#hqm h2{margin:2px 0 4px;font-size:1rem;font-weight:400;color:var(--yl);flex:none}
+#hql{display:grid;gap:4px;flex:none}.msb{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:36px;padding:0 8px}.msb i{font-style:normal;color:#a89f86;font-size:.85em;white-space:nowrap}
 .msb[aria-pressed=true],#hqz button[aria-pressed=true]{color:var(--yl);border-color:var(--yl);background:#2a2418}
-#hqd{margin:6px 0;color:#c9c0a2;line-height:1.4}
-#dzm{display:block;width:100%;aspect-ratio:1;margin:0;image-rendering:pixelated;border:1px solid #57503f}
-#hqz{display:grid;gap:4px;align-content:start}.dzr{display:grid;grid-template-columns:1.25fr 1fr;gap:6px;align-items:start}#hqz button{padding:0 2px;min-height:40px}
-#go{position:sticky;bottom:0;width:100%;margin-top:8px;box-shadow:0 0 0 4px #16130f;background:var(--yl);color:#16130f;border-color:var(--yl);min-height:48px;font-size:1.1rem}
+#hqd{margin:6px 0 0;color:#c9c0a2;line-height:1.4;font-size:.92em}
+#hqm .dzw{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:center}
+#dzm{display:block;width:min(100cqw,calc(100cqh - 8em));height:auto;aspect-ratio:1;image-rendering:pixelated;border:1px solid #57503f;touch-action:none}
+#hqz{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px;flex:none}#hqz button{padding:0 2px;min-height:36px;font-size:.92em}
+#go{flex:none;width:100%;margin-top:6px;background:var(--yl);color:#16130f;border-color:var(--yl);min-height:44px;font-size:1.1rem}
 #deb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;min-width:16em;background:#16130ff4;border:2px solid var(--yl);padding:10px 14px}
 #deb h2{margin:0 0 6px;font-size:1.2rem;font-weight:400;color:var(--yl)}#deb p{line-height:1.6;margin:0 0 8px}#deb button{width:100%}
 #app.hq>*:not(#cv):not(#hq):not(#mp):not(#pan):not(#load){display:none!important}
-#app.hq #pan{z-index:12}
-#app:not(.ls) #hqm{left:8px;right:8px;top:auto;width:auto;height:52%}
-#app:not(.ls) #hqn{flex-direction:row;flex-wrap:wrap;width:auto;right:8px;top:64px}#app:not(.ls) #hqn button{flex:1 1 0;padding:0 4px}
+#app.hq #pan{z-index:12;top:8px;max-height:calc(100% - 16px);overflow-y:auto}
+#app:not(.ls) #hqm{left:8px;right:8px;top:auto;max-width:none;height:56%;grid-template-columns:1fr;overflow-y:auto}#app:not(.ls) #hqm{display:block}#app:not(.ls) #hqm .c1,#app:not(.ls) #hqm .c2{display:block;container-type:normal}#app:not(.ls) #hqm .dzw{display:flex}#app:not(.ls) #hqm .dzw{flex:none}#app:not(.ls) #dzm{width:min(14em,100%)}
+#app:not(.ls) #hqh{width:auto}#app:not(.ls) #hqn{flex-direction:row;flex-wrap:wrap;width:auto;right:8px;top:calc(4.8em + 8px);bottom:auto}#app:not(.ls) #hqn button{flex:1 1 0;padding:0 4px}
 #cine{position:fixed;inset:0;z-index:6;pointer-events:none}#cine i{position:absolute;left:0;right:0;height:11%;background:#0c0a08}#cine i:first-child{top:0}#cine i:nth-child(2){bottom:0}
 #cnt{position:absolute;left:5%;bottom:13%;margin:0;color:var(--yl);font-size:1.3rem}#cns{position:absolute;left:5%;bottom:calc(13% + 1.9rem);margin:0;color:#efe6cc}
 #skip{position:absolute;right:12px;bottom:calc(11% + 8px);pointer-events:auto}
@@ -80,25 +83,25 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 #sk .skh{display:flex;justify-content:space-between;align-items:center;margin:4px 0}
 #sk .skh b{font-weight:400;color:var(--yl)}
 #sk .skb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:6px}
-#sk .skb button{padding:4px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center}
+#sk .skb button{padding:4px 2px;font-size:.88rem;display:flex;flex-direction:column;align-items:center}
 #sk .skb i{font-style:normal;color:#8a8270}
 #sk .skb button[aria-pressed=true]{color:var(--yl);border-color:var(--yl);background:#2a2418}
-#sk .skt{position:relative;height:300px;border:1px solid #3a342a;background:#120f0c;background-image:linear-gradient(#1d1912 1px,transparent 1px),linear-gradient(90deg,#1d1912 1px,transparent 1px);background-size:24px 24px}
+#sk .skt{position:relative;height:22rem;border:1px solid #3a342a;background:#120f0c;background-image:linear-gradient(#1d1912 1px,transparent 1px),linear-gradient(90deg,#1d1912 1px,transparent 1px);background-size:24px 24px}
 #sk .skt svg{position:absolute;inset:0;width:100%;height:100%}
 #sk .skt path{fill:none;stroke:#3a342a;stroke-width:3}
 #sk .skt path.av{stroke:#7a715d}
 #sk .skt path.on{stroke:#d8b24a}
-#sk .skn{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;border:2px solid #57503f;background:#1d1912;color:#8a8270;font-size:12px;display:flex;align-items:center;justify-content:center}
-#sk .skn em{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;font-style:normal;white-space:nowrap;font-size:12px;color:#a89f86}
+#sk .skn{position:absolute;transform:translate(-50%,-50%);width:3.6rem;height:3.6rem;padding:0;border:2px solid #57503f;background:#1d1912;color:#8a8270;font-size:.88rem;display:flex;align-items:center;justify-content:center}
+#sk .skn em{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;font-style:normal;white-space:nowrap;font-size:.88rem;color:#a89f86}
 #sk .skn.can{border-color:var(--yl);color:var(--yl)}
 #sk .skn.own{background:#4b4a2c;border-color:#b5a45a;color:#efe6c4}
 #sk .skn.own em{color:#efe6c4}
-#sk .skn.core{width:58px;height:58px;border-color:#8a3a2c}
+#sk .skn.core{width:4.3rem;height:4.3rem;border-color:#8a3a2c}
 #sk .skn.core.can{border-color:#e7604a;color:#e7604a}
 #sk .skn.core.own{background:#5a2a20;border-color:#e7604a}
 #sk .skn[aria-pressed=true]{outline:2px solid #efe6c4;outline-offset:2px}
 #sk .skd{margin-top:8px;border:1px solid #3a342a;padding:6px 8px;min-height:68px}
-#sk .skd small{margin-left:8px;font-size:12px;color:#e7604a}
+#sk .skd small{margin-left:8px;font-size:.88rem;color:#e7604a}
 #sk .skd h3{margin:0 0 2px;font-size:1rem;font-weight:400;color:var(--yl)}
 #sk .skd p{margin:2px 0 6px;color:#c9c0a2}
 #mp h2{margin:0 0 4px;font-size:1rem;font-weight:400;color:var(--yl)}#mp p{margin:8px 0 4px}#ms{color:#c9c0a2}#ml div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#ml .md{margin:4px 0 6px;color:#c9c0a2}#mp button:disabled{color:#7a715d;border-color:#3a342a}#mok{width:100%;margin-top:10px;background:var(--yl);color:#16130f;border-color:var(--yl)}#over .row{display:flex;gap:10px}#over #ovm{background:#16130fe0;color:var(--ink)}.cmp #mp{display:none!important}
@@ -192,9 +195,9 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <p id="keys">WASD 移動　空白鍵 主砲　K 機砲　Q 換部位　E 換目標　M 整備</p>
 <div id="over" hidden><h1>座機損毀</h1><div class="row"><button id="again">返回基地</button></div></div>
 <div id="sw"><button id="v0">舊版</button><button id="v1">新版</button></div><button id="back">回到戰鬥</button><div id="pl"></div><section id="info"><div class="bt"><span id="who" style="display:contents"></span><button id="far">遠看</button><button id="txt" aria-pressed="false">說明</button></div><div class="tx"><h2 id="qt"></h2><p id="q0"></p><p id="dt"></p></div></section>
-<div id="hq" hidden><div id="hqh"><h1>聯軍前進基地　灰鴉</h1><p id="hqs"></p></div>
+<div id="hq" hidden><div id="hqh"><h1>前進基地　灰鴉</h1><p id="hqs"></p></div>
 <nav id="hqn"><button data-h="sortie">出擊作戰</button><button data-h="mod">整備改裝</button><button data-h="sk">技能樹</button><button data-h="who">百科</button><button data-h="set">設定</button></nav>
-<section id="hqm"><h2>作戰地圖　灰燼平原（敵佔區）</h2><div id="hql"></div><p id="hqd"></p><h2>空降地點</h2><div class="dzr"><canvas id="dzm" width="192" height="192" aria-label="空降地點地圖，點選地點"></canvas><div id="hqz"></div></div><button id="go">出擊</button></section>
+<section id="hqm"><div class="c1"><h2>作戰地圖　灰燼平原（敵佔區）</h2><div id="hql"></div><p id="hqd"></p></div><div class="c2"><h2>空降地點</h2><div class="dzw"><canvas id="dzm" width="192" height="192" aria-label="空降地點地圖，點選地點"></canvas></div><div id="hqz"></div><button id="go">出擊</button></div></section>
 <div id="deb" hidden><h2 id="debh"></h2><p id="debt"></p><button id="debok">確認</button></div></div>
 <div id="cine" hidden><i></i><i></i><p id="cns"></p><p id="cnt"></p><button id="skip">跳過</button></div>
 <div id="load"><h1>往日餘暉</h1><p class="en">Abendrot</p><p>暖機中</p><div class="row"><button id="g1">橫向全螢幕開始</button><button id="g2">直接開始</button><button id="g3">百科</button></div></div></div>
