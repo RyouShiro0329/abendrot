@@ -30,7 +30,7 @@ function leg(M,scene,key,label,side,o){const m=mat(M.obj,M.flag);const g=M.legsG
 
 /* player: two-legged reverse-joint walker */
 const v3=(x,y,z)=>new T.Vector3(x,y,z);
-export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='std',at={R:'std',L:'std'}){
+export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='std',at={R:'std',L:'std'},ad='none'){
  const M={obj:nextObj(),flag:0,parts:{},legs:[],root:new T.Group(),bodyH:2.35,name:'鐵鷺 二型',player:true,C};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
  let b=new B();
@@ -92,6 +92,10 @@ export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='st
   const g=hold(M.arm,s*1.88,.13,-.15);g.rotation.z=s*.1;part(M,s>0?'plL':'plR',s>0?'左側裝甲':'右側裝甲',90,45,g,b,{kind:'plate',ax:'x'})}
  b=new B();b.box(1.35,.62,.12,0,0,0,C.c,{tx:.85}).box(.16,.5,.04,-.3,0,.08,C.x,{k:0}).box(.3,.12,.05,.35,.05,.08,C.x,{k:0});
  {const g=hold(M.tur,0,.28,1.5);g.rotation.x=-.3;part(M,'plF','前裝甲',120,80,g,b,{kind:'plate',ax:'z'})}
+ // 加掛裝甲（主人 2026-12-17「只加在想防的方向，省重量」）：用支撐柱隔開的外層鋼板，算在該方向的裝甲板上
+ const adP=(k,key,bb)=>{const p=M.parts[k],m=bb.mesh(p.m);p.mesh.parent.add(m);p.meshes.push(m);m.userData.part=p;M.blx.push([m,key]);p.ad=true};
+ if(ad=='front'||ad=='both')adP('plF','p_adF',new B().box(1.5,.72,.09,0,0,.2,C.c,{k:1}).box(1.52,.08,.14,0,.36,.2,C.a));
+ if(ad=='side'||ad=='both')for(const s of[-1,1])adP(s>0?'plL':'plR','p_adS'+(s>0?'L':'R'),new B().box(.08,.95,1.35,s*.17,0,0,s>0?C.c:C.a,{k:1}).box(.12,.08,1.37,s*.17,.47,0,C.b));
  // legs
  for(const s of[-1,1]){
   const up=new B();up.box(.46,1.35,.62,0,-.6,0,C.a,{tx:.9,tz:.75}).cyl(.3,.3,.56,0,0,0,C.m,{ax:'x'}).cyl(.09,.09,1,0,-.62,-.42,C.x,{k:2}).box(.14,.9,.2,s*.26,-.6,0,C.b);

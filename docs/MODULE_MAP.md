@@ -43,6 +43,7 @@
 | `silo.py` | 導彈基地 `o_silo`、`o_door`（井蓋）、`o_rkt`（彈道導彈）、雷達站 `j_mast`、`j_dish` |
 | `gen4.py` | 第四代 Götterdämmerung：`g4_hull`、`g4_core`（反應爐）、`g4_rtur`、`g4_rail`（軌道砲）、`g4_cap`（電容組）、`g4_rad`（散熱片）、`g4_beam`（光束砲）、`g4_up/lo/ft` |
 | `longgun.py` | 座機 88 長砲管 `p_c88`（機匣）、`p_b88`（砲管）；手臂種類肩部 `p_shHR`／`p_shHL`（重型臂）、`p_shLR`／`p_shLL`（輕型臂） |
+| `addon.py` | 座機加掛裝甲 `p_adF`（正面）、`p_adSR`／`p_adSL`（兩側） |
 | `scout.py` | 偵察型窺伺者（氣墊偵察艇）`s_hull`、`s_fan`、`s_prop`、`s_tur`、`s_gun`、`s_mast` |
 | `plane.py` | 空投運輸機 `x_plane`、螺旋槳 `x_prop`（1/5 比例建模，`hq.js` 的 `transport()` 放大 5 倍；配色 `PAL.air`） |
 
