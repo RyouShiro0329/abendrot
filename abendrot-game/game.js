@@ -152,12 +152,8 @@ let bt=0;
 let hurtBy=null,hitc=null,hcF=0;const xr=new XR();const cam2=new T.PerspectiveCamera(40,1.6,.5,140);
 // 左上角：自己座機的即時模型，各部位依耐久由綠漸變到紅、打掉變黑；文字訊息顯示在模型上方
 const xrP=new XR({grad:1}),cam3=new T.PerspectiveCamera(34,1.6,.5,140);let msgT=0;
-// 自己座機的即時模型：只畫模型本身、半透明，疊在畫面正下方中央（主人 2026-12-17）；左上依序排擊毀／設定／彈藥、任務、戰場訊息，小地圖在其下
+// 自己座機的平面受損圖（#dp，固定在畫面正下方中央、半透明、不隨機體移動，主人 2026-12-17）；左上依序排擊毀／設定／彈藥、任務、戰場訊息，小地圖在其下
 function meCam(dt){const el=$('#pc');el.hidden=true;if(!started||show||!P||mode!='field'){return}
- if(xrP.M!==P){xrP.build(P);const b=new T.Box3();for(const it of xrP.items)b.expandByObject(it.src);const sz=b.getSize(v());xrP.R=clamp(Math.max(sz.x,sz.z,sz.y)*.62,2.4,9);xrP.cy=(b.min.y+b.max.y)/2-P.pos.y}xrP.step(dt);xrP.fade(dt);
- const W=cv.width,H=cv.height,w=Math.round(Math.min(W*.16,H*.36)),h=w,x=Math.round((W-w)/2),y=Math.round(H*.01);
- // 正上方往下看的平面鳥瞰：車頭固定朝上、視角不轉，各部位受損一目了然（主人 2026-12-17）
- const ce=v(P.pos.x,P.pos.y+xrP.cy,P.pos.z),D=xrP.R*.62/Math.tan(5*PI/180);cam3.fov=10;cam3.aspect=w/h;cam3.near=Math.max(1,D-25);cam3.far=D+25;cam3.updateProjectionMatrix();cam3.position.set(ce.x,ce.y+D,ce.z);cam3.up.set(Math.sin(P.yaw),0,Math.cos(P.yaw));cam3.lookAt(ce);cam3.updateMatrixWorld();pipe.inset(xrP.s,cam3,x,y,w,h,false,2,'me');
  const ob=$('#obj'),my0=8+$('#top').offsetHeight+6;ob.style.top=my0+'px';const my1=my0+(ob.hidden?0:ob.offsetHeight+4);$('#pcm').style.top=my1+'px';
  msgT-=dt;$('#pcm').hidden=msgT<=0;
  $('#top').style.cssText='';const mm=$('#mm'),my=Math.max(my1+26,VH()/2-mm.offsetHeight/2);mm.style.top=my+'px';mm.style.transform='none';$('#bb').style.top=my+mm.offsetHeight/2+'px'}
@@ -971,8 +967,8 @@ function step(dt){G.uTime.value+=dt;bt-=dt;stepPlayer(dt);for(const GR of groups
  const eng=foe&&foe.alive&&foe.pos.distanceTo(P.pos)<65,port=cam.aspect<1,fw=v(Math.sin(cyaw+orb),0,Math.cos(cyaw+orb));if(eng){const e=foe.pos.clone().sub(P.pos);cyaw=turn(cyaw,Math.atan2(e.x,e.z),dt*Math.min(2.2,1.4*Math.abs(wrap(Math.atan2(e.x,e.z)-cyaw))+.02))}
  camD+=((eng?Math.max(30,foe.pos.distanceTo(P.pos)):30)-camD)*Math.min(1,dt*2);const D=camD,d=eng?foe.pos.clone().sub(P.pos).setY(0).normalize().multiplyScalar(D):fw.multiplyScalar(D);
  orbT-=dt;
- const mid=P.pos.clone().addScaledVector(d,(port?.59:.5)*Math.min(1,24/Math.max(D,1))*clamp((zoom-.42)/.5,0,1));airK+=((eng&&foe.air?1:0)-airK)*Math.min(1,dt*1.5);mid.y+=1.1+clamp(1-zoom,0,.5)*2+airK*(foe&&foe.air?Math.min(14,foe.bodyH):0)*.7;camT.lerp(mid,Math.min(1,dt*4));
- const dist=(port?17+D*.78:19+D*.85)*zoom,pt=clamp((port?.9:.8)+pitchO-airK*.45,.06,1.4),a=cyaw+orb;shake*=look.shk===0?0:Math.exp(-dt*8);
+ const mid=P.pos.clone().addScaledVector(d,(port?.59:.5)*Math.min(1,24/Math.max(D,1))*clamp((zoom-.42)/.5,0,1));mid.y+=1.1+clamp(1-zoom,0,.5)*2;camT.lerp(mid,Math.min(1,dt*4));
+ const dist=(port?17+D*.78:19+D*.85)*zoom,pt=clamp((port?.9:.8)+pitchO,.06,1.4),a=cyaw+orb;shake*=look.shk===0?0:Math.exp(-dt*8);
  const lowK=clamp((.55-pt)/.45,0,1),rx=Math.cos(a)*lowK*5.5*zoom,rz=-Math.sin(a)*lowK*5.5*zoom;cam.position.set(camT.x-Math.sin(a)*Math.cos(pt)*dist-rx,camT.y+Math.sin(pt)*dist+lowK*3,camT.z-Math.cos(a)*Math.cos(pt)*dist-rz);cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+1.2);cam.lookAt(camT);cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
  stepLabs(dt);hud();const r=$('#ret');if(foe&&foe.alive&&foe.parts[tgt]){const[x,y]=proj(wp(foe.parts[tgt]));r.hidden=false;r.style.transform=`translate(${x|0}px,${y|0}px)`;if(G.uTime.value>(hud.t||0)){hud.t=G.uTime.value+.25;dirty=true}}else r.hidden=true}
 /* ---- 聯軍前進基地（主頁面）、任務、空投 ---- */

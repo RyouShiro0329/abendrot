@@ -193,11 +193,12 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 #pcm{position:fixed;left:8px;z-index:3;pointer-events:none;padding:2px 6px;background:#16130fe6;color:var(--yl);font-style:normal;font-size:.85rem;line-height:1.25;max-width:min(300px,38vw)}.pre #pcm,.cmp #pcm{display:none!important}
 /* 戰場左上：擊毀、設定、彈藥、任務、訊息直排在左邊，不擋畫面中上方（主人 2026-12-17） */
 #app #top{top:8px;left:max(8px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:4px;max-width:min(300px,38vw);align-items:center;justify-items:initial}#app #top p{padding:2px 6px;font-size:.85rem}#app #am{order:3;flex-basis:100%}#app #top button{min-height:34px;padding:0 10px}
+#dmg{position:fixed;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);width:clamp(64px,9vw,110px);opacity:.72;pointer-events:none;z-index:2}#dmg svg{display:block;width:100%;height:auto}.pre #dmg,.cmp #dmg,.hq #dmg{display:none!important}
 #app #obj{left:max(8px,env(safe-area-inset-left));transform:none;white-space:normal;max-width:min(300px,38vw)}
 #me{display:none!important}.pre #pc,.cmp #pc{display:none!important}
 </style></head><body><div id="app" class="pre">
 <canvas id="cv" aria-label="戰場"></canvas><canvas id="ck"></canvas><div id="ckh"></div><div id="ckd"></div><div id="lab"></div><div id="hc" hidden></div><div id="pc" hidden></div><em id="pcm" hidden></em><div id="ret" hidden><i></i></div>
-<section class="card" id="me"><p>鐵鷺 二型</p><svg id="dp" viewBox="-3 0 106 96"></svg><div class="bar"><i id="hp"></i></div></section>
+<section class="card" id="me"><p>鐵鷺 二型</p><div class="bar"><i id="hp"></i></div></section><div id="dmg"><svg id="dp" viewBox="-3 0 106 96"></svg></div>
 <div id="top"><p>擊毀 <span id="k">0</span></p><p id="am"></p><button id="set" aria-expanded="false">設定</button><button id="mod" aria-expanded="false">整備</button></div>
 <section class="card" id="em"><p id="en"></p><svg id="de" viewBox="-3 0 106 96"></svg><div class="bar"><i id="eh"></i></div><p id="tn"></p></section>
 <div id="pan" hidden role="dialog" aria-label="設定"><div id="seth"><h2>設定</h2><p id="setd"></p></div><div id="setpv"><div id="setpw"><span>預覽：切換畫面選項會即時改變</span></div></div><div id="setb"></div><div id="setf"><button id="setsv">儲存</button><button id="setdf">還原預設</button><button id="setx">關閉</button></div><div id="setq" hidden><div><h3>還有未儲存的變更</h3><p>要先儲存再離開嗎？不儲存的話，畫面會回到上次儲存的樣子。</p><button id="setq1">儲存並離開</button><button id="setq2">不儲存，直接離開</button><button id="setq3">繼續調整</button></div></div></div>
