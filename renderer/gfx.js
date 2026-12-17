@@ -41,20 +41,21 @@ const drawK=x=>Math.max(...BCH.draws.map(d=>sm(20,8,Math.abs(x-d))));
 const heightC=(x,z)=>{const u=z-BCH.shore(x);if(u<0)return Math.max(-1.25,-.12+u*.05);
  const sand=Math.min(1.2,u*.028)+.55*sm(42,50,u)*(1-sm(56,64,u)),k=drawK(x),f=sm(BCH.cliff[0],BCH.cliff[1],z)*(1-k)+sm(-64,38,z)*k;
  const top=BCH.top+1.2*Math.sin(x*.03)*Math.cos(z*.025)+.45*Math.sin(x*.11+z*.07)-k*2.5*(1-sm(10,60,z));return sand*(1-f)+top*f};
+import {heightW,deepW,swampW,rimW} from './l1ter.js';
 const swampC=(x,z)=>sm(2,-3,z-BCH.shore(x));
 const rimC=(x,z)=>drawK(x)<.4&&z>BCH.cliff[0]-3&&z<BCH.cliff[1]+3;
 // 合併測試圖（主人 2026-12-18「同樣地圖但全部合併、不分區」）：本地座標 x＝樹籬地形全域 x−220；z＜−265 是灘頭（灘頭本地 z＝z＋470），以北是樹籬地形；交界 70 公尺漸變
 export const MZ={ox:220,bz:470,seam:-265};
 const mw=z=>sm(-300,-230,z);
 const heightM=(x,z)=>{const w=mw(z);return w<=0?heightC(x,z+MZ.bz):w>=1?heightBF(x+MZ.ox,z):heightC(x,z+MZ.bz)*(1-w)+heightBF(x+MZ.ox,z)*w};
-export const deep=(x,z)=>TER.k=='beach'?z<BCH.shore(x)-18:TER.k=='merge'?z+MZ.bz<BCH.shore(x)-18:false;
+export const deep=(x,z)=>TER.k=='l1'?deepW(x,z):TER.k=='beach'?z<BCH.shore(x)-18:TER.k=='merge'?z+MZ.bz<BCH.shore(x)-18:false;
 // ox、oz：分區地圖是同一片樹籬地形上的不同視窗（東區＝往東平移 360 公尺）
-export const swamp=(x,z)=>TER.k=='bocage'?swampB(x+TER.ox,z+TER.oz):TER.k=='beach'?swampC(x,z):TER.k=='merge'?(z<MZ.seam?swampC(x,z+MZ.bz):swampB(x+MZ.ox,z)):swampA(x,z);
-export const height=(x,z)=>TER.k=='bocage'?heightBF(x+TER.ox,z+TER.oz):TER.k=='beach'?heightC(x,z):TER.k=='merge'?heightM(x,z):heightA(x,z);
-export const rim=(x,z)=>TER.k=='bocage'?false:TER.k=='beach'?rimC(x,z):TER.k=='merge'?z<MZ.seam&&rimC(x,z+MZ.bz):rimA(x,z);
-export function setTerrain(k,ox=0,oz=0){TER.k=k;TER.ox=ox;TER.oz=oz;G.uMap.value=k=='bocage'?1:k=='beach'?2:k=='merge'?3:0;G.uOff.value.set(ox,oz)}
+export const swamp=(x,z)=>TER.k=='l1'?swampW(x,z):TER.k=='bocage'?swampB(x+TER.ox,z+TER.oz):TER.k=='beach'?swampC(x,z):TER.k=='merge'?(z<MZ.seam?swampC(x,z+MZ.bz):swampB(x+MZ.ox,z)):swampA(x,z);
+export const height=(x,z)=>TER.k=='l1'?heightW(x,z):TER.k=='bocage'?heightBF(x+TER.ox,z+TER.oz):TER.k=='beach'?heightC(x,z):TER.k=='merge'?heightM(x,z):heightA(x,z);
+export const rim=(x,z)=>TER.k=='l1'?rimW(x,z):TER.k=='bocage'?false:TER.k=='beach'?rimC(x,z):TER.k=='merge'?z<MZ.seam&&rimC(x,z+MZ.bz):rimA(x,z);
+export function setTerrain(k,ox=0,oz=0){TER.k=k;TER.ox=ox;TER.oz=oz;G.uMap.value=k=='l1'?4:k=='bocage'?1:k=='beach'?2:k=='merge'?3:0;G.uOff.value.set(ox,oz)}
 export const SUN=new T.Vector3(.55,.95,.42).normalize();
-export const G={uTime:{value:0},uShM:{value:new T.Matrix4()},uSh:{value:null},uFlash:{value:new T.Vector4(0,0,0,0)},uDith:{value:1},uBand:{value:1},uSun:{value:SUN},uMap:{value:0},uOff:{value:new T.Vector2()}};
+export const G={uTime:{value:0},uShM:{value:new T.Matrix4()},uSh:{value:null},uFlash:{value:new T.Vector4(0,0,0,0)},uDith:{value:1},uBand:{value:1},uSun:{value:SUN},uMap:{value:0},uOff:{value:new T.Vector2()},uGT:{value:null},uMir:{value:1}};
 const NOISE=`
 float h1(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -147,13 +148,26 @@ p=instanceMatrix*p;
 gl_Position=projectionMatrix*modelViewMatrix*p;}`,fragmentShader:`precision mediump float;out vec4 o;void main(){o=vec4(1.);}`,side:T.DoubleSide});
 export const groundMat=mk({vertexShader:VERT,fragmentShader:`precision highp float;precision highp int;precision highp sampler2D;
 `+OUT+NOISE+SHADE+`
-uniform float uMap;uniform vec2 uOff;
+uniform float uMap,uMir;uniform vec2 uOff;uniform sampler2D uGT;
 void main(){vec2 p=vW.xz+uOff;
 vec2 q=mat2(.86,.5,-.5,.86)*p;
 float a=ns(vec3(q.x*.10,q.y*.22,1.))*.6+ns(vec3(q.x*.33,q.y*.8,4.))*.4;
 float s=ns(vec3(q.x*.7,q.y*3.,7.)),t=ns(vec3(q.x*1.1,q.y*5.2,2.));
+vec3 c0;if(uMap>3.5){
+vec2 P=vec2(p.x*uMir,p.y);vec2 jt=vec2(ns(vec3(P*.5,11.)),ns(vec3(P*.5,17.)))-.5;vec2 uv=(P+jt*1.3-vec2(-500.,-750.))/vec2(1000.,1500.);vec4 gt=texture(uGT,uv);float m=floor(gt.a*255.+.5);vec3 c=gt.rgb;
+if(m==3.){float u=P.y-(-665.+7.*sin(P.x*.021+.4));float fo=fract((u*.16+uTime*.18)+(s-.5)*.25);c=mix(c,vec3(.80,.82,.78),step(.86,fo)*smoothstep(-26.,-2.,u)*.8);c=mix(c,c*1.12,step(.8,t)*.6);}
+else if(m==4.){float fo=fract(P.y*.08-uTime*.25+(s-.5)*.3);c=mix(c,c*1.18+.03,step(.88,fo)*.6);c=mix(c,c*.9,step(.75,t)*.5);}
+else{c*=.88+.2*a;c=mix(c,c*.87,step(.72,t));
+ if(m==1.){float fur=step(.5,fract((fract(sin(dot(floor(P/40.),vec2(12.9,78.2)))*437.5)>.5?P.x:P.y)*.85+(s-.5)*.15));c*=.92+.12*fur;}
+ else if(m==5.){c*=.9+.25*s;}
+ else if(m==6.){c*=.75+.4*step(.5,fract(P.x*1.25+P.y*1.25));}
+ else if(m==7.){c*=.94+.1*step(.5,ns(vec3(P*.4,2.)));c=mix(c,c*.8,step(.85,ns(vec3(P*1.3,6.)))*.6);}
+ else if(m==8.){c*=.8+.25*s;}
+ else if(m==11.){c=mix(c,vec3(.30,.36,.22),step(.6,s)*.5);}
+ else{c=mix(c,c*.82,step(.83,ns(vec3(P*2.6,9.)))*.5);c=mix(c,vec3(.58,.57,.38),step(.78,s)*.35);}}
+c0=c;}else{
 float um=uMap;if(um>2.5){if(p.y<-265.){p=vec2(p.x-220.,p.y+470.);um=2.;}else um=1.;}
-vec3 c0;if(um>1.5){
+if(um>1.5){
 float u=p.y-(-110.+6.*sin(p.x*.02+.4));float k=0.;for(int i=0;i<3;i++){float d=i==0?-120.:i==1?0.:110.;k=max(k,smoothstep(20.,8.,abs(p.x-d)));}
 vec3 c;if(u<0.){float dp=clamp(-u/40.,0.,1.);c=mix(vec3(.40,.53,.52),vec3(.22,.34,.42),dp);float fo=fract((u*.16+uTime*.18)+(s-.5)*.25);c=mix(c,vec3(.80,.82,.78),step(.86,fo)*smoothstep(-26.,-2.,u));c=mix(c,vec3(.84,.86,.80),smoothstep(-1.6,-.2,u));c=mix(c,c*1.12,step(.8,t)*.6);}
 else{c=mix(vec3(.55,.50,.38),vec3(.70,.64,.47),smoothstep(2.,9.,u));c=mix(c,c*.9,step(.7,t));
@@ -184,7 +198,7 @@ vec3 bog=mix(vec3(.36,.31,.23),vec3(.30,.33,.24),smoothstep(.4,.7,a));bog=mix(bo
 c=mix(c,bog*(.9+.2*s),w);if(w>.6&&ns(vec3(p*.35,3.))>.6)c=mix(c,vec3(.40,.46,.48)+.06*step(.8,s),.85);
 float hd=length(vec2((p.x-68.)*.8,p.y+62.))/34.+.1*sin(p.x*.09+p.y*.07);float hh=smoothstep(1.05,.35,hd);
 c=mix(c,mix(vec3(.66,.60,.47),vec3(.58,.55,.48),step(.6,t)),hh*smoothstep(.3,.7,a+.3)*.7);
-c0=c;}
+c0=c;}}
 vec3 c=c0;
 {float st=1.-normalize(vN).y;float bd=fract(vW.y*1.3+ns(vec3(p*.4,3.))*.8);vec3 rk=mix(vec3(.55,.49,.41),vec3(.44,.39,.34),step(.62,bd))*(.88+.24*s);c=mix(c,rk,smoothstep(.32,.5,st));}
 c=shade(c*.97,normalize(vN),vW);oC=vec4(c,1.);oI=vec4(0.,0.,0.,1.);}`,uniforms:{...G}});
