@@ -9,7 +9,7 @@ const GRN=new T.Color(.42,.78,.36),YEL=new T.Color(.95,.78,.25),RED=new T.Color(
 const mI=new T.Matrix4(),mA=new T.Matrix4();
 
 export class XR{
- constructor(){this.s=new T.Scene();this.M=null;this.items=[];this.mats=new Map();
+ constructor(o={}){this.o=o;this.s=new T.Scene();this.M=null;this.items=[];this.mats=new Map();
   this.fl=new T.Mesh(flashG,glow);this.fl.frustumCulled=false;this.fl.visible=false;this.ring=new T.Mesh(ringG,glow);this.ring.frustumCulled=false;this.ring.visible=false;this.hitT=9}
  clear(){for(const m of this.mats.values())m.dispose();this.mats.clear();this.items=[];this.s.clear();this.s.add(this.fl,this.ring)}
  build(M){this.clear();this.M=M;this.R=0;M.root.updateMatrixWorld(true);mI.copy(M.root.matrixWorld).invert();
@@ -22,7 +22,8 @@ export class XR{
  step(dt){const M=this.M;if(!M)return;M.root.updateMatrixWorld(true);const R=M.root.matrixWorld;mI.copy(R).invert();
   for(const it of this.items){const p=it.p,on=!p||p.alive,attached=on&&it.src.parent&&isUnder(it.src,M.root);
    if(attached){it.loc.multiplyMatrices(mI,it.src.matrixWorld)}it.me.matrix.multiplyMatrices(R,it.loc);it.me.matrixWorld.copy(it.me.matrix);
-   it.me.material=on?it.m:ghost;if(on&&p){const f=Math.max(0,p.hp/p.max);it.m.uniforms.uCol.value.copy(f>.6?GRN:f>.3?YEL:RED)}else if(on)it.m.uniforms.uCol.value.copy(GRN)}
+   if(this.o.grad){it.me.material=it.m;const f=p?Math.max(0,p.hp/p.max):1;if(!on)it.m.uniforms.uCol.value.setRGB(.07,.06,.06);else it.m.uniforms.uCol.value.copy(f>.5?YEL.clone().lerp(GRN,(f-.5)*2):RED.clone().lerp(YEL,f*2))}
+   else{it.me.material=on?it.m:ghost;if(on&&p){const f=Math.max(0,p.hp/p.max);it.m.uniforms.uCol.value.copy(f>.6?GRN:f>.3?YEL:RED)}else if(on)it.m.uniforms.uCol.value.copy(GRN)}}
   const t=this.hitT+=dt;this.fl.visible=this.ring.visible=t<.7;if(t<.7){const w=this.hitL.clone().applyMatrix4(R);this.fl.position.copy(w);this.fl.scale.setScalar(.45*(1-t/.7)+.12);this.fl.updateMatrixWorld();
    this.ring.position.copy(w);this.ring.scale.set(.3+t*1.5,1,.3+t*1.5);this.ring.updateMatrixWorld()}}
  flashPart(p){for(const it of this.items)if(it.p===p)it.m.uniforms.uHit.value=1}
