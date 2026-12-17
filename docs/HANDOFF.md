@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.57.1（claude.ai 作品第 71 版，版本代號 `1797508937-a437`）
+- 版本：v0.57.2（claude.ai 作品第 72 版，版本代號 `1797510203-8103`）
 - 試玩：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，私人倉庫 `RyouShiro0329/abendrot`
 

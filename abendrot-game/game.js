@@ -155,8 +155,9 @@ const xrP=new XR({grad:1}),cam3=new T.PerspectiveCamera(34,1.6,.5,140);let msgT=
 // 自己座機的即時模型：只畫模型本身、半透明，疊在畫面正下方中央（主人 2026-12-17）；左上依序排擊毀／設定／彈藥、任務、戰場訊息，小地圖在其下
 function meCam(dt){const el=$('#pc');el.hidden=true;if(!started||show||!P||mode!='field'){return}
  if(xrP.M!==P){xrP.build(P);const b=new T.Box3();for(const it of xrP.items)b.expandByObject(it.src);const sz=b.getSize(v());xrP.R=clamp(Math.max(sz.x,sz.z,sz.y)*.62,2.4,9);xrP.cy=(b.min.y+b.max.y)/2-P.pos.y}xrP.step(dt);xrP.fade(dt);
- const W=cv.width,H=cv.height,w=Math.round(Math.min(W*.18,H*.42)),h=Math.round(w*.75),x=Math.round((W-w)/2),y=Math.round(H*.01);
- const ce=v(P.pos.x,P.pos.y+xrP.cy,P.pos.z),a=P.yaw+PI+.6,R=xrP.R*2.5;cam3.aspect=w/h;cam3.updateProjectionMatrix();cam3.position.set(ce.x+Math.sin(a)*R,ce.y+xrP.R*.8,ce.z+Math.cos(a)*R);cam3.lookAt(ce);cam3.updateMatrixWorld();pipe.inset(xrP.s,cam3,x,y,w,h,false,2,'me');
+ const W=cv.width,H=cv.height,w=Math.round(Math.min(W*.16,H*.36)),h=w,x=Math.round((W-w)/2),y=Math.round(H*.01);
+ // 正上方往下看的平面鳥瞰：車頭固定朝上、視角不轉，各部位受損一目了然（主人 2026-12-17）
+ const ce=v(P.pos.x,P.pos.y+xrP.cy,P.pos.z),D=xrP.R*.62/Math.tan(5*PI/180);cam3.fov=10;cam3.aspect=w/h;cam3.near=Math.max(1,D-25);cam3.far=D+25;cam3.updateProjectionMatrix();cam3.position.set(ce.x,ce.y+D,ce.z);cam3.up.set(Math.sin(P.yaw),0,Math.cos(P.yaw));cam3.lookAt(ce);cam3.updateMatrixWorld();pipe.inset(xrP.s,cam3,x,y,w,h,false,2,'me');
  const ob=$('#obj'),my0=8+$('#top').offsetHeight+6;ob.style.top=my0+'px';const my1=my0+(ob.hidden?0:ob.offsetHeight+4);$('#pcm').style.top=my1+'px';
  msgT-=dt;$('#pcm').hidden=msgT<=0;
  $('#top').style.cssText='';const mm=$('#mm'),my=Math.max(my1+26,VH()/2-mm.offsetHeight/2);mm.style.top=my+'px';mm.style.transform='none';$('#bb').style.top=my+mm.offsetHeight/2+'px'}
