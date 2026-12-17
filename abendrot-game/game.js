@@ -643,7 +643,7 @@ function cliff(M){const lx=M.lx??M.pos.x,lz=M.lz??M.pos.z,d=Math.hypot(M.pos.x-l
 function block(M,r){M.pos.x=clamp(M.pos.x,-180,180);M.pos.z=clamp(M.pos.z,-180,180);for(const p of[...props]){if(p.kind=='flat')continue;const dx=M.pos.x-p.x,dz=M.pos.z-p.z;if(Math.abs(dx)>8||Math.abs(dz)>8)continue;const d=Math.hypot(dx,dz),m=r*.75+p.r;if(d<m){if(p.kind!='solid'&&p.kind!='drum'&&M.vel.length()>1){hitProp(p,v(p.x,.8,p.z),99,false);continue}M.pos.x+=dx/d*(m-d);M.pos.z+=dz/d*(m-d)}}
  for(const o of[P,...foes,...wrecks]){if(!o||o===M)continue;const dx=M.pos.x-o.pos.x,dz=M.pos.z-o.pos.z,d=Math.hypot(dx,dz)||1,m=r+(o.kind=="z"?.6:3.4);if(d<m){M.pos.x+=dx/d*(m-d);M.pos.z+=dz/d*(m-d)}}cliff(M)}
 function aim(M,t,rt,dt){const a=M.arm.getWorldPosition(v()),dx=t.x-a.x,dz=t.z-a.z,want=Math.atan2(dx,dz);M.ty=turn(M.ty,want,rt*dt);M.pitch+=clamp(clamp(Math.atan2(t.y-a.y,Math.hypot(dx,dz)),-.45,.5)-M.pitch,-dt,dt);return Math.abs(wrap(want-M.ty))}
-let cyaw=0,camD=30,aimPart=null;const camT=v();
+let cyaw=0,aimPart=null;const camT=v();
 function stepPlayer(dt){if(!P.alive){P.vel.multiplyScalar(.9);return}if(has('a3')){const h=P.parts.hull;if(G.uTime.value-(P.hitT||0)>5&&h.hp<h.max*.6){h.hp=Math.min(h.max*.6,h.hp+2*dt);P.rgT=(P.rgT||0)+dt;if(P.rgT>1){P.rgT=0;dia()}}}let x=inp.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=inp.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
  const a=cyaw+orb,s=Math.sin(a),c=Math.cos(a);const lame=P.legs.filter(L=>L.part.lame).length,sp=5.4*(1-lame*(LD.lame??.3))*LD.sp*(1-(has('m1')?.21:.42)*swamp(P.pos.x,P.pos.z))*(has('mx')&&P.parts.hull.hp<P.parts.hull.max*.35?1.3:1);X.set((s*y-c*x)*sp,0,(c*y+s*x)*sp);P.vel.lerp(X,Math.min(1,dt*5));P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;block(P,1.5);
  const live=!free&&foe&&foe.alive&&foe.parts[tgt];const t=free?aimPt.clone():live?wp(foe.parts[tgt]).addScaledVector(foe.vel,foe.pos.distanceTo(P.pos)/(has('e4')?AT[P.at].v:62)):P.pos.clone().add(v(Math.sin(cyaw+orb)*40,2.4,Math.cos(cyaw+orb)*40));const off=aim(P,t,2.6,dt);
@@ -762,9 +762,7 @@ function step(dt){G.uTime.value+=dt;bt-=dt;stepPlayer(dt);nFight=Math.max(1,foes
  if(bT>0&&(bT-=dt)<=0)$('#ban').hidden=true;
  // camera
  if(free){(fpv?camFPV:camFree)(dt);stepLabs(dt);hud();$('#ret').hidden=true;return}
- // 鎖定到敵人：鏡頭轉向目標並取中點（主人喜歡這個視角）。沒鎖定時用同樣的距離和角度，假想前方 30 公尺有目標，避免兩種視角切換時跳來跳去
- const eng=foe&&foe.alive&&foe.pos.distanceTo(P.pos)<140,port=cam.aspect<1,fw=v(Math.sin(cyaw+orb),0,Math.cos(cyaw+orb));if(eng){const e=foe.pos.clone().sub(P.pos);e.y=0;cyaw=turn(cyaw,Math.atan2(e.x,e.z),dt*Math.min(2.2,1.4*Math.abs(wrap(Math.atan2(e.x,e.z)-cyaw))+.02))}
- const tD=eng?Math.min(60,foe.pos.distanceTo(P.pos)):30;camD+=(tD-camD)*Math.min(1,dt*2);const D=camD,d=eng?foe.pos.clone().sub(P.pos).setY(0).normalize().multiplyScalar(D):fw.multiplyScalar(D);
+ const eng=foe&&foe.pos.distanceTo(P.pos)<65,d=eng?foe.pos.clone().sub(P.pos):v(0,0,0),D=d.length(),port=cam.aspect<1;if(eng)cyaw=turn(cyaw,Math.atan2(d.x,d.z),dt*Math.min(2.2,1.4*Math.abs(wrap(Math.atan2(d.x,d.z)-cyaw))+.02));
  orbT-=dt;
  const mid=P.pos.clone().addScaledVector(d,(port?.59:.5)*Math.min(1,24/Math.max(D,1))*clamp((zoom-.42)/.5,0,1));mid.y+=1.1+clamp(1-zoom,0,.5)*2;camT.lerp(mid,Math.min(1,dt*4));
  const dist=(port?17+D*.78:19+D*.85)*zoom,pt=clamp((port?.9:.8)+pitchO,.06,1.4),a=cyaw+orb;shake*=look.shk===0?0:Math.exp(-dt*8);
