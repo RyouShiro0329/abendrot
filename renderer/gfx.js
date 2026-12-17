@@ -184,7 +184,7 @@ export class Parts{
  dirty(){for(const k in this.a)this.a[k].needsUpdate=true}
  decal(o){const i=this.w++%this.n;this.put(i,o);this.mesh.geometry.instanceCount=Math.min(this.w,this.n);this.dirty()}
  add(o){if(this.l.length>=this.n)this.l.shift();o.t=0;o.sd=Math.random()*50;o.r=o.r??Math.random()*6;o.s0=o.s;o.a0=o.a??1;this.l.push(o)}
- step(dt){const L=this.l;let j=0;for(const o of L){o.t+=dt;if(o.t>=o.life)continue;const u=o.t/o.life;o.vy+=(o.g||0)*dt;const f=Math.exp(-(o.dr||0)*dt);o.vx*=f;o.vy*=f;o.vz*=f;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;
+ step(dt){const L=this.l;let j=0;for(const o of L){o.t+=dt;if(o.dl){if(o.t<o.dl){o.a=0;L[j++]=o;continue}o.t-=o.dl;o.dl=0}if(o.t>=o.life)continue;const u=o.t/o.life;o.vy+=(o.g||0)*dt;const f=Math.exp(-(o.dr||0)*dt);o.vx*=f;o.vy*=f;o.vz*=f;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;
    if(o.g<0){const h=height(o.x,o.z);if(o.y<h){o.y=h+.02;o.vy*=-.35;o.vx*=.6;o.vz*=.6}}
    o.s=o.s0*(1+(o.gr||0)*u);o.a=o.a0*(o.fade===0?1:1-u*u);L[j++]=o}
   L.length=j;for(let i=0;i<j;i++)this.put(i,L[i]);this.mesh.geometry.instanceCount=j;this.dirty()}

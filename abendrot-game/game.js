@@ -52,8 +52,20 @@ function flash(p,s,w=3){sp=p;fx.add({x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0,k:1,s,life
 function fire(p,s=.5){fx.add({x:p.x+rand(-.25,.25),y:p.y,z:p.z+rand(-.25,.25),vx:.2,vy:rand(1.2,2.2),vz:.1,k:3,s:s*rand(.7,1.3),gr:-.6,life:rand(.25,.5),a:1,c:[1,.5,.1]})}
 function splinter(p,n,c,pow=5,sz=.16){for(let i=0;i<n;i++){const f=rand(.7,1.15);chip(p,v(rand(-1,1)*pow,rand(.5,1.4)*pow,rand(-1,1)*pow),v(rand(.4,1.4)*sz,rand(.3,.8)*sz,rand(.6,1.9)*sz),c.map(x=>x*f))}}
 function scorch(p,s){decal.decal({x:p.x,y:height(p.x,p.z)+.05,z:p.z,s,c:[.22,.19,.15],a:.9,k:1,r:rand(6),sd:rand(90)})}
-function boom(p,s=1){sp=p;flash(p,3.2*s,6*s);const gy=height(p.x,p.z);if(p.y-gy<2){for(let i=0;i<14+10*s;i++){const a=i/(14+10*s)*6.283;fx.add({x:p.x,y:gy+.2,z:p.z,vx:Math.cos(a)*9*s,vy:rand(.2,.8),vz:Math.sin(a)*9*s,s:.9*s,gr:2.2,life:rand(.5,.8),a:.8,c:DU,dr:4})}splinter(v(p.x,gy+.3,p.z),Math.round(8*s),[.42,.34,.24],7*s,.22);smoke(p,Math.round(5*s),1.5*s,{life:3.2,up:1.6,c:[.28,.26,.24]})}for(let i=0;i<9*s;i++)fx.add({x:p.x+rand(-.5,.5)*s,y:p.y+rand(-.2,.6)*s,z:p.z+rand(-.5,.5)*s,vx:rand(-2,2)*s,vy:rand(.5,4)*s,vz:rand(-2,2)*s,k:3,s:rand(.7,1.5)*s,gr:.5,life:rand(.2,.5),a:1,c:[1,.5,.1],dr:2});
- smoke(p,8*s,1.1*s,{life:2});dust(p,10*s,.9);sparks(p,16*s,v(0,1,0),11);if(p.y-height(p.x,p.z)<1.6)scorch(p,3.4*s);shake=Math.max(shake,.5*s);SND.boom(s)}
+// 爆炸：閃光、分層火球（上升轉黑煙）、地面衝擊環、土柱與土塊、燃燒火星、蕈狀黑煙柱、彈坑殘煙與焦痕
+function boom(p,s=1){sp=p;flash(p,3.6*s,7*s);const gy=height(p.x,p.z),gnd=p.y-gy<2,A=o=>fx.add(o),q=Math.min(s,2.8);
+ for(let i=0;i<12*q;i++){const a=rand(6.283),r=rand(.3,1.4)*s;A({x:p.x+Math.cos(a)*r*.5,y:p.y+rand(0,.8)*s,z:p.z+Math.sin(a)*r*.5,vx:Math.cos(a)*r*2.2,vy:rand(1,4.5)*s,vz:Math.sin(a)*r*2.2,k:3,s:rand(.8,1.6)*s,gr:.7,life:rand(.25,.6),a:1,c:[1,.5,.1],dr:2.6})}
+ for(let i=0;i<5*q;i++)A({x:p.x+rand(-.4,.4)*s,y:p.y+rand(.3,1.2)*s,z:p.z+rand(-.4,.4)*s,vx:rand(-.6,.6),vy:rand(2.5,4.5)*s,vz:rand(-.6,.6),k:3,s:rand(.6,1)*s,gr:.4,life:rand(.5,.85),a:1,c:[.95,.35,.08],dr:1.6});
+ if(gnd){for(let i=0;i<26*q;i++){const a=i/(26*q)*6.283,v0=rand(14,20)*s;A({x:p.x,y:gy+.25,z:p.z,vx:Math.cos(a)*v0,vy:rand(.1,.5),vz:Math.sin(a)*v0,s:.55*s,gr:2.8,life:rand(.35,.55),a:.85,c:[.82,.76,.62],dr:5})}
+  for(let i=0;i<16*q;i++){const a=rand(6.283),v0=rand(9,13)*s;A({x:p.x,y:gy+.2,z:p.z,vx:Math.cos(a)*v0,vy:rand(.2,.8),vz:Math.sin(a)*v0,s:.9*s,gr:2.2,life:rand(.6,1),a:.8,c:DU,dr:4})}
+  for(let i=0;i<14*q;i++){const a=rand(6.283),r=rand(0,1.5);A({x:p.x+Math.cos(a)*r*.4,y:gy+.3,z:p.z+Math.sin(a)*r*.4,vx:Math.cos(a)*r*1.6,vy:rand(6,13)*s,vz:Math.sin(a)*r*1.6,s:rand(.5,.9)*s,gr:2.2,life:rand(1,1.7),a:.9,c:[.38,.31,.22],dr:2.2})}
+  splinter(v(p.x,gy+.3,p.z),Math.round(12*q),[.42,.34,.24],8*s,.24);
+  for(let i=0;i<6*q;i++)A({x:p.x+rand(-1,1)*s,y:gy+.3,z:p.z+rand(-1,1)*s,vx:rand(-.3,.3)+.3,vy:rand(.1,.4),vz:rand(-.3,.3)+.15,s:rand(.8,1.3)*s,gr:1.2,life:rand(4,6.5),a:.7,c:[.3,.28,.26],dr:.6,dl:rand(.5,1)})}
+ for(let i=0;i<10*q;i++)A({x:p.x+rand(-.5,.5)*s,y:p.y+rand(.5,1.5)*s,z:p.z+rand(-.5,.5)*s,vx:rand(-.8,.8)+.4,vy:rand(2,4.2)*s,vz:rand(-.8,.8)+.2,s:rand(1,1.6)*s,gr:2.2,life:rand(2.6,4.2),a:.95,c:[.2,.19,.18],dr:1.1,dl:rand(.12,.3)});
+ for(let i=0;i<5*q;i++)A({x:p.x,y:p.y+rand(2.5,4)*s,z:p.z,vx:rand(-1.5,1.5)*s,vy:rand(.6,1.4)*s,vz:rand(-1.5,1.5)*s,s:rand(1.2,1.8)*s,gr:2,life:rand(3,4.5),a:.85,c:[.26,.24,.22],dr:1,dl:rand(.25,.5)});
+ smoke(p,5*q,1.1*s,{life:2});sparks(p,22*q,v(0,1,0),13);
+ for(let i=0;i<8*q;i++){const d=v(rand(-1,1),rand(.6,1.6),rand(-1,1)).normalize().multiplyScalar(rand(8,15)*Math.sqrt(s));A({x:p.x,y:p.y+.3,z:p.z,vx:d.x,vy:d.y,vz:d.z,k:2,s:.13,st:4,life:rand(.8,1.4),a:1,c:[1,.6,.2],g:-14,dr:.3})}
+ if(p.y-gy<1.6){scorch(p,3.8*s);scorch(p,2*s)}shake=Math.max(shake,.5*s);SND.boom(s)}
 /* ---- debris ---- */
 const debris=[];
 function detach(mesh,vel,ax='x',mech){if(!mesh.parent)return;mesh.visible=true;const c=mesh.geometry.boundingBox.getCenter(v());const old=mesh;scene.attach(old);const m=old.material=old.material.clone();Object.assign(m.uniforms,{uTime:G.uTime,uShM:G.uShM,uSh:G.uSh,uFlash:G.uFlash,uDith:G.uDith,uBand:G.uBand});m.uniforms.uFlag.value=0;m.uniforms.uHit.value=0;m.uniforms.uBurn.value=.22;
@@ -167,8 +179,9 @@ function muzzle(p,d,big){const n=big?8:3;for(let i=0;i<n;i++){const k=rand(.3,1)
  if(big){const sx=-d.z,sz=d.x;for(const g of[-1,1])for(let i=0;i<3;i++)fx.add({x:p.x,y:p.y,z:p.z,vx:sx*g*rand(3,6)+d.x*2,vy:rand(.2,1),vz:sz*g*rand(3,6)+d.z*2,s:rand(.5,.8),gr:2.6,life:rand(.6,1.1),a:.85,c:[.7,.66,.58],dr:3})}}
 // 火砲開火：砲口火球、制退器側噴、煙環、砲口煙團、火星、地面衝擊揚塵
 function gunBlast(m,t,s=1){sp=m;const dx=t.x-m.x,dz=t.z-m.z,h=Math.hypot(dx,dz)||1,c=Math.cos(.85),d=v(dx/h*c,Math.sin(.85),dz/h*c),sd=v(dz/h,0,-dx/h),up=v().crossVectors(d,sd).normalize(),A=(p,o)=>fx.add({x:p.x,y:p.y,z:p.z,...o});
- flash(m,3.4*s,7*s);const f2=m.clone().addScaledVector(d,1.8*s);A(f2,{vx:0,vy:0,vz:0,k:1,s:2.4*s,life:.07,a:1,fade:0,c:[1,.7,.3]});
+ flash(m,4.2*s,8*s);const f2=m.clone().addScaledVector(d,1.8*s);A(f2,{vx:0,vy:0,vz:0,k:1,s:2.4*s,life:.07,a:1,fade:0,c:[1,.7,.3]});
  for(let i=0;i<16*s;i++){const p=m.clone().addScaledVector(d,rand(0,2.6)*s),q=rand(6,24)*s;A(p,{vx:d.x*q+rand(-1.5,1.5),vy:d.y*q+rand(-1.5,1.5),vz:d.z*q+rand(-1.5,1.5),k:3,s:rand(.6,1.3)*s,gr:1.4,life:rand(.1,.32),a:1,c:[1,.55,.15],dr:6})}
+ for(let i=0;i<7;i++){const p=m.clone().addScaledVector(d,rand(.8,3)*s),q=rand(1,4);A(p,{vx:d.x*q,vy:d.y*q+rand(0,1),vz:d.z*q,k:3,s:rand(1.3,2.1)*s,gr:.6,life:rand(.14,.3),a:1,c:[1,.5,.12],dr:4})}
  for(const g of[-1,1])for(let i=0;i<5;i++){const q=rand(6,12)*s;A(m,{vx:sd.x*g*q+d.x*3,vy:rand(-.5,1),vz:sd.z*g*q+d.z*3,k:3,s:rand(.4,.75)*s,gr:1.6,life:rand(.09,.18),a:1,c:[1,.6,.2],dr:7})}
  const rc=m.clone().addScaledVector(d,2*s);for(let i=0;i<18;i++){const a=i/18*6.283,r=v().addScaledVector(sd,Math.cos(a)).addScaledVector(up,Math.sin(a)),q=rand(2.6,3.6)*s,f=rand(4,6);A(rc,{vx:r.x*q+d.x*f,vy:r.y*q+d.y*f,vz:r.z*q+d.z*f,s:.85*s,gr:2.2,life:rand(1.6,2.4),a:.85,c:[.76,.72,.66],dr:1.3})}
  for(let i=0;i<11*s;i++){const p=m.clone().addScaledVector(d,rand(.5,6)*s),q=rand(2,8);A(p,{vx:d.x*q+rand(-.6,.6)+.4,vy:d.y*q+rand(0,.8),vz:d.z*q+rand(-.6,.6)+.2,s:rand(1.1,1.8)*s,gr:2.6,life:rand(2.6,4.2),a:.9,c:[.64,.6,.54],dr:.8})}
