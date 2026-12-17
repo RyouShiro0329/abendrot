@@ -43,4 +43,8 @@ await ev(`g.orb(0,1,0);const t=performance.now();g.step(60);return 'l1 60 steps 
 // 收復戰區
 await ev(`g.hq();g.step(2);g.clear.add('l1land');g.hq();g.step(2);g.sortie(4,0);let i=0;while(g.landS&&i++<900)g.step(1);g.step(3);return 'all: '+g.msn.id+' '+document.querySelector('#obj').textContent`);
 await ev(`g.hq();g.step(2);return 'back hq gates '+g.gates.length+' map '+g.mapK`);
+// 手指按住搖桿走進入口（v0.64.1 修：過場時搖桿被隱藏，寬度 0 讓座機位置變成無效值，手機換區後畫面全黑或只剩天空）
+await ev(`g.hq();g.step(2);g.sortie(5,0);g.landSkip();g.step(3);g.P.grace=1e9;const q=g.gates[0];g.P.pos.set(q.x,0,q.z-10);g.P.yaw=0;g.P.gateT=0;window._f=(t,x,y)=>document.querySelector('#st').dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true}));return 'hold stick '+document.querySelector('#app').className+' '+g.mode+' '+!!g.landS+' '+!!g.gateS`);
+{const bb=await (await p.$('#st')).boundingBox();const cx=bb.x+bb.width/2,cy=bb.y+bb.height/2;await p.evaluate(`_f('pointerdown',${cx},${cy-30})`);for(let i=0;i<60;i++)await p.evaluate(`_f('pointermove',${cx},${cy-30+(i%3)});g.step(3)`);await p.evaluate(`_f('pointerup',${cx},${cy})`);}
+await ev(`g.step(10);const P=g.P.pos;return 'stick through gate: '+g.mapK+' P finite '+[P.x,P.y,P.z].every(isFinite)`);
 console.log(errs);await b.close();
