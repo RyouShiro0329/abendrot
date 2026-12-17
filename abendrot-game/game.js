@@ -157,8 +157,8 @@ function meCam(dt){const el=$('#pc');el.hidden=true;if(!started||show||!P||mode!
  // 受損圖用一台站姿的座機複本建模（含腿），部位顏色對應到實際座機
  if(xrP.src!==P){xrP.src=P;const S=new T.Scene(),M2=player(S,PAL.tan,{R:mod.armR,L:mod.armL},mod.back);setup(M2,0,0,0);useBlender(M2,look.bl);M2.pos.set(0,0,0);M2.yaw=M2.ty=0;M2.pitch=0;for(const L of M2.legs){home(M2,L,L.foot);L.yaw=0;L.t=1}pose(M2,0);M2.root.updateMatrixWorld(true);M2.legsG.updateMatrixWorld(true);xrP.build(M2);for(const it of xrP.items)if(it.p)it.p=P.parts[it.p.key]||it.p;
   const b=new T.Box3();for(const it of xrP.items)b.expandByObject(it.src);const sz=b.getSize(v());xrP.R=clamp(Math.max(sz.x,sz.z,sz.y*.6)*.6,1.6,9);xrP.cy=(b.min.y+b.max.y)/2}xrP.step(dt);xrP.fade(dt);
- // 正上方俯視的半透明受損模型：固定在畫面正下方中央，姿勢與方向都不動（車頭朝上）；戰場訊息（黃字）顯示在模型上方
- const W=cv.width,H=cv.height,w=Math.round(Math.min(W*.16,H*.36)),h=w,x=Math.round(W*.27-w/2),y=Math.round(H*.01),D=xrP.R/Math.tan(5*PI/180);
+ // 正上方俯視的半透明受損模型：固定在畫面正下方「正中央」（主人圈的位置，疊到座機也照放，不准挪），姿勢與方向都不動（車頭朝上）；戰場訊息（黃字）顯示在模型上方
+ const W=cv.width,H=cv.height,w=Math.round(Math.min(W*.16,H*.36)),h=w,x=Math.round(W/2-w/2),y=Math.round(H*.01),D=xrP.R/Math.tan(5*PI/180);
  cam3.fov=10;cam3.aspect=1;cam3.near=Math.max(1,D-25);cam3.far=D+25;cam3.updateProjectionMatrix();cam3.position.set(0,xrP.cy+D*Math.cos(.5),-D*Math.sin(.5));cam3.up.set(0,1,0);cam3.lookAt(0,xrP.cy,0);cam3.updateMatrixWorld();pipe.inset(xrP.s,cam3,x,y,w,h,false,2,'me');
  const k=VW()/W;$('#pcm').style.cssText=`left:${(x+w/2)*k}px;bottom:${(y+h)*k+4}px;top:auto;transform:translateX(-50%);text-align:center`;
  const ob=$('#obj'),my0=8+$('#top').offsetHeight+6;ob.style.top=my0+'px';const my1=my0+(ob.hidden?0:ob.offsetHeight+4);
