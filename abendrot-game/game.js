@@ -29,19 +29,18 @@ function chip(p,vel,sz,c){const i=cw++%CN;chips[i]={p:p.clone(),v:vel,s:sz,q:new
 /* ---- sound ---- */
 let AC,mute=false,nb;
 const SBUF={};let sp=null;const att=()=>{if(!sp)return 1;const d=cam.position.distanceTo(sp);return Math.pow(clamp(1.12-d/170,0,1),1.5)};
-function playS(k,vol=1,rate=1,dl=0){const L=SBUF[k];if(!AC||mute||!L||!L.length)return;const g0=vol*att();if(g0<.02)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=L[Math.random()*L.length|0];s.playbackRate.value=rate*rand(.94,1.06);g.gain.value=g0;s.connect(g).connect(AC.destination);s.start(AC.currentTime+dl)}
-function audio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();for(const k in SB){SBUF[k]=[];for(const b of SB[k]){const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));AC.decodeAudioData(u.buffer).then(x=>SBUF[k].push(x)).catch(()=>{})}}nb=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){}}
-function noise(f,dur,vol,type='lowpass',f2){if(!AC||mute)return;const t=AC.currentTime,s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nb;s.loop=true;fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);vol*=att();if(vol<.003)return;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl).connect(g).connect(AC.destination);s.start(t,Math.random());s.stop(t+dur)}
-function tone(f,f2,dur,vol,type='sine'){if(!AC||mute)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);vol*=att();if(vol<.003)return;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur)}
+function playS(k,vol=1,rate=1,dl=0){const L=SBUF[k];if(!AC||mute||!L||!L.length)return;const g0=vol*att();if(g0<.02)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=L[Math.random()*L.length|0];s.playbackRate.value=rate*rand(.94,1.06);g.gain.value=g0;s.connect(g).connect(AC.out);s.start(AC.currentTime+dl)}
+function audio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();AC.out=AC.createGain();AC.out.gain.value=typeof setCur=='object'?setCur.vol:1;AC.out.connect(AC.destination);for(const k in SB){SBUF[k]=[];for(const b of SB[k]){const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));AC.decodeAudioData(u.buffer).then(x=>SBUF[k].push(x)).catch(()=>{})}}nb=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){}}
+function noise(f,dur,vol,type='lowpass',f2){if(!AC||mute)return;const t=AC.currentTime,s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nb;s.loop=true;fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);vol*=att();if(vol<.003)return;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl).connect(g).connect(AC.out);s.start(t,Math.random());s.stop(t+dur)}
+function tone(f,f2,dur,vol,type='sine'){if(!AC||mute)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);vol*=att();if(vol<.003)return;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.out);o.start(t);o.stop(t+dur)}
 const gatT=new Map();
 const SND={boom:(k=1)=>{playS('xboom',.85*Math.min(1.5,.6+k*.5),1.12/Math.sqrt(Math.max(.6,k)));tone(110,30,.5*k,.35)},
  can:(k=1)=>{playS('rf',.9*Math.min(1.3,k),.95/Math.sqrt(k));tone(95,32,.35*k,.3);if(sp&&P&&sp.distanceTo(P.pos)<6)playS('shell',.25,1,.45)},
  gat:(pl)=>{const key=sp?Math.round(sp.x/3)+','+Math.round(sp.z/3):'',t=AC?AC.currentTime:0;if(t-(gatT.get(key)||0)<(pl?.28:.38))return;gatT.set(key,t);playS(pl?'mgP':'mgE',pl?.6:.65)},
  msl:()=>playS('msl',.7),
  // artillery report carries across the whole map: wide falloff, arrives late (sound at 343 m/s), the farther the duller
- arty:(at,k=1)=>{if(!AC||mute)return;const d=cam.position.distanceTo(at),dl=d/343,g=clamp(1.15-d/420,.18,1)*k;sp=null;playS('rf',.9*g,.62-Math.min(.12,d/2500),dl);playS('xboom',.55*g,.7,dl);const t=AC.currentTime+dl,o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(28,t+.9);gg.gain.setValueAtTime(.0001,AC.currentTime);gg.gain.setValueAtTime(.45*g,t);gg.gain.exponentialRampToValueAtTime(.001,t+1);o.connect(gg).connect(AC.destination);o.start(t);o.stop(t+1.05)},whistle:()=>playS('whistle',.9),ping:()=>tone(rand(1800,2900),rand(700,1100),.22,.07,'triangle'),hit:()=>playS('hit',.75),step:(k=1)=>{playS('step',.42*k,.85/Math.sqrt(k))},tear:()=>{playS(brkS,1)}};
+ arty:(at,k=1)=>{if(!AC||mute)return;const d=cam.position.distanceTo(at),dl=d/343,g=clamp(1.15-d/420,.18,1)*k;sp=null;playS('rf',.9*g,.62-Math.min(.12,d/2500),dl);playS('xboom',.55*g,.7,dl);const t=AC.currentTime+dl,o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(28,t+.9);gg.gain.setValueAtTime(.0001,AC.currentTime);gg.gain.setValueAtTime(.45*g,t);gg.gain.exponentialRampToValueAtTime(.001,t+1);o.connect(gg).connect(AC.out);o.start(t);o.stop(t+1.05)},whistle:()=>playS('whistle',.9),ping:()=>tone(rand(1800,2900),rand(700,1100),.22,.07,'triangle'),hit:()=>playS('hit',.75),step:(k=1)=>{playS('step',.42*k,.85/Math.sqrt(k))},tear:()=>{playS(brkS,1)}};
 const BRKS=['pd_6','pd_7','pd_8','pd_9'];let brkS='pd_6';try{const v=localStorage.getItem('abendrot-brk');if(BRKS.includes(v))brkS=v}catch(e){}
-$('#brk').textContent='部位破壞音：'+brkS;$('#brk').onclick=()=>{brkS=BRKS[(BRKS.indexOf(brkS)+1)%BRKS.length];$('#brk').textContent='部位破壞音：'+brkS;try{localStorage.setItem('abendrot-brk',brkS)}catch(e){}sp=null;playS(brkS,1)};
 /* ---- effects ---- */
 let shake=0;
 const SM=[.17,.15,.13],DU=[.72,.62,.44];
@@ -252,28 +251,24 @@ let dirty=true;const dia=()=>{dirty=true};
 function hud(){if(!dirty)return;dirty=false;svg($('#dp'),P.ms?Object.assign({},DP,P.ms.type=='how'?DPH:DPB):DP,P,null);$('#em').hidden=!foe;$('#am').textContent=P.slots.map(S=>(S.side=='R'?'右':'左')+({can:'主砲',gat:'機砲',rkt:'火箭'})[S.w]+' '+(S.w=='can'?AT[P.at].s+' '+S.am[P.at]+'/'+S.ammo:S.ammo)).join('　')+(P.ms?(P.ms.type=='how'?'　曲射砲 ':'　飛彈 ')+P.ms.ammo:'');{const e=$('#aa'),cs=canS();e.hidden=!cs.length;if(cs.length){const tx=AT[P.at].s+'彈<br>'+atLeft(P.at);if(e._t!=tx){e.innerHTML=tx;e._t=tx}}}$('#hp').style.width=clamp(P.parts.hull.hp/P.parts.hull.max*100,0,100)+'%';if(foe){svg($('#de'),foe.cas?DEH:foe.how?DEHW:foe.kind=='q'?DEQ:foe.kind=='k'?DEK:foe.muzP&&foe.kind!='u'?(foe.kind=='t'?Object.assign(DETM,DET,{podL:[28,50,8,14],podR:[64,50,8,14]}):DEM):({u:DEU,t:DET,a:DEA,g:DEG,s:DES,z:DEZ,c:DEC})[foe.kind]||DE,foe,tgt);$('#eh').style.width=clamp(foe.parts.hull.hp/foe.parts.hull.max*100,0,100)+'%';$('#en').textContent=foe.name;const p=foe.parts[tgt];$('#tn').textContent=foe.alive?`${p.label} ${Math.max(0,Math.ceil(p.hp/p.max*100))}%`:'殘骸'}}
 $('#de').onpointerdown=e=>{const k=e.target.dataset.k;if(k&&foe.alive&&foe.parts[k].alive){tgt=k;dia()}};
 function banner(t){const b=$('#ban');b.textContent=t;b.hidden=false;bT=2.6}
-$('#next').onclick=()=>pick(true);$('#set').onclick=()=>{const p=$('#pan');p.hidden=!p.hidden;$('#set').setAttribute('aria-expanded',!p.hidden)};
-$('#snd').onclick=()=>{mute=!mute;$('#snd').textContent=mute?'音效：關':'音效：開'};
+$('#next').onclick=()=>pick(true);$('#set').onclick=()=>setOpen()?setClose():openSet();
 let show=null;
 const look={bl:1,px:230,line:1,dith:1,raw:0};
-function applyLook(){const u=pipe.q.material.uniforms;u.uLine.value=look.raw?0:look.line;u.uQ.value=look.raw?0:1;G.uDith.value=look.raw?0:look.dith;G.uBand.value=look.raw?0:1;resize();for(const b of document.querySelectorAll('#pan [data-px]'))b.setAttribute('aria-pressed',!look.raw&&+b.dataset.px==look.px);$('#ol').setAttribute('aria-pressed',!!look.line);$('#di').setAttribute('aria-pressed',!!look.dith);$('#raw').setAttribute('aria-pressed',!!look.raw)}
-for(const b of document.querySelectorAll('#pan [data-px]'))b.onclick=()=>{look.px=+b.dataset.px;look.raw=0;applyLook()};
-$('#ol').onclick=()=>{look.line^=1;look.raw=0;applyLook()};$('#di').onclick=()=>{look.dith^=1;look.raw=0;applyLook()};$('#raw').onclick=()=>{look.raw^=1;applyLook()};
+function applyLook(){const u=pipe.q.material.uniforms;u.uLine.value=look.raw?0:look.line;u.uQ.value=look.raw?0:1;G.uDith.value=look.raw?0:look.dith;G.uBand.value=look.raw?0:1;resize()}
 $('#again').onclick=()=>{$('#over').hidden=true;goHQ({h:'座機損毀　任務失敗',n:msn.n,k:kills,tk:tpEarn-msn.tp0,tm:0})};
-function resize(){const d=Math.min(devicePixelRatio||1,4);const W=VW(),H=VH();document.documentElement.style.fontSize=12*Math.max(1,Math.round((Math.min(W,H)<520?11.5:Math.max(15.5,Math.min(W,H)/40))*d/12))/d+'px';app.style.cssText=`width:${W}px;height:${H}px;`+(rot()?`transform:translate(${innerWidth}px,0) rotate(90deg)`:'');app.classList.toggle('ls',W>H);app.classList.toggle('low',H<520);app.classList.toggle('nar',W<720);$('#ori').textContent=wide?'方向：橫向':'方向：跟著手機';$('#ori').hidden=!coarse;const s=Math.min(W,H)*d;const k=Math.max(1,Math.round(s/(look.raw?720:look.px*(W>H?1.25:1))));const w=Math.ceil(W*d/k),h=Math.ceil(H*d/k);pipe.size(w,h);cv.style.width=w*k/d+'px';cv.style.height=h*k/d+'px';cam.aspect=w/h;cam.near=2;cam.far=170;cam.fov=show?8:w<h?50:34;if(!show)cam.clearViewOffset();cam.updateProjectionMatrix()}
+function resize(){const d=Math.min(devicePixelRatio||1,4);const W=VW(),H=VH();document.documentElement.style.fontSize=12*Math.max(1,Math.round((Math.min(W,H)<520?11.5:Math.max(15.5,Math.min(W,H)/40))*d/12))/d+'px';app.style.cssText=`width:${W}px;height:${H}px;`+(rot()?`transform:translate(${innerWidth}px,0) rotate(90deg)`:'');app.classList.toggle('ls',W>H);app.classList.toggle('low',H<520);app.classList.toggle('nar',W<720);const s=Math.min(W,H)*d;const k=Math.max(1,Math.round(s/(look.raw?720:look.px*(W>H?1.25:1))));const w=Math.ceil(W*d/k),h=Math.ceil(H*d/k);pipe.size(w,h);cv.style.width=w*k/d+'px';cv.style.height=h*k/d+'px';cam.aspect=w/h;cam.near=2;cam.far=170;cam.fov=show?8:w<h?50:34;if(!show)cam.clearViewOffset();cam.updateProjectionMatrix()}
 addEventListener('resize',resize);
 {const sel='.fb,#bb,#mm,#mod,#set';document.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse')return;const b=e.target.closest&&e.target.closest(sel);if(!b||!b.onclick||b.disabled)return;e.preventDefault();b._t=performance.now();b.onclick(e)},true);
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest(sel);if(b&&b._t&&performance.now()-b._t<900){e.stopPropagation();e.preventDefault();b._t=0}},true)}
 {const pr=document.createElement('div');pr.style.cssText='position:fixed;inset:0;pointer-events:none;visibility:hidden';document.body.append(pr);try{new IntersectionObserver(es=>{const e=es[es.length-1],r=e.intersectionRect;if(r.height<200)return;const c=Math.round(innerHeight-r.bottom),n=c>6&&c<innerHeight*.45?c:0;if(Math.abs(n-auto)>3){auto=n;resize()}},{threshold:Array.from({length:41},(_,i)=>i/40)}).observe(pr)}catch(e){}}
 // panels are dragged by script: native scrolling is unreliable inside a page turned by 90 degrees
 for(const ev of['contextmenu','selectstart','dragstart'])addEventListener(ev,e=>e.preventDefault(),{passive:false});
-for(const q of['#load','#pan','#info','#pl','#mp','#hqm','#hqn','#deb']){const el=$(q);let id=null,l,s,v=[0,0],mv=0,t0=0,raf=0;const glide=()=>{v[0]*=.94;v[1]*=.94;el.scrollLeft-=v[0]*16;el.scrollTop-=v[1]*16;if(Math.abs(v[0])+Math.abs(v[1])>.03)raf=requestAnimationFrame(glide)};
+for(const q of['#load','#setb','#info','#pl','#mp','#hqm','#hqn','#deb']){const el=$(q);let id=null,l,s,v=[0,0],mv=0,t0=0,raf=0;const glide=()=>{v[0]*=.94;v[1]*=.94;el.scrollLeft-=v[0]*16;el.scrollTop-=v[1]*16;if(Math.abs(v[0])+Math.abs(v[1])>.03)raf=requestAnimationFrame(glide)};
  el.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse'&&e.button)return;cancelAnimationFrame(raf);id=e.pointerId;l=loc(e);s=[el.scrollLeft,el.scrollTop,...l];v=[0,0];mv=0;t0=e.timeStamp});
  addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const p=loc(e),dt=Math.max(1,e.timeStamp-t0);t0=e.timeStamp;v=[v[0]*.6+(p[0]-l[0])/dt*.4,v[1]*.6+(p[1]-l[1])/dt*.4];l=p;mv=Math.max(mv,Math.hypot(p[0]-s[2],p[1]-s[3]));if(mv>8){el.scrollLeft=s[0]-(p[0]-s[2]);el.scrollTop=s[1]-(p[1]-s[3])}},{passive:true});
  const end=e=>{if(e.pointerId!==id)return;id=null;if(mv>8&&e.timeStamp-t0<80)raf=requestAnimationFrame(glide);setTimeout(()=>{if(id===null)mv=0},60)};addEventListener('pointerup',end);addEventListener('pointercancel',end);
  el.addEventListener('click',e=>{if(mv>8){e.stopPropagation();e.preventDefault()}mv=0},true);
  setInterval(()=>el.classList.toggle('more',el.scrollHeight-el.clientHeight-el.scrollTop>10),300)}
-const cutT=()=>{$('#cut').textContent=cut?`底部留空：${cut}`:'底部留空：自動'};$('#cut').onclick=()=>{cut=cut>=160?0:cut+40;try{localStorage.setItem('abendrot-cut',cut)}catch(e){}cutT();resize()};cutT();
 /* ---- 整備：改裝 ---- */
 // u: 累計擊毀幾台解鎖
 const MODS=[
@@ -369,7 +364,7 @@ function modUI(){hqSync=true;const L=$('#ml');L.replaceChildren();for(const g of
   for(const o of g.o){const b=document.createElement('button');const lock=locked(o)||g.arm&&!atBase();b.textContent=o.n;b.disabled=lock&&mod[g.k]!=o.id;b.setAttribute('aria-pressed',mod[g.k]==o.id);b.onclick=()=>{if(lock)return;mod[g.k]=o.id;applyMod();if(g.arm&&P)buildP(P.pos.x,P.pos.z,P.yaw,true);modUI()};row.append(b)}
   const d=document.createElement('p');d.className='md';const o=g.o.find(o=>o.id==mod[g.k]);d.textContent=o.d;if(g.arm&&!atBase())d.textContent+='（武器只能在基地換裝）';const nx=g.o.filter(locked);if(nx.length)d.textContent+=`（${nx.map(o=>o.n+'：技能樹「'+NODE[o.t].n+'」解鎖').join('，')}）`;L.append(h,row,d)}
  $('#ms').textContent=`速度 ${Math.round(LD.sp*100)}%　車體耐久 ${Math.round(LD.hull*100)}%　累計擊毀 ${total} 台　技術點 ${tpAvail()}`}
-function openMod(on){$('#mp').hidden=!on;$('#mok').textContent=mode=='hq'?'完成':'完成，繼續戰鬥';if(!on)hqUI();$('#mod').setAttribute('aria-expanded',on);if(on){$('#pan').hidden=true;inp.can=inp.gat=false;for(const k in keys)keys[k]=0;mTabSet(mTab)}}
+function openMod(on){$('#mp').hidden=!on;$('#mok').textContent=mode=='hq'?'完成':'完成，繼續戰鬥';if(!on)hqUI();$('#mod').setAttribute('aria-expanded',on);if(on){setClose(true);inp.can=inp.gat=false;for(const k in keys)keys[k]=0;mTabSet(mTab)}}
 for(const b of document.querySelectorAll('#mtab button'))b.onclick=()=>mTabSet(b.dataset.t);
 $('#mod').onclick=()=>openMod(!modOpen());$('#mok').onclick=()=>openMod(false);addEventListener('keydown',e=>{if(e.code=='KeyM'&&started&&!show&&mode=='hq')openMod(!modOpen())});
 applyMod();
@@ -447,7 +442,7 @@ function whoUI(){const W=$('#who');W.replaceChildren();const tb=document.createE
 const meshesOf=M=>{const L=[];for(const r of[M.root,M.legsG])r.traverse(o=>{if(o.isMesh)L.push(o)});return L};
 const triN=L=>L.reduce((a,m)=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
 function stage(on,who){app.classList.toggle('cmp',on);app.classList.toggle('hq',!on&&mode=='hq');$('#hq').hidden=on||mode!='hq';$('#back').textContent=mode=='hq'?'回到基地':'回到戰鬥';if(show){for(const M of show.ms)scene.remove(M.root,M.legsG)}if(!on){for(const o of show.hid)o.visible=true;show=null;G.uFlash.value.w=0;resize();return}
- const hid=show?show.hid:scene.children.filter(o=>o.visible&&o.material!==groundMat);for(const o of hid)o.visible=false;$('#pan').hidden=true;$('#set').setAttribute('aria-expanded',false);
+ const hid=show?show.hid:scene.children.filter(o=>o.visible&&o.material!==groundMat);for(const o of hid)o.visible=false;setClose(true);
  const ms=[0,1].map(b=>{const M=WHO[who][2]();if(WHO[who][4]=='x')eyes(M);setup(M,0,0,0);useBlender(M,b);for(const k in M.parts)M.parts[k].m.uniforms.uFlag.value=0;if(M.eyes)M.eyes.material.uniforms.uFlag.value=0;return M});
  show={who,pk:ptOf(who),ms,hid,i:show?show.i:1,a:.6,v:.35,z:1,p:.42,far:false};wSide=WHO[who][4];whoUI();
  $('#pl').replaceChildren(...PT[show.pk].map(q=>{const b=document.createElement('button');b.textContent=q[1];b.dataset.q=q[0];b.onclick=()=>part(q[0]);return b}));part('all');resize()}
@@ -470,11 +465,51 @@ const flip=i=>{show.i=i;vis()};$('#v0').onclick=()=>flip(0);$('#v1').onclick=()=
 whoUI();
 const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
 async function goFull(on){try{if(on){const d=document.documentElement;await(d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):d.webkitRequestFullscreen?.());if(wide)await screen.orientation?.lock?.('landscape')}else await(document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen?.())}catch(e){}resize()}
-for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{$('#fs').textContent=full()?'離開全螢幕':'全螢幕';resize()});
-$('#fs').onclick=()=>goFull(!full());$('#ori').onclick=()=>{wide=!wide;try{localStorage.setItem('abendrot-wide',wide?1:0)}catch(e){}if(!wide)try{screen.orientation?.unlock?.()}catch(e){}else if(full())screen.orientation?.lock?.('landscape').catch(()=>{});resize()};
+for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{if(setOpen())setDraw();resize()});
 let started=DEV;const start=f=>{audio();started=true;orb=0;app.classList.remove('pre');$('#load').remove();if(f)goFull(true);goHQ()};$('#g1').onclick=()=>start(true);$('#g2').onclick=()=>start(false);$('#g3').onclick=()=>{start(true);stage(true,'e')};
-$('#cmp').onclick=()=>stage(true,'e');$('#back').onclick=()=>stage(false);
-const setBl=()=>{for(const b of document.querySelectorAll('#pan [data-bl]'))b.setAttribute('aria-pressed',+b.dataset.bl==look.bl)};for(const b of document.querySelectorAll('#pan [data-bl]'))b.onclick=()=>{look.bl=+b.dataset.bl;for(const M of[P,foe,...wrecks])if(M)useBlender(M,look.bl);setBl()};setBl();
+$('#back').onclick=()=>stage(false);
+/* ---- 設定（整頁）：調整時即時套用，按「儲存」才寫入；沒儲存就離開會提醒 ---- */
+const SET_DEF={px:230,dith:1,line:1,raw:0,bl:1,shk:1,snd:1,vol:1,brk:'pd_6',wide:1,cut:0};
+let setSaved={...SET_DEF};try{setSaved.wide=wide?1:0;setSaved.cut=cut;setSaved.brk=brkS;Object.assign(setSaved,JSON.parse(localStorage.getItem('abendrot-set')||'{}'));setSaved.wide=wide?1:0}catch(e){}
+let setCur={...setSaved};
+const SETS=[
+ ['畫面',[
+  {k:'px',n:'像素大小',d:'畫面切成多大的像素。細＝格子小、比較清楚，也比較吃效能。',o:[[320,'細'],[230,'中'],[150,'粗']]},
+  {k:'dith',n:'抖色（網點）',d:'用交錯的小點模擬漸層、煙霧和火光的淡出。弱＝點比較少、比較淡；關＝改成平滑色階。',o:[[1,'原本'],[.4,'弱'],[0,'關']]},
+  {k:'line',n:'描邊',d:'機體和物件外圍的深色輪廓線。',o:[[1,'開'],[0,'關']]},
+  {k:'raw',n:'原始 3D',d:'關掉所有像素後製，看原本的 3D 畫面（測試用）。',o:[[0,'關'],[1,'開']]},
+  {k:'bl',n:'機體模型',d:'敵機與座機用精細模型或簡易積木。',o:[[1,'Blender'],[0,'積木']]},
+  {k:'shk',n:'畫面震動',d:'中彈、爆炸、開砲時鏡頭晃動。',o:[[1,'開'],[0,'關']]}]],
+ ['音效',[
+  {k:'snd',n:'音效',o:[[1,'開'],[0,'關']]},
+  {k:'vol',n:'音量',o:[[.25,'25%'],[.5,'50%'],[.75,'75%'],[1,'100%']]},
+  {k:'brk',n:'部位破壞音',d:'打掉敵機部位時的聲音，點一下可試聽。',o:BRKS.map(b=>[b,b.replace('pd_','')])}]],
+ ['介面與操作',[
+  {k:'wide',n:'手機方向',d:'橫向＝固定橫拿；跟著手機＝直拿時整頁旋轉。',o:[[1,'橫向'],[0,'跟著手機']],touch:1},
+  {k:'cut',n:'底部留空',d:'瀏覽器底部工具列擋住按鈕時，把畫面往上留空。',o:[[0,'自動'],[40,'40'],[80,'80'],[120,'120'],[160,'160']]},
+  {k:'fs',n:'全螢幕',act:1}]],
+ ['其他',[{k:'who',n:'百科',d:'查看友軍與敵軍的機體說明。',act:1}]]];
+const setDirty=()=>Object.keys(SET_DEF).some(k=>setCur[k]!==setSaved[k]);
+function setApply(S){look.px=S.px;look.shk=S.shk;look.dith=S.dith;look.line=S.line;look.raw=S.raw;if(look.bl!==S.bl){look.bl=S.bl;for(const M of[P,...foes,...wrecks])if(M)useBlender(M,look.bl)}
+ mute=!S.snd;if(AC&&AC.out)AC.out.gain.value=S.vol;brkS=S.brk;cut=S.cut;
+ if(wide!==!!S.wide){wide=!!S.wide;if(!wide)try{screen.orientation?.unlock?.()}catch(e){}else if(full())screen.orientation?.lock?.('landscape').catch(()=>{})}applyLook()}
+function setDraw(){const b=$('#setb');let h='';for(const[t,rows]of SETS){h+=`<h3>${t}</h3>`;for(const r of rows){if(r.touch&&!coarse)continue;
+  h+=`<div class="sr"><p>${r.n}${r.d?`<small>${r.d}</small>`:''}</p><div>`+(r.act?`<button data-a="${r.k}">${r.k=='fs'?(full()?'離開全螢幕':'進入全螢幕'):'打開百科'}</button>`:r.o.map(([v,n],i)=>`<button data-k="${r.k}" data-i="${i}" aria-pressed="${setCur[r.k]===v}">${n}</button>`).join(''))+'</div></div>'}}
+ b.innerHTML=h+'<p class="help">單指拖曳轉鏡頭，雙指縮放，點敵機或右上圖示鎖定部位。調整會馬上套用，按「儲存」才會記住；在戰場打開設定時戰鬥暫停。</p>';
+ const d=setDirty();$('#setsv').disabled=!d;$('#setd').textContent=d?'有未儲存的變更':'已儲存';$('#setd').classList.toggle('dirty',d)}
+$('#setb').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.a=='fs'){goFull(!full());return}if(t.dataset.a=='who'){setClose(false,()=>stage(true,'e'));return}
+ const r=SETS.flatMap(x=>x[1]).find(r=>r.k==t.dataset.k);setCur[r.k]=r.o[+t.dataset.i][0];setApply(setCur);if(r.k=='brk'){audio();sp=null;playS(brkS,1)}setDraw()});
+const setOpen=()=>!$('#pan').hidden;
+function openSet(){setCur={...setSaved};$('#setq').hidden=true;$('#pan').hidden=false;$('#set').setAttribute('aria-expanded',true);inp.can=inp.gat=false;for(const k in keys)keys[k]=0;setDraw();$('#setb').scrollTop=0}
+function setSave(){setSaved={...setCur};try{localStorage.setItem('abendrot-set',JSON.stringify(setSaved));localStorage.setItem('abendrot-wide',setSaved.wide);localStorage.setItem('abendrot-cut',setSaved.cut);localStorage.setItem('abendrot-brk',setSaved.brk)}catch(e){}setDraw()}
+let setNext=null;
+function setClose(force,then){if(!setOpen()){then&&then();return}if(setDirty()&&!force){setNext=then||null;$('#setq').hidden=false;return}
+ if(setDirty()){setCur={...setSaved};setApply(setCur)}$('#setq').hidden=true;$('#pan').hidden=true;$('#set').setAttribute('aria-expanded',false);then&&then()}
+$('#setsv').onclick=setSave;$('#setx').onclick=()=>setClose();$('#setdf').onclick=()=>{setCur={...SET_DEF};setApply(setCur);setDraw()};
+$('#setq1').onclick=()=>{setSave();const n=setNext;setNext=null;setClose(true,n)};$('#setq2').onclick=()=>{const n=setNext;setNext=null;setClose(true,n)};$('#setq3').onclick=()=>{setNext=null;$('#setq').hidden=true};
+addEventListener('keydown',e=>{if(e.code=='Escape'&&setOpen()){if(!$('#setq').hidden)$('#setq').hidden=true;else setClose()}});
+setApply(setSaved);
 const drop=M=>{if(M)scene.remove(M.root,M.legsG)};
 const TY=[[PAL.slate,'Totengräber Ausf.A　掘墓者 甲型',''],[PAL.rust,'Totengräber Ausf.B　掘墓者 乙型',''],[PAL.moss,'Bestatter　送葬者 浮游火箭型','u'],[PAL.slate,'Grabwächter　守墓人 主力戰車','t'],[PAL.rust,'Totenglocke　喪鐘 榴彈砲','a'],[PAL.conc,'MG-Bunker　機槍碉堡','g'],[PAL.rust,'Totengräber Ausf.C　掘墓者 丙型 飛彈型','',{msl:1}],[PAL.slate,'Grabwächter Ausf.R　守墓人 飛彈型','t',{msl:1}],[PAL.moss,'Fallbeil　斷頭台 重型驅逐車','h'],[PAL.slate,'Pak 88　八八型 反戰車砲','k'],[PAL.slate,'Flakvierling　四聯裝防空機槍','q'],[PAL.moss,'Totengräber Ausf.D　掘墓者 丁型 砲兵型','',{how:1}],[PAL.moss,'Späher　窺伺者 偵察型','s'],[PAL.rust,'Igel　刺蝟 自爆輪','z'],[PAL.slate,'Dirigent　指揮者 三足指揮機','c']];
 // 機動單位職能：as 突擊（正面壓上）、fs 火力支援（保持距離）、hu 獵殺（高速繞側翼，交給快的單位）、sn 伏擊狙擊（遠距離停車打）、sc 偵察、cm 指揮；陣地設施不填
@@ -490,7 +525,7 @@ function roleGoal(M,d,to){const GR=M.grp;if(GR.rout>0)return[M.pos.x*2-P.pos.x,M
 let free=false,aimD=40;const aimPt=v(),aimRay=new T.Raycaster();
 function setFree(on){free=on;$('#fa').textContent=free?'鎖定瞄準':'自由瞄準';$('#fa').setAttribute('aria-pressed',free);$('#xh').hidden=!free;if(free){orb=wrap(cyaw+orb);cyaw=0;pitchO=0}}
 function camFree(dt){const a=cyaw+orb,f=v(Math.sin(a),0,Math.cos(a)),port=cam.aspect<1;const tp=P.pos.clone().addScaledVector(f,aimD);tp.y=height(tp.x,tp.z)+1.2;camT.lerp(tp,Math.min(1,dt*6));
- const back=(port?15:13)*zoom,up=(port?10:8)*zoom+aimD*.04;shake*=Math.exp(-dt*8);cam.position.set(P.pos.x-f.x*back,P.pos.y+up,P.pos.z-f.z*back);cam.lookAt(camT);cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
+ const back=(port?15:13)*zoom,up=(port?10:8)*zoom+aimD*.04;shake*=look.shk===0?0:Math.exp(-dt*8);cam.position.set(P.pos.x-f.x*back,P.pos.y+up,P.pos.z-f.z*back);cam.lookAt(camT);cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
  aimRay.set(cam.position,camT.clone().sub(cam.position).normalize());aimRay.far=aimD+60;const ms=[...props.filter(p=>p.mesh.visible&&p.kind!='flat').map(p=>p.mesh)];for(const M of[...foes,...wrecks])if(M.root.visible)ms.push(...meshes(M));const h=aimRay.intersectObjects(ms,false)[0];aimPart=h&&h.object.userData.part&&!h.object.userData.part.mech.player?h.object.userData.part:null;
  if(h)aimPt.copy(h.point);else{const o=aimRay.ray.origin,d=aimRay.ray.direction;let t=2;for(;t<aimD+60;t+=1.5){const q=o.clone().addScaledVector(d,t);if(q.y<height(q.x,q.z))break}aimPt.copy(o).addScaledVector(d,t)}
  $('#xd').textContent=Math.round(aimPt.distanceTo(P.pos))+' 公尺'+(h&&h.object.userData.part&&!h.object.userData.part.mech.player?'　'+h.object.userData.part.label:'')}
@@ -518,7 +553,7 @@ function ckDash(){if((ckT=(ckT+1)%6))return;const pp=P.parts,cell=(q,n)=>{if(!q)
  const am=P.slots.map(S=>`<span class="${pp[S.key].alive&&S.ammo>0?'':'r'}">${S.side=='R'?'右':'左'}${WN2[S.w]} ${pp[S.key].alive?(S.w=='can'?AT[P.at].s+' '+S.am[P.at]:S.ammo):'—'}</span>`).join('')+(P.ms?`<span class="${P.ms.ammo>0?'':'r'}">背${P.ms.type=='how'?'曲射':'飛彈'} ${P.ms.ammo}</span>`:'');
  $('#ckd').innerHTML=`<div class="am">${am}</div><div class="hp">${cell(pp.hull,'車體')}${cell(pp.plF,'前甲')}${cell(pp.cannon,'右臂')}${cell(pp.gat,'左臂')}${cell(pp.plR,'右甲')}${cell(pp.plL,'左甲')}${cell(pp.legR,'右腿')}${cell(pp.legL,'左腿')}</div>`}
 function fpvBody(){if(!P)return;const hide=fpv&&P.alive;for(const k of['hull','plF','podL','podR','how']){const q=P.parts[k];if(q&&q.alive)for(const m of q.meshes)m.visible=!hide}if(P.pel)P.pel.visible=!hide;P.legsG.visible=!hide}
-function camFPV(dt){if(assist&&P.alive)assistAim(dt,cam.position);const a=cyaw+orb,c=Math.cos(fpP),d=v(Math.sin(a)*c,Math.sin(fpP),Math.cos(a)*c),b=P.body.getWorldPosition(v());shake*=Math.exp(-dt*8);
+function camFPV(dt){if(assist&&P.alive)assistAim(dt,cam.position);const a=cyaw+orb,c=Math.cos(fpP),d=v(Math.sin(a)*c,Math.sin(fpP),Math.cos(a)*c),b=P.body.getWorldPosition(v());shake*=look.shk===0?0:Math.exp(-dt*8);
  const bob=Math.sin(performance.now()*.009)*.05*Math.min(1,P.vel.length()/5);cam.position.set(b.x+Math.sin(a)*.9,b.y+1.55+bob,b.z+Math.cos(a)*.9);camT.copy(cam.position).addScaledVector(d,30);cam.lookAt(camT);cam.position.x+=rand(-shake,shake)*.3;cam.position.y+=rand(-shake,shake)*.3;cam.updateMatrixWorld();
  aimRay.set(cam.position,d);aimRay.near=1.5;aimRay.far=170;const ms=[...props.filter(p=>p.mesh.visible&&p.kind!='flat').map(p=>p.mesh)];for(const M of[...foes,...wrecks])if(M.root.visible)ms.push(...meshes(M));const h=aimRay.intersectObjects(ms,false)[0];aimRay.near=0;aimPart=h&&h.object.userData.part&&!h.object.userData.part.mech.player?h.object.userData.part:null;
  if(h)aimPt.copy(h.point);else{let t=2;for(;t<170;t+=1.5){const q=cam.position.clone().addScaledVector(d,t);if(q.y<height(q.x,q.z))break}aimPt.copy(cam.position).addScaledVector(d,t)}
@@ -703,7 +738,7 @@ function step(dt){G.uTime.value+=dt;bt-=dt;stepPlayer(dt);nFight=Math.max(1,foes
  const eng=foe&&foe.pos.distanceTo(P.pos)<65,d=eng?foe.pos.clone().sub(P.pos):v(0,0,0),D=d.length(),port=cam.aspect<1;if(eng)cyaw=turn(cyaw,Math.atan2(d.x,d.z),dt*Math.min(2.2,1.4*Math.abs(wrap(Math.atan2(d.x,d.z)-cyaw))+.02));
  orbT-=dt;if(orbT<0&&P.vel.length()>.5){orb=wrap(orb)*Math.exp(-dt*2);pitchO*=Math.exp(-dt*2)}
  const mid=P.pos.clone().addScaledVector(d,(port?.59:.5)*Math.min(1,24/Math.max(D,1))*clamp((zoom-.42)/.5,0,1));mid.y+=1.1+clamp(1-zoom,0,.5)*2;camT.lerp(mid,Math.min(1,dt*4));
- const dist=(port?17+D*.78:19+D*.85)*zoom,pt=clamp((port?.9:.8)+pitchO,.4,1.4),a=cyaw+orb;shake*=Math.exp(-dt*8);
+ const dist=(port?17+D*.78:19+D*.85)*zoom,pt=clamp((port?.9:.8)+pitchO,.4,1.4),a=cyaw+orb;shake*=look.shk===0?0:Math.exp(-dt*8);
  cam.position.set(camT.x-Math.sin(a)*Math.cos(pt)*dist,camT.y+Math.sin(pt)*dist,camT.z-Math.cos(a)*Math.cos(pt)*dist);cam.lookAt(camT);cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
  stepLabs(dt);hud();const r=$('#ret');if(foe&&foe.alive&&foe.parts[tgt]){const[x,y]=proj(wp(foe.parts[tgt]));r.hidden=false;r.style.transform=`translate(${x|0}px,${y|0}px)`;if(G.uTime.value>(hud.t||0)){hud.t=G.uTime.value+.25;dirty=true}}else r.hidden=true}
 /* ---- 聯軍前進基地（主頁面）、任務、空投 ---- */
@@ -738,12 +773,12 @@ function drawDZ(){const c=$('#dzm'),x=c.getContext('2d'),N=c.width;x.imageSmooth
   const yw=Math.atan2(-z.p[0],-z.p[1]),dx=Math.sin(yw),dz=-Math.cos(yw);x.setLineDash([4,4]);x.beginPath();x.moveTo(u-dx*N*.5,q-dz*N*.5);x.lineTo(u,q);x.stroke();x.setLineDash([])}tx(z.n,u,q+r+N/16,s?'#f0c04c':'#efe6cc')});x.lineWidth=1}
 $('#dzm').onclick=e=>{const c=$('#dzm'),r=c.getBoundingClientRect(),N=c.width;let px=(e.clientX-r.left)/r.width*N,py=(e.clientY-r.top)/r.height*N;if(rot()){px=(e.clientY-r.top)/r.height*N;py=(1-(e.clientX-r.left)/r.width)*N}let b=-1,bd=N/8;DZ.forEach((z,i)=>{const[u,q]=m2c(z.p[0],z.p[1],N),d=Math.hypot(u-px,q-py);if(d<bd){bd=d;b=i}});if(b>=0){dzI=b;hqUI()}};
 function hqPage(p){$('#hqm').hidden=p!='sortie';for(const b of document.querySelectorAll('#hqn button'))b.setAttribute('aria-pressed',b.dataset.h==p);hqStep.l=null}
-for(const b of document.querySelectorAll('#hqn button'))b.onclick=()=>{const h=b.dataset.h;$('#pan').hidden=true;if(h=='sortie')hqPage($('#hqm').hidden?'sortie':'');else if(h=='mod'||h=='sk'){mTab=h;openMod(true)}else if(h=='who')stage(true,'e');else if(h=='set'){$('#pan').hidden=!$('#pan').hidden}};
+for(const b of document.querySelectorAll('#hqn button'))b.onclick=()=>{const h=b.dataset.h;if(h!='set')setClose(true);if(h=='sortie')hqPage($('#hqm').hidden?'sortie':'');else if(h=='mod'||h=='sk'){mTab=h;openMod(true)}else if(h=='who')stage(true,'e');else if(h=='set'){setOpen()?setClose():openSet()}};
 $('#go').onclick=()=>sortie();$('#debok').onclick=()=>{$('#deb').hidden=true};
 function goHQ(r){mode='hq';if(dropS)dropEnd(true);cineClear();if(fpv)setFPV(false);if(free)setFree(false);app.classList.add('hq');app.classList.remove('cine');for(const id of['#bp','#map','#over','#cine','#ban'])$(id).hidden=true;
  $('#mp').hidden=true;$('#hq').hidden=false;hqSync=true;hqStep.l=null;objHUD();hqPage('sortie');hqUI();
  if(r){$('#deb').hidden=false;$('#debh').textContent=r.h;$('#debt').innerHTML=`任務：${r.n}<br>擊毀：${r.k}<br>技術點：+${r.tk+r.tm}（擊毀 ${r.tk}${r.tm?'＋任務獎勵 '+r.tm:''}）<br>目前可用：<b>${tpAvail()}</b>`}else $('#deb').hidden=true}
-function sortie(){$('#hq').hidden=true;$('#deb').hidden=true;$('#pan').hidden=true;app.classList.remove('hq');mode='field';reset();msn={...MS[msI],c:0,got:new Set(),done:false,tp0:tpEarn};objHUD();dropStart()}
+function sortie(){$('#hq').hidden=true;$('#deb').hidden=true;setClose(true);app.classList.remove('hq');mode='field';reset();msn={...MS[msI],c:0,got:new Set(),done:false,tp0:tpEarn};objHUD();dropStart()}
 // 空投：運輸機飛過投放點，機體出艙、開三具主傘，離地 9 公尺點燃制退火箭著陸
 function cineClear(){for(const o of cineO.splice(0))scene.remove(o.m);if(dropS){scene.remove(dropS.pl);for(const c of dropS.ch)scene.remove(c)}}
 function stepCine(dt){for(let i=cineO.length-1;i>=0;i--){const o=cineO[i];o.t+=dt;o.m.position.addScaledVector(o.v,dt);if(o.k=='ch'){o.v.y=Math.max(o.v.y-dt*1.5,-1.6);o.m.scale.y=Math.max(.12,o.m.scale.y-dt*.3);o.m.rotation.x+=dt*.25}o.m.updateMatrixWorld();if(o.t>o.life){scene.remove(o.m);cineO.splice(i,1)}}}
@@ -779,7 +814,7 @@ function dropEnd(skip){const S=dropS;if(!S)return;dropS=null;if(skip&&S.land<0){
  if(mode=='field'){banner(msn.n+'　'+(msn.id=='free'?'自由作戰':'開始'));objHUD();dia()}}
 $('#skip').onclick=()=>dropEnd(true);
 applyLook();reset();camT.copy(P.pos);if(mode=='hq')app.classList.add('hq');
-let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(document.hidden)return;if(show)stepShow(dt);else if(mode=='hq'){hqStep(dt);pipe.draw(hqS,hqCam,hqT);return}else if(dropS)dropStep(dt);else started?step(modOpen()?0:dt):(orb+=dt*.12,step(0));pipe.draw(scene,cam,camT);hitCam(dt)}
+let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(document.hidden)return;if(show)stepShow(dt);else if(mode=='hq'){hqStep(dt);pipe.draw(hqS,hqCam,hqT);return}else if(dropS)dropStep(dt);else started?step(modOpen()||setOpen()?0:dt):(orb+=dt*.12,step(0));pipe.draw(scene,cam,camT);hitCam(dt)}
 if(DEV)window.g={grps:()=>groups,fxt:(k,a,b,s)=>({blast:gunBlast,boom,launch:(m,t)=>launch(null,m,t,.85,{big:true,mark:t.clone()}),shoot:(m,t)=>shoot(P,m,t,0,220,{big:true,pen:100,dmg:60}),mg:(m,t)=>{for(let i=0;i<6;i++)shoot(P,m,t,.01,260,{pen:20,dmg:4})},msl:(m,t)=>launch(P,m,t,.5)})[k](a,b,s),V:(x,y,z)=>v(x,y,z),cam:()=>cam,fx:()=>fx,camT:()=>camT,step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):mode=='hq'?hqStep(dt):dropS?dropStep(dt):step(dt)},hq:r=>goHQ(r),sortie:(m,d)=>{msI=m??msI;dzI=d??dzI;sortie()},get mode(){return mode},get dropS(){return dropS},dropSkip:()=>dropEnd(true),get msn(){return msn},hqDraw:()=>{hqStep(1/30);pipe.draw(hqS,hqCam,hqT);return cv.toDataURL('image/png')},get kills(){return kills},tp:()=>tpAvail(),part,stage,get show(){return show},draw:()=>{pipe.draw(scene,cam,camT);hitCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset};
 else requestAnimationFrame(loop);
 if(DEV){$('#load').remove();app.classList.remove('pre')}else $('#load').classList.add('ok');
