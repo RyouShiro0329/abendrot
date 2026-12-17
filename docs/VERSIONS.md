@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | commit | 說明 |
 |---|---|---|---|
+| v0.45.1 | 2026-12-17 | 見 commit 訊息 | 側翼包抄改給送葬者（快），斷頭台改伏擊狙擊 |
 | v0.45.0 | 2026-12-17 | 見 commit 訊息 | 指揮型 Dirigent 指揮者（三足指揮機，雷達連結小隊、斬首後小隊混亂或撤退） |
 | v0.44.0 | 2026-12-17 | 見 commit 訊息 | 新雜魚 Igel 刺蝟 自爆輪（igel.py、models.js 的 igel、game.js 的 swarmAI／zDie）；城鎮 8 台、泥沼邊 6 台兩群；block 對小型單位改用小碰撞半徑；百科鏡頭高度依單位調整 |
 | v0.43.0 | 2026-12-17 | 見 commit 訊息 | 新單位偵察型 Späher 窺伺者（scout.py 獨立模型、models.js 的 spaeher、game.js 的 scoutAI／spotted）；砲兵觀測組改成丁型＋窺伺者，新增要塞前哨（窺伺者＋甲型） |
