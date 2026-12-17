@@ -2,7 +2,7 @@
 // 灘頭用自己的地形（gfx.js 的 BCH）；河谷砲兵區、機場、指揮中樞是同一片樹籬地形上的不同視窗（bocage 的 ox、oz），
 // 互相不重疊：樹籬區 (0,0)、河谷 (440,0)、機場 (0,440)、指揮中樞 (440,440)，每區半寬 250（約 500 公尺見方），樹籬區維持 180。
 import * as T from 'three';
-import {B,mat,height,BOC,BCH,flatZone} from '../renderer/gfx.js';
+import {B,mat,height,BOC,BCH,flatZone,setTerrain,MZ} from '../renderer/gfx.js';
 import {bocage,grassField,MINES} from './models.js';
 const PI=Math.PI;
 // 各區在樹籬地形上的視窗中心（全域座標）
@@ -70,7 +70,7 @@ export function beach(scene,rnd){const props=[],add=adder(scene,props);MINES.len
  grassField(scene,rnd,props,(x,z)=>z>-54);return props}
 
 // ---------- 2. 河谷砲兵區（樹籬地形視窗，河從中間流過，北岸是 AI 的砲兵陣地）----------
-export function valley(scene,rnd,win){const[ox,oz]=WIN.l1c,props=bocage(scene,rnd,{...win,ox,oz,half:250,pits:RV.pits,clear:[[385,140,490,176]]}),add=adder(scene,props,ox,oz);
+export function valley(scene,rnd,win){const[ox,oz]=WIN.l1c,props=bocage(scene,rnd,{...win,ox,oz,half:250,pits:RV.pits,clear:[[385,140,490,176],...(win.clear||[])]}),add=adder(scene,props,ox,oz);
  // 偽裝網（砲坑上方的支架與網）、彈藥堆、北岸的鐵絲網
  for(const[x,z]of RV.pits){const b=new B();for(const[dx,dz]of[[-3,-3],[3,-3],[-3,3],[3,3]])b.rod(dx,0,dz,dx,3.2,dz,.06,WOOD,{k:5});b.box(7.4,.08,7.4,0,3.25,0,0x5a6640,{k:0});for(let i=0;i<10;i++)b.box(1.2,.12,.9,(rnd()-.5)*6.6,3.32,(rnd()-.5)*6.6,[0x4d5f34,0x6b6046][i%2],{ry:rnd()*3,k:0});add(b,x,z,{r:0,kind:'flat',flat:1})}
  for(let i=0;i<4;i++){const x=398+i*26,z=172,b=new B();for(let k=0;k<8;k++)b.box(.5,.32,1.1,(k%4)*.55,.16+(k>>2)*.33,0,0x6e6a4e,{k:2});add(b,x,z,{r:1,hp:40,kind:'brick',col:0x6e6a4e})}
@@ -79,7 +79,7 @@ export function valley(scene,rnd,win){const[ox,oz]=WIN.l1c,props=bocage(scene,rn
 
 // ---------- 3. 勒弗雷後方機場（樹籬地形視窗，整平的跑道與停機坪）----------
 export function airfield(scene,rnd,win){const[ox,oz]=WIN.l1d,{run,apr}=AF,inR=(x,z,r,m=0)=>x>r[0]-m&&x<r[2]+m&&z>r[1]-m&&z<r[3]+m;
- const props=bocage(scene,rnd,{...win,ox,oz,half:250,clear:[run,apr],grassOk:(x,z)=>!inR(x+ox,z+oz,run,3)&&!inR(x+ox,z+oz,apr,3)}),add=adder(scene,props,ox,oz);
+ const props=bocage(scene,rnd,{...win,ox,oz,half:250,clear:[run,apr,...(win.clear||[])],grassOk:(x,z)=>!inR(x+ox,z+oz,run,3)&&!inR(x+ox,z+oz,apr,3)}),add=adder(scene,props,ox,oz);
  // 跑道：20 公尺一塊的混凝土板、白色中線、兩端的跑道頭標線；幾塊被炸過
  for(let x=run[0];x<run[2];x+=20){const b=new B(),bad=rnd()<.15;b.box(19.8,.2,24,0,.1,0,(x/20&1)?0x8e8a80:0x9a968a,{k:6});if(!bad)b.box(8,.04,.5,0,.22,0,0xe0dccd,{k:0});else for(let i=0;i<6;i++)b.box(1.2+rnd(),.3,1+rnd(),(rnd()-.5)*12,.22,(rnd()-.5)*14,0x6f6b62,{ry:rnd()*3,k:6});add(b,x+10,(run[1]+run[3])/2,{r:0,kind:'flat',flat:1})}
  for(const x of[run[0]+6,run[2]-6]){const b=new B();for(let i=0;i<8;i++)b.box(5,.04,1.4,0,.23,-9.8+i*2.8,0xe0dccd,{k:0});add(b,x,(run[1]+run[3])/2,{r:0,kind:'flat',flat:1})}
@@ -95,7 +95,7 @@ export function airfield(scene,rnd,win){const[ox,oz]=WIN.l1d,{run,apr}=AF,inR=(x
  return props}
 
 // ---------- 4. 聖阿芒鎮 指揮中樞（樹籬地形視窗，鎮上沒有樹籬，石造兩層樓沿十字街排列）----------
-export function town(scene,rnd,win){const[ox,oz]=WIN.l1e,bx=TN.box,props=bocage(scene,rnd,{...win,ox,oz,half:250,clear:[bx]}),add=adder(scene,props,ox,oz),[cx,cz]=TN.c;
+export function town(scene,rnd,win){const[ox,oz]=WIN.l1e,bx=TN.box,props=bocage(scene,rnd,{...win,ox,oz,half:250,clear:[bx,...(win.clear||[])]}),add=adder(scene,props,ox,oz),[cx,cz]=TN.c;
  // 街道石板與兩排房屋（主街南北向、橫街東西向），廣場留空
  for(let z=bx[1];z<bx[3];z+=10){const b=new B();b.box(8,.1,9.9,0,.05,0,0x6f6b62,{k:6});add(b,cx,z+5,{r:0,kind:'flat',flat:1})}
  for(let x=bx[0];x<bx[2];x+=10){if(Math.abs(x+5-cx)<5)continue;const b=new B();b.box(9.9,.1,8,0,.05,0,0x6f6b62,{k:6});add(b,x+5,cz,{r:0,kind:'flat',flat:1})}
@@ -109,3 +109,20 @@ export function town(scene,rnd,win){const[ox,oz]=WIN.l1e,bx=TN.box,props=bocage(
  for(let i=0;i<8;i++){const a=i/8*PI*2;wire(add,TN.cmd[0]+Math.cos(a)*14,TN.cmd[1]+Math.sin(a)*14,-a)}
  sandbags(add,...TN.radar,7);
  return props}
+
+// ---------- 合併測試圖（主人 2026-12-18「給我一個測試版同樣地圖，但全部合併、不分區的」）----------
+// 五區照同一套場景函式各自生成，再搬到一張大圖上：本地 x＝樹籬全域 x−220；灘頭在最南（灘頭本地 z−470）。
+// 樹籬區的四個視窗有重疊，重疊處依所屬區域只留一份。草只生成一份
+const OWN=(gx,gz)=>gx>=185?(gz<220?'l1c':'l1e'):(gz<185?'b1':'l1d');
+export function merged(scene,rnd){const out=[],mines=[];
+ const take=(ps,k,dx,dz,native)=>{if(ps.grassMesh){scene.remove(ps.grassMesh);ps.grassMesh.geometry.dispose();ps.grassMesh.material.dispose()}
+  for(const p of ps){const h0=native(p.x,p.z);if(k&&OWN(p.x+dx+MZ.ox,p.z+dz)!=k){scene.remove(p.mesh);continue}p.h0=h0;p.x+=dx;p.z+=dz;p.mesh.position.x+=dx;p.mesh.position.z+=dz;if(p.seg)p.seg=[p.seg[0]+dx,p.seg[1]+dz,p.seg[2]+dx,p.seg[3]+dz];out.push(p)}
+  for(const m of MINES)mines.push([m[0]+dx,m[1]+dz])};
+ setTerrain('beach');take(beach(scene,rnd),'',0,-MZ.bz,(x,z)=>height(x,z));
+ setTerrain('bocage');
+ take(bocage(scene,rnd,{}),'b1',-MZ.ox,0,(x,z)=>height(x,z));
+ for(const[k,f]of[['l1c',valley],['l1d',airfield],['l1e',town]]){const[ox,oz]=WIN[k];take(f(scene,rnd,{}),k,ox-MZ.ox,oz,(x,z)=>height(x+ox,z+oz))}
+ setTerrain('merge',MZ.ox,0);for(const p of out){p.mesh.position.y+=height(p.x,p.z)-p.h0;p.mesh.updateMatrixWorld(true)}
+ MINES.length=0;MINES.push(...mines);
+ const inR=(x,z,r,m)=>x>r[0]-m&&x<r[2]+m&&z>r[1]-m&&z<r[3]+m;
+ grassField(scene,rnd,out,(x,z)=>z>-54-MZ.bz&&!inR(x+MZ.ox,z,AF.run,3)&&!inR(x+MZ.ox,z,AF.apr,3));return out}
