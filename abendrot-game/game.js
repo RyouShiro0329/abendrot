@@ -2,6 +2,7 @@ import * as T from 'three';
 import {B,mat,G,height,groundMat,Parts,Pipe,hex,swamp,rim} from '../renderer/gfx.js';
 import {SB} from './snd.js';
 import {XR} from './xr.js';
+import {hqWorld,transport,chute} from './hq.js';
 import {player,enemy,tank,artillery,bunker,destroyer,atgun,quadAA,scenery,PAL,useBlender,tris,BASE,FORT,ATP,AAP,MINES} from './models.js';
 const $=s=>document.querySelector(s),app=document.querySelector('#app'),PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,m)=>a+clamp(wrap(b-a),-m,m);
@@ -18,6 +19,8 @@ scene.matrixAutoUpdate=true;
 {const g=new T.PlaneGeometry(400,400,220,220);g.rotateX(-PI/2);const a=g.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,height(a.getX(i),a.getZ(i)));g.computeVertexNormals();
  const n=a.count;g.setAttribute('aCol',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aInf',new T.BufferAttribute(new Float32Array(n*2),2));const m=new T.Mesh(g,groundMat);m.raycast=()=>{};scene.add(m)}
 let props=scenery(scene,rnd);
+// 基地主頁面用的另一個場景
+const hqS=new T.Scene(),hqCam=new T.PerspectiveCamera(38,1,1,170),hqT=v(0,3.2,0);hqWorld(hqS);let hqM=null,hqA=0,hqSync=true,mode=DEV?'field':'hq',dropS=null;const cineO=[];
 const decal=new Parts(260,true),fx=new Parts(700,false);scene.add(decal.mesh,fx.mesh);
 // chips: casings, splinters, bricks
 const CN=260,chips=[];let cw=0;const cg=new B().box(1,1,1,0,0,0,0xffffff,{k:0,id:9}).geo();const tint=new T.InstancedBufferAttribute(new Float32Array(CN*3),3);cg.setAttribute('iTint',tint);
@@ -105,7 +108,7 @@ function kill(M,ammo){if(!M.alive)return;M.alive=false;M.mobile=false;const c=wp
  if(ammo){boom(c,2.2);smoke(c,10,1.4,{life:3});splinter(c,24,hex(M.C.a),8,.3);const t=M.parts.tur;if(t&&t.alive){const ms=[];M.tur.traverse(o=>{if(o.isMesh)ms.push(o)});const base=t.mesh;for(const o of ms)if(o!==base)base.attach(o);detach(base,v(rand(-3,3),13,rand(-3,3)),'y');base.traverse(o=>{if(o.material)o.material.uniforms.uBurn.value=.75});t.alive=false}
   else if(M.player)for(const k of['cannon','gat'])if(M.parts[k].alive)breakPart(M.parts[k],v(0,1,0),true)}
  if(!M.player){const hb=new T.Box3().setFromObject(M.root);label(v(c.x,hb.max.y+1.2,c.z),ammo?'擊毀':'喪失戰鬥能力','r k')}
- if(M.player){over=true;fpvBody();setTimeout(()=>{$('#over').hidden=false},1500)}else{kills++;$('#k').textContent=kills;const pts={t:2,h:3,a:2,k:2}[M.kind]||1;tpEarn+=pts;skSave();total++;try{localStorage.setItem('abendrot-total',total)}catch(e){}banner(ammo?'敵機擊毀　彈藥殉爆':'敵機失去戰力');setTimeout(()=>banner('技術點 +'+pts+'（可用 '+tpAvail()+'）'),2700);foes.splice(foes.indexOf(M),1);M.loot=true;wrecks.push(M);while(wrecks.length>10)drop(wrecks.shift());if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},1800)}}
+ if(M.player){over=true;fpvBody();setTimeout(()=>{$('#over').hidden=false},1500)}else{kills++;$('#k').textContent=kills;msnKill(M);const pts={t:2,h:3,a:2,k:2}[M.kind]||1;tpEarn+=pts;skSave();total++;try{localStorage.setItem('abendrot-total',total)}catch(e){}banner(ammo?'敵機擊毀　彈藥殉爆':'敵機失去戰力');setTimeout(()=>banner('技術點 +'+pts+'（可用 '+tpAvail()+'）'),2700);foes.splice(foes.indexOf(M),1);M.loot=true;wrecks.push(M);while(wrecks.length>10)drop(wrecks.shift());if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},1800)}}
 function breakPart(p,dir,quiet){if(!p.alive)return;p.alive=false;p.hp=0;const M=p.mech,c=wp(p);const out=c.clone().sub(M.pos);out.y=0;out.normalize();const vel=()=>out.clone().multiplyScalar(rand(2,5)).add(v(rand(-1,1),rand(4,7),rand(-1,1)));
  splinter(c,8,hex(M.C.b),5);sparks(c,14,out);smoke(c,3,.7);SND.tear();
  if(M.player&&(p.key=='cannon'||p.key=='gat')){const q=M.parts[p.key=='cannon'?'plR':'plL'];if(q&&q.alive){q.alive=false;q.hp=0;detach(q.mesh,vel(),'x')}}
@@ -212,7 +215,7 @@ const look={bl:1,px:230,line:1,dith:1,raw:0};
 function applyLook(){const u=pipe.q.material.uniforms;u.uLine.value=look.raw?0:look.line;u.uQ.value=look.raw?0:1;G.uDith.value=look.raw?0:look.dith;G.uBand.value=look.raw?0:1;resize();for(const b of document.querySelectorAll('#pan [data-px]'))b.setAttribute('aria-pressed',!look.raw&&+b.dataset.px==look.px);$('#ol').setAttribute('aria-pressed',!!look.line);$('#di').setAttribute('aria-pressed',!!look.dith);$('#raw').setAttribute('aria-pressed',!!look.raw)}
 for(const b of document.querySelectorAll('#pan [data-px]'))b.onclick=()=>{look.px=+b.dataset.px;look.raw=0;applyLook()};
 $('#ol').onclick=()=>{look.line^=1;look.raw=0;applyLook()};$('#di').onclick=()=>{look.dith^=1;look.raw=0;applyLook()};$('#raw').onclick=()=>{look.raw^=1;applyLook()};
-$('#again').onclick=()=>{$('#over').hidden=true;reset()};
+$('#again').onclick=()=>{$('#over').hidden=true;goHQ({h:'座機損毀　任務失敗',n:msn.n,k:kills,tk:tpEarn-msn.tp0,tm:0})};
 function resize(){const d=Math.min(devicePixelRatio||1,4);const W=VW(),H=VH();document.documentElement.style.fontSize=12*Math.max(1,Math.round((H<520?11.5:15.5)*d/12))/d+'px';app.style.cssText=`width:${W}px;height:${H}px;`+(rot()?`transform:translate(${innerWidth}px,0) rotate(90deg)`:'');app.classList.toggle('ls',W>H);app.classList.toggle('low',H<520);app.classList.toggle('nar',W<720);$('#ori').textContent=wide?'方向：橫向':'方向：跟著手機';$('#ori').hidden=!coarse;const s=Math.min(W,H)*d;const k=Math.max(1,Math.round(s/(look.raw?720:look.px*(W>H?1.25:1))));const w=Math.ceil(W*d/k),h=Math.ceil(H*d/k);pipe.size(w,h);cv.style.width=w*k/d+'px';cv.style.height=h*k/d+'px';cam.aspect=w/h;cam.near=2;cam.far=170;cam.fov=show?8:w<h?50:34;if(!show)cam.clearViewOffset();cam.updateProjectionMatrix()}
 addEventListener('resize',resize);
 {const sel='.fb,#bb,#mm,#mod,#set';document.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse')return;const b=e.target.closest&&e.target.closest(sel);if(!b||!b.onclick||b.disabled)return;e.preventDefault();b._t=performance.now();b.onclick(e)},true);
@@ -246,7 +249,7 @@ const canS=()=>P?P.slots.filter(S=>S.w=='can'):[],atLeft=k=>canS().reduce((a,S)=
 function setAT(k,quiet){if(!P||P.at==k)return;P.at=k;for(const S of canS())S.cd=Math.max(S.cd,AT[k].cd);if(!quiet){label(P.pos.clone().add(v(0,4,0)),'換裝 '+AT[k].n,'y');tone(520,660,.08,.05,'square')}dia()}
 function cycleAT(){if(!P)return;const i=ATK.indexOf(P.at);for(let j=1;j<=3;j++){const k=ATK[(i+j)%3];if(atLeft(k)>0){setAT(k);return}}}
 
-// ---- 技能樹：五大系，各六個節點，最底層是核心能力。技術點靠擊毀敵人取得，只能在據點解鎖 ----
+// ---- 技能樹：五大系，各六個節點，最底層是核心能力。技術點靠擊毀敵人取得，只能在基地解鎖 ----
 const SK=[
  {k:'f',n:'火力',d:'主砲與彈種',nodes:[
   {id:'f1',n:'精密裝填',ab:'裝填',c:1,r:[],p:[1,0],d:'裝填手動作訓練：主砲裝填時間 -8%。'},
@@ -291,13 +294,13 @@ const skCan=q=>!has(q.id)&&q.r.every(has)&&tpAvail()>=q.c;
 function skBuy(q){if(!skCan(q)||!atBase())return;TS.add(q.id);skSave();applyMod();if(P){if(q.id=='s3'&&P.ms){P.ms.max=P.ms.type=='how'?14:18}if(q.id=='ax')P.era=3;fixLoad()}tone(660,990,.12,.06,'square');dia();skUI()}
 let skB='f',skSel=null,mTab='mod';
 function skUI(){const L=$('#sk');if(!L)return;L.replaceChildren();const base=atBase(),br=SK.find(b=>b.k==skB);
- const hd=document.createElement('p');hd.className='skh';hd.innerHTML=`技術點 <b>${tpAvail()}</b>　<span>擊毀敵人取得${base?'':'；只能在據點解鎖'}</span>`;L.append(hd);
+ const hd=document.createElement('p');hd.className='skh';hd.innerHTML=`技術點 <b>${tpAvail()}</b>　<span>擊毀敵人取得${base?'':'；只能在基地解鎖'}</span>`;L.append(hd);
  const row=document.createElement('div');row.className='skb';for(const b of SK){const n=b.nodes.filter(q=>has(q.id)).length,x=document.createElement('button');x.innerHTML=`${b.n}<i>${n}/6</i>`;x.setAttribute('aria-pressed',b.k==skB);x.onclick=()=>{skB=b.k;skSel=null;skUI()};row.append(x)}L.append(row);
  const tr=document.createElement('div');tr.className='skt';const X=c=>[18,50,82][c],Y=r=>10+r*26.5;
  let svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none">';for(const q of br.nodes)for(const r of q.r){const a=NODE[r],x1=X(a.p[0]),y1=Y(a.p[1]),x2=X(q.p[0]),y2=Y(q.p[1]),ym=(y1+y2)/2,on=has(r)&&has(q.id),av=has(r);svg+=`<path d="M${x1} ${y1}V${ym}H${x2}V${y2}" class="${on?'on':av?'av':''}"/>`}tr.innerHTML=svg+'</svg>';
  for(const q of br.nodes){const b=document.createElement('button');b.className='skn'+(q.core?' core':'')+(has(q.id)?' own':skCan(q)?' can':q.r.every(has)?' next':'');b.style.left=X(q.p[0])+'%';b.style.top=Y(q.p[1])+'%';b.innerHTML=`<span>${q.ab}</span><em>${q.n}</em>`;b.setAttribute('aria-pressed',skSel==q.id);b.onclick=()=>{skSel=q.id;skUI()};tr.append(b)}L.append(tr);
  const q=NODE[skSel]||br.nodes.find(q=>!has(q.id))||br.nodes[5];const dt=document.createElement('div');dt.className='skd';
- const st=has(q.id)?'已解鎖':!q.r.every(has)?'需要先解鎖：'+q.r.filter(k=>!has(k)).map(k=>NODE[k].n).join('、'):tpAvail()<q.c?`技術點不足（需要 ${q.c}）`:!base?'回據點才能解鎖':'';
+ const st=has(q.id)?'已解鎖':!q.r.every(has)?'需要先解鎖：'+q.r.filter(k=>!has(k)).map(k=>NODE[k].n).join('、'):tpAvail()<q.c?`技術點不足（需要 ${q.c}）`:!base?'回基地才能解鎖':'';
  dt.innerHTML=`<h3>${q.n}${q.core?'<small>核心能力</small>':''}</h3><p>${q.d}</p><p class="md">花費 ${q.c} 點${st?'　'+st:''}</p>`;
  if(!has(q.id)){const bb=document.createElement('button');bb.textContent=`解鎖（${q.c} 點）`;bb.disabled=!(skCan(q)&&base);bb.onclick=()=>skBuy(q);dt.append(bb)}L.append(dt)}
 function mTabSet(t){mTab=t;for(const b of document.querySelectorAll('#mtab button'))b.setAttribute('aria-pressed',b.dataset.t==t);$('#ml').hidden=t!='mod';$('#ms').hidden=t!='mod';$('#sk').hidden=t!='sk';if(t=='sk')skUI();else modUI()}
@@ -316,14 +319,14 @@ function loadUI(L,g){const base=atBase(),h=document.createElement('p'),n=ATK.red
  for(const o of g.o){const row=document.createElement('div');row.className='ld';const lock=locked(o),nm=document.createElement('span');nm.textContent=o.n;const c=document.createElement('b');c.textContent=lock?'未解鎖':load[o.id];
   const bt=(t,d)=>{const b=document.createElement('button');b.textContent=t;const sw=o.id!='ap';b.disabled=lock||!base||(d<0?load[o.id]<=0:n>=AM.can&&!(sw&&load.ap>0));b.onclick=()=>{const free=AM.can-n+(sw?load.ap:0),dd=d>0?Math.min(d,free):Math.max(d,-load[o.id]);load[o.id]+=dd;if(sw){if(d>0)load.ap-=Math.max(0,dd-(AM.can-n));else load.ap+=-dd}fixLoad();if(P&&base){for(const S of canS()){S.am={...load};S.ammo=ATK.reduce((a,k)=>a+load[k],0)}if(!(load[P.at]>0))P.at=ATK.find(k=>load[k]>0)||'ap';dia()}modUI()};return b};
   row.append(nm,bt('－5',-5),bt('－',-1),c,bt('＋',1),bt('＋5',5));L.append(row);const d=document.createElement('p');d.className='md';d.textContent=o.d+(lock?`（技能樹「${NODE[o.t].n}」解鎖）`:'');L.append(d)}
- if(!base){const d=document.createElement('p');d.className='md';d.textContent='（配彈只能在據點調整；戰鬥中按「彈種」鍵或 R 鍵切換）';L.append(d)}}
-function modUI(){const L=$('#ml');L.replaceChildren();for(const g of MODS){if(g.k=='ammo'){loadUI(L,g);continue}const h=document.createElement('p');h.textContent=g.n;const row=document.createElement('div');
+ if(!base){const d=document.createElement('p');d.className='md';d.textContent='（配彈只能在基地調整；戰鬥中按「彈種」鍵或 R 鍵切換）';L.append(d)}}
+function modUI(){hqSync=true;const L=$('#ml');L.replaceChildren();for(const g of MODS){if(g.k=='ammo'){loadUI(L,g);continue}const h=document.createElement('p');h.textContent=g.n;const row=document.createElement('div');
   for(const o of g.o){const b=document.createElement('button');const lock=locked(o)||g.arm&&!atBase();b.textContent=o.n;b.disabled=lock&&mod[g.k]!=o.id;b.setAttribute('aria-pressed',mod[g.k]==o.id);b.onclick=()=>{if(lock)return;mod[g.k]=o.id;applyMod();if(g.arm&&P)buildP(P.pos.x,P.pos.z,P.yaw,true);modUI()};row.append(b)}
-  const d=document.createElement('p');d.className='md';const o=g.o.find(o=>o.id==mod[g.k]);d.textContent=o.d;if(g.arm&&!atBase())d.textContent+='（武器只能在據點換裝）';const nx=g.o.filter(locked);if(nx.length)d.textContent+=`（${nx.map(o=>o.n+'：技能樹「'+NODE[o.t].n+'」解鎖').join('，')}）`;L.append(h,row,d)}
+  const d=document.createElement('p');d.className='md';const o=g.o.find(o=>o.id==mod[g.k]);d.textContent=o.d;if(g.arm&&!atBase())d.textContent+='（武器只能在基地換裝）';const nx=g.o.filter(locked);if(nx.length)d.textContent+=`（${nx.map(o=>o.n+'：技能樹「'+NODE[o.t].n+'」解鎖').join('，')}）`;L.append(h,row,d)}
  $('#ms').textContent=`速度 ${Math.round(LD.sp*100)}%　車體耐久 ${Math.round(LD.hull*100)}%　累計擊毀 ${total} 台　技術點 ${tpAvail()}`}
-function openMod(on){$('#mp').hidden=!on;$('#mod').setAttribute('aria-expanded',on);if(on){$('#pan').hidden=true;inp.can=inp.gat=false;for(const k in keys)keys[k]=0;mTabSet(mTab)}}
+function openMod(on){$('#mp').hidden=!on;$('#mok').textContent=mode=='hq'?'完成':'完成，繼續戰鬥';if(!on)hqUI();$('#mod').setAttribute('aria-expanded',on);if(on){$('#pan').hidden=true;inp.can=inp.gat=false;for(const k in keys)keys[k]=0;mTabSet(mTab)}}
 for(const b of document.querySelectorAll('#mtab button'))b.onclick=()=>mTabSet(b.dataset.t);
-$('#mod').onclick=()=>openMod(!modOpen());$('#mok').onclick=()=>openMod(false);$('#ovm').onclick=()=>openMod(true);addEventListener('keydown',e=>{if(e.code=='KeyM'&&started&&!show)openMod(!modOpen())});
+$('#mod').onclick=()=>openMod(!modOpen());$('#mok').onclick=()=>openMod(false);addEventListener('keydown',e=>{if(e.code=='KeyM'&&started&&!show&&mode=='hq')openMod(!modOpen())});
 applyMod();
 /* ---- flow ---- */
 // 檢閱清單：k 代號、n 名稱、m 取出要看的零件、t 差別說明（舊版、新版、戰鬥大小時看得出什麼）
@@ -380,7 +383,7 @@ function whoUI(){const W=$('#who');W.replaceChildren();const tb=document.createE
  for(const w in WHO){if(WHO[w][4]!=wSide)continue;const b=document.createElement('button');b.textContent=WHO[w][0];b.dataset.w=w;b.setAttribute('aria-pressed',!!show&&show.who==w);b.onclick=()=>stage(true,w);W.append(b)}}
 const meshesOf=M=>{const L=[];for(const r of[M.root,M.legsG])r.traverse(o=>{if(o.isMesh)L.push(o)});return L};
 const triN=L=>L.reduce((a,m)=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
-function stage(on,who){app.classList.toggle('cmp',on);if(show){for(const M of show.ms)scene.remove(M.root,M.legsG)}if(!on){for(const o of show.hid)o.visible=true;show=null;G.uFlash.value.w=0;resize();return}
+function stage(on,who){app.classList.toggle('cmp',on);app.classList.toggle('hq',!on&&mode=='hq');$('#hq').hidden=on||mode!='hq';$('#back').textContent=mode=='hq'?'回到基地':'回到戰鬥';if(show){for(const M of show.ms)scene.remove(M.root,M.legsG)}if(!on){for(const o of show.hid)o.visible=true;show=null;G.uFlash.value.w=0;resize();return}
  const hid=show?show.hid:scene.children.filter(o=>o.visible&&o.material!==groundMat);for(const o of hid)o.visible=false;$('#pan').hidden=true;$('#set').setAttribute('aria-expanded',false);
  const ms=[0,1].map(b=>{const M=WHO[who][2]();setup(M,0,0,0);useBlender(M,b);for(const k in M.parts)M.parts[k].m.uniforms.uFlag.value=0;return M});
  show={who,pk:ptOf(who),ms,hid,i:show?show.i:1,a:.6,v:.35,z:1,p:.42,far:false};wSide=WHO[who][4];whoUI();
@@ -406,7 +409,7 @@ const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
 async function goFull(on){try{if(on){const d=document.documentElement;await(d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):d.webkitRequestFullscreen?.());if(wide)await screen.orientation?.lock?.('landscape')}else await(document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen?.())}catch(e){}resize()}
 for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{$('#fs').textContent=full()?'離開全螢幕':'全螢幕';resize()});
 $('#fs').onclick=()=>goFull(!full());$('#ori').onclick=()=>{wide=!wide;try{localStorage.setItem('abendrot-wide',wide?1:0)}catch(e){}if(!wide)try{screen.orientation?.unlock?.()}catch(e){}else if(full())screen.orientation?.lock?.('landscape').catch(()=>{});resize()};
-let started=DEV;const start=f=>{audio();started=true;orb=0;app.classList.remove('pre');$('#load').remove();if(f)goFull(true)};$('#g1').onclick=()=>start(true);$('#g2').onclick=()=>start(false);$('#g3').onclick=()=>{start(true);stage(true,'e')};
+let started=DEV;const start=f=>{audio();started=true;orb=0;app.classList.remove('pre');$('#load').remove();if(f)goFull(true);goHQ()};$('#g1').onclick=()=>start(true);$('#g2').onclick=()=>start(false);$('#g3').onclick=()=>{start(true);stage(true,'e')};
 $('#cmp').onclick=()=>stage(true,'e');$('#back').onclick=()=>stage(false);
 const setBl=()=>{for(const b of document.querySelectorAll('#pan [data-bl]'))b.setAttribute('aria-pressed',+b.dataset.bl==look.bl)};for(const b of document.querySelectorAll('#pan [data-bl]'))b.onclick=()=>{look.bl=+b.dataset.bl;for(const M of[P,foe,...wrecks])if(M)useBlender(M,look.bl);setBl()};setBl();
 const drop=M=>{if(M)scene.remove(M.root,M.legsG)};
@@ -481,25 +484,24 @@ const mbg=document.createElement('canvas');mbg.width=mbg.height=MC*2;{const c=mb
 function m2c(x,z,N){return[(x+MW/2)/MW*N,(MW/2-z)/MW*N]}
 function reveal(){const R=(40+Math.max(0,P.pos.y)*4)*(has('e2')?1.4:1),c=MW/MC;let ch=false;for(let j=0;j<MC;j++)for(let i=0;i<MC;i++){const x=(i+.5)*c-MW/2,z=MW/2-(j+.5)*c;if(!seen[j*MC+i]&&Math.hypot(x-P.pos.x,z-P.pos.z)<R){seen[j*MC+i]=1;ch=true}}return ch}
 function drawMap(cv,big){const x=cv.getContext('2d'),N=cv.width;x.imageSmoothingEnabled=false;x.drawImage(mbg,0,0,N,N);x.fillStyle='#16130f';const c=N/MC;for(let j=0;j<MC;j++)for(let i=0;i<MC;i++)if(!seen[j*MC+i])x.fillRect(i*c,j*c,Math.ceil(c),Math.ceil(c));
- const[bx,bz]=m2c(BASE[0],BASE[1],N);x.fillStyle='#f0c04c';x.fillRect(bx-3,bz-3,6,6);x.strokeStyle='#16130f';x.strokeRect(bx-3,bz-3,6,6);
+ msnMap(x,N);
  x.fillStyle='#8a8069';for(const W of wrecks){const[u,q]=m2c(W.pos.x,W.pos.z,N);x.fillRect(u-1,q-1,2,2)}
  x.fillStyle='#ff5a44';for(const M of foes)if(M.alive&&M.pos.distanceTo(P.pos)<(M.grp.state=='fight'?75:46)){const[u,q]=m2c(M.pos.x,M.pos.z,N);x.fillRect(u-2,q-2,4,4)}
  const[px,pz]=m2c(P.pos.x,P.pos.z,N);x.save();x.translate(px,pz);x.rotate(P.yaw);x.fillStyle='#efe6cc';x.beginPath();x.moveTo(0,-5);x.lineTo(3.5,4);x.lineTo(-3.5,4);x.fill();x.restore();
- if(big){x.fillStyle='#efe6cc';x.font=`${Math.round(N/32)}px Px,sans-serif`;for(const[t,X,Z]of[['第七中繼站',BASE[0],BASE[1]-6],['泥沼',-66,58],['高地',68,-62],['廢墟城鎮',60,58],['喪鐘要塞',FORT[0],FORT[1]+26]]){const i=Math.floor((X+MW/2)/MW*MC),j=Math.floor((MW/2-Z)/MW*MC);if(seen[clamp(j,0,MC-1)*MC+clamp(i,0,MC-1)]){const[u,q]=m2c(X,Z,N);x.fillText(t,u-x.measureText(t).width/2,q)}}}}
+ if(big){x.fillStyle='#efe6cc';x.font=`${Math.round(N/32)}px Px,sans-serif`;for(const[t,X,Z]of[['泥沼',-66,58],['高地',68,-62],['廢墟城鎮',60,58],['喪鐘要塞',FORT[0],FORT[1]+26]]){const i=Math.floor((X+MW/2)/MW*MC),j=Math.floor((MW/2-Z)/MW*MC);if(seen[clamp(j,0,MC-1)*MC+clamp(i,0,MC-1)]){const[u,q]=m2c(X,Z,N);x.fillText(t,u-x.measureText(t).width/2,q)}}}}
 $('#mm').onclick=()=>{$('#map').hidden=false;drawMap($('#mbig'),true)};$('#map').onclick=()=>{$('#map').hidden=true};
-const atBase=()=>P&&Math.hypot(P.pos.x-BASE[0],P.pos.z-BASE[1])<12;
-function rest(){if(foes.some(M=>M.alive&&M.grp.state=='fight'&&M.pos.distanceTo(P.pos)<40)){$('#bt').textContent='附近還有交戰中的敵機，無法休整。';return}
- drop(P);buildP(BASE[0]-1,BASE[1]-1.8,P.yaw);
- for(const W of wrecks)drop(W);wrecks=[];spawnAll();foe=null;save();$('#bp').hidden=true;banner('休整完成　已存檔');setTimeout(()=>banner('被擊毀的巡邏隊重新部署'),2700);dia()}
+const atBase=()=>mode=='hq';
+function hot(){return foes.some(M=>M.alive&&M.grp.state=='fight'&&M.pos.distanceTo(P.pos)<60)}
+function rest(){if(hot()||over)return;$('#bp').hidden=true;const got=msn.done&&msn.tp?msn.tp:0;if(got){tpEarn+=got;skSave()}save();goHQ({h:msn.done?'任務完成':'提前撤離',n:msn.n,k:kills,tk:tpEarn-msn.tp0-got,tm:got})}
 function save(){try{localStorage.setItem('abendrot-map2',btoa(String.fromCharCode(...seen)))}catch(e){}}
-$('#bb').onclick=()=>{$('#bp').hidden=false;$('#bt').textContent='在這裡修理座機、補滿彈藥並存檔。休整後，被擊毀的巡邏隊會重新部署。'};$('#rest').onclick=rest;$('#bmod').onclick=()=>{$('#bp').hidden=true;openMod(true)};$('#bx').onclick=()=>{$('#bp').hidden=true};
+$('#bb').onclick=()=>{if(dropS||over)return;const h=hot();$('#bp').hidden=false;$('#bt').textContent=h?'附近還有交戰中的敵人，回收機無法降落。先脫離接觸（60 公尺內沒有交戰中的敵人）。':msn.done?(msn.tp?`任務目標已達成。撤離後獲得任務獎勵 ${msn.tp} 技術點。`:'撤離後回到基地。'):msn.id=='free'?'自由作戰沒有任務獎勵。撤離後回到基地，擊毀取得的技術點會保留。':'任務目標還沒完成，現在撤離拿不到任務獎勵；擊毀取得的技術點會保留。';$('#rest').disabled=h};$('#rest').onclick=rest;$('#bx').onclick=()=>{$('#bp').hidden=true};
 $('#nt').onclick=nextTarget;addEventListener('keydown',e=>{if(e.code=='KeyE')nextTarget()});
 function buildP(x,z,yaw,keep){setTimeout(fpvBody,0);const old=keep?P:null;P=player(scene,PAL.blk,{R:mod.armR,L:mod.armL},mod.back);useBlender(P,look.bl);setup(P,x,z,yaw);Object.assign(P,{mobile:true,noise:0});applyMod();fixLoad();for(const S of P.slots){S.ammo=AM[S.w];if(S.w=='can'){S.am={...load};S.ammo=ATK.reduce((a,k)=>a+load[k],0)}}P.at=ATK.find(k=>load[k]>0)||'ap';{const mm=has('s3')?18:12,hm=has('s3')?14:10;P.ms=P.muzP?{type:'msl',ammo:mm,max:mm,cd:0,salvo:0}:P.muzH?{type:'how',ammo:hm,max:hm,cd:0}:null}P.era=has('ax')?(old&&old.era!=null?old.era:3):0;if(old&&old.ms&&P.ms&&old.ms.type==P.ms.type)P.ms.ammo=old.ms.ammo;$('#bm').hidden=!P.ms;if(P.ms)$('#bm').textContent=P.ms.type=='how'?'曲射砲':'飛彈';
  if(old){for(const k in old.parts){const o=old.parts[k],p=P.parts[k];if(!p||(k=='cannon'||k=='gat')&&old.slots.find(q=>q.key==k).w!=P.slots.find(q=>q.key==k).w)continue;if(!o.alive&&p.kind!='leg')breakPart(p,v(0,1,0),true);else{p.hp=o.hp/o.max*p.max;p.lame=o.lame;p.m.uniforms.uBurn.value=o.m.uniforms.uBurn.value}}
   for(const S of P.slots){const O=old.slots.find(q=>q.side==S.side);if(O.w==S.w){S.ammo=O.ammo;if(O.am)S.am={...O.am}}}if(old.at&&atLeft(old.at)>0)P.at=old.at;drop(old)}
  $('#bg').textContent=WN[P.slots[1].w];dia()}
 function reset(){drop(P);for(const M of foes)drop(M);wrecks.forEach(drop);wrecks=[];debris.splice(0).forEach(d=>scene.remove(d.g));shots.length=0;rockets.length=0;kills=0;$('#k').textContent=0;over=false;
- buildP(BASE[0]-1,BASE[1]-1.8,0);spawnAll();foe=null;camT.copy(P.pos);cyaw=0;orb=0;props.grass(P.pos.x,P.pos.z);gx=P.pos.x;gz=P.pos.z;dia()}
+ cineClear();const p0=DZ[dzI].p;buildP(p0[0],p0[1],Math.atan2(-p0[0],-p0[1]));spawnAll();foe=null;camT.copy(P.pos);cyaw=0;orb=0;props.grass(P.pos.x,P.pos.z);gx=P.pos.x;gz=P.pos.z;dia()}
 let gx=0,gz=0,slowT=0,mapT=0;
 function cliff(M){const lx=M.lx??M.pos.x,lz=M.lz??M.pos.z,d=Math.hypot(M.pos.x-lx,M.pos.z-lz);
  if(d>1e-4&&d<3&&rim(M.pos.x,M.pos.z)&&height(M.pos.x,M.pos.z)>height(lx,lz)+.005){M.pos.x=lx;M.pos.z=lz;M.vel.multiplyScalar(.3)}
@@ -534,7 +536,7 @@ function podAI(M,tp,d,off,dt,n,cdR,lab,sc0){const a=M.parts,pods=['podL','podR']
  if(M.pwarn&&Math.random()<.4){const m=M.muzP[pods[0]].getWorldPosition(v());fx.add({x:m.x,y:m.y,z:m.z,vx:0,vy:0,vz:0,k:1,s:.45,life:.06,a:1,fade:0,c:[1,.3,.2]})}
  if(M.pwarn&&M.pcd<=0&&off<.3&&!M.salvo){M.salvo=n;M.sT=0;M.pwarn=false;M.tgt=tp.clone().addScaledVector(P.vel,d/16*rand(.5,1.1))}
  if(M.salvo){M.sT-=dt;if(M.sT<=0){M.sT=.15;const k=pods[M.salvo%pods.length];M.salvo--;const sc=a.opt&&a.opt.alive?sc0:sc0*2.2,t=M.tgt.clone();t.x+=rand(-sc,sc);t.z+=rand(-sc,sc);t.y=height(t.x,t.z);launch(M,M.muzP[k].getWorldPosition(v()),t);if(M.kind=='u')M.recoil=.4;if(!M.salvo)M.pcd=rand(...cdR)*Math.sqrt(nFight)}}}
-const SAFE=30,safe=()=>P&&Math.hypot(P.pos.x-BASE[0],P.pos.z-BASE[1])<SAFE;
+const safe=()=>mode!='field'||!!dropS||!!P&&G.uTime.value<(P.grace||0);
 function stepFoe(M,dt){if(!M.alive)return;const a=M.parts,eng=a.eng?a.eng.alive:true;const dx=P.pos.x-M.pos.x,dz=P.pos.z-M.pos.z,d=Math.hypot(dx,dz),to=Math.atan2(dx,dz);const GR=M.grp;
  if(GR.state!='fight'){if(P.alive&&!safe()&&(d<M.see*(swamp(P.pos.x,P.pos.z)>.5?.8:1)*(has('e3')?.8:1)||P.noise>0&&d<70))alert(M);else{if(M.mobile&&eng)patrol(M,dt);else M.vel.multiplyScalar(.9);return}}
  if(M===foes.find(X=>X.grp===GR)){if(safe())GR.calm+=dt*3;if((M.kind=='a'?d>130&&!groups.some(o=>o!==GR&&o.state=='fight'):d>85)||!P.alive){GR.calm+=dt;if(GR.calm>(M.kind=='a'?30:8)){GR.state='patrol';GR.wi=0;M.warn=M.pwarn=false;M.salvo=0}}else GR.calm=0}
@@ -569,13 +571,13 @@ function step(dt){G.uTime.value+=dt;bt-=dt;stepPlayer(dt);nFight=Math.max(1,foes
  for(const M of[...foes]){const d=M.pos.distanceTo(P.pos);M.near=M.kind=='a'||d<105;if(M.near)stepFoe(M,dt);else if(M.grp.state!='fight'&&M.alive){M.mobile&&patrol(M,dt);M.pos.y=height(M.pos.x,M.pos.z)}}
  slowT-=dt;if(slowT<=0){slowT=.4;for(const p of props)p.mesh.visible=Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<100;for(const M of[...foes,...wrecks]){const on=M.pos.distanceTo(P.pos)<100;M.root.visible=M.legsG.visible=on}
   if(Math.hypot(P.pos.x-gx,P.pos.z-gz)>6){gx=P.pos.x;gz=P.pos.z;props.grass(gx,gz)}reveal();retarget(false);
-  $('#bb').hidden=!atBase()||over;if(!atBase())$('#bp').hidden=true;const sw=swamp(P.pos.x,P.pos.z)>.5;if(sw&&!step.sw)label(P.pos.clone().add(v(0,3.5,0)),'泥沼：移動變慢','y');step.sw=sw;
+  $('#bb').hidden=over;msnStep();const sw=swamp(P.pos.x,P.pos.z)>.5;if(sw&&!step.sw)label(P.pos.clone().add(v(0,3.5,0)),'泥沼：移動變慢','y');step.sw=sw;
   for(const GR of groups)if(GR.fixed&&GR.state!='fight'&&P.alive){const A=foes.find(X=>X.grp===GR);if(A&&!safe()&&(A.kind=='a'||A.pos.distanceTo(P.pos)<125)&&groups.some(o=>o!==GR&&o.state=='fight'&&foes.some(X=>X.grp===o&&X.pos.distanceTo(P.pos)<60))){GR.state='fight';GR.calm=0;banner(GR.n+'收到座標')}}
   for(const m of MINES)if(!m.gone&&P.alive&&Math.hypot(P.pos.x-m[0],P.pos.z-m[1])<1.6){m.gone=true;const at=v(m[0],height(m[0],m[1])+.2,m[1]);boom(at,1.1);splash(P,at,3.6,80);label(at.clone().add(v(0,3,0)),'踩到地雷','r')}
   for(const W of wrecks)if(W.loot&&W.pos.distanceTo(P.pos)<6&&P.alive){W.loot=false;for(const S of P.slots){if(S.w=='can'){for(let i=0;i<3&&S.ammo<AM.can;i++){const k=ATK.filter(k=>load[k]>0).sort((a,b)=>(S.am[a]-load[a])-(S.am[b]-load[b]))[0]||'ap';S.am[k]++;S.ammo++}}else S.ammo=Math.min(AM[S.w],S.ammo+{can:3,gat:150,rkt:6}[S.w])}if(P.ms)P.ms.ammo=Math.min(P.ms.max,P.ms.ammo+(P.ms.type=='how'?3:4));label(W.pos.clone().add(v(0,3,0)),'回收彈藥','y');dia()}
   mapT++;if(mapT%2==0)drawMap($('#mm'),false);if(!$('#map').hidden)drawMap($('#mbig'),true)}
  for(const M of[P,...foes.filter(M=>M.root.visible),...wrecks.filter(w=>w.root.visible)]){if(M.dropT){M.vd=(M.vd||0)+14*dt;M.drop+=M.vd*dt;if(M.drop>=M.dropT){if(M.vd>1.5&&M.dropT>1){dust(M.pos,16,1.3);shake=.35;SND.hit()}M.drop=M.dropT;M.vd=0;if(!M.alive||M.lost>1)M.dropT=M.drop}}gait(M,dt);pose(M,dt);ambient(M,dt)}
- stepShots(dt);stepRockets(dt);stepDebris(dt);fx.step(dt);G.uFlash.value.w*=Math.exp(-dt*22);
+ stepShots(dt);stepRockets(dt);stepDebris(dt);fx.step(dt);stepCine(dt);G.uFlash.value.w*=Math.exp(-dt*22);
  if(bT>0&&(bT-=dt)<=0)$('#ban').hidden=true;
  // camera
  if(free){(fpv?camFPV:camFree)(dt);stepLabs(dt);hud();$('#ret').hidden=true;return}
@@ -585,8 +587,80 @@ function step(dt){G.uTime.value+=dt;bt-=dt;stepPlayer(dt);nFight=Math.max(1,foes
  const dist=(port?17+D*.78:19+D*.85)*zoom,pt=clamp((port?.9:.8)+pitchO,.4,1.4),a=cyaw+orb;shake*=Math.exp(-dt*8);
  cam.position.set(camT.x-Math.sin(a)*Math.cos(pt)*dist,camT.y+Math.sin(pt)*dist,camT.z-Math.cos(a)*Math.cos(pt)*dist);cam.lookAt(camT);cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
  stepLabs(dt);hud();const r=$('#ret');if(foe&&foe.alive&&foe.parts[tgt]){const[x,y]=proj(wp(foe.parts[tgt]));r.hidden=false;r.style.transform=`translate(${x|0}px,${y|0}px)`;if(G.uTime.value>(hud.t||0)){hud.t=G.uTime.value+.25;dirty=true}}else r.hidden=true}
-applyLook();reset();camT.copy(P.pos);
-let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(document.hidden)return;show?stepShow(dt):started?step(modOpen()?0:dt):(orb+=dt*.12,step(0));pipe.draw(scene,cam,camT);hitCam(dt)}
-if(DEV)window.g={step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):step(dt)},part,stage,get show(){return show},draw:()=>{pipe.draw(scene,cam,camT);hitCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset};
+/* ---- 聯軍前進基地（主頁面）、任務、空投 ---- */
+const MS=[
+ {id:'rec',n:'武裝偵察',th:'中',tp:3,need:3,d:'聯軍準備收復灰燼平原，先要摸清 AI 的兵力配置。抵達地圖上的 3 個觀測點，再呼叫撤離。',pts:[[60,58,'甲'],[-66,58,'乙'],[30,-70,'丙']]},
+ {id:'swp',n:'清剿巡邏隊',th:'中',tp:4,need:6,d:'AI 的機動巡邏隊擋住後續部隊的推進路線。擊毀 6 個機動敵人（會移動的機體與戰車）。'},
+ {id:'fort',n:'拔除喪鐘',th:'極高',tp:8,need:4,d:'喪鐘要塞的榴彈砲涵蓋整個平原，不拔掉它，聯軍主力無法進入。摧毀要塞的 4 門榴彈砲。'},
+ {id:'free',n:'自由作戰',th:'—',tp:0,need:0,d:'沒有指定目標，自由偵察與交戰。擊毀敵人一樣取得技術點。'}];
+const DZ=[{n:'西部草原',p:[-140,-40]},{n:'西北荒原',p:[-130,120]},{n:'北部丘陵',p:[-20,165]}];
+let msI=0,dzI=0,msn={...MS[3],c:0,got:new Set(),done:false,tp0:tpEarn};
+function objHUD(){const o=$('#obj');if(mode!='field'){o.hidden=true;return}o.hidden=false;const m=msn;o.textContent=m.id=='free'?'自由作戰　隨時可以撤離':m.done?m.n+'　目標達成，按「撤離」返回基地':m.n+'　'+({rec:'觀測點',swp:'擊毀機動敵人',fort:'摧毀榴彈砲'})[m.id]+' '+m.c+'/'+m.need}
+function msnDone(){if(msn.done||msn.c<msn.need)return;msn.done=true;banner('任務目標達成　可以撤離');tone(523,784,.25,.07,'square');setTimeout(()=>tone(784,1046,.3,.07,'square'),220)}
+function msnKill(M){if(msn.done)return;if(msn.id=='swp'&&M.mobile||msn.id=='fort'&&M.kind=='a'){msn.c++;objHUD();msnDone()}}
+function msnStep(){if(msn.id!='rec'||msn.done||!P.alive)return;for(const[x,z,n]of msn.pts)if(!msn.got.has(n)&&Math.hypot(P.pos.x-x,P.pos.z-z)<12){msn.got.add(n);msn.c=msn.got.size;label(P.pos.clone().add(v(0,4,0)),'觀測點'+n+'　回報完成','y');objHUD();msnDone()}}
+function msnMap(x,N){if(mode=='field'&&msn.id=='rec')for(const[X,Z,n]of msn.pts){const[u,q]=m2c(X,Z,N),r=Math.max(3,N/40),g=msn.got.has(n);x.fillStyle=g?'#8a8069':'#f0c04c';x.beginPath();x.moveTo(u,q-r);x.lineTo(u+r,q);x.lineTo(u,q+r);x.lineTo(u-r,q);x.fill();x.strokeStyle='#16130f';x.stroke()}}
+// 主頁面
+function hqLay(){const W=VW(),H=VH(),port=W<H,m=$('#hqm'),n=$('#hqn');return port?{x:0,y:m.hidden?0:m.offsetHeight/2}:{x:-((n.offsetWidth+8)-(m.hidden?0:m.offsetWidth+8))/2,y:0}}
+function hqStep(dt){G.uTime.value+=dt;hqA+=dt;
+ if(hqSync){hqSync=false;if(hqM)hqS.remove(hqM.root,hqM.legsG);hqM=player(hqS,PAL.blk,{R:mod.armR,L:mod.armL},mod.back);useBlender(hqM,look.bl);setup(hqM,0,0,0);hqM.pos.y=0;for(const L of hqM.legs)L.foot.y=0;
+  const k=mod.arm=='add'?1.6:1;for(const a of['plL','plR'])if(hqM.parts[a])hqM.parts[a].mesh.scale.x=k;if(hqM.parts.plF)hqM.parts.plF.mesh.scale.z=k}
+ pose(hqM,0);hqM.tur.rotation.y=Math.sin(hqA*.23)*.25;hqM.arm.rotation.x=-.05-Math.sin(hqA*.31)*.06;hqM.root.updateMatrixWorld(true);
+ const W=VW(),H=VH(),a=.62+Math.sin(hqA*.06)*.32,D=W<H?19:15.5;hqCam.aspect=W/H;hqCam.position.set(Math.sin(a)*D,4.4,Math.cos(a)*D);hqCam.lookAt(hqT);
+ if(!(hqA%.5<dt))hqStep.l=hqStep.l||hqLay();else hqStep.l=hqLay();const l=hqStep.l;hqCam.setViewOffset(W,H,l.x,l.y,W,H);hqCam.updateProjectionMatrix();hqCam.updateMatrixWorld()}
+function hqUI(){if(mode!='hq')return;$('#hqs').innerHTML=`技術點 <b>${tpAvail()}</b>　累計擊毀 ${total}`;
+ const L=$('#hql');L.replaceChildren();MS.forEach((m,i)=>{const b=document.createElement('button');b.className='msb';b.setAttribute('aria-pressed',i==msI);b.innerHTML=`<span>${m.n}</span><i>威脅 ${m.th}　獎勵 ${m.tp?m.tp+' 點':'無'}</i>`;b.onclick=()=>{msI=i;hqUI()};L.append(b)});
+ $('#hqd').textContent=MS[msI].d;const Z=$('#hqz');Z.replaceChildren();DZ.forEach((z,i)=>{const b=document.createElement('button');b.textContent=z.n;b.setAttribute('aria-pressed',i==dzI);b.onclick=()=>{dzI=i;hqUI()};Z.append(b)});drawDZ()}
+function drawDZ(){const c=$('#dzm'),x=c.getContext('2d'),N=c.width;x.imageSmoothingEnabled=false;x.drawImage(mbg,0,0,N,N);x.fillStyle='#16130f8c';const cs=N/MC;for(let j=0;j<MC;j++)for(let i=0;i<MC;i++)if(!seen[j*MC+i])x.fillRect(i*cs,j*cs,Math.ceil(cs),Math.ceil(cs));
+ x.font=`${Math.round(N/18)}px Px,sans-serif`;const tx=(t,u,q,c)=>{x.fillStyle='#16130f';x.fillText(t,u-x.measureText(t).width/2+1,q+1);x.fillStyle=c;x.fillText(t,u-x.measureText(t).width/2,q)};
+ {const[u,q]=m2c(FORT[0],FORT[1],N),r=N*42/MW;x.strokeStyle='#e0412e';x.lineWidth=2;x.strokeRect(u-r,q-r,2*r,2*r);tx('喪鐘要塞',u,q-r-4,'#ff8a70')}
+ const m=MS[msI];if(m.pts)for(const[X,Z,n]of m.pts){const[u,q]=m2c(X,Z,N),r=N/34;x.fillStyle='#f0c04c';x.beginPath();x.moveTo(u,q-r);x.lineTo(u+r,q);x.lineTo(u,q+r);x.lineTo(u-r,q);x.fill();tx(n,u,q-r-3,'#f0c04c')}
+ DZ.forEach((z,i)=>{const[u,q]=m2c(z.p[0],z.p[1],N),s=i==dzI,r=N/22;x.lineWidth=s?3:1.5;x.strokeStyle=s?'#f0c04c':'#efe6cc';x.beginPath();x.arc(u,q,r,0,6.283);x.stroke();if(s){x.beginPath();x.moveTo(u-r*1.6,q);x.lineTo(u+r*1.6,q);x.moveTo(u,q-r*1.6);x.lineTo(u,q+r*1.6);x.stroke();
+  const yw=Math.atan2(-z.p[0],-z.p[1]),dx=Math.sin(yw),dz=-Math.cos(yw);x.setLineDash([4,4]);x.beginPath();x.moveTo(u-dx*N*.5,q-dz*N*.5);x.lineTo(u,q);x.stroke();x.setLineDash([])}tx(z.n,u,q+r+N/16,s?'#f0c04c':'#efe6cc')});x.lineWidth=1}
+$('#dzm').onclick=e=>{const c=$('#dzm'),r=c.getBoundingClientRect(),N=c.width;let px=(e.clientX-r.left)/r.width*N,py=(e.clientY-r.top)/r.height*N;if(rot()){px=(e.clientY-r.top)/r.height*N;py=(1-(e.clientX-r.left)/r.width)*N}let b=-1,bd=N/8;DZ.forEach((z,i)=>{const[u,q]=m2c(z.p[0],z.p[1],N),d=Math.hypot(u-px,q-py);if(d<bd){bd=d;b=i}});if(b>=0){dzI=b;hqUI()}};
+function hqPage(p){$('#hqm').hidden=p!='sortie';for(const b of document.querySelectorAll('#hqn button'))b.setAttribute('aria-pressed',b.dataset.h==p);hqStep.l=null}
+for(const b of document.querySelectorAll('#hqn button'))b.onclick=()=>{const h=b.dataset.h;$('#pan').hidden=true;if(h=='sortie')hqPage($('#hqm').hidden?'sortie':'');else if(h=='mod'||h=='sk'){mTab=h;openMod(true)}else if(h=='who')stage(true,'e');else if(h=='set'){$('#pan').hidden=!$('#pan').hidden}};
+$('#go').onclick=()=>sortie();$('#debok').onclick=()=>{$('#deb').hidden=true};
+function goHQ(r){mode='hq';if(dropS)dropEnd(true);cineClear();if(fpv)setFPV(false);if(free)setFree(false);app.classList.add('hq');app.classList.remove('cine');for(const id of['#bp','#map','#over','#cine','#ban'])$(id).hidden=true;
+ $('#mp').hidden=true;$('#hq').hidden=false;hqSync=true;hqStep.l=null;objHUD();hqPage('sortie');hqUI();
+ if(r){$('#deb').hidden=false;$('#debh').textContent=r.h;$('#debt').innerHTML=`任務：${r.n}<br>擊毀：${r.k}<br>技術點：+${r.tk+r.tm}（擊毀 ${r.tk}${r.tm?'＋任務獎勵 '+r.tm:''}）<br>目前可用：<b>${tpAvail()}</b>`}else $('#deb').hidden=true}
+function sortie(){$('#hq').hidden=true;$('#deb').hidden=true;$('#pan').hidden=true;app.classList.remove('hq');mode='field';reset();msn={...MS[msI],c:0,got:new Set(),done:false,tp0:tpEarn};objHUD();dropStart()}
+// 空投：運輸機飛過投放點，機體出艙、開三具主傘，離地 9 公尺點燃制退火箭著陸
+function cineClear(){for(const o of cineO.splice(0))scene.remove(o.m);if(dropS){scene.remove(dropS.pl);for(const c of dropS.ch)scene.remove(c)}}
+function stepCine(dt){for(let i=cineO.length-1;i>=0;i--){const o=cineO[i];o.t+=dt;o.m.position.addScaledVector(o.v,dt);if(o.k=='ch'){o.v.y=Math.max(o.v.y-dt*1.5,-1.6);o.m.scale.y=Math.max(.12,o.m.scale.y-dt*.3);o.m.rotation.x+=dt*.25}o.m.updateMatrixWorld();if(o.t>o.life){scene.remove(o.m);cineO.splice(i,1)}}}
+function dropStart(){const yaw=P.yaw,dir=v(Math.sin(yaw),0,Math.cos(yaw)),x=P.pos.x,z=P.pos.z,gy=height(x,z),A=78;
+ dropS={t:0,x,z,gy,yaw,dir,A,rel:v(x-dir.x*10,gy+A+6,z-dir.z*10),pl:transport(scene),ch:[],out:false,land:-1,vy:0,h:v(),side:v(dir.z,0,-dir.x)};
+ P.root.visible=P.legsG.visible=false;P.vel.set(0,0,0);cam.far=320;app.classList.add('cine');$('#cine').hidden=false;$('#cnt').textContent='空降　'+DZ[dzI].n;$('#cns').textContent=msn.n;$('#ban').hidden=true;
+ for(const p of props)p.mesh.visible=Math.hypot(p.x-x,p.z-z)<100;for(const M of foes){const on=M.pos.distanceTo(P.pos)<100;M.root.visible=M.legsG.visible=on}props.grass(x,z);gx=x;gz=z;
+ sp=null;noise(140,6,.09,'lowpass',90);tone(48,40,5,.05,'sawtooth')}
+function dropStep(dt){const S=dropS;S.t+=dt;G.uTime.value+=dt;fx.step(dt);stepDebris(dt);stepCine(dt);
+ const pp=S.rel.clone().addScaledVector(S.dir,-170+50*S.t);S.pl.position.copy(pp);S.pl.rotation.set(0,S.yaw,Math.sin(S.t*.7)*.03);S.pl.updateMatrixWorld();
+ if(!S.out&&S.t>=3.4){S.out=true;S.tc=S.t;P.pos.copy(pp).addScaledVector(S.dir,-15);P.pos.y-=2.6;S.h.copy(S.dir).multiplyScalar(11);S.vy=2;P.root.visible=P.legsG.visible=true;sp=null;noise(900,.6,.08,'bandpass',300)}
+ const gh=height(P.pos.x,P.pos.z);
+ if(S.out&&S.land<0){const tt=S.t-S.tc,alt=P.pos.y-gh;
+  if(tt>.6&&!S.ch.length){for(let i=0;i<3;i++){const c=chute(scene,4.4,7.5);c.rotation.order='YXZ';c.userData.a=S.yaw+i*2.094;S.ch.push(c)}sp=null;noise(1600,.5,.07,'highpass',600)}
+  const open=S.ch.length>0,tv=open?(alt<9?2.4:16):60;S.vy+=open?(tv-S.vy)*Math.min(1,dt*(alt<9?3.2:1.5)):9.8*dt;
+  if(open&&alt<9){if(!S.retro){S.retro=true;flash(P.pos.clone().add(v(0,1,0)),2.4,4);sp=null;noise(700,1.4,.12,'lowpass',200)}for(const s of[-1,1]){const e=P.body.localToWorld(v(s*1.1,.4,-.6));fire(e,.7);if(Math.random()<.5)smoke(e,1,.5,{life:1,c:[.6,.56,.5]})}}
+  S.h.multiplyScalar(Math.exp(-dt*1.1));P.pos.addScaledVector(S.h,dt);P.pos.y-=S.vy*dt;P.yaw=P.ty=S.yaw;P.pitch=0;
+  for(const L of P.legs){home(P,L,L.foot);L.foot.y=P.pos.y-.6}pose(P,0);
+  const k=clamp((tt-.6)/.55,0,1),sc=k<1?k*(1+.3*Math.sin(k*PI)):1;S.ch.forEach((c,i)=>{c.position.copy(P.pos).add(v(0,(P.bodyH||2.6)+1.4,0));c.rotation.set(.36+Math.sin(S.t*1.3+i)*.04,c.userData.a,0);c.scale.set(sc,sc*(.4+.6*k),sc);c.updateMatrixWorld()});
+  if(P.pos.y<=gh+.02){S.land=S.t;P.pos.y=gh;for(const L of P.legs)home(P,L,L.foot);pose(P,0);dust(P.pos,36,2.2);dust(P.pos,14,1.2);sp=P.pos.clone();SND.hit();SND.boom(.45);shake=.9;
+   for(const c of S.ch)cineO.push({m:c,t:0,life:6,k:'ch',v:v(rand(1.5,3),-.4,rand(-1,1))});S.ch=[]}}
+ if(S.land>=0)pose(P,dt);
+ // 鏡頭：先在地面仰看運輸機，出艙後跟著機體，著地後接回遊戲鏡頭
+ const c0=v(S.x,S.gy,S.z);shake*=Math.exp(-dt*6);
+ if(!S.out){cam.position.copy(c0).addScaledVector(S.side,18).addScaledVector(S.dir,-6);cam.position.y=S.gy+2.4;cam.lookAt(pp);camT.copy(c0)}
+ else if(S.land<0){const c=P.pos.clone().add(v(0,3,0)),oa=S.yaw+PI*.55+(S.t-S.tc)*.13,cd=S.ch.length?28:17;cam.position.set(c.x+Math.sin(oa)*cd,Math.max(c.y+1,gh+8),c.z+Math.cos(oa)*cd);cam.lookAt(c.x,c.y+(S.ch.length?4.6:1.5),c.z);camT.copy(P.pos)}
+ else{const u=clamp((S.t-S.land)/1.5,0,1),e=u*u*(3-2*u),a=S.yaw,dist=19*zoom,pt=.8,tgt=P.pos.clone().add(v(0,1.1,0)),gp=v(tgt.x-Math.sin(a)*Math.cos(pt)*dist,tgt.y+Math.sin(pt)*dist,tgt.z-Math.cos(a)*Math.cos(pt)*dist);
+  if(!S.cp){S.cp=cam.position.clone();S.cl=P.pos.clone().add(v(0,5.5,0))}cam.position.lerpVectors(S.cp,gp,e);cam.lookAt(S.cl.clone().lerp(tgt,e));camT.copy(P.pos);if(u>=1)dropEnd()}
+ cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateProjectionMatrix();cam.updateMatrixWorld();stepLabs(dt)}
+function dropEnd(skip){const S=dropS;if(!S)return;dropS=null;if(skip&&S.land<0){P.pos.set(S.x,S.gy,S.z);P.yaw=P.ty=S.yaw;P.root.visible=P.legsG.visible=true;for(const L of P.legs)home(P,L,L.foot);pose(P,0);for(const c of S.ch)scene.remove(c);dust(P.pos,20,1.6)}
+ cineO.push({m:S.pl,t:0,life:skip?0:5,k:'pl',v:S.dir.clone().multiplyScalar(50)});if(skip)scene.remove(S.pl);
+ cam.far=170;cam.updateProjectionMatrix();app.classList.remove('cine');$('#cine').hidden=true;cyaw=S.yaw;orb=0;pitchO=0;camT.copy(P.pos);P.grace=G.uTime.value+6;
+ if(mode=='field'){banner(msn.n+'　'+(msn.id=='free'?'自由作戰':'開始'));objHUD();dia()}}
+$('#skip').onclick=()=>dropEnd(true);
+applyLook();reset();camT.copy(P.pos);if(mode=='hq')app.classList.add('hq');
+let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(document.hidden)return;if(show)stepShow(dt);else if(mode=='hq'){hqStep(dt);pipe.draw(hqS,hqCam,hqT);return}else if(dropS)dropStep(dt);else started?step(modOpen()?0:dt):(orb+=dt*.12,step(0));pipe.draw(scene,cam,camT);hitCam(dt)}
+if(DEV)window.g={step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):mode=='hq'?hqStep(dt):dropS?dropStep(dt):step(dt)},hq:r=>goHQ(r),sortie:(m,d)=>{msI=m??msI;dzI=d??dzI;sortie()},get mode(){return mode},get dropS(){return dropS},dropSkip:()=>dropEnd(true),get msn(){return msn},hqDraw:()=>{hqStep(1/30);pipe.draw(hqS,hqCam,hqT);return cv.toDataURL('image/png')},get kills(){return kills},tp:()=>tpAvail(),part,stage,get show(){return show},draw:()=>{pipe.draw(scene,cam,camT);hitCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset};
 else requestAnimationFrame(loop);
 if(DEV){$('#load').remove();app.classList.remove('pre')}else $('#load').classList.add('ok');

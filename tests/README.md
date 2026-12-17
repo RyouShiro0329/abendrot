@@ -22,6 +22,8 @@ Chrome 路徑預設 `/usr/bin/google-chrome`，可用環境變數 `CHROME` 指�
 | `multitouch.mjs` | 移動中同時按其他按鍵（雙指觸控） | `fpv after tap while moving: true []` |
 | `fire-drag.mjs` | 開火鍵：輕點、拖曳放開、拖回中心取消 | 彈數依序 30→29→28→28 |
 | `ammo-loadout.mjs` | 整備配彈與戰鬥中切換彈種 | `[]` |
+| `skill-tree.mjs` | 技能樹：五大分支、前置條件、技術點、解鎖後改裝頁跟著開放 | `[]` |
+| `hq-sortie.mjs` | 基地主頁面 → 出擊 → 空投過場 → 撤離 → 任務結算（截圖寫到 /tmp） | `[]` |
 | `encyclopedia.mjs` | 百科：每個單位都能切換、友軍分頁 | 12 個敵人代號與 `[]` |
 | `damage-diagram.mjs` | 右上角裝甲受損圖 | 敵人名稱、擊穿與 `[]` |
 | `kill-label.mjs` | 擊毀時頭上跳出「擊毀」 | labels 裡有 `擊毀:r k` |

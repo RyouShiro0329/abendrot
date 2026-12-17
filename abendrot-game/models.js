@@ -294,14 +294,6 @@ export function scenery(scene,rnd){
  const bagArc=(cx,cz,r,a0,a1,h=3)=>{const L=Math.abs(a1-a0)*r,nc=Math.max(1,Math.round(L/2.1));for(let c=0;c<nc;c++){const ca=a0+(a1-a0)*(c+.5)/nc,px=cx+Math.cos(ca)*r,pz=cz+Math.sin(ca)*r,b=new B(),n=Math.max(2,Math.round(L/nc/.56)),h0=height(px,pz);
    for(let k=0;k<h;k++)for(let i=0;i<=n-(k%2?1:0);i++){const a=a0+(a1-a0)*(c+(i+(k%2)*.5)/n)/nc,x=cx+Math.cos(a)*r-px,z=cz+Math.sin(a)*r-pz;b.box(.6,.25,.38,x,height(px+x,pz+z)-h0+.13+k*.24,z,SAND[(i+k+c)%3],{ry:-a-Math.PI/2+(i%2?.04:-.04),k:0})}
    add(b,px,pz,{r:1.05,hp:220,kind:'sand',col:0xbba87a})}};
- {const [bx,bz]=BASE;
-  bagArc(bx,bz,11,.4+.42,.4+6.283-.42,3);
-  let b=new B();for(const [x,z] of[[-.8,-.8],[.8,-.8],[.8,.8],[-.8,.8]])b.rod(x,0,z,x*.25,11,z*.25,.07,0x5d5a52,{k:2});for(let y=1.5;y<10;y+=2.2)b.rod(-.8+y*.055,y,-.8+y*.055,.8-y*.055,y+1.1,.8-y*.055,.04,0x5d5a52,{k:2});b.box(.9,.5,.5,0,11.2,0,0x7d4a3c,{k:0}).rod(0,11,0,0,14,0,.03,0x34332f,{k:2}).cyl(.12,.12,.12,0,14.05,0,0xe7604a,{k:3});add(b,bx+6,bz+5,{r:1});
-  b=new B();for(const z of[-1.2,1.2])b.cyl(1,1,4,0,1.1,z,0x6e7d58,{ax:'x',seg:12,k:1}).box(3.6,.4,.3,0,.15,z,0x4a453c);b.box(.3,.3,.3,2.1,1.1,1.2,0xb08a3e,{k:4});add(b,bx-6,bz+4,{ry:.4,r:2.4,col:0x6e7d58});
-  b=new B();b.box(3.2,1.8,3,0,.9,0,0x8f8a68,{tx:.25,k:6}).box(3.4,.1,3.2,0,.05,0,0x4a453c).box(.8,1.2,.05,0,.6,1.52,0x3a342c,{k:0});add(b,bx+5,bz-5,{ry:-.3,r:2});
-  b=new B();for(const s of[-1,1])b.rod(s*2.4,0,-1.6,s*2.4,5,-1.6,.12,0x6b6150,{k:2}).rod(s*2.4,0,1.6,s*2.4,5,1.6,.12,0x6b6150,{k:2}).rod(s*2.4,5,-1.6,s*2.4,5,1.6,.12,0x6b6150,{k:2});b.box(5.2,.3,.35,0,5,0,0x7d4a3c,{k:0}).box(.4,.5,.5,0,4.6,0,0x4a453c).rod(0,4.4,0,0,3.2,0,.03,0x34332f,{k:2});add(b,bx-1,bz-4,{r:.3});
-  for(let i=0;i<6;i++){b=new B();b.box(1,.06,.5,0,.03,0,i%2?0xd8c24a:0x34332f,{k:0});add(b,bx-1+(i-2.5)*1,bz-4+2.2,{r:0,kind:'flat'})}
-  [[3,2,.4],[3.8,2.6,1],[-3,-6,.2]].forEach(([x,z,r])=>crate(bx+x,bz+z,r))}
  // ruined town to the north-east
  house(52,48,.3);house(70,62,1.8);house(48,72,-.4);house(78,40,2.6);wall(58,58,.9,6);wall(40,60,2,4);wall(66,78,.2,5);bags(60,40,.4,8);bags(72,52,2.2,7);
  [[56,66,.5],[62,44,1]].forEach(p=>crate(...p));[[55,55,0x9a4f3d],[56,56,0x6e7d58],[68,70,0x9a4f3d]].forEach(p=>drum(...p));

@@ -4,8 +4,8 @@ const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/goo
 const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:2});
 await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('abendrot-tp','40')});await p.reload();await new Promise(r=>setTimeout(r,2500));
-await p.evaluate(()=>document.querySelector('#mod').onclick());await new Promise(r=>setTimeout(r,200));
-await p.evaluate(()=>document.querySelector('#mtab [data-t=sk]').click());
+await p.evaluate(()=>g.hq());await p.evaluate(()=>document.querySelector('#hqn [data-h=sk]').click());await new Promise(r=>setTimeout(r,200));
+
 const st=()=>p.evaluate(()=>[document.querySelector('#sk .skh b').textContent,[...document.querySelectorAll('#sk .skn')].map(e=>e.className.replace('skn','').trim()||'-').join(',')].join(' | '));
 console.log('分支數',await p.evaluate(()=>document.querySelectorAll('#sk .skb button').length),await st());
 // 前置未滿：直接點核心，按鈕應停用
