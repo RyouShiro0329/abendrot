@@ -38,6 +38,7 @@
 | `walker.py` | 兩足自走砲 `w_hull`、`w_tur`、`w_gun`（三聯砲）、`w_opt`（測距儀）、腿 `w_up`／`w_lo`／`w_ft` |
 | `drone.py` | 空中雜魚無人機 `d_hull`（機身與導管）、`d_prop`（槳葉，四組共用）、`d_gun` |
 | `bomber.py` | 俯衝轟炸無人機 `b_hull`、`b_wingL`／`b_wingR`（含尾桁）、`b_prop`、`b_bomb` |
+| `spider.py` | 地面雜魚四足爬蟲 `n_body`、`n_tur`、`n_gun`、腿 `n_up`／`n_lo`／`n_ft` |
 | `scout.py` | 偵察型窺伺者（氣墊偵察艇）`s_hull`、`s_fan`、`s_prop`、`s_tur`、`s_gun`、`s_mast` |
 | `plane.py` | 空投運輸機 `x_plane`、螺旋槳 `x_prop`（1/5 比例建模，`hq.js` 的 `transport()` 放大 5 倍；配色 `PAL.air`） |
 

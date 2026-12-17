@@ -248,6 +248,17 @@ export function igel(scene,C,name){
    艙底吊自衛雙聯機槍塔。活著時小隊更準、射得更快；雷達被打掉就斷開指揮鏈；本體被擊毀小隊陷入混亂（commander.py）。 */
 /* 第三代・胡蜂 共軸攻擊直升機（空中襲擊）：細長裝甲機身沒有座艙玻璃，機頂共軸雙層旋翼、機尾導管推進風扇，
    短翼掛兩具火箭莢艙，機鼻下方雙聯 30 公尺機砲塔。在 13 公尺高度繞著你飛、找機會低空掃射；打掉旋翼就墜毀（hornet.py）。 */
+/* 第三代・蜘蛛 四足機槍爬蟲（地面雜魚）：扁圓甲殼、四條細長腿、背上雙聯機槍；四台一群快速橫移繞著你打（spider.py） */
+export function spinne(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:.95,name,C,kind:'n',lp:'n_',heavy:false,small:true,stepT:.2,lift:.3};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();b.box(1.1,.5,1.4,0,0,0,C.a);part(M,'hull','甲殼',45,8,M.body,b,{main:true,bk:'n_body'});M.exh=[];M.fireP=[0,.2,0];
+ M.tur=hold(M.body,0,.3,-.05);b=new B();b.cyl(.22,.24,.2,0,.06,0,C.b,{seg:10});part(M,'tur','砲塔',25,6,M.tur,b,{bk:'n_tur'});
+ M.arm=hold(M.tur,0,.14,.05);b=new B();b.box(.24,.12,.7,0,0,.3,C.dk);const gun=part(M,'gun','雙聯機槍',16,4,M.arm,b,{bk:'n_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,.7);
+ const nm={'1,1':['LF','左前腿'],'-1,1':['RF','右前腿'],'1,-1':['LB','左後腿'],'-1,-1':['RB','右後腿']};
+ for(const z of[1,-1])for(const s of[-1,1]){const[k,l]=nm[s+','+z];const up=new B();up.box(.14,.7,.14,0,-.35,0,C.b);const lo=new B();lo.box(.1,.9,.1,0,-.45,0,C.d);const ft=new B();ft.box(.1,.16,.12,0,.08,0,C.dk);
+  const L=leg(M,scene,'leg'+k,l,s,{up,lo,ft,hp:14,ar:4,hip:new T.Vector3(s*.45,-.05,z*.4),home:new T.Vector3(s*1.15,0,z*.95),l1:.7,l2:.9,ank:.06,pole:[s*.8,1,z*.3],grp:s*z>0?0:1});L.z=z}
+ return M}
 /* 第三代・禿鷲 雙尾桁俯衝轟炸無人機（空中轟炸）：高空繞圈，俯衝投下兩枚炸彈後拉起，返航補彈再回來；打斷任一側主翼就墜毀（bomber.py） */
 export function geier(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:30,name,C,kind:'b',heavy:false,air:true};
