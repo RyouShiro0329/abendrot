@@ -4,3 +4,4 @@ abendrot-game/o.js
 abendrot-game/dev.html
 *.blend1
 tests/out/
+tests/package-lock.json
