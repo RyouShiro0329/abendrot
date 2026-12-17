@@ -246,6 +246,21 @@ export function igel(scene,C,name){
  M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
 /* 第三代・指揮者 三足指揮機：三條細長高腳撐起扁圓指揮艙（離地近 5 公尺），艙頂旋轉雷達陣列連結整個小隊，
    艙底吊自衛雙聯機槍塔。活著時小隊更準、射得更快；雷達被打掉就斷開指揮鏈；本體被擊毀小隊陷入混亂（commander.py）。 */
+/* 第三代・胡蜂 共軸攻擊直升機（空中襲擊）：細長裝甲機身沒有座艙玻璃，機頂共軸雙層旋翼、機尾導管推進風扇，
+   短翼掛兩具火箭莢艙，機鼻下方雙聯 30 公尺機砲塔。在 13 公尺高度繞著你飛、找機會低空掃射；打掉旋翼就墜毀（hornet.py）。 */
+export function hornisse(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:13,name,C,kind:'v',heavy:false,air:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();b.box(2,1.9,7,0,0,.4,C.a).box(.6,.6,3,0,.1,-3.8,C.a).box(3.6,.15,.9,0,-.25,.1,C.b);
+ part(M,'hull','機身',230,18,M.body,b,{main:true,bk:'v_hull'});M.exh=[[.82,1.05,-1.85],[-.82,1.05,-1.85]];M.fireP=[0,.9,-.5];
+ const rg=hold(M.body,0,1.4,.1);b=new B();b.cyl(.15,.15,1.6,0,.8,0,C.m,{seg:8}).cyl(.35,.35,.3,0,1.2,0,C.d,{seg:10});
+ const rp=part(M,'rot','共軸旋翼',75,8,rg,b,{kind:'fan',bk:'v_rot',crash:true,z:0,side:0,ax:'y'});
+ const g=blGeo('v_blade',C);M.bladeA=new T.Mesh(g,rp.m);M.bladeB=new T.Mesh(g,rp.m);for(const[m,y]of[[M.bladeA,.55],[M.bladeB,1.2]]){m.position.y=y;m.layers.enable(1);m.raycast=()=>{};rp.mesh.add(m)}
+ M.fanP=new T.Mesh(blGeo('v_fan',C),M.parts.hull.m);M.fanP.position.set(0,.1,-5.55);M.fanP.layers.enable(1);M.fanP.raycast=()=>{};M.parts.hull.mesh.add(M.fanP);
+ M.tur=hold(M.body,0,-.75,2.45);b=new B();b.cyl(.42,.3,.45,0,-.1,0,C.a,{seg:10});part(M,'tur','機砲塔',60,14,M.tur,b,{bk:'v_tur'});
+ M.arm=hold(M.tur,0,-.15,.25);b=new B();b.box(.46,.2,1.6,0,0,.7,C.m);const gun=part(M,'gun','雙聯 30 公釐機砲',40,10,M.arm,b,{bk:'v_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,1.62);
+ M.muzP={};for(const[k,s,l]of[['podL',1,'左火箭莢艙'],['podR',-1,'右火箭莢艙']]){const pg=hold(M.body,s*2.2,-.82,.2);b=new B();b.cyl(.28,.28,1.6,0,0,0,C.b,{ax:'z',seg:10});const pp=part(M,k,l,45,8,pg,b,{bk:'v_pod',pod:true});M.muzP[k]=hold(pp.mesh,0,0,.85)}
+ return M}
 export function dirigent(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:4.75,name,C,kind:'c',lp:'c_'};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);

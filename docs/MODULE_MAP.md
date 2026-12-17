@@ -34,6 +34,7 @@
 | `backgun.py` | 敵方背掛榴彈砲 `b_how`、座機背掛曲射砲 `p_how` |
 | `igel.py` | 雜魚刺蝟自爆輪 `z_whl`（輪胎，遊戲內滾動）、`z_hub`（炸藥艙） |
 | `commander.py` | 指揮型三足指揮機 `c_hull`、`c_ant`（旋轉雷達）、`c_tur`、`c_gun`、腿 `c_up`／`c_lo`／`c_ft` |
+| `hornet.py` | 空中襲擊直升機 `v_hull`、`v_rot`（旋翼軸）、`v_blade`（三葉槳）、`v_tur`、`v_gun`、`v_pod`、`v_fan`（尾推涵道扇） |
 | `scout.py` | 偵察型窺伺者（氣墊偵察艇）`s_hull`、`s_fan`、`s_prop`、`s_tur`、`s_gun`、`s_mast` |
 | `plane.py` | 空投運輸機 `x_plane`、螺旋槳 `x_prop`（1/5 比例建模，`hq.js` 的 `transport()` 放大 5 倍；配色 `PAL.air`） |
 
