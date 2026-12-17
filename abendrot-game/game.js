@@ -21,7 +21,7 @@ scene.matrixAutoUpdate=true;
 let props=scenery(scene,rnd);
 // 基地主頁面用的另一個場景
 const hqS=new T.Scene(),hqCam=new T.PerspectiveCamera(38,1,1,170),hqT=v(0,3.2,0);hqWorld(hqS);let hqM=null,hqA=0,hqSync=true,mode=DEV?'field':'hq',dropS=null;const cineO=[];
-const decal=new Parts(260,true),fx=new Parts(1100,false);scene.add(decal.mesh,fx.mesh);
+const decal=new Parts(260,true),fx=new Parts(1600,false);scene.add(decal.mesh,fx.mesh);
 // chips: casings, splinters, bricks
 const CN=260,chips=[];let cw=0;const cg=new B().box(1,1,1,0,0,0,0xffffff,{k:0,id:9}).geo();const tint=new T.InstancedBufferAttribute(new Float32Array(CN*3),3);cg.setAttribute('iTint',tint);
 const cm=new T.InstancedMesh(cg,mat(251,0,{TINT:1}),CN);cm.frustumCulled=false;cm.raycast=()=>{};cm.layers.enable(1);scene.add(cm);for(let i=0;i<CN;i++)cm.setMatrixAt(i,m4.makeScale(0,0,0));
@@ -191,7 +191,13 @@ function stepRockets(dt){const pm=props.filter(p=>p.mesh.visible).map(p=>p.mesh)
   const tg=[...pm];for(const X of[P,...foes,...wrecks])if(X&&X!==r.M&&(r.M===P||X===P||!X.alive)&&X.pos.distanceTo(r.p)<40)tg.push(...meshes(X));if(r.mark&&Math.random()<.5)fx.add({x:r.mark.x,y:r.mark.y+.2,z:r.mark.z,vx:0,vy:0,vz:0,k:1,s:1.1,life:.07,a:1,fade:0,c:[1,.25,.15]});const h=ray.intersectObjects(tg,false)[0];let at=null;
   if(h){at=h.point;const u=h.object.userData;if(u.prop)hitProp(u.prop,at,40,true);else if(u.part){const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);hurtBy=r.M;hurt(u.part,r.big?110:r.M===P?100:80,r.big?60:r.M===P?55:30,n,dir,at,true)}}else{r.p.addScaledVector(dir,L);if(r.p.y<height(r.p.x,r.p.z)){at=r.p.clone();at.y=height(at.x,at.z)+.1}}
   if(at||r.t>(r.big?25:6)){rockets.splice(i,1);if(at){boom(at,r.big?2.6:.85);for(const X of r.M===P?foes:[P])if(X.alive&&X.pos.distanceTo(at)<16)splash(X,at,r.big?11:r.M===P?4.5:5,r.big?75:r.M===P?55:40)}continue}
-  fx.add({x:r.p.x,y:r.p.y,z:r.p.z,vx:0,vy:0,vz:0,k:3,s:r.big?.25:.35,life:.08,a:1,c:[1,.6,.2]});smoke(r.p,1,r.big?.55:.45,{life:r.big?2:1.3,a:.75,c:r.big?[.5,.48,.45]:[.72,.7,.65],up:.15,vx:0})}}
+  if(r.big){shellFx(r,dir,L);continue}
+  fx.add({x:r.p.x,y:r.p.y,z:r.p.z,vx:0,vy:0,vz:0,k:3,s:.35,life:.08,a:1,c:[1,.6,.2]});smoke(r.p,1,.45,{life:1.3,a:.75,c:[.72,.7,.65],up:.15,vx:0})}}
+// 曲射砲彈飛行：發光彈體拉線、連續的細尾煙（逐段補點不斷線）、下墜時彈底曳光轉紅
+function shellFx(r,dir,L){const p=r.p,A=o=>fx.add(o);A({x:p.x,y:p.y,z:p.z,vx:r.v.x,vy:r.v.y,vz:r.v.z,k:2,s:.24,st:5,life:.05,a:1,c:r.v.y<0?[1,.55,.3]:[1,.85,.5]});
+ A({x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0,k:3,s:.22,life:.06,a:1,c:[1,.6,.2]});
+ for(let j=0;j<2;j++){const q=p.clone().addScaledVector(dir,-L*j/2);A({x:q.x+rand(-.05,.05),y:q.y,z:q.z+rand(-.05,.05),vx:rand(-.15,.15)+.25,vy:rand(0,.25),vz:rand(-.15,.15)+.1,s:rand(.22,.36),gr:3.4,life:rand(1.4,2.2),a:.6,c:[.72,.7,.66],dr:.4})}
+}
 /* ---- input ---- */
 const inp={x:0,y:0,can:false,gat:false},keys={};let looking=false;let orb=0,orbT=0,zoom=1,pitchO=0;
 {const st=$('#st'),nub=$('#nub');let id=null;const mv=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.x)/r.width*2-1,y=(e.clientY-r.y)/r.height*2-1;if(rot())[x,y]=[y,-x];const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}inp.x=x;inp.y=-y;nub.style.transform=`translate(${x*36}px,${y*36}px)`};
