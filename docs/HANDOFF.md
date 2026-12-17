@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.64.0（claude.ai 作品第 83 版）
+- 版本：v0.64.1（claude.ai 作品第 84 版）
 - 試玩：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，私人倉庫 `RyouShiro0329/abendrot`
 
@@ -30,6 +30,7 @@
 - **T-003**：敵人三世代已做第一步（v0.40.0）：德文命名、送葬者改漂浮型、AI 控制痕跡（v0.40.1 主人嫌硬塞的感測桿和三顆紅眼醜，已改成只放在合理位置）。AI 痕跡目前是 `models.js` 的 `eyes()` 程式積木，之後若要做 Blender 版要另寫模型腳本；送葬者的浮升扇也只有積木版（`nobl`）。
 
 ## 5. 已知問題
+- **K-005**：主人回報手機換區後畫面全黑（2026-12-18），雲端 swiftshader 重現不出來；v0.64.1 依最可能原因（閃光數值無效、顯示記憶體）修正，待主人實機確認。
 - **K-001**：建置的字型子集（`px.woff2`）每次輸出的位元組可能不同，`index.html` 的 SHA-256 會跟著變，內容其實相同。
 - **K-002**：puppeteer 觸控測試在 `deviceScaleFactor: 2` 時 touchMove 座標會減半，測試要用 1（見 `docs/RULES.md` 第四節）。
 - **K-004**：`tests/multitouch.mjs` 印出 `fpv after tap while moving: false`，v0.57.5 就已經如此（第一人稱鍵 `#fp` 目前隱藏），不是 v0.58.0 造成的；要改測試或確認第一人稱鍵的去留。

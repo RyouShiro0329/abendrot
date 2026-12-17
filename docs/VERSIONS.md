@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | commit | 說明 |
 |---|---|---|---|
+| v0.64.1 | 2026-12-18 | 見 commit 訊息 | 修主人回報「換區之後整個大崩壞」（手機上換區後畫面全黑）：雲端重現不出來，照最可能的原因修：地面與場景著色器的爆炸閃光算式加防呆（距離太近或太遠、數值無效時不算），`flash` 拒絕無效座標，換區與換地圖時清掉閃光、粒子與留下的登陸艇，換地圖時釋放舊場景的幾何與材質（手機顯示記憶體）；作品第 84 版 |
 | v0.64.0 | 2026-12-18 | 見 commit 訊息 | 等級一改成五大區戰區「布雷瓦勒戰區」：新地形 `beach`（`BCH`、`deep`，海、沙灘、卵石堤、崖、三條谷口）、`flatZone` 整平機場；新檔 `theater.js`（灘頭 `beach`、河谷 `valley`、機場 `airfield`、鎮上 `town`、登陸艇 `lcraft`、入口路牌 `gateMark`）；新設施 `hangar`（Flugzeughalle）、`leitstand`（Gefechtsstand）；入口換區與過場（`gatesOf`、`gateGo`、`secGo`）、登陸艇搶灘過場（`landStart`）；每次出擊隨機配置（`thNew`、小隊 `var`／`opt`）；區域連動 `thStep`（砲擊、空襲、指揮加成 `c3K`）；戰術圖 `drawTac`；新任務搶灘登陸、收復戰區；新測試 `maps-l1.mjs`，`maps-b1.mjs` 改任務與空降點序號，`ui-sizes.mjs` 加戰術圖與換區過場；作品第 83 版 |
 | v0.63.0 | 2026-12-18 | 見 commit 訊息 | 測試地圖：無縫大地圖 `big`（half 300，地面網格 `groundSize` 依地圖重建、邊界 `HALF`／`MW` 改成變數）、分區移動 `sW`／`sE`（`setTerrain` 加平移 `ox`／`oz`、地面著色器 `uOff`、`bocage` 視窗生成；`secMove` 換區、`SEC` 擊毀紀錄、`secStep` 隔區砲擊）；新測試 `maps-test.mjs` |
 | v0.62.1 | 2026-12-18 | 見 commit 訊息 | 灰燼平原改成一開始就開放的「測試地圖」（主人：等全部地圖與分級完善後再決定怎麼處理）；作品第 81 版 |

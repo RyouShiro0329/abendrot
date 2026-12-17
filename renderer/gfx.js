@@ -68,7 +68,7 @@ float L=.27+.13*n.y+.6*d*sh;
 if(uBand>.5){L+=(bayer()-.5)*.17*uDith;L=floor(L*6.+.5)/6.;}
 vec3 lo=b*vec3(.36,.34,.43),hi=b*1.2+vec3(.07,.055,.01);
 vec3 c=L<.5?mix(lo,b,clamp(L/.5,0.,1.)):mix(b,hi,clamp((L-.5)/.4,0.,1.));
-vec3 fd=uFlash.xyz-w;float r=length(fd);float f=uFlash.w*(.35+.65*max(dot(n,fd/r),0.))/(1.+r*r*.12);
+vec3 fd=uFlash.xyz-w;float r=max(length(fd),.05);float f=uFlash.w>.002&&r<80.?uFlash.w*(.35+.65*max(dot(n,fd/r),0.))/(1.+r*r*.12):0.;
 f=floor(f*5.+mix(.5,bayer(),uDith))/5.;
 return c+b*vec3(1.5,.95,.4)*f+vec3(.25,.12,0.)*f*.4;}
 `;
