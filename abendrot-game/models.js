@@ -300,6 +300,23 @@ export function spinne(scene,C,name){
  for(const z of[1,-1])for(const s of[-1,1]){const[k,l]=nm[s+','+z];const up=new B();up.box(.14,.7,.14,0,-.35,0,C.b);const lo=new B();lo.box(.1,.9,.1,0,-.45,0,C.d);const ft=new B();ft.box(.1,.16,.12,0,.08,0,C.dk);
   const L=leg(M,scene,'leg'+k,l,s,{up,lo,ft,hp:14,ar:4,hip:new T.Vector3(s*.45,-.05,z*.4),home:new T.Vector3(s*1.15,0,z*.95),l1:.7,l2:.9,ank:.06,pole:[s*.8,1,z*.3],grp:s*z>0?0:1});L.z=z}
  return M}
+/* 第四代・終焉世代 Götterdämmerung：核動力四足重型機（最終頭目）。車體後段一座小型核子反應爐，供電給車背軌道砲與機首光束砲；
+   兩側電容組是軌道砲的儲能（全打掉就不能開火），背部散熱片打掉會過熱，反應爐被打穿整台爐心熔毀爆炸（gen4.py） */
+export function goetter(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:6.0,name,C,kind:'i',lp:'g4_',heavy:true,stepT:.55,lift:1.1,boss:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();b.box(4.6,2.6,7.4,0,.1,.2,C.a);part(M,'hull','車體',2200,120,M.body,b,{main:true,bk:'g4_hull'});M.fireP=[0,1.4,-2.4];
+ {const g=hold(M.body,0,1.2,-2.4);b=new B();b.cyl(1.7,1.7,1.9,0,.9,0,C.c,{seg:14});part(M,'core','反應爐',500,60,g,b,{bk:'g4_core',core:true})}
+ M.tur=hold(M.body,0,1.45,.6);b=new B();b.cyl(1.05,1.05,1.1,0,.55,0,C.b,{seg:14});part(M,'tur','軌道砲座',600,110,M.tur,b,{bk:'g4_rtur'});
+ M.arm=hold(M.tur,0,1.0,0);b=new B();b.box(.9,.9,8.4,0,0,2.6,C.dk);const gun=part(M,'gun','軌道砲',400,80,M.arm,b,{bk:'g4_rail'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,6.8);
+ for(const[k,s,l]of[['capL',1,'左電容組'],['capR',-1,'右電容組']]){const g=hold(M.body,s*1.75,1.25,.9);if(s<0)g.rotation.y=Math.PI;b=new B();b.box(.9,1.0,2.0,0,0,0,C.d);part(M,k,l,160,20,g,b,{bk:'g4_cap',cap:true})}
+ for(const[k,s,l]of[['radL',1,'左散熱片'],['radR',-1,'右散熱片']]){const g=hold(M.body,s*1.85,1.0,-2.3);if(s<0)g.rotation.y=Math.PI;b=new B();b.box(.5,1.2,3.4,0,.55,0,C.m);part(M,k,l,140,15,g,b,{bk:'g4_rad',rad:true})}
+ {const g=hold(M.body,0,-1.0,3.2);M.beamG=g;b=new B();b.cyl(.6,.6,1.2,0,0,0,C.b,{seg:12}).box(.6,.6,1.6,0,0,.8,C.d);const bp=part(M,'beam','光束砲',220,60,g,b,{bk:'g4_beam'});M.bmuz=hold(bp.mesh,0,0,1.7)}
+ M.exh=[];
+ const nm={'1,1':['LF','左前腿'],'-1,1':['RF','右前腿'],'1,-1':['LB','左後腿'],'-1,-1':['RB','右後腿']};
+ for(const z of[1,-1])for(const s of[-1,1]){const[k,l]=nm[s+','+z];const up=new B();up.box(1.1,3.2,1.1,0,-1.6,0,C.a);const lo=new B();lo.box(.8,3.6,.8,0,-1.8,0,C.b);const ft=new B();ft.box(1.6,.4,1.6,0,.2,0,C.d);
+  const L=leg(M,scene,'leg'+k,l,s,{up,lo,ft,hp:700,ar:90,hip:new T.Vector3(s*2.1,-.5,z*2.0),home:new T.Vector3(s*3.6,0,z*3.3),l1:3.2,l2:3.6,ank:.55,pole:[s*.8,1,z*.4],grp:s*z>0?0:1});L.z=z}
+ return M}
 /* 第三代・禿鷲 雙尾桁俯衝轟炸無人機（空中轟炸）：高空繞圈，俯衝投下兩枚炸彈後拉起，返航補彈再回來；打斷任一側主翼就墜毀（bomber.py） */
 export function geier(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:30,name,C,kind:'b',heavy:false,air:true};
