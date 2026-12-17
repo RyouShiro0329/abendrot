@@ -36,6 +36,7 @@
 | `commander.py` | 指揮型三足指揮機 `c_hull`、`c_ant`（旋轉雷達）、`c_tur`、`c_gun`、腿 `c_up`／`c_lo`／`c_ft` |
 | `hornet.py` | 空中襲擊直升機 `v_hull`、`v_rot`（旋翼軸）、`v_blade`（三葉槳）、`v_tur`、`v_gun`、`v_pod`、`v_fan`（尾推涵道扇） |
 | `walker.py` | 兩足自走砲 `w_hull`、`w_tur`、`w_gun`（三聯砲）、`w_opt`（測距儀）、腿 `w_up`／`w_lo`／`w_ft` |
+| `drone.py` | 空中雜魚無人機 `d_hull`（機身與導管）、`d_prop`（槳葉，四組共用）、`d_gun` |
 | `scout.py` | 偵察型窺伺者（氣墊偵察艇）`s_hull`、`s_fan`、`s_prop`、`s_tur`、`s_gun`、`s_mast` |
 | `plane.py` | 空投運輸機 `x_plane`、螺旋槳 `x_prop`（1/5 比例建模，`hq.js` 的 `transport()` 放大 5 倍；配色 `PAL.air`） |
 

@@ -248,6 +248,14 @@ export function igel(scene,C,name){
    艙底吊自衛雙聯機槍塔。活著時小隊更準、射得更快；雷達被打掉就斷開指揮鏈；本體被擊毀小隊陷入混亂（commander.py）。 */
 /* 第三代・胡蜂 共軸攻擊直升機（空中襲擊）：細長裝甲機身沒有座艙玻璃，機頂共軸雙層旋翼、機尾導管推進風扇，
    短翼掛兩具火箭莢艙，機鼻下方雙聯 30 公尺機砲塔。在 13 公尺高度繞著你飛、找機會低空掃射；打掉旋翼就墜毀（hornet.py）。 */
+/* 第三代・蚊蚋 四旋翼機槍無人機（空中雜魚）：蛋形機身、四具導管旋翼、機腹短機槍；成群低空繞著你打（drone.py） */
+export function muecke(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:6,name,C,kind:'d',heavy:false,air:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();b.box(.5,.5,1,0,0,0,C.a).box(1.5,.15,1.3,0,.1,0,C.d);part(M,'hull','機身',32,6,M.body,b,{main:true,bk:'d_hull'});M.exh=[];M.fireP=[0,.1,0];
+ M.props=[];const g=blGeo('d_prop',C);for(const sx of[-1,1])for(const sz of[-1,1]){const m=new T.Mesh(g,M.parts.hull.m);m.position.set(sx*.62,.12,sz*.55);m.layers.enable(1);m.raycast=()=>{};M.parts.hull.mesh.add(m);M.props.push(m)}
+ M.tur=hold(M.body,0,-.3,.1);M.arm=hold(M.tur,0,0,0);b=new B();b.box(.12,.12,.6,0,0,.2,C.dk);const gun=part(M,'gun','機槍',14,4,M.arm,b,{bk:'d_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,.64);
+ return M}
 /* Dreizack：反關節兩足自走砲，車頂三聯裝火砲；開砲前停步蹲低架砲 */
 export function dreizack(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:5.0,name,C,kind:'w',lp:'w_',heavy:true,biped:true};
