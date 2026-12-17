@@ -605,9 +605,11 @@ function alert(M,why){const GR=M.grp;if(!GR||GR.state=='fight')return;GR.state='
 function patrol(M,dt){const GR=M.grp,r=GR.r,w=r[GR.wi%r.length],lead=foes.find(X=>X.grp===GR);const ox=M.kind=='z'?(M.slot%4)*2.2:M.slot*-6,oz=M.kind=='z'?(M.slot>>2)*2.2:M.slot*-4;const tx=w[0]+ox,tz=w[1]+oz,dx=tx-M.pos.x,dz=tz-M.pos.z,d=Math.hypot(dx,dz);
  if(M===lead&&d<4)GR.wi++;const sp=(M.lost?.8:1.5)*(M.hover?1.15:1-.4*swamp(M.pos.x,M.pos.z));X.set(dx/d*sp,0,dz/d*sp);if(d<2)X.set(0,0,0);if(M.kind=='t'){const hd=Math.atan2(dx,dz);M.yaw=turn(M.yaw,hd,.5*dt);const f=d<2?0:sp*1.5*Math.max(0,Math.cos(wrap(hd-M.yaw)));X.set(Math.sin(M.yaw)*f,0,Math.cos(M.yaw)*f)}M.vel.lerp(X,Math.min(1,dt*2));M.pos.x+=M.vel.x*dt;M.pos.z+=M.vel.z*dt;
  if(M.vel.length()>.3&&M.kind!='t')M.yaw=turn(M.yaw,Math.atan2(M.vel.x,M.vel.z),.6*dt);M.ty=turn(M.ty,M.yaw,.8*dt);M.pitch*=Math.exp(-dt);if(M.whlG)M.whlG.rotation.x+=M.vel.length()*dt/.58}
-function retarget(force){if(!force&&foe&&foe.alive&&foe.pos.distanceTo(P.pos)<70)return;const c=foes.filter(M=>M.alive&&M.pos.distanceTo(P.pos)<60&&(M.grp.state=='fight'||M.pos.distanceTo(P.pos)<42)).sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos));
+function retarget(force){if(!force&&foe&&foe.alive&&foe.pos.distanceTo(P.pos)<140)return;const c=foes.filter(M=>M.alive&&M.root.visible&&M.pos.distanceTo(P.pos)<100&&(M.grp.state=='fight'||M.pos.distanceTo(P.pos)<70)).sort((a,b)=>aimScore(a)-aimScore(b));
  const n=c[0]||null;if(n!==foe){foe=n;tgt='hull';dia()}}
-function nextTarget(){const c=foes.filter(M=>M.alive&&M.root.visible&&M.pos.distanceTo(P.pos)<70).sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos));if(!c.length)return;foe=c[(c.indexOf(foe)+1)%c.length];tgt='hull';dia()}
+// 鎖定優先：鏡頭正前方（偏離角度小）優先，其次才看距離；鏡頭外的敵人排在最後
+function aimScore(M){const d=M.pos.distanceTo(P.pos),off=Math.abs(wrap(Math.atan2(M.pos.x-P.pos.x,M.pos.z-P.pos.z)-(cyaw+orb)));return off*90+d*.35+(off>.75?400:0)}
+function nextTarget(){const c=foes.filter(M=>M.alive&&M.root.visible&&M.pos.distanceTo(P.pos)<120).sort((a,b)=>aimScore(a)-aimScore(b));if(!c.length)return;foe=c[(c.indexOf(foe)+1)%c.length];tgt='hull';dia()}
 // map: 64x64 explored cells over 240 m; terrain picture drawn once
 const MW=370,MC=96,seen=new Uint8Array(MC*MC);try{const m=localStorage.getItem('abendrot-map2');if(m)seen.set(Uint8Array.from(atob(m),c=>c.charCodeAt(0)))}catch(e){}
 const mbg=document.createElement('canvas');mbg.width=mbg.height=MC*2;{const c=mbg.getContext('2d'),N=MC*2,im=c.createImageData(N,N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)/N*MW-MW/2,z=MW/2-(j+.5)/N*MW,w=swamp(x,z),h=height(x,z),rd=Math.abs(x*.45+z*.12-5+3*Math.sin(z*.07));
@@ -760,10 +762,11 @@ function step(dt){G.uTime.value+=dt;bt-=dt;stepPlayer(dt);nFight=Math.max(1,foes
  if(bT>0&&(bT-=dt)<=0)$('#ban').hidden=true;
  // camera
  if(free){(fpv?camFPV:camFree)(dt);stepLabs(dt);hud();$('#ret').hidden=true;return}
- const eng=foe&&foe.pos.distanceTo(P.pos)<65,d=eng?foe.pos.clone().sub(P.pos):v(0,0,0),D=d.length(),port=cam.aspect<1;if(eng)cyaw=turn(cyaw,Math.atan2(d.x,d.z),dt*Math.min(2.2,1.4*Math.abs(wrap(Math.atan2(d.x,d.z)-cyaw))+.02));
+ // 鎖定時鏡頭不自動轉向目標（主人覺得跳來跳去不舒服），只由玩家拖曳轉；位置固定在座機後上方
+ const D=0,port=cam.aspect<1;
  orbT-=dt;
- const mid=P.pos.clone().addScaledVector(d,(port?.59:.5)*Math.min(1,24/Math.max(D,1))*clamp((zoom-.42)/.5,0,1));mid.y+=1.1+clamp(1-zoom,0,.5)*2;camT.lerp(mid,Math.min(1,dt*4));
- const dist=(port?17+D*.78:19+D*.85)*zoom,pt=clamp((port?.9:.8)+pitchO,.06,1.4),a=cyaw+orb;shake*=look.shk===0?0:Math.exp(-dt*8);
+ const mid=P.pos.clone();mid.y+=1.1+clamp(1-zoom,0,.5)*2;camT.lerp(mid,Math.min(1,dt*4));
+ const dist=(port?24:27)*zoom,pt=clamp((port?.9:.8)+pitchO,.06,1.4),a=cyaw+orb;shake*=look.shk===0?0:Math.exp(-dt*8);
  cam.position.set(camT.x-Math.sin(a)*Math.cos(pt)*dist,camT.y+Math.sin(pt)*dist,camT.z-Math.cos(a)*Math.cos(pt)*dist);cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+1.2);cam.lookAt(camT);cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
  stepLabs(dt);hud();const r=$('#ret');if(foe&&foe.alive&&foe.parts[tgt]){const[x,y]=proj(wp(foe.parts[tgt]));r.hidden=false;r.style.transform=`translate(${x|0}px,${y|0}px)`;if(G.uTime.value>(hud.t||0)){hud.t=G.uTime.value+.25;dirty=true}}else r.hidden=true}
 /* ---- 聯軍前進基地（主頁面）、任務、空投 ---- */
