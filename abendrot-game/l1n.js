@@ -94,8 +94,8 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  // 卵石堤上的低矮海堤（谷口前斷開）與崖腳鐵絲網
  {const seg=[];for(let X=-200;X<=200;X+=4){if(inDraw(X)){if(seg.length>1)cwall(Wp(seg),1.5,.9);seg.length=0;continue}seg.push([X,shoreX(X)+63])}if(seg.length>1)cwall(Wp(seg),1.5,.9)}
  {const seg=[];for(let X=-204;X<=204;X+=4){if(L1.DRAWS.some(d=>Math.abs(X-d)<5)){if(seg.length>1)wireBelt(Wp(seg));seg.length=0;continue}seg.push([X,-603+2*Math.sin(X*.1)])}if(seg.length>1)wireBelt(Wp(seg))}
- // 谷口的反戰車牆（中間留 7 公尺缺口給巡邏車）與谷口兩側的地雷
- for(const d of L1.DRAWS){for(const sd of[-1,1])cwall(Wp([[d+sd*3.5,-575],[d+sd*16,-576]]),2.4,1.3);for(let i=0;i<8;i++){const X=d+(rnd()-.5)*26,z=-590+rnd()*14;if(Math.abs(X-d)<3)continue;const[x]=W(X,z);MINES.push([x,z])}}
+ // 谷口的反戰車牆（中間留 13 公尺缺口，機體過得去）與谷口兩側的地雷
+ for(const d of L1.DRAWS){for(const sd of[-1,1])cwall(Wp([[d+sd*6.5,-575],[d+sd*17,-576]]),2.4,1.3);for(let i=0;i<8;i++){const X=d+(rnd()-.5)*26,z=-590+rnd()*14;if(Math.abs(X-d)<3)continue;const[x]=W(X,z);MINES.push([x,z])}}
  // 崖頂第一線塹壕（胸牆朝海）、第二線塹壕與反戰車壕後方的胸牆
  const south=[0,-1],north=[0,1];
  for(let i=0;i<L1.TR.length;i++){const pl=Wp(L1.TR[i]);duck(pl);if(i<7)parapet(pl,south,{berm:1})}

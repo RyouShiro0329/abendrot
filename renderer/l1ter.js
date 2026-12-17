@@ -44,7 +44,7 @@ function raw(X,z){let h=plateau(X,z);
   const ch=sm(8.5,4.5,d)*(1-.75*fordK(z));h-=2.7*ch}
  // 海岸
  const u=z-shoreX(X);
- if(u<90){const hk=headK(X);let sea=Math.max(-1.6,-.15+u*.05);
+ if(u<240){const hk=headK(X);let sea=Math.max(-1.6,-.15+u*.05);
   const sand=Math.min(1.3,u*.028)+.55*sm(48,56,u)*(1-sm(62,70,u)),k=drawK(X);
   const fc=sm(-594,-566,z)*(1-k)+sm(-612,-470,z)*k,fh=sm(1,13,u),f=fc*(1-hk)+fh*hk;
   const land=sand*(1-f)+h*f;h=u<0?Math.min(sea,land):land;if(u<0&&hk>.5)h=Math.min(h,sea+Math.max(0,u+3)*3)}

@@ -20,5 +20,5 @@ await ev(`document.querySelector('#mtg').click();return 1`);await p.screenshot({
 // 連動：被發現時砲兵打過來
 await ev(`g.P.grace=0;g.P.pos.set(g.L1s()*-222,0,-70);g.step(5);const gr=g.foes.find(M=>M.alive&&M.grp.n=='樹籬裝甲巡邏').grp;g.alert(g.foes.find(M=>M.grp===gr));g.thL.artyT=0;let n=0;for(let i=0;i<60;i++){g.step(1);}return 'spotted, arty alive '+g.thL.st.arty+' air '+g.thL.st.air+' c3K '+g.c3K`);
 // 第二次出擊鏡像可能不同
-await ev(`g.hq();g.step(2);const r=[];for(let i=0;i<4;i++){g.sortie(2,3);g.step(2);r.push(g.L1s()+':'+g.P.pos.x.toFixed(0));g.hq();g.step(2)}return 'mirror '+r.join(' ')`);
+await ev(`g.hq();g.step(2);const r=[];for(let i=0;i<4;i++){g.sortie(2,2);g.step(2);r.push(g.L1s()+':'+g.P.pos.x.toFixed(0));g.hq();g.step(2)}return 'mirror '+r.join(' ')`);
 console.log(errs);await b.close();
