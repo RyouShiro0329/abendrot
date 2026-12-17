@@ -30,11 +30,25 @@ const heightB=(x,z)=>{let h=1.5*Math.sin(x*.021+.3)*Math.cos(z*.017)+.5*Math.sin
  const dr=Math.abs(z-BOC.rz(x)),v=sm(26,6,dr);h=h*(1-v*.7)-v*.6-sm(7,2.5,dr)*2.2;
  const ln=Math.max(sm(4.6,2.4,Math.abs(x-BOC.lx(z))),sm(4.6,2.4,Math.abs(z-BOC.lz(x))));h-=ln*1.5*(1-v);return onBr(x,z)?Math.max(h,BOC.deck):h};
 {const[x,z]=BOC.bridge;BOC.deck=Math.max(heightB(x,z-11.5),heightB(x,z+11.5))+.15}
+// 機場跑道等需要整平的區塊（全域座標 [x0,z0,x1,z1,高度]），邊緣 10 公尺內漸變回原地形
+BOC.flat=[];export function flatZone(x0,z0,x1,z1){const h=heightB((x0+x1)/2,(z0+z1)/2);BOC.flat.push([x0,z0,x1,z1,h]);return h}
+const heightBF=(x,z)=>{let h=heightB(x,z);for(const[a,b,c,d,fh]of BOC.flat){const dx=Math.max(a-x,0,x-c),dz=Math.max(b-z,0,z-d),k=sm(10,0,Math.hypot(dx,dz));if(k>0)h+=(fh-h)*k}return h};
+// ---- 等級一戰區 灘頭（主人 2026-12-18「最一開始的登陸艇、海灘，然後一路打進內陸」；地形參考 1944 年諾曼第的灘頭）----
+// 南邊是海（淺灘可以涉水，再深就過不去），沙灘、卵石堤，接著一道高約 14 公尺的崖；崖上是台地。
+// 三條谷口（draw）是車輛唯一爬得上去的緩坡，其餘崖面太陡，只能往下跳、不能往上爬
+export const BCH={shore:x=>-110+6*Math.sin(x*.02+.4),draws:[-120,0,110],cliff:[-52,-30],top:14};
+const drawK=x=>Math.max(...BCH.draws.map(d=>sm(20,8,Math.abs(x-d))));
+const heightC=(x,z)=>{const u=z-BCH.shore(x);if(u<0)return Math.max(-1.25,-.12+u*.05);
+ const sand=Math.min(1.2,u*.028)+.55*sm(42,50,u)*(1-sm(56,64,u)),k=drawK(x),f=sm(BCH.cliff[0],BCH.cliff[1],z)*(1-k)+sm(-64,38,z)*k;
+ const top=BCH.top+1.2*Math.sin(x*.03)*Math.cos(z*.025)+.45*Math.sin(x*.11+z*.07)-k*2.5*(1-sm(10,60,z));return sand*(1-f)+top*f};
+const swampC=(x,z)=>sm(2,-3,z-BCH.shore(x));
+const rimC=(x,z)=>drawK(x)<.4&&z>BCH.cliff[0]-3&&z<BCH.cliff[1]+3;
+export const deep=(x,z)=>TER.k=='beach'&&z<BCH.shore(x)-18;
 // ox、oz：分區地圖是同一片樹籬地形上的不同視窗（東區＝往東平移 360 公尺）
-export const swamp=(x,z)=>TER.k=='bocage'?swampB(x+TER.ox,z+TER.oz):swampA(x,z);
-export const height=(x,z)=>TER.k=='bocage'?heightB(x+TER.ox,z+TER.oz):heightA(x,z);
-export const rim=(x,z)=>TER.k=='bocage'?false:rimA(x,z);
-export function setTerrain(k,ox=0,oz=0){TER.k=k;TER.ox=ox;TER.oz=oz;G.uMap.value=k=='bocage'?1:0;G.uOff.value.set(ox,oz)}
+export const swamp=(x,z)=>TER.k=='bocage'?swampB(x+TER.ox,z+TER.oz):TER.k=='beach'?swampC(x,z):swampA(x,z);
+export const height=(x,z)=>TER.k=='bocage'?heightBF(x+TER.ox,z+TER.oz):TER.k=='beach'?heightC(x,z):heightA(x,z);
+export const rim=(x,z)=>TER.k=='bocage'?false:TER.k=='beach'?rimC(x,z):rimA(x,z);
+export function setTerrain(k,ox=0,oz=0){TER.k=k;TER.ox=ox;TER.oz=oz;G.uMap.value=k=='bocage'?1:k=='beach'?2:0;G.uOff.value.set(ox,oz)}
 export const SUN=new T.Vector3(.55,.95,.42).normalize();
 export const G={uTime:{value:0},uShM:{value:new T.Matrix4()},uSh:{value:null},uFlash:{value:new T.Vector4(0,0,0,0)},uDith:{value:1},uBand:{value:1},uSun:{value:SUN},uMap:{value:0},uOff:{value:new T.Vector2()}};
 const NOISE=`
@@ -134,7 +148,14 @@ void main(){vec2 p=vW.xz+uOff;
 vec2 q=mat2(.86,.5,-.5,.86)*p;
 float a=ns(vec3(q.x*.10,q.y*.22,1.))*.6+ns(vec3(q.x*.33,q.y*.8,4.))*.4;
 float s=ns(vec3(q.x*.7,q.y*3.,7.)),t=ns(vec3(q.x*1.1,q.y*5.2,2.));
-vec3 c0;if(uMap>.5){
+vec3 c0;if(uMap>1.5){
+float u=p.y-(-110.+6.*sin(p.x*.02+.4));float k=0.;for(int i=0;i<3;i++){float d=i==0?-120.:i==1?0.:110.;k=max(k,smoothstep(20.,8.,abs(p.x-d)));}
+vec3 c;if(u<0.){float dp=clamp(-u/40.,0.,1.);c=mix(vec3(.40,.53,.52),vec3(.22,.34,.42),dp);float fo=fract((u*.16+uTime*.18)+(s-.5)*.25);c=mix(c,vec3(.80,.82,.78),step(.86,fo)*smoothstep(-26.,-2.,u));c=mix(c,vec3(.84,.86,.80),smoothstep(-1.6,-.2,u));c=mix(c,c*1.12,step(.8,t)*.6);}
+else{c=mix(vec3(.55,.50,.38),vec3(.70,.64,.47),smoothstep(2.,9.,u));c=mix(c,c*.9,step(.7,t));
+float sh=smoothstep(42.,48.,u)*(1.-smoothstep(58.,66.,u));c=mix(c,mix(vec3(.50,.49,.46),vec3(.62,.60,.56),step(.55,ns(vec3(p*1.7,5.)))),sh);
+float gr=smoothstep(-56.,-46.,p.y);vec3 g=mix(vec3(.47,.53,.32),vec3(.41,.48,.29),step(.55,a));g=mix(g,vec3(.58,.57,.38),step(.7,s)*.5);c=mix(c,g,gr);
+float tr=1e3;for(int i=0;i<3;i++){float d=i==0?-120.:i==1?0.:110.;tr=min(tr,abs(p.x-d-3.*sin(p.y*.05)));}c=mix(c,vec3(.47,.39,.29)*(.9+.3*s),smoothstep(2.6,1.4,tr+(s-.5)*.8)*step(-70.,p.y)*.85);}
+c0=c;}else if(uMap>.5){
 float lx=-30.+14.*sin(p.y*.018),lz=18.+10.*sin(p.x*.021+1.),rz=118.+9.*sin(p.x*.017+.5);
 vec2 cid=floor(vec2(p.x+4.*sin(p.y*.045),p.y+4.*sin(p.x*.05))/40.);float hs=fract(sin(dot(cid,vec2(12.9898,78.233)))*43758.5453);
 vec3 c=mix(vec3(.45,.54,.31),vec3(.39,.49,.28),step(.55,a));

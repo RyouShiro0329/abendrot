@@ -20,5 +20,10 @@ for(const [n,vp,portrait] of VP){const p=await b.newPage();p.on('pageerror',e=>e
  await p.evaluate(()=>g.hq({h:'任務完成',n:'武裝偵察',k:3,tk:3,tm:3}));await p.evaluate(()=>g.step(2));await shot('deb');await p.evaluate(()=>document.querySelector('#debok').click());
  await p.evaluate(()=>{g.sortie(0,0);g.dropSkip();g.step(20)});await shot('field');
  await p.evaluate(()=>document.querySelector('#bb').click());await shot('bp');
+ // 等級一戰區：戰術圖、本區地圖、換區過場（v0.64.0）
+ await p.evaluate(()=>{document.querySelector('#bx').click();g.hq();g.step(2);g.map('b1');g.step(2);g.sortie(5,0);g.landSkip();g.step(5);document.querySelector('#mm').click()});await shot('tac');
+ await p.evaluate(()=>document.querySelector('#mtg').click());await shot('secmap');
+ await p.evaluate(()=>{document.querySelector('#map').click();const q=g.gates[0];g.gateGo(q);g.step(30)});await p.screenshot({path:`/tmp/ui/${n}-gate.png`});await chk('gate');
+ await p.evaluate(()=>{g.step(100)});
  await p.close()}
 console.log(errs);await b.close();

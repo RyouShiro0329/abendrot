@@ -73,7 +73,8 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 #cine{position:fixed;inset:0;z-index:6;pointer-events:none}#cine i{position:absolute;left:0;right:0;height:11%;background:#0c0a08}#cine i:first-child{top:0}#cine i:nth-child(2){bottom:0}
 #cnt{position:absolute;left:5%;bottom:13%;margin:0;color:var(--yl);font-size:1.3rem}#cns{position:absolute;left:5%;bottom:calc(13% + 1.9rem);margin:0;color:#efe6cc}
 #skip{position:absolute;right:12px;bottom:calc(11% + 8px);pointer-events:auto}
-#app.cine>*:not(#cv):not(#cine):not(#lab){display:none!important}
+#app.cine>*:not(#cv):not(#cine):not(#lab):not(#xs){display:none!important}
+#xs{position:fixed;inset:0;z-index:12;background:#0c0a08;display:grid;place-content:center;justify-items:center;gap:.7rem;padding:1rem;text-align:center;color:#efe6cc;pointer-events:none}#xs[hidden]{display:none!important}#xs b{font-size:1.6rem;color:var(--yl)}#xs i{font-style:normal;color:#b9ad92;max-width:36rem}#xs p{margin:0;max-width:36rem;font-size:.85rem;color:#ff8a70}
 #obj{position:fixed;left:50%;top:8px;transform:translateX(-50%);margin:0;background:#16130fcc;border:1px solid #57503f;padding:2px 10px;pointer-events:none;z-index:3;white-space:nowrap;font-size:.85rem}
 
 #mtab{display:flex;gap:6px;margin:4px 0}
@@ -108,7 +109,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 #mm{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:96px;height:96px;image-rendering:pixelated;border:2px solid #57503f;touch-action:manipulation}
 #bb{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 106px);background:var(--yl);color:#16130f;border-color:var(--yl)}
 #bp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(340px,calc(100% - 16px));background:#16130ff4;border:2px solid #57503f;padding:10px 12px;display:grid;gap:8px}#bp h2{margin:0;font-size:1rem;font-weight:400;color:var(--yl)}#bp p{margin:0;color:#c9c0a2}#rest{background:var(--yl);color:#16130f;border-color:var(--yl)}
-#map{position:fixed;inset:0;z-index:11;background:#16130fe8;display:grid;place-content:center;justify-items:center;gap:8px;padding:8px;text-align:center}#mbig{width:min(86vh,86vw,512px);height:auto;aspect-ratio:1;image-rendering:pixelated;border:2px solid #57503f}#map p{margin:0;max-width:420px}
+#map{position:fixed;inset:0;z-index:11;background:#16130fe8;display:grid;place-content:center;justify-items:center;gap:8px;padding:8px;text-align:center}#mbig{width:min(calc(100vh - 6rem),86vw,512px);height:auto;aspect-ratio:1;image-rendering:pixelated;border:2px solid #57503f}#map p{margin:0;max-width:34rem;font-size:.85rem}#map.tac #mbig{width:min(calc((100vh - 6rem)*1.52),94vw,760px);aspect-ratio:640/420}#mtg{min-height:2.2rem}
 #nt{right:22px;bottom:calc(196px + env(safe-area-inset-bottom));width:62px;height:62px;background:#16130fd9}.low #nt{bottom:176px}.low #mm{width:80px;height:80px}
 .pre #mm,.pre #bb,.cmp #mm,.cmp #bb{display:none!important}
 #fa{right:22px;bottom:calc(266px + env(safe-area-inset-bottom));width:62px;height:62px;background:#16130fd9;font-size:.85rem;white-space:normal;line-height:1.1}#fa[aria-pressed=true]{background:var(--yl);color:#16130f}
@@ -206,7 +207,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <div id="mp" hidden><h2>整備　改裝</h2><div id="mtab"><button data-t="mod" aria-pressed="true">改裝與配彈</button><button data-t="sk" aria-pressed="false">技能樹</button></div><p id="ms"></p><div id="ml"></div><div id="sk" hidden></div><button id="mok">完成，繼續戰鬥</button></div>
 <canvas id="mm" width="128" height="128" aria-label="小地圖，點一下放大"></canvas><button id="bb" hidden>撤離</button><p id="obj" hidden></p>
 <div id="bp" hidden><h2>呼叫撤離</h2><p id="bt"></p><button id="rest">撤離返回基地</button><button id="bx">取消</button></div>
-<div id="map" hidden><canvas id="mbig" width="512" height="512"></canvas><p>黃色菱形是觀測點，紅點是看得到的敵機，暗處是還沒去過的地方。點一下關閉。</p></div>
+<div id="map" hidden><canvas id="mbig" width="512" height="512"></canvas><p id="mtx">黃色菱形是觀測點，紅點是看得到的敵機，暗處是還沒去過的地方。點一下關閉。</p><button id="mtg" hidden>看本區地圖</button></div>
 <p id="ban" hidden></p>
 <div id="st"><div id="nub"></div></div><button class="fb" id="next">換部位</button><button class="fb" id="nt">換目標</button><button class="fb" id="fa" aria-pressed="false">自由瞄準</button><button class="fb" id="fp" aria-pressed="false" hidden>第一人稱</button><button class="fb" id="aa" hidden>穿甲彈</button><div id="xh" hidden><i></i><span id="xd"></span></div><button class="fb" id="bg">機砲</button><button class="fb" id="bm" hidden>飛彈</button><button class="fb" id="bc">開火</button>
 <p id="keys">WASD 移動　空白鍵 主砲　K 機砲　Q 換部位　E 換目標　M 整備</p>
@@ -216,6 +217,6 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <nav id="hqn"><button data-h="sortie">出擊作戰</button><button data-h="mod">整備改裝</button><button data-h="sk">技能樹</button><button data-h="who">百科</button><button data-h="set">設定</button></nav>
 <section id="hqm"><div class="c1"><div id="hqmp"></div><h2 id="hqmt">作戰地圖</h2><div id="hql"></div><p id="hqd"></p></div><div class="c2"><h2>空降地點</h2><div class="dzw"><canvas id="dzm" width="192" height="192" aria-label="空降地點地圖，點選地點"></canvas></div><div id="hqz"></div><button id="go">出擊</button></div></section>
 <div id="deb" hidden><h2 id="debh"></h2><p id="debt"></p><button id="debok">確認</button></div></div>
-<div id="cine" hidden><i></i><i></i><p id="cns"></p><p id="cnt"></p><button id="skip">跳過</button></div>
+<div id="xs" hidden><b id="xst"></b><i id="xss"></i><p id="xsl"></p></div><div id="cine" hidden><i></i><i></i><p id="cns"></p><p id="cnt"></p><button id="skip">跳過</button></div>
 <div id="load"><h1>往日餘暉</h1><p class="en">Abendrot</p><p>暖機中</p><div class="row"><button id="g1">橫向全螢幕開始</button><button id="g2">直接開始</button><button id="g3">百科</button></div></div></div>
 <script>__JS__</script></body></html>

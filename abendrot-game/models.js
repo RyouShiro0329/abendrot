@@ -312,6 +312,45 @@ export function depot(scene,C,name){
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);
  const b=new B();b.box(6.8,3.4,7.6,0,1.7,0,C.c);part(M,'hull','燃料庫',420,20,M.body,b,{main:true,bk:'y_dep',ammo:true});M.exh=[];M.fireP=[0,2.5,0];
  M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
+/* 等級一戰區的設施目標（程式積木，不用 Blender 零件，所以每個部位都標 nobl）
+   Flugzeughalle 機庫：接管的二戰機場混凝土拱頂機庫，前面兩扇大滑門，側邊附屬間裡是供暖與發電的柴油機（排氣管、散熱格柵）；
+   裡面存著航空燃油與彈藥，被打爆會大爆炸。機場還有機庫或油庫，戰區其他區就會遭到空襲 */
+export function hangar(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'y',sub:'H',heavy:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);
+ const b=new B(),W=16,L=20,CON=C.c,CON2=C.d,DK=0x2a2a26,ST=0x5d5a52;
+ b.box(W+1,.4,L+1,0,.2,0,CON2,{k:6});
+ for(let i=0;i<9;i++){const a=-Math.PI/2+i/8*Math.PI,x=Math.sin(a)*W/2,y=Math.cos(a)*5.6+1.6,nx=Math.sin(a+Math.PI/8)*W/2,ny=Math.cos(a+Math.PI/8)*5.6+1.6;if(i==8)break;
+  b.box(Math.hypot(nx-x,ny-y)+.1,.45,L,(x+nx)/2,(y+ny)/2,0,i%2?CON:CON2,{rz:-Math.atan2(ny-y,nx-x),k:6})}
+ for(const sd of[-1,1])b.box(.5,1.8,L,sd*W/2,.9,0,CON,{k:6});
+ b.box(W,7.2,.4,0,3.6,-L/2,CON2,{k:6});
+ for(const sd of[-1,1])b.box(W/2-.3,5.6,.3,sd*W/4,2.8,L/2+.1,0x4f5342,{k:5}).box(W/2-.3,.25,.4,sd*W/4,5.7,L/2+.15,ST,{k:2});
+ for(let i=0;i<6;i++)b.box(.12,5.4,.05,-W/2+1.4+i*2.6,2.8,L/2+.28,0x3f4236,{k:5});
+ b.box(W+.6,.3,.8,0,.15,L/2+.4,ST,{k:2});
+ // 側邊附屬間：柴油發電機、直立排氣管、散熱格柵
+ b.box(4,3.2,6,W/2+2.2,1.6,-4,CON,{k:6}).box(.1,1.4,3.2,W/2+4.25,1.6,-4,DK,{k:0});for(let i=0;i<7;i++)b.box(.12,1.2,.1,W/2+4.3,1.6,-5.4+i*.46,ST,{k:2});
+ b.rod(W/2+1.2,3.2,-6.2,W/2+1.2,7.4,-6.2,.22,0x3b3833,{k:2}).cyl(.3,.24,.4,W/2+1.2,7.5,-6.2,0x26282a,{k:2});
+ part(M,'hull','機庫',760,40,M.body,b,{main:true,ammo:true,nobl:true});M.exh=[];M.fireP=[0,3.5,0];
+ M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
+/* Gefechtsstand 指揮所：AI 戰區指揮中樞的鋼筋混凝土指揮碉堡，屋頂有觀測潛望塔與無線電天線陣列，
+   後面一間柴油發電機房（排氣管、散熱格柵）供電給無線電與雷達聯絡。它和雷達站都在時，整個戰區的敵人更準、增援更快 */
+export function leitstand(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'y',sub:'L',heavy:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);
+ let b=new B();const CON=C.c,CON2=C.d,DK=0x2a2a26,ST=0x5d5a52;
+ b.box(12,4.2,9,0,2.1,0,CON,{k:6,tx:.94,tz:.92}).box(12.6,.6,9.6,0,4.4,0,CON2,{k:6});
+ for(const x of[-3.5,0,3.5])b.box(1.4,.4,.1,x,2.8,4.25,DK,{k:0});
+ b.box(2,2.6,.2,-4.6,1.3,4.45,0x4a3a2a,{k:5}).box(2.6,3,1.6,-4.6,1.5,5.2,CON2,{k:6});
+ b.cyl(1,1.1,1.2,2.5,5.2,-1,CON2,{seg:10,k:6}).box(1.6,.25,.14,2.5,5.3,-.05,DK,{k:0});
+ // 發電機房
+ b.box(4,2.6,3.6,0,1.3,-6.4,CON2,{k:6}).box(3,1.2,.1,0,1.3,-8.22,DK,{k:0});for(let i=0;i<6;i++)b.box(2.8,.1,.12,0,.8+i*.2,-8.28,ST,{k:2});
+ b.rod(1.4,2.6,-7.6,1.4,6.2,-7.6,.18,0x3b3833,{k:2}).cyl(.26,.2,.35,1.4,6.3,-7.6,0x26282a,{k:2});
+ part(M,'hull','指揮碉堡',980,70,M.body,b,{main:true,nobl:true});M.exh=[];M.fireP=[0,3,0];
+ b=new B();b.rod(-3.5,4.7,-2,-3.5,12,-2,.08,ST,{k:2}).rod(-4.5,10,-2,-2.5,10,-2,.05,ST,{k:2}).rod(-4.2,11.2,-2,-2.8,11.2,-2,.05,ST,{k:2});
+ b.rod(4.5,4.7,2.6,4.5,10,2.6,.07,ST,{k:2});for(const a of[0,2.1,4.2])b.rod(4.5,9.6,2.6,4.5+Math.cos(a)*.9,9.6,2.6+Math.sin(a)*.9,.04,ST,{k:2});
+ b.rod(-3.5,12,-2,-1,4.7,-4.2,.015,0x8a8478,{k:2}).rod(-3.5,12,-2,-6,4.7,-4.2,.015,0x8a8478,{k:2});
+ part(M,'ant','無線電天線',120,8,M.body,b,{nobl:true});
+ M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
 /* 第三代・蜘蛛 四足機槍爬蟲（地面雜魚）：扁圓甲殼、四條細長腿、背上雙聯機槍；四台一群快速橫移繞著你打（spider.py） */
 export function spinne(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:.95,name,C,kind:'n',lp:'n_',heavy:false,small:true,stepT:.2,lift:.3};
@@ -455,7 +494,7 @@ export const ATP=[[108,-40,.2],[34,-80,-.51],[82,32,-2.36],[6,40,Math.PI],[70,-7
 // quad AA mounts inside the fort (absolute x, z), mines on the lower ramp (filled in by scenery)
 export const AAP=[[68,-42],[68,-62],[108,-68]],MINES=[];
 // 草叢：110 公尺見方的一塊跟著玩家移動；泥沼或河邊變成高的深色蘆葦
-function grassField(scene,rnd,props){
+export function grassField(scene,rnd,props,ok){
  const g=new T.BufferGeometry(),P=[],Cc=[],I=[];for(let i=0;i<4;i++){const a=i*1.57+.4,r=.17*(i%2+.5),cx=Math.cos(a)*r,cz=Math.sin(a)*r,h=.42+i%3*.16;for(const q of[0,1.57]){const dx=Math.cos(a+q)*.13,dz=Math.sin(a+q)*.13;P.push(cx-dx,0,cz-dz,cx+dx,0,cz+dz,cx,h,cz)}}
  for(let i=0;i<P.length/3;i++){Cc.push(1,1,1);I.push(0,0)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('aCol',new T.Float32BufferAttribute(Cc,3));g.setAttribute('aInf',new T.Float32BufferAttribute(I,2));g.computeVertexNormals();
  const N=1300,tint=new Float32Array(N*3),gm=mat(0,0,{GRASS:1,TINT:1});gm.side=T.DoubleSide;const im=new T.InstancedMesh(g,gm,N),m=new T.Matrix4(),BX=new Float32Array(N*3);
@@ -463,7 +502,7 @@ function grassField(scene,rnd,props){
  for(let i=0;i<N;i++){if(i%6==0){cx=(rnd()-.5)*110;cz=(rnd()-.5)*110}BX[i*3]=cx+(rnd()-.5)*3;BX[i*3+1]=cz+(rnd()-.5)*3;BX[i*3+2]=rnd()*4|0}
  const ta=new T.InstancedBufferAttribute(tint,3);g.setAttribute('iTint',ta);im.frustumCulled=false;im.raycast=()=>{};scene.add(im);
  // grass lives in a 110 m tile that follows the player; in the swamp it turns into tall dark reeds
- props.grass=(px,pz)=>{for(let i=0;i<N;i++){const x=px+((BX[i*3]-px)%110+165)%110-55,z=pz+((BX[i*3+1]-pz)%110+165)%110-55,w=swamp(x,z),s=(.7+(i%7)*.12)*(1+w*.9);m.makeScale(s,s*(1+w*.8),s);m.setPosition(x,height(x,z)-.02,z);im.setMatrixAt(i,m);const c=cs[BX[i*3+2]];tint.set(w>.5?[.42,.44,.28]:c,i*3)}im.instanceMatrix.needsUpdate=true;ta.needsUpdate=true};props.grass(0,0);
+ props.grass=(px,pz)=>{for(let i=0;i<N;i++){const x=px+((BX[i*3]-px)%110+165)%110-55,z=pz+((BX[i*3+1]-pz)%110+165)%110-55,w=swamp(x,z),s=ok&&!ok(x,z)?0:(.7+(i%7)*.12)*(1+w*.9);m.makeScale(s,s*(1+w*.8),s);m.setPosition(x,height(x,z)-.02,z);im.setMatrixAt(i,m);const c=cs[BX[i*3+2]];tint.set(w>.5?[.42,.44,.28]:c,i*3)}im.instanceMatrix.needsUpdate=true;ta.needsUpdate=true};props.grass(0,0);
  props.grassMesh=im}
 export function scenery(scene,rnd){
  const props=[];const add=(b,x,z,o={})=>{const m=mat();const k=b.mesh(m);k.position.set(x,height(x,z)+(o.y||0),z);k.rotation.y=o.ry||0;scene.add(k);const p={mesh:k,m,r:o.r??1,hp:o.hp??1e9,kind:o.kind||'solid',col:o.col||0x8a7a60,x,z};k.userData.prop=p;props.push(p);k.updateMatrixWorld();return p};
@@ -596,7 +635,7 @@ export function bocage(scene,rnd,win={}){const ox=win.ox||0,oz=win.oz||0,HF=win.
   const p=add(b,cx,cz,{ry,r:1.2,hp:520,kind:'hedge',col:0x4d5f34});p.seg=[ax,az,bx,bz];return p};
  const V=B1.vil,inVil=(x,z,r=40)=>Math.hypot(x-V[0],z-V[1])<r,[t0,t1,t2,t3]=B1.trap.cell,inTrap=(x,z)=>x>t0-3&&x<t1+3&&z>t2-3&&z<t3+3;
  const gap=(x,z)=>[...B1.line,...B1.pak].some(([bx])=>Math.hypot(x-bx,z-BOC.hz(2,bx))<7)||Math.hypot(x-B1.trap.gate[0],z-B1.trap.gate[1])<5;
- const skip=(x,z)=>Math.abs(x-ox)>HF+3||Math.abs(z-oz)>HF+3||Math.abs(z-BOC.rz(x))<12||inVil(x,z)||Math.hypot(x-B1.start[0],z-B1.start[1])<12;
+ const CL=win.clear||[],skip=(x,z)=>CL.some(([a,b,c,d])=>x>a-5&&x<c+5&&z>b-5&&z<d+5)||Math.abs(x-ox)>HF+3||Math.abs(z-oz)>HF+3||Math.abs(z-BOC.rz(x))<12||inVil(x,z)||Math.hypot(x-B1.start[0],z-B1.start[1])<12;
  // 田埂樹籬：南北向與東西向的扭曲格線，每 10 公尺一段；每段有一成多機率是缺口（田門）；圈套那塊田只留北邊一個門
  for(let k=K0;k<=K1;k++)for(let z=oz-HF-4;z<oz+HF+4;z+=10){const ax=BOC.hx(k,z),bx=BOC.hx(k,z+10),mx=(ax+bx)/2,mz=z+5;
   if(skip(mx,mz)||Math.abs(mz-BOC.lz(mx))<7||Math.abs(mx-BOC.lx(mz))<10||gap(mx,mz))continue;if(!inTrap(mx,mz)&&rnd()<.14)continue;hedge(ax,z,bx,z+10)}
@@ -632,7 +671,7 @@ export function bocage(scene,rnd,win={}){const ox=win.ox||0,oz=win.oz||0,HF=win.
   for(const z of[-3.5,3.5])b.box(5.6,dy+1.2,1.6,0,(dy-1.2)/2,z,ST[1],{k:6});for(let i=0;i<4;i++)b.box(.5,.4,.35,-1.5+i,dy-1.2,0,0x9a4f3d,{k:3});
   const p=add(b,bx,bz,{r:0,kind:'flat'});p.mesh.raycast=()=>{}}
  const willow=(x,z)=>{const b=new B(),s=.9+rnd()*.3;b.rod(0,0,0,.4,3*s,0,.3*s,0x5d4a36,{k:5});for(let i=0;i<7;i++){const a=i*.9;b.add(new T.IcosahedronGeometry((1+rnd()*.4)*s,0),[0x6d7a44,0x7a8650,0x5f6c3c][i%3],Math.cos(a)*1.6*s,(3.2+(i%3)*.5)*s,Math.sin(a)*1.6*s,{rx:i,ry:i*2,k:0})}add(b,x,z,{r:.5,hp:70,kind:'tree',col:0x6d7a44})};
- for(let x=ox-HF+4;x<ox+HF-4;x+=13+rnd()*10){if(Math.abs(x-B1.bridge[0])<14)continue;const sd=rnd()<.5?-1:1;willow(x,BOC.rz(x)+sd*(7+rnd()*3))}
+ for(let x=ox-HF+4;x<ox+HF-4;x+=13+rnd()*10){if(Math.abs(x-B1.bridge[0])<14||skip(x,BOC.rz(x)+20))continue;const sd=rnd()<.5?-1:1;willow(x,BOC.rz(x)+sd*(7+rnd()*3))}
  // 碉堡線前的鐵絲網、地雷與警告牌（碉堡在樹籬後面，從開出的射界缺口往南打）
  const wire=(x,z,ry)=>{const b=new B();for(const s of[-1.4,0,1.4])b.rod(s-.5,0,-.4,s+.5,1.2,.4,.04,0x5d5a52,{k:2}).rod(s+.5,0,-.4,s-.5,1.2,.4,.04,0x5d5a52,{k:2});for(const y of[.35,.7,1.05])b.rod(-2,y,0,2,y+.05,0,.012,0x8a8478,{k:2});add(b,x,z,{ry,r:.8,hp:12,kind:'brick',col:0x5d5a52})};
  MINES.length=0;
@@ -644,7 +683,7 @@ export function bocage(scene,rnd,win={}){const ox=win.ox||0,oz=win.oz||0,HF=win.
  for(let i=props.length-1;i>=0;i--){const p=props[i];if(Math.abs(p.x-ox)>HF+8||Math.abs(p.z-oz)>HF+8){scene.remove(p.mesh);props.splice(i,1)}}
  if(ox||oz){for(const p of props){p.x-=ox;p.z-=oz;p.mesh.position.x-=ox;p.mesh.position.z-=oz;p.mesh.updateMatrixWorld();if(p.seg)p.seg=[p.seg[0]-ox,p.seg[1]-oz,p.seg[2]-ox,p.seg[3]-oz]}
   for(let i=MINES.length-1;i>=0;i--){const m=MINES[i];if(Math.abs(m[0]-ox)>HF||Math.abs(m[1]-oz)>HF)MINES.splice(i,1);else{m[0]-=ox;m[1]-=oz}}}
- grassField(scene,rnd,props);
+ grassField(scene,rnd,props,win.grassOk);
  return props}
 // 聯軍工兵卡車（護送工兵任務）：長頭三軸卡車，柴油引擎（前置引擎蓋、右側直立排氣管），帆布車斗載著工兵、拆炸藥器材與架橋木料，
 // 車頂有吊桿；車門漆白色的聯軍三角識別（自創，不是任何真實國家的標誌）
