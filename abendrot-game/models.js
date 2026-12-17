@@ -138,7 +138,7 @@ export function enemy(scene,C,name,kind='',o={}){
  return M}
 
 // AI 控制的痕跡：只放在合理的位置，少量。觀測鏡前端換成一顆紅色鏡片；守墓人砲塔頂一個小感測罩；碉堡屋頂一根通訊天線；四聯機槍不加
-export function eyes(M){if(M.eyes||M.kind=='s')return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
+export function eyes(M){if(M.eyes||M.kind=='s'||M.kind=='z')return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
  const vs=p=>{const a=p.mesh.geometry.attributes.position.array,o=[];for(let i=0;i<a.length;i+=3)o.push([a[i],a[i+1],a[i+2]]);return o},q=(arr,t)=>{const s=[...arr].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(t*s.length))]};
  let p;
  if(M.parts.opt){p=M.parts.opt;const v=vs(p),zf=q(v.map(a=>a[2]),.97),fr=v.filter(a=>a[2]>zf-.12),y=q(fr.map(a=>a[1]),.5),x=q(fr.map(a=>a[0]),.5);
@@ -236,6 +236,14 @@ export function spaeher(scene,C,name){
  M.mastG=hold(M.body,0,.9,-.75);b=new B();b.cyl(.13,.13,3.4,0,1.7,0,C.m,{seg:8}).box(.5,.4,.45,0,3.58,0,C.d);part(M,'opt','伸縮感測桅',45,10,M.mastG,b,{bk:'s_mast'});
  M.mastU=0;M.mastG.position.y=-1.55;M.head=hold(M.mastG,0,3.58,.25);
  return M}
+/* 第三代・刺蝟 自爆輪（雜魚）：單輪自爆機器人。外圈帶胎紋的大輪子滾動，中間不轉的炸藥艙掛兩罐高爆炸藥，
+   前面紅色感測眼、後面平衡尾桿。成群衝到身邊自爆；很脆，機砲掃一下就爆，被打爆時炸藥會殉爆波及旁邊的同伴（igel.py）。 */
+export function igel(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:.58,name,C,kind:'z',heavy:false};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();b.box(.8,.5,.6,0,.05,0,C.a);part(M,'hull','炸藥艙',40,8,M.body,b,{main:true,bk:'z_hub'});M.exh=[];M.fireP=[0,.2,0];
+ M.whlG=hold(M.body,0,0,0);b=new B();b.cyl(.58,.58,.5,0,0,0,C.dk,{ax:'x',seg:12});part(M,'whl','輪胎',35,6,M.whlG,b,{bk:'z_whl'});
+ M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
 /* anti-tank gun: cruciform platform, long high-velocity tube, low split shield; never moves */
 export function atgun(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'k',heavy:true};
