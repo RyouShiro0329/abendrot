@@ -248,6 +248,19 @@ export function igel(scene,C,name){
    艙底吊自衛雙聯機槍塔。活著時小隊更準、射得更快；雷達被打掉就斷開指揮鏈；本體被擊毀小隊陷入混亂（commander.py）。 */
 /* 第三代・胡蜂 共軸攻擊直升機（空中襲擊）：細長裝甲機身沒有座艙玻璃，機頂共軸雙層旋翼、機尾導管推進風扇，
    短翼掛兩具火箭莢艙，機鼻下方雙聯 30 公尺機砲塔。在 13 公尺高度繞著你飛、找機會低空掃射；打掉旋翼就墜毀（hornet.py）。 */
+/* Dreizack：反關節兩足自走砲，車頂三聯裝火砲；開砲前停步蹲低架砲 */
+export function dreizack(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:5.0,name,C,kind:'w',lp:'w_',heavy:true,biped:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();b.box(2.7,1.5,4,0,0,0,C.a).box(.42,.62,1.5,1.45,.15,-.55,C.b).box(.42,.62,1.5,-1.45,.15,-.55,C.b);
+ part(M,'hull','車體',480,55,M.body,b,{main:true,bk:'w_hull'});M.exh=[[1,1.5,-2],[-1,1.5,-2]];M.fireP=[0,.9,-1.2];
+ M.tur=hold(M.body,0,.8,.25);b=new B();b.box(2.3,.7,2.6,0,.35,-.2,C.a);part(M,'tur','砲塔',220,60,M.tur,b,{bk:'w_tur'});
+ {const g=hold(M.tur,0,.75,.55);b=new B();b.cyl(.13,.13,3.2,0,0,0,C.d,{ax:'x'});part(M,'opt','測距儀',35,8,g,b,{bk:'w_opt'})}
+ M.arm=hold(M.tur,0,.4,1.05);b=new B();b.box(1.5,.6,1,0,0,.1,C.d);for(const x of[-.45,0,.45])b.cyl(.11,.11,3.5,x,0,2.2,C.dk,{ax:'z',seg:8});
+ const gun=part(M,'gun','三聯裝火砲',130,25,M.arm,b,{bk:'w_gun'});M.barrel=gun.mesh;M.muzW=[-.45,0,.45].map(x=>hold(gun.mesh,x,0,3.98));M.muz=M.muzW[1];
+ for(const s of[1,-1]){const up=new B();up.box(.8,2.6,.7,0,-1.3,0,C.a);const lo=new B();lo.box(.5,2.9,.5,0,-1.45,0,C.b);const ft=new B();ft.box(.9,.22,1.3,0,.12,.2,C.d);
+  leg(M,scene,s>0?'legL':'legR',s>0?'左腿':'右腿',s,{up,lo,ft,hp:170,ar:40,hip:new T.Vector3(s*1.25,-.55,0),home:new T.Vector3(s*1.45,0,.1),l1:2.6,l2:2.9,ank:.4,pole:[0,.1,-1],grp:s>0?0:1})}
+ return M}
 export function hornisse(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:13,name,C,kind:'v',heavy:false,air:true};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
