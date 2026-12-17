@@ -8,6 +8,7 @@ function blGeo(k,C){const id=k+C.a;if(geos.has(id))return geos.get(id);if(!raw[k
  const P=new Float32Array(nv*3),N=new Float32Array(nv*3),A=new Float32Array(nv*3),I=new Float32Array(nv*2);
  for(let i=0;i<nv;i++){const key=q[i*4],h=key<8?C[KEYS[key]]:FIX[key-8],ao=q[i*4+2]==3?1:.42+.58*q[i*4+3]/255;for(let j=0;j<3;j++){P[i*3+j]=p[i*3+j]/4000;N[i*3+j]=n[i*3+j]/127;A[i*3+j]=(h>>(16-8*j)&255)/255*ao}I[i*2]=q[i*4+1];I[i*2+1]=q[i*4+2]}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('aCol',new T.BufferAttribute(A,3));g.setAttribute('aInf',new T.BufferAttribute(I,2));g.setIndex(new T.BufferAttribute(ix.slice(),1));g.computeBoundingBox();g.computeBoundingSphere();geos.set(id,g);return g}
+export function blMesh(k,C){const m=new T.Mesh(blGeo(k,C),mat());m.layers.enable(1);return m}
 // swap every box-built mesh for its Blender twin; hits always use the simple shape
 const GK={hull:'g_hull',mg:'g_mg'};
 const TK={hull:'t_hull',eng:'t_eng',trkL:'t_trk',trkR:'t_trk',plL:'t_skirt',plR:'t_skirt',tur:'t_tur',gun:'t_gun',opt:'t_opt',mg:'t_mg'},AK={hull:'a_base',tur:'a_tur',gun:'a_gun',shd:'a_shd',amm:'a_amm',opt:'a_opt'};
@@ -15,7 +16,7 @@ export function blMap(M){if(M.bl)return M.bl;const L=M.bl=[],add=(m,k)=>L.push([
  if(!e){add(M.pel,'p_pel');for(const x of M.blx)add(...x)}return L}
 export function useBlender(M,on){for(const[m,k]of blMap(M)){if(!m.userData.box){const bx=m.userData.box=m.geometry;m.raycast=function(r,h){const g=this.geometry;this.geometry=bx;T.Mesh.prototype.raycast.call(this,r,h);this.geometry=g}}m.geometry=on?blGeo(k,M.C):m.userData.box}}
 export const tris=M=>blMap(M).reduce((a,[m])=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
-export const PAL={tan:{a:0xa79a6c,b:0x8f8459,c:0xc3b88c,d:0x6f6748,m:0x55524a,dk:0x3b3833,x:0xe7dcc0,w:0x8a6f4c},
+export const PAL={air:{a:0x5d6148,b:0x4f5342,c:0x6c705a,d:0x8a8c80,m:0x5a5852,dk:0x26282a,x:0xd8d2bd,w:0x6e5a3e},tan:{a:0xa79a6c,b:0x8f8459,c:0xc3b88c,d:0x6f6748,m:0x55524a,dk:0x3b3833,x:0xe7dcc0,w:0x8a6f4c},
  slate:{a:0x6c7f86,b:0x586a73,c:0x8a9a9c,d:0x46545c,m:0x4b4d50,dk:0x33353a,x:0xd8d2bd,w:0x7a6148},
  rust:{a:0x9a6250,b:0x7f5043,c:0xb88068,d:0x60403a,m:0x504b49,dk:0x37322f,x:0xe2d5b4,w:0x75604a},
  conc:{a:0x9c968a,b:0x8a857a,c:0xa8a294,d:0x77736a,m:0x4b4d50,dk:0x33353a,x:0xd8d2bd,w:0x7a6148},

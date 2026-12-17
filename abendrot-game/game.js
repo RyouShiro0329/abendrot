@@ -640,7 +640,7 @@ function dropStart(){const yaw=P.yaw,dir=v(Math.sin(yaw),0,Math.cos(yaw)),x=P.po
  dropS={t:0,x,z,gy,yaw,dir,A,rel:v(x-dir.x*10,gy+A+6,z-dir.z*10),pl:transport(scene),ch:[],out:false,land:-1,vy:0,h:v(),side:v(dir.z,0,-dir.x)};
  P.root.visible=P.legsG.visible=false;P.vel.set(0,0,0);cam.far=320;app.classList.add('cine');$('#cine').hidden=false;$('#cnt').textContent='空降　'+DZ[dzI].n;$('#cns').textContent=msn.n;$('#ban').hidden=true;
  for(const p of props)p.mesh.visible=Math.hypot(p.x-x,p.z-z)<100;for(const M of foes){const on=M.pos.distanceTo(P.pos)<100;M.root.visible=M.legsG.visible=on}props.grass(x,z);gx=x;gz=z;
- sp=null;noise(140,6,.09,'lowpass',90);tone(48,40,5,.05,'sawtooth')}
+ sp=null;playS('plane',1.1)}
 function dropStep(dt){const S=dropS;S.t+=dt;G.uTime.value+=dt;fx.step(dt);stepDebris(dt);stepCine(dt);
  const pp=S.rel.clone().addScaledVector(S.dir,-170+50*S.t);S.pl.position.copy(pp);S.pl.rotation.set(0,S.yaw,Math.sin(S.t*.7)*.03);S.pl.updateMatrixWorld();
  if(!S.out&&S.t>=3.4){S.out=true;S.tc=S.t;P.pos.copy(pp).addScaledVector(S.dir,-15);P.pos.y-=2.6;S.h.copy(S.dir).multiplyScalar(11);S.vy=2;P.root.visible=P.legsG.visible=true;sp=null;noise(900,.6,.08,'bandpass',300)}

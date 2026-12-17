@@ -1,6 +1,7 @@
 // 友軍基地（主頁面背景）、空投用的運輸機與降落傘。全部是程式積木，畫風同戰場場景。
 import * as T from 'three';
 import {B,mat} from '../renderer/gfx.js';
+import {PAL,blMesh} from './models.js';
 const PI=Math.PI;
 // 單面幾何翻面：讓拱頂、傘面從裡面看也有東西
 function flip(g){g=g.index?g.toNonIndexed():g;const a=g.attributes.position.array;for(let i=0;i<a.length;i+=9)for(let k=0;k<3;k++){const t=a[i+3+k];a[i+3+k]=a[i+6+k];a[i+6+k]=t}g.deleteAttribute('normal');g.deleteAttribute('uv');return g}
@@ -72,13 +73,11 @@ export function hqWorld(scene){
 }
 
 // 運輸機（機首朝 +z）：高翼四發、尾部跳板放下
-export function transport(scene){const b=new B(),C=0x5d6148,C2=0x4d5040,DK=0x2f302a;
- b.cyl(2.3,2.3,22,0,0,0,C,{ax:'z',seg:14,k:1}).sph(2.3,0,0,11,C,{ez:1.5,k:1}).box(2.6,.8,.1,0,.7,13.8,0x2a3036,{k:0});
- b.cyl(2.3,.9,9,0,.9,-15.5,C,{ax:'z',seg:14,k:1}).box(.5,6,5,0,4.2,-18,C2,{tz:.6,k:1}).box(13,.35,3,0,1.6,-18.5,C2,{tx:.7,k:1});
- b.box(44,.55,5.2,0,2.6,1.5,C2,{tz:.8,k:1});
- for(const x of[-13,-6.5,6.5,13]){b.cyl(.9,.8,4.6,x,1.7,3.2,C,{ax:'z',seg:10,k:1}).cyl(.5,.5,.3,x,1.7,5.6,DK,{ax:'z',seg:8}).cyl(2.2,2.2,.06,x,1.7,5.9,0x8a8270,{ax:'z',seg:12,k:0})}
- b.box(3.6,.25,5,0,-1.9,-13.5,C2,{rx:-.35,k:1}).box(2.6,.06,1.4,-3.2,1.2,2,0xd8d2bd,{k:0});
- const m=b.mesh(mat());scene.add(m);return m}
+// 空投運輸機：Blender 模型（plane.py），1/5 比例建模、放大 5 倍；四具螺旋槳依時間轉動
+export function transport(scene){const g=new T.Group(),C=PAL.air,body=blMesh('x_plane',C),pr=[];g.add(body);
+ for(const x of[-2.3,-1.15,1.15,2.3]){const p=blMesh('x_prop',C);p.position.set(x,.42+Math.abs(x)*.025,1.05);g.add(p);pr.push(p)}
+ body.onBeforeRender=()=>{const t=performance.now()*.031;pr.forEach((p,i)=>p.rotation.z=t+i*1.3)};
+ g.scale.setScalar(5);scene.add(g);return g}
 
 // 一具降落傘：原點在吊帶匯合點，傘面在上方
 export function chute(scene,r=5.2,L=10){const b=new B();
