@@ -138,7 +138,7 @@ export function enemy(scene,C,name,kind='',o={}){
  return M}
 
 // AI 控制的痕跡：只放在合理的位置，少量。觀測鏡前端換成一顆紅色鏡片；守墓人砲塔頂一個小感測罩；碉堡屋頂一根通訊天線；四聯機槍不加
-export function eyes(M){if(M.eyes)return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
+export function eyes(M){if(M.eyes||M.kind=='s')return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
  const vs=p=>{const a=p.mesh.geometry.attributes.position.array,o=[];for(let i=0;i<a.length;i+=3)o.push([a[i],a[i+1],a[i+2]]);return o},q=(arr,t)=>{const s=[...arr].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(t*s.length))]};
  let p;
  if(M.parts.opt){p=M.parts.opt;const v=vs(p),zf=q(v.map(a=>a[2]),.97),fr=v.filter(a=>a[2]>zf-.12),y=q(fr.map(a=>a[1]),.5),x=q(fr.map(a=>a[0]),.5);
@@ -220,6 +220,21 @@ export function destroyer(scene,C,name){
  M.arm=hold(M.tur,0,0,0);b=new B();b.cyl(.15,.2,5.6,0,0,3.4,C.b,{ax:'z'}).cyl(.24,.24,.6,0,0,6.5,C.dk,{ax:'z',seg:10});
  const gun=part(M,'gun','長砲管',170,30,M.arm,b,{bk:'h_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,6.85);
  b=new B();b.box(1.4,.18,.24,0,.16,0,C.m).box(.3,.2,.3,0,0,0,C.dk);{const g=hold(M.body,-.3,2.74,-.2);part(M,'opt','測距儀',40,10,g,b,{bk:'h_opt'})}
+ return M}
+/* 第三代・窺伺者 偵察型：氣墊偵察艇。楔形艇身坐在橡膠氣墊裙上、艇尾導管風扇推進（打掉就趴窩），
+   中段三節伸縮感測桅（標定時升起，打掉就不能標定），艇首小砲塔雙聯 20 公釐機砲。全部是獨立模型（scout.py）。 */
+export function spaeher(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:.55,name,C,kind:'s',heavy:false,hover:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();b.box(2.6,.95,4.9,0,0,0,C.a,{tx:.9}).box(1.6,.3,.6,0,.6,-.75,C.d);
+ part(M,'hull','艇身',240,30,M.body,b,{main:true,bk:'s_hull'});M.exh=[[.45,.95,-1.62]];M.fireP=[0,.6,-.6];
+ const fg=hold(M.body,0,1.15,-2.0);b=new B();b.cyl(.95,.95,.8,0,0,0,C.a,{ax:'z',seg:12});
+ const fp=part(M,'fan','導管風扇',70,15,fg,b,{kind:'fan',bk:'s_fan',crash:true,z:-1,side:0,ax:'z'});
+ const pr=new T.Mesh(blGeo('s_prop',C),fp.m);pr.layers.enable(1);pr.raycast=()=>{};fp.mesh.add(pr);M.prop=pr;
+ M.tur=hold(M.body,0,.5,1.2);b=new B();b.cyl(.5,.5,.42,0,.12,0,C.a,{seg:10});part(M,'tur','砲塔',90,25,M.tur,b,{bk:'s_tur'});
+ M.arm=hold(M.tur,0,.15,.5);b=new B();b.box(.45,.16,1.35,0,0,.62,C.m);const gun=part(M,'gun','雙聯 20 公釐機砲',50,12,M.arm,b,{bk:'s_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,1.35);
+ M.mastG=hold(M.body,0,.9,-.75);b=new B();b.cyl(.13,.13,3.4,0,1.7,0,C.m,{seg:8}).box(.5,.4,.45,0,3.58,0,C.d);part(M,'opt','伸縮感測桅',45,10,M.mastG,b,{bk:'s_mast'});
+ M.mastU=0;M.mastG.position.y=-1.55;M.head=hold(M.mastG,0,3.58,.25);
  return M}
 /* anti-tank gun: cruciform platform, long high-velocity tube, low split shield; never moves */
 export function atgun(scene,C,name){

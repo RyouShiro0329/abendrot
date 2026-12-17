@@ -32,6 +32,7 @@
 | `quad.py` | 四聯裝防空機槍 `q_*` |
 | `indep.py` | 拆掉共用：坦克專用砲塔與主砲 `t_tur`／`t_gun`／`t_opt`／`t_mg`、榴彈砲測距儀 `a_opt`、送葬者專用車體與腿 `u_*` |
 | `backgun.py` | 敵方背掛榴彈砲 `b_how`、座機背掛曲射砲 `p_how` |
+| `scout.py` | 偵察型窺伺者（氣墊偵察艇）`s_hull`、`s_fan`、`s_prop`、`s_tur`、`s_gun`、`s_mast` |
 | `plane.py` | 空投運輸機 `x_plane`、螺旋槳 `x_prop`（1/5 比例建模，`hq.js` 的 `transport()` 放大 5 倍；配色 `PAL.air`） |
 
 ## 其他
