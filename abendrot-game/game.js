@@ -427,13 +427,13 @@ v:[
  ['podL','左火箭莢艙',M=>PM(M,'podL'),'左短翼下的圓筒。','短翼掛架上的火箭莢艙。俯衝前頭上會跳「火箭鎖定」，接著齊射 6 發。'],
  ['podR','右火箭莢艙',M=>PM(M,'podR'),'右短翼下的圓筒。','同左側。機砲和兩具莢艙都打掉，它就沒有武器，直接失去戰力。']],
 c:[
- ['all','整台',null,'三根長棍撐著一個扁圓盤，頂上一塊板子。','三足指揮機：三條細長高腳撐起扁圓指揮艙，離地將近 5 公尺，站得高看得遠。艙頂的相位陣列雷達一直旋轉，每隔幾秒發出紅色脈衝連結整個小隊：它活著的時候，同小隊的敵人散布縮小、主砲裝填變快。職能是指揮：躲在隊伍後方 30 到 46 公尺邊退邊打，你逼近時會加速後退。把它擊毀，機器不會害怕，小隊反而失控暴走：全員不顧掩護直衝過來、射速加快，但準度變差、也不再包抄。'],
+ ['all','整台',null,'三條粗壯的液壓腿撐著一個方形裝甲艙，後半段有兩根排氣管，頂上一塊會轉的雷達板。','三足指揮機：三條液壓腿撐起裝甲指揮艙，離地約 4 公尺，站得高看得遠；後段是柴油發電機組（散熱柵、兩根排氣管、油箱），供電給艙頂的相位陣列雷達。雷達一直旋轉，每隔幾秒發出紅色脈衝連結整個小隊：它活著時同小隊的敵人散布縮小、主砲裝填變快。職能是指揮：躲在隊伍後方 30 到 46 公尺邊退邊打，你逼近時會加速後退。把它擊毀，機器不會害怕，小隊反而失控暴走：全員不顧掩護直衝過來、射速加快，但準度變差、也不再包抄。'],,
  ['ant','雷達陣列',M=>PM(M,'ant'),'頂上一塊方板。','艙頂旋轉的相位陣列雷達，十格發射單元加兩側護翼。打掉它就切斷指揮鏈，小隊失去加成，但不會潰散。'],
  ['gun','雙聯機槍',M=>PM(M,'gun'),'底下兩根細管。','艙底吊掛的自衛機槍塔，45 公尺內會掃射。'],
  ['legF','前腿',M=>PM(M,'legF'),'一根長棍。','三條腿都是細長的高腳，大腿外側一根液壓缸、膝關節粗大、腳掌有三根爪。打斷兩條就站不起來。']],
 z:[
- ['all','整台',null,'一個大輪子中間夾著一個小圓筒。','單輪自爆機器人：外圈帶胎紋的大輪子滾著前進，中間的炸藥艙不轉，兩側掛著高爆炸藥罐，前面一顆紅色感測眼，後面拖一根平衡尾桿。六到八台一群，蛇行衝到你身邊 5 公尺內自爆，頭上跳「引信啟動」時就快到了。很脆，機砲掃一下就爆，主砲也能一發一台但裝填太慢；火箭、高爆彈打進群裡最划算。被打爆時炸藥會殉爆，波及旁邊的同伴。每擊毀 4 台給 1 技術點。'],
- ['whl','輪胎',M=>PM(M,'whl'),'一個黑色圓環。','實心橡膠輪胎加鋼製輪框，兩側六根輪輻。打爆輪胎它就趴下引爆不了，直接報廢。']],
+ ['all','整台',null,'一台很矮的小履帶車，前面平平的，後面有一根小排氣管。','小型履帶自爆車：仿二戰遙控爆破車的低矮菱形車體，兩側包覆式履帶，前艙裝滿炸藥，後艙一具小型二行程汽油引擎，排氣管會冒煙。原本拖在後面的控制電纜拆掉了，改裝短天線和一顆紅色感測鏡，由 AI 直接操控。六到八台一群，蛇行衝到你身邊 5 公尺內自爆，頭上跳「引信啟動」時就快到了。很脆，機砲掃一下就爆，主砲打它太浪費。被打爆時炸藥會殉爆，波及旁邊的同伴。'],
+ ['whl','履帶',M=>PM(M,'whl'),'兩側的黑色履帶。','左右包覆式履帶。打斷履帶它就趴窩引爆不了，直接報廢。']],
 s:[
  ['all','整台',null,'低矮楔形艇身坐在氣墊裙上，艇尾一個大圓環風扇，中間一根伸縮桅。','氣墊偵察艇：橡膠氣墊裙貼地滑行，泥沼不減速，是最快的敵人，但艇身裝甲很薄，機砲就打得穿。職能是偵察：保持 40 到 58 公尺，升起感測桅用紅色光束照著你，約 2.5 秒後「座標標定完成」，附近的砲兵、砲兵型掘墓者和送葬者會加入戰鬥，砲擊散布縮小約一半、裝填也變快。先拔掉它，砲兵就變瞎。'],
  ['opt','伸縮感測桅',M=>PM(M,'opt'),'一根柱子頂著方盒。','三節伸縮桅，平時收在艇身裡只露出感測頭，標定時升起約 3.6 公尺；頂端感測頭有紅色鏡片和一根鞭狀天線。打掉它就不能標定。'],
@@ -490,7 +490,7 @@ const WHO={p:['鐵鷲 二型','鐵鷲 二型（座機）',()=>player(scene,PAL.t
  h:['Fallbeil','Fallbeil',()=>destroyer(scene,PAL.moss,''),'h','x'],a:['Totenglocke','Totenglocke',()=>artillery(scene,PAL.rust,''),'a','x'],k:['Pak 88','Pak 88',()=>atgun(scene,PAL.slate,''),'k','x'],
  q:['Flakvierling','Flakvierling',()=>quadAA(scene,PAL.slate,''),'q','x'],g:['MG-Bunker','MG-Bunker',()=>bunker(scene,PAL.conc,''),'g','x']};
 const ROLEW={o:'任務目標（設施）',j:'任務目標（設施）',rl:'任務目標',rg:'列車火力',rm:'任務目標',rf:'列車防空',y:'任務目標（設施）',n:'雜魚',b:'空中轟炸',d:'雜魚',w:'火力支援',v:'空中襲擊',c:'指揮',z:'雜魚',s:'偵察',e:'突擊',e2:'突擊',m:'火力支援',r:'火力支援',u:'獵殺',t:'突擊',tm:'突擊',h:'伏擊狙擊',a:'陣地設施',k:'陣地設施',q:'陣地設施',g:'陣地設施'};
-const GEN={o:3,j:3,rl:1,rg:1,rm:1,rf:1,y:1,n:3,b:3,d:3,w:2,v:3,c:3,z:3,s:3,e:2,e2:2,m:2,r:2,u:3,t:1,tm:1,h:1,a:1,k:1,q:1,g:1},GENL=['','第一代・接管兵器','第二代・人造人機甲','第三代・AI 原生兵器'],GENK={'':2,u:3,t:1,h:1,a:1,k:1,q:1,g:1};
+const GEN={o:3,j:3,rl:1,rg:1,rm:1,rf:1,y:1,n:3,b:3,d:3,w:2,v:3,c:3,z:1,s:3,e:2,e2:2,m:2,r:2,u:3,t:1,tm:1,h:1,a:1,k:1,q:1,g:1},GENL=['','第一代・接管兵器','第二代・人造人機甲','第三代・AI 原生兵器'],GENK={'':2,u:3,t:1,h:1,a:1,k:1,q:1,g:1};
 let wSide='x';const ptOf=w=>{let k=WHO[w][3];while(typeof PT[k]=='string')k=PT[k];return k};
 function whoUI(){const W=$('#who');W.replaceChildren();const tb=document.createElement('div');tb.className='tabs';for(const[sd,n]of[['f','友軍'],['x','敵軍']]){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',wSide==sd);b.onclick=()=>{wSide=sd;whoUI()};tb.append(b)}W.append(tb);
  for(const w in WHO){if(WHO[w][4]!=wSide)continue;const b=document.createElement('button');b.textContent=WHO[w][0];b.dataset.w=w;b.setAttribute('aria-pressed',!!show&&show.who==w);b.onclick=()=>stage(true,w);W.append(b)}}
@@ -873,7 +873,7 @@ let zK=0,dK=0;
 function swarmAI(M,dt,d,to){if(!M.mobile||!P.alive){M.vel.multiplyScalar(.9);return}const t=G.uTime.value,w=d>9?Math.sin(t*2.3+M.obj*1.7)*.55:0,a=to+w;
  let sx=0,sz=0;for(const X of foes)if(X!==M&&X.kind=='z'&&X.alive){const ox=M.pos.x-X.pos.x,oz=M.pos.z-X.pos.z,q=ox*ox+oz*oz;if(q<2.6&&q>1e-4){sx+=ox/q;sz+=oz/q}}
  const sp=(d<14?6.2:5.2)*(1-.4*swamp(M.pos.x,M.pos.z));X.set(Math.sin(a)*sp+sx*1.5,0,Math.cos(a)*sp+sz*1.5);M.vel.lerp(X,Math.min(1,dt*3));M.pos.x+=M.vel.x*dt;M.pos.z+=M.vel.z*dt;block(M,.8);
- const vl=M.vel.length();if(vl>.3)M.yaw=turn(M.yaw,Math.atan2(M.vel.x,M.vel.z),4*dt);M.ty=M.yaw;M.whlG.rotation.x+=vl*dt/.58;
+ const vl=M.vel.length();if(vl>.3)M.yaw=turn(M.yaw,Math.atan2(M.vel.x,M.vel.z),4*dt);M.ty=M.yaw;if(Math.random()<dt*5)smoke(M.body.localToWorld(v(.3,.4,-.78)),1,.22,{life:.8,a:.5,c:[.35,.33,.3]});
  if(vl>3&&Math.random()<dt*6)dust(v(M.pos.x,M.pos.y+.05,M.pos.z),1,.35);
  if(d<7&&!M.arm8){M.arm8=1;label(wp(M.parts.hull),'引信啟動','r');tone(1500,1500,.12,.05,'square')}
  if(d<4.8)zDie(M,true)}
