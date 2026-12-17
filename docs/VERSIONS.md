@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | commit | 說明 |
 |---|---|---|---|
+| v0.63.0 | 2026-12-18 | 見 commit 訊息 | 測試地圖：無縫大地圖 `big`（half 300，地面網格 `groundSize` 依地圖重建、邊界 `HALF`／`MW` 改成變數）、分區移動 `sW`／`sE`（`setTerrain` 加平移 `ox`／`oz`、地面著色器 `uOff`、`bocage` 視窗生成；`secMove` 換區、`SEC` 擊毀紀錄、`secStep` 隔區砲擊）；新測試 `maps-test.mjs` |
 | v0.62.1 | 2026-12-18 | 見 commit 訊息 | 灰燼平原改成一開始就開放的「測試地圖」（主人：等全部地圖與分級完善後再決定怎麼處理）；作品第 81 版 |
 | v0.62.0 | 2026-12-18 | 見 commit 訊息 | 地圖資料表（`MAPS`：地形 `setTerrain`、場景、小隊、任務、空降點、地圖標示、迷霧各自一份，灰燼平原為 `ash`）；等級一「布雷瓦勒樹籬區」（`bocage`、`B1`、`BOC`，樹籬 `hedgeBlock`）；三關卡：觀測停留 `hold`、時限 `lim`、護送卡車 `truck`／`escStep`；逐關解鎖 `req`；軍階 `RANKS`／`xpAdd`；修正場景物件正中心 NaN；新測試 `maps-b1.mjs`；作品第 80 版 |
 | v0.61.0 | 2026-12-17 | 見 commit 訊息 | 加掛裝甲（不加掛／正面／兩側／正面加兩側；耐久 ×1.7、厚度 +25／+20；重 1.8／2.6／4.4 噸）；Blender 新模型 `addon.py`（`p_adF`、`p_adSR`、`p_adSL`）；新測試 `addon-armor.mjs` |

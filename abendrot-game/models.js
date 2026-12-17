@@ -582,7 +582,8 @@ export const B1=(()=>{let x=-25,z=20;for(let i=0;i<8;i++){x=BOC.lx(z);z=BOC.lz(x
  return{vil:[x,z],church:[x+16,z+16],bridge:BOC.bridge,orchard:[BOC.hill[0],BOC.hill[1]],start:[BOC.lx(-150),-150],line,
   pak:[[42,BOC.hz(2,42)+10],[120,BOC.hz(2,120)+10]],flak:[82,BOC.hz(2,82)+16],bat:[[104,152],[126,147]],
   trap:{gate:[60,BOC.hz(0,60)],cell:[40,80,-40,0],amb:[[47,-31],[73,-29]]},ford:[96,BOC.rz(96)]}})();
-export function bocage(scene,rnd){
+// win：要生成的視窗（中心 ox、oz，半寬 half）。先用全域座標生成，最後把視窗外的拿掉、整批平移成本地座標；pits＝額外的砲坑（全域座標）
+export function bocage(scene,rnd,win={}){const ox=win.ox||0,oz=win.oz||0,HF=win.half||180,K0=Math.floor((ox-HF)/40)-1,K1=Math.ceil((ox+HF)/40)+1,J0=Math.floor((oz-HF)/40)-1,J1=Math.ceil((oz+HF)/40)+1;
  const props=[];const add=(b,x,z,o={})=>{const m=mat();const k=b.mesh(m);k.position.set(x,height(x,z)+(o.y||0),z);k.rotation.y=o.ry||0;scene.add(k);const p={mesh:k,m,r:o.r??1,hp:o.hp??1e9,kind:o.kind||'solid',col:o.col||0x8a7a60,x,z};k.userData.prop=p;props.push(p);k.updateMatrixWorld();return p};
  const HG=[0x4d5f34,0x56683a,0x44552f,0x5f6e3e],BANK=[0x6b6046,0x625a40],LEAF=[0x55693a,0x4a5d33,0x627340];
  // 一段樹籬（約 10 公尺）：順著地面的土堤，上面長滿灌木，偶爾一棵老橡樹
@@ -595,15 +596,15 @@ export function bocage(scene,rnd){
   const p=add(b,cx,cz,{ry,r:1.2,hp:520,kind:'hedge',col:0x4d5f34});p.seg=[ax,az,bx,bz];return p};
  const V=B1.vil,inVil=(x,z,r=40)=>Math.hypot(x-V[0],z-V[1])<r,[t0,t1,t2,t3]=B1.trap.cell,inTrap=(x,z)=>x>t0-3&&x<t1+3&&z>t2-3&&z<t3+3;
  const gap=(x,z)=>[...B1.line,...B1.pak].some(([bx])=>Math.hypot(x-bx,z-BOC.hz(2,bx))<7)||Math.hypot(x-B1.trap.gate[0],z-B1.trap.gate[1])<5;
- const skip=(x,z)=>Math.abs(x)>183||Math.abs(z)>183||Math.abs(z-BOC.rz(x))<12||inVil(x,z)||Math.hypot(x-B1.start[0],z-B1.start[1])<12;
+ const skip=(x,z)=>Math.abs(x-ox)>HF+3||Math.abs(z-oz)>HF+3||Math.abs(z-BOC.rz(x))<12||inVil(x,z)||Math.hypot(x-B1.start[0],z-B1.start[1])<12;
  // 田埂樹籬：南北向與東西向的扭曲格線，每 10 公尺一段；每段有一成多機率是缺口（田門）；圈套那塊田只留北邊一個門
- for(let k=-4;k<=4;k++)for(let z=-184;z<184;z+=10){const ax=BOC.hx(k,z),bx=BOC.hx(k,z+10),mx=(ax+bx)/2,mz=z+5;
+ for(let k=K0;k<=K1;k++)for(let z=oz-HF-4;z<oz+HF+4;z+=10){const ax=BOC.hx(k,z),bx=BOC.hx(k,z+10),mx=(ax+bx)/2,mz=z+5;
   if(skip(mx,mz)||Math.abs(mz-BOC.lz(mx))<7||Math.abs(mx-BOC.lx(mz))<10||gap(mx,mz))continue;if(!inTrap(mx,mz)&&rnd()<.14)continue;hedge(ax,z,bx,z+10)}
- for(let k=-4;k<=4;k++)for(let x=-184;x<184;x+=10){const az=BOC.hz(k,x),bz=BOC.hz(k,x+10),mx=x+5,mz=(az+bz)/2;
+ for(let k=J0;k<=J1;k++)for(let x=ox-HF-4;x<ox+HF+4;x+=10){const az=BOC.hz(k,x),bz=BOC.hz(k,x+10),mx=x+5,mz=(az+bz)/2;
   if(skip(mx,mz)||Math.abs(mx-BOC.lx(mz))<7||Math.abs(mz-BOC.lz(mx))<10||gap(mx,mz))continue;if(!inTrap(mx,mz)&&rnd()<.14)continue;hedge(x,az,x+10,bz)}
  // 低窪小路兩側的樹籬（路面比田低 1.5 公尺，兩邊土堤加灌木，從路上看不到田裡）
- for(const s of[-5.6,5.6]){for(let z=-184;z<184;z+=10){const ax=BOC.lx(z)+s,bx=BOC.lx(z+10)+s,mz=z+5;if(skip((ax+bx)/2,mz)||Math.abs(mz-BOC.lz(ax))<8||inVil(ax,mz,30)||rnd()<.12)continue;hedge(ax,z,bx,z+10)}
-  for(let x=-184;x<184;x+=10){const az=BOC.lz(x)+s,bz=BOC.lz(x+10)+s,mx=x+5;if(skip(mx,(az+bz)/2)||Math.abs(mx-BOC.lx(az))<8||inVil(mx,az,30)||rnd()<.12)continue;hedge(x,az,x+10,bz)}}
+ for(const s of[-5.6,5.6]){for(let z=oz-HF-4;z<oz+HF+4;z+=10){const ax=BOC.lx(z)+s,bx=BOC.lx(z+10)+s,mz=z+5;if(skip((ax+bx)/2,mz)||Math.abs(mz-BOC.lz(ax))<8||inVil(ax,mz,30)||rnd()<.12)continue;hedge(ax,z,bx,z+10)}
+  for(let x=ox-HF-4;x<ox+HF+4;x+=10){const az=BOC.lz(x)+s,bz=BOC.lz(x+10)+s,mx=x+5;if(skip(mx,(az+bz)/2)||Math.abs(mx-BOC.lx(az))<8||inVil(mx,az,30)||rnd()<.12)continue;hedge(x,az,x+10,bz)}}
  // 石造房屋：石牆、石板瓦屋頂、煙囪；dmg 時屋頂塌一半、牆邊有碎石
  const ST=[0xb8ae98,0xa99f88,0xc2b8a0],SL=[0x5b5f66,0x50545b,0x666a70];
  const house=(x,z,ry,w,d,dmg)=>{const b=new B(),h=3.6;b.box(w,h,d,0,h/2,0,ST[0],{k:6}).box(w+.1,.3,d+.1,0,.15,0,ST[1],{k:6});
@@ -631,14 +632,18 @@ export function bocage(scene,rnd){
   for(const z of[-3.5,3.5])b.box(5.6,dy+1.2,1.6,0,(dy-1.2)/2,z,ST[1],{k:6});for(let i=0;i<4;i++)b.box(.5,.4,.35,-1.5+i,dy-1.2,0,0x9a4f3d,{k:3});
   const p=add(b,bx,bz,{r:0,kind:'flat'});p.mesh.raycast=()=>{}}
  const willow=(x,z)=>{const b=new B(),s=.9+rnd()*.3;b.rod(0,0,0,.4,3*s,0,.3*s,0x5d4a36,{k:5});for(let i=0;i<7;i++){const a=i*.9;b.add(new T.IcosahedronGeometry((1+rnd()*.4)*s,0),[0x6d7a44,0x7a8650,0x5f6c3c][i%3],Math.cos(a)*1.6*s,(3.2+(i%3)*.5)*s,Math.sin(a)*1.6*s,{rx:i,ry:i*2,k:0})}add(b,x,z,{r:.5,hp:70,kind:'tree',col:0x6d7a44})};
- for(let x=-176;x<176;x+=13+rnd()*10){if(Math.abs(x-B1.bridge[0])<14)continue;const sd=rnd()<.5?-1:1;willow(x,BOC.rz(x)+sd*(7+rnd()*3))}
+ for(let x=ox-HF+4;x<ox+HF-4;x+=13+rnd()*10){if(Math.abs(x-B1.bridge[0])<14)continue;const sd=rnd()<.5?-1:1;willow(x,BOC.rz(x)+sd*(7+rnd()*3))}
  // 碉堡線前的鐵絲網、地雷與警告牌（碉堡在樹籬後面，從開出的射界缺口往南打）
  const wire=(x,z,ry)=>{const b=new B();for(const s of[-1.4,0,1.4])b.rod(s-.5,0,-.4,s+.5,1.2,.4,.04,0x5d5a52,{k:2}).rod(s+.5,0,-.4,s-.5,1.2,.4,.04,0x5d5a52,{k:2});for(const y of[.35,.7,1.05])b.rod(-2,y,0,2,y+.05,0,.012,0x8a8478,{k:2});add(b,x,z,{ry,r:.8,hp:12,kind:'brick',col:0x5d5a52})};
  MINES.length=0;
  for(const[bx,bz]of B1.line){const hz=bz-8;wire(bx-4,hz-9,0);wire(bx+4,hz-10,0);for(const[dx,dz]of[[-2,-5],[2.5,-6.5],[0,-13]]){const x=bx+dx,z=hz+dz;MINES.push([x,z]);const b=new B();b.cyl(.28,.32,.12,0,.03,0,0x4b4d50,{seg:10,k:2}).cyl(.04,.04,.12,0,.12,0,0x34332f,{k:2});const p=add(b,x,z,{r:0,kind:'flat'});p.mesh.raycast=()=>{}}
   const b=new B();b.rod(0,0,0,0,1.6,0,.05,0x6b5540,{k:5}).box(.7,.6,.04,0,1.5,0,0xd8c24a,{rz:.785,k:3}).box(.4,.35,.05,0,1.5,0,0x9a4f3d,{rz:.785,k:3});add(b,bx+6.5,hz-4,{r:.2,hp:20,kind:'tree',col:0x6b5540})}
  // 榴彈砲陣地（河北岸）：沙包圍成的砲坑
- for(const[x,z]of B1.bat){const b=new B(),r=3.6,h0=height(x,z);for(let k=0;k<3;k++)for(let i=0;i<34;i++){const a=.5+i/34*(Math.PI*2-1),px=Math.sin(a)*r,pz=Math.cos(a)*r;b.box(.6,.25,.38,px,height(x+px,z+pz)-h0+.13+k*.24,pz,[0xbba87a,0xa99669,0xc7b68a][(i+k)%3],{ry:a,k:0})}add(b,x,z,{r:0,kind:'solid',col:0xbba87a})}
+ for(const[x,z]of[...B1.bat,...(win.pits||[])]){const b=new B(),r=3.6,h0=height(x,z);for(let k=0;k<3;k++)for(let i=0;i<34;i++){const a=.5+i/34*(Math.PI*2-1),px=Math.sin(a)*r,pz=Math.cos(a)*r;b.box(.6,.25,.38,px,height(x+px,z+pz)-h0+.13+k*.24,pz,[0xbba87a,0xa99669,0xc7b68a][(i+k)%3],{ry:a,k:0})}add(b,x,z,{r:0,kind:'solid',col:0xbba87a})}
+ // 視窗外的拿掉，其餘平移成本地座標
+ for(let i=props.length-1;i>=0;i--){const p=props[i];if(Math.abs(p.x-ox)>HF+8||Math.abs(p.z-oz)>HF+8){scene.remove(p.mesh);props.splice(i,1)}}
+ if(ox||oz){for(const p of props){p.x-=ox;p.z-=oz;p.mesh.position.x-=ox;p.mesh.position.z-=oz;p.mesh.updateMatrixWorld();if(p.seg)p.seg=[p.seg[0]-ox,p.seg[1]-oz,p.seg[2]-ox,p.seg[3]-oz]}
+  for(let i=MINES.length-1;i>=0;i--){const m=MINES[i];if(Math.abs(m[0]-ox)>HF||Math.abs(m[1]-oz)>HF)MINES.splice(i,1);else{m[0]-=ox;m[1]-=oz}}}
  grassField(scene,rnd,props);
  return props}
 // 聯軍工兵卡車（護送工兵任務）：長頭三軸卡車，柴油引擎（前置引擎蓋、右側直立排氣管），帆布車斗載著工兵、拆炸藥器材與架橋木料，

@@ -18,7 +18,7 @@ const base=(x,z)=>{const w=swampA(x,z),h=hill(x,z);return (.32*Math.sin(x*.13+1)
 
 // ---- 地圖地形（主人 2026-12-17：分級地圖）：TER.k 決定 height、swamp、rim 用哪一張圖 ----
 // ash＝灰燼平原（聯合作戰地圖）；bocage＝等級一 布雷瓦勒樹籬區（參考諾曼第樹籬區：樹籬圍田、低窪小路、石造村莊、河谷）
-export const TER={k:'ash'};
+export const TER={k:'ash',ox:0,oz:0};
 // 樹籬區的固定地物：主幹低窪小路（南北）、橫向小路（東西）、北邊的河、東南的果園高地；田埂樹籬在 40 公尺的扭曲格線上
 export const BOC={lx:z=>-30+14*Math.sin(z*.018),lz:x=>18+10*Math.sin(x*.021+1),rz:x=>118+9*Math.sin(x*.017+.5),hill:[96,-50,46],
  hx:(k,z)=>40*k-4*Math.sin(z*.045),hz:(k,x)=>40*k-4*Math.sin(x*.05)};
@@ -30,12 +30,13 @@ const heightB=(x,z)=>{let h=1.5*Math.sin(x*.021+.3)*Math.cos(z*.017)+.5*Math.sin
  const dr=Math.abs(z-BOC.rz(x)),v=sm(26,6,dr);h=h*(1-v*.7)-v*.6-sm(7,2.5,dr)*2.2;
  const ln=Math.max(sm(4.6,2.4,Math.abs(x-BOC.lx(z))),sm(4.6,2.4,Math.abs(z-BOC.lz(x))));h-=ln*1.5*(1-v);return onBr(x,z)?Math.max(h,BOC.deck):h};
 {const[x,z]=BOC.bridge;BOC.deck=Math.max(heightB(x,z-11.5),heightB(x,z+11.5))+.15}
-export const swamp=(x,z)=>TER.k=='bocage'?swampB(x,z):swampA(x,z);
-export const height=(x,z)=>TER.k=='bocage'?heightB(x,z):heightA(x,z);
+// ox、oz：分區地圖是同一片樹籬地形上的不同視窗（東區＝往東平移 360 公尺）
+export const swamp=(x,z)=>TER.k=='bocage'?swampB(x+TER.ox,z+TER.oz):swampA(x,z);
+export const height=(x,z)=>TER.k=='bocage'?heightB(x+TER.ox,z+TER.oz):heightA(x,z);
 export const rim=(x,z)=>TER.k=='bocage'?false:rimA(x,z);
-export function setTerrain(k){TER.k=k;G.uMap.value=k=='bocage'?1:0}
+export function setTerrain(k,ox=0,oz=0){TER.k=k;TER.ox=ox;TER.oz=oz;G.uMap.value=k=='bocage'?1:0;G.uOff.value.set(ox,oz)}
 export const SUN=new T.Vector3(.55,.95,.42).normalize();
-export const G={uTime:{value:0},uShM:{value:new T.Matrix4()},uSh:{value:null},uFlash:{value:new T.Vector4(0,0,0,0)},uDith:{value:1},uBand:{value:1},uSun:{value:SUN},uMap:{value:0}};
+export const G={uTime:{value:0},uShM:{value:new T.Matrix4()},uSh:{value:null},uFlash:{value:new T.Vector4(0,0,0,0)},uDith:{value:1},uBand:{value:1},uSun:{value:SUN},uMap:{value:0},uOff:{value:new T.Vector2()}};
 const NOISE=`
 float h1(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -128,8 +129,8 @@ p=instanceMatrix*p;
 gl_Position=projectionMatrix*modelViewMatrix*p;}`,fragmentShader:`precision mediump float;out vec4 o;void main(){o=vec4(1.);}`,side:T.DoubleSide});
 export const groundMat=mk({vertexShader:VERT,fragmentShader:`precision highp float;precision highp int;precision highp sampler2D;
 `+OUT+NOISE+SHADE+`
-uniform float uMap;
-void main(){vec2 p=vW.xz;
+uniform float uMap;uniform vec2 uOff;
+void main(){vec2 p=vW.xz+uOff;
 vec2 q=mat2(.86,.5,-.5,.86)*p;
 float a=ns(vec3(q.x*.10,q.y*.22,1.))*.6+ns(vec3(q.x*.33,q.y*.8,4.))*.4;
 float s=ns(vec3(q.x*.7,q.y*3.,7.)),t=ns(vec3(q.x*1.1,q.y*5.2,2.));
