@@ -248,6 +248,16 @@ export function igel(scene,C,name){
    艙底吊自衛雙聯機槍塔。活著時小隊更準、射得更快；雷達被打掉就斷開指揮鏈；本體被擊毀小隊陷入混亂（commander.py）。 */
 /* 第三代・胡蜂 共軸攻擊直升機（空中襲擊）：細長裝甲機身沒有座艙玻璃，機頂共軸雙層旋翼、機尾導管推進風扇，
    短翼掛兩具火箭莢艙，機鼻下方雙聯 30 公尺機砲塔。在 13 公尺高度繞著你飛、找機會低空掃射；打掉旋翼就墜毀（hornet.py）。 */
+/* 第三代・禿鷲 雙尾桁俯衝轟炸無人機（空中轟炸）：高空繞圈，俯衝投下兩枚炸彈後拉起，返航補彈再回來；打斷任一側主翼就墜毀（bomber.py） */
+export function geier(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:30,name,C,kind:'b',heavy:false,air:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
+ let b=new B();b.box(.9,1,4,0,0,0,C.a).box(3,.1,.6,0,.15,-4.5,C.b);part(M,'hull','機身',140,12,M.body,b,{main:true,bk:'b_hull'});M.exh=[[0,.1,-1.9]];M.fireP=[0,.3,0];
+ M.propM=new T.Mesh(blGeo('b_prop',C),M.parts.hull.m);M.propM.position.set(0,0,-2.05);M.propM.layers.enable(1);M.propM.raycast=()=>{};M.parts.hull.mesh.add(M.propM);
+ M.bombM=new T.Mesh(blGeo('b_bomb',C),M.parts.hull.m);M.bombM.layers.enable(1);M.bombM.raycast=()=>{};M.parts.hull.mesh.add(M.bombM);
+ for(const[k,s,l]of[['wingL',1,'左主翼'],['wingR',-1,'右主翼']]){const g=hold(M.body,0,0,0);b=new B();b.box(4.4,.14,1.3,s*2.4,.1,.1,C.a).box(.3,.3,5,s*1.45,.05,-1.8,C.b);const p=part(M,k,l,60,6,g,b,{kind:'fan',crash:true,bk:'b_'+k});p.z=0;p.side=s}
+ M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);
+ return M}
 /* 第三代・蚊蚋 四旋翼機槍無人機（空中雜魚）：蛋形機身、四具導管旋翼、機腹短機槍；成群低空繞著你打（drone.py） */
 export function muecke(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:6,name,C,kind:'d',heavy:false,air:true};
