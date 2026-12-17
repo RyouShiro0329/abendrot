@@ -248,6 +248,32 @@ export function igel(scene,C,name){
    艙底吊自衛雙聯機槍塔。活著時小隊更準、射得更快；雷達被打掉就斷開指揮鏈；本體被擊毀小隊陷入混亂（commander.py）。 */
 /* 第三代・胡蜂 共軸攻擊直升機（空中襲擊）：細長裝甲機身沒有座艙玻璃，機頂共軸雙層旋翼、機尾導管推進風扇，
    短翼掛兩具火箭莢艙，機鼻下方雙聯 30 公尺機砲塔。在 13 公尺高度繞著你飛、找機會低空掃射；打掉旋翼就墜毀（hornet.py）。 */
+/* 武裝導彈列車 Panzerzug（第一代・接管兵器改裝）：機關車、砲車、導彈車、防空車沿南部鐵道移動；車站旁兩座燃料庫（train.py） */
+export const railZ=x=>-150+14*Math.sin(x*.011+.5);
+export const RAIL=(()=>{const a=[];let s=0,px=-182,pz=railZ(-182);for(let x=-182;x<=182;x+=2){const z=railZ(x);s+=Math.hypot(x-px,z-pz);a.push([x,z,s]);px=x;pz=z}return a})(),RLEN=RAIL[RAIL.length-1][2];
+export function railAt(s){s=Math.max(0,Math.min(RLEN,s));let i=Math.min(RAIL.length-2,Math.max(0,Math.floor(s/RLEN*(RAIL.length-1))));while(i>0&&RAIL[i][2]>s)i--;while(i<RAIL.length-2&&RAIL[i+1][2]<s)i++;const a=RAIL[i],b=RAIL[i+1],t=(s-a[2])/Math.max(1e-6,b[2]-a[2]);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.atan2(b[0]-a[0],b[1]-a[1])]}
+export function railProj(x,z){let b=0,bd=1e9;for(const p of RAIL){const d=(p[0]-x)**2+(p[1]-z)**2;if(d<bd){bd=d;b=p[2]}}return b}
+export const DEPOT=[[6,-126],[32,-127]];
+export function zugCar(scene,C,name,sub){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'r',sub,heavy:true,loaded:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);let b;
+ if(sub=='L'){b=new B();b.box(3,2.6,10.4,0,2.2,0,C.a);part(M,'hull','機關車',700,70,M.body,b,{main:true,bk:'r_loco'});M.exh=[[.5,3.9,-2.6],[-.5,3.9,-2.6]];M.fireP=[0,3,-1];
+  M.tur=hold(M.body,0,3.45,2.6);b=new B();b.cyl(.55,.55,.55,0,.25,0,C.b,{seg:10});part(M,'tur','機槍塔',70,30,M.tur,b,{bk:'r_ltur'});
+  M.arm=hold(M.tur,0,.3,.35);b=new B();b.box(.16,.16,.9,0,0,.45,C.dk);const g=part(M,'gun','機槍',30,10,M.arm,b,{bk:'r_lgun'});M.barrel=g.mesh;M.muz=hold(g.mesh,0,0,.95);return M}
+ b=new B();b.box(2.9,.6,9,0,1,0,C.d);part(M,'hull',{G:'砲車車體',M:'導彈車車體',F:'防空車車體'}[sub],380,40,M.body,b,{main:true,bk:'r_deck'});M.exh=[];M.fireP=[0,1.6,0];
+ if(sub=='G'){M.tur=hold(M.body,0,1.31,-.5);b=new B();b.box(2.6,1.4,3.6,0,.7,-.2,C.a);part(M,'tur','砲塔',240,60,M.tur,b,{bk:'r_gtur'});
+  M.arm=hold(M.tur,0,.85,1.5);b=new B();b.cyl(.18,.18,6,0,0,3,C.dk,{ax:'z',seg:8});const g=part(M,'gun','列車砲',120,25,M.arm,b,{bk:'r_ggun'});M.barrel=g.mesh;M.muz=hold(g.mesh,0,0,6.1);return M}
+ if(sub=='F'){M.tur=hold(M.body,0,1.31,0);b=new B();b.cyl(1.15,1.15,.6,0,.3,0,C.b,{seg:12});part(M,'tur','環形砲座',150,30,M.tur,b,{bk:'r_ftur'});
+  M.arm=hold(M.tur,0,.85,.2);b=new B();b.box(.7,.35,1.7,0,0,.6,C.d);const g=part(M,'gun','雙聯 20 公釐',70,15,M.arm,b,{bk:'r_fgun'});M.barrel=g.mesh;M.muzQ=[.22,-.22].map(x=>hold(g.mesh,x,0,1.7));M.muz=M.muzQ[0];return M}
+ // 導彈車：豎起架以後端樞軸轉動，導彈本體是可被打爆的部位
+ M.ersG=hold(M.body,0,1.55,-3.6);const fr=new T.Mesh(blGeo('r_ers',C),M.parts.hull.m);fr.layers.enable(1);fr.raycast=()=>{};M.ersG.add(fr);
+ b=new B();b.cyl(.45,.45,7,0,.55,3.6,C.c,{ax:'z',seg:10});const p=part(M,'msl','導彈',80,12,M.ersG,b,{bk:'r_rkt',ammo:true});M.muzR=hold(p.mesh,0,.55,7.1);
+ M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
+export function depot(scene,C,name){
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'y',heavy:true};
+ M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,0,0);
+ const b=new B();b.box(6.8,3.4,7.6,0,1.7,0,C.c);part(M,'hull','燃料庫',420,20,M.body,b,{main:true,bk:'y_dep',ammo:true});M.exh=[];M.fireP=[0,2.5,0];
+ M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
 /* 第三代・蜘蛛 四足機槍爬蟲（地面雜魚）：扁圓甲殼、四條細長腿、背上雙聯機槍；四台一群快速橫移繞著你打（spider.py） */
 export function spinne(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:.95,name,C,kind:'n',lp:'n_',heavy:false,small:true,stepT:.2,lift:.3};
@@ -419,7 +445,7 @@ export function scenery(scene,rnd){
  // rocks on the highland
  for(let i=0;i<14;i++){const a=rnd()*6.28,r=8+rnd()*24,x=68+Math.cos(a)*r/.8,z=-62+Math.sin(a)*r,b=new B(),s=.8+rnd()*1.4;if(Math.hypot(x-FORT[0],z-FORT[1])<50)continue;b.add(new T.IcosahedronGeometry(s,0),[0x8b8170,0x9a907c,0x7a7264][i%3],0,s*.4,0,{rx:rnd()*3,ry:rnd()*3,k:6});add(b,x,z,{r:s*.9,col:0x8b8170})}
  // scattered trees and obstacles across the plain, kept off the base, the town and the swamp
- for(let i=0,n=0;i<1200&&n<130;i++){const x=(rnd()-.5)*350,z=(rnd()-.5)*350;if(Math.hypot(x-BASE[0],z-BASE[1])<18||Math.hypot(x-60,z-58)<28||Math.hypot(x-FORT[0],z-FORT[1])<50||(()=>{const dx=x-FORT[0],dz=z-FORT[1],sv=dx*.2+dz*.98;return sv>0&&sv<90&&Math.abs(-dx*.98+dz*.2)<12})()||swamp(x,z)>.2||Math.hypot(x,z)<34||Math.abs(x*.45+z*.12-5+3*Math.sin(z*.07))<3)continue;n++;if(n%5==0)hog(x,z);else tree(x,z,.85+rnd()*.5)}
+ for(let i=0,n=0;i<1200&&n<130;i++){const x=(rnd()-.5)*350,z=(rnd()-.5)*350;if(Math.hypot(x-BASE[0],z-BASE[1])<18||Math.hypot(x-60,z-58)<28||Math.hypot(x-FORT[0],z-FORT[1])<50||(()=>{const dx=x-FORT[0],dz=z-FORT[1],sv=dx*.2+dz*.98;return sv>0&&sv<90&&Math.abs(-dx*.98+dz*.2)<12})()||swamp(x,z)>.2||Math.hypot(x,z)<34||Math.abs(x*.45+z*.12-5+3*Math.sin(z*.07))<3||Math.abs(z-railZ(x))<8||Math.hypot(x-19,z+132)<22)continue;n++;if(n%5==0)hog(x,z);else tree(x,z,.85+rnd()*.5)}
  // field artillery position on a cliff-walled mesa, facing west; the only way up is the north ramp
  {const [fx,fz]=FORT;const sand=SAND;
   const bagrow=(x0,z0,x1,z1,h=2)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/2.2)),ry=Math.atan2(x1-x0,z1-z0);for(let i=0;i<n;i++){const t=(i+.5)/n,b=new B();for(let r=0;r<h;r++)for(let k=-1;k<=1;k++)b.box(.62,.26,.36,0,.14+r*.25,k*.66+(r%2)*.2,sand[(i+r+k+3)%3],{ry:.05*k,k:0});add(b,x0+(x1-x0)*t,z0+(z1-z0)*t,{ry,r:1.1,hp:160,kind:'sand',col:0xbba87a})}};
@@ -465,6 +491,15 @@ export function scenery(scene,rnd){
  // anti-tank gun pits: continuous sandbag horseshoe, open to the rear, dug-earth floor
  {const sand=[0xbba87a,0xa99669,0xc7b68a];for(const[x,z,f]of ATP){const b=new B(),r=3.3,a0=f-2.05,a1=f+2.05,n=Math.round((a1-a0)*r/.56),h0=height(x,z);for(let k=0;k<3;k++)for(let i=0;i<=n-(k%2);i++){const a=a0+(a1-a0)*(i+(k%2)*.5)/n,px=Math.sin(a)*r,pz=Math.cos(a)*r;b.box(.6,.25,.38,px,height(x+px,z+pz)-h0+.13+k*.24,pz,sand[(i+k)%3],{ry:a+(i%2?.04:-.04),k:0})}
   b.cyl(r-.3,r-.3,.05,0,.03,0,0x5a4a36,{seg:18,k:0});add(b,x,z,{r:0,kind:'solid',col:0xbba87a})}}
+ // 南部鐵道：碎石道床、枕木、兩條鋼軌，每 20 公尺一段；車站月台
+ {for(let i=0;i<RAIL.length-1;i+=10){const j=Math.min(RAIL.length-1,i+10),x0=RAIL[i][0],z0=RAIL[i][1],h0=height(x0,z0),b=new B();
+   for(let k=i;k<j;k++){const[ax,az]=RAIL[k],[bx,bz]=RAIL[k+1],yw=Math.atan2(bx-ax,bz-az),L=Math.hypot(bx-ax,bz-az);
+    b.box(3.4,.12,L+.05,(ax+bx)/2-x0,height((ax+bx)/2,(az+bz)/2)-h0+.04,(az+bz)/2-z0,0x6d665c,{ry:yw,k:6});
+    for(let q=0;q<2;q++){const t=(q+.5)/2,x=ax+(bx-ax)*t,z=az+(bz-az)*t;b.box(2.5,.12,.24,x-x0,height(x,z)-h0+.14,z-z0,0x5d4a36,{ry:yw,k:5})}
+    for(const s of[-.72,.72]){const ox=Math.cos(yw)*s,oz=-Math.sin(yw)*s;b.rod(ax+ox-x0,height(ax,az)-h0+.26,az+oz-z0,bx+ox-x0,height(bx,bz)-h0+.26,bz+oz-z0,.06,0x4a4640,{k:2})}}
+   const p=add(b,x0,z0,{r:0,kind:'flat'});p.mesh.raycast=()=>{}}
+  const sx=19,sz=railZ(19),yw=Math.atan2(2,railZ(20)-railZ(18)),b=new B();b.box(4,.7,26,0,.35,0,0x9c968a,{k:6}).box(4.1,.08,26.1,0,.72,0,0x8a857a,{k:6});for(const z of[-10,0,10])b.rod(-1.6,.7,z,-1.6,3.4,z,.08,0x6b5540,{k:5});b.box(.9,.6,.08,-1.6,3.1,0,0xd8d2bd,{k:3});
+  const p=add(b,sx-Math.cos(yw)*4.2,sz+Math.sin(yw)*4.2,{ry:yw,r:0,kind:'flat'});p.mesh.raycast=()=>{}}
  // grass
  const g=new T.BufferGeometry(),P=[],Cc=[],I=[];for(let i=0;i<4;i++){const a=i*1.57+.4,r=.17*(i%2+.5),cx=Math.cos(a)*r,cz=Math.sin(a)*r,h=.42+i%3*.16;for(const q of[0,1.57]){const dx=Math.cos(a+q)*.13,dz=Math.sin(a+q)*.13;P.push(cx-dx,0,cz-dz,cx+dx,0,cz+dz,cx,h,cz)}}
  for(let i=0;i<P.length/3;i++){Cc.push(1,1,1);I.push(0,0)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('aCol',new T.Float32BufferAttribute(Cc,3));g.setAttribute('aInf',new T.Float32BufferAttribute(I,2));g.computeVertexNormals();
