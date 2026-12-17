@@ -91,13 +91,13 @@ export function enemy(scene,C,name,kind='',o={}){
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
  let b=new B();
  b.box(2.7,.7,4.1,0,-.28,0,C.d,{tx:1.12,tz:1.05}).box(3.05,.62,4.2,0,.36,0,C.a,{tx:.82,tz:.9})
-  .box(2.5,.5,.6,0,.2,2.2,C.a,{rx:-.5}).box(.5,.22,.3,.85,.48,2.15,C.m,{k:2}).box(.3,.1,.06,.85,.5,2.33,0xf3b64a,{k:3})
+  .box(2.5,.5,.6,0,.2,2.2,C.a,{rx:-.5}).box(.5,.22,.3,.85,.48,2.15,C.m,{k:2}).box(.3,.1,.06,.85,.5,2.33,0xff3b28,{k:3})
   .box(1.1,.08,.7,-.5,.7,1.35,C.b).box(.5,.1,.5,.75,.72,1.35,C.c);
  for(const s of[-1,1]){b.box(.5,.34,2.4,s*1.36,.62,-.1,C.b,{tx:.8}).cyl(.17,.17,.16,s*1.1,.46,2.3,C.x,{ax:'z',k:0}).rod(s*1.3,.8,1.2,s*1.3,1.0,.9,.03,C.dk).rod(s*1.3,1.0,.9,s*1.3,1.0,-.9,.03,C.dk);
   for(const z of[-1.5,1.5])b.cyl(.5,.5,.5,s*1.5,-.2,z,C.m,{k:1,seg:10}).cyl(.3,.3,.7,s*1.5,-.15,z,C.dk)}
  b.box(.7,.26,.5,-1.36,.9,-.6,C.w,{k:6}).cyl(.15,.15,1,1.36,.92,-.3,0xb3a27e,{ax:'z',k:6}).box(.45,.3,.6,1.36,.9,.75,C.d);
  for(let i=0;i<4;i++)b.box(.3,.1,.34,-.45+i*.3,.42,2.36,C.m,{rx:-.5,k:2});
- const hull=part(M,'hull','車體',620,95,M.body,b,{main:true});
+ const hull=part(M,'hull','車體',kind=='u'?430:620,kind=='u'?70:95,M.body,b,{main:true});
  // engine
  b=new B();const E=hold(M.body,0,.55,-1.85);
  b.cyl(.62,.62,1.9,0,.18,-.25,C.b,{ax:'x',k:1,seg:12}).cyl(.66,.66,.14,-.55,.18,-.25,C.m,{ax:'x',seg:12}).cyl(.66,.66,.14,.55,.18,-.25,C.m,{ax:'x',seg:12})
@@ -117,6 +117,14 @@ export function enemy(scene,C,name,kind='',o={}){
   const g=hold(M.body,s*1.85,.28,0);g.rotation.z=s*.12;part(M,s>0?'plL':'plR',s>0?'左側裙板':'右側裙板',80,40,g,b,{kind:'plate',ax:'x'})}
  b=new B();b.box(1.9,.75,.14,0,0,0,C.c,{tx:.85}).box(.5,.1,.04,-.5,.1,.09,C.x,{k:0}).box(.5,.1,.04,-.5,-.1,.09,C.x,{k:0}).box(.12,.12,.06,.7,.25,.09,C.m,{k:0}).box(.12,.12,.06,.7,-.25,.09,C.m,{k:0});
  {const g=hold(M.body,.25,.12,2.62);g.rotation.x=-.45;part(M,'plF','首上裝甲',130,90,g,b,{kind:'plate',ax:'z'})}
+ // 第三代送葬者：浮升扇取代四條腿
+ if(kind=='u'){M.hover=true;M.bodyH=2.5;M.body.position.y=2.5;const fn={'1,1':['LF','左前浮升扇'],'-1,1':['RF','右前浮升扇'],'1,-1':['LB','左後浮升扇'],'-1,-1':['RB','右後浮升扇']};
+  for(const z of[1,-1])for(const s of[-1,1]){const[k,l]=fn[s+','+z],g=hold(M.body,s*1.95,-.62,z*1.6);b=new B();
+   b.cyl(.66,.7,.46,0,0,0,C.d,{seg:14,k:1}).cyl(.72,.72,.08,0,.22,0,C.m,{seg:14,k:2}).cyl(.72,.72,.08,0,-.2,0,C.m,{seg:14,k:2}).cyl(.17,.17,.5,0,0,0,C.dk,{seg:8,k:2});
+   for(let i=0;i<5;i++)b.box(1.04,.05,.16,0,.06,0,C.x,{ry:i*1.2566,rx:.25,k:0});
+   b.cyl(.5,.5,.04,0,-.25,0,0x9ed4d0,{seg:12,k:3}).box(.34,.3,.9,-s*.62,.12,0,C.b,{k:1}).box(.1,.4,.5,-s*.95,.25,0,C.m,{k:2}).rod(-s*.4,.25,.3,-s*.9,.45,.1,.035,0xb08a3e,{k:2});
+   const p=part(M,'fan'+k,l,70,22,g,b,{kind:'fan',nobl:true,ax:'y'});p.z=z;p.side=s}
+  return M}
  // legs
  const nm={'1,1':['LF','左前腿'],'-1,1':['RF','右前腿'],'1,-1':['LB','左後腿'],'-1,-1':['RB','右後腿']};
  for(const z of[1,-1])for(const s of[-1,1]){const[k,l]=nm[s+','+z];
@@ -127,6 +135,17 @@ export function enemy(scene,C,name,kind='',o={}){
   b=new B();b.box(1.12,1.55,.13,0,0,0,C.a,{tx:.8}).box(.9,.4,.12,0,.88,-.14,C.c,{rx:-.5}).box(.4,.1,.04,0,.2,.08,C.x,{k:0}).box(.12,.3,.5,0,.2,-.22,C.m,{k:2});
   const g=hold(L.lo,0,-.72,.52);part(M,'sh'+k,l+'護盾',70,42,g,b,{kind:'plate',ax:'z'})}
  return M}
+
+// 敵方統一的紅色感測眼；第一代接管兵器另加車頂感測桿（取代艙蓋）。掛在砲塔（或主要部位）上，跟著部位一起飛走
+export function eyes(M,gen){const p=M.parts.tur||M.parts.mg||M.parts.hull;if(!p||M.eyes)return;const a=p.mesh.geometry.attributes.position.array,n=a.length/3,b=new B(),R=0xff3b28,DK=0x23201c;
+ // 用頂點分佈找砲塔正面（忽略天線、砲管這類細長零件）
+ const q=(arr,t)=>{const s=[...arr].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(t*s.length))]},X=[],Y=[],Z=[];for(let i=0;i<n;i++){X.push(a[i*3]);Y.push(a[i*3+1]);Z.push(a[i*3+2])}
+ const z8=q(Z,.8),fy=[],fx=[];for(let i=0;i<n;i++)if(Z[i]>=z8){fy.push(Y[i]);fx.push(Math.abs(X[i]))}
+ const y=q(fy,gen==3?.55:.62),w=Math.max(.5,q(fx,.7)),band=[];for(let i=0;i<n;i++)if(Math.abs(Y[i]-y)<.2&&Math.abs(X[i])<w)band.push(Z[i]);const zf=q(band.length?band:Z,.92),sc=Math.min(1,Math.max(.6,w/1));
+ const pts=gen==3?[[-.42,0],[.42,0],[0,.26]]:[[-.45,0],[.45,0]];
+ for(const[x,yy]of pts){const X0=x*w*.9,Y0=y+yy*sc;b.box(.36*sc,.3*sc,.34,X0,Y0,zf-.06,DK,{k:2}).cyl(.12*sc+.03,.12*sc+.03,.1,X0,Y0,zf+.15,R,{ax:'z',seg:10,k:3}).cyl(.05,.05,.04,X0,Y0,zf+.21,0xffc4a0,{ax:'z',seg:6,k:3})}
+ if(gen==1){const yt=q(Y,.9),x0=w*.35,z0=q(Z,.4);b.rod(x0,yt-.05,z0,x0,yt+.45,z0,.04,DK,{k:2}).box(.3,.2,.26,x0,yt+.52,z0,0x4a453c,{k:2}).cyl(.07,.07,.06,x0,yt+.52,z0+.15,R,{ax:'z',seg:8,k:3})}
+ const m=b.mesh(mat(M.obj,M.flag));m.raycast=()=>{};p.mesh.add(m);M.eyes=m}
 
 /* a pair of small missile pods (same shape as the rocket walker's), scaled down, for a shoulder or back mount */
 export function podPair(M,C,par,x,y,z,hp,lab,player){M.muzP=M.muzP||{};for(const sd of[-1,1]){const b=new B();
