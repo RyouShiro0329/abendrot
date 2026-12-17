@@ -1,0 +1,22 @@
+// 手臂種類與承重、88 公釐長砲管（v0.59.0）
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('abendrot-tree','["a1","a_add","m_lite","m_hyd","m_servo"]')});await p.reload();await new Promise(r=>setTimeout(r,2500));await p.evaluate(()=>{g.hq();g.step(5)});
+const A=()=>p.evaluate(()=>{const a=g.asm(),W=a.W;return `總重${W.tot.toFixed(2)}/${W.cap} 右臂${W.A.R.w}/${W.A.R.c}${W.A.R.no?'扛不動':W.A.R.heavy?'吃力':''} 左臂${W.A.L.w}/${W.A.L.c}${W.A.L.no?'扛不動':W.A.L.heavy?'吃力':''} over=${W.over} go=${a.go}`});
+console.log('預設（總重應與 v0.58 相同 39.55）',await A());
+await p.evaluate(()=>g.setMod({armR:'c88'}));console.log('88 裝標準臂',await A());
+await p.evaluate(()=>g.setMod({amR:'heavy'}));console.log('88 裝重型臂',await A());
+await p.evaluate(()=>g.setMod({armL:'can',amL:'lite'}));console.log('75 裝輕型臂',await A());
+await p.evaluate(()=>g.setMod({armL:'c88',amL:'heavy',arm:'add'}));console.log('雙 88 重裝甲 標準腿',await A());
+await p.evaluate(()=>g.setMod({leg:'hyd',eng:'heavy',back:'none'}));console.log('雙 88 重裝甲 重腿重引擎',await A());
+await p.evaluate(()=>document.querySelector('#mod').onclick());await new Promise(r=>setTimeout(r,300));await p.screenshot({path:'arms_mod.png'});
+await p.evaluate(()=>{document.querySelector('#mok').onclick()});
+await p.evaluate(()=>g.setMod({armL:'gat',amL:'std',arm:'std',leg:'std',eng:'std',back:'msl'}));console.log('88 右、機砲左',await A());
+await p.evaluate(()=>g.sortie(0,1));await p.evaluate(()=>{let i=0;while(g.dropS&&i++<900)g.step(1);g.step(30)});
+const s=await p.evaluate(()=>{const P=g.pl(),S=P.slots[0];return {l:S.l,w:S.w,ammo:S.ammo,am:S.am,hp:P.parts.cannon.max,am2:document.querySelector('#am').textContent}});console.log('戰場 88',JSON.stringify(s));
+await p.evaluate(()=>{g.inp.can=true;g.step(60);g.inp.can=false;g.step(10)});
+console.log('開火後',await p.evaluate(()=>{const S=g.pl().slots[0];return S.ammo+' '+JSON.stringify(S.am)}));
+await p.evaluate(()=>g.draw());await p.screenshot({path:'arms_field.png'});
+console.log(errs);await b.close();

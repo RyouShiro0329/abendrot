@@ -30,7 +30,7 @@ function leg(M,scene,key,label,side,o){const m=mat(M.obj,M.flag);const g=M.legsG
 
 /* player: two-legged reverse-joint walker */
 const v3=(x,y,z)=>new T.Vector3(x,y,z);
-export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='std'){
+export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='std',at={R:'std',L:'std'}){
  const M={obj:nextObj(),flag:0,parts:{},legs:[],root:new T.Group(),bodyH:2.35,name:'鐵鷺 二型',player:true,C};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
  let b=new B();
@@ -65,9 +65,13 @@ export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='st
   const g=b.mesh(hull.m);M.tur.add(g);hull.meshes.push(g);g.userData.part=hull;M.exh=H?2.36:2.04}
  // weapon slots: right arm (-x) keeps the key 'cannon', left arm (+x) the key 'gat'; any weapon fits either arm (mirrored)
  M.arm=hold(M.tur,0,.62,.1);M.barrel=new T.Group();M.blx=[];M.slots=[];
- for(const side of['R','L']){const w=arms[side],key=side=='R'?'cannon':'gat',nat=w=='can'?'R':w=='gat'?'L':side;let par=M.arm;if(nat!=side){par=new T.Group();par.scale.x=-1;M.arm.add(par)}
-  const S={side,w,key,par,recoil:0,cd:0,spin:0};M.slots.push(S);const lb=(side=='R'?'右臂':'左臂')+({can:'主砲',gat:'旋轉機砲',rkt:'火箭莢艙'})[w];let b;
-  if(w=='can'){b=new B();b.cyl(.34,.34,.5,-1.12,0,0,C.d,{ax:'x'}).box(.62,.62,1.35,-1.42,0,.05,C.a,{tx:.85}).box(.5,.3,.6,-1.42,.02,-.85,C.m,{k:2}).box(.3,.14,.5,-1.42,.4,-.2,C.b).cyl(.17,.17,.7,-1.42,-.4,.4,C.m,{ax:'z'});
+ for(const side of['R','L']){const w0=arms[side],lg=w0=='c88',w=lg?'can':w0,key=side=='R'?'cannon':'gat',nat=w=='can'?'R':w=='gat'?'L':side;let par=M.arm;if(nat!=side){par=new T.Group();par.scale.x=-1;M.arm.add(par)}
+  const S={side,w,key,par,recoil:0,cd:0,spin:0,l:lg};M.slots.push(S);const lb=(side=='R'?'右臂':'左臂')+(lg?'88 長砲':({can:'主砲',gat:'旋轉機砲',rkt:'火箭莢艙'})[w]);let b;
+  if(lg){b=new B();b.cyl(.38,.38,.56,-1.14,0,0,C.d,{ax:'x'}).box(.72,.74,1.95,-1.42,0,-.07,C.a,{tx:.85}).box(.52,.4,.6,-1.42,0,-1.3,C.m,{k:2}).box(.5,.36,.32,-1.42,-.1,-1.78,C.dk,{k:0}).box(.3,.16,.6,-1.42,.48,-.3,C.b);for(const y of[-.48,.4])b.cyl(.17,.17,1.25,-1.37,y,.48,C.m,{ax:'z'});
+   const p=part(M,key,lb,170,44,par,b);M.blx.push([p.mesh,'p_c88']);
+   b=new B();b.cyl(.21,.25,1.0,-1.42,.06,1.1,C.b,{ax:'z',k:1}).cyl(.15,.17,1.0,-1.42,.06,2.1,C.m,{ax:'z'}).cyl(.13,.15,1.8,-1.42,.06,3.5,C.m,{ax:'z'}).cyl(.2,.2,.14,-1.42,.06,2.66,C.dk,{ax:'z'}).cyl(.25,.25,.6,-1.42,.06,4.6,C.m,{ax:'z',seg:8}).box(.6,.16,.18,-1.42,.06,4.55,C.dk,{k:0}).box(.6,.16,.18,-1.42,.06,4.8,C.dk,{k:0});
+   S.barrel=b.mesh(p.m);par.add(S.barrel);p.meshes.push(S.barrel);S.barrel.userData.part=p;M.blx.push([S.barrel,'p_b88']);S.muz=hold(S.barrel,-1.42,.06,4.95);S.eject=v3(-1.85,.35,-.6)}
+  else if(w=='can'){b=new B();b.cyl(.34,.34,.5,-1.12,0,0,C.d,{ax:'x'}).box(.62,.62,1.35,-1.42,0,.05,C.a,{tx:.85}).box(.5,.3,.6,-1.42,.02,-.85,C.m,{k:2}).box(.3,.14,.5,-1.42,.4,-.2,C.b).cyl(.17,.17,.7,-1.42,-.4,.4,C.m,{ax:'z'});
    const p=part(M,key,lb,150,40,par,b);M.blx.push([p.mesh,'p_cannon']);
    b=new B();b.cyl(.15,.2,1.4,-1.42,.04,1.3,C.b,{ax:'z',k:1}).cyl(.115,.13,1.2,-1.42,.04,2.4,C.m,{ax:'z'}).cyl(.2,.2,.16,-1.42,.04,1.95,C.dk,{ax:'z'}).cyl(.22,.22,.42,-1.42,.04,3.05,C.m,{ax:'z',seg:8}).box(.5,.14,.16,-1.42,.04,3.02,C.dk,{k:0});
    S.barrel=b.mesh(p.m);par.add(S.barrel);p.meshes.push(S.barrel);S.barrel.userData.part=p;M.blx.push([S.barrel,'p_barrel']);S.muz=hold(S.barrel,-1.42,.04,3.35);S.eject=v3(-1.8,.3,-.4)}
@@ -77,7 +81,12 @@ export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='st
    S.rot=b.mesh(p.m);S.rot.position.set(1.42,.02,.75);par.add(S.rot);p.meshes.push(S.rot);S.rot.userData.part=p;M.blx.push([S.rot,'p_rot']);S.muz=hold(par,1.42,.02,2.7);S.eject=v3(1.75,.1,-.1)}
   else{const x=side=='R'?-1.42:1.42;b=new B();b.cyl(.3,.3,.5,x*.79,0,0,C.d,{ax:'x'});const p=part(M,key,lb,100,24,par,b);M.blx.push([p.mesh,'p_rkm'+side]);
    const g=hold(par,x,.05,.35);g.scale.setScalar(.85);b=new B();b.box(.64,.74,2.0,0,.03,.05,C.a,{tx:.92,tz:.95});for(let i=0;i<6;i++){const xx=(i%3-1)*.17,y=i<3?.2:-.15;b.cyl(.085,.085,.08,xx,y,1.06,C.dk,{ax:'z',seg:8,k:0});b.cyl(.06,.01,.16,xx,y,.98,i%2?0xe7604a:0xb08a3e,{ax:'z',seg:6,k:4})}b.box(.6,.6,.04,0,.02,-.99,C.b,{k:1});
-   const pod=b.mesh(p.m);g.add(pod);p.meshes.push(pod);pod.userData.part=p;M.blx.push([pod,'u_pod']);S.muz=hold(g,0,.02,1.15);S.eject=null}}
+   const pod=b.mesh(p.m);g.add(pod);p.meshes.push(pod);pod.userData.part=p;M.blx.push([pod,'u_pod']);S.muz=hold(g,0,.02,1.15);S.eject=null}
+  // 手臂種類（主人 2026-12-17）：重型臂多一組雙液壓俯仰缸與補強托架，輕型臂是打孔減重的細托架；算在該臂的武器部位上，一起被打掉
+  const ak=at[side]||'std';if(ak!='std'){const s=side=='R'?-1:1,H=ak=='heavy',p=M.parts[key];b=new B();
+   if(H){b.cyl(.5,.5,.26,s*.91,0,0,C.d,{ax:'x',seg:14}).box(.34,.22,1.1,s*.98,-.42,-.15,C.b,{k:1});for(const z of[-.45,.15])b.cyl(.07,.07,.75,s*1.1,-.4,z+.1,C.m,{ax:'z'})}
+   else b.cyl(.33,.33,.16,s*.92,0,0,C.d,{ax:'x',seg:12}).box(.08,.2,.95,s*.92,-.32,-.05,C.a,{k:1});
+   const g=b.mesh(p.m);M.arm.add(g);p.meshes.push(g);g.userData.part=p;M.blx.push([g,'p_sh'+(H?'H':'L')+side])}}
  // plates: the side shields bolt onto the arm receivers and go with them
  for(const s of[-1,1]){b=new B();b.box(.12,.85,1.15,0,0,0,s>0?C.c:C.a,{tz:.75}).box(.05,.5,.16,s*.08,.02,0,C.x,{k:0}).box(.3,.1,.8,-s*.12,.36,0,C.m,{k:2});
   const g=hold(M.arm,s*1.88,.13,-.15);g.rotation.z=s*.1;part(M,s>0?'plL':'plR',s>0?'左側裝甲':'右側裝甲',90,45,g,b,{kind:'plate',ax:'x'})}
