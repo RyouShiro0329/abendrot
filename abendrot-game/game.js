@@ -1133,13 +1133,14 @@ function step(dt){G.uTime.value+=dt;bdt=dt;bt-=dt;stepPlayer(dt);for(const GR of
  if(free){(fpv?camFPV:camFree)(dt);stepLabs(dt);hud();$('#ret').hidden=true;return}
  // 主人指定的視角（2026-12-17 截圖）：走路和鎖定都用同一種高俯角、拉遠的框法；沒鎖定時假想前方 30 公尺有目標，鎖定後轉向目標
  // 主人 2026-12-18：鎖定時鏡頭轉向要平滑，不能跳來跳去 → 轉向用有加速度的角速度（起步、停下都慢慢來，最快每秒 1.5 弧度），交戰判定加回差（65 公尺進、72 公尺出），取景偏移跟著鏡頭方向走、不再直接切到目標方向
- const fd=foe&&foe.alive?foe.pos.distanceTo(P.pos):1e9,eng=fd<(camE?72:65);camE=eng;const port=cam.aspect<1;{let want=0;if(eng){const e=foe.pos.clone().sub(P.pos);want=clamp(wrap(Math.atan2(e.x,e.z)-cyaw)*2.2,-1.5,1.5)}camYV+=(want-camYV)*Math.min(1,dt*3.5);cyaw+=camYV*dt}
+ // 主人 2026-12-18 再反映「視角莫名其妙被改橫向」：原因是自動鎖定抓到側面（側射砲廓）的敵人時鏡頭會轉過去。改成鏡頭完全不跟鎖定轉、也不因鎖定拉遠；瞄準照樣交給鎖定，鎖定的敵人在畫面外時準星停在畫面邊緣指出方向
+ const fd=1e9,eng=false;camE=eng;const port=cam.aspect<1;{let want=0;if(eng){const e=foe.pos.clone().sub(P.pos);want=clamp(wrap(Math.atan2(e.x,e.z)-cyaw)*2.2,-1.5,1.5)}camYV+=(want-camYV)*Math.min(1,dt*3.5);cyaw+=camYV*dt}
  const fw=v(Math.sin(cyaw+orb),0,Math.cos(cyaw+orb));camD+=((eng?Math.max(30,fd):30)-camD)*Math.min(1,dt*1.2);const D=camD,d=fw.multiplyScalar(D);
  orbT-=dt;
  const mid=P.pos.clone().addScaledVector(d,(port?.59:.5)*Math.min(1,24/Math.max(D,1))*clamp((zoom-.42)/.5,0,1));mid.y+=1.1+clamp(1-zoom,0,.5)*2;camT.lerp(mid,Math.min(1,dt*3));
  const dist=(port?17+D*.78:19+D*.85)*zoom,pt=clamp((port?.9:.8)+pitchO,.06,1.4),a=cyaw+orb;shake*=look.shk===0?0:Math.exp(-dt*8);
  const lowK=clamp((.55-pt)/.45,0,1),rx=Math.cos(a)*lowK*5.5*zoom,rz=-Math.sin(a)*lowK*5.5*zoom;cam.position.set(camT.x-Math.sin(a)*Math.cos(pt)*dist-rx,camT.y+Math.sin(pt)*dist+lowK*3,camT.z-Math.cos(a)*Math.cos(pt)*dist-rz);cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+1.2);cam.lookAt(camT);if(frB>0){frB=Math.max(0,frB-dt/.6);const k=1-frB,e=k*k*(3-2*k);cam.position.lerpVectors(frP0,cam.position.clone(),e);cam.quaternion.slerpQuaternions(frQ0,cam.quaternion.clone(),e)}cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
- stepLabs(dt);hud();const r=$('#ret');if(foe&&foe.alive&&foe.parts[tgt]){const[x,y]=proj(wp(foe.parts[tgt]));r.hidden=false;r.style.transform=`translate(${x|0}px,${y|0}px)`;if(G.uTime.value>(hud.t||0)){hud.t=G.uTime.value+.25;dirty=true}}else r.hidden=true}
+ stepLabs(dt);hud();const r=$('#ret');if(foe&&foe.alive&&foe.parts[tgt]){const q=wp(foe.parts[tgt]).project(cam),W0=VW(),H0=VH();let nx=q.x,ny=q.y;if(q.z>1){nx=-nx;ny=-ny}const off=q.z>1||Math.abs(nx)>.92||Math.abs(ny)>.88;if(off){const m=Math.max(Math.abs(nx)/.92,Math.abs(ny)/.88,1e-3);nx/=m;ny/=m}const x=(nx*.5+.5)*W0,y=(-ny*.5+.5)*H0;r.classList.toggle('off',off);r.hidden=false;r.style.transform=`translate(${x|0}px,${y|0}px)`;if(G.uTime.value>(hud.t||0)){hud.t=G.uTime.value+.25;dirty=true}}else r.hidden=true}
 /* ---- 聯軍前進基地（主頁面）、任務、空投 ---- */
 let MS=[];let DZ=[];
 

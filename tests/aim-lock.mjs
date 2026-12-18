@@ -13,9 +13,10 @@ ok('按解除後不再被自動抓回',await ev(`return !g.foe&&!g.alock`));
 ok('鎖定鍵文字＝鎖定',await ev(`return document.querySelector('#nt').textContent=='鎖定'`));
 await ev(`document.querySelector('#nt').click();g.step(2)`);
 ok('再按一次鎖定，立刻有目標',await ev(`return !!g.foe&&g.foe.alive&&g.alock`));
-// 鎖定換到背後的目標：鏡頭轉向要平滑（起步慢、每格轉動有上限）
+// 主人 2026-12-18：鎖定不准扯鏡頭 → 鎖定背後的目標，鏡頭方向不變
 const sm=await ev(`const P=g.P,F=g.foes.filter(X=>X.alive&&X.root.visible&&X.pos.distanceTo(P.pos)<60);F.sort((a,b)=>Math.abs(Math.atan2(b.pos.x-P.pos.x,b.pos.z-P.pos.z)-g.cyaw)-Math.abs(Math.atan2(a.pos.x-P.pos.x,a.pos.z-P.pos.z)-g.cyaw));g.foe=F[0];let y=g.cyaw,d=[];for(let i=0;i<60;i++){g.step(1);let dd=g.cyaw-y;dd=Math.atan2(Math.sin(dd),Math.cos(dd));d.push(Math.abs(dd));y=g.cyaw}return [d[0],Math.max(...d)]`);
-ok('換目標第一格只轉 '+sm[0].toFixed(3)+' 弧度、最快一格 '+sm[1].toFixed(3),sm[0]<.02&&sm[1]<.06);
+ok('鎖定背後的目標鏡頭不跟著轉（最多一格 '+sm[1].toFixed(4)+' 弧度）',sm[1]<1e-6);
+ok('鎖定的目標在畫面外時準星停在邊緣',await ev(`g.step(1);const r=document.querySelector('#ret');return !r.hidden&&r.classList.contains('off')`));
 await ev(`window.F=g.foe;for(const k in F.parts){F.parts[k].hp=1}g.brkM(F,'hull');g.step(150)`);
 ok('自動鎖定：目標被擊毀後換下一個或沒有目標',await ev(`return !F.alive&&g.foe!==F`));
 await ev(`document.querySelector('#nt').click();g.step(2);const X=g.foes.find(X=>X.alive&&X.root.visible);g.foe=X;window.F=X;for(const k in X.parts){X.parts[k].hp=1}g.brkM(X,'hull');g.step(150)`);
