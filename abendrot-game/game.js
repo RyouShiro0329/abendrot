@@ -266,7 +266,7 @@ if(fpv){orb-=dx*.006;fpP=clamp(fpP-dy*.004,-.42,.5)}else if(free){orb-=dx*.006;f
  cv.onpointermove=e=>{const a=pt.get(e.pointerId);if(!a)return;const[lx,ly]=loc(e),dx=lx-a[0],dy=ly-a[1];a[0]=lx;a[1]=ly;mvd+=Math.abs(dx)+Math.abs(dy);if(pt.size==2){const[b,c]=[...pt.values()];const d=Math.hypot(b[0]-c[0],b[1]-c[1]);if(pd){if(show)show.z=clamp(show.z*pd/d,.3,2);else zoom=clamp(zoom*pd/d,.42,1.5)}pd=d}else if(show){show.a+=dx*.012;show.p=clamp(show.p+dy*.005,.12,1.3);show.v=0}else if(mvd>8){orb-=dx*.009;if(fpv)fpP=clamp(fpP-dy*.004,-.42,.5);else if(free)frP=clamp(frP-dy*.004,-.7,.5);else pitchO=clamp(pitchO+dy*.004,-.84,.6);orbT=free?1e9:2.5}};
  const up=e=>{if(!pt.size||pt.size==1)looking=false;if(pt.delete(e.pointerId)&&mvd<8&&e.type=='pointerup')tap(...loc(e))};cv.onpointerup=up;cv.onpointercancel=up;cv.addEventListener('wheel',e=>{if(show)show.z=clamp(show.z*(1+e.deltaY*.001),.45,1.4);else if(free)frP=clamp(frP-e.deltaY*.001,-.7,.5);else zoom=clamp(zoom*(1+e.deltaY*.001),.42,1.5);e.preventDefault()},{passive:false});
  addEventListener('keydown',e=>{if(e.target.tagName=='BUTTON'&&e.code=='Space')e.target.blur();keys[e.code]=1;audio();if(e.code=='Space')e.preventDefault();if(e.code=='KeyQ')pick(true)});addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0;inp.can=inp.gat=false})}
-function tap(x,y){if(show){flip(1-show.i);return}const ms=foes.filter(M=>M.root.visible).flatMap(M=>meshes(M)).filter(m=>m.userData.part.alive);if(!ms.length)return;for(const[dx,dy]of[[0,0],[12,0],[-12,0],[0,12],[0,-12],[24,0],[-24,0],[0,24],[0,-24]]){ray.setFromCamera(new T.Vector2((x+dx)/VW()*2-1,-((y+dy)/VH())*2+1),cam);ray.near=0;ray.far=200;const h=ray.intersectObjects(ms,false)[0];if(h){const p=h.object.userData.part;if(foe!==p.mech)foe=p.mech;tgt=p.key;dia();return}}}
+function tap(x,y){if(show)return;const ms=foes.filter(M=>M.root.visible).flatMap(M=>meshes(M)).filter(m=>m.userData.part.alive);if(!ms.length)return;for(const[dx,dy]of[[0,0],[12,0],[-12,0],[0,12],[0,-12],[24,0],[-24,0],[0,24],[0,-24]]){ray.setFromCamera(new T.Vector2((x+dx)/VW()*2-1,-((y+dy)/VH())*2+1),cam);ray.near=0;ray.far=200;const h=ray.intersectObjects(ms,false)[0];if(h){const p=h.object.userData.part;if(foe!==p.mech)foe=p.mech;tgt=p.key;dia();return}}}
 function pick(next){if(!foe)return;const ks=Object.keys(foe.parts).filter(k=>foe.parts[k].alive);if(next)tgt=ks[(ks.indexOf(tgt)+1)%ks.length];else if(!foe.parts[tgt]?.alive){const sh=tgt.startsWith('sh')&&'leg'+tgt.slice(2);tgt=sh&&foe.parts[sh].alive?sh:ks.includes('hull')?'hull':ks[0]}dia()}
 /* ---- HUD ---- */
 const DE={plF:[30,2,40,7],hull:[28,11,44,66],legLF:[6,8,14,20],legRF:[80,8,14,20],legLB:[6,64,14,20],legRB:[80,64,14,20],shLF:[0,2,9,26],shRF:[91,2,9,26],shLB:[0,64,9,26],shRB:[91,64,9,26],plL:[20,32,6,28],plR:[74,32,6,28],eng:[32,80,36,12],tur:[36,32,28,30],gun:[46,6,8,26],opt:[38,34,9,7],mg:[60,11,9,8]};
@@ -415,7 +415,7 @@ for(const b of document.querySelectorAll('#mtab button'))b.onclick=()=>mTabSet(b
 $('#mod').onclick=()=>openMod(!modOpen());$('#mok').onclick=()=>openMod(false);addEventListener('keydown',e=>{if(e.code=='KeyM'&&started&&!show&&mode=='hq')openMod(!modOpen())});
 applyMod();
 /* ---- flow ---- */
-// 檢閱清單：k 代號、n 名稱、m 取出要看的零件、t 差別說明（舊版、新版、戰鬥大小時看得出什麼）
+// 檢閱清單：k 代號、n 名稱、m 取出要看的零件、t 外觀說明（舊積木版留下的文字，現在不顯示）、說明（百科顯示這一段；主人 2026-12-18 拿掉舊版／新版切換）
 const LGM=(M,i)=>{const L=M.legs[i],A=[L.up,L.lo,L.ft];L.lo.traverse(o=>{if(o.isMesh&&o!==L.lo)A.push(o)});return A},PM=(M,...k)=>k.map(x=>M.parts[x].mesh);
 const PT={i:[
  ['all','整台',null,'一台巨大的四足重型機，背上一根很長的軌道砲，車尾一座圓頂反應爐。','第四代・終焉世代的原型機。不燒柴油，車體後段裝一座小型核子反應爐，供電給背上的軌道砲和機首下方的光束砲，所以沒有排氣管，只有冷卻管和背部散熱片。車體正面極厚（170），側面約 100、後方 60、頂部 50。軌道砲充能約 3.5 秒，砲口和線圈發出青光、紅色雷射指向你，最後 0.6 秒鎖定方向，橫移就能閃開；一發穿深 420、傷害 150。光束砲充能 2 秒後左右橫掃。擊毀它是「終焉：Götterdämmerung」任務的目標。'],
@@ -555,25 +555,25 @@ const meshesOf=M=>{const L=[];for(const r of[M.root,M.legsG])r.traverse(o=>{if(o
 const triN=L=>L.reduce((a,m)=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
 function stage(on,who){app.classList.toggle('cmp',on);app.classList.toggle('hq',!on&&mode=='hq');$('#hq').hidden=on||mode!='hq';$('#back').textContent=mode=='hq'?'回到基地':'回到戰鬥';if(show){for(const M of show.ms)scene.remove(M.root,M.legsG)}if(!on){for(const o of show.hid)o.visible=true;show=null;G.uFlash.value.w=0;resize();return}
  const hid=show?show.hid:scene.children.filter(o=>o.visible&&o.material!==groundMat);for(const o of hid)o.visible=false;setClose(true);
- const ms=[0,1].map(b=>{const M=WHO[who][2]();if(WHO[who][4]=='x')eyes(M);setup(M,0,0,0);useBlender(M,b);for(const k in M.parts)M.parts[k].m.uniforms.uFlag.value=0;if(M.eyes)M.eyes.material.uniforms.uFlag.value=0;return M});
- show={who,pk:ptOf(who),ms,hid,i:show?show.i:1,a:.6,v:.35,z:1,p:.42,far:false};wSide=WHO[who][4];whoUI();
+ const ms=[1].map(b=>{const M=WHO[who][2]();if(WHO[who][4]=='x')eyes(M);setup(M,0,0,0);useBlender(M,b);for(const k in M.parts)M.parts[k].m.uniforms.uFlag.value=0;if(M.eyes)M.eyes.material.uniforms.uFlag.value=0;return M});
+ show={who,pk:ptOf(who),ms,hid,i:0,a:.6,v:.35,z:1,p:.42,far:false};wSide=WHO[who][4];whoUI();
  $('#pl').replaceChildren(...PT[show.pk].map(q=>{const b=document.createElement('button');b.textContent=q[1];b.dataset.q=q[0];b.onclick=()=>part(q[0]);return b}));part('all');resize()}
 function part(k){const s=show;s.q=PT[s.pk].find(x=>x[0]==k);s.z=1;for(const b of document.querySelectorAll('#pl button')){const on=b.dataset.q==k;b.setAttribute('aria-pressed',on);if(on)b.scrollIntoView({block:'nearest',inline:'nearest'})}
  s.sel=s.ms.map(M=>s.q[2]?s.q[2](M):meshesOf(M));vis()}
-// only one machine is on stage; the other waits in the same pose so switching keeps angle and scale
-function vis(){const s=show;s.ms.forEach((M,i)=>{for(const m of meshesOf(M)){if(i==s.i&&s.sel[i].includes(m)){m.layers.enable(0);m.layers.enable(1)}else m.layers.disableAll()}});$('#v0').setAttribute('aria-pressed',!s.i);$('#v1').setAttribute('aria-pressed',!!s.i);$('#far').setAttribute('aria-pressed',s.far);
- $('#qt').textContent=WHO[s.who][1]+'　'+s.q[1]+(s.i?'　新版':'　舊版');$('#q0').textContent=(s.q[0]=='all'&&GEN[s.who]?'【'+GENL[GEN[s.who]]+(ROLEW[s.who]?'・'+ROLEW[s.who]:'')+'】':'')+s.q[3+s.i];$('#dt').textContent=`三角面 ${triN(s.sel[s.i]).toLocaleString()}`}
+// 百科只放一台 Blender 精細模型（舊積木版不建）
+function vis(){const s=show;s.ms.forEach((M,i)=>{for(const m of meshesOf(M)){if(i==s.i&&s.sel[i].includes(m)){m.layers.enable(0);m.layers.enable(1)}else m.layers.disableAll()}});$('#far').setAttribute('aria-pressed',s.far);
+ $('#qt').textContent=WHO[s.who][1]+'　'+s.q[1];$('#q0').textContent=(s.q[0]=='all'&&GEN[s.who]?'【'+GENL[GEN[s.who]]+(ROLEW[s.who]?'・'+ROLEW[s.who]:'')+'】':'')+s.q[4];$('#dt').textContent=`三角面 ${triN(s.sel[s.i]).toLocaleString()}`}
 const bs=new T.Sphere(),bx=new T.Box3(),bq=new T.Box3();
 function bound(L){bx.makeEmpty();for(const m of L)bx.union(bq.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));return bx.getBoundingSphere(bs)}
 function stepShow(dt){const s=show,W=VW(),H=VH(),port=W<H;G.uTime.value+=dt;s.a+=s.v*dt;const P0=(M,x,z)=>{M.pos.set(x,height(x,z),z);M.yaw=M.ty=s.a;M.pitch=0;for(const L of M.legs){home(M,L,L.foot);L.yaw=M.yaw;L.t=1}pose(M,0)};
- const mid=()=>{const M=s.ms[1];P0(M,0,0);return s.q[2]?bound(s.sel[1]).center.clone():v(0,M.pos.y+({p:2.35,t:1.1,h:1.4,a:1.1,k:.9,g:1.0,q:.8,z:.55,s:1.4,c:3.2,v:2.9,w:3.4,d:1.2,b:2.2,n:.8,rl:2.2,rg:2,rm:2,rf:1.8,y:1.8,o:3,j:4,i:5.5}[s.pk]??1.75),0)};
+ const mid=()=>{const M=s.ms[0];P0(M,0,0);return s.q[2]?bound(s.sel[0]).center.clone():v(0,M.pos.y+({p:2.35,t:1.1,h:1.4,a:1.1,k:.9,g:1.0,q:.8,z:.55,s:1.4,c:3.2,v:2.9,w:3.4,d:1.2,b:2.2,n:.8,rl:2.2,rg:2,rm:2,rf:1.8,y:1.8,o:3,j:4,i:5.5}[s.pk]??1.75),0)};
  if(s.rk!==s.q){s.rk=s.q;let r=0,h=0;const a=s.a;for(let k=0;k<8;k++){s.a=k*PI/4;const c=mid();P0(s.ms[0],0,0);for(const L of s.sel)for(const m of L){bq.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);r=Math.max(r,Math.hypot(Math.max(Math.abs(bq.min.x-c.x),Math.abs(bq.max.x-c.x)),0));h=Math.max(h,Math.abs(bq.min.y-c.y),Math.abs(bq.max.y-c.y))}}s.a=a;s.r=r;s.h=h}
  const c=mid(),M=s.ms[s.i];P0(M,-c.x,-c.z);if(M.rot)M.rot.rotation.z+=dt*.6;if(M.antG)M.antG.rotation.y+=dt*1.1;if(M.prop)M.prop.rotation.z+=dt*20;const cy=c.y;
  const iw=$('#info').offsetWidth,ih=$('#info').offsetHeight;$('#pl').style.bottom=port?ih+'px':'';const L=port?0:$('#pl').offsetWidth+8,R=port?0:iw+8,B=port?ih+$('#pl').offsetHeight:0,wf=$('#wf');wf.style.left=(port?W/2:L+(W-L-R)/2)+'px';wf.style.top=(port?56:6)+'px';wf.style.maxWidth=(port?W-16:W-L-R-8)+'px';const top=(port?56:6)+wf.offsetHeight+6,bot=64,aw=W-L-R,ah=H-B-top-bot;
- const sw=$('#sw');sw.style.left=(L+aw/2)+'px';sw.style.bottom=(B+8)+'px';
+ 
  const tn=Math.tan(cam.fov*PI/360);let vh=s.h*Math.cos(s.p)+s.r*Math.sin(s.p)*.8;if(!s.q[2])vh*=.78;let D=s.far?9.8/tn*(port?1.37:1):Math.max(s.r*1.06/tn*H/aw,vh*1.06/tn*H/ah);D*=s.z;
  cam.setViewOffset(W,H,-((L-R)/2),-((top+ah/2)-H/2),W,H);camT.set(0,cy,0);cam.far=D+70;cam.near=Math.max(1,D-50);cam.position.set(0,cy+Math.sin(s.p)*D,-Math.cos(s.p)*D);cam.lookAt(camT);cam.updateProjectionMatrix();cam.updateMatrixWorld()}
-const flip=i=>{show.i=i;vis()};$('#v0').onclick=()=>flip(0);$('#v1').onclick=()=>flip(1);$('#far').onclick=()=>{show.far=!show.far;show.z=1;vis()};$('#txt').onclick=()=>{const o=$('#info').classList.toggle('open');$('#txt').setAttribute('aria-pressed',o)};
+$('#far').onclick=()=>{show.far=!show.far;show.z=1;vis()};$('#txt').onclick=()=>{const o=$('#info').classList.toggle('open');$('#txt').setAttribute('aria-pressed',o)};
 whoUI();
 const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
 async function goFull(on){try{if(on){const d=document.documentElement;await(d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):d.webkitRequestFullscreen?.());if(wide)await screen.orientation?.lock?.('landscape')}else await(document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen?.())}catch(e){}resize();if(on&&!full())setTimeout(()=>banner('這個視窗不允許全螢幕（Claude 程式內的作品視窗會擋）：用 Chrome 開作品網址才能全螢幕橫向'),600)}

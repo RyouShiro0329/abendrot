@@ -35,8 +35,8 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 .cmp:not(.ls) #info{max-height:56%;overflow-y:auto}
 #app{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
 
-#sw,#back,#info,#pl{display:none}.cmp .card,.cmp .fb,.cmp #st,.cmp #lab,.cmp #ret,.cmp #keys,.cmp #ban,.cmp #top p{display:none!important}
-.cmp #sw{display:flex;position:fixed;transform:translateX(-50%);z-index:2}#sw button{min-width:88px;min-height:48px}#sw button+button{margin-left:-2px}#sw button[aria-pressed=true]{background:var(--yl);color:#16130f;border-color:var(--yl)}
+#back,#info,#pl{display:none}.cmp .card,.cmp .fb,.cmp #st,.cmp #lab,.cmp #ret,.cmp #keys,.cmp #ban,.cmp #top p{display:none!important}
+
 .cmp #back{display:block;position:fixed;right:8px;top:8px}.cmp #top{top:8px;left:8px}
 #info button[aria-pressed=true],#pl button[aria-pressed=true]{background:var(--ol);color:#16130f}
 .cmp #info{display:grid;gap:6px;position:fixed;left:0;right:0;bottom:0;background:#16130fee;padding:8px 10px;touch-action:none}#info .bt{display:flex;gap:6px}#info .bt{flex-wrap:wrap}#info .bt button{flex:1 1 60px;padding:0 4px}#info .tx{display:none}#info.open .tx{display:block}
@@ -213,7 +213,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <div id="st"><div id="nub"></div></div><button class="fb" id="next">換部位</button><button class="fb" id="nt">換目標</button><button class="fb" id="fa" aria-pressed="false">自由瞄準</button><button class="fb" id="fp" aria-pressed="false" hidden>第一人稱</button><button class="fb" id="aa" hidden>穿甲彈</button><div id="xh" hidden><i></i><span id="xd"></span></div><button class="fb" id="bg">機砲</button><button class="fb" id="bm" hidden>飛彈</button><button class="fb" id="bc">開火</button>
 <p id="keys">WASD 移動　空白鍵 主砲　K 機砲　Q 換部位　E 換目標　M 整備</p>
 <div id="over" hidden><h1>座機損毀　作戰失敗</h1><div class="row"><button id="again">返回基地</button></div></div>
-<div id="wf"><div class="r" id="wf1"></div><div class="r" id="wf2"></div></div><div id="sw"><button id="v0">舊版</button><button id="v1">新版</button></div><button id="back">回到戰鬥</button><div id="pl"></div><section id="info"><div class="bt"><span id="who" style="display:contents"></span><button id="far">遠看</button><button id="txt" aria-pressed="false">說明</button></div><div class="tx"><h2 id="qt"></h2><p id="q0"></p><p id="dt"></p></div></section>
+<div id="wf"><div class="r" id="wf1"></div><div class="r" id="wf2"></div></div><button id="back">回到戰鬥</button><div id="pl"></div><section id="info"><div class="bt"><span id="who" style="display:contents"></span><button id="far">遠看</button><button id="txt" aria-pressed="false">說明</button></div><div class="tx"><h2 id="qt"></h2><p id="q0"></p><p id="dt"></p></div></section>
 <div id="hq" hidden><div id="hqh"><h1>前進基地　灰鴉</h1><p id="hqs"></p></div>
 <nav id="hqn"><button data-h="sortie">出擊作戰</button><button data-h="mod">整備改裝</button><button data-h="sk">技能樹</button><button data-h="who">百科</button><button data-h="set">設定</button></nav>
 <section id="hqm"><div class="c1"><div id="hqmp"></div><h2 id="hqmt">作戰地圖</h2><div id="hql"></div><p id="hqd"></p></div><div class="c2"><h2>空降地點</h2><div class="dzw"><canvas id="dzm" width="192" height="192" aria-label="空降地點地圖，點選地點"></canvas></div><div id="hqz"></div><button id="go">出擊</button></div></section>
