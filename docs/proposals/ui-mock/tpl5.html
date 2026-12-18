@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>往日餘暉 介面改版設計稿</title>
+<meta name="claude:search" content="像素風步行戰車射擊遊戲《往日餘暉》的介面規範：取自遊戲暮色天空的配色、與畫面相同的抖色網點、地平線餘暉邊線、德製機甲儀器的德中雙語標示，列出面板、按鍵、量表、標記等元件，並套用到戰場與基地畫面。">
+<style>
+@font-face{font-family:Px;src:url(data:font/woff2;base64,__FONT__) format('woff2')}
+:root{--night:#1f1820;--dusk:#664c66;--haze:#a67366;--glow:#e69959;--bone:#e6d9bf;--foe:#cc3f33;--mute:#a6998c}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html{background:var(--night);color:var(--bone);font:16px/1.75 Px,monospace;-webkit-font-smoothing:none}
+body{max-width:1100px;margin:0 auto;padding:24px 14px 60px}
+h1{font-size:36px;line-height:44px;font-weight:400}
+h2{font-size:24px;line-height:36px;font-weight:400;margin:44px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--glow)}
+h3{font-size:16px;font-weight:400;color:var(--glow);margin:18px 0 6px}
+p,li{max-width:66ch;color:#cdbfae}
+ul{padding-left:20px}
+.de{color:var(--mute);font-size:12px;letter-spacing:1px;margin-left:6px}
+/* ---- 抖色網點（和遊戲畫面同一種 2×2 像素格） ---- */
+.u-panel{position:relative;background:rgba(31,24,32,.8);box-shadow:inset 0 0 0 2px rgba(102,76,102,.55)}
+.u-panel::before{content:'';position:absolute;left:2px;right:2px;bottom:4px;height:4px;background:var(--d25g)}
+.u-panel::after{content:'';position:absolute;left:2px;right:2px;bottom:2px;height:2px;background:var(--d50g)}
+.u-panel>.hz{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--glow)}
+.u-btn{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:rgba(31,24,32,.78);box-shadow:inset 0 0 0 2px rgba(102,76,102,.6);color:var(--bone);line-height:14px}
+.u-btn::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--glow)}
+.u-btn small{font-size:12px;color:var(--mute);letter-spacing:1px;line-height:12px;margin-top:2px}
+.u-btn.on{background:rgba(102,76,102,.88);box-shadow:inset 0 0 0 2px rgba(230,153,89,.7);color:#fff3e0}
+.u-btn.on::before{content:'';position:absolute;left:2px;right:2px;bottom:2px;height:6px;background:var(--d25g)}
+.u-btn.on::after{height:3px}
+.u-btn.on small{color:#f2d0b0}
+.u-btn.off{opacity:.45}.u-btn.off::after{background:var(--dusk)}
+.u-btn.warn::after{height:4px;background:var(--d50g),var(--foe)}
+.u-btn.warn{box-shadow:inset 0 0 0 2px rgba(204,63,51,.6)}
+.foe{color:#e8705f}
+.mt{display:flex;gap:2px;height:8px}.mt i{flex:1;background:var(--glow)}.mt i.e{background:var(--d50d)}
+/* ---- 舞台 ---- */
+.fit{width:100%;aspect-ratio:800/360;position:relative;overflow:hidden;outline:2px solid #000;margin-top:8px}
+.st{position:absolute;left:0;top:0;width:800px;height:360px;transform-origin:0 0;font-size:12px;line-height:12px;image-rendering:pixelated}
+.st>*{position:absolute}
+.st>.bg{inset:0;width:800px;height:360px}
+.sh{text-shadow:2px 2px 0 #1f1820}
+/* 元件展示 */
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:8px}
+.sheet>div{background:#2a2129;padding:12px;min-height:120px;box-shadow:inset 0 0 0 1px #3d2f3c;font-size:12px;line-height:18px}
+.sheet .lab{color:var(--mute);margin-bottom:8px;display:block}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
+.sw div{font-size:12px;line-height:18px;color:#cdbfae}
+.sw i{display:block;height:44px;margin-bottom:4px;box-shadow:inset 0 0 0 1px #0004}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.dx{display:flex;gap:6px}.dx i{width:40px;height:40px;box-shadow:inset 0 0 0 1px #3d2f3c}
+/* 戰場套用 */
+.F .lk{width:44px;height:44px;--c:#e8705f;background:linear-gradient(var(--c),var(--c)) 0 0/10px 2px no-repeat,linear-gradient(var(--c),var(--c)) 0 0/2px 10px no-repeat,linear-gradient(var(--c),var(--c)) 100% 0/10px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 0/2px 10px no-repeat,linear-gradient(var(--c),var(--c)) 0 100%/10px 2px no-repeat,linear-gradient(var(--c),var(--c)) 0 100%/2px 10px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/10px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/2px 10px no-repeat}
+.fire{width:116px;height:116px;border-radius:50%;overflow:hidden;background:rgba(31,24,32,.82);box-shadow:inset 0 0 0 2px rgba(102,76,102,.7)}
+.fire .lv{position:absolute;left:0;right:0;bottom:0;background:var(--d25g),rgba(230,153,89,.22)}
+.fire .lv::before{content:'';position:absolute;left:0;right:0;top:-2px;height:2px;background:var(--glow)}
+.fire .lv::after{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--d50g)}
+.fire .t{position:absolute;left:0;right:0;top:30px;text-align:center;line-height:26px;font-size:24px;text-shadow:2px 2px 0 #1f1820,-1px -1px 0 #1f1820,1px -1px 0 #1f1820,-1px 1px 0 #1f1820}
+.fire .t small{display:block;font-size:12px;line-height:16px;margin-top:2px;color:#f2d0b0;letter-spacing:1px;text-shadow:1px 1px 0 #1f1820,-1px -1px 0 #1f1820}
+.fire .t b{display:block;font-weight:400;font-size:12px;line-height:16px}
+.joy{width:92px;height:92px;border-radius:50%;background:rgba(31,24,32,.4);box-shadow:inset 0 0 0 2px rgba(102,76,102,.6)}
+.joy i{position:absolute;left:30px;top:30px;width:32px;height:32px;border-radius:50%;background:rgba(31,24,32,.85);box-shadow:inset 0 0 0 2px var(--bone)}
+.mm img{width:100px;height:100px;display:block;filter:sepia(.5) saturate(.6) hue-rotate(-20deg) brightness(.85)}
+.kill{font-size:24px;line-height:24px;color:#f2d0b0;padding:2px 8px 4px;background:rgba(204,63,51,.85);box-shadow:inset 0 -2px 0 #7a1f18}
+.kill small{font-size:12px;color:#f2c8b8;margin-left:6px;letter-spacing:1px}
+.H .menu .u-btn{width:150px;height:44px;margin-bottom:6px;align-items:flex-start;padding-left:14px;text-align:left}
+</style></head><body>
+<h1>往日餘暉　介面規範</h1>
+<p>不加特效，只定介面本身的長相。規則全部從這款遊戲自己身上取：天空的暮色、畫面用的抖色網點、地平線最後那道光，還有機甲是德國發明的這件事。</p>
+
+<h2>四條規則</h2>
+<ul>
+<li><b style="font-weight:400;color:var(--bone)">一、顏色直接取自遊戲的暮色天空</b>：面板是入夜的深紫黑，框線是天頂的暮紫，強調色是地平線的餘暉橙；紅色只留給敵人。不用軍綠、不用黑金，這是別的遊戲的顏色。</li>
+<li><b style="font-weight:400;color:var(--bone)">二、漸層一律用抖色網點</b>：跟遊戲畫面一樣，用 2×2 像素格的網點做明暗，不用平滑漸層；介面和畫面看起來是同一個東西畫出來的。</li>
+<li><b style="font-weight:400;color:var(--bone)">三、每塊面板、每個按鍵底下都有一道地平線</b>：底邊一條 2 像素的餘暉橙線，上方用網點往上淡掉，像太陽剛落下的那條光。這就是「往日餘暉」。</li>
+<li><b style="font-weight:400;color:var(--bone)">四、德製機甲的雙語標示</b>：機甲是德國發明的，儀器原本就印德文；聯軍駕駛員用中文標上去。所以每個按鍵是中文大字加一行小小的德文（開火 FEUER、鎖定 ZIEL、撤離 RÜCKZUG）。</li>
+</ul>
+
+<h2>配色</h2>
+<div class="sw">
+<div><i style="background:#1f1820"></i>入夜 #1f1820<br>面板底色（約八成不透明）</div>
+<div><i style="background:#664c66"></i>暮紫 #664c66<br>框線、停用狀態</div>
+<div><i style="background:#a67366"></i>灰霞 #a67366<br>次要資訊</div>
+<div><i style="background:#e69959"></i>餘暉 #e69959<br>地平線、選中、數值</div>
+<div><i style="background:#e6d9bf"></i>骨白 #e6d9bf<br>主要文字</div>
+<div><i style="background:#cc3f33"></i>敵紅 #cc3f33<br>只用在敵人</div>
+</div>
+<h3>網點：和畫面同一種 2×2 像素格，四種濃度</h3>
+<div class="dx"><i style="background:var(--d25g)"></i><i style="background:var(--d50g)"></i><i style="background:var(--d75g)"></i><i style="background:var(--glow)"></i></div>
+
+<h2>元件</h2>
+<div class="sheet">
+<div><span class="lab">面板：底邊地平線＋網點餘暉</span><div class="u-panel" style="height:70px;padding:8px 10px">擊毀　3<br><span style="color:var(--mute)">作戰目標　2／5</span><i class="hz"></i></div></div>
+<div><span class="lab">按鍵：一般／按下（選中）／停用</span><div class="row"><div class="u-btn" style="width:64px;height:44px">鎖定<small>ZIEL</small></div><div class="u-btn on" style="width:64px;height:44px">鎖定<small>ZIEL</small></div><div class="u-btn off" style="width:64px;height:44px">飛彈<small>RAKETE</small></div></div></div>
+<div><span class="lab">危險按鍵：地平線換成敵紅網點</span><div class="u-btn warn" style="width:120px;height:44px">撤離<small>RÜCKZUG</small></div></div>
+<div><span class="lab">量表：剩彈、耐久（滿格＝餘暉，空格＝暗網點）</span>主砲　穿甲　29／36<div class="mt" style="margin:4px 0 10px"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="e"></i></div>車體　62%<div class="mt" style="margin-top:4px"><i></i><i></i><i></i><i></i><i></i><i class="e"></i><i class="e"></i><i class="e"></i></div></div>
+<div><span class="lab">開火鍵：裝填＝餘暉從地平線升起，滿了就能開火</span><div class="row"><div class="fire" style="position:relative;width:96px;height:96px"><i class="lv" style="height:45%"></i><div class="t" style="top:22px">開火<small>FEUER</small></div></div><div class="fire" style="position:relative;width:96px;height:96px"><i class="lv" style="height:100%"></i><div class="t" style="top:22px">開火<small>FEUER</small></div></div></div></div>
+<div><span class="lab">戰場上的字：擊毀、喪失戰鬥能力、傷害、跳彈</span><div class="row" style="gap:10px"><span class="kill">擊毀</span><span class="kill" style="background:rgba(102,76,102,.9);box-shadow:inset 0 -2px 0 #3d2f3c;font-size:12px;line-height:16px">喪失戰鬥能力</span></div><div style="margin-top:10px"><span style="color:var(--glow)">-88</span>　<span style="color:var(--mute)">跳彈</span>　<span class="foe">致命一擊 -167</span></div></div>
+</div>
+
+<h2>套用：戰場</h2>
+<div class="fit"><div class="st F">
+<img class="bg" src="data:image/jpeg;base64,__BGF__" alt="">
+<div class="u-panel sh" style="left:8px;top:8px;width:176px;height:42px;padding:6px 10px;line-height:15px">擊毀　3<br><span style="color:var(--mute)">作戰目標　2／5</span><i class="hz"></i></div>
+<div class="u-btn" style="left:190px;top:8px;width:56px;height:42px">設定<small>SYSTEM</small></div>
+<div class="u-panel mm" style="left:8px;top:96px;width:116px;height:116px;padding:8px"><img src="data:image/png;base64,__MM__" alt=""><i class="hz"></i></div>
+<div class="u-btn warn" style="left:8px;top:218px;width:116px;height:34px">撤離<small>RÜCKZUG</small></div>
+<div style="left:578px;top:6px;width:218px;height:140px;box-shadow:inset 0 0 0 2px rgba(204,63,51,.75)"></div>
+<div class="sh" style="left:584px;top:12px;color:#e8705f">Totengräber Ausf.A</div>
+<div class="sh" style="left:584px;top:128px;color:var(--bone)">擊穿 <span style="color:var(--glow)">-88</span>　瞄準 車體 62%</div>
+<div class="kill" style="left:262px;top:84px">擊毀</div>
+<div class="lk" style="left:398px;top:146px"></div>
+<div class="sh" style="left:448px;top:150px;color:var(--glow)">-88</div>
+<div class="sh" style="left:444px;top:176px;color:var(--mute)">跳彈</div>
+<div class="sh" style="left:250px;top:232px;width:300px;text-align:center;color:#f2d0b0">左前腿護盾　脫落</div>
+<div class="joy" style="left:24px;top:256px"><i></i></div>
+<div class="u-panel sh" style="left:548px;top:200px;width:110px;height:62px;padding:5px 8px;line-height:15px"><span style="color:var(--glow)">主砲</span>　穿甲 29<div class="mt" style="height:4px;margin:2px 0 3px"><i></i><i></i><i></i><i></i><i></i><i></i><i class="e"></i></div>機砲　1496<br>飛彈　12<i class="hz"></i></div>
+<div class="u-btn" style="left:600px;top:270px;width:62px;height:40px">換部位<small>TEIL</small></div>
+<div class="u-btn" style="left:600px;top:316px;width:62px;height:40px">自由瞄準<small>FREI</small></div>
+<div class="u-btn on" style="left:672px;top:166px;width:120px;height:40px">解除鎖定<small>ZIEL AUS</small></div>
+<div class="fire" style="left:674px;top:226px"><i class="lv" style="height:100%"></i><div class="t">開火<small>FEUER</small><b>2／2</b></div></div>
+</div></div>
+
+<h2>套用：基地</h2>
+<div class="fit"><div class="st H">
+<img class="bg" src="data:image/jpeg;base64,__BGH__" alt="">
+<div class="u-panel sh" style="left:12px;top:12px;width:150px;height:62px;padding:7px 10px;line-height:16px">前進基地　灰鴉<br><span style="color:var(--glow)">二等兵</span>　經驗 0／60<br><span style="color:var(--mute)">技術點 0</span><i class="hz"></i></div>
+<div class="menu" style="left:12px;top:86px"><div class="u-btn on">出擊作戰<small>EINSATZ</small></div><div class="u-btn">整備改裝<small>WERKSTATT</small></div><div class="u-btn">技能樹<small>AUSBILDUNG</small></div><div class="u-btn">百科<small>KATALOG</small></div><div class="u-btn">設定<small>SYSTEM</small></div></div>
+<div class="u-panel" style="left:410px;top:12px;width:378px;height:336px;padding:12px 14px;line-height:18px"><span style="font-size:24px;line-height:28px">布雷瓦勒戰役</span><br><span style="color:var(--mute)">等級一　威脅 高　獎勵 14 點</span>
+<p style="font-size:12px;margin-top:8px;color:#cdbfae">搶灘瓦勒灘頭，從海灘一路打上內陸。五項作戰目標全部完成才是勝利。</p>
+<div style="margin-top:6px;color:var(--bone)">一　摧毀灘頭 8 座砲廓<br>二　摧毀瓦勒岬 4 座海岸砲<br>三　摧毀嶺後砲兵陣地<br>四　摧毀勒弗雷機場<br>五　摧毀聖阿芒指揮中樞</div>
+<div style="position:absolute;left:14px;right:14px;bottom:62px;display:flex;gap:6px"><div class="u-btn on" style="flex:1;height:34px">灘頭西段</div><div class="u-btn" style="flex:1;height:34px">灘頭中段</div><div class="u-btn" style="flex:1;height:34px">灘頭東段</div></div>
+<div class="u-btn on" style="position:absolute;left:14px;right:14px;bottom:14px;height:40px;font-size:24px;line-height:24px">出擊<small>ABMARSCH</small></div><i class="hz"></i></div>
+</div></div>
+<p style="margin-top:10px">整備、技能樹、百科、設定、撤離、結算都用同一套面板和按鍵。定下來之後，我先換戰場和基地，再逐頁換掉其他頁面，每頁都照手機橫拿、直拿、平板、電腦四種版面檢查。</p>
+<script>{const tile=(c,n)=>{const r=[[0,0],[2,2],[2,0],[0,2]].slice(0,n).map(([x,y])=>`<rect x='${x}' y='${y}' width='2' height='2' fill='${c}'/>`).join('');return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'>${r}</svg>`)}") 0 0/4px 4px`};
+const R=document.documentElement.style;R.setProperty('--d25g',tile('#e69959',1));R.setProperty('--d50g',tile('#e69959',2));R.setProperty('--d75g',tile('#e69959',3));R.setProperty('--d50d',tile('#664c66',2));R.setProperty('--d25d',tile('#1f1820',1)+',rgba(31,24,32,.25)');R.setProperty('--d25n',tile('#1f1820',2))}</script>
+</body></html>
