@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><title>往日餘暉 模型檢視：R677 側射砲廓</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:Px;src:url(data:font/woff2;base64,__FONT__) format('woff2')}
+:root{color-scheme:dark;--bg:#16130f;--ink:#efe6cc;--ol:#b9b48c;--yl:#f0c04c}
+*{box-sizing:border-box;min-width:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#16130f;color:var(--ink);font:16px/1.4 Px,'Noto Sans TC',sans-serif;touch-action:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+#cv{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none;display:block}
+button{font:inherit;color:var(--ink);background:#16130fe6;border:2px solid #57503f;border-radius:0;min-height:44px;padding:0 10px;touch-action:manipulation}
+button[aria-pressed=true]{background:var(--ol);color:#16130f;border-color:var(--ol)}
+#bar{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}#ttl{margin:0 6px 0 0;padding:4px 8px;background:#16130fe6;color:var(--yl);flex:1 1 220px}
+#ttl small{display:block;color:var(--ink);font-size:13px}
+#panel{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 112px);bottom:max(8px,env(safe-area-inset-bottom));width:min(300px,42vw);display:flex;flex-direction:column;gap:6px}
+#list{display:grid;gap:4px;overflow:auto;touch-action:pan-y;flex:0 1 auto;min-height:88px}
+#list button{text-align:left}
+#desc{background:#16130fee;border:2px solid #57503f;padding:8px;overflow:auto;touch-action:pan-y;flex:1 1 auto;min-height:0}
+#desc h2{margin:0 0 4px;font-size:17px;color:var(--yl);font-weight:400;display:flex;justify-content:space-between;gap:8px;align-items:center}
+#desc p{margin:0}#dx{min-height:36px;min-width:44px}
+body.port #panel{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:auto;width:auto;height:44vh}
+body.port #list{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));max-height:20vh}
+#hint{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));margin:0;padding:4px 8px;background:#16130fcc;font-size:13px;pointer-events:none}
+body.port #hint{display:none}
+@media (max-height:520px){#ttl{font-size:14px;flex-basis:160px}#ttl small{display:none}#panel{top:calc(max(8px,env(safe-area-inset-top)) + 56px);width:min(260px,36vw)}#list{max-height:34vh}#hint{display:none}button{min-height:40px;padding:0 8px}}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="bar"><p id="ttl">R677 側射砲廓＋8.8 公分 PaK 43/41（AI 改造樣品）<small>拖曳旋轉，雙指或滾輪縮放，點部位看說明</small></p>
+<button id="bpanel" aria-pressed="true">部位說明</button><button id="broof" aria-pressed="false">拿掉屋頂</button><button id="bearth" aria-pressed="false">拿掉覆土</button><button id="bcas" aria-pressed="false">只看砲與機構</button><button id="banim" aria-pressed="false">砲轉動</button><button id="zin" aria-label="放大">＋</button><button id="zout" aria-label="縮小">－</button></div>
+<div id="panel"><div id="list"></div><div id="desc" hidden><h2><span id="dn"></span><button id="dx" aria-label="關閉說明">✕</button></h2><p id="dd"></p></div></div>
+<p id="hint">樣品，只做這一門。主人確認外觀後才大量製作其他火砲。</p>
+<script>__JS__</script></body></html>
