@@ -1,5 +1,5 @@
 import puppeteer from 'puppeteer-core';import fs from 'fs';
-const [W,H,name,fp,who]=[+process.argv[2]||800,+process.argv[3]||360,process.argv[4]||'xr',process.argv[5]=='fp',process.argv[6]||'Grabwächter'];
+const [W,H,name,fp,who]=[+process.argv[2]||800,+process.argv[3]||360,process.argv[4]||'xr',process.argv[5]=='fp',process.argv[6]||'Trauergast'];
 const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.setViewport({width:W,height:H,isMobile:true,hasTouch:true,deviceScaleFactor:2});
