@@ -293,15 +293,6 @@ export const MODELS=[
   ['gun','2 公分機砲與同軸機槍','對地對空都能打，在開闊的鐵道沿線射程很遠。'],
   ['whl','鐵道車輪','兩軸四個有輪緣的鐵輪。【弱點】炸斷前方鐵軌，它就被困在那一段；打斷車軸它就不能動。'],
   ['rail','鐵軌（場景）','標準軌距鐵軌、枕木與道碴，只是展示用。可以用「拿掉」鍵隱藏。']]}}},
-{id:'gt',n:'死神教父 Gevatter Tod（重戰車）',build(root,add,PAL){
- const C=PAL.slate,M={};for(const k of['hull','trk'])M[k]=add('gt_'+k,C);
- const tu=new T.Group();tu.position.set(0,.95,.15);root.add(tu);M.tur=add('gt_tur',C,tu);
- const gn=new T.Group();gn.position.set(0,.15,.575);tu.add(gn);M.gun=add('gt_gun',C,gn);
- return {M,tgt:[0,1.1,0],dist:24,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.3)*.9;gn.rotation.x=-.05*Math.sin(t*.6);const k=(t*.4)%1;gn.position.z=.575-.12*Math.max(0,1-k*10)},
-  INFO:[['tur','兜帽砲塔','砲塔是一頂往前伸的大兜帽，前緣蓋過砲盾，兜帽深處一條紅色觀測縫：遠遠看像披著斗篷、低著頭的死神。兜帽兩側的整流罩裡是旋轉伺服和煙幕彈。這是一張地圖只有一台的重戰車，出現時戰術圖會標示。【弱點】兜帽後方：砲塔後半是自動裝填彈艙，從後面打穿會殉爆。'],
-  ['gun','8.8 公分長砲','又粗又長的砲管加雙孔制退器，穿甲力足以從遠距打穿你的正面。按「動起來」可看後座。'],
-  ['hull','車體與動力','圓潤厚重的鑄造車體，正面一整塊撞角保險桿和兩顆大紅眼燈。柴油引擎在車尾：甲板上兩具圓筒散熱鼓（頂上風扇），兩支往後彎的排氣管。它開火久了會過熱冒蒸汽。【弱點】車尾散熱鼓：打穿就過熱停擺。'],
-  ['trk','四個獨立履帶艙','前後左右四個履帶艙，各掛在車體側面的大擺臂樞軸上，自己上下擺動貼著地面。很重但不容易陷進泥地。【弱點】打掉任一個履帶艙，它就歪一邊、只能原地轉；打掉同一側兩個就癱瘓。']]}}},
 {id:'gf',n:'墓穴 Gruft（象式重驅逐車）',build(root,add,PAL){
  const C=PAL.slate,M={};for(const k of['hull','gen','cas','mast','trk'])M[k]=add('gf_'+k,C);
  const gn=new T.Group();gn.position.set(0,1.225,-.05);root.add(gn);M.gun=add('gf_gun',C,gn);
@@ -397,5 +388,38 @@ export const MODELS=[
   INFO:[['tur','鐘形砲塔','接管的四號戰車 H 型。砲塔外面一整圈裙甲（史實四號就有），AI 把它加高、下緣往外擴，整個砲塔看起來像一口倒掛的鐘，這就是它的名字。車長塔換成紅鏡潛望頭，後方置物箱改成彈匣＋推彈槽，裙甲側門焊死、只留伺服檢修口。【弱點】後方彈匣。'],
   ['gun','7.5 公分 L/48 主砲','長砲管加球形砲口制退器。等級一最常見的戰車砲，正面打得穿你的側面和背面。'],
   ['hull','車體與動力','方正的四號車體，車頭掛備用履帶片，駕駛觀察窗換紅鏡，車體機槍改遙控。兩側是網狀裙板（框架加交叉鋼絲），擋反戰車火箭但機砲打得穿。車尾引擎甲板格柵、側面進氣口、大圓筒消音器和輔助發電機的小排氣管。'],
-  ['trk','履帶與板簧轉向架','每邊四組板簧轉向架、八對小路輪、四個托帶輪。數量最多的接管戰車，常常整排一起推進。']]}}}
+  ['trk','履帶與板簧轉向架','每邊四組板簧轉向架、八對小路輪、四個托帶輪。數量最多的接管戰車，常常整排一起推進。']]}}},
+{id:'gws',n:'守墓人 重型 Grabwächter（家族方向示範）',build(root,add,PAL){
+ const C=PAL.slate,M={};for(const k of['hull','eng','trkL','trkR','skL','skR'])M[k]=add('gws_'+k,C);
+ const tu=new T.Group();tu.position.set(0,.85,.125);root.add(tu);M.tur=add('gws_tur',C,tu);
+ const gn=new T.Group();gn.position.set(0,.275,.625);tu.add(gn);M.gun=add('gws_gun',C,gn);
+ return {M,tgt:[0,.9,0],dist:22,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.3)*.8;gn.rotation.x=-.06*Math.sin(t*.5);const k=(t*.35)%1;gn.position.z=.625-.14*Math.max(0,1-k*8)},
+  INFO:[['hull','家族車體','照原本守墓人的造型放大：圓胖的鑄造車體、凹痕、駕駛視窗、正面備用履帶、擋泥板上的置物箱、油桶、工具和帆布捲。車身比原版長約 1.2 公尺、寬一圈，七對路輪。看到就知道是守墓人一族，只是大一號。'],
+  ['tur','砲塔與測距儀','家族招牌的紅鏡片觀測箱放在同一個位置。重型的職能配件是橫貫砲塔的立體測距儀，兩端的裝甲耳罩是它的剪影：遠遠看到兩隻「耳朵」，就是會從遠距狙擊的重型。【弱點】耳罩：打掉一邊，遠距命中率大降。'],
+  ['gun','8.8 公分長砲','比原版守墓人長將近一倍的砲管，雙孔制退器。能從崖頂打到海灘、從田地另一端打穿你的正面。按「動起來」看後座。'],
+  ['eng','引擎艙','車尾柴油引擎：甲板散熱格柵、兩具橫置消音器、空氣濾清器。【弱點】格柵：從後方或上方打穿會起火。'],
+  ['trkL','履帶','七對大路輪加三個托輪，外側有家族同款的側裙板。'],['skL','側裙板','一片一片螺栓固定的弧形裙板，少一片的缺口也是照原版守墓人。']]}}},
+{id:'mb',n:'陵寢 Mausoleum（跳脫框架方向示範）',build(root,add,PAL){
+ const C=PAL.slate,M={};for(const k of['hull','eng','trkL','trkR'])M[k]=add('mb_'+k,C);
+ const G=(x,y,z,p)=>{const g=new T.Group();g.position.set(x,y,z);(p||root).add(g);return g};
+ const tu=G(0,.83,.175);M.tur=add('mb_tur',C,tu);const gn=G(0,.21,.575,tu);M.gun=add('mb_gun',C,gn);
+ const sh=G(0,.525,1.15);M.shd=add('mb_shd',C,sh);
+ const wl=G(1.0,.61,0),wr=G(-1.0,.61,0);M.wL=add('mb_wL',C,wl);M.wR=add('mb_wR',C,wr);
+ const sp=[G(.5,.475,-1.8),G(-.5,.475,-1.8)];M.spd=new T.Group();for(const g of sp)add('mb_spd',C,g);
+ sh.rotation.x=-.15;gn.rotation.x=.0;
+ const cl=(v,a,b)=>Math.min(1,Math.max(0,(v-a)/(b-a))),sm=v=>v*v*(3-2*v);
+ return {M,tgt:[0,.9,0],dist:22,inside:[],anim:t=>{
+   const tt=t%16,p=tt<2?0:tt<5?(tt-2)/3:tt<12?1:tt<15?1-(tt-12)/3:0;
+   const a=sm(cl(p,0,.4)),b=sm(cl(p,.3,.8)),c=sm(cl(p,.6,1));
+   sh.rotation.x=-.15+.45*a;wl.rotation.z=-Math.PI*b;wr.rotation.z=Math.PI*b;
+   for(const g of sp)g.rotation.x=-2.38*c;
+   gn.rotation.x=-.03*cl(p,0,.15)-(tt>=5&&tt<12?.05*Math.sin((tt-5)*3):0);
+   tu.rotation.y=tt>=5&&tt<12?Math.sin((tt-5)/7*Math.PI*2)*1.95:0;
+   if(tt>=5&&tt<12){const k=((tt-5)*.7)%1;gn.position.z=.575-.12*Math.max(0,1-k*8)}else gn.position.z=.575},
+  INFO:[['shd','推土盾（行軍固定架）','先想它在戰場上要做什麼：開到樹籬區的路口，原地變成一座碉堡堵住路。行軍時盾抬高擋在車頭，盾頂中央的缺口卡住砲管，所以行軍中它只能朝正前方開火。展開時盾往前下壓插進土裡，變成一道斜土牆。按「動起來」看整個展開過程（約 16 秒一輪）。【弱點】盾臂油壓缸：打斷一邊，盾就壓不下去。'],
+  ['wL','翼牆','行軍時豎起來護住砲塔兩側，專防樹籬區的側面伏擊；但這時砲塔被擋住、不能轉。展開時往外翻下插地，蓋住履帶和車體側面，砲塔才能旋轉到兩側後方（正後方被排氣管擋住）。看到牆豎著＝它在移動、只打正前方；牆放下＝它要固守了。'],
+  ['spd','駐鋤','車尾兩支駐鋤，展開時往後下方插進土裡吃住 8.8 公分砲的後座。展開完成後它就不能移動，收起來要花好幾秒。'],
+  ['eng','動力與液壓','車尾柴油引擎：兩支直立排氣管、側面與後方散熱格柵。甲板上兩具液壓蓄壓瓶（銅管接到翼牆鉸鏈和盾臂）負責翻牆、壓盾。【弱點】蓄壓瓶：打爆後翼牆和盾都動不了，卡在半途時正是它最脆弱的時候。'],
+  ['tur','砲塔','低矮的鑄造砲塔，紅鏡片測距窗。展開時正是它最危險的時候：四面都有牆，只有砲塔露在上面。'],
+  ['gun','8.8 公分砲','和重戰車同級的長砲，雙孔制退器。'],['trkL','履帶','六對路輪。行軍時是它唯一露在外面的弱點，展開後被翼牆蓋住。']]}}}
 ];
