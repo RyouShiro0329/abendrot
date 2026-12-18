@@ -1,0 +1,27 @@
+// 手動鎖定（主人 2026-12-18：自動瞄準要能解除、走路不要被拉著轉）與精簡戰場提示
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>localStorage.clear());await p.reload();await new Promise(r=>setTimeout(r,2500));
+const ev=s=>p.evaluate(new Function(s));const out=[];const ok=(n,c)=>{out.push((c?'ok ':'FAIL ')+n);if(!c)errs.push('fail '+n)};
+await ev(`const M=g.foes.filter(f=>f.mobile&&f.kind!='z')[0];window.M=M;g.P.grace=0;g.P.pos.set(M.pos.x-20,0,M.pos.z-20);g.alert(M);g.step(60)`);
+ok('交戰中不自動鎖定',await ev(`return !g.foe`));
+ok('鎖定鍵文字＝鎖定',await ev(`return document.querySelector('#nt').textContent=='鎖定'`));
+await ev(`document.querySelector('#nt').click();g.step(2)`);
+ok('按鎖定後有目標',await ev(`return !!g.foe&&g.foe.alive`));
+ok('鎖定鍵文字＝解除鎖定',await ev(`return document.querySelector('#nt').textContent=='解除鎖定'`));
+await ev(`document.querySelector('#nt').click();g.step(2)`);
+ok('再按一次解除',await ev(`return !g.foe`));
+await ev(`g.lock();window.F=g.foe;for(const k in F.parts){F.parts[k].hp=1}g.brkM(F,'hull');g.step(150)`);
+ok('目標被擊毀後解除、不跳到別的敵人',await ev(`return !F.alive&&!g.foe`));
+await ev(`g.alock=1;g.step(60)`);
+ok('設定自動鎖定時照舊自動抓',await ev(`return !!g.foe`));
+await ev(`g.alock=0;for(const e of document.querySelectorAll('#lab b'))e.remove();g.say('砲擊落點','r');g.say('砲兵裝填','y');g.say('發現目標','r');g.say('擊毀','r k');g.say('跳彈','');g.say('-88','')`);
+const labs=await ev(`return [...document.querySelectorAll('#lab b')].map(e=>e.textContent).join(',')`);
+ok('只留擊毀、跳彈、傷害數字：'+labs,labs=='擊毀,跳彈,-88');
+await ev(`const e=document.querySelector('#pcm');e.textContent='';g.shout('巡邏隊發現你');g.shout('喪鐘砲兵陣地砲擊　還有 2 門砲')`);
+ok('敵人動向的橫幅不顯示',await ev(`return document.querySelector('#pcm').textContent==''`));
+await ev(`g.shout('敵機擊毀　彈藥殉爆')`);
+ok('擊毀橫幅照常',await ev(`return document.querySelector('#pcm').textContent.includes('擊毀')`));
+console.log(out.join('\n'));console.log(errs);await b.close();
