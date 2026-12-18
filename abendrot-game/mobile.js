@@ -33,17 +33,28 @@ export const MOB={
  kw:{n:'Klageweib 哭喪婦',role:'zg',cat:'雜魚',pre:'kw_',mv:'trk',v:5.6,see:50,rr:[9,16],fod:1,mode:'mg',rng:40,mt:.12,pen:14,dmg:1.5,sp:.05,tr:2.5,arc:null,
   H:['車體與引擎',70,5],P:[['mg','伺服 MG 42',30,4,'gun'],['trk','履帶',30,4,'trk']],tg:'mg',ag:null},
  ir:{n:'Irrlicht 鬼火',role:'zg',cat:'雜魚',pre:'ir_',mv:'amph',v:5,see:50,rr:[9,16],fod:1,mode:'mg',rng:40,mt:.13,pen:12,dmg:1.4,sp:.05,tr:2.5,arc:null,
-  H:['浴缸車體與引擎',70,5],P:[['mg','伺服 MG 34',30,4,'gun'],['prop','螺旋槳臂',20,3,'deco']],tg:'mg',ag:null}};
+  H:['浴缸車體與引擎',70,5],P:[['mg','伺服 MG 34',30,4,'gun'],['prop','螺旋槳臂',20,3,'deco']],tg:'mg',ag:null},
+ // 第二批：飛機與鐵道
+ tv:{n:'Totenvogel 報死鳥',role:'sc',cat:'觀測機',pre:'tv_',mv:'air',v:13,alt:30,see:160,rr:[60,90],mode:'obs',spot:'hull',
+  H:['機身、引擎與感測吊艙',160,6],P:[['wing','大機翼',80,4,'deco'],['prop','螺旋槳',30,4,'rot']],tg:null,ag:null},
+ rb:{n:'Rabe 渡鴉',role:'ar',cat:'俯衝攻擊機',pre:'rb_',mv:'air',v:26,alt:32,see:130,rr:[30,90],mode:'dive',pen:70,dmg:30,
+  H:['機身與引擎',220,12],P:[['gun','兩門 3.7 公分機砲莢艙',70,10,'gun'],['wing','倒鷗翼與起落架',90,8,'deco'],['prop','螺旋槳',30,5,'rot']],tg:null,ag:null},
+ th:{n:'Totenkopfschwärmer 鬼臉天蛾',role:'ar',cat:'攻擊直升機',pre:'th_',mv:'heli',v:9,alt:9,see:90,rr:[25,40],mode:'heli',nose:1,pen:22,dmg:2.6,
+  H:['鋼管機身與星形引擎',180,8],P:[['r1','左旋翼',45,4,'rot'],['r2','右旋翼',45,4,'rot']],tg:null,ag:null},
+ tz:{n:'Trauerzug 送葬列車',role:'fs',cat:'鐵道裝甲車',pre:'tz_',mv:'rail',v:5,see:110,rr:[40,80],mode:'auto',rng:110,clip:20,mt:.2,cd:4,pen:32,dmg:10,spd:70,sp:.02,tr:1.2,arc:null,
+  H:['裝甲車體與引擎',480,30],P:[['tur','2 公分機砲砲塔與換匣臂',140,25,'tur'],['gun','2 公分機砲與同軸機槍',60,12,'gun'],['whl','鐵道車輪',120,20,'trk']],tg:'tur',ag:'gun'},
+ ms:{n:'Mausoleum 陵寢',role:'fs',cat:'列車砲',pre:'ms_',mv:'rail',spur:1,stat:1,v:0,see:0,rr:[0,0],mode:'mort',end:1,blast:1,rng:900,min:120,cd:45,he:[16,120],sc:16,tr:3,arc:null,lbl:'列車砲落點',wl:'列車砲裝填',
+  H:['車架、裝填平台與發電機',900,40],P:[['gun','28 公分 K5 砲身',300,40,'gun'],['bog','前後轉向架',220,40,'trk']],tg:null,ag:null}};
 const SKIP=new Set(['tgc_gnd','tz_rail','ms_rail']);
 // 組裝：回傳和其他單位相同結構的 M（parts、root、body、tur、arm、muz…），kind 'm'
 export function vehicle(scene,C,name,id){const S=MOB[id],md=MODELS.find(m=>m.id==id);
- const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'m',heavy:!S.fod,sp:S,mid:id,eid:'m_'+id,exh:[],fireP:[0,1.5,0],big:!!S.big,trk:S.mv=='trk'||S.mv=='amph',amph:S.mv=='amph',fod:!!S.fod};
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'m',heavy:!S.fod,sp:S,mid:id,eid:'m_'+id,exh:[],fireP:[0,1.5,0],big:!!S.big,trk:S.mv=='trk'||S.mv=='amph',amph:S.mv=='amph',fod:!!S.fod,air:S.mv=='air'||S.mv=='heli'};if(M.air)M.bodyH=S.alt;
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=new T.Group();M.root.add(M.body);
  const sc=new T.Group();sc.scale.setScalar(2);M.body.add(sc);// 模型以 1/2 比例烘焙
  const by={},add=(k,c,par=sc)=>{const m=new T.Mesh(noGround(k,c),mat(M.obj,M.flag));if(SKIP.has(k))return m;m.layers.enable(1);par.add(m);(by[k]||(by[k]=[])).push(m);return m};
  const r=md.build(sc,add,PAL);M.anim=r.anim;
  const mk=(key,label,hp,ar,role,list)=>{const p={key,label,hp,max:hp,ar,mesh:list[0],meshes:list,m:list[0].material,alive:true,mech:M,role,nobl:1};for(const m of list){m.material=p.m;m.userData.part=p}
-  if(role=='trk')p.kind='track';else if(role=='gun'&&S.rk)p.ammo=true;else if(role=='plate'){p.kind='plate';p.ax='x'}else if(role=='ammo')p.ammo=true;else if(role=='rot'){p.kind='fan';p.crash=true;p.z=0;p.side=0}M.parts[key]=p;return p};
+  if(role=='trk')p.kind='track';else if(role=='gun'&&S.rk)p.ammo=true;else if(role=='plate'){p.kind='plate';p.ax='x'}else if(role=='ammo')p.ammo=true;else if(role=='rot'){p.kind='fan';p.crash=true;p.z=0;p.side=0;p.ax='y'}M.parts[key]=p;return p};
  const used=new Set();
  for(const[k,label,hp,ar,role,ks]of S.P){const L=[];for(const q of ks||[k]){const b=S.pre+q;if(by[b]){L.push(...by[b]);used.add(b)}}if(L.length)mk(k,label,hp,ar,role,L)}
  const hl=[];for(const k in by)if(!used.has(k))hl.push(...by[k]);
@@ -57,7 +68,7 @@ export function vehicle(scene,C,name,id){const S=MOB[id],md=MODELS.find(m=>m.id=
  if(S.rk)M.rkF=by[S.pre+'rk'].map(m=>m.parent);
  // 砲口：武器零件外框的最前端
  const g=first(S.ag)||first(S.P.find(x=>x[4]=='gun')?.[5]?.[0]||S.P.find(x=>x[4]=='gun')?.[0]);
- M.muz=new T.Object3D();if(g){g.geometry.computeBoundingBox();const b=g.geometry.boundingBox;M.muz.position.set((b.min.x+b.max.x)/2,S.mode=='mort'?b.max.y:(b.min.y+b.max.y)/2,S.mode=='mort'||S.mode=='rock'?(b.min.z+b.max.z)/2:b.max.z);g.add(M.muz)}else{M.muz.position.set(0,1,0);M.body.add(M.muz)}
+ M.muz=new T.Object3D();const mo=(S.mode=='mort'||S.mode=='rock')&&!S.end;if(g){g.geometry.computeBoundingBox();const b=g.geometry.boundingBox;M.muz.position.set((b.min.x+b.max.x)/2,mo&&S.mode=='mort'?b.max.y:(b.min.y+b.max.y)/2,mo?(b.min.z+b.max.z)/2:b.max.z);g.add(M.muz)}else{M.muz.position.set(0,1,0);M.body.add(M.muz)}
  M.muz2=M.muz;M.mgH=M.tur;
  // 車體機槍：零件中心
  if(M.parts.mg&&S.mode!='mg'){const m=M.parts.mg.mesh;m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;M.muz2=new T.Object3D();M.muz2.position.set((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,b.max.z);m.add(M.muz2)}
@@ -65,4 +76,11 @@ export function vehicle(scene,C,name,id){const S=MOB[id],md=MODELS.find(m=>m.id=
  {const bb=new T.Box3();for(const m of hl){m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox)}const w=(bb.max.x-bb.min.x),top=bb.max.y*2,back=bb.min.z*2;
   M.exh=S.mv=='air'||S.mv=='heli'?[]:[[w*.3,top+.2,back+.6],[-w*.3,top+.2,back+.6]];M.fireP=[0,top*.7,(bb.min.z+bb.max.z)];M.box=bb}
  if(S.mode=='obs'&&M.anim){M.up=0;M.anim(2)}
+ if(M.air)M.up=1;
+ // 機鼻機槍（鬼臉天蛾）：主體外框最前端下方
+ if(S.nose){const bb=M.box;M.muz.position.set((bb.min.x+bb.max.x)/2,bb.min.y+.25,bb.max.z);M.muz.removeFromParent();sc.add(M.muz)}
+ // 螺旋槳與旋翼：零件的父群組（螺旋槳繞 z、旋翼繞 y）
+ if(by[S.pre+'prop']&&M.air)M.propM=by[S.pre+'prop'][0].parent;
+ if(by[S.pre+'r1'])M.rotG=[by[S.pre+'r1'][0].parent,by[S.pre+'r2'][0].parent];
+ if(S.mv=='rail'||S.mv=='air'||S.mv=='heli')M.exh=[];
  M.res=3;return M}
