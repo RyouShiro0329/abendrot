@@ -122,4 +122,25 @@ export const MODELS=[
   ['shell','觀測所本體','牆厚 1.2 公尺的鋼筋混凝土（遊戲裝甲 180），半埋地下，正面一道寬而扁的觀測窗，有撐開的鋼遮板；後方有台階坑道下到門口。'],
   ['roof','屋頂','頂上鋪偽裝草皮。可以拿掉看內部。'],
   ['earth','覆土','兩側與後面堆土，只露觀測窗與屋頂的鏡筒。']]}}},
+{id:'m272',n:'瓦勒岬海岸砲台 M272 砲廓＋15 公分 TbtsK C/36',build(root,add,PAL){
+ const CON=PAL.conc,M={};for(const k of['shell','roof','earth'])M[k]=add('m272_'+k,CON);M.ring=add('m272_ring',PAL.slate);
+ const car=new T.Group();root.add(car);M.car=add('m272_car',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.875,0);car.add(gun);M.gun=add('m272_gun',PAL.slate,gun);
+ const tr=new T.Group();root.add(tr);M.trol=add('m272_trol',PAL.slate,tr);tr.rotation.y=-2.2;
+ return {M,tgt:[0,1.8,-1.5],dist:46,grp:{roof:['roof'],earth:['earth'],cas:['shell','roof','earth']},inside:['car','gun','ring','trol'],
+  anim:t=>{car.rotation.y=Math.sin(t*.3)*.9;gun.rotation.x=-(.1+.08*Math.sin(t*.5));tr.rotation.y=-2.2+Math.sin(t*.6)*1.2},
+  INFO:[['car','艦砲台座','底子是驅逐艦主砲，台座、前半片防盾原樣保留。艦砲本來就有電力伺服，AI 只把指針換成「同步接收器」：左邊管方向、右邊管仰角，直接照射擊指揮所送來的數值轉。【重點】這門砲沒有任何觀測鏡或紅眼：眼睛全在崖邊的射擊指揮所。後面是裝填托盤和艦砲式鏈式推彈器（可撓的鏈條推桿，先推彈頭、再推藥筒），右後是控制櫃。【弱點】推彈器、控制櫃。'],
+  ['gun','砲身','15 公分 L/48，分裝彈（45 公斤彈頭＋藥筒），橫楔砲閂，電擊發。約 9 秒一發。'],
+  ['trol','環形天車','天花板一圈軌道繞著砲的旋轉中心，吊車在上面跑：到後方彈藥室吊起彈頭或藥筒，再轉到砲尾托盤上方放下。砲轉到哪都接得上。【弱點】打掉吊車只剩托盤上那一發。'],
+  ['ring','地板、天車軌道、彈藥室、油壓泵與配電箱','左後是油壓泵組，右後是配電箱；電纜從後方出去接四門共用的發電機碉堡與崖邊的射擊指揮所。後面左右兩間彈藥室：左邊放彈頭、右邊放藥筒。'],
+  ['shell','M272 砲廓','2 公尺以上的鋼筋混凝土，圓形砲室，正面 120° 的寬射口，上方有遮簷擋從上面掉下來的砲彈；後面敞開通往兩間彈藥室。從海上打只會打到厚牆和遮簷。'],
+  ['roof','屋頂','可以拿掉看內部。'],['earth','覆土','兩側堆土。']]}}},
+{id:'fcp',n:'瓦勒岬砲台射擊指揮所',build(root,add,PAL){
+ const M={};for(const k of['shell','roof','earth'])M[k]=add('fc_'+k,PAL.conc);M.comp=add('fc_comp',PAL.slate);
+ const g=new T.Group();g.position.set(0,0,.6);root.add(g);M.rf=add('fc_rf',PAL.slate,g);M.rf.position.z=-.6;
+ return {M,tgt:[0,1.5,0],dist:28,grp:{roof:['roof'],earth:['earth'],cas:['shell','roof','earth']},inside:['rf','comp'],
+  anim:t=>{g.rotation.y=Math.sin(t*.25)*.5},
+  INFO:[['rf','4 公尺立體測距儀（AI 的眼睛）','上層測距室裡一具兩端各一片紅色鏡片的大型立體測距儀，透過橫向長窗掃視海面與灘頭，底座馬達讓它左右轉。四門 15 公分砲自己沒有眼睛，全靠它。【弱點】從長窗打進去打掉測距儀＝四門砲散布 ×3。'],
+  ['comp','射擊計算機與同步發送器','下層：大型齒輪射擊計算機算出方向、距離與提前量，右牆四個同步發送器各對應一門砲，電纜束從後門沿交通壕送到砲廓；左邊蓄電池，前面一支備用觀測鏡（一般玻璃鏡片）。'],
+  ['shell','指揮所本體','照隆格砲台的兩層指揮所：下層半埋，有觀測縫；上層測距室有橫向長窗與遮簷，蓋在崖邊、砲台前方 40 公尺（真實 300 公尺 ÷ 7.5）。'],
+  ['roof','屋頂','可以拿掉看測距室。'],['earth','地面與崖邊','前方就是崖邊，兩側堆土。']]}}},
 ];
