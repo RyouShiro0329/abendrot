@@ -225,14 +225,14 @@ export const MODELS=[
  const A=PAL.slate,M={},TR=.135;M.gnd=add('g4_gnd',PAL.conc);
  for(const k of['hull','hmg','sup','drv','ctl','eng','aux','run','skirt'])M[k]=add('g4_'+k,A);
  const tp=new T.Group();tp.position.set(0,0,TR);root.add(tp);const tu=new T.Group();tu.position.set(0,0,-TR);tp.add(tu);   // 砲塔繞座圈中心轉
- for(const k of['tur','rf','load'])M[k]=add('g4_'+k,A,tu);
+ for(const k of['tur','load'])M[k]=add('g4_'+k,A,tu);
  const dp=new T.Group();dp.position.set(0,0,-.31);tu.add(dp);const dm=new T.Group();dm.position.set(0,0,.31);dp.add(dm);M.dome=add('g4_dome',A,dm);
  const dr=new T.Group();dr.position.set(0,.66,TR);tu.add(dr);M.drum=add('g4_drum',A,dr);
  const rm=new T.Group();rm.position.set(.06,1.065,-.14);tu.add(rm);M.ram=add('g4_ram',A,rm);
  const gn=new T.Group();gn.position.set(0,1.1,.5);tu.add(gn);M.gun=add('g4_gun',A,gn);
  const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
  return {M,tgt:[0,1.1,.3],dist:20,lbl:{roof:'拿掉車頂與砲塔殼',earth:'拿掉側裙'},
-  grp:{roof:['sup','tur','rf','dome'],earth:['skirt'],cas:['hull','sup','tur','skirt','run','gnd','hmg']},inside:['ctl','eng','load','drum','ram'],
+  grp:{roof:['sup','tur','dome'],earth:['skirt'],cas:['hull','sup','tur','skirt','run','gnd','hmg']},inside:['ctl','eng','load','drum','ram'],
   anim:t=>{const c=t%6;tp.rotation.y=Math.sin(t*.35)*.7;dp.rotation.y=t*.9;
    const ld=sm(0,.8,c)-sm(2.2,3,c);gn.rotation.x=-.04-.06*Math.sin(t*.5)*(1-ld)+.0*ld;
    rm.position.z=-.14+.2*(sm(.9,1.4,c)-sm(1.5,2.1,c));dr.rotation.y=Math.floor(t/6)*Math.PI/8+sm(2.4,3,c)*Math.PI/8;
@@ -247,9 +247,8 @@ export const MODELS=[
  ['aux','DKW 輔助發電機（伺服電源）','四號 H 型原本就在引擎室裝了一具小型二行程發電機，專門給電動砲塔迴轉用。AI 把它搬到車尾右側的裝甲盒裡，當成全車伺服、裝填、電台的電源，盒頂有散熱格柵，旁邊一支小排氣管會冒煙。【弱點】打掉它，砲塔就轉不動，只能整台車轉向瞄準（史實的四號 J 型就是拿掉了它，改成手搖）。'],
  ['run','行走機構與履帶','每側 8 個小路輪兩兩一組、板片彈簧，驅動輪在前、惰輪在後，4 個托帶輪。【弱點】打斷履帶就原地趴窩，只剩砲塔能轉。'],
  ['skirt','車體側裙','5 公釐的薄鋼板，掛在側面的吊軌上，用來提早引爆反戰車火箭彈。只蓋上半截，露出路輪；左邊少一片，是在樹籬裡扯掉的；砲塔側裙已經全掉光了。可以用上方「拿掉側裙」鍵看行走機構。'],
- ['tur','砲塔','原車砲塔，正面 50 公釐、側面與後面 30 公釐。兩側的乘員側門焊死。後面原本的雜物箱改成拋殼口，開火後黃銅彈殼從這裡掉出來。'],
- ['dome','感測罩（原車長塔）','車長塔拆掉，換成會一直轉的圓頂感測罩，前方一顆紅色鏡片，負責四周警戒。【弱點】打掉後視野變窄，比較晚發現主人。'],
- ['rf','測距儀','砲塔頂加裝的短基線測距儀，兩端各一顆紅色鏡片，量出距離交給控制櫃算仰角。砲手原本的瞄準鏡也換成紅色鏡片。【弱點】打掉測距儀，遠距離散布變大、只能近距離打準。'],
+ ['tur','砲塔','四號特有的多角形砲塔：前面窄、兩頰斜切、側面往上內收、頂板往前下斜。原車砲塔，正面 50 公釐、側面與後面 30 公釐。兩側的乘員側門焊死。後面原本的雜物箱改成拋殼口，開火後黃銅彈殼從這裡掉出來。'],
+ ['dome','感測罩（原車長塔）','車長塔拆掉，換成會一直轉的圓頂感測罩，前方一顆紅色鏡片，負責四周警戒。測距不另外加測距儀：感測罩的鏡片和防盾上的瞄準鏡相隔一公尺多，兩隻眼睛看同一個目標，用夾角算出距離。【弱點】打掉感測罩，視野變窄、比較晚發現主人，遠距離也量不準、散布變大。'],
  ['load','提彈臂與砲尾托盤','砲塔籃地板上一支提彈臂，用液壓缸把彈從彈盤抬到砲尾後的托盤。砲要回到接近水平的裝填角度才能接彈。'],
  ['drum','旋轉彈盤（16 發）','砲塔籃底部的旋轉彈盤，16 發直立放，每打一發轉一格把下一發送到提彈臂。已經打掉兩發。【弱點】砲塔被擊穿時彈盤可能殉爆。'],
  ['ram','液壓推彈器','砲尾正後方的液壓缸，把托盤上的彈推進砲膛，取代裝填手。【弱點】推彈器壞了只剩很慢的備用裝填。'],
