@@ -221,24 +221,24 @@ export const MODELS=[
   ['shell','碉堡本體','半埋的混凝土掩蔽部，原本是砲兵連的連部。後方有坡道與鋼門，左後方開散熱進氣口（裝百葉）。'],
   ['roof','屋頂','70 公分厚的混凝土屋頂，四周覆土堆到和屋頂齊平，只露出排氣煙囪。'],
   ['earth','覆土與坡道','碉堡四周堆土蓋住，只露出排氣煙囪、進氣百葉和天線。從外面看得到的就是煙囪冒煙：這是找到它的線索。【弱點】排氣煙囪與散熱百葉。']]}}},
-{id:'gw4h',n:'Grabwächter 守墓人（四號戰車 H 型接管型）',build(root,add,PAL){
+{id:'gw4h',n:'Trauergast 弔唁者（四號戰車 H 型接管型）',build(root,add,PAL){
  const A=PAL.slate,M={},TR=.135;M.gnd=add('g4_gnd',PAL.conc);
  for(const k of['hull','hmg','sup','drv','ctl','eng','aux','run','skirt'])M[k]=add('g4_'+k,A);
  const tp=new T.Group();tp.position.set(0,0,TR);root.add(tp);const tu=new T.Group();tu.position.set(0,0,-TR);tp.add(tu);   // 砲塔繞座圈中心轉
- for(const k of['tur','tskirt','rf','load'])M[k]=add('g4_'+k,A,tu);
+ for(const k of['tur','rf','load'])M[k]=add('g4_'+k,A,tu);
  const dp=new T.Group();dp.position.set(0,0,-.31);tu.add(dp);const dm=new T.Group();dm.position.set(0,0,.31);dp.add(dm);M.dome=add('g4_dome',A,dm);
  const dr=new T.Group();dr.position.set(0,.66,TR);tu.add(dr);M.drum=add('g4_drum',A,dr);
  const rm=new T.Group();rm.position.set(.06,1.065,-.14);tu.add(rm);M.ram=add('g4_ram',A,rm);
  const gn=new T.Group();gn.position.set(0,1.1,.5);tu.add(gn);M.gun=add('g4_gun',A,gn);
  const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
  return {M,tgt:[0,1.1,.3],dist:20,lbl:{roof:'拿掉車頂與砲塔殼',earth:'拿掉側裙'},
-  grp:{roof:['sup','tur','tskirt','rf','dome'],earth:['skirt','tskirt'],cas:['hull','sup','tur','tskirt','skirt','run','gnd','hmg']},inside:['ctl','eng','load','drum','ram'],
+  grp:{roof:['sup','tur','rf','dome'],earth:['skirt'],cas:['hull','sup','tur','skirt','run','gnd','hmg']},inside:['ctl','eng','load','drum','ram'],
   anim:t=>{const c=t%6;tp.rotation.y=Math.sin(t*.35)*.7;dp.rotation.y=t*.9;
    const ld=sm(0,.8,c)-sm(2.2,3,c);gn.rotation.x=-.04-.06*Math.sin(t*.5)*(1-ld)+.0*ld;
    rm.position.z=-.14+.2*(sm(.9,1.4,c)-sm(1.5,2.1,c));dr.rotation.y=Math.floor(t/6)*Math.PI/8+sm(2.4,3,c)*Math.PI/8;
    gn.position.z=.5-(c>3.2&&c<3.6?(1-(c-3.2)/.4)*.06:0)},
   INFO:[
- ['hull','車體（四號戰車 H 型）','原車下車體：正面 80 公釐、側面 30 公釐、後面 20 公釐。車尾左邊是主引擎的消音器與排氣管，右後角是原本的無線電天線座，現在接摩斯密碼收發機。拖鉤、擋泥板都照原車。'],
+ ['hull','車體（四號戰車 H 型）','比例照遊戲原本的守墓人做得矮胖一點，車身前後縮短、砲塔顯得大顆。原車下車體：正面 80 公釐、側面 30 公釐、後面 20 公釐。車尾左邊是主引擎的消音器與排氣管，右後角是原本的無線電天線座，現在接摩斯密碼收發機。拖鉤、擋泥板都照原車。'],
  ['sup','上車體與引擎蓋','駕駛與無線電手的兩個艙蓋已經焊死（看得到焊道）：裡面沒有人要進出。後面兩片引擎蓋下是散熱格柵。可以用上方「拿掉車頂與砲塔殼」鍵看內部。'],
  ['drv','駕駛機構','駕駛觀察窗換成一對並排的紅色鏡頭，兩顆鏡頭的視差算距離（立體視覺）。車內兩支液壓缸直接拉原本的兩根轉向桿，另一個致動器踩油門與離合器。左前擋泥板上的裝甲盒裝兩支液壓蓄壓器，供所有液壓缸用油壓。【弱點】打碎鏡頭，它只能直線前進、撞到東西才轉；打掉蓄壓器盒，慢慢停車。'],
  ['hmg','車體機槍（伺服球座）','原本無線電手用的 MG 34 球座，旁邊加一個小伺服馬達箱帶動，電纜從球座下面進車內。'],
@@ -246,9 +246,8 @@ export const MODELS=[
  ['eng','主引擎與散熱器（動力源）','原車的 Maybach HL 120 V12 汽油引擎保留，兩側是散熱器，後面是風扇。只負責讓車跑。'],
  ['aux','DKW 輔助發電機（伺服電源）','四號 H 型原本就在引擎室裝了一具小型二行程發電機，專門給電動砲塔迴轉用。AI 把它搬到車尾右側的裝甲盒裡，當成全車伺服、裝填、電台的電源，盒頂有散熱格柵，旁邊一支小排氣管會冒煙。【弱點】打掉它，砲塔就轉不動，只能整台車轉向瞄準（史實的四號 J 型就是拿掉了它，改成手搖）。'],
  ['run','行走機構與履帶','每側 8 個小路輪兩兩一組、板片彈簧，驅動輪在前、惰輪在後，4 個托帶輪。【弱點】打斷履帶就原地趴窩，只剩砲塔能轉。'],
- ['skirt','車體側裙','5 公釐的薄鋼板，掛在側面的吊軌上，用來提早引爆反戰車火箭彈。左邊少一片，是在樹籬裡扯掉的。可以用上方「拿掉側裙」鍵看行走機構。'],
+ ['skirt','車體側裙','5 公釐的薄鋼板，掛在側面的吊軌上，用來提早引爆反戰車火箭彈。只蓋上半截，露出路輪；左邊少一片，是在樹籬裡扯掉的；砲塔側裙已經全掉光了。可以用上方「拿掉側裙」鍵看行走機構。'],
  ['tur','砲塔','原車砲塔，正面 50 公釐、側面與後面 30 公釐。兩側的乘員側門焊死。後面原本的雜物箱改成拋殼口，開火後黃銅彈殼從這裡掉出來。'],
- ['tskirt','砲塔側裙','圍著砲塔的薄鋼板，跟車體側裙一樣用途。'],
  ['dome','感測罩（原車長塔）','車長塔拆掉，換成會一直轉的圓頂感測罩，前方一顆紅色鏡片，負責四周警戒。【弱點】打掉後視野變窄，比較晚發現主人。'],
  ['rf','測距儀','砲塔頂加裝的短基線測距儀，兩端各一顆紅色鏡片，量出距離交給控制櫃算仰角。砲手原本的瞄準鏡也換成紅色鏡片。【弱點】打掉測距儀，遠距離散布變大、只能近距離打準。'],
  ['load','提彈臂與砲尾托盤','砲塔籃地板上一支提彈臂，用液壓缸把彈從彈盤抬到砲尾後的托盤。砲要回到接近水平的裝填角度才能接彈。'],
