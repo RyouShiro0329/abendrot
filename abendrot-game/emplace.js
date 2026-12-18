@@ -73,8 +73,11 @@ export function emplace(scene,C,name,id,yaw=0){const S=EMP[id],md=MODELS.find(m=
  const r=md.build(sc,add,PAL),RM=r.M;
  if(mir)sc.traverse(o=>{if(o===sc)return;o.position.x*=-1;o.rotation.y*=-1;o.rotation.z*=-1});
  const mk=(key,label,hp,ar,role,list)=>{const p={key,label,hp,max:hp,ar,mesh:list[0],meshes:list,m:list[0].material,alive:true,mech:M,role,nobl:1};for(const m of list){m.material=p.m;m.userData.part=p}M.parts[key]=p;return p};
- const used=new Set();
- for(const[k,label,hp,ar,role]of S.P){if(!RM[k])continue;used.add(k);mk(k,label,hp,ar,role,[RM[k]])}
+ const used=new Set(),eyeK=RM.eye&&S.P.find(x=>x[4]=='eye'||x[0]=='rf');
+ // 圓頂感測罩本體（eye）併進觀測部位，打掉就一起掉
+ for(const[k,label,hp,ar,role]of S.P){if(!RM[k])continue;used.add(k);const L=[RM[k]];if(eyeK&&eyeK[0]==k){L.push(RM.eye);used.add('eye')}mk(k,label,hp,ar,role,L)}
+ if(RM.eye&&!used.has('eye')){used.add('eye');mk('eye','圓頂感測罩',40,10,'eye',[RM.eye])}
+ M.look=r.look||null;if(M.look)M.eyeP=eyeK?eyeK[0]:'eye';
  const hl=[];for(const k in RM)if(!used.has(k))hl.push(RM[k]);
  mk('hull',S.n,S.hhp,S.har,'hull',hl).main=true;
  // 方向／高低群組：沒有就放一個空群組，讓共用的 pose() 照常運作

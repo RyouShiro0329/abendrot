@@ -68,9 +68,10 @@ export const MODELS=[
  const CON=PAL.conc,GUN=PAL.slate,M={};
  for(const k of['shell','roof','earth'])M[k]=add('r667_'+k,CON);
  for(const k of['rf','gen','mag','ctl'])M[k]=add('r667_'+k,GUN);
+ const eye=new T.Group();eye.position.set(-.8,0,-.3);root.add(eye);M.eye=add('r667_eye',GUN,eye);M.eye.position.set(.8,0,.3);
  const car=new T.Group();root.add(car);M.car=add('r667_car',GUN,car);
  const gunG=new T.Group();gunG.position.set(0,.6,0);car.add(gunG);M.gun=add('r667_gun',GUN,gunG);
- return {M,tgt:[0,1.2,-2.5],dist:30,grp:{roof:['roof'],earth:['earth'],cas:['shell','roof','earth']},inside:['car','gun','mag','ctl'],
+ return {M,look:[eye],tgt:[0,1.2,-2.5],dist:30,grp:{roof:['roof'],earth:['earth'],cas:['shell','roof','earth']},inside:['car','gun','mag','ctl'],
   anim:t=>{car.rotation.y=Math.sin(t*.55)*.5;gunG.rotation.x=-(.05+.06*Math.sin(t*.8))},
   INFO:[
  ['shell','砲廓本體（R667）','最小型的砲廓，2 公尺混凝土，砲室只有 3.4 公尺見方。射口階梯式往外變寬，射界 60°，守谷口的反戰車牆缺口。左後是彈藥間，右後是通往後門的窄通道。'],
@@ -79,7 +80,8 @@ export const MODELS=[
  ['gun','砲身','KwK L/42，戰車砲本來就有半自動立楔砲閂（開火後自己退殼開閂）和電擊發，是最容易改的一門，約 3 秒一發。砲閂後面的擋框是防後座傷人的護框，原本保護車長，現在保護推彈爪。'],
  ['mag','循環彈庫與輸送槽','彈藥間裡一具直立的鏈式循環彈庫：兩條鏈條像電梯一樣轉，每格夾一發彈。最上面那發滑進天花板的輸送槽，經過砲座正上方的旋轉接頭（砲怎麼轉都接得上）垂到待發彈槽。【弱點】輸送槽或彈庫馬達：斷了只剩五發待發彈。'],
  ['ctl','控制櫃（大腦）','右前角的裝甲控制櫃與液壓蓄壓器。電纜分三路：地板接砲座中央的滑環、天花板接測距儀、後門通道接外面的發電機。【弱點】打掉就整門停擺。'],
- ['rf','圓頂感測罩（AI 的眼睛）','屋頂左後一座鋼座圈（螺栓鎖在頂板上）加電動旋轉環，上面是胖墩墩的半球鑄鋼罩，正面紅色鏡片窗，罩內是短基線測距光學頭。它量距離、找目標，再把座標送給控制櫃。【弱點】打掉測距儀，只能靠外部觀測所，準度下降。'],
+ ['rf','感測罩座圈與旋轉環','屋頂左後一座鋼座圈（螺栓鎖在頂板上），上面是電動旋轉環與馬達，電纜往下接控制櫃。'],
+ ['eye','圓頂感測罩（AI 的眼睛）','胖墩墩的半球鑄鋼罩，正面紅色鏡片窗，罩內是短基線測距光學頭。它會一直轉過來盯著你，量距離、找目標，再把座標送給控制櫃。【弱點】打掉測距儀，只能靠外部觀測所，準度下降。'],
  ['gen','發電機箱（外面）','砲廓太小放不下發電機，AI 把柴油發電機裝在鋼板箱裡，放在後方 5 公尺的沙包圍牆內；側面百葉散熱、前面散熱器、排氣管冒煙，兩桶燃油在旁邊。電纜沿淺溝接到後門。【弱點】箱子只是薄鋼板，比打砲廓容易得多：打掉就停電。'],
  ['earth','覆土','三面堆土，後門與後方的發電機箱露在外面。']]}}},
 {id:'tbmg',n:'托布魯克坑（甲）雙聯 MG 42',build(root,add,PAL){
@@ -149,10 +151,10 @@ export const MODELS=[
   ['roof','屋頂','可以拿掉看內部。'],['earth','覆土','兩側堆土。']]}}},
 {id:'fcp',n:'瓦勒岬砲台射擊指揮所',build(root,add,PAL){
  const M={};for(const k of['shell','roof','earth'])M[k]=add('fc_'+k,PAL.conc);M.comp=add('fc_comp',PAL.slate);
- const g=new T.Group();g.position.set(0,0,.75);root.add(g);M.rf=add('fc_rf',PAL.slate,g);M.rf.position.z=-.75;
- return {M,tgt:[0,1.8,0],dist:28,grp:{roof:['roof'],earth:['earth'],cas:['shell','roof','earth']},inside:['comp'],
-  anim:t=>{g.rotation.y=Math.sin(t*.25)*.5},
-  INFO:[['rf','大圓頂感測罩（AI 的眼睛）','原本室內那具 4 公尺測距儀拆掉，AI 在屋頂前緣澆一圈混凝土座台，上面是電動旋轉鼓（齒環＋兩具驅動馬達），鼓上一座全場最大的圓頂鑄鋼罩，正面寬紅色鏡片窗、兩側各一扇小窗：罩內是長基線雙鏡測距儀，罩有多寬、基線就有多長。四門 15 公分砲自己沒有眼睛，全靠它。【弱點】圓頂本身，打掉後砲台只能盲射。'],
+ const g=new T.Group();g.position.set(0,0,.75);root.add(g);M.rf=add('fc_rf',PAL.slate,g);M.rf.position.z=-.75;M.eye=add('fc_eye',PAL.slate,g);M.eye.position.z=-.75;
+ return {M,tgt:[0,1.8,0],dist:28,grp:{roof:['roof'],earth:['earth'],cas:['shell','roof','earth']},look:[g],inside:['comp'],
+  INFO:[['rf','座台與旋轉鼓','原本室內那具 4 公尺測距儀拆掉，AI 在屋頂前緣澆一圈混凝土座台，上面是電動旋轉鼓（齒環＋兩具驅動馬達）。'],
+  ['eye','大圓頂感測罩（AI 的眼睛）','旋轉鼓上一座全場最大的圓頂鑄鋼罩，整座跟著鼓轉過來盯著你，正面寬紅色鏡片窗、兩側各一扇小窗：罩內是長基線雙鏡測距儀，罩有多寬、基線就有多長。四門 15 公分砲自己沒有眼睛，全靠它。【弱點】圓頂本身，打掉後砲台只能盲射。'],
   ['comp','射擊計算機與同步發送器','下層：大型齒輪射擊計算機算出方向、距離與提前量，右牆四個同步發送器各對應一門砲，電纜束從後門沿交通壕送到砲廓；左邊蓄電池，前面一支備用觀測鏡（一般玻璃鏡片）。'],
   ['shell','指揮所本體','照隆格砲台的兩層指揮所：下層半埋，有觀測縫；上層原本的測距室現在只留一道備用觀察縫與遮簷，測距改由屋頂圓頂負責，蓋在崖邊、砲台前方 40 公尺（真實 300 公尺 ÷ 7.5）。'],
   ['roof','屋頂','可以拿掉看上層。'],['earth','地面與崖邊','前方就是崖邊，兩側堆土。']]}}},
@@ -225,14 +227,15 @@ export const MODELS=[
  const C=PAL.moss,M={};const g=new T.Group();g.scale.setScalar(.5);root.add(g);   // walker.py 是原尺寸烘焙
  const body=new T.Group();body.position.set(0,5.0,0);g.add(body);M.hull=add('w_hull',C,body);
  const tu=new T.Group();tu.position.set(0,.8,.25);body.add(tu);M.tur=add('w_tur',C,tu);
- const op=new T.Group();op.position.set(0,.75,.55);tu.add(op);M.opt=add('w_opt',C,op);
+ const op=new T.Group();op.position.set(-.45,.68,-.55);tu.add(op);M.opt=add('w_opt',C,op);const eye=new T.Group();op.add(eye);M.eye=add('w_eye',C,eye);
  const ar=new T.Group();ar.position.set(0,.4,1.05);tu.add(ar);M.gun=add('w_gun',C,ar);
  const legs=[];for(const s of[1,-1]){const up=new T.Group();up.position.set(s*1.25,-.55,0);body.add(up);add('w_up',C,up);
   const lo=new T.Group();lo.position.set(0,-2.6,0);up.add(lo);add('w_lo',C,lo);const ft=new T.Group();ft.position.set(0,-2.9,0);lo.add(ft);add('w_ft',C,ft);legs.push([up,lo,ft])}
  const pose=c=>{for(const[up,lo,ft]of legs){up.rotation.x=-.45-c*.15;lo.rotation.x=.95+c*.3;ft.rotation.x=-.5-c*.15}body.position.y=4.55-c*.35};pose(0);
- return {M,tgt:[0,2.6,0],dist:22,inside:[],
-  anim:t=>{tu.rotation.y=Math.sin(t*.4)*.9;ar.rotation.x=-.15-.15*Math.sin(t*.6);op.rotation.y=Math.sin(t*.9)*.5;pose(.5+.5*Math.sin(t*.5))},
-  INFO:[['opt','圓頂感測罩（AI 的眼睛）','砲塔頂前方一座鑄造座圈加電動旋轉環，上面是胖墩墩的半球鑄鋼罩，正面一扇紅色鏡片窗。罩內是短基線雙鏡測距光學頭，自己轉動找目標。看得到你就平射三連發；被地形擋住時，就用它量好的座標算彈道改曲射。後方一條裝甲電纜套管接回砲塔。【弱點】打掉它只能靠友軍回報座標，準度大降。'],
+ return {M,look:[eye],tgt:[0,2.6,0],dist:22,inside:[],
+  anim:t=>{tu.rotation.y=Math.sin(t*.4)*.9;ar.rotation.x=-.6+.6*Math.sin(t*.6);pose(.5+.5*Math.sin(t*.5))},
+  INFO:[['opt','感測罩頸座','砲塔頂後方左側（右側是檢修艙蓋）加高一段鑄造頸座，離三聯砲搖架、砲管後座和抬高曲射的範圍都遠，視線又能越過砲塔前緣。座圈上是電動旋轉環，後方一條裝甲電纜套管接回砲塔。'],
+  ['eye','圓頂感測罩（AI 的眼睛）','胖墩墩的半球鑄鋼罩，正面一扇紅色鏡片窗，不管砲塔朝哪，它都會轉過來盯著你。罩內是短基線雙鏡測距光學頭。看得到你就平射三連發；被地形擋住時，就用它量好的座標算彈道改曲射。【弱點】打掉它只能靠友軍回報座標，準度大降。'],
   ['tur','扁平砲塔','前寬後窄的低矮砲塔，後面是尾艙。'],
   ['gun','三聯裝火砲','共用搖架的三根砲管，開砲前停步蹲低架砲。'],
   ['hull','鑄造車體與動力','前低後高的鑄造車體，兩側彈藥箱。車尾引擎甲板有散熱柵與兩根排氣管，柴油引擎直接驅動液壓泵，供兩條腿的液壓缸。']]}}},
@@ -393,9 +396,9 @@ export const MODELS=[
   ['trk','履帶','每邊六對雙輪路輪、三個托帶輪，跑得快，在樹籬區負責繞側翼。']]}}},
 {id:'gl',n:'敲鐘人 Glockenläuter（四號戰車）',build(root,add,PAL){
  const C=PAL.slate,M={};for(const k of['hull','trk'])M[k]=add('gl_'+k,C);
- const tu=new T.Group();tu.position.set(0,.86,.05);root.add(tu);M.tur=add('gl_tur',C,tu);
+ const tu=new T.Group();tu.position.set(0,.86,.05);root.add(tu);M.tur=add('gl_tur',C,tu);const eye=new T.Group();eye.position.set(0,0,-.2);tu.add(eye);M.eye=add('gl_eye',C,eye);M.eye.position.set(0,0,.2);
  const gn=new T.Group();gn.position.set(0,.19,.45);tu.add(gn);M.gun=add('gl_gun',C,gn);
- return {M,tgt:[0,.9,0],dist:18,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.4)*1.2;gn.rotation.x=-.05*Math.sin(t*.7);const k=(t*.4)%1;gn.position.z=.45-.09*Math.max(0,1-k*10)},
+ return {M,look:[eye],tgt:[0,.9,0],dist:18,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.4)*1.2;gn.rotation.x=-.05*Math.sin(t*.7);const k=(t*.4)%1;gn.position.z=.45-.09*Math.max(0,1-k*10)},
   INFO:[['tur','鐘形砲塔','接管的四號戰車 H 型。砲塔外面一整圈裙甲（史實四號就有），AI 把它加高、下緣往外擴，整個砲塔看起來像一口倒掛的鐘，這就是它的名字。車長塔頂換成小圓頂感測罩（紅色鏡片窗，跟著旋轉環獨立轉），後方置物箱改成彈匣＋推彈槽，裙甲側門焊死、只留伺服檢修口。【弱點】後方彈匣。'],
   ['gun','7.5 公分 L/48 主砲','長砲管加球形砲口制退器。等級一最常見的戰車砲，正面打得穿你的側面和背面。'],
   ['hull','車體與動力','方正的四號車體，車頭掛備用履帶片，駕駛觀察窗換紅鏡，車體機槍改遙控。兩側是網狀裙板（框架加交叉鋼絲），擋反戰車火箭但機砲打得穿。車尾引擎甲板格柵、側面進氣口；大圓筒消音器兩端各接一支直立排氣煙囪（隔熱護罩＋防雨帽，把熱氣排到車頂以上、不燻到感測罩）。引擎甲板後緣是 AI 加裝的輔助柴油發電機箱（百葉、散熱風扇、小排氣管、油管接主油箱），專門給砲塔伺服與感測罩供電。【弱點】發電機箱是薄鋼板，打掉砲塔轉得很慢。'],

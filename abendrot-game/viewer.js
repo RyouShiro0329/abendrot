@@ -51,6 +51,7 @@ addEventListener('resize',resize);document.addEventListener('fullscreenchange',(
 let t=0,last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
  if(anim&&cur.anim)cur.anim(t);
+ if(cur.look)for(const g of cur.look){g.parent.updateMatrixWorld();const l=g.parent.worldToLocal(cam.position.clone()),w=Math.atan2(l.x-g.position.x,l.z-g.position.z),d=Math.atan2(Math.sin(w-g.rotation.y),Math.cos(w-g.rotation.y));g.rotation.y+=d*.08}   // 圓頂感測罩盯著鏡頭（像 AI 在看你）
  if(sel&&blink<2.2){blink+=dt;cur.M[sel].visible=(blink*4|0)%2==0;if(blink>=2.2)vis()}
  cam.position.set(tgt.x+Math.sin(yaw)*Math.cos(pit)*dist,tgt.y+Math.sin(pit)*dist,tgt.z+Math.cos(yaw)*Math.cos(pit)*dist);cam.lookAt(tgt);cam.updateMatrixWorld();
  pipe.draw(scene,cam,tgt);requestAnimationFrame(frame)}

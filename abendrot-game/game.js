@@ -850,7 +850,11 @@ function podAI(M,tp,d,off,dt,n,cdR,lab,sc0){const a=M.parts,pods=['podL','podR']
  if(M.pwarn&&M.pcd<=0&&off<.3&&!M.salvo){M.salvo=n;M.sT=0;M.pwarn=false;M.tgt=tp.clone().addScaledVector(P.vel,d/16*rand(.5,1.1))}
  if(M.salvo){M.sT-=dt;if(M.sT<=0){M.sT=.15;const k=pods[M.salvo%pods.length];M.salvo--;const sc=a.opt&&a.opt.alive?sc0:sc0*2.2,t=M.tgt.clone();t.x+=rand(-sc,sc);t.z+=rand(-sc,sc);t.y=height(t.x,t.z);launch(M,M.muzP[k].getWorldPosition(v()),t,.55,M.air?{str:62}:{});if(M.kind=='u')M.recoil=.4;if(!M.salvo)M.pcd=rand(...cdR)*Math.sqrt(nFight)}}}
 const safe=()=>mode!='field'||!!dropS||!!P&&G.uTime.value<(P.grace||0);
+// 圓頂感測罩（敵方統一的眼睛）：還沒發現你時慢慢左右掃視；一進入交戰就轉過來盯著你
+function eyeTrack(M,dt,fight){const p=M.eyeP&&M.parts[M.eyeP];if(p&&!p.alive)return;const tp=v().set(P.pos.x,P.pos.y+2.5,P.pos.z);
+ for(const g of M.look){if(!g.parent)continue;let w;if(fight&&P.alive){const l=g.parent.worldToLocal(tp.clone());w=Math.atan2(l.x-g.position.x,l.z-g.position.z)}else w=(g.userData.y0??(g.userData.y0=g.rotation.y))+Math.sin(G.uTime.value*.35+M.obj)*1.1;g.rotation.y=turn(g.rotation.y,w,(fight?2.4:.6)*dt)}}
 function stepFoe(M,dt){if(!M.alive)return;const a=M.parts,eng=a.eng?a.eng.alive:true;const dx=P.pos.x-M.pos.x,dz=P.pos.z-M.pos.z,d=Math.hypot(dx,dz),to=Math.atan2(dx,dz);const GR=M.grp;
+ if(M.look&&d<260)eyeTrack(M,dt,GR.state=='fight');
  if(M.kind=='e'){empAI(M,dt,d,to);return}
  if(GR.state!='fight'){if(P.alive&&!safe()&&(d<(GR.amb?50:M.see)*(swamp(P.pos.x,P.pos.z)>.5?.8:1)*(has('e3')?.8:1)*(LD.loud||1)||P.noise>0&&d<(GR.amb?35:70)))alert(M);else{if(M.mobile&&eng&&!GR.amb)patrol(M,dt);else M.vel.multiplyScalar(.9);return}}
  if(M===foes.find(X=>X.grp===GR)){if(safe())GR.calm+=dt*3;if((M.kind=='a'?d>130&&!groups.some(o=>o!==GR&&o.state=='fight'):d>(GR.help?150:85))||!P.alive){GR.calm+=dt;if(GR.calm>(M.kind=='a'?30:8)){GR.state='patrol';GR.help=0;GR.wi=0;GR.lured=0;GR.lt0=null;GR.sprung=0;M.warn=M.pwarn=false;M.salvo=0}}else GR.calm=0}

@@ -13,7 +13,7 @@ export function blMesh(k,C){const m=new T.Mesh(blGeo(k,C),mat());m.layers.enable
 const GK={hull:'g_hull',mg:'g_mg'};
 const TK={hull:'t_hull',eng:'t_eng',trkL:'t_trk',trkR:'t_trk',plL:'t_skirt',plR:'t_skirt',tur:'t_tur',gun:'t_gun',opt:'t_opt',mg:'t_mg'},AK={hull:'a_base',tur:'a_tur',gun:'a_gun',shd:'a_shd',amm:'a_amm',opt:'a_opt'};
 export function blMap(M){if(M.bl)return M.bl;const L=M.bl=[],add=(m,k)=>L.push([m,k]),p=M.parts,e=!M.player;for(const k in p){const q=p[k];if(q.nobl)continue;if(q.bk){add(q.mesh,q.bk);continue}if(q.kind=='leg'){const lp=M.lp||(!e?'p_':M.kind=='u'?'u_':'e_');add(q.leg.up,lp+'up');add(q.leg.lo,lp+'lo');add(q.leg.ft,lp+'ft')}else if(e)add(q.mesh,M.kind=='t'?TK[k]:M.kind=='a'?AK[k]:M.kind=='g'?GK[k]:M.kind=='u'?(q.pod?'u_pod':k.startsWith('sh')?'u_sh':'u_'+k):k=='tur'||k=='gun'?k:k.startsWith('sh')?'e_sh':'e_'+k);else if(k!='cannon'&&k!='gat')add(q.mesh,'p_'+k)}
- if(!e){add(M.pel,'p_pel');for(const x of M.blx)add(...x)}return L}
+ if(!e)add(M.pel,'p_pel');if(M.blx)for(const x of M.blx)add(...x);return L}
 export function useBlender(M,on){for(const[m,k]of blMap(M)){if(!m.userData.box){const bx=m.userData.box=m.geometry;m.raycast=function(r,h){const g=this.geometry;this.geometry=bx;T.Mesh.prototype.raycast.call(this,r,h);this.geometry=g}}m.geometry=on?blGeo(k,M.C):m.userData.box}}
 export const tris=M=>blMap(M).reduce((a,[m])=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
 export const PAL={air:{a:0x5d6148,b:0x4f5342,c:0x6c705a,d:0x8a8c80,m:0x5a5852,dk:0x26282a,x:0xd8d2bd,w:0x6e5a3e},tan:{a:0xa79a6c,b:0x8f8459,c:0xc3b88c,d:0x6f6748,m:0x55524a,dk:0x3b3833,x:0xe7dcc0,w:0x8a6f4c},
@@ -404,7 +404,7 @@ export function dreizack(scene,C,name){
  let b=new B();b.box(2.7,1.5,4,0,0,0,C.a).box(.42,.62,1.5,1.45,.15,-.55,C.b).box(.42,.62,1.5,-1.45,.15,-.55,C.b);
  part(M,'hull','車體',480,55,M.body,b,{main:true,bk:'w_hull'});M.exh=[[1,1.5,-2],[-1,1.5,-2]];M.fireP=[0,.9,-1.2];
  M.tur=hold(M.body,0,.8,.25);b=new B();b.box(2.3,.7,2.6,0,.35,-.2,C.a);part(M,'tur','砲塔',220,60,M.tur,b,{bk:'w_tur'});
- {const g=hold(M.tur,0,.75,.55);b=new B();b.cyl(.4,.48,.55,0,.15,0,C.d);part(M,'opt','圓頂感測罩',35,8,g,b,{bk:'w_opt'})}
+ {const g=hold(M.tur,-.45,.68,-.55);b=new B();b.cyl(.4,.5,.75,0,.4,0,C.d);part(M,'opt','圓頂感測罩',35,8,g,b,{bk:'w_opt'});M.eye=hold(g,0,0,0);{const p=M.parts.opt,em=new T.Mesh(new T.BufferGeometry(),p.m);M.eye.add(em);em.userData.part=p;p.meshes.push(em);M.blx=[[em,'w_eye']];M.look=[M.eye];M.eyeP='opt'}}
  M.arm=hold(M.tur,0,.4,1.05);b=new B();b.box(1.5,.6,1,0,0,.1,C.d);for(const x of[-.45,0,.45])b.cyl(.11,.11,3.5,x,0,2.2,C.dk,{ax:'z',seg:8});
  const gun=part(M,'gun','三聯裝火砲',130,25,M.arm,b,{bk:'w_gun'});M.barrel=gun.mesh;M.muzW=[-.45,0,.45].map(x=>hold(gun.mesh,x,0,3.98));M.muz=M.muzW[1];
  for(const s of[1,-1]){const up=new B();up.box(.8,2.6,.7,0,-1.3,0,C.a);const lo=new B();lo.box(.5,2.9,.5,0,-1.45,0,C.b);const ft=new B();ft.box(.9,.22,1.3,0,.12,.2,C.d);
