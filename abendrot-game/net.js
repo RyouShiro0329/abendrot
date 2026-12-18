@@ -1,7 +1,7 @@
 /* ================= 連線傳輸層（照搬《零號病例》即時版 src/net.js，主人 2026-12-18：連線比照零號病例即時版） =================
-   開房、交換連線資訊：Firebase 即時資料庫，房間格式與零號病例相同，路徑前綴 ab-
-     rooms/ab-房號/peers/<id> = { p: 狀態 JSON 字串, t }（斷線自動刪除）
-     rooms/ab-房號/ev/<push>  = { f: 送出者, m, i, n, s: 切塊內容, t }（60 秒後自己刪掉）
+   開房、交換連線資訊：Firebase 即時資料庫，房間路徑與零號病例完全相同（rooms/zc-房號；2026-12-19 主人用 ab- 前綴開房失敗，推測資料庫規則只開放零號病例的路徑）；同一個房號裡零號病例的人和往日餘暉的人互相看不到（名單依 app 欄位過濾），開房時有人就換房號
+     rooms/zc-房號/peers/<id> = { p: 狀態 JSON 字串, t }（斷線自動刪除）
+     rooms/zc-房號/ev/<push>  = { f: 送出者, m, i, n, s: 切塊內容, t }（60 秒後自己刪掉）
    遊戲資料：WebRTC DataChannel 點對點直連（房主 ↔ 每個隊友）
    直連不上（公司、學校網路擋掉）：那個人改用 Firebase 轉送，比較慢但能玩
    測試：網址加 ?net=bc，改用 BroadcastChannel（同一個瀏覽器的多個分頁），不連 Firebase */
@@ -26,7 +26,7 @@ export async function fbCore() {
   return FB;
 }
 async function fbBackend(code) {
-  const F = await fbCore(), db = F.db, base = 'rooms/ab-' + code, me = 'f' + rid();
+  const F = await fbCore(), db = F.db, base = 'rooms/zc-' + code, me = 'f' + rid();
   const pRef = F.ref(db, base + '/peers/' + me), eRef = F.ref(db, base + '/ev'), offs = [];
   let peersCb = null, evCb = null, first = null, last = null;
   const firstP = new Promise(r => first = r);

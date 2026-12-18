@@ -102,17 +102,17 @@ export async function openRoom() {
       catch (e) { if (e.message !== 'busy') throw e; }
     }
     if (!MP.on) MP.msg = '房號都被占用，請再按一次。';
-  } catch (e) { console.error(e); MP.msg = noNet(); }
+  } catch (e) { console.error(e); MP.msg = noNet(e); }
   MP.busy = false; ui();
 }
 export async function joinRoom(code) {
   if (MP.busy || MP.on) return; if (!/^\d{4}$/.test(code)) { MP.msg = '請輸入四位數字的房號。'; ui(); return; }
   MP.busy = true; MP.msg = '連線中…'; ui();
   try { const net = await openNet({ code, host: false, name: 'crew', test: testNet }); MP.client = true; MP.host = false; bind(net); MP.msg = '找到房間，等待隊長回應…'; hello(); }
-  catch (e) { console.error(e); MP.msg = e.message === 'nohost' ? '找不到這個房間，請確認房號。' : noNet(); }
+  catch (e) { console.error(e); MP.msg = e.message === 'nohost' ? '找不到這個房間，請確認房號。' : noNet(e); }
   MP.busy = false; ui();
 }
-const noNet = () => /claude|anthropic/.test(location.hostname) || location.origin === 'null' ? '這個網頁不允許連線。連線版請用 GitHub 網址開啟（見下方）。' : '連不上房間功能，請檢查網路後再試一次。';
+const noNet = e => (/claude|anthropic/.test(location.hostname) || location.origin === 'null' ? '這個網頁不允許連線。連線版請用 GitHub 網址開啟（見下方）。' : '連不上房間功能，請檢查網路後再試一次。') + (e ? `（錯誤：${String(e.code || e.message || e).slice(0, 80)}）` : '');
 function hello() {   // 隊員報到：直連或轉送接通前送出的會丟掉，所以每秒補送到隊長回應為止
   if (!MP.client) return; const n = MP.net; if (!n || MP.ok) return;
   if (n.hostId) n.send(n.hostId, { t: 'hi', mod: H.mod() });

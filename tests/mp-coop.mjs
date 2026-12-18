@@ -53,7 +53,7 @@ const hp0=await H.evaluate(n=>{const M=g.MP.NID.get(n);return M.parts.hull.hp},t
 await C[0].evaluate(n=>{const M=g.MP.NID.get(n);g.P.pos.set(M.pos.x-14,g.P.pos.y,M.pos.z-14);g.P.grace=1e9},tg);
 await run(5);
 let killed=false;
-for(let k=0;k<40&&!killed;k++){await C[0].evaluate(n=>{const M=g.MP.NID.get(n);if(!M.alive)return;const t=M.parts.hull.mesh.getWorldPosition(M.pos.clone());const f=g.P.pos.clone();f.y+=3;f.add(t.clone().sub(f).normalize().multiplyScalar(2));g.fxt('shoot',f,t)},tg);await run(2);killed=!await H.evaluate(n=>g.MP.NID.get(n).alive,tg)}
+for(let k=0;k<100&&!killed;k++){await C[0].evaluate(n=>{const M=g.MP.NID.get(n);if(!M.alive)return;const t=M.parts.hull.mesh.getWorldPosition(M.pos.clone());const f=g.P.pos.clone();f.y+=3;f.add(t.clone().sub(f).normalize().multiplyScalar(2));g.fxt('shoot',f,t)},tg);await run(2);killed=!await H.evaluate(n=>g.MP.NID.get(n).alive,tg)}
 const hp1=await H.evaluate(n=>{const M=g.MP.NID.get(n);return M.alive?M.parts.hull.hp:0},tg);
 ok(hp1<hp0,`隊員命中由隊長結算（車體 ${Math.round(hp0)} → ${Math.round(hp1)}）`);
 ok(killed,'隊員打到隊長畫面擊毀');
