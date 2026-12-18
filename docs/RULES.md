@@ -28,7 +28,8 @@
 - 可編輯的正本：`abendrot-game/game.js`、`models.js`、`xr.js`、`snd.js`、`tpl.html`、`renderer/gfx.js`、`blender/blib.py`、`abendrot-game/*.py`。
 - 產生出來的檔案（**不准手改**）：`abendrot-game/index.html`（正式版）、`dev.html`（測試版，不進倉庫）、`o.js`（不進倉庫）、`px.woff2`（字型子集）、`bl0.js`、`bl.js`（Blender 匯出的模型）。
 - 建置：`cd abendrot-game && python3 build.py`。它會列出字型缺字（`missing [...]`），有缺字要處理。
-- 重建模型（需要 `bpy`、`numpy`），順序固定：`turret.py → mechs.py → undertaker.py → tank_art.py → rkmount.py → fort.py → newunits.py → quad.py → indep.py → backgun.py → plane.py → scout.py → igel.py → commander.py → hornet.py → walker.py → drone.py → bomber.py → spider.py → train.py → silo.py → gen4.py → longgun.py → addon.py → build.py`。
+- 重建模型（需要 `bpy`、`numpy`），順序固定：`turret.py → mechs.py → undertaker.py → tank_art.py → rkmount.py → fort.py → newunits.py → quad.py → indep.py → backgun.py → plane.py → scout.py → igel.py → commander.py → hornet.py → walker.py → drone.py → bomber.py → spider.py → train.py → silo.py → gen4.py → longgun.py → addon.py → casemate.py → h669.py → r667.py → tobruk.py → build.py`。
+- 雲端新環境建置前：`pip install bpy fonttools brotli numpy`、`cd abendrot-game && npm i`，再 `ln -s ../abendrot-game/node_modules renderer/node_modules`（`renderer/gfx.js` 要找得到 three）。
 - 新增單位時：模型腳本、`models.js` 的建構函式、`game.js` 的 `TY`（出場清單）、`WHO` 與 `PT`（百科）都要加。
 - 用腳本做字串替換時，先確認舊字串存在、換完看 diff，避免沒換到卻以為換了。
 - 全域新增函式、常數、CSS id／class 前先 `grep` 防撞名。

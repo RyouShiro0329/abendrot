@@ -7,10 +7,10 @@ const $=s=>document.querySelector(s),cv=$('#cv'),pipe=new Pipe(cv),scene=new T.S
 let root,cur,sel=null,blink=0,anim=false,yaw=2.4,pit=.55,dist=38;const show={roof:true,earth:true,cas:true};
 const add=(k,C,par=root)=>{const m=blMesh(k,C);par.add(m);m.updateMatrixWorld();return m};
 const sw=document.createElement('select');sw.id='sel';sw.setAttribute('aria-label','選擇模型');for(const m of MODELS){const o=document.createElement('option');o.value=m.id;o.textContent=m.n;sw.append(o)}
-if(MODELS.length>1)$('#ttl').after(sw);
+if(MODELS.length>1)$('#ttl').replaceWith(sw);
 function load(id){if(root)scene.remove(root);root=new T.Group();root.scale.setScalar(2);scene.add(root);   // 模型以 1/2 比例烘焙
  const D=MODELS.find(m=>m.id==id)||MODELS[0];cur=D.build(root,add,PAL);tgt.set(...cur.tgt);dist=cur.dist;sel=null;show.roof=show.earth=show.cas=true;
- $('#tn').textContent=D.n;sw.value=D.id;history.replaceState(null,'','#'+D.id);
+ if($('#tn'))$('#tn').textContent=D.n;sw.value=D.id;history.replaceState(null,'','#'+D.id);
  for(const[k,b]of[['roof','#broof'],['earth','#bearth'],['cas','#bcas']])$(b).hidden=!(cur.grp&&cur.grp[k]);$('#banim').hidden=!cur.anim;
  const list=$('#list');list.textContent='';for(const[k,n]of cur.INFO){const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>pick(k);list.append(b)}$('#desc').hidden=true;vis()}
 function vis(){const M=cur.M,g=cur.grp||{};for(const k in M)M[k].visible=true;for(const k of['roof','earth','cas'])if(!show[k])for(const q of g[k]||[])M[q].visible=false;
@@ -36,7 +36,7 @@ const up=e=>{ptr.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);c
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Z(dist*Math.exp(e.deltaY*.001))},{passive:false});
 $('#zin').onclick=()=>dist=Z(dist*.8);$('#zout').onclick=()=>dist=Z(dist*1.25);
 addEventListener('contextmenu',e=>e.preventDefault());
-function resize(){const W=VW(),H=VH();app.style.cssText=`width:${W}px;height:${H}px;`+(rot?`transform:translate(${innerWidth}px,0) rotate(90deg)`:'');const d=Math.min(devicePixelRatio||1,4),k=Math.max(1,Math.round(Math.min(W,H)*d/340));const w=Math.ceil(W*d/k),h=Math.ceil(H*d/k);pipe.size(w,h);cv.style.width=w*k/d+'px';cv.style.height=h*k/d+'px';cam.aspect=w/h;cam.fov=w<h?52:34;cam.updateProjectionMatrix();document.body.classList.toggle('port',W<H);document.body.classList.toggle('low',H<520)}
+function resize(){const W=VW(),H=VH();app.style.cssText=`width:${W}px;height:${H}px;`+(rot?`transform:translate(${innerWidth}px,0) rotate(90deg)`:'');const d=Math.min(devicePixelRatio||1,4),k=Math.max(1,Math.round(Math.min(W,H)*d/340));const w=Math.ceil(W*d/k),h=Math.ceil(H*d/k);pipe.size(w,h);cv.style.width=w*k/d+'px';cv.style.height=h*k/d+'px';cam.aspect=w/h;cam.fov=w<h?52:34;cam.updateProjectionMatrix();document.body.classList.toggle('port',W<H);document.body.classList.toggle('low',H<520);const bar=$('#bar'),pn=$('#panel');pn.style.top=W<H?'':(bar.offsetTop+bar.offsetHeight+6)+'px'}
 addEventListener('resize',resize);document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!rot){$('#bfull').textContent='橫向全螢幕';$('#bfull').setAttribute('aria-pressed',false)}resize()});resize();load(location.hash.slice(1));
 let t=0,last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
@@ -45,4 +45,4 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
  cam.position.set(tgt.x+Math.sin(yaw)*Math.cos(pit)*dist,tgt.y+Math.sin(pit)*dist,tgt.z+Math.cos(yaw)*Math.cos(pit)*dist);cam.lookAt(tgt);cam.updateMatrixWorld();
  pipe.draw(scene,cam,tgt);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.V={full,get rot(){return rot},get M(){return cur.M},set:(y,p,d)=>{yaw=y;pit=p;dist=d},pick,show,vis,load};
+window.V={full,tgt:(x,y,z)=>tgt.set(x,y,z),get dist0(){return cur.dist},get rot(){return rot},get M(){return cur.M},set:(y,p,d)=>{yaw=y;pit=p;dist=d},pick,show,vis,load};
