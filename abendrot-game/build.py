@@ -14,7 +14,7 @@ print(len(h))
 # 模型檢視頁（樣品）
 vt=open('vtpl.html').read()
 from fontTools.ttLib import TTFont as TF
-f=TF(F);o2=subset.Options();o2.flavor='woff2';o2.layout_features=[];s2=subset.Subsetter(o2);s2.populate(unicodes=[ord(c) for c in set(vt+open('viewer.js').read())]);s2.subset(f);f.flavor='woff2';f.save('/tmp/vpx.woff2')
+f=TF(F);o2=subset.Options();o2.flavor='woff2';o2.layout_features=[];s2=subset.Subsetter(o2);s2.populate(unicodes=[ord(c) for c in set(vt+open('viewer.js').read()+open('vmodels.js').read())]);s2.subset(f);f.flavor='woff2';f.save('/tmp/vpx.woff2')
 subprocess.run(['npx','esbuild','viewer.js','--bundle','--minify','--format=iife','--outfile=/tmp/v.js','--log-level=warning'],check=True)
 open('viewer.html','w').write(vt.replace('__FONT__',base64.b64encode(open('/tmp/vpx.woff2','rb').read()).decode()).replace('__JS__',open('/tmp/v.js').read().replace('</script','<\\/script')))
 print('viewer',os.path.getsize('viewer.html'))

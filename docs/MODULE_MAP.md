@@ -59,3 +59,5 @@
 | `sfx/synth_gen.py` | 機槍合成音產生腳本 |
 | `tests/*.mjs` | puppeteer 測試，見 `tests/README.md` |
 | `docs/art/approved-look.jpg` | 主人核准的畫面參考 |
+
+- `abendrot-game/viewer.js`＋`vmodels.js`＋`vtpl.html` → `viewer.html`：模型檢視頁（拖曳旋轉、縮放、部位說明、拿掉屋頂／覆土、橫向全螢幕），`build.py` 一起建；模型清單在 `vmodels.js` 的 `MODELS`。`casemate.py`：R677 側射砲廓（零件 `c677_*`，1/2 比例）。
