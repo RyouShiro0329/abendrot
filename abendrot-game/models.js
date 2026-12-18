@@ -160,12 +160,11 @@ export function enemy(scene,C,name,kind='',o={}){
   const g=hold(L.lo,0,-.72,.52);part(M,'sh'+k,l+'護盾',70,42,g,b,{kind:'plate',ax:'z'})}
  return M}
 
-// AI 控制的痕跡：只放在合理的位置，少量。觀測部位已統一改成圓頂感測罩；守墓人砲塔頂一個小感測罩；碉堡屋頂一根通訊天線；四聯機槍不加
+// AI 控制的痕跡：只放在合理的位置，少量。觀測鏡前端換成一顆紅色鏡片（原本是橫桿測距儀的已改成圓頂感測罩，自帶紅色鏡片窗，不另加）；守墓人砲塔頂一個小感測罩；碉堡屋頂一根通訊天線；四聯機槍不加
 export function eyes(M){if(M.eyes||'szce'.includes(M.kind||'-'))return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
  const vs=p=>{const a=p.mesh.geometry.attributes.position.array,o=[];for(let i=0;i<a.length;i+=3)o.push([a[i],a[i+1],a[i+2]]);return o},q=(arr,t)=>{const s=[...arr].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(t*s.length))]};
  let p;
- if(M.parts.opt){/* 觀測部位已改成圓頂感測罩（自帶紅色鏡片窗），不再另加 */}
- else if(0){p=M.parts.opt;const v=vs(p),zf=q(v.map(a=>a[2]),.97),fr=v.filter(a=>a[2]>zf-.12),y=q(fr.map(a=>a[1]),.5),x=q(fr.map(a=>a[0]),.5);
+ if(M.parts.opt&&!M.parts.opt.label.includes('圓頂')){p=M.parts.opt;const v=vs(p),zf=q(v.map(a=>a[2]),.97),fr=v.filter(a=>a[2]>zf-.12),y=q(fr.map(a=>a[1]),.5),x=q(fr.map(a=>a[0]),.5);
   b.cyl(.075,.075,.05,x,y,zf+.02,DK,{ax:'z',seg:10,k:2}).cyl(.055,.055,.05,x,y,zf+.04,R,{ax:'z',seg:10,k:3})}
  else if(kind=='t'&&M.parts.tur){p=M.parts.tur;const v=vs(p),Z=v.map(a=>a[2]),zc=q(Z,.6),top=q(v.filter(a=>a[2]>zc-.3&&a[2]<zc+.3&&a[0]>.2&&a[0]<.8).map(a=>a[1]),.9);
   const x=.5,z=zc;b.box(.34,.2,.4,x,top+.1,z,0x4a4740,{tz:.85,k:1}).box(.36,.05,.44,x,top+.21,z,DK,{k:2}).cyl(.055,.055,.04,x,top+.1,z+.21,R,{ax:'z',seg:10,k:3})}
@@ -188,8 +187,8 @@ function stdTurret(M,C){let b;
   .rod(-.6,.95,-.7,-.75,2.6,-.95,.028,C.dk).box(.14,.5,.6,1,.5,.1,C.d).box(.14,.5,.6,-1,.5,.1,C.d)
   .box(.5,.05,.14,-.15,1.0,.45,C.x,{k:0}).box(.5,.05,.14,-.15,1.0,.18,C.x,{k:0});
  const tur=part(M,'tur','砲塔',200,70,M.tur,b);
- b=new B();b.cyl(.11,.13,.4,0,.2,0,C.m).cyl(.3,.34,.45,0,.55,0,C.dk,{k:0});
- {const g=hold(M.tur,-.42,.92,.3);part(M,'opt','圓頂感測罩',35,8,g,b);eyeOn(M,g,M.kind=='t'?'t_eye':M.kind=='u'?'u_eye':'e_eye')}
+ b=new B();b.cyl(.11,.13,.5,0,.2,0,C.m).box(.5,.26,.3,0,.5,.02,C.dk,{k:0}).box(.16,.12,.06,-.13,.5,.19,0xe7604a,{k:3}).box(.16,.12,.06,.13,.5,.19,0xe7604a,{k:3});
+ {const g=hold(M.tur,-.42,.92,.3);part(M,'opt','觀測鏡',35,8,g,b)}
  M.arm=hold(M.tur,0,.55,.85);
  b=new B();b.cyl(.36,.36,1.1,0,0,0,C.d,{ax:'x'}).box(1.15,.72,.3,0,0,.25,C.c,{tx:.85,rx:-.08}).cyl(.2,.26,.8,0,0,.75,C.b,{ax:'z',k:1})
   .cyl(.14,.18,1.9,0,0,2,C.m,{ax:'z'}).cyl(.22,.22,.3,0,0,1.9,C.b,{ax:'z',k:1}).cyl(.24,.24,.4,0,0,3.05,C.m,{ax:'z',seg:8}).box(.6,.16,.16,0,0,3.05,C.dk,{k:0});
@@ -203,8 +202,8 @@ function undertaker(M,C){
  for(const s of[-1,1])b.box(.26,.6,.85,s*.66,.55,.78,C.b,{tx:.9}).cyl(.22,.22,.2,s*.8,.55,.85,C.m,{ax:'x'});
  for(let i=0;i<4;i++)b.cyl(.07,.02,.2,-.66+i*.24,.78,-1.68,0xb08a3e,{k:4,seg:6});
  part(M,'tur','砲塔',190,60,M.tur,b);
- b=new B();b.cyl(.11,.13,.4,0,.2,0,C.m).cyl(.3,.34,.45,0,.55,0,C.dk,{k:0});
- {const g=hold(M.tur,-.42,.62,.3);part(M,'opt','圓頂感測罩',35,8,g,b);eyeOn(M,g,'e_eye')}
+ b=new B();b.cyl(.15,.15,.4,0,.2,0,C.m).box(.5,.26,.3,0,.45,.02,C.dk,{k:0}).box(.16,.12,.06,-.13,.45,.19,0xe7604a,{k:3}).box(.16,.12,.06,.13,.45,.19,0xe7604a,{k:3});
+ {const g=hold(M.tur,-.42,.62,.3);part(M,'opt','觀測鏡',35,8,g,b)}
  M.arm=hold(M.tur,0,.55,.85);M.barrel=new T.Group();M.muzP={};
  for(const s of[-1,1]){b=new B();b.box(.64,.74,2.0,0,.03,.05,C.a,{tx:.92,tz:.95});for(let i=0;i<6;i++){const x=(i%3-1)*.17,y=i<3?.2:-.15;b.cyl(.085,.085,.08,x,y,1.06,C.dk,{ax:'z',seg:8,k:0});if(i!=4)b.cyl(.06,.01,.16,x,y,.98,i%2?0xe7604a:0xb08a3e,{ax:'z',seg:6,k:4})}
   b.box(.6,.6,.04,0,.02,-.99,C.b,{k:1}).box(.03,.08,.5,s*.33,.1,.3,C.x,{k:0});
@@ -259,7 +258,7 @@ export function spaeher(scene,C,name){
  const pr=new T.Mesh(blGeo('s_prop',C),fp.m);pr.layers.enable(1);pr.raycast=()=>{};fp.mesh.add(pr);M.prop=pr;
  M.tur=hold(M.body,0,.5,1.2);b=new B();b.cyl(.5,.5,.42,0,.12,0,C.a,{seg:10});part(M,'tur','砲塔',90,25,M.tur,b,{bk:'s_tur'});
  M.arm=hold(M.tur,0,.15,.5);b=new B();b.box(.45,.16,1.35,0,0,.62,C.m);const gun=part(M,'gun','雙聯 20 公釐機砲',50,12,M.arm,b,{bk:'s_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,1.35);
- M.mastG=hold(M.body,0,.9,-.75);b=new B();b.cyl(.13,.13,3.4,0,1.7,0,C.m,{seg:8}).cyl(.3,.34,.45,0,3.65,0,C.d);part(M,'opt','伸縮感測桅',45,10,M.mastG,b,{bk:'s_mast'});eyeOn(M,M.mastG,'s_eye');
+ M.mastG=hold(M.body,0,.9,-.75);b=new B();b.cyl(.13,.13,3.4,0,1.7,0,C.m,{seg:8}).box(.5,.4,.45,0,3.58,0,C.d);part(M,'opt','伸縮感測桅',45,10,M.mastG,b,{bk:'s_mast'});
  M.mastU=0;M.mastG.position.y=-1.55;M.head=hold(M.mastG,0,3.58,.25);
  return M}
 /* 第一代・刺蝟 小型履帶自爆車（雜魚）：低矮菱形車體、兩側包覆式履帶，前艙炸藥、後艙二行程汽油引擎（排氣管、散熱柵）。
@@ -451,7 +450,7 @@ export function atgun(scene,C,name){
  const gun=part(M,'gun','長砲管',110,20,M.arm,b,{bk:'k_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,5.5);
  {const g=hold(M.tur,0,.45,.95);b=new B();b.box(1.6,.95,.05,0,.22,0,C.c,{k:1});for(const s of[-1,1])b.box(.5,.85,.05,s*1.05,.17,-.17,C.a,{ry:s*.6});part(M,'shd','防盾',100,40,g,b,{kind:'plate',ax:'z',bk:'k_shd'})}
  {const g=hold(M.body,1.9,0,-1.7);b=new B();b.box(.46,.3,1.15,0,.15,0,C.w,{k:5}).box(.46,.3,1.15,.5,.15,.1,C.w,{k:5});part(M,'amm','彈藥箱',40,4,g,b,{ammo:true,bk:'k_amm'})}
- {const g=hold(M.tur,-.62,.9,.3);b=new B();b.cyl(.06,.06,.55,0,.2,0,C.m,{ax:'z'}).box(.12,.2,.14,0,.08,0,C.dk);part(M,'opt','圓頂瞄準罩',30,8,g,b,{bk:'k_opt'})}
+ {const g=hold(M.tur,-.62,.9,.3);b=new B();b.cyl(.06,.06,.55,0,.2,0,C.m,{ax:'z'}).box(.12,.2,.14,0,.08,0,C.dk);part(M,'opt','瞄準鏡',30,8,g,b,{bk:'k_opt'})}
  return M}
 /* quad AA machine-gun mount: traverses 360 degrees, depresses to fire at the ground */
 export function quadAA(scene,C,name){

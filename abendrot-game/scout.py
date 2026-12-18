@@ -5,7 +5,6 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
-from vkit import dome,dmount
 cur[0]='s_hull'
 # 氣墊裙：一圈分段橡膠袋（艇身原點在甲板下方，裙底約 y=-.52）
 def skirt(z,w,y0,y1):return sect(z,w,y1,y0,n=2.6,N=22,nb=4)
@@ -72,10 +71,10 @@ cur[0]='s_mast'
 for i,(y0,y1,r) in enumerate([(0,1.3,.13),(1.2,2.5,.1),(2.4,3.4,.075)]):
     reg(lathe('st',[(y0,r),(y1,r)],(0,0,0),'y',12),'m' if i%2 else 'b',id=50+i)
     reg(lathe('cl',[(y1-.06,r+.025),(y1,r+.025)],(0,0,0),'y',12),'dk',id=53)
-dc=dmount((0,3.4,0),.26,h=.06)                  # 桅頂座圈；圓頂本體烘成 s_eye
-for s in(-1,1):reg(box('ear',.06,.22,.22,(s*.36,3.5,-.05),b=.02),'b',id=57)
-reg(poly('whip',[(.3,3.5,-.2),(.3,4.3,-.25)],.012,n=4),'m',id=58)
-cur[0]='s_eye'
-dome(dc,.26)
+reg(box('head',.5,.36,.42,(0,3.58,0),b=.06,seg=2),'d')
+reg(lathe('eye',[(0,.15),(.1,.15),(.12,.11)],(0,3.58,.2),'z',16),'dk',id=55)
+reg(lathe('lens',[(.11,.1),(.13,.1)],(0,3.58,.2),'z',16),'red',id=56)
+for s in(-1,1):reg(box('ear',.08,.3,.3,(s*.3,3.6,-.02),b=.02),'b',id=57)
+reg(poly('whip',[(.12,3.76,-.1),(.12,4.4,-.15)],.012,n=4),'m',id=58)
 out=bake()
 d=json.loads(open('bl.js').read().split('=',1)[1]);d.update(out);open('bl.js','w').write('export const BL='+json.dumps(d))

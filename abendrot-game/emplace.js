@@ -29,7 +29,7 @@ export const EMP={
  gw34:{n:'8 公分迫擊砲坑',cat:'迫擊砲',mode:'mort',see:60,far:330,arc:null,tr:.6,rng:320,min:55,cd:7,he:[7.1,48],sc:10,
   H:['pit'],har:200,hhp:2500,P:[['tt','轉盤與迫擊砲',100,15,'gun'],['arm','投彈臂',40,8,'gun'],['feed','輸送槽',60,10,'feed'],['base','控制箱',70,15,'brain'],['gen','發電機龕',60,10,'pow']],tg:'tt',ag:null},
  ost:{n:'前沿觀測所',cat:'觀測所',mode:'obs',see:150,far:160,arc:null,tr:.5,
-  H:['shell','roof','earth'],har:180,hhp:2500,P:[['sch','圓頂潛望桅',50,10,'key'],['comp','射擊計算機',90,20,'key'],['rf','無線電天線',40,10,'deco'],['gen','發電機',60,8,'deco']],tg:'sch',ag:null},
+  H:['shell','roof','earth'],har:180,hhp:2500,P:[['sch','電動剪式觀測鏡',50,10,'key'],['comp','射擊計算機',90,20,'key'],['rf','圓頂感測罩與天線',40,10,'deco'],['gen','發電機',60,8,'deco']],tg:'sch',ag:null},
  m272:{n:'M272 海岸砲廓（15 公分）',cat:'海岸砲',mode:'coast',see:0,far:2000,arc:1.05,tr:.25,rng:900,cd:24,he:[13,87],sc:10,
   H:['shell','roof','earth','ring'],har:300,hhp:5000,P:[['car','艦砲台座',300,60,'tur'],['gun','15 公分砲身',180,50,'gun'],['trol','環形天車',80,15,'feed']],tg:'car',ag:'gun'},
  fcp:{n:'砲台射擊指揮所',cat:'射擊指揮所',mode:'obs',see:400,far:420,arc:null,tr:.3,

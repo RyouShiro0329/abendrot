@@ -9,7 +9,6 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
-from vkit import dome,dmount
 random.seed(669)
 IX0,IX1,IZ0,IZ1=-2.7,2.7,-3.6,1.8           # 砲室內部
 X0,X1,Z0,Z1,H=-4.7,4.7,-5.6,3.8,2.5         # 外框、牆頂
@@ -164,11 +163,9 @@ reg(box('fir',.1,.12,.14,(-.2,.05,-.42),b=.02),'dk');reg(tube('fw',[(-.24,.05,-.
 W=[(-.17,-.3*math.cos(a)-.05,-.3*math.sin(a)) for a in[i*pi/8-pi/2 for i in range(9)]];reg(poly('sect',W,.035),'m',id=88)   # 高低齒弧
 # ================= 觀測鏡（穿過屋頂） =================
 cur[0]='h669_peri'
-reg(lathe('pt',[(1.1,.12),(RT+.1,.12)],(-1.9,0,.9),'y',10),'dk')
-dc=dmount((-1.9,RT,.9),.36)                                                        # 屋頂鋼座圈＋旋轉環（鏡筒從中間穿下去）
-cur[0]='h669_eye'
-dome(dc,.36)
-cur[0]='h669_peri'
+reg(lathe('pt',[(1.1,.12),(RT+.5,.12)],(-1.9,0,.9),'y',10),'dk')
+reg(box('head',.32,.32,.4,(-1.9,RT+.64,.95),b=.04),'m');reg(box('hood',.38,.08,.48,(-1.9,RT+.84,1.0),b=.02),'dk')
+reg(lathe('pl',[(.2,.1),(.24,.1)],(-1.9,RT+.64,.95),'z',10),'red',kind=3)
 reg(box('eyep',.3,.25,.3,(-1.9,1.15,.8),b=.02),'m');reg(tube('pc',[(-1.9,1.0,.7),(-2.05,.4,.55),(-2.05,.05,.3),(-2.0,.05,-3.3),(1.0,.05,-3.35),(1.5,.3,-3.3)],.04,4),'dk')
 bpy.context.view_layer.update()
 for o in bpy.data.objects:o.matrix_world=Matrix.Scale(.5,4)@o.matrix_world
