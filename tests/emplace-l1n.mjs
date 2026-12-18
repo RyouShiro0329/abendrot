@@ -29,7 +29,7 @@ await ev(`g.P.parts.hull.hp=g.P.parts.hull.max;for(const k in g.P.parts){const q
 await ev(`const s=g.L1s(),M=g.foes.find(X=>X.eid=='gw34'&&X.grp.n=='崖後迫擊砲');g.P.grace=0;g.P.pos.set(s*-140,0,-470);g.step(2);g.alert(M);let n=0,cd=M.cd;for(let i=0;i<450;i++){g.step(1);if(M.cd>cd+1)n++;cd=M.cd}g.P.grace=1e9;return '迫擊砲 開火 '+n+' 次 距離 '+M.pos.distanceTo(g.P.pos).toFixed(0)`);
 // 海岸砲：射擊指揮所
 await ev(`const F=g.foes.find(X=>X.eid=='fcp');g.brkM(F,'rf');g.brkM(F,'comp');const k=g.foes.filter(X=>X.eid=='m272'&&X.alive).length;return '射擊指揮所 alive '+F.alive+'　海岸砲還在 '+k`);
-// 砲兵平衡：沒被看到就不開砲；被看到時兩輪間隔 30 秒以上
+// 砲兵平衡：沒被看到就不開砲；被看到時兩輪間隔約 30 秒（小隊回報＝舊間隔 20～28 秒 ×1.5）
 const heal=`for(const k in g.P.parts){const q=g.P.parts[k];q.alive=true;q.hp=q.max}g.P.alive=true;`;
 await ev(`const s=g.L1s();g.REP.t=-1e9;for(const X of g.foes)if(!X.see)X.see=40;g.P.grace=0;g.P.pos.set(s*-460,0,240);for(const X of g.foes){X.grp.state='patrol'}g.thL.artyT=0;let n=0,a=g.thL.artyT;for(let i=0;i<1800;i++){${heal}g.step(1);if(g.thL.artyT>a+5)n++;a=g.thL.artyT}return '沒被發現 60 秒：嶺後砲兵開砲 '+n+' 輪'`);
 await ev(`const s=g.L1s(),M=g.foes.find(X=>X.alive&&X.grp.n=='樹籬裝甲巡邏');g.P.grace=0;g.P.pos.set(M.pos.x+8,0,M.pos.z+8);g.step(2);g.alert(M);g.thL.artyT=0;const T=[];let a=g.thL.artyT;for(let i=0;i<3600;i++){${heal}for(const X of g.foes)if(X.grp===M.grp&&X.alive){X.cd=99}g.step(1);if(g.thL.artyT>a+5)T.push((i/30).toFixed(0));a=g.thL.artyT}g.P.grace=1e9;return '被發現 120 秒：嶺後砲兵開砲時間 '+T.join('、')+' 秒'`);
