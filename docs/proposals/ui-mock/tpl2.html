@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>往日餘暉 介面改版設計稿</title>
+<meta name="claude:search" content="像素風步行戰車射擊遊戲《往日餘暉》的介面設計稿第二輪。在手機橫拿的遊戲畫面上比較三個方向：電傳紙帶與輝光管的座艙器材、抵抗軍的戰地手冊、1940 年代雷達示波器，敵方情報一律做成 AI 的紅色截獲畫面。">
+<style>
+@font-face{font-family:Px;src:url(data:font/woff2;base64,__FONT__) format('woff2')}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html{background:#191710;color:#e9e1c5;font:16px/1.75 Px,monospace;-webkit-font-smoothing:none}
+body{max-width:1100px;margin:0 auto;padding:24px 14px 60px}
+h1{font-size:36px;line-height:44px;color:#f2a340;font-weight:400}
+h2{font-size:24px;line-height:36px;font-weight:400;margin:40px 0 6px}
+h2 small{font-size:16px;color:#c9a24a;margin-left:10px}
+p.lead,ul.note{max-width:66ch;color:#cfc6a6}
+p.lead{margin:8px 0 10px}
+ul.note{padding-left:20px;margin-top:10px}
+ul.note b{color:#f2a340;font-weight:400}
+.hook{max-width:66ch;margin:16px 0 6px;padding:12px 14px;background:#2a1513;box-shadow:inset 0 0 0 1px #6e2a22;color:#f0c9bd}
+.hook b{color:#ff6a50;font-weight:400}
+.fit{width:100%;aspect-ratio:800/360;position:relative;overflow:hidden;outline:2px solid #000}
+.st{position:absolute;left:0;top:0;width:800px;height:360px;transform-origin:0 0;font-size:12px;line-height:12px;image-rendering:pixelated}
+.st>*{position:absolute}
+.st>.bg{inset:0;width:800px;height:360px}
+.self{left:356px;top:248px;width:88px;height:96px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* ---------- 共通：敵方情報＝AI 紅色截獲畫面 ---------- */
+.ai{left:578px;top:6px;width:218px;height:140px;box-shadow:inset 0 0 0 2px #ff3b2a,0 0 0 1px #000,0 0 12px #ff3b2a66}
+.ai::before{content:'';position:absolute;inset:2px;background:repeating-linear-gradient(#ff2a1a22 0 1px,#0000 1px 3px),linear-gradient(#ff2a1a30,#ff2a1a30);mix-blend-mode:hard-light}
+.ai .h{position:absolute;left:2px;right:2px;top:2px;height:16px;background:#000;color:#ff5a40;padding:2px 5px;display:flex;justify-content:space-between;text-shadow:0 0 4px #ff3b2a}
+.ai .f{position:absolute;left:2px;right:2px;bottom:2px;height:16px;background:#000;color:#ff5a40;padding:2px 5px;display:flex;justify-content:space-between}
+.ai .g{position:absolute;left:30px;right:60px;top:70px;height:3px;background:#ff3b2a99;box-shadow:12px 18px 0 -1px #ff3b2a55}
+.aibr{width:44px;height:44px;--c:#ff3b2a;background:linear-gradient(var(--c),var(--c)) 0 0/12px 2px no-repeat,linear-gradient(var(--c),var(--c)) 0 0/2px 12px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/12px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/2px 12px no-repeat;filter:drop-shadow(0 0 3px #ff3b2a)}
+.aibr i{position:absolute;right:-30px;top:-10px;font-style:normal;color:#ff5a40;text-shadow:0 0 3px #000,1px 1px 0 #000}
+
+/* ================= 甲：電傳紙帶與輝光管 ================= */
+.tt .odo{left:8px;top:8px;height:34px;padding:5px 8px;background:linear-gradient(#4a3a28,#2a2016);box-shadow:inset 0 0 0 1px #8a6a3c,0 2px 0 #000;display:flex;gap:8px;align-items:center;color:#d8c49a}
+.drum{display:flex;gap:1px}.drum b{width:14px;height:22px;background:linear-gradient(#111,#3a3a3a 50%,#111);color:#f3efe2;font-weight:400;text-align:center;line-height:22px;font-size:12px;box-shadow:inset 0 1px 0 #666}
+.jewels{display:flex;gap:4px}.jewels i{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7a5a2a,#2a1a08);box-shadow:0 0 0 2px #8a6a3c}
+.jewels i.on{background:radial-gradient(circle at 35% 35%,#fff1b0,#ffa020 50%,#a04800);box-shadow:0 0 0 2px #c9a24a,0 0 6px #ffa020}
+.tt .knob{left:200px;top:8px;width:56px;height:34px;background:linear-gradient(#3a2c1e,#1e160e);box-shadow:inset 0 0 0 1px #8a6a3c;color:#d8c49a;text-align:center;line-height:34px}
+.porth{left:8px;top:96px;width:108px;height:108px;border-radius:50%;padding:6px;background:conic-gradient(from 0deg,#e8c870,#8a6420,#e8c870,#8a6420,#e8c870);box-shadow:0 0 0 2px #000,inset 0 0 0 2px #000}
+.porth img{width:96px;height:96px;border-radius:50%;display:block;filter:sepia(.35) contrast(1.05)}
+.porth .n{position:absolute;left:50px;top:-2px;color:#000;font-size:12px;font-weight:400}
+.porth .me{position:absolute;left:52px;top:70px;width:4px;height:4px;background:#fff;box-shadow:0 0 0 1px #000}
+.guard{left:16px;top:212px;width:92px;height:34px;background:repeating-linear-gradient(-45deg,#e0b030 0 6px,#1a1408 6px 12px);box-shadow:0 0 0 2px #000}
+.guard span{position:absolute;inset:5px 10px;background:#7a1a10;color:#ffd8c8;text-align:center;line-height:24px;box-shadow:inset 0 0 0 1px #000}
+.guard i{position:absolute;left:-2px;top:-14px;width:96px;height:14px;background:linear-gradient(#e8e0c8aa,#9a9080aa);transform:skewX(-20deg);box-shadow:0 0 0 1px #000}
+/* 紙帶：從受損圖上方的電傳機吐出 */
+.tty{left:236px;top:214px;width:328px;height:30px}
+.tty .slot{position:absolute;left:0;top:0;width:28px;height:30px;background:linear-gradient(#3a2c1e,#1a120a);box-shadow:inset 0 0 0 1px #8a6a3c}
+.tty .tape{position:absolute;left:26px;right:0;top:5px;height:20px;overflow:hidden;background:#efe4c4;box-shadow:0 1px 0 #000,0 -1px 0 #000}
+.tty .tape::before{content:'';position:absolute;left:0;right:0;top:1px;height:3px;background:radial-gradient(circle,#5a4a30 1px,#0000 1.5px) 0 0/6px 3px}
+.tty .run{position:absolute;top:6px;white-space:nowrap;color:#2a2214;animation:tape 9s linear infinite}
+.tty .run em{font-style:normal;color:#b8261a}
+@keyframes tape{from{transform:translateX(300px)}to{transform:translateX(-560px)}}
+.stampT{color:#c8281a;font-size:24px;line-height:24px;padding:3px 7px;box-shadow:inset 0 0 0 3px #c8281a;background:#f2e8d0d0;transform:rotate(-7deg)}
+.nx{display:flex;gap:2px;justify-content:center}
+.nx b{width:12px;height:18px;border-radius:5px 5px 2px 2px;background:radial-gradient(circle at 50% 30%,#3a2416,#120a06);box-shadow:inset 0 0 0 1px #6a5040;color:#ffa040;text-shadow:0 0 3px #ff7a20,0 0 6px #ff5a00;font-weight:400;text-align:center;line-height:18px;font-size:12px}
+.bake{width:64px;height:54px;border-radius:12px;background:radial-gradient(circle at 40% 30%,#5a4030,#2a1a10);box-shadow:inset 0 0 0 2px #0a0604,0 0 0 2px #8a6a3c;color:#d8c49a;text-align:center;padding-top:7px;line-height:14px}
+.chrome{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#2a1a10 56%,#d8d8d0 58%,#7a7a72 72%,#1a1a18 74%);color:#d8c49a;text-align:center;padding-top:14px;line-height:12px}
+.toggle{left:596px;top:292px;width:58px;height:62px;background:linear-gradient(#cfc8b4,#8a8474);box-shadow:inset 0 0 0 1px #3a362c,0 0 0 2px #000;color:#1a160e;text-align:center}
+.toggle .lv{position:absolute;left:24px;top:8px;width:10px;height:26px;background:linear-gradient(90deg,#666,#fff,#777);border-radius:5px 5px 2px 2px;box-shadow:0 0 0 1px #000}
+.toggle .nut{position:absolute;left:19px;top:28px;width:20px;height:12px;background:#3a3a3a;border-radius:3px;box-shadow:0 0 0 1px #000}
+.toggle .t{position:absolute;left:0;right:0;top:44px}
+.toggle .on{position:absolute;left:6px;top:4px;width:8px;height:8px;border-radius:50%;background:#ffa020;box-shadow:0 0 6px #ffa020}
+.mush{left:660px;top:210px;width:132px;height:132px;border-radius:50%;background:repeating-conic-gradient(#e0b030 0 15deg,#1a1408 15deg 30deg);box-shadow:0 0 0 2px #000}
+.mush .rim{position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle,#0000 44px,#000 45px),conic-gradient(#ffa020 0 270deg,#3a2a18 270deg);box-shadow:0 0 0 2px #000}
+.mush .cap{position:absolute;inset:22px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ff8a70,#d02a18 45%,#6a0c06);box-shadow:inset 0 -6px 0 #0004,0 4px 0 #000;color:#ffe8d8;text-align:center;font-size:24px;line-height:24px;padding-top:24px}
+.mush .cap small{display:block;font-size:12px;line-height:14px}
+.mush .lid{position:absolute;left:12px;top:-30px;width:108px;height:34px;background:linear-gradient(#ffffff55,#ffffff22);box-shadow:inset 0 0 0 1px #ffffff99,0 0 0 1px #000;transform:perspective(80px) rotateX(40deg)}
+.mush .nx{position:absolute;left:0;right:0;bottom:-2px}
+.gaiter{left:20px;top:250px;width:104px;height:104px;border-radius:50%;background:repeating-radial-gradient(circle,#2a2218 0 5px,#4a3c2a 5px 9px);box-shadow:0 0 0 2px #000;opacity:.92}
+.gaiter i{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6a5a46,#1e160e);box-shadow:0 0 0 2px #000}
+.gaiter i::after{content:'';position:absolute;left:18px;top:6px;width:8px;height:8px;border-radius:50%;background:#c82a18;box-shadow:0 0 0 1px #000}
+
+/* ================= 乙：戰地手冊 ================= */
+.paper{background:#d8c69c;background-image:radial-gradient(#0000 60%,#8a6a3a33),repeating-linear-gradient(0deg,#0000 0 11px,#7a9ab044 11px 12px);color:#2a2014;box-shadow:2px 3px 0 #0006}
+.mt{position:absolute;width:30px;height:12px;background:#efe6c0cc;box-shadow:0 0 0 1px #0002}
+.nb .k{left:8px;top:6px;width:170px;height:46px;padding:5px 8px;transform:rotate(-2deg)}
+.tally{color:#1a1a1a;font-size:12px;letter-spacing:1px}
+.red{color:#b8261a}
+.chk{display:inline-flex;gap:3px;vertical-align:middle}.chk i{width:10px;height:10px;box-shadow:inset 0 0 0 1px #2a2014;position:relative}.chk i.on::after{content:'';position:absolute;left:2px;top:-3px;width:5px;height:10px;border-right:2px solid #b8261a;border-bottom:2px solid #b8261a;transform:rotate(40deg)}
+.nb .set{left:188px;top:12px;width:50px;height:28px;line-height:28px;text-align:center;transform:rotate(3deg)}
+.fold{left:6px;top:94px;width:112px;height:112px;padding:6px;transform:rotate(1.5deg)}
+.fold img{width:100px;height:100px;display:block;filter:sepia(.55) saturate(.7) contrast(.95)}
+.fold .crease{position:absolute;left:56px;top:6px;width:1px;height:100px;background:#0003}
+.fold .circ{position:absolute;left:58px;top:20px;width:28px;height:22px;border-radius:50%;box-shadow:0 0 0 2px #c8281a;transform:rotate(-12deg)}
+.fold .arr{position:absolute;left:52px;top:44px;width:2px;height:40px;background:#c8281a;transform:rotate(12deg)}
+.nb .evac{left:12px;top:214px;width:100px;height:30px;line-height:30px;text-align:center;transform:rotate(-3deg);background:#c8281a;color:#f2e8d0;box-shadow:2px 3px 0 #0006}
+.tag{width:74px;height:40px;padding:6px 6px 0 18px;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);line-height:14px}
+.tag::before{content:'';position:absolute;left:6px;top:16px;width:6px;height:6px;border-radius:50%;background:#2a2014}
+.seal{left:666px;top:222px;width:124px;height:124px;border-radius:50%;box-shadow:inset 0 0 0 4px #c8281a,inset 0 0 0 9px #0000,inset 0 0 0 11px #c8281a;background:radial-gradient(circle,#c8281a22,#c8281a10 60%,#0000 70%);color:#c8281a;text-align:center;padding-top:30px;font-size:24px;line-height:28px;transform:rotate(-9deg);text-shadow:1px 0 0 #c8281a}
+.seal::after{content:'';position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle at 30% 40%,#0000 0 3px,#d8c69c44 3px 4px)}
+.seal small{display:block;font-size:12px;line-height:16px}
+.nb .strip{left:250px;top:222px;width:300px;height:24px;padding:6px 10px;text-align:center;transform:rotate(-1deg);clip-path:polygon(0 0,100% 4%,99% 100%,1% 92%)}
+.compass{left:24px;top:252px;width:98px;height:98px;border-radius:50%;box-shadow:inset 0 0 0 2px #2a2014cc;background:#d8c69c55}
+.compass::before{content:'北';position:absolute;left:43px;top:4px;color:#2a2014}
+.compass i{position:absolute;left:38px;top:38px;width:22px;height:22px;border-radius:50%;background:#2a2014aa}
+
+/* ================= 丙：雷達示波器 ================= */
+.crt{background:radial-gradient(ellipse at 50% 40%,#0a2a14,#020a05 80%);box-shadow:inset 0 0 12px #000,0 0 0 4px #3a2a1e,0 0 0 6px #120c08;color:#7dff9a;text-shadow:0 0 4px #3aff6a}
+.crt::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px);pointer-events:none;border-radius:inherit}
+.rd .stat{left:10px;top:10px;width:186px;height:36px;border-radius:6px;padding:5px 8px;display:flex;gap:12px;align-items:center}
+.bars{display:inline-flex;gap:2px}.bars i{width:8px;height:10px;background:#1a4a26}.bars i.on{background:#7dff9a;box-shadow:0 0 4px #3aff6a}
+.ppi{left:12px;top:96px;width:104px;height:104px;border-radius:50%;overflow:hidden}
+.ppi img{width:104px;height:104px;filter:grayscale(1) brightness(.55) sepia(1) hue-rotate(70deg) saturate(3);opacity:.6}
+.ppi .rings{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#0000 0 17px,#3aff6a55 17px 18px)}
+.ppi .sw{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#7dff9a 0 2deg,#3aff6a66 2deg,#3aff6a00 70deg);animation:sw 3s linear infinite}
+.ppi .blip{position:absolute;width:5px;height:5px;background:#ff5a40;box-shadow:0 0 5px #ff3b2a}
+@keyframes sw{to{transform:rotate(360deg)}}
+.rd .evac{left:14px;top:214px;width:100px;height:28px;line-height:28px;text-align:center;border-radius:4px;color:#ffd257;text-shadow:0 0 4px #ffb020}
+.rd .line{left:236px;top:220px;width:328px;height:24px;border-radius:4px;text-align:center;line-height:24px}
+.vu{width:60px;height:54px;border-radius:8px;padding:5px 6px;text-align:center;line-height:12px}
+.vu .bars{margin-top:5px;transform:scaleY(1.4)}
+.scope{left:664px;top:216px;width:128px;height:128px;border-radius:50%}
+.scope .gr{position:absolute;inset:8px;border-radius:50%;background:linear-gradient(#3aff6a55,#3aff6a55) 50% 0/1px 100% no-repeat,linear-gradient(#3aff6a55,#3aff6a55) 0 50%/100% 1px no-repeat,repeating-radial-gradient(circle,#0000 0 18px,#3aff6a33 18px 19px)}
+.scope .beam{position:absolute;inset:8px;border-radius:50%;background:conic-gradient(#3aff6a 0 4deg,#3aff6a40 4deg 250deg,#0000 250deg)}
+.scope .tx{position:absolute;left:0;right:0;top:40px;text-align:center;font-size:24px;line-height:26px;color:#cfffd8}
+.scope .tx small{display:block;font-size:12px;line-height:16px}
+.rotary{left:578px;top:290px;width:60px;height:62px}
+.rotary .dial{position:absolute;left:12px;top:12px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6a4a30,#1e140c);box-shadow:0 0 0 2px #000,0 0 0 4px #3a2a1e}
+.rotary .dial::after{content:'';position:absolute;left:16px;top:2px;width:4px;height:16px;background:#efe4c4;transform-origin:2px 16px;transform:rotate(40deg)}
+.rotary .a{position:absolute;left:-4px;top:0;color:#5a8a64}.rotary .b{position:absolute;right:-8px;top:0;color:#7dff9a;text-shadow:0 0 4px #3aff6a}
+.rotary .c{position:absolute;left:0;right:0;bottom:0;text-align:center;color:#d8c49a}
+.blm{color:#ffd0c0;font-size:24px;line-height:24px;padding:2px 6px;background:#20060499;text-shadow:0 0 4px #ff3b2a,0 0 10px #ff3b2a;box-shadow:0 0 0 1px #ff3b2a,0 0 10px #ff3b2a88}
+</style></head><body>
+<h1>往日餘暉　介面設計稿（第二輪）</h1>
+<p class="lead">第一輪的鋼板和細線太像一般介面。這一輪改從世界觀出發：玩家這邊只有二戰的類比器材，敵人是 AI。三個方向都畫在手機橫拿的實際遊戲畫面上；座機受損圖固定在下方正中、訊息在它正上方、鏡頭不動，這幾條都照守。手機請橫拿看。</p>
+<div class="hook"><b>三案共通：敵方情報＝AI 的紅色截獲畫面。</b>右上角的目標受損圖、鎖定框都做成冷冰冰的紅色掃描線，像是從 AI 的線路裡截聽到的訊號；玩家自己的東西全是紙、黃銅、真空管。一眼就分得出哪些是人類、哪些是機器。</div>
+
+<h2>甲　電傳紙帶與輝光管<small>推薦</small></h2>
+<div class="fit"><div class="st tt">
+<img class="bg" src="data:image/jpeg;base64,__BGF__" alt="">
+<div class="odo"><span>擊毀</span><span class="drum"><b>0</b><b>0</b><b>3</b></span><span class="jewels"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div>
+<div class="knob">設定</div>
+<div class="porth"><img src="data:image/png;base64,__MM__" alt=""><b class="n">北</b><i class="me"></i></div>
+<div class="guard"><i></i><span>撤離</span></div>
+<div class="ai"><div class="h"><span>截獲　Totengräber Ausf.A</span><span>鎖定</span></div><i class="g"></i><div class="f"><span>擊穿 -88</span><span>瞄準 車體 62%</span></div></div>
+<div class="aibr" style="left:398px;top:146px"><i>-88</i></div>
+<div class="stampT" style="left:262px;top:72px">擊毀</div>
+<div class="tty"><i class="slot"></i><div class="tape"><span class="run">左前腿護盾　脫落　▌<em>擊毀　彈藥殉爆</em>　▌技術點 +1　▌左前腿護盾　脫落</span></div></div>
+<div class="self"></div>
+<div class="gaiter"><i></i></div>
+<div class="chrome" style="left:600px;top:238px">換<br>部位</div>
+<div class="chrome" style="left:606px;top:186px">自由<br>瞄準</div>
+<div class="bake" style="left:664px;top:152px">機砲<div class="nx"><b>1</b><b>4</b><b>9</b><b>6</b></div></div>
+<div class="bake" style="left:732px;top:152px">飛彈<div class="nx"><b>1</b><b>2</b></div></div>
+<div class="toggle"><i class="on"></i><i class="lv"></i><i class="nut"></i><span class="t">鎖定</span></div>
+<div class="mush"><div class="rim"></div><div class="cap"><small>2／2</small>開火</div><div class="nx"><b>2</b><b>9</b></div></div>
+</div></div>
+<ul class="note">
+<li><b>戰場訊息是電傳紙帶</b>：受損圖上方有一台小電傳機，訊息印在打孔紙帶上一路往左吐出，擊毀用紅墨印；舊訊息不會突然消失，而是被紙帶慢慢帶走。</li>
+<li><b>數字是輝光管</b>：主砲、機砲、飛彈的剩餘彈數都是橘色輝光管，看鍵就知道剩多少；擊毀數是機械計數輪，作戰目標是五顆琥珀色指示燈。</li>
+<li><b>開火是紅色蘑菇頭急按鈕</b>，外圍黃黑警戒環、上面有掀開的透明護蓋；外圈亮橘色的弧＝裝填進度。拖曳瞄準、放開射擊不變。</li>
+<li><b>鎖定是撥桿開關</b>：往上撥亮燈＝鎖定，往下＝解除。撤離是加了護蓋的紅色開關，不會誤按。</li>
+<li>小地圖是黃銅舷窗，搖桿是操縱桿的橡膠護套。</li>
+</ul>
+
+<h2>乙　戰地手冊</h2>
+<div class="fit"><div class="st nb">
+<img class="bg" src="data:image/jpeg;base64,__BGF__" alt="">
+<div class="paper k"><i class="mt" style="left:-8px;top:-5px;transform:rotate(-30deg)"></i>擊毀 <span class="tally">下</span>　　作戰目標 <span class="chk"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><br><span class="red">先拆砲廓，再上崖</span></div>
+<div class="paper set"><i class="mt" style="left:10px;top:-6px"></i>設定</div>
+<div class="paper fold"><img src="data:image/png;base64,__MM__" alt=""><i class="crease"></i><i class="circ"></i><i class="arr"></i><i class="mt" style="right:-10px;bottom:-4px;transform:rotate(-35deg)"></i></div>
+<div class="evac">撤離</div>
+<div class="ai"><div class="h"><span>截獲　Totengräber Ausf.A</span><span>鎖定</span></div><i class="g"></i><div class="f"><span>擊穿 -88</span><span>瞄準 車體 62%</span></div></div>
+<div class="aibr" style="left:398px;top:146px"><i>-88</i></div>
+<div class="stampT" style="left:262px;top:72px;background:#0000;box-shadow:inset 0 0 0 3px #d02a18;color:#e0301c;text-shadow:0 0 1px #000">擊毀</div>
+<div class="paper strip">左前腿護盾　脫落</div>
+<div class="self"></div>
+<div class="compass"><i></i></div>
+<div class="paper tag" style="left:588px;top:300px;transform:rotate(-6deg)">鎖定<br><span class="red">已鎖住</span></div>
+<div class="paper tag" style="left:590px;top:250px;transform:rotate(4deg)">換部位</div>
+<div class="paper tag" style="left:606px;top:198px;transform:rotate(-3deg)">自由瞄準</div>
+<div class="paper tag" style="left:652px;top:156px;width:86px;transform:rotate(5deg)">機砲<br><s>1500</s> 1496</div>
+<div class="paper tag" style="left:724px;top:182px;transform:rotate(-4deg)">飛彈 <span class="tally">正正止</span></div>
+<div class="seal"><small>2／2</small>開火<small class="tally" style="color:#c8281a">正正正正正止</small></div>
+</div></div>
+<ul class="note">
+<li><b>每塊介面都是用膠帶貼在座艙裡的紙</b>：牛皮紙、方格便條、折過的地圖，角度略歪、像駕駛員自己貼上去的。</li>
+<li><b>彈數用「正」字記數</b>：主砲 29 發寫成「正正正正正止」，打一發就劃掉一筆；機砲數字太大，用手寫數字把舊的劃掉再寫新的。</li>
+<li><b>開火是紅色印泥章</b>，裝填好時印泥是飽的，裝填中會慢慢變淡。地圖上用紅色蠟筆圈出目標、畫箭頭。</li>
+<li>缺點：畫面上的紙片多，看起來會比較亂；在亮的麥田上紙片會融進背景。</li>
+</ul>
+
+<h2>丙　雷達示波器</h2>
+<div class="fit"><div class="st rd">
+<img class="bg" src="data:image/jpeg;base64,__BGF__" alt="">
+<div class="crt stat">擊毀 03<span class="bars"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div>
+<div class="crt" style="left:206px;top:12px;width:52px;height:32px;border-radius:5px;text-align:center;line-height:32px">設定</div>
+<div class="crt ppi"><img src="data:image/png;base64,__MM__" alt=""><i class="rings"></i><i class="sw"></i><i class="blip" style="left:66px;top:30px"></i><i class="blip" style="left:74px;top:44px"></i></div>
+<div class="crt evac">撤離</div>
+<div class="ai"><div class="h"><span>截獲　Totengräber Ausf.A</span><span>鎖定</span></div><i class="g"></i><div class="f"><span>擊穿 -88</span><span>瞄準 車體 62%</span></div></div>
+<div class="aibr" style="left:398px;top:146px"><i>-88</i></div>
+<div class="blm" style="left:268px;top:76px">擊毀</div>
+<div class="crt line">左前腿護盾　脫落</div>
+<div class="self"></div>
+<div style="left:22px;top:252px;width:100px;height:100px;border-radius:50%;box-shadow:0 0 0 4px #3a2a1e,0 0 0 6px #120c08;background:#020a0566"><i style="position:absolute;left:34px;top:34px;width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 2px #7dff9a,0 0 8px #3aff6a"></i></div>
+<div class="crt vu" style="left:600px;top:226px;border-radius:50%;width:54px;height:54px;padding-top:15px">換<br>部位</div>
+<div class="crt vu" style="left:620px;top:168px;border-radius:50%;width:54px;height:54px;padding-top:15px">自由<br>瞄準</div>
+<div class="crt vu" style="left:690px;top:154px">機砲 1496<span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+<div class="crt vu" style="left:758px;top:154px;width:36px;padding:5px 2px">飛彈<br>12</div>
+<div class="rotary"><span class="a">解除</span><span class="b">鎖定</span><i class="dial"></i><span class="c">目標</span></div>
+<div class="crt scope"><i class="gr"></i><i class="beam"></i><div class="tx"><small>2／2</small>開火<small>穿甲 29</small></div></div>
+</div></div>
+<ul class="note">
+<li><b>全部是 1940 年代的雷達螢幕</b>：膠木外框、綠色磷光字、掃描線。小地圖是會轉的雷達掃描盤，敵人是紅色光點。</li>
+<li><b>開火鍵是一顆示波管</b>，裡面的刻度線像瞄準鏡；裝填進度是一圈綠色光束慢慢繞滿。</li>
+<li><b>鎖定是膠木旋鈕</b>，轉到「鎖定」那格綠字會亮。</li>
+<li>綠色磷光對紅色截獲，最有「人類雷達對抗 AI」的感覺；但整片綠色比較冷，跟夕陽色調的畫面搭配要再調。</li>
+</ul>
+</body></html>
