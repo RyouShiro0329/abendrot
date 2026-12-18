@@ -164,25 +164,27 @@ const xr=new XR();const cam2=new T.PerspectiveCamera(40,1.6,.5,140);
 // 左上角：自己座機的即時模型，各部位依耐久由綠漸變到紅、打掉變黑；文字訊息顯示在模型上方
 const xrP=new XR({grad:1,stat:1}),cam3=new T.PerspectiveCamera(34,1.6,.5,140);let msgT=0;
 // 自己座機的平面受損圖（#dp，固定在畫面正下方中央、半透明、不隨機體移動，主人 2026-12-17）；左上依序排擊毀／設定／彈藥、任務、戰場訊息，小地圖在其下
-function meCam(dt){const el=$('#pc');el.hidden=true;if(!started||show||!P||mode!='field'){return}
+// 主人 2026-12-18：過場（空投、搶灘、換區）時整個介面連座機受損圖都不顯示，能操作後介面約 1.2 秒慢慢淡入
+let uiA=1;const insAt=(fn,...a)=>{const a0=pipe.insA;pipe.insA=(a0??.65)*uiA;pipe.inset(...a);pipe.insA=a0};
+function meCam(dt){{const c=app.classList.contains('cine'),u=c?0:Math.min(1,uiA+dt/1.2);if(u!==uiA){uiA=u;app.style.setProperty('--ui',u.toFixed(3))}}const el=$('#pc');el.hidden=true;if(!started||show||!P||mode!='field'||uiA<.02){return}
  // 受損圖用一台站姿的座機複本建模（含腿），部位顏色對應到實際座機
  if(xrP.src!==P){xrP.src=P;const S=new T.Scene(),M2=player(S,PAL.tan,{R:mod.armR,L:mod.armL},mod.back);setup(M2,0,0,0);useBlender(M2,look.bl);M2.pos.set(0,0,0);M2.yaw=M2.ty=0;M2.pitch=0;for(const L of M2.legs){home(M2,L,L.foot);L.yaw=0;L.t=1}pose(M2,0);M2.root.updateMatrixWorld(true);M2.legsG.updateMatrixWorld(true);xrP.build(M2);for(const it of xrP.items)if(it.p)it.p=P.parts[it.p.key]||it.p;
   const b=new T.Box3();for(const it of xrP.items)b.expandByObject(it.src);const sz=b.getSize(v());xrP.R=clamp(Math.max(sz.x,sz.z,sz.y*.6)*.6,1.6,9);xrP.cy=(b.min.y+b.max.y)/2}xrP.step(dt);xrP.fade(dt);
  // 正上方俯視的半透明受損模型：固定在畫面正下方「正中央」（主人圈的位置，疊到座機也照放，不准挪），姿勢與方向都不動（車頭朝上）；戰場訊息（黃字）顯示在模型上方
  const W=cv.width,H=cv.height,w=Math.round(Math.min(W*.16,H*.36)),h=w,x=Math.round(W/2-w/2),y=Math.round(H*.01),D=xrP.R/Math.tan(5*PI/180);
- cam3.fov=10;cam3.aspect=1;cam3.near=Math.max(1,D-25);cam3.far=D+25;cam3.updateProjectionMatrix();cam3.position.set(0,xrP.cy+D*Math.cos(.5),-D*Math.sin(.5));cam3.up.set(0,1,0);cam3.lookAt(0,xrP.cy,0);cam3.updateMatrixWorld();pipe.inset(xrP.s,cam3,x,y,w,h,false,2,'me');
+ cam3.fov=10;cam3.aspect=1;cam3.near=Math.max(1,D-25);cam3.far=D+25;cam3.updateProjectionMatrix();cam3.position.set(0,xrP.cy+D*Math.cos(.5),-D*Math.sin(.5));cam3.up.set(0,1,0);cam3.lookAt(0,xrP.cy,0);cam3.updateMatrixWorld();insAt(0,xrP.s,cam3,x,y,w,h,false,2,'me');
  const k=VW()/W;$('#pcm').style.cssText=`left:${(x+w/2)*k}px;bottom:${(y+h)*k+4}px;top:auto;transform:translateX(-50%);text-align:center`;
  const ob=$('#obj'),my0=8+$('#top').offsetHeight+6;ob.style.top=my0+'px';const my1=my0+(ob.hidden?0:ob.offsetHeight+4);
  msgT-=dt;$('#pcm').hidden=msgT<=0;
  $('#top').style.cssText='';const mm=$('#mm'),my=Math.max(my1+6,VH()/2-mm.offsetHeight/2);mm.style.top=my+'px';mm.style.transform='none';$('#bb').style.top=my+mm.offsetHeight/2+'px'}
-function hitCam(dt){const el=$('#hc');if(!started||show||!P){el.hidden=true;return}
+function hitCam(dt){const el=$('#hc');if(!started||show||!P||uiA<.02){el.hidden=true;return}
  if(hitc){hitc.t+=dt;if(hitc.t>2.5||!hitc.M.root.visible)hitc=null}
  const M=hitc?hitc.M:foe&&foe.root.visible&&foe.pos.distanceTo(P.pos)<170?foe:null;if(!M){el.hidden=true;return}el.hidden=false;
  if(xr.M!==M)xr.build(M);if(!xr.R){const b=new T.Box3();for(const it of xr.items)b.expandByObject(it.src);const sz=b.getSize(v());xr.R=clamp(Math.max(sz.x,sz.z,sz.y)*.62,2.4,9);xr.cy=(b.min.y+b.max.y)/2-M.pos.y}xr.step(dt);xr.fade(dt);
  const W=cv.width,H=cv.height,w=Math.round(W*.26),h=Math.round(w*.62),x=W-w-Math.round(W*.012),y=H-h-Math.round(H*.035);
  // seen from the player's side, a little raised and turned, so the faces you can shoot are the ones shown
  const ce=v(M.pos.x,M.pos.y+xr.cy,M.pos.z),dx=P.pos.x-M.pos.x,dz=P.pos.z-M.pos.z,L=Math.hypot(dx,dz)||1,a=.55,c=Math.cos(a),s=Math.sin(a),R=xr.R*1.75;
- cam2.aspect=w/h;cam2.updateProjectionMatrix();cam2.position.set(ce.x+(dx*c-dz*s)/L*R,ce.y+xr.R*.95,ce.z+(dx*s+dz*c)/L*R);cam2.lookAt(ce);cam2.updateMatrixWorld();pipe.inset(xr.s,cam2,x,y,w,h,false,true);
+ cam2.aspect=w/h;cam2.updateProjectionMatrix();cam2.position.set(ce.x+(dx*c-dz*s)/L*R,ce.y+xr.R*.95,ce.z+(dx*s+dz*c)/L*R);cam2.lookAt(ce);cam2.updateMatrixWorld();insAt(0,xr.s,cam2,x,y,w,h,false,true);
  const k=VW()/W;el.style.cssText=`left:${x*k}px;top:${(H-y-h)*k}px;width:${w*k}px;height:${h*k}px`;
  const tp=M===foe&&M.parts[tgt]?.alive?M.parts[tgt]:M.parts.hull,pc=Math.max(0,Math.round(tp.hp/tp.max*100)),cl=pc>60?'w':pc>30?'y':'r';
  const tx=`<p>${M.name}</p>${hitc?`<b class="${hitc.c}">${hitc.txt}${hitc.dmg?' -'+hitc.dmg:''}</b>`:''}<i class="${cl}">${M===foe?'瞄準 ':''}${tp.label} ${pc}%</i>`;if(el._t!==tx){el.innerHTML=tx;el._t=tx}}
@@ -256,7 +258,8 @@ const inp={x:0,y:0,can:false,gat:false},keys={};let looking=false;let orb=0,orbT
  // fire button: press and drag to lay the guns, let go to fire; drag back onto the button's middle and let go to hold fire
  {const b=$('#bc'),CX=24;let id=null,lx=0,ly=0,sx=0,sy=0,mv=false;const cx=()=>mv&&Math.hypot(lx-sx,ly-sy)<CX;
   b.onpointerdown=e=>{audio();e.preventDefault();id=e.pointerId;try{b.setPointerCapture(id)}catch(_){}[lx,ly]=loc(e);sx=lx;sy=ly;mv=false;looking=true;b.classList.add('on');b.classList.remove('cx')};
-  b.onpointermove=e=>{if(e.pointerId!==id)return;const[x,y]=loc(e),dx=x-lx,dy=y-ly;lx=x;ly=y;if(Math.hypot(x-sx,y-sy)>CX*1.4)mv=true;b.classList.toggle('cx',cx());orb-=dx*.006;if(fpv)fpP=clamp(fpP-dy*.004,-.42,.5);else if(free)frP=clamp(frP-dy*.004,-.7,.5);else pitchO=clamp(pitchO+dy*.003,-.84,.6);orbT=free?1e9:2.5};
+  b.onpointermove=e=>{if(e.pointerId!==id)return;const[x,y]=loc(e),dx=x-lx,dy=y-ly;lx=x;ly=y;if(Math.hypot(x-sx,y-sy)>CX*1.4)mv=true;b.classList.toggle('cx',cx());// 主人 2026-12-18：鎖定時拖開火鍵會把鏡頭壓低、扯到側面 → 鎖定中（瞄準交給鎖定）拖開火鍵不動鏡頭；沒鎖定時只左右轉，俯角只在自由瞄準或拖畫面時改
+if(fpv){orb-=dx*.006;fpP=clamp(fpP-dy*.004,-.42,.5)}else if(free){orb-=dx*.006;frP=clamp(frP-dy*.004,-.7,.5)}else if(!(foe&&foe.alive))orb-=dx*.006;orbT=free?1e9:2.5};
   const end=e=>{if(e.pointerId!==id)return;id=null;looking=false;const c=cx()||e.type=='pointercancel';b.classList.remove('on','cx');if(c){if(P)label(P.pos.clone().add(v(0,4,0)),'取消射擊','g');return}if(P)for(const S of P.slots){S.want=S.w=='gat'?.8:2.5}};b.onpointerup=end;b.onpointercancel=end}
  for(const[i,k]of[['#bm','msl']]){const b=$(i);b.onpointerdown=e=>{audio();e.preventDefault();inp[k]=true;b.classList.add('on')};for(const t of['pointerup','pointercancel','pointerleave'])b.addEventListener(t,()=>{inp[k]=false;b.classList.remove('on')})}
  const pt=new Map();let mvd=0,pd=0;cv.onpointerdown=e=>{audio();pt.set(e.pointerId,loc(e));looking=true;mvd=0;pd=0;try{cv.setPointerCapture(e.pointerId)}catch(_){}};
