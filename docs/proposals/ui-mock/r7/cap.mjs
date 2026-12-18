@@ -1,0 +1,13 @@
+import puppeteer from '/home/claude/abendrot/tests/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.setViewport({width:1280,height:576,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+await p.goto('file:///home/claude/abendrot/abendrot-game/dev.html');await new Promise(r=>setTimeout(r,2500));
+await p.evaluate(()=>{g.hq();g.step(2);g.map('l1n');g.step(4)});
+await p.evaluate(()=>{g.sortie(0,1);let i=0;while(g.landS&&i++<900)g.step(1);g.step(60)});
+await p.evaluate(()=>g.draw());await new Promise(r=>setTimeout(r,300));
+await p.screenshot({path:'/tmp/mk/cur.png'});
+await p.evaluate(()=>{for(const e of document.querySelectorAll('body *')){if(e.id!=='cv'&&!e.contains(document.getElementById('cv')))e.style.visibility='hidden'}});
+await p.evaluate(()=>g.draw());await new Promise(r=>setTimeout(r,200));
+await p.screenshot({path:'/tmp/mk/clean.png'});
+console.log(errs);await b.close();
