@@ -157,4 +157,33 @@ export const MODELS=[
   INFO:[['car','砲架、輪轂馬達與動力腳輪','PaK 40 是拖曳砲，砲架上只能轉 65°。AI 保留車輪，在輪轂裡塞進馬達，兩支駐鋤換成有馬達的腳輪：整門砲可以自己原地轉向，打完一輪還會往旁邊挪幾公尺（史實砲組也會換陣地）。右腳架綁著小發電機（排氣管）、蓄電池與控制盒；左腳架上一條斜彈槽，6 發靠重力滑到砲閂旁的托盤，短推彈器推彈入膛。【弱點】露天：高爆彈或機砲打得到發電機、彈槽、輪子；打掉發電機就不能轉也不能移動。'],
   ['gun','砲身','7.5 公分 L/46，砲口制退器，半自動砲閂，電擊發，約 3.4 秒一發。'],
   ['pos','陣地','前方一道低沙包弧牆，插著偽裝樹枝。']]}}},
+{id:'nw41',n:'15 公分 Nebelwerfer 41 六管火箭砲',build(root,add,PAL){
+ const M={};M.pos=add('nw_pos',PAL.conc);const l=new T.Group();root.add(l);M.l=add('nw_l',PAL.slate,l);const tb=new T.Group();tb.position.set(0,.225,-.05);tb.rotation.x=-.7;l.add(tb);M.tubes=add('nw_tubes',PAL.slate,tb);
+ const jib=new T.Group();jib.position.set(-.8,.95,-.1);root.add(jib);M.jib=add('nw_jib',PAL.slate,jib);jib.rotation.y=.9;
+ return {M,tgt:[0,0,-1],dist:18,inside:[],
+  anim:t=>{l.rotation.y=Math.sin(t*.2)*.6;tb.rotation.x=-(.6+.15*Math.sin(t*.4));jib.rotation.y=.9+Math.sin(t*.7)*1.3},
+  INFO:[['tubes','六管發射管束','六支 15.8 公分發射管排成六角形，電擊發原本就有（真實的砲組躲在十幾公尺外按鈕）。六發在 10 秒內射完，尾焰與煙非常大：一開火位置就暴露（史實弱點），後方地面被燒焦。【弱點】發射管。'],
+  ['l','轉盤與砲架','雙輪砲架原樣保留，輪子墊木頭固定在轉盤上：原本只能轉 30°，現在整台跟著轉盤轉。高低用伺服馬達。'],
+  ['jib','懸臂吊架','立柱上一支會轉的懸臂，吊車與夾爪從左邊的彈箱夾起一發火箭，轉過去塞進一管，一管一管裝，六管裝完約 72 秒。【弱點】打掉吊架就裝不了彈，只剩已經裝好的那一輪。'],
+  ['pos','陣地與掩體坑','圓形淺坑、土牆前方開口；右後方的掩體坑裡有擊發箱（紅燈）、控制箱、蓄電池和小發電機，排氣管伸出地面，電纜接到轉盤中心。']]}}},
+{id:'fv38',n:'2 公分 Flakvierling 38 四聯裝',build(root,add,PAL){
+ const M={};M.pos=add('fv_pos',PAL.conc);const car=new T.Group();root.add(car);M.car=add('fv_car',PAL.slate,car);
+ return {M,tgt:[0,.9,0],dist:12,inside:[],anim:t=>{car.rotation.y=t*.5},
+  INFO:[['car','四聯砲與旋轉換匣器','四門 2 公分砲上下左右排成方陣，每門插著一個 20 發彈匣，四門一起打幾秒就空了。以前要兩個裝填手換匣；AI 在砲座左右各裝一個「旋轉換匣器」：6 個彈匣排成轉盤，擺臂拔掉空匣丟進下面的收匣籃，轉盤轉一格插上新的。反射瞄準鏡換成紅色鏡片的觀測鏡加一支小測距儀；座椅拆掉，方向、高低都是伺服。【弱點】換匣轉盤（打光就停）、觀測鏡。'],
+  ['pos','陣地','三腳架底座放在圓形沙包牆裡，後方開口；接線盒的電纜沿地面接到機場的發電機。']]}}},
+{id:'opel',n:'3.7 公分 FlaK 36 Opel 卡車無人載台',build(root,add,PAL){
+ const M={};M.truck=add('op_truck',PAL.air);const car=new T.Group();root.add(car);M.car=add('op_car',PAL.air,car);const gun=new T.Group();gun.position.set(0,1.05,0);car.add(gun);M.gun=add('op_gun',PAL.air,gun);gun.rotation.x=-.5;
+ return {M,tgt:[0,1,.8],dist:16,inside:[],anim:t=>{car.rotation.y=Math.sin(t*.5)*1.8;gun.rotation.x=-(.4+.3*Math.sin(t*.7))},
+  INFO:[['truck','Opel Blitz 卡車（無人載台）','三噸卡車原樣保留引擎、散熱格柵、排氣管（看得到的動力源）。駕駛換成伺服：駕駛室後方的連桿箱伸出連桿，控制方向盤與踏板；車窗與擋風玻璃用裝甲板封起來，只留一道觀測縫和一顆紅色鏡片。車斗前端加一台從引擎取力的發電機，後面堆彈夾箱。它會在機場裡移動換位置。【弱點】引擎（打壞就不能動）、輪胎、伺服連桿箱。'],
+  ['car','砲座與彈夾漏斗','3.7 公分砲用 8 發彈夾，原本要人一夾一夾塞。AI 在砲左側裝一個直立「彈夾漏斗」，車斗彈藥箱裡的彈夾由鏈條輸送槽一夾一夾往上推進漏斗。防盾右上是紅色瞄準鏡。【弱點】彈夾漏斗。'],
+  ['gun','砲身','3.7 公分 FlaK 36，全自動，每分鐘 150～180 發。']]}}},
+{id:'flak88',n:'8.8 公分 FlaK 36＋射擊指揮儀',build(root,add,PAL){
+ const M={};M.pit=add('f88_pit',PAL.conc);M.kg_base=add('kg_base',PAL.slate);const car=new T.Group();root.add(car);M.car=add('f88_car',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.375,0);car.add(gun);M.gun=add('f88_gun',PAL.slate,gun);gun.rotation.x=-.6;
+ const kg=new T.Group();kg.position.set(4,0,-4);root.add(kg);M.kg_top=add('kg_top',PAL.slate,kg);
+ return {M,tgt:[2,0,-2],dist:30,inside:[],anim:t=>{const y=Math.sin(t*.3)*1.5;car.rotation.y=y;kg.rotation.y=y;gun.rotation.x=-(.5+.35*Math.sin(t*.45))},
+  INFO:[['car','上砲架、伺服與自動裝填','真實的 Flak 88 砲手是照「指針對指針」轉手輪：左邊的接收器管方向、右邊管仰角，指揮儀送來的指針和砲的指針對齊就好。AI 把手輪直接換成伺服馬達，自己對指針（接收器上一黑一紅兩支指針）。砲閂後方是推彈盤和推彈器，右邊是自動引信設定機（彈頭插進去轉一下，設好幾秒後爆炸），左後是待發彈架。座椅全拆。【弱點】推彈盤、引信設定機；防盾後的機構從側面打得到。'],
+  ['gun','砲身','8.8 公分 L/56，兩側平衡機，橫楔砲閂。可以平射打地面目標，也可以打飛機。'],
+  ['kg_top','射擊指揮儀（AI 的眼睛）','連部一台 Kommandogerät：上面一支 4 公尺立體測距儀，兩端紅色鏡片；下面的箱子是機械式計算機，算出四門砲的方向、仰角、引信秒數，沿埋在地面的同步電纜送出去。指揮儀跟著目標轉，四門砲跟著指揮儀轉。【弱點】打掉指揮儀＝四門 88 一起變不準。'],
+  ['kg_base','指揮儀底座','十字腳架與沙包圍牆，在砲位右後方。'],
+  ['pit','八角形砲坑','十字砲架放在八角形砲坑裡，坑壁有彈藥龕，後方有出入口；同步電纜從坑底拉到指揮儀。']]}}},
 ];
