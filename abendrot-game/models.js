@@ -161,7 +161,7 @@ export function enemy(scene,C,name,kind='',o={}){
  return M}
 
 // AI 控制的痕跡：只放在合理的位置，少量。觀測鏡前端換成一顆紅色鏡片（原本是橫桿測距儀的已改成圓頂感測罩，自帶紅色鏡片窗，不另加）；守墓人砲塔頂一個小感測罩；碉堡屋頂一根通訊天線；四聯機槍不加
-export function eyes(M){if(M.eyes||'szce'.includes(M.kind||'-'))return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
+export function eyes(M){if(M.eyes||'szcem'.includes(M.kind||'-'))return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
  const vs=p=>{const a=p.mesh.geometry.attributes.position.array,o=[];for(let i=0;i<a.length;i+=3)o.push([a[i],a[i+1],a[i+2]]);return o},q=(arr,t)=>{const s=[...arr].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(t*s.length))]};
  let p;
  if(M.parts.opt&&!M.parts.opt.label.includes('圓頂')){p=M.parts.opt;const v=vs(p),zf=q(v.map(a=>a[2]),.97),fr=v.filter(a=>a[2]>zf-.12),y=q(fr.map(a=>a[1]),.5),x=q(fr.map(a=>a[0]),.5);
