@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>往日餘暉 介面改版設計稿</title>
+<meta name="claude:search" content="像素風步行戰車射擊遊戲《往日餘暉》介面第六輪：三種視覺語言比較，分別參考軍用寫實儀表、細線機甲科技、乾淨像素面板，各套用到戰場與基地畫面。">
+<style>
+@font-face{font-family:Px;src:url(data:font/woff2;base64,__FONT__) format('woff2')}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html{background:#17141a;color:#e6dfd2;font:16px/1.75 Px,monospace;-webkit-font-smoothing:none}
+body{max-width:1100px;margin:0 auto;padding:24px 14px 60px}
+h1{font-size:36px;line-height:44px;font-weight:400}
+h2{font-size:24px;line-height:36px;font-weight:400;margin:52px 0 6px}
+h3{font-size:16px;font-weight:400;color:#bfb4a4;margin:20px 0 0}
+p{max-width:66ch;color:#c9bfb0}
+.toc{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.toc a{color:#e6dfd2;text-decoration:none;padding:4px 12px;box-shadow:inset 0 0 0 1px #4a4048}
+.fit{width:100%;aspect-ratio:800/360;position:relative;overflow:hidden;outline:1px solid #000;margin-top:8px}
+.st{position:absolute;left:0;top:0;width:800px;height:360px;transform-origin:0 0;font-size:12px;line-height:12px;image-rendering:pixelated}
+.st>*{position:absolute}
+.st>.bg{inset:0;width:800px;height:360px}
+.me{width:44px;height:52px}
+.mm img{display:block;image-rendering:pixelated}
+
+/* ================= 甲：軍用寫實 ================= */
+.A{color:#f1ede4}
+.A .t{text-shadow:1px 1px 0 #000,0 0 3px rgba(0,0,0,.6)}
+.A .g{color:#b3ada3}
+.A .y{color:#f0c060}
+.A .r{color:#ff6a55}
+.A .pn{background:rgba(12,12,12,.5)}
+.A .bt{background:rgba(12,12,12,.52);display:flex;align-items:center;justify-content:center;text-shadow:1px 1px 0 #000}
+.A .bt.on{background:rgba(240,192,96,.22);box-shadow:inset 0 -2px 0 #f0c060}
+.A .cmp{width:300px;height:30px;left:250px;top:6px;overflow:hidden}
+.A .cmp .tk{position:absolute;bottom:4px;width:1px;background:rgba(241,237,228,.7)}
+.A .cmp .n{position:absolute;top:2px;width:30px;margin-left:-15px;text-align:center}
+.A .slot{width:52px;height:40px;background:rgba(12,12,12,.5);padding:5px 0 0;text-align:center;line-height:14px}
+.A .slot b{display:block;font-weight:400;font-size:12px}
+.A .slot.on{background:rgba(12,12,12,.7);box-shadow:inset 0 2px 0 #f0c060,inset 0 0 0 1px rgba(240,192,96,.5)}
+.A .slot.z{opacity:.45}
+.A .fire{width:104px;height:104px;border-radius:50%;background:rgba(12,12,12,.35)}
+.A .fire::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#f0c060 0 100%,transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 3px))}
+.A .fire span{position:absolute;left:0;right:0;top:34px;text-align:center;font-size:24px;line-height:24px}
+.A .fire small{position:absolute;left:0;right:0;top:64px;text-align:center}
+.A .joy{width:92px;height:92px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(241,237,228,.45);background:rgba(12,12,12,.2)}
+.A .joy i{position:absolute;left:31px;top:31px;width:30px;height:30px;border-radius:50%;background:rgba(241,237,228,.25);box-shadow:inset 0 0 0 1px rgba(241,237,228,.7)}
+.A .feed{padding:5px 10px 5px 12px;background:linear-gradient(90deg,rgba(12,12,12,.7),rgba(12,12,12,0));box-shadow:inset 3px 0 0 #ff6a55;line-height:14px}
+.A .tag{width:7px;height:7px;background:#ff6a55;display:inline-block;margin-right:6px;vertical-align:1px}
+.A .lk{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1px #ff6a55}
+.A .lk::after{content:'';position:absolute;left:18px;top:18px;width:4px;height:4px;background:#ff6a55}
+/* 基地 */
+.A .bar{left:0;top:0;width:800px;height:30px;background:rgba(10,10,10,.78);display:flex;align-items:center;gap:22px;padding:0 12px}
+.A .tab{height:30px;display:flex;align-items:center;padding:0 4px;color:#b3ada3}
+.A .tab.on{color:#f1ede4;box-shadow:inset 0 -2px 0 #f0c060}
+.A .card{width:112px;height:58px;background:rgba(12,12,12,.62);padding:6px 8px;line-height:15px}
+.A .card.on{box-shadow:inset 0 0 0 1px rgba(240,192,96,.7)}
+.A .go{width:150px;height:46px;background:#b0402c;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:24px;box-shadow:inset 0 -3px 0 #7a2a1d}
+
+/* ================= 乙：細線科技 ================= */
+.B{color:#ece6da}
+.B .t{text-shadow:0 0 2px rgba(0,0,0,.9),1px 1px 0 rgba(0,0,0,.6)}
+.B .g{color:#a9a196}
+.B .a{color:#f0a860}
+.B .hl{height:1px;background:rgba(236,230,218,.75)}
+.B .vl{width:1px;background:rgba(236,230,218,.75)}
+.B .bx{box-shadow:inset 0 0 0 1px rgba(236,230,218,.55)}
+.B .cn{--c:rgba(236,230,218,.95);background:linear-gradient(var(--c),var(--c)) 0 0/8px 1px no-repeat,linear-gradient(var(--c),var(--c)) 0 0/1px 8px no-repeat,linear-gradient(var(--c),var(--c)) 100% 0/8px 1px no-repeat,linear-gradient(var(--c),var(--c)) 100% 0/1px 8px no-repeat,linear-gradient(var(--c),var(--c)) 0 100%/8px 1px no-repeat,linear-gradient(var(--c),var(--c)) 0 100%/1px 8px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/8px 1px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/1px 8px no-repeat}
+.B .bt{display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(14,12,14,.32);box-shadow:inset 0 0 0 1px rgba(236,230,218,.5);line-height:13px;text-shadow:0 0 2px #000}
+.B .bt small{font-size:12px;color:#a9a196}
+.B .bt.on{background:rgba(236,230,218,.92);color:#18151a;text-shadow:none;box-shadow:none}
+.B .bt.on small{color:#4a4440}
+.B .big{font-size:24px;line-height:24px}
+.B .fire{width:104px;height:104px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(236,230,218,.7);background:rgba(14,12,14,.22)}
+.B .fire::before{content:'';position:absolute;inset:6px;border-radius:50%;background:repeating-conic-gradient(rgba(236,230,218,.9) 0 4deg,transparent 4deg 10deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 5px))}
+.B .fire span{position:absolute;left:0;right:0;top:36px;text-align:center;font-size:24px;line-height:24px}
+.B .fire small{position:absolute;left:0;right:0;top:64px;text-align:center;color:#a9a196}
+.B .joy{width:92px;height:92px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(236,230,218,.45)}
+.B .joy i{position:absolute;left:36px;top:36px;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px #ece6da}
+.B .seg{display:flex;gap:2px;height:4px}.B .seg i{flex:1;background:#ece6da}.B .seg i.e{background:rgba(236,230,218,.22)}
+.B .vg{background:radial-gradient(closest-side,rgba(12,10,12,.85),rgba(12,10,12,.55) 60%,transparent)}
+.B .shade{inset:0;background:linear-gradient(90deg,rgba(16,13,16,.9) 0,rgba(16,13,16,.75) 220px,rgba(16,13,16,.15) 300px,rgba(16,13,16,.15) 470px,rgba(16,13,16,.85) 520px)}
+.B .li{width:200px;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:1px solid rgba(236,230,218,.22)}
+.B .li.on{background:rgba(236,230,218,.92);color:#18151a;border-color:transparent}
+.B .li.on .g{color:#4a4440}
+.B .pr{width:250px;display:grid;grid-template-columns:70px 1fr 40px;align-items:center;gap:8px;height:22px}
+.B .pr .bar{height:4px;background:rgba(236,230,218,.2);position:relative}.B .pr .bar i{position:absolute;left:0;top:0;bottom:0;background:#ece6da}
+
+/* ================= 丙：乾淨像素 ================= */
+.C{color:#ece3d0}
+.C .pn{background:#241d23;box-shadow:0 0 0 2px #0e0a0d,inset 2px 2px 0 #4c3c47,inset -2px -2px 0 #160f14}
+.C .hd{position:absolute;left:0;right:0;top:0;height:16px;padding:2px 6px;line-height:12px;background:#6b4f45;box-shadow:inset 0 -2px 0 #3f2d28}
+.C .hd.r{background:#7d3a33;box-shadow:inset 0 -2px 0 #4b201b}
+.C .hd.m{background:#4c3c47;box-shadow:inset 0 -2px 0 #2c2129}
+.C .bt{background:#2e252c;box-shadow:0 0 0 2px #0e0a0d,inset 2px 2px 0 #5a4855,inset -2px -2px 0 #171015;display:flex;align-items:center;justify-content:center}
+.C .bt.on{background:#c98c52;color:#20171b;box-shadow:0 0 0 2px #0e0a0d,inset 2px 2px 0 #e8b47c,inset -2px -2px 0 #8a5a30}
+.C .bt.dn{background:#1b151a;box-shadow:0 0 0 2px #0e0a0d,inset 2px 2px 0 #120d11,inset -2px -2px 0 #3a2e37;color:#8c8076}
+.C .g{color:#9c8f82}
+.C .o{color:#e0a060}
+.C .pp{display:flex;gap:2px}.C .pp i{width:6px;height:8px;background:#d9cfb8;box-shadow:inset 0 -2px 0 #9a8f7a}.C .pp i.e{background:#3a2e37;box-shadow:none}.C .pp i.r{background:#c0503f;box-shadow:inset 0 -2px 0 #7d3a33}
+.C .ck{display:inline-block;width:8px;height:8px;margin-right:6px;box-shadow:inset 0 0 0 2px #9c8f82;vertical-align:0}.C .ck.d{background:#e0a060;box-shadow:inset 0 0 0 2px #e0a060}
+.C .fire{width:100px;height:100px;background:#2e252c;box-shadow:0 0 0 2px #0e0a0d,inset 2px 2px 0 #5a4855,inset -2px -2px 0 #171015;clip-path:polygon(28px 0,72px 0,100px 28px,100px 72px,72px 100px,28px 100px,0 72px,0 28px)}
+.C .fire .lv{position:absolute;left:0;right:0;bottom:0;height:100%;background:#9a5f35}
+.C .fire span{position:absolute;left:0;right:0;top:34px;text-align:center;font-size:24px;line-height:24px;text-shadow:2px 2px 0 #20171b}
+.C .fire small{position:absolute;left:0;right:0;top:64px;text-align:center;text-shadow:1px 1px 0 #20171b}
+.C .joy{width:92px;height:92px;background:rgba(36,29,35,.55);box-shadow:0 0 0 2px rgba(14,10,13,.8);clip-path:polygon(26px 0,66px 0,92px 26px,92px 66px,66px 92px,26px 92px,0 66px,0 26px)}
+.C .joy i{position:absolute;left:30px;top:30px;width:32px;height:32px;background:#5a4855;box-shadow:inset 2px 2px 0 #7a6674,inset -2px -2px 0 #2e252c}
+.C .kill{padding:4px 8px;font-size:24px;line-height:24px;background:#7d3a33;box-shadow:0 0 0 2px #0e0a0d,inset 2px 2px 0 #a0554a,inset -2px -2px 0 #4b201b}
+.C .t{text-shadow:2px 2px 0 #160f14}
+</style></head><body>
+<h1>三種視覺語言</h1>
+<p>同一個戰場、同一個基地，分別用三種參考方向從頭設計一次。每一種都只用一套規則畫出所有東西，請主人比較哪一種最像這個遊戲。</p>
+<div class="toc"><a href="#A">甲　軍用寫實</a><a href="#B">乙　細線科技</a><a href="#C">丙　乾淨像素</a></div>
+
+<!-- ======================= 甲 ======================= -->
+<h2 id="A">甲　軍用寫實</h2>
+<p>參考戰爭雷霆。介面像真的戰車儀器：沒有外框，只有半透明黑底和白字，資訊緊湊、靠位置分組。黃色只標「目前選中」，紅色只標敵人。方位帶、彈種格、裝填圓弧都是戰車兵會看的東西。</p>
+<h3>戰場</h3>
+<div class="fit"><div class="st A">
+<img class="bg" src="data:image/jpeg;base64,__BGF__" alt="">
+<div class="cmp pn" id="cmpA"></div>
+<div class="t pn" style="left:300px;top:38px;width:200px;padding:3px 0;text-align:center"><span class="g">目標</span>　摧毀灘頭砲廓　<span class="y">6／8</span></div>
+<div class="pn t" style="left:8px;top:8px;width:120px;height:44px;padding:7px 9px;line-height:15px">擊毀　3<br><span class="g">目標　2／5</span></div>
+<div class="bt" style="left:134px;top:8px;width:44px;height:44px">設定</div>
+<div class="pn mm" style="left:8px;top:100px;width:112px;height:112px;padding:6px"><img src="data:image/png;base64,__MM__" style="width:100px;height:100px;filter:grayscale(.55) brightness(.9)" alt=""></div>
+<div class="bt" style="left:8px;top:218px;width:112px;height:28px">撤離</div>
+<div class="feed t" style="left:560px;top:150px;width:236px">擊毀　<span class="r">Totengräber Ausf.A</span><br><span class="g">車體擊穿　彈藥殉爆</span></div>
+<div style="left:584px;top:12px;width:208px;height:130px;box-shadow:inset 0 0 0 1px rgba(241,237,228,.3)"></div>
+<div class="t" style="left:590px;top:16px"><span class="tag"></span>Totengräber Ausf.A</div>
+<div class="t g" style="left:590px;top:126px">距離 86 公尺　瞄準 車體</div>
+<div class="t" style="left:270px;top:100px;padding:2px 6px;background:rgba(12,12,12,.55);box-shadow:inset 0 -2px 0 #ff6a55">擊毀</div>
+<div class="lk" style="left:400px;top:150px"></div>
+<div class="t y" style="left:446px;top:150px">-88</div>
+<div class="t g" style="left:446px;top:166px">跳彈</div>
+<div class="t y" style="left:300px;top:226px;width:200px;text-align:center">左前腿護盾　脫落</div>
+<svg class="me" style="left:378px;top:250px" viewBox="0 0 44 52"><g fill="rgba(241,237,228,.16)" stroke="rgba(241,237,228,.8)" stroke-width="1"><rect x="13.5" y="12.5" width="17" height="24"/><rect x="4.5" y="14.5" width="8" height="18"/><rect x="31.5" y="14.5" width="8" height="18" fill="rgba(255,106,85,.35)" stroke="#ff6a55"/><rect x="34.5" y="2.5" width="3" height="12"/><rect x="14.5" y="37.5" width="6" height="12"/><rect x="23.5" y="37.5" width="6" height="12"/></g></svg>
+<div class="joy" style="left:22px;top:258px"><i></i></div>
+<div class="slot on t" style="left:520px;top:310px">穿甲<b>29</b></div>
+<div class="slot t" style="left:574px;top:310px">高爆<b>6</b></div>
+<div class="slot z t" style="left:628px;top:310px">脫殼<b>0</b></div>
+<div style="left:520px;top:302px;width:160px;height:2px;background:rgba(241,237,228,.2)"></div><div style="left:520px;top:302px;width:160px;height:2px;background:#f0c060"></div>
+<div class="t g" style="left:520px;top:288px">機砲 1496　飛彈 12</div>
+<div class="bt" style="left:608px;top:236px;width:72px;height:26px">換部位</div>
+<div class="bt" style="left:608px;top:202px;width:72px;height:26px">自由瞄準</div>
+<div class="bt on" style="left:690px;top:202px;width:104px;height:26px">解除鎖定</div>
+<div class="fire t" style="left:690px;top:244px"><span>開火</span><small>2／2</small></div>
+</div></div>
+<h3>基地</h3>
+<div class="fit"><div class="st A">
+<img class="bg" src="data:image/jpeg;base64,__BGH__" alt="">
+<div class="bar t"><span>前進基地　灰鴉</span><span class="tab on">出擊作戰</span><span class="tab">整備改裝</span><span class="tab">技能樹</span><span class="tab">百科</span><span class="tab">設定</span><span style="margin-left:auto"><span class="y">二等兵</span>　經驗 0／60　<span class="g">技術點</span> 0</span></div>
+<div class="pn t" style="left:520px;top:42px;width:270px;height:226px;padding:10px 12px;line-height:18px"><span style="font-size:24px;line-height:28px">布雷瓦勒戰役</span><br><span class="g">等級一　威脅 高　獎勵 14 點</span>
+<div style="margin-top:8px;line-height:19px">摧毀灘頭 8 座砲廓<br>摧毀瓦勒岬 4 座海岸砲<br>摧毀嶺後砲兵陣地<br>摧毀勒弗雷機場<br>摧毀聖阿芒指揮中樞</div>
+<div style="margin-top:8px" class="g">登陸點</div>
+<div style="display:flex;gap:4px;margin-top:4px"><span class="bt on" style="position:static;flex:1;height:24px">西段</span><span class="bt" style="position:static;flex:1;height:24px">中段</span><span class="bt" style="position:static;flex:1;height:24px">東段</span></div></div>
+<div class="card on t" style="left:10px;top:290px"><span class="g">左臂</span><br>七五主砲<br><span class="g">穿甲 30</span></div>
+<div class="card t" style="left:126px;top:290px"><span class="g">右臂</span><br>旋轉機砲<br><span class="g">1500 發</span></div>
+<div class="card t" style="left:242px;top:290px"><span class="g">背部</span><br>飛彈架<br><span class="g">12 發</span></div>
+<div class="card t" style="left:358px;top:290px"><span class="g">腿部</span><br>標準型<br><span class="g">負重 82%</span></div>
+<div class="go t" style="left:640px;top:300px">出擊</div>
+</div></div>
+
+<!-- ======================= 乙 ======================= -->
+<h2 id="B">乙　細線科技</h2>
+<p>參考機戰傭兵 6。所有東西都是 1 像素細線和角框，沒有面板底色；重要數字放大，其他字縮小。資訊集中在畫面下方中央（耐久、左右手武器），外圈只留操作。選中狀態整塊反白。</p>
+<h3>戰場</h3>
+<div class="fit"><div class="st B">
+<img class="bg" src="data:image/jpeg;base64,__BGF__" alt="">
+<div class="vg" style="left:-60px;top:-40px;width:300px;height:140px"></div><div class="vg" style="left:200px;top:200px;width:400px;height:200px"></div><div class="t" style="left:10px;top:10px;line-height:15px"><span class="g">EINSATZ</span><br>摧毀灘頭砲廓　<span class="big">6</span><span class="g">／8</span></div>
+<div class="hl" style="left:10px;top:52px;width:150px"></div>
+<div class="t g" style="left:10px;top:58px">擊毀 3　目標 2／5</div>
+<div class="bt" style="left:740px;top:150px;width:52px;height:30px">設定<small>SYSTEM</small></div>
+<div class="cn mm" style="left:8px;top:100px;width:112px;height:112px;padding:6px"><img src="data:image/png;base64,__MM__" style="width:100px;height:100px;filter:grayscale(1) brightness(.85) contrast(1.1);opacity:.85" alt=""></div>
+<div class="bt" style="left:8px;top:220px;width:112px;height:28px">撤離<small>RÜCKZUG</small></div>
+<div class="cn" style="left:584px;top:12px;width:208px;height:130px"></div>
+<div class="t" style="left:590px;top:18px">Totengräber Ausf.A</div>
+<div class="t g" style="left:590px;top:124px">086m　車體</div>
+<div class="cn" style="left:394px;top:144px;width:52px;height:52px;--c:#f0a860"></div>
+<div class="hl" style="left:446px;top:144px;width:30px;transform:rotate(-30deg);transform-origin:0 0;background:#f0a860"></div>
+<div class="t a" style="left:474px;top:122px">-88</div>
+<div class="t g" style="left:474px;top:136px">跳彈</div>
+<div class="t" style="left:250px;top:92px;width:120px;text-align:center">擊毀</div><div class="hl" style="left:260px;top:108px;width:100px;background:#f0a860"></div>
+<!-- 中央下方：耐久與武器 -->
+<div class="t a" style="left:300px;top:214px;width:200px;text-align:center">左前腿護盾　脫落</div>
+<div class="t" style="left:300px;top:232px;width:200px;text-align:center"><span class="g">AP</span>　<span class="big">6240</span></div>
+<div style="left:300px;top:258px;width:200px;height:4px;background:rgba(236,230,218,.2)"></div><div style="left:300px;top:258px;width:142px;height:4px;background:#ece6da"></div>
+<svg class="me" style="left:378px;top:276px" viewBox="0 0 44 52"><g fill="none" stroke="#ece6da" stroke-width="1"><rect x="13.5" y="12.5" width="17" height="24"/><rect x="4.5" y="14.5" width="8" height="18"/><rect x="31.5" y="14.5" width="8" height="18" stroke="#f0a860" stroke-dasharray="2 2"/><rect x="34.5" y="2.5" width="3" height="12"/><rect x="14.5" y="37.5" width="6" height="12"/><rect x="23.5" y="37.5" width="6" height="12"/></g></svg>
+<div class="t" style="left:244px;top:278px;width:120px;text-align:right;line-height:14px"><span class="g">L　主砲 穿甲</span><br><span class="big">29</span></div>
+<div style="left:284px;top:316px;width:80px" class="seg"><i></i><i></i><i></i><i></i><i></i><i class="e"></i></div>
+<div class="t" style="left:436px;top:278px;width:120px;line-height:14px"><span class="g">機砲　R</span><br><span class="big">1496</span></div>
+<div style="left:436px;top:316px;width:80px" class="seg"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="t g" style="left:436px;top:326px">飛彈 12</div>
+<div class="joy" style="left:22px;top:258px"><i></i></div>
+<div class="bt" style="left:612px;top:250px;width:66px;height:30px">換部位<small>TEIL</small></div>
+<div class="bt" style="left:612px;top:286px;width:66px;height:30px">自由瞄準<small>FREI</small></div>
+<div class="bt on" style="left:686px;top:198px;width:106px;height:30px">解除鎖定<small>ZIEL AUS</small></div>
+<div class="fire t" style="left:690px;top:244px"><span>開火</span><small>2／2</small></div>
+</div></div>
+<h3>基地</h3>
+<div class="fit"><div class="st B">
+<img class="bg" src="data:image/jpeg;base64,__BGH__" alt="">
+<div class="shade"></div>
+<div class="t" style="left:24px;top:22px;line-height:15px"><span class="g">GRAUKRÄHE</span><br><span class="big">前進基地　灰鴉</span></div>
+<div class="hl" style="left:24px;top:64px;width:200px"></div>
+<div class="li on" style="left:24px;top:76px">出擊作戰<span class="g">EINSATZ</span></div>
+<div class="li" style="left:24px;top:110px">整備改裝<span class="g">WERKSTATT</span></div>
+<div class="li" style="left:24px;top:144px">技能樹<span class="g">AUSBILDUNG</span></div>
+<div class="li" style="left:24px;top:178px">百科<span class="g">KATALOG</span></div>
+<div class="li" style="left:24px;top:212px">設定<span class="g">SYSTEM</span></div>
+<div class="t" style="left:24px;top:300px;line-height:16px"><span class="g">二等兵</span><br>經驗 0／60　技術點 0</div>
+<div class="t" style="left:520px;top:22px;line-height:15px"><span class="g">EINSATZ 01</span><br><span class="big">布雷瓦勒戰役</span></div>
+<div class="hl" style="left:520px;top:64px;width:256px"></div>
+<div class="t g" style="left:520px;top:72px">等級一　威脅 高　獎勵 14 點</div>
+<div class="t" style="left:520px;top:94px;line-height:19px">摧毀灘頭 8 座砲廓<br>摧毀瓦勒岬 4 座海岸砲<br>摧毀嶺後砲兵陣地<br>摧毀勒弗雷機場<br>摧毀聖阿芒指揮中樞</div>
+<div class="pr t" style="left:520px;top:198px"><span class="g">機體耐久</span><span class="bar"><i style="width:72%"></i></span><span>7200</span></div>
+<div class="pr t" style="left:520px;top:220px"><span class="g">負重</span><span class="bar"><i style="width:82%"></i></span><span>82%</span></div>
+<div class="bt" style="left:520px;top:262px;width:80px;height:30px">西段<small>WEST</small></div>
+<div class="bt" style="left:608px;top:262px;width:80px;height:30px">中段<small>MITTE</small></div>
+<div class="bt" style="left:696px;top:262px;width:80px;height:30px">東段<small>OST</small></div>
+<div class="bt on" style="left:520px;top:304px;width:256px;height:40px"><span class="big">出擊</span><small>ABMARSCH</small></div>
+</div></div>
+
+<!-- ======================= 丙 ======================= -->
+<h2 id="C">丙　乾淨像素</h2>
+<p>參考陷陣之志。介面本身就是像素畫：實心面板、2 像素外框加立體斜邊、每塊面板頂端一條標題列，按鍵按下去會凹。耐久和彈藥用一格一格的方塊，一眼數得出來。顏色壓低，只用暗紫、鐵鏽橘和骨白。</p>
+<h3>戰場</h3>
+<div class="fit"><div class="st C">
+<img class="bg" src="data:image/jpeg;base64,__BGF__" alt="">
+<div class="pn t" style="left:8px;top:8px;width:170px;height:70px;padding:22px 8px 0;line-height:15px"><div class="hd">作戰目標　2／5</div><span class="ck d"></span>突破灘頭<br><span class="ck"></span>摧毀灘頭砲廓 <span class="o">6／8</span><br><span class="ck"></span>摧毀海岸砲</div>
+<div class="bt t" style="left:186px;top:8px;width:46px;height:30px">設定</div>
+<div class="bt t" style="left:186px;top:44px;width:46px;height:30px">擊毀<br>3</div>
+<div class="pn mm" style="left:8px;top:96px;width:116px;height:124px;padding:20px 8px 0"><div class="hd m t">地圖</div><img src="data:image/png;base64,__MM__" style="width:100px;height:96px;object-fit:cover;filter:sepia(.4) saturate(.6) brightness(.9)" alt=""></div>
+<div class="bt t" style="left:8px;top:228px;width:116px;height:26px">撤離</div>
+<div style="left:582px;top:10px;width:212px;height:150px;box-shadow:0 0 0 2px #0e0a0d,inset 0 0 0 2px #4c3c47"></div><div class="pn" style="left:582px;top:138px;width:212px;height:22px"></div>
+<div class="hd r t" style="left:582px;top:10px;width:212px;position:absolute">Totengräber Ausf.A</div>
+<div class="t" style="left:590px;top:142px">車體</div><div class="pp" style="left:620px;top:144px"><i></i><i></i><i></i><i></i><i></i><i class="e"></i><i class="e"></i><i class="e"></i></div><div class="t g" style="left:724px;top:142px">86 公尺</div>
+<div class="kill t" style="left:268px;top:92px">擊毀</div>
+<div style="left:398px;top:146px;width:44px;height:44px;box-shadow:inset 0 0 0 2px #c0503f,0 0 0 2px #160f14"></div>
+<div class="t o" style="left:450px;top:146px">-88</div>
+<div class="t g" style="left:450px;top:164px">跳彈</div>
+<div class="t o" style="left:300px;top:228px;width:200px;text-align:center">左前腿護盾　脫落</div>
+<svg class="me" style="left:378px;top:250px;opacity:.75" viewBox="0 0 44 52" shape-rendering="crispEdges"><g stroke="#0e0a0d" stroke-width="2"><rect x="13" y="12" width="18" height="25" fill="#d9cfb8"/><rect x="4" y="14" width="9" height="19" fill="#d9cfb8"/><rect x="31" y="14" width="9" height="19" fill="#c0503f"/><rect x="34" y="2" width="4" height="12" fill="#d9cfb8"/><rect x="14" y="37" width="7" height="13" fill="#e0a060"/><rect x="23" y="37" width="7" height="13" fill="#d9cfb8"/></g></svg>
+<div class="joy" style="left:22px;top:258px"><i></i></div>
+<div class="pn t" style="left:520px;top:226px;width:154px;height:76px;padding:20px 8px 0;line-height:17px"><div class="hd">武裝</div>主砲 穿甲<span style="float:right" class="o">29</span><br>機砲<span style="float:right">1496</span><br>飛彈<span style="float:right">12</span></div>
+<div class="bt t" style="left:520px;top:310px;width:74px;height:40px">換部位</div>
+<div class="bt t" style="left:600px;top:310px;width:74px;height:40px">自由瞄準</div>
+<div class="bt on t" style="left:690px;top:198px;width:102px;height:32px">解除鎖定</div>
+<div class="fire" style="left:692px;top:246px"><i class="lv"></i><span>開火</span><small>2／2</small></div>
+</div></div>
+<h3>基地</h3>
+<div class="fit"><div class="st C">
+<img class="bg" src="data:image/jpeg;base64,__BGH__" alt="">
+<div class="pn t" style="left:12px;top:12px;width:170px;height:64px;padding:22px 8px 0;line-height:15px"><div class="hd">前進基地　灰鴉</div><span class="o">二等兵</span>　經驗 0／60<br><span class="g">技術點 0</span></div>
+<div class="bt on" style="left:12px;top:90px;width:170px;height:36px">出擊作戰</div>
+<div class="bt t" style="left:12px;top:134px;width:170px;height:36px">整備改裝</div>
+<div class="bt t" style="left:12px;top:178px;width:170px;height:36px">技能樹</div>
+<div class="bt t" style="left:12px;top:222px;width:170px;height:36px">百科</div>
+<div class="bt t" style="left:12px;top:266px;width:170px;height:36px">設定</div>
+<div class="pn t" style="left:500px;top:12px;width:288px;height:336px;padding:24px 12px 0;line-height:18px"><div class="hd">作戰簡報</div><span style="font-size:24px;line-height:30px">布雷瓦勒戰役</span><br><span class="g">等級一　威脅</span> <span class="pp" style="display:inline-flex;vertical-align:-1px"><i class="r"></i><i class="r"></i><i class="r"></i><i class="e"></i></span>　<span class="g">獎勵</span> <span class="o">14</span>
+<div style="margin-top:8px;line-height:19px"><span class="ck"></span>摧毀灘頭 8 座砲廓<br><span class="ck"></span>摧毀瓦勒岬 4 座海岸砲<br><span class="ck"></span>摧毀嶺後砲兵陣地<br><span class="ck"></span>摧毀勒弗雷機場<br><span class="ck"></span>摧毀聖阿芒指揮中樞</div>
+<div class="g" style="margin-top:6px">登陸點</div>
+<div style="position:relative;height:30px;margin-top:4px"><div class="bt on" style="position:absolute;left:2px;top:0;width:80px;height:28px">西段</div><div class="bt" style="position:absolute;left:92px;top:0;width:80px;height:28px">中段</div><div class="bt" style="position:absolute;left:182px;top:0;width:80px;height:28px">東段</div></div>
+<div class="bt on" style="position:absolute;left:14px;right:14px;bottom:14px;height:42px;font-size:24px;line-height:24px">出擊</div></div>
+</div></div>
+
+<p style="margin-top:28px">三種都只是「長相」，特效之後照選定的語言另外做。主人選一種之後，我再把整備、技能樹、百科、設定、結算都照同一套畫出來給主人看，確定了才改進遊戲。</p>
+<script>{const c=document.getElementById('cmpA');const L={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'};const h=345;let s='';for(let d=-60;d<=60;d+=5){const a=((h+d)%360+360)%360,x=150+d*2.4;if(Math.round(a)%15===0){s+=`<i class="tk" style="left:${x}px;height:${Math.round(a)%45===0?7:4}px"></i>`;if(Math.round(a)%45===0||Math.round(a)%30===0)s+=`<span class="n t" style="left:${x}px">${L[Math.round(a)]||String(Math.round(a)).padStart(3,'0')}</span>`}}s+=`<i style="position:absolute;left:149px;top:22px;width:3px;height:8px;background:#f0c060"></i>`;c.innerHTML=s}</script>
+</body></html>
