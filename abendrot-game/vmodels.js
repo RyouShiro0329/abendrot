@@ -222,8 +222,8 @@ export const MODELS=[
   ['roof','屋頂','70 公分厚的混凝土屋頂，四周覆土堆到和屋頂齊平，只露出排氣煙囪。'],
   ['earth','覆土與坡道','碉堡四周堆土蓋住，只露出排氣煙囪、進氣百葉和天線。從外面看得到的就是煙囪冒煙：這是找到它的線索。【弱點】排氣煙囪與散熱百葉。']]}}},
 {id:'lb',n:'報喪人 Leichenbitter（雲梯觀測車）',build(root,add,PAL){
- const C=PAL.slate,M={};M.body=add('lb_body',C);const jack=new T.Group();root.add(jack);M.jack=add('lb_jack',C,jack);
- const tg=new T.Group();tg.position.set(0,.775,-.875);root.add(tg);M.turn=add('lb_turn',C,tg);
+ const C=PAL.slate,M={};M.body=add('lb_body',C);M.jack=add('lb_jack',C);const jack=new T.Group();root.add(jack);M.pad=add('lb_pad',C,jack);
+ const tg=new T.Group();tg.position.set(0,.86,-.94);root.add(tg);M.turn=add('lb_turn',C,tg);
  const el=new T.Group();el.position.set(0,.55,-.35);tg.add(el);M.l1=add('lb_l1',C,el);
  const g2=new T.Group();el.add(g2);M.l2=add('lb_l2',C,g2);const g3=new T.Group();g2.add(g3);M.l3=add('lb_l3',C,g3);
  const hd=new T.Group();hd.position.set(0,.135,2.25);g3.add(hd);M.head=add('lb_head',C,hd);const lamp=add('lb_lamp',C,hd);
@@ -231,7 +231,7 @@ export const MODELS=[
  const MS='1011101010001110101010000000';
  const S=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
  const pose=t=>{const c=t%18,up=S(2,3.5,c)-S(15.5,17,c),el2=S(3.5,6,c)-S(13.5,15.5,c),ex=S(6,8.5,c)-S(12,14,c);
-  jack.position.y=.3*(1-up);tg.rotation.y=.7*el2;el.rotation.x=-.07-1.08*el2;g2.position.z=2.0*ex;g3.position.z=1.95*ex;
+  jack.position.y=.15*(1-up);tg.rotation.y=.7*el2;el.rotation.x=-.12-1.03*el2;g2.position.z=2.0*ex;g3.position.z=1.95*ex;
   hd.rotation.x=-el.rotation.x;hd.rotation.y=ex>.99?Math.sin(c*1.3)*.6:0;
   lamp.visible=ex>.99&&MS[Math.floor(c*6)%MS.length]==='1'};
  pose(10);
@@ -244,11 +244,11 @@ export const MODELS=[
   ['jack','四支支腳','伸梯前一定要先放下四支支腳（不然 14 公尺的梯子一伸就翻車），所以它要先停好、放腳、才升梯，整套約 8 秒：這段時間最好打。收梯也要一樣久，所以被你逼近時它逃不快。']]}}},
 {id:'gs',n:'墓碑 Grabstein（破籬重戰車）',build(root,add,PAL){
  const C=PAL.slate,M={};for(const k of['hull','trk','rad'])M[k]=add('gs_'+k,C);
- const pl=new T.Group();pl.position.set(0,.5,1.5);root.add(pl);const plow=add('gs_plow',C,pl);plow.position.set(0,-.5,-1.5);M.plow=plow;
- const tu=new T.Group();tu.position.set(0,1.045,.15);root.add(tu);M.tur=add('gs_tur',C,tu);
+ const pl=new T.Group();pl.position.set(0,.4,1.34);root.add(pl);const plow=add('gs_plow',C,pl);plow.position.set(0,-.4,-1.34);M.plow=plow;
+ const tu=new T.Group();tu.position.set(0,1.01,.15);root.add(tu);M.tur=add('gs_tur',C,tu);
  const gn=new T.Group();gn.position.set(0,.19,.225);tu.add(gn);M.tgun=add('gs_tgun',C,gn);
  return {M,tgt:[0,1,0],dist:22,inside:[],
-  anim:t=>{pl.rotation.x=-.18*Math.max(0,Math.sin(t*.8));tu.rotation.y=Math.sin(t*.45)*.9;gn.rotation.x=-.08*Math.sin(t*.7)},
+  anim:t=>{pl.rotation.x=-.16*Math.max(0,Math.sin(t*.8));tu.rotation.y=Math.sin(t*.45)*.9;gn.rotation.x=-.08*Math.sin(t*.7)},
   INFO:[['hull','車體（Char B1 bis）','擄獲的法國重戰車：又高又方，正面裝甲 60 公釐，從正面看就是一塊墓碑。右下方是原本的車體 7.5 公分短砲，原本靠駕駛轉整台車來瞄準；AI 把方向機換成伺服（車頂那個方盒），砲後方加了自動推彈器。車尾是引擎艙（汽油引擎換成柴油），兩支排氣管從車尾消音器伸上來，車頂掛著油桶。'],
   ['plow','液壓破籬耙','車頭一整排鋼齒，兩支液壓缸抬放。墓碑不走樹籬缺口：它放下耙子直接撞穿土堤，開出新的缺口衝進你這塊田。「每塊田只有一個開口」的判斷在它面前不成立。【弱點】液壓缸：打斷後耙子垂地，撞不穿樹籬，速度變慢。'],
   ['rad','左側散熱格柵','這台最大的弱點，也是史實的弱點：1940 年德軍砲手專打 B1 左側這片散熱格柵。正面打不穿，但只要繞到它左邊，這片格柵一打就穿，引擎起火。'],
@@ -269,11 +269,11 @@ export const MODELS=[
 {id:'ir',n:'鬼火 Irrlicht（水陸小車，雜魚）',build(root,add,PAL){
  const C=PAL.slate,M={};M.body=add('ir_body',C);
  const pg=new T.Group();pg.position.set(0,.375,-.925);root.add(pg);M.prop=add('ir_prop',C,pg);pg.rotation.x=-.55;
- const mg=new T.Group();mg.position.set(-.175,.6,.175);root.add(mg);M.mg=add('ir_mg',C,mg);
+ const mg=new T.Group();mg.position.set(-.175,.56,.475);root.add(mg);M.mg=add('ir_mg',C,mg);
  return {M,tgt:[0,.6,0],dist:12,inside:[],
   anim:t=>{const c=t%10,dn=c<5?1:0;pg.rotation.x+=((dn?-.55:1.2)-pg.rotation.x)*.05;mg.rotation.y=Math.sin(t*1.7)*.9},
   INFO:[['body','浴缸車體與後置引擎','底子是德軍的水陸兩用小車：浴缸形的密閉車體、四個大輪子、車尾氣冷引擎（引擎蓋上一排格柵，右後方排氣管與消音器）。座位全拆了，擋風玻璃換成鋼板、中間一顆紅眼，車頭蓋上還是那顆備胎，船槳也還掛在車邊。整台只有幾公釐鐵皮，機砲一掃就爛。'],
-  ['mg','伺服 MG 34','原本副駕駛的位置立一根柱子，上面一具伺服座架著 MG 34 和 75 發雙彈鼓，前面一塊小防盾。成群在淹水區繞著你轉圈掃射，一台不痛，五六台一起就很煩：這就是機砲該上場的時候。'],
+  ['mg','伺服 MG 34','車頭擋風鋼板前面立一根柱子（原本的擋風玻璃機槍架位置），上面一具伺服座架著 MG 34 和 75 發雙彈鼓，前面一塊小防盾。成群在淹水區繞著你轉圈掃射，一台不痛，五六台一起就很煩：這就是機砲該上場的時候。'],
   ['prop','可放下的螺旋槳','車尾一支鉸鏈臂，下水時放下、由引擎直接帶動，上岸時往上翻收好（按「動起來」看）。在淹水區它比你快得多。【弱點】螺旋槳臂。']]}}},
 {id:'kw',n:'哭喪婦 Klageweib（半履帶機車，雜魚）',build(root,add,PAL){
  const C=PAL.slate,M={};M.body=add('kw_body',C);M.trk=add('kw_trk',C);

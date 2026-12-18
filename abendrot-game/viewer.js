@@ -55,4 +55,4 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
  cam.position.set(tgt.x+Math.sin(yaw)*Math.cos(pit)*dist,tgt.y+Math.sin(pit)*dist,tgt.z+Math.cos(yaw)*Math.cos(pit)*dist);cam.lookAt(tgt);cam.updateMatrixWorld();
  pipe.draw(scene,cam,tgt);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.V={full,tgt:(x,y,z)=>tgt.set(x,y,z),get dist0(){return cur.dist},get rot(){return rot},get M(){return cur.M},set:(y,p,d)=>{yaw=y;pit=p;dist=d},pick,show,vis,load};
+window.V={pose:x=>cur.anim&&cur.anim(x),full,tgt:(x,y,z)=>tgt.set(x,y,z),get dist0(){return cur.dist},get rot(){return rot},get M(){return cur.M},set:(y,p,d)=>{yaw=y;pit=p;dist=d},pick,show,vis,load};
