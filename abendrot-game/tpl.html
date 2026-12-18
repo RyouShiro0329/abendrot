@@ -28,6 +28,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 .fb.on{filter:brightness(1.35)}.fb.off{background:#3a342a!important;color:#8a8069;text-decoration:line-through}
 #ban{position:fixed;left:0;right:0;top:34%;margin:0;text-align:center;font-size:2rem;line-height:1.3;padding:8px;background:#16130fcc;color:var(--yl);pointer-events:none}
 #over,#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#16130fb3;z-index:9;text-align:center}
+#spec{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;background:#16130fe6;border:2px solid #57503f;padding:4px 8px;white-space:nowrap}#spec[hidden]{display:none}#spect{color:#9cc4ff}#spec button{min-height:36px;padding:0 10px}
 #over h1{margin:0;font-size:3rem;font-weight:400;color:var(--red)}#over button{background:var(--ol);color:#16130f;padding:0 24px}
 #load h1{margin:0;font-weight:400;font-size:4rem;line-height:1;color:var(--yl)}#load{background:#16130f80}.pre .card,.pre .fb,.pre #st,.pre #ret,.pre #top,.pre #lab,.pre #keys{display:none!important}#load p{margin:0}#load.ok p,#load:not(.ok) button{display:none}#load button{min-width:200px;min-height:52px}#g1{background:var(--yl);color:#16130f;border-color:var(--yl)}
 #load{overflow-y:auto;place-content:safe center;padding:12px;touch-action:none}#load .row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:660px}.low #load{gap:10px}.low #load h1{font-size:3rem}
@@ -225,7 +226,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <p id="ban" hidden></p>
 <div id="st"><div id="nub"></div></div><button class="fb" id="next">換部位</button><button class="fb" id="nt">換目標</button><button class="fb" id="fa" aria-pressed="false">自由瞄準</button><button class="fb" id="fp" aria-pressed="false" hidden>第一人稱</button><button class="fb" id="aa" hidden>穿甲彈</button><div id="xh" hidden><i></i><span id="xd"></span></div><button class="fb" id="bg">機砲</button><button class="fb" id="bm" hidden>飛彈</button><button class="fb" id="bc">開火</button>
 <p id="keys">WASD 移動　空白鍵 主砲　K 機砲　Q 換部位　E 換目標　M 整備</p>
-<div id="over" hidden><h1>座機損毀　作戰失敗</h1><div class="row"><button id="again">返回基地</button></div></div>
+<div id="spec" hidden><span id="spect"></span><button id="specn">換人</button><button id="specx">返回基地</button></div><div id="over" hidden><h1>座機損毀　作戰失敗</h1><div class="row"><button id="again">返回基地</button></div></div>
 <div id="wf"><div class="r" id="wf1"></div><div class="r" id="wf2"></div></div><button id="back">回到戰鬥</button><div id="pl"></div><section id="info"><div class="bt"><span id="who" style="display:contents"></span><button id="far">遠看</button><button id="txt" aria-pressed="false">說明</button></div><div class="tx"><h2 id="qt"></h2><p id="q0"></p><p id="dt"></p></div></section>
 <div id="hq" hidden><div id="hqh"><h1>前進基地　灰鴉</h1><p id="hqs"></p></div>
 <nav id="hqn"><button data-h="sortie">出擊作戰</button><button data-h="mp">連線合作</button><button data-h="mod">整備改裝</button><button data-h="sk">技能樹</button><button data-h="who">百科</button><button data-h="set">設定</button></nav>

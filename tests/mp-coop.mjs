@@ -67,8 +67,15 @@ await C[0].evaluate(q=>{g.P.pos.set(q[0],g.P.pos.y,q[1])},near);
 for(let k=0;k<40;k++){await run(3);const d=await C[0].evaluate(h=>{let s=0;for(const k in g.P.parts)s+=g.P.parts[k].hp;return h-s},hit0);if(d>5)break}
 const hit1=await C[0].evaluate(()=>{let s=0;for(const k in g.P.parts)s+=g.P.parts[k].hp;return s});
 ok(hit1<hit0,`敵人打中隊員（總耐久 ${Math.round(hit0)} → ${Math.round(hit1)}）`);
+// 觀戰：隊長機被擊毀 → 觀戰隊員；隊員撤離 → 全隊回基地
+await H.evaluate(()=>{g.P.grace=0;g.kill(g.P,false)});await sleep(2200);await run(10);
+ok(await H.evaluate(()=>!!g.spec&&!document.querySelector('#spec').hidden),'隊長陣亡後觀戰隊員');
+await H.evaluate(()=>g.draw());await shot(H,'mp_spec_host.png');
+ok(await C[0].evaluate(()=>g.mode=='field'),'隊長陣亡後隊員還在作戰');
+await H.evaluate(()=>{for(const M of g.foes)M.grp.state='patrol'});await run(3);await C[0].evaluate(()=>{for(const M of g.foes)M.grp.state='patrol';const P0=g.P;P0.pos.set(P0.pos.x,P0.pos.y,P0.pos.z);document.querySelector('#bb').click();document.querySelector('#rest').click()});
+ok(await until(H,()=>g.mode=='hq'),'隊長陣亡後隊員撤離＝全隊撤離');
 // 隊長撤離 → 全隊回基地結算
-await H.evaluate(()=>{for(const M of g.foes)M.grp.state='patrol';g.rest0()});
+await H.evaluate(()=>{if(g.mode=='field'){for(const M of g.foes)M.grp.state='patrol';g.rest0()}});
 for(const [i,p] of C.entries())ok(await until(p,()=>g.mode=='hq'),`隊員 ${i+2} 跟著回基地`);
 console.log('隊員結算',await C[0].evaluate(()=>document.querySelector('#debh').textContent+' / '+document.querySelector('#debt').textContent.slice(0,40)));
 ok(await H.evaluate(()=>g.mechs().length==0&&!g.MP.field),'隊長清掉代理座機');

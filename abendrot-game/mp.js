@@ -250,6 +250,8 @@ export function kl(M, ammo, self) { if (MP.host && MP.field && !MP.applying && M
 export function raid(g, gi) { if (MP.host && MP.field) MP.net.bcast({ t: 'rg', g, gi }); }
 // 隊長結束這次出擊（撤離或座機被擊毀後返回基地）
 export function hostEnd(m) { if (MP.host && MP.field) MP.net.bcast({ t: 'end', done: m.done ? 1 : 0, fail: m.fail || '' }); }
+export const hostDown = () => { const R = MP.net && MP.R.get(MP.net.hostId); return !!(R && R.M && !R.M.alive); };
+export function ev() { if (MP.client && MP.net && MP.net.hostId) MP.net.send(MP.net.hostId, { t: 'ev' }); }
 export function bye() { if (MP.client && MP.field && MP.net && MP.net.hostId) MP.net.send(MP.net.hostId, { t: 'bye' }); }
 
 /* ---------- 收訊 ---------- */
@@ -303,6 +305,7 @@ function onMsg(from, o) {
     case 'kl': { if (!MP.client) return; const M = byNid(o.n); if (M && M.alive) apply(() => o.z ? H.zDie(M, !!o.sf) : H.kill(M, !!o.am)); return; }
     case 'rg': { if (!MP.client) return; apply(() => H.raid(o.g, o.gi)); return; }
     case 'end': { if (!MP.client || !MP.field) return; H.endField({ done: !!o.done, fail: o.fail }, false); return; }
+    case 'ev': { if (!MP.host || !MP.field) return; const P = H.P(); if (P && P.alive) return; H.banner(nameOf(from) + ' 撤離，全隊返回'); H.rest0(); return; }
     case 'bye': { if (!MP.host) return; if (MP.R.has(from)) { H.banner(nameOf(from) + ' 撤離'); dropProxy(from); } return; }
   }
 }
