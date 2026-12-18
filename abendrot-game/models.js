@@ -3,7 +3,7 @@ import {B,mat,nextObj,height,swamp,hill,BOC} from '../renderer/gfx.js';
 import {BL} from './bl.js';
 const PI=Math.PI;
 const raw={},geos=new Map(),KEYS=['a','b','c','d','m','dk','x','w'],FIX=[0xb08a3e,0xe7604a,0xf3d98a,0xf1c65a,0x9ed4d0,0x9a6b3c,0xb3a27e];
-function blGeo(k,C){const id=k+C.a;if(geos.has(id))return geos.get(id);if(!raw[k])raw[k]=Uint8Array.from(atob(BL[k]),c=>c.charCodeAt(0)).buffer;
+export function blGeo(k,C){const id=k+C.a;if(geos.has(id))return geos.get(id);if(!raw[k])raw[k]=Uint8Array.from(atob(BL[k]),c=>c.charCodeAt(0)).buffer;
  const b=raw[k],[nv,ni]=new Uint32Array(b,0,2),p=new Int16Array(b,8,nv*3),n=new Int8Array(b,8+nv*6,nv*3),q=new Uint8Array(b,8+nv*9,nv*4);let o=8+nv*13;o+=o%2;const ix=new Uint16Array(b,o,ni);
  const P=new Float32Array(nv*3),N=new Float32Array(nv*3),A=new Float32Array(nv*3),I=new Float32Array(nv*2);
  for(let i=0;i<nv;i++){const key=q[i*4],h=key<8?C[KEYS[key]]:FIX[key-8],ao=q[i*4+2]==3?1:.42+.58*q[i*4+3]/255;for(let j=0;j<3;j++){P[i*3+j]=p[i*3+j]/4000;N[i*3+j]=n[i*3+j]/127;A[i*3+j]=(h>>(16-8*j)&255)/255*ao}I[i*2]=q[i*4+1];I[i*2+1]=q[i*4+2]}
@@ -161,7 +161,7 @@ export function enemy(scene,C,name,kind='',o={}){
  return M}
 
 // AI 控制的痕跡：只放在合理的位置，少量。觀測鏡前端換成一顆紅色鏡片；守墓人砲塔頂一個小感測罩；碉堡屋頂一根通訊天線；四聯機槍不加
-export function eyes(M){if(M.eyes||'szc'.includes(M.kind||'-'))return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
+export function eyes(M){if(M.eyes||'szce'.includes(M.kind||'-'))return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
  const vs=p=>{const a=p.mesh.geometry.attributes.position.array,o=[];for(let i=0;i<a.length;i+=3)o.push([a[i],a[i+1],a[i+2]]);return o},q=(arr,t)=>{const s=[...arr].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(t*s.length))]};
  let p;
  if(M.parts.opt){p=M.parts.opt;const v=vs(p),zf=q(v.map(a=>a[2]),.97),fr=v.filter(a=>a[2]>zf-.12),y=q(fr.map(a=>a[1]),.5),x=q(fr.map(a=>a[0]),.5);

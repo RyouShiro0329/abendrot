@@ -5,7 +5,8 @@ import {XR} from './xr.js';
 import {hqWorld,transport,chute} from './hq.js';
 import {beach,valley,airfield,town,merged,lcraft,gateMark,WIN,AF,TN,RV} from './theater.js';
 import {build as l1Build,l1Mirror} from './l1n.js';
-import {L1,shoreX as shoreL,xr as xrL,ridgeZ as ridgeZL,regionOf} from '../renderer/l1ter.js';
+import {emplace,empArmed,EMP} from './emplace.js';
+import {L1,shoreX as shoreL,xr as xrL,ridgeZ as ridgeZL,regionOf,slowName} from '../renderer/l1ter.js';
 import {goetter,silo,radar,MBASE,zugCar,depot,railAt,railProj,RLEN,DEPOT,spinne,geier,muecke,dreizack,hornisse,dirigent,igel,spaeher,hangar,leitstand,player,enemy,tank,artillery,bunker,destroyer,atgun,quadAA,scenery,bocage,B1,truck,PAL,useBlender,tris,BASE,FORT,ATP,AAP,MINES,eyes} from './models.js';
 const $=s=>document.querySelector(s),app=document.querySelector('#app'),PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,m)=>a+clamp(wrap(b-a),-m,m);
@@ -131,7 +132,7 @@ function kill(M,ammo){if(!M.alive)return;if(M.kind=='z')return zDie(M,false);M.a
   else if(M.player)for(const k of['cannon','gat'])if(M.parts[k].alive)breakPart(M.parts[k],v(0,1,0),true)}
  if(!M.player){const hb=new T.Box3().setFromObject(M.root);label(v(c.x,hb.max.y+1.2,c.z),ammo?'擊毀':'喪失戰鬥能力','r k')}
  if(M.role=='cm'&&M.grp)cmdLost(M);
- if(M.player){over=true;fpvBody();setTimeout(()=>{$('#over').hidden=false},1500)}else{kills++;$('#k').textContent=kills;secDead(M);msnKill(M);const pts=M.kind=='d'||M.kind=='n'?(dK++%3==2?1:0):{t:2,h:3,a:2,k:2,w:3,b:2,r:3,y:2,o:4,j:3,i:20}[M.kind]||1;tpEarn+=pts;skSave();xpAdd(M.kind=='d'||M.kind=='n'?2:10+pts*2);total++;try{localStorage.setItem('abendrot-total',total)}catch(e){}banner(ammo?'敵機擊毀　彈藥殉爆':'敵機失去戰力');if(pts)setTimeout(()=>banner('技術點 +'+pts+'（可用 '+tpAvail()+'）'),2700);foes.splice(foes.indexOf(M),1);M.loot=true;wrecks.push(M);while(wrecks.length>10)drop(wrecks.shift());if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},1800)}}
+ if(M.player){over=true;if(msn.op&&!msn.done&&!msn.fail)msn.fail='座機被擊毀';fpvBody();setTimeout(()=>{$('#over').hidden=false},1500)}else{kills++;$('#k').textContent=kills;secDead(M);msnKill(M);const pts=M.kind=='d'||M.kind=='n'?(dK++%3==2?1:0):{t:2,h:3,a:2,k:2,w:3,b:2,r:3,y:2,o:4,j:3,i:20}[M.kind]||1;tpEarn+=pts;skSave();xpAdd(M.kind=='d'||M.kind=='n'?2:10+pts*2);total++;try{localStorage.setItem('abendrot-total',total)}catch(e){}banner(ammo?'敵機擊毀　彈藥殉爆':'敵機失去戰力');if(pts)setTimeout(()=>banner('技術點 +'+pts+'（可用 '+tpAvail()+'）'),2700);foes.splice(foes.indexOf(M),1);M.loot=true;wrecks.push(M);while(wrecks.length>10)drop(wrecks.shift());if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},1800)}}
 function breakPart(p,dir,quiet){if(!p.alive)return;p.alive=false;p.hp=0;const M=p.mech,c=wp(p);const out=c.clone().sub(M.pos);out.y=0;out.normalize();const vel=()=>out.clone().multiplyScalar(rand(2,5)).add(v(rand(-1,1),rand(4,7),rand(-1,1)));
  splinter(c,8,hex(M.C.b),5);sparks(c,14,out);smoke(c,3,.7);SND.tear();
  if(M.player&&(p.key=='cannon'||p.key=='gat')){const q=M.parts[p.key=='cannon'?'plR':'plL'];if(q&&q.alive){q.alive=false;q.hp=0;detach(q.mesh,vel(),'x')}}
@@ -152,7 +153,7 @@ function breakPart(p,dir,quiet){if(!p.alive)return;p.alive=false;p.hp=0;const M=
  else if(p.pod){detach(p.mesh,vel(),'z');if(!quiet)label(c,p.label+' 摧毀','r');if(M.alive&&!(M.player&&has('a4'))&&Math.random()<.55){boom(c,.8);M.parts.hull.hp-=70;setTimeout(()=>label(c,'火箭殉爆','r'),250);if(M.parts.hull.hp<=0){kill(M,true);return}}}
  else if(p.key=='eng'){p.m.uniforms.uBurn.value=.85;boom(c,.7);M.burn=99;if(!quiet)label(c,'引擎 摧毀','r');if(!M.player&&Math.random()<.45)setTimeout(()=>{if(M.alive){label(wp(M.parts.hull),'油料起火　殉爆','r');kill(M,true)}},rand(1800,3600))}
  else{const extra=p.meshes.filter(m=>m!==p.mesh&&m.parent);detach(p.mesh,vel(),'x');for(const m of extra)detach(m,vel(),'x');if(!quiet)label(c,p.label+' 摧毀','r')}
- if(!M.player&&M.alive){const a=M.parts;const armed='ryoji'.includes(M.kind)&&M.kind?true:M.kind=='n'?a.tur.alive&&a.gun.alive:M.kind=='b'?true:M.kind=='d'?a.gun.alive:M.kind=='w'?a.tur.alive&&a.gun.alive:M.kind=='v'?a.gun.alive||a.podL.alive||a.podR.alive:M.kind=='c'?a.gun.alive||a.ant.alive:M.kind=='z'?a.whl.alive:M.kind=='s'?a.gun.alive||a.opt.alive&&M.mobile:M.kind=='g'?a.mg.alive:a.tur.alive&&(M.kind=='u'?a.podL.alive||a.podR.alive:a.gun.alive||!!(a.podL&&(a.podL.alive||a.podR.alive))||!!(a.how&&a.how.alive));if(!armed&&(!(a.mg&&a.mg.alive)||!M.mobile))kill(M,false);if(M===foe&&!a[tgt]?.alive)pick()}
+ if(!M.player&&M.alive){const a=M.parts;const armed=M.kind=='e'?empArmed(M):'ryoji'.includes(M.kind)&&M.kind?true:M.kind=='n'?a.tur.alive&&a.gun.alive:M.kind=='b'?true:M.kind=='d'?a.gun.alive:M.kind=='w'?a.tur.alive&&a.gun.alive:M.kind=='v'?a.gun.alive||a.podL.alive||a.podR.alive:M.kind=='c'?a.gun.alive||a.ant.alive:M.kind=='z'?a.whl.alive:M.kind=='s'?a.gun.alive||a.opt.alive&&M.mobile:M.kind=='g'?a.mg.alive:a.tur.alive&&(M.kind=='u'?a.podL.alive||a.podR.alive:a.gun.alive||!!(a.podL&&(a.podL.alive||a.podR.alive))||!!(a.how&&a.how.alive));if(!armed&&(!(a.mg&&a.mg.alive)||!M.mobile))kill(M,false);if(M===foe&&!a[tgt]?.alive)pick()}
  if(M.player&&M.alive&&!M.parts.cannon.alive&&!M.parts.gat.alive)kill(M,false)}
 let bt=0;
 // hit camera: a close-up of the enemy the player is shooting, top right
@@ -536,6 +537,7 @@ let wSide='x';const ptOf=w=>{let k=WHO[w][3];while(typeof PT[k]=='string')k=PT[k
 // 百科分類：上方橫列選陣營、世代、類型（主人 2026-12-17）
 const WTYP={yf:'fix',yl:'fix',e:'leg',e2:'leg',m:'leg',r:'leg',c:'leg',w:'leg',n:'leg',i:'leg',t:'veh',tm:'veh',h:'veh',z:'veh',s:'veh',u:'veh',rl:'rail',rg:'rail',rm:'rail',rf:'rail',v:'air',b:'air',d:'air',a:'fix',k:'fix',q:'fix',g:'fix',o:'fix',j:'fix',y:'fix'},
  WTYN=[['','全部'],['leg','步行機甲'],['veh','車輛'],['rail','列車'],['air','飛行器'],['fix','陣地']],WGN=[[0,'全部'],[1,'一代'],[2,'二代'],[3,'三代'],[4,'四代']];
+
 let wGen=0,wTyp='';
 function whoUI(){const W=$('#who'),r1=$('#wf1'),r2=$('#wf2');$('#info').scrollTop=0;$('#info').classList.remove('more');W.replaceChildren();r1.replaceChildren();r2.replaceChildren();
  const btn=(par,t,on,f)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=f;par.append(b);return b},lab=(par,t)=>{const i=document.createElement('i');i.textContent=t;par.append(i)};
@@ -640,7 +642,16 @@ $('#setq1').onclick=()=>{setSave();const n=setNext;setNext=null;setClose(true,n)
 addEventListener('keydown',e=>{if(e.code=='Escape'&&setOpen()){if(!$('#setq').hidden)$('#setq').hidden=true;else setClose()}});
 setApply(setSaved);
 const drop=M=>{if(M)scene.remove(M.root,M.legsG)};
-const TY=[[PAL.slate,'Totengräber Ausf.A',''],[PAL.rust,'Totengräber Ausf.B',''],[PAL.moss,'Bestatter','u'],[PAL.slate,'Grabwächter','t'],[PAL.rust,'Totenglocke','a'],[PAL.conc,'MG-Bunker','g'],[PAL.rust,'Totengräber Ausf.C','',{msl:1}],[PAL.slate,'Grabwächter Ausf.R','t',{msl:1}],[PAL.moss,'Fallbeil','h'],[PAL.slate,'Pak 88','k'],[PAL.slate,'Flakvierling','q'],[PAL.moss,'Totengräber Ausf.D','',{how:1}],[PAL.moss,'Späher','s'],[PAL.rust,'Igel','z'],[PAL.slate,'Dirigent','c'],[PAL.slate,'Hornisse','v'],[PAL.moss,'Dreizack','w'],[PAL.rust,'Mücke','d'],[PAL.slate,'Geier','b'],[PAL.moss,'Spinne','n'],[PAL.slate,'Panzerlok','r',{sub:'L'}],[PAL.slate,'Geschützwagen','r',{sub:'G'}],[PAL.slate,'Raketenwagen','r',{sub:'M'}],[PAL.slate,'Flakwagen','r',{sub:'F'}],[PAL.conc,'Treibstofflager','y'],[PAL.conc,'Raketensilo','o'],[PAL.slate,'Radarstation','j'],[PAL.slate,'Götterdämmerung','i'],[PAL.conc,'Flugzeughalle','y',{sub:'H'}],[PAL.conc,'Gefechtsstand','y',{sub:'L'}]];
+const TY=[[PAL.slate,'Totengräber Ausf.A',''],[PAL.rust,'Totengräber Ausf.B',''],[PAL.moss,'Bestatter','u'],[PAL.slate,'Grabwächter','t'],[PAL.rust,'Totenglocke','a'],[PAL.conc,'MG-Bunker','g'],[PAL.rust,'Totengräber Ausf.C','',{msl:1}],[PAL.slate,'Grabwächter Ausf.R','t',{msl:1}],[PAL.moss,'Fallbeil','h'],[PAL.slate,'Pak 88','k'],[PAL.slate,'Flakvierling','q'],[PAL.moss,'Totengräber Ausf.D','',{how:1}],[PAL.moss,'Späher','s'],[PAL.rust,'Igel','z'],[PAL.slate,'Dirigent','c'],[PAL.slate,'Hornisse','v'],[PAL.moss,'Dreizack','w'],[PAL.rust,'Mücke','d'],[PAL.slate,'Geier','b'],[PAL.moss,'Spinne','n'],[PAL.slate,'Panzerlok','r',{sub:'L'}],[PAL.slate,'Geschützwagen','r',{sub:'G'}],[PAL.slate,'Raketenwagen','r',{sub:'M'}],[PAL.slate,'Flakwagen','r',{sub:'F'}],[PAL.conc,'Treibstofflager','y'],[PAL.conc,'Raketensilo','o'],[PAL.slate,'Radarstation','j'],[PAL.slate,'Götterdämmerung','i'],[PAL.conc,'Flugzeughalle','y',{sub:'H'}],[PAL.conc,'Gefechtsstand','y',{sub:'L'}],
+ // 30～49：接管火砲與工事（emplace.js，kind 'e'），用 EI('id') 取序號
+ [PAL.conc,'Kasematte R677','e',{id:'c677'}],[PAL.conc,'Kasematte H669','e',{id:'h669'}],[PAL.conc,'Kasematte R667','e',{id:'r667'}],[PAL.conc,'Tobruk MG','e',{id:'tbmg'}],[PAL.conc,'Tobruk Granatwerfer','e',{id:'tbmo'}],[PAL.conc,'Tobruk R35','e',{id:'tbr35'}],[PAL.conc,'MG-Stand','e',{id:'fmg'}],[PAL.conc,'Granatwerfer 34','e',{id:'gw34'}],[PAL.conc,'B-Stelle','e',{id:'ost'}],[PAL.conc,'Kuestenbatterie M272','e',{id:'m272'}],[PAL.conc,'Leitstand Batterie','e',{id:'fcp'}],[PAL.conc,'Pak 43','e',{id:'pak43'}],[PAL.conc,'Pak 40','e',{id:'pak40'}],[PAL.conc,'Nebelwerfer 41','e',{id:'nw41'}],[PAL.conc,'Flakvierling 38','e',{id:'fv38'}],[PAL.conc,'Flak 36 Opel','e',{id:'opel'}],[PAL.conc,'Flak 36 8,8','e',{id:'flak88'}],[PAL.conc,'leFH 18','e',{id:'lefh'}],[PAL.conc,'sFH 18','e',{id:'sfh'}],[PAL.conc,'Stromaggregat','e',{id:'battgen'}]];
+const EI=id=>TY.findIndex(t=>t[3]&&t[3].id==id);
+// 接管火砲與工事（等級一）也放進百科：零件、部位效果照 emplace.js 的 EMP 自動產生
+{const RD={hull:'結構本體（混凝土外殼、覆土或砲架底座）。很耐打，要拔掉它通常是打裡面的機構。',gun:'武器本身。打掉就失去戰鬥能力。',tur:'方向機構：伺服馬達接原本的齒弧。打掉就不能轉向，只能打原本對著的方向。',brain:'裝甲控制櫃，整座的大腦。打掉整座停擺。',eye:'紅色鏡片的觀測鏡或測距儀。打掉後散布變大約 3 倍。',pow:'發電機或蓄電池。打掉後只剩液壓蓄壓器裡的存量，再打幾發就停。',feed:'供彈機構。打掉後裝填慢約 2.5 倍。',key:'關鍵機構。打掉就整座失效。',deco:'附屬物，會擋子彈，打掉沒有額外效果。'},
+ MD={gun:'直射',mg:'機槍掃射',mort:'迫擊砲曲射（谷口預先標定）',rock:'火箭齊射',coast:'海岸砲曲射（靠射擊指揮所才準）',auto:'速射',obs:'觀測與指揮',how:'榴彈砲（由觀測所指揮）'};
+ for(const id in EMP){const S=EMP[id],w='x_'+id,nm=TY[EI(id)][1],d='接管兵器：'+S.n+'。射擊方式：'+MD[S.mode]+(S.rng?'，射程約 '+S.rng+' 公尺':'')+(S.arc!=null?'，射界左右各約 '+Math.round(S.arc*57)+' 度':'')+'。';
+  WHO[w]=[nm,nm+'（'+S.cat+'）',()=>emplace(scene,PAL.conc,'',id),w,'x'];GEN[w]=1;WTYP[w]='fix';ROLEW[w]='陣地設施';
+  PT[w]=[['all','整座',null,d,d],...S.P.map(([k,l,hp,ar,r])=>[k,l,M=>M.parts[k]?M.parts[k].meshes:[],RD[r],RD[r]]),['hull',S.n.length>8?'結構本體':S.n,M=>M.parts.hull.meshes,RD.hull,RD.hull]]}}
 // 機動單位職能：as 突擊（正面壓上）、fs 火力支援（保持距離）、hu 獵殺（高速繞側翼，交給快的單位）、sn 伏擊狙擊（遠距離停車打）、sc 偵察、cm 指揮；陣地設施不填
 const ROLE_T=['as','as','hu','as','','','fs','as','sn','','','fs','sc','zg','cm','ar','fs','zg','ar','zg','','','','','','','','bs'],ROLEN={bs:'最終頭目',ar:'空中襲擊',as:'突擊',fs:'火力支援',hu:'獵殺',sc:'偵察',cm:'指揮',zg:'雜魚',sn:'伏擊狙擊'};
 // 各職能交戰距離（公尺）：太遠就靠近、太近就後退
@@ -693,16 +704,7 @@ function camFPV(dt){if(assist&&P.alive)assistAim(dt,cam.position);const a=cyaw+o
 $('#fa').onclick=()=>{if(fpv)setFPV(false);else setFree(!free)};addEventListener('keydown',e=>{if(e.code=='KeyF')setFree(!free)});
 /* ---- world: patrols, base, exploration ---- */
 // u: route waypoints; t: unit types (index into TY)
-let PATROLS=[];const PATROLS_A=[{n:'城鎮巡邏隊',r:[[38,32],[80,36],[84,78],[40,80]],t:[0,6]},{n:'泥沼巡邏隊',r:[[-34,28],[-62,20],[-94,46],[-70,88],[-40,72]],t:[2]},
- {n:'高地巡邏隊',r:[[28,-30],[30,-70],[18,-100],[8,-66]],t:[1,6]},{n:'道路哨兵',r:[[24,6],[26,40],[20,84],[26,40]],t:[6]},
- {n:'喪鐘要塞',r:[[86,-44]],t:[4,4,4,4,5,5,5,5,5,5,5,9,9,10,10,10],fixed:1,
-  // four howitzers in a line; three bunkers on the west rim, one on each flank, one either side of the ramp top; two AT guns; three quad AA mounts
-  p:[[0,-21],[0,-7],[0,7],[0,21],[-34,-13],[-35.5,0],[-34,13],[-20,31],[-20,-31],[-5,30.6],[16.6,26.2]].map(([x,z])=>[FORT[0]+x,FORT[1]+z]).concat([[ATP[0][0],ATP[0][1]],[ATP[4][0],ATP[4][1]],...AAP]),
-  y:[-PI/2,-PI/2,-PI/2,-PI/2,-PI/2,-PI/2,-PI/2,0,PI,.2,.2,ATP[0][2],ATP[4][2],-PI/2,-PI/2,PI/2]},
- {n:'南側要道反戰車砲',r:[ATP[1]],t:[9],fixed:1,p:[ATP[1]],y:[ATP[1][2]]},{n:'坡道下反戰車砲',r:[ATP[2]],t:[9],fixed:1,p:[ATP[2]],y:[ATP[2][2]]},{n:'北側要道反戰車砲',r:[ATP[3]],t:[9],fixed:1,p:[ATP[3]],y:[ATP[3][2]]},
- {n:'裝甲巡邏隊',r:[[-30,70],[8,80],[30,34],[-6,44]],t:[3,8]},{n:'砲兵觀測組',r:[[-40,-100],[-80,-130],[-10,-150],[20,-120]],t:[11,12]},{n:'刺蝟群（城鎮）',r:[[60,50],[70,20],[40,10],[30,60]],t:[13,13,13,13,13,13,13,13]},{n:'刺蝟群（泥沼邊）',r:[[-20,40],[-40,10],[-10,-10]],t:[13,13,13,13,13,13]},{n:'第一指揮小隊',r:[[-10,120],[40,128],[30,160],[-30,150]],t:[14,0,8]},{n:'要塞前哨',r:[[36,-14],[46,-60],[22,-92],[10,-40]],t:[12,0]},{n:'北方砲兵組',r:[[100,100],[145,125],[120,155],[80,140]],t:[11,11]},{n:'東部巡邏隊',r:[[150,-10],[160,-90],[130,-140],[140,40]],t:[3,6]},{n:'重砲伏擊組',r:[[-70,-80],[-95,-100],[-50,-105]],t:[8]},{n:'三叉戟砲兵組',r:[[-40,-10],[-70,-30],[-30,-60]],t:[16,0]},{n:'Mücke 蜂群（城鎮上空）',r:[[50,30],[80,60],[40,80]],t:[17,17,17,17,17]},{n:'Mücke 蜂群（南方）',r:[[-20,-110],[30,-140],[-50,-150]],t:[17,17,17,17,17]},{n:'Spinne 爬蟲群（高地）',r:[[30,-40],[50,-90],[10,-75]],t:[19,19,19,19]},{n:'Spinne 爬蟲群（西側）',r:[[-90,10],[-110,60],[-70,40]],t:[19,19,19,19]},{n:'武裝導彈列車',train:1,only:'train',r:[[0,-150]],t:[20,21,22,23]},{n:'車站燃料庫',only:'train',fixed:1,r:[DEPOT[0]],t:[24,24],p:DEPOT,y:[0,.1]},{n:'車站守備隊',only:'train',r:[[0,-118],[34,-116],[50,-132],[-10,-128]],t:[16,0,0]},{n:'Spinne 爬蟲群（車站）',only:'train',r:[[14,-152],[-16,-138],[40,-150]],t:[19,19,19,19]},{n:'導彈基地',only:'msl',fixed:1,r:[MBASE],t:[25,25,26,10,10,5,5,9],p:[[130,150],[153,131],[152,156],[124,128],[160,146],[115,142],[140,113],[126,118]],y:[0,0,0,0,0,-PI/2,PI,-2.36]},{n:'基地巡邏隊',only:'msl',r:[[108,108],[172,108],[172,172],[108,172]],t:[16,3]},{n:'Hornisse 基地空防',only:'msl',r:[[140,140],[100,165],[165,100]],t:[15]},{n:'Spinne 爬蟲群（基地）',only:'msl',r:[[120,100],[100,130]],t:[19,19,19,19]},{n:'終焉兵器',only:'boss',r:[[-10,110],[30,120],[10,145],[-30,135]],t:[27]},{n:'終焉護衛隊',only:'boss',r:[[-20,100],[20,110],[0,135]],t:[14,0,0,16]},{n:'終焉空中護衛',only:'boss',r:[[-10,110],[40,90],[-40,90]],t:[15]},{n:'Spinne 爬蟲群（丘陵）',only:'boss',r:[[-40,70],[20,70],[0,95]],t:[19,19,19,19]},{n:'Geier 轟炸機',r:[[0,0],[120,80],[-100,100],[-60,-120],[100,-110]],t:[18]},{n:'Hornisse 雙機編隊',r:[[20,-110],[120,-20],[60,110],[-60,120],[-110,40],[-40,-60]],t:[15,15]},
- // 圈套（主人 2026-12-17「誘敵深入設置圈套」）：兩台輕裝掘墓者在西側晃，被發現就邊打邊退到北側要道；那裡的伏擊組（斷頭台＋守墓人）和北側反戰車砲一直不動、不回應呼叫，等玩家追到 50 公尺內或被打中才一起開火
- {n:'誘餌小隊',r:[[-70,30],[-92,62],[-58,74]],t:[1,1],lure:{to:[-6,22]}},{n:'北側要道伏擊組',amb:1,r:[[14,50]],p:[[18,54],[-14,52]],t:[8,3],y:[-PI/2,-PI/2]}];
+let PATROLS=[];
 let groups=[];
 // 敵人耐久（主人 2026-12-17「調回最一開始 1v1 那樣」）：最初版本玩家主砲傷害 72、爆擊 22%，打掘墓者車體 620 平均要 7.5 發；
 // 現在主砲 88、爆擊 12%，所以所有敵方部位 ×1.15，並拿掉「車體剩 35% 以下被擊穿有 22% 直接擊毀」，命中幾發才倒回到最初的手感
@@ -713,8 +715,8 @@ const RNG={'':[50],'+m':[50,80],'+h':[50,0,120],u:[0,65],t:[70],'t+m':[70,90],h:
 const grpOn=g=>{const o=g.only&&[].concat(g.only);return msn.solo?!!o&&o.includes(msn.id):!o||o.includes(msn.id)};
 function spawnAll(){for(const M of foes)drop(M);foes=[];groups=PATROLS.filter(grpIn(mapK)).map(mkGroup);const dead=SEC[mapK];if(dead)for(const M of[...foes])if(dead.has(M.sid)){drop(M);foes.splice(foes.indexOf(M),1)}}
 // 一個小隊出場（var＝這次出擊隨機選一種配置，raid＝空襲機隊這類中途加入的小隊）
-function mkGroup(g,gi){if(g.var)g={...g,...g.var[thPick(mapK,g.n,()=>Math.random()*g.var.length|0)]};const GR={...g,i:gi,state:'patrol',wi:0,calm:0};if(g.train){GR.tr={s:RLEN*.42,dir:1,v:0};GR.cars=[]}g.t.forEach((ti,j)=>{const ty=TY[ti],[x,z]=g.p?g.p[j]:g.r[0],o=g.p?0:j;const M=ty[2]=='i'?goetter(scene,ty[0],ty[1]):ty[2]=='o'?silo(scene,ty[0],ty[1]):ty[2]=='j'?radar(scene,ty[0],ty[1]):ty[2]=='r'?zugCar(scene,ty[0],ty[1],ty[3].sub):ty[2]=='y'?(ty[3]&&ty[3].sub=='H'?hangar(scene,ty[0],ty[1]):ty[3]&&ty[3].sub=='L'?leitstand(scene,ty[0],ty[1]):depot(scene,ty[0],ty[1])):ty[2]=='n'?spinne(scene,ty[0],ty[1]):ty[2]=='b'?geier(scene,ty[0],ty[1]):ty[2]=='d'?muecke(scene,ty[0],ty[1]):ty[2]=='w'?dreizack(scene,ty[0],ty[1]):ty[2]=='v'?hornisse(scene,ty[0],ty[1]):ty[2]=='c'?dirigent(scene,ty[0],ty[1]):ty[2]=='z'?igel(scene,ty[0],ty[1]):ty[2]=='s'?spaeher(scene,ty[0],ty[1]):ty[2]=='q'?quadAA(scene,ty[0],ty[1]):ty[2]=='h'?destroyer(scene,ty[0],ty[1]):ty[2]=='k'?atgun(scene,ty[0],ty[1]):ty[2]=='t'?tank(scene,ty[0],ty[1],ty[3]):ty[2]=='a'?artillery(scene,ty[0],ty[1]):ty[2]=='g'?bunker(scene,ty[0],ty[1]):enemy(scene,ty[0],ty[1],ty[2],ty[3]);eyes(M);useBlender(M,look.bl);setup(M,'zdn'.includes(ty[2])&&ty[2]?x+(j%4)*2.4:x-o*7,'zdn'.includes(ty[2])&&ty[2]?z+(j>>2)*2.4:z-o*5,g.y?g.y[j]:ty[2]=='a'||ty[2]=='g'||ty[2]=='k'?-PI/2:0);for(const k in M.parts){const p=M.parts[k];p.max=p.hp=Math.round(p.max*HPK)}const R0=RNG[ty[2]+(ty[3]&&ty[3].msl?'+m':ty[3]&&ty[3].how?'+h':'')]||RNG[ty[2]];if(R0){M.rng=R0[0];M.prng=R0[1];M.hrng=R0[2]}
-  Object.assign(M,{sid:gi+':'+j,role:ROLE_T[ti]||'',fl:j%2?-1:1,mobile:!'agkqyoj'.includes(ty[2])||!ty[2],bt:0,cd:ty[2]=='a'?4:ty[2]?5:3,mcd:4,dir:1,dT:4,grp:GR,slot:j,see:ty[2]=='i'?120:ty[2]=='o'?0:ty[2]=='j'?120:ty[2]=='y'?0:ty[2]=='r'?110:ty[2]=='n'?42:ty[2]=='b'?110:ty[2]=='d'?55:ty[2]=='w'?70:ty[2]=='v'?85:ty[2]=='c'?70:ty[2]=='z'?45:ty[2]=='s'?75:ty[2]=='q'?65:ty[2]=='k'?60:M.big?72:ty[2]=='g'?50:ty[2]=='a'?55:ty[2]=='u'?40:32});foes.push(M);if(M.role=='cm')GR.cmdr=M;if(GR.cars){M.off=j*10.2;GR.cars.push(M)}if('yoji'.includes(ty[2])&&ty[2]||ty[3]&&'LM'.includes(ty[3].sub)||g.goal)M.goal=1});if(GR.tr)trainStep(GR,0);return GR}
+function mkGroup(g,gi){if(g.var)g={...g,...g.var[thPick(mapK,g.n,()=>Math.random()*g.var.length|0)]};const GR={...g,i:gi,state:'patrol',wi:0,calm:0};if(g.train){GR.tr={s:RLEN*.42,dir:1,v:0};GR.cars=[]}g.t.forEach((ti,j)=>{const ty=TY[ti],[x,z]=g.p?g.p[j]:g.r[0],o=g.p?0:j;const M=ty[2]=='i'?goetter(scene,ty[0],ty[1]):ty[2]=='o'?silo(scene,ty[0],ty[1]):ty[2]=='j'?radar(scene,ty[0],ty[1]):ty[2]=='r'?zugCar(scene,ty[0],ty[1],ty[3].sub):ty[2]=='y'?(ty[3]&&ty[3].sub=='H'?hangar(scene,ty[0],ty[1]):ty[3]&&ty[3].sub=='L'?leitstand(scene,ty[0],ty[1]):depot(scene,ty[0],ty[1])):ty[2]=='n'?spinne(scene,ty[0],ty[1]):ty[2]=='b'?geier(scene,ty[0],ty[1]):ty[2]=='d'?muecke(scene,ty[0],ty[1]):ty[2]=='w'?dreizack(scene,ty[0],ty[1]):ty[2]=='v'?hornisse(scene,ty[0],ty[1]):ty[2]=='c'?dirigent(scene,ty[0],ty[1]):ty[2]=='z'?igel(scene,ty[0],ty[1]):ty[2]=='s'?spaeher(scene,ty[0],ty[1]):ty[2]=='q'?quadAA(scene,ty[0],ty[1]):ty[2]=='h'?destroyer(scene,ty[0],ty[1]):ty[2]=='k'?atgun(scene,ty[0],ty[1]):ty[2]=='t'?tank(scene,ty[0],ty[1],ty[3]):ty[2]=='a'?artillery(scene,ty[0],ty[1]):ty[2]=='g'?bunker(scene,ty[0],ty[1]):ty[2]=='e'?emplace(scene,ty[0],ty[1],ty[3].id,g.y?g.y[j]:0):enemy(scene,ty[0],ty[1],ty[2],ty[3]);eyes(M);useBlender(M,look.bl);setup(M,'zdn'.includes(ty[2])&&ty[2]?x+(j%4)*2.4:x-o*7,'zdn'.includes(ty[2])&&ty[2]?z+(j>>2)*2.4:z-o*5,g.y?g.y[j]:ty[2]=='a'||ty[2]=='g'||ty[2]=='k'?-PI/2:0);for(const k in M.parts){const p=M.parts[k];p.max=p.hp=Math.round(p.max*HPK)}const R0=RNG[ty[2]+(ty[3]&&ty[3].msl?'+m':ty[3]&&ty[3].how?'+h':'')]||RNG[ty[2]];if(R0){M.rng=R0[0];M.prng=R0[1];M.hrng=R0[2]}
+  Object.assign(M,{sid:gi+':'+j,role:ROLE_T[ti]||'',fl:j%2?-1:1,mobile:!'agkqyoje'.includes(ty[2])||!ty[2],bt:0,cd:ty[2]=='a'?4:ty[2]?5:3,mcd:4,dir:1,dT:4,grp:GR,slot:j,see:ty[2]=='i'?120:ty[2]=='o'?0:ty[2]=='j'?120:ty[2]=='y'?0:ty[2]=='r'?110:ty[2]=='n'?42:ty[2]=='b'?110:ty[2]=='d'?55:ty[2]=='w'?70:ty[2]=='v'?85:ty[2]=='c'?70:ty[2]=='z'?45:ty[2]=='s'?75:ty[2]=='q'?65:ty[2]=='k'?60:M.big?72:ty[2]=='g'?50:ty[2]=='a'?55:ty[2]=='u'?40:32});foes.push(M);if(M.role=='cm')GR.cmdr=M;if(GR.cars){M.off=j*10.2;GR.cars.push(M)}if('yoji'.includes(ty[2])&&ty[2]||ty[3]&&'LM'.includes(ty[3].sub)||g.goal)M.goal=1});if(GR.tr)trainStep(GR,0);return GR}
 function alert(M,why){const GR=M.grp;if(!GR||GR.state=='fight')return;GR.state='fight';GR.calm=0;if(GR.amb){GR.sprung=1;banner('中了埋伏！'+GR.n+'開火');shake=Math.max(shake,.2)}for(const X of foes)if(X.grp===GR&&X.alive){label(wp(X.parts.hull),X.role=='sn'||GR.amb?'伏擊':GR.lure?'後撤':'發現目標',GR.lure?'y':'r');if(X.role=='sn'&&X.cd>1.6)X.cd=1.6}banner(GR.n+'發現你');tone(880,440,.5,.08,'square');
  // 交戰的小隊會呼叫附近所有小隊：越近越快趕到（主人 2026-12-17：旁邊的小隊不能裝沒看到）
  for(const o of groups){if(o===GR||o.state=='fight'||o.fixed||o.amb)continue;const ds=foes.filter(X=>X.grp===o&&X.alive).map(X=>X.pos.distanceTo(M.pos));if(!ds.length)continue;const dm=Math.min(...ds);if(dm<60/c3K)setTimeout(()=>join(o,GR),(1200+dm*40)*c3K)}
@@ -778,9 +780,9 @@ function mapDraw(){const m=$('#mbig');$('#map').classList.toggle('tac',!!(tac&&M
 $('#mm').onclick=()=>{$('#map').hidden=false;tac=true;mapDraw()};$('#mtg').onclick=e=>{e.stopPropagation();tac=!tac;mapDraw()};$('#map').onclick=()=>{$('#map').hidden=true};
 const atBase=()=>mode=='hq';
 function hot(){return foes.some(M=>M.alive&&M.grp.state=='fight'&&M.pos.distanceTo(P.pos)<60)}
-function rest(){if(hot()||over)return;$('#bp').hidden=true;const got=msn.done&&msn.tp?msn.tp:0;if(got){tpEarn+=got;skSave()}const x0=xp0;let nu='';if(msn.done&&msn.id!='free'){const was=new Set(clear);xpAdd(msn.xp??msn.tp*20);clear.add(msn.id);try{localStorage.setItem('abendrot-clear',JSON.stringify([...clear]))}catch(e){}nu=MS.filter(m=>m.req==msn.id&&!was.has(msn.id)).map(m=>m.n).join('、')}save();goHQ({h:msn.done?'任務完成':msn.fail?'任務失敗':'提前撤離',n:msn.n,k:kills,tk:tpEarn-msn.tp0-got,tm:got,xp:xp-x0,nu})}
+function rest(){if(hot()||over)return;$('#bp').hidden=true;if(msn.op&&!msn.done&&!msn.fail)msn.fail='沒有完成全部作戰目標就撤離';const got=msn.done&&msn.tp?msn.tp:0;if(got){tpEarn+=got;skSave()}const x0=xp0;let nu='';if(msn.done&&msn.id!='free'){const was=new Set(clear);xpAdd(msn.xp??msn.tp*20);clear.add(msn.id);try{localStorage.setItem('abendrot-clear',JSON.stringify([...clear]))}catch(e){}nu=MS.filter(m=>m.req==msn.id&&!was.has(msn.id)).map(m=>m.n).join('、')}save();goHQ({h:msn.op?(msn.done?'作戰勝利':'作戰失敗'):msn.done?'任務完成':msn.fail?'任務失敗':'提前撤離',n:msn.n,k:kills,tk:tpEarn-msn.tp0-got,tm:got,xp:xp-x0,nu})}
 function save(){try{localStorage.setItem(MAP.fog,btoa(String.fromCharCode(...seen)))}catch(e){}}
-$('#bb').onclick=()=>{if(dropS||over)return;const h=hot();$('#bp').hidden=false;$('#bt').textContent=h?'附近還有交戰中的敵人，回收機無法降落。先脫離接觸（60 公尺內沒有交戰中的敵人）。':msn.done?(msn.tp?`任務目標已達成。撤離後獲得任務獎勵 ${msn.tp} 技術點。`:'撤離後回到基地。'):msn.id=='free'?'自由作戰沒有任務獎勵。撤離後回到基地，擊毀取得的技術點會保留。':'任務目標還沒完成，現在撤離拿不到任務獎勵；擊毀取得的技術點會保留。';$('#rest').disabled=h};$('#rest').onclick=rest;$('#bx').onclick=()=>{$('#bp').hidden=true};
+$('#bb').onclick=()=>{if(dropS||over)return;const h=hot();$('#bp').hidden=false;$('#bt').textContent=h?'附近還有交戰中的敵人，回收機無法降落。先脫離接觸（60 公尺內沒有交戰中的敵人）。':msn.done?(msn.tp?`任務目標已達成。撤離後獲得任務獎勵 ${msn.tp} 技術點。`:'撤離後回到基地。'):msn.op?'作戰目標還沒全部完成（剩 '+opLeft().filter(x=>x.n).length+' 項）。現在撤離就是作戰失敗，拿不到作戰獎勵；擊毀取得的技術點會保留。':msn.id=='free'?'自由作戰沒有任務獎勵。撤離後回到基地，擊毀取得的技術點會保留。':'任務目標還沒完成，現在撤離拿不到任務獎勵；擊毀取得的技術點會保留。';$('#rest').disabled=h};$('#rest').onclick=rest;$('#bx').onclick=()=>{$('#bp').hidden=true};
 $('#nt').onclick=nextTarget;addEventListener('keydown',e=>{if(e.code=='KeyE')nextTarget()});
 function buildP(x,z,yaw,keep){setTimeout(fpvBody,0);const old=keep?P:null;P=player(scene,PAL.blk,{R:mod.armR,L:mod.armL},mod.back,mod.eng,{R:mod.amR,L:mod.amL},mod.ad);useBlender(P,look.bl);setup(P,x,z,yaw);Object.assign(P,{mobile:true,noise:0});applyMod();fixLoad();for(const S of P.slots){S.ammo=AM[S.w];if(S.w=='can')fillCan(S)}P.at=ATK.find(k=>load[k]>0)||'ap';{const mm=has('s3')?18:12,hm=has('s3')?14:10;P.ms=P.muzP?{type:'msl',ammo:mm,max:mm,cd:0,salvo:0}:P.muzH?{type:'how',ammo:hm,max:hm,cd:0}:P.parts.pack?{type:mod.back,ammo:mod.back=='rep'?3:2,max:mod.back=='rep'?3:2,cd:0,ch:0}:null}P.era=has('ax')?(old&&old.era!=null?old.era:3):0;if(old&&old.ms&&P.ms&&old.ms.type==P.ms.type)P.ms.ammo=old.ms.ammo;$('#bm').hidden=!P.ms;if(P.ms)$('#bm').textContent=MSN[P.ms.type]+(P.ms.type=='rep'||P.ms.type=='amm'?' '+P.ms.ammo:'');
  if(old){for(const k in old.parts){const o=old.parts[k],p=P.parts[k];if(!p||(k=='cannon'||k=='gat')&&(old.slots.find(q=>q.key==k).w!=P.slots.find(q=>q.key==k).w||old.slots.find(q=>q.key==k).l!=P.slots.find(q=>q.key==k).l))continue;if(!o.alive&&p.kind!='leg')breakPart(p,v(0,1,0),true);else{p.hp=o.hp/o.max*p.max;p.lame=o.lame;p.m.uniforms.uBurn.value=o.m.uniforms.uBurn.value}}
@@ -835,6 +837,7 @@ function podAI(M,tp,d,off,dt,n,cdR,lab,sc0){const a=M.parts,pods=['podL','podR']
  if(M.salvo){M.sT-=dt;if(M.sT<=0){M.sT=.15;const k=pods[M.salvo%pods.length];M.salvo--;const sc=a.opt&&a.opt.alive?sc0:sc0*2.2,t=M.tgt.clone();t.x+=rand(-sc,sc);t.z+=rand(-sc,sc);t.y=height(t.x,t.z);launch(M,M.muzP[k].getWorldPosition(v()),t,.55,M.air?{str:62}:{});if(M.kind=='u')M.recoil=.4;if(!M.salvo)M.pcd=rand(...cdR)*Math.sqrt(nFight)}}}
 const safe=()=>mode!='field'||!!dropS||!!P&&G.uTime.value<(P.grace||0);
 function stepFoe(M,dt){if(!M.alive)return;const a=M.parts,eng=a.eng?a.eng.alive:true;const dx=P.pos.x-M.pos.x,dz=P.pos.z-M.pos.z,d=Math.hypot(dx,dz),to=Math.atan2(dx,dz);const GR=M.grp;
+ if(M.kind=='e'){empAI(M,dt,d,to);return}
  if(GR.state!='fight'){if(P.alive&&!safe()&&(d<(GR.amb?50:M.see)*(swamp(P.pos.x,P.pos.z)>.5?.8:1)*(has('e3')?.8:1)*(LD.loud||1)||P.noise>0&&d<(GR.amb?35:70)))alert(M);else{if(M.mobile&&eng&&!GR.amb)patrol(M,dt);else M.vel.multiplyScalar(.9);return}}
  if(M===foes.find(X=>X.grp===GR)){if(safe())GR.calm+=dt*3;if((M.kind=='a'?d>130&&!groups.some(o=>o!==GR&&o.state=='fight'):d>(GR.help?150:85))||!P.alive){GR.calm+=dt;if(GR.calm>(M.kind=='a'?30:8)){GR.state='patrol';GR.help=0;GR.wi=0;GR.lured=0;GR.lt0=null;GR.sprung=0;M.warn=M.pwarn=false;M.salvo=0}}else GR.calm=0}
  if(a.eng&&!eng){a.hull.hp-=3*dt;dia();if(a.hull.hp<=0){breakPart(a.hull,v(0,1,0));return}}
@@ -871,6 +874,60 @@ function stepFoe(M,dt){if(!M.alive)return;const a=M.parts,eng=a.eng?a.eng.alive:
  else if(a.tur.alive){const lead=M.ld??.4,t=tp.clone().addScaledVector(P.vel,d/40*lead);let off=aim(M,t,eng?.9:.3,dt);if(M.cas){M.ty=M.yaw+clamp(wrap(M.ty-M.yaw),-.2,.2);off=Math.abs(wrap(Math.atan2(t.x-M.pos.x,t.z-M.pos.z)-M.ty))}M.cd-=dt;if(M.muzP)podAI(M,tp,d,off,dt,4,[9,12],'飛彈鎖定',2.6);if(M.how)howAI(M,tp,d,dt);if(a.gun.alive){const inR=d<=(M.rng||999);if(M.cd<(M.big?1.8:.9)&&!M.warn&&inR){M.warn=true;label(M.muz.getWorldPosition(v()),M.big?'重砲瞄準中':'瞄準中',M.big?'r':'y')}if(M.warn&&Math.random()<.4){const m=M.muz.getWorldPosition(v());fx.add({x:m.x,y:m.y,z:m.z,vx:0,vy:0,vz:0,k:1,s:.5,life:.06,a:1,fade:0,c:[1,.3,.2]})}
    if(M.cd<=0&&inR&&off<(M.big?.08:.15)){M.cd=(M.big?rand(6,7.2):rand(3.2,4.4))*Math.sqrt(nFight)*(cmdK(M)<1?.88:cmdK(M)>1?.75:1);M.warn=false;M.ld=rand(0,1);M.aimAt=['hull','plL','plR','legL','legR','gat','cannon','plF'][rand(8)|0];const m=M.muz.getWorldPosition(v());if(M.big){shoot(M,m,t,a.opt.alive?.012:.05,58,{pen:190,dmg:140,big:true});flash(m,4.2,8);smoke(m,14,1.3,{c:[.62,.58,.5],a:.85,life:1.5});dust(v(m.x,height(m.x,m.z),m.z),22,1.8);M.recoil=1.8;SND.can(1.5);if(d<60)shake=Math.max(shake,.15)}else{shoot(M,m,t,a.opt.alive?.02:.07,M.kind=='t'?48:40,{pen:M.kind=='t'?120:100,dmg:M.kind=='t'?68:55,big:true});flash(m,2.8,5);smoke(m,6,.75,{c:[.6,.56,.5],a:.8,life:.9});dust(v(m.x,height(m.x,m.z),m.z),10,1.1);M.recoil=1.1;SND.can(1.1)}}}}
  if(a.mg&&a.mg.alive){M.mcd-=dt;M.mgH.rotation.y=clamp(wrap(to-M.yaw),-.7,.7);if(M.mcd<0&&Math.abs(wrap(to-M.yaw))<.75&&d<22){M.mt=(M.mt||0)-dt;if(M.mt<=0){M.mt=.11;const m=M.muz2.getWorldPosition(v());shoot(M,m,tp,.045,60,{pen:26,dmg:1.8});flash(m,.6,.7);SND.gat()}if(M.mcd<-1)M.mcd=rand(2.5,4.5)}}}
+// ---- 接管火砲與工事（emplace.js，kind 'e'）：照 DESIGN「等級一德軍火砲與工事：遊戲數值」的射程、間隔、穿甲、高爆 ----
+let PRE=[];// 迫擊砲預先標定點（世界座標，地圖建好時填）
+const spotAny=()=>groups.some(o=>o.state=='fight'&&!o.raid);
+// 接敵回報：交戰中的敵人真的看得到你（距離內、有視線），就把你當下的座標回報上去；回報要約 5 秒才傳到砲兵，10 秒沒新回報就失效
+const REP={t:-1e9,t0:-1e9,p:new T.Vector3()};
+function repStep(){const now=G.uTime.value;if(!P||!P.alive||safe())return;let by=spotted();
+ if(!by){let n=0;const tp=wp(P.parts.hull);for(const M of foes){if(!M.alive||!M.grp||M.grp.state!='fight'||M.grp.raid)continue;const R=M.kind=='e'?(M.sp.see||0):(M.see||0),d=M.pos.distanceTo(P.pos);if(!R||d>R*1.1)continue;if(++n>8)break;
+  const e=M.kind=='e'?M.muz.getWorldPosition(v()).add(v(0,.5,0)):wp(M.parts.hull).add(v(0,1.5,0));if(M.air||los(e,tp)){by=true;break}}}
+ if(by){if(now-REP.t>15)REP.t0=now;REP.t=now;REP.p.copy(P.pos)}}
+const repOK=()=>G.uTime.value-REP.t<10&&G.uTime.value-REP.t0>5;
+const roleOK=(M,r)=>M.sp.P.every(x=>x[4]!=r||!M.parts[x[0]]||M.parts[x[0]].alive);
+// 觀測所看得到你：150 公尺內、有視線（砲兵精準射擊的條件，DESIGN 第三節第 7 項）
+function obsSees(id='ost',R=150){for(const M of foes){if(!M.alive||M.eid!==id||!empArmed(M))continue;const d=M.pos.distanceTo(P.pos);if(d>R)continue;const e=M.parts[id=='ost'?'sch':'rf'];if(e&&los(wp(e),wp(P.parts.hull)))return M}return null}
+function empAI(M,dt,d,to){const S=M.sp,a=M.parts,GR=M.grp;if(!P.alive)return;
+ if(GR.state!='fight'&&S.see&&d<S.see*(swamp(P.pos.x,P.pos.z)>.5?.8:1)*(LD.loud||1)&&!safe())alert(M);
+ const tr=roleOK(M,'tur')?S.tr:0,eye=roleOK(M,'eye'),fk=roleOK(M,'feed')?1:2.5,pw=roleOK(M,'pow'),tp=wp(P.parts[M.aimAt&&P.parts[M.aimAt].alive?M.aimAt:'hull']);
+ const clampArc=()=>{if(S.arc!=null)M.ty=M.yaw+clamp(wrap(M.ty-M.yaw),-S.arc,S.arc)},inArc=()=>S.arc==null||Math.abs(wrap(to-M.yaw))<S.arc+.05;
+ const used=()=>{if(!pw){M.res--;if(!empArmed(M))kill(M,false)}};
+ if(!empArmed(M)||safe())return;
+ const live=GR.state=='fight';
+ // 托布魯克坑：坑頂齊地，武器裝在升降柱上，交戰時才升出坑口（升到頂才能射擊），平時縮回坑裡
+ if(S.lift){const up=live&&d<S.rng+20;M.lift=clamp(M.lift+(up?.7:-.4)*dt,0,1);M.tur.position.y=M.tur0.y+M.lift*S.lift/2;if(up&&M.lift<1){if(!M.liftL){M.liftL=1;label(M.muz.getWorldPosition(v()).add(v(0,1,0)),'升出坑口','y')}return}if(!up)M.liftL=0}
+ // PaK 40：輪轂馬達自己換陣地，每打兩發往旁邊挪幾公尺（移動中不能開火）
+ if(S.shift&&M.mv!=null){const st=Math.sign(M.mv-M.off)*Math.min(Math.abs(M.mv-M.off),1.2*dt);M.off+=st;M.tur.position.x=M.tur0.x+M.off/2;if(Math.abs(M.mv-M.off)<.05)M.mv=null;if(live&&tr)aim(M,tp,tr*.5,dt);return}
+ // Opel 卡車：平時沿跑道邊來回開，交戰時停車射擊，打完一個彈夾就開到別處
+ if(S.drive){if(!M.home){M.home=M.pos.clone();M.dv=null}
+  if(M.dv==null&&(!live||d>S.rng+15)&&(M.dvT=(M.dvT??rand(3,8))-dt)<=0){M.dvT=rand(6,12);M.dv=v(M.home.x+rand(-30,30),0,M.home.z+rand(-6,6))}
+  if(M.dv){const dx=M.dv.x-M.pos.x,dz=M.dv.z-M.pos.z,L=Math.hypot(dx,dz);if(L<1.5){M.dv=null;M.vel.set(0,0,0)}else{const hd=Math.atan2(dx,dz),oy=M.yaw;M.yaw=turn(M.yaw,hd,1.1*dt);M.ty+=M.yaw-oy;const f=Math.max(0,Math.cos(wrap(hd-M.yaw)))*4.5;M.vel.set(Math.sin(M.yaw)*f,0,Math.cos(M.yaw)*f);M.pos.x+=M.vel.x*dt;M.pos.z+=M.vel.z*dt;if(Math.random()<dt*5)dust(v(M.pos.x,height(M.pos.x,M.pos.z),M.pos.z),2,.8);return}}}
+ if(S.mode=='obs'){if(live&&d<S.see&&tr){aim(M,tp,tr,dt)}return}
+ if(S.mode=='how'){if(repOK()&&tr){M.ty=turn(M.ty,to,tr*dt)}return}
+ if(S.mode=='gun'||S.mode=='auto'){if(!live||d>S.rng+15||!inArc())return;const t=tp.clone().addScaledVector(P.vel,d/S.spd*rand(.3,.9));aim(M,t,tr,dt);clampArc();if(S.big||S.mode=='auto')M.pitch=Math.max(M.pitch,-.15);
+  const off=Math.abs(wrap(Math.atan2(t.x-M.pos.x,t.z-M.pos.z)-M.ty));M.cd-=dt;if(d>S.rng)return;
+  if(M.cd<1.3&&!M.warn&&off<.4){M.warn=true;label(M.muz.getWorldPosition(v()),S.big?'反戰車砲瞄準':'瞄準中',S.big?'r':'y')}
+  if(S.mode=='auto'){if(M.cd>0||off>.12)return;M.mt=(M.mt||0)-dt;if(M.mt>0)return;M.mt=S.mt;M.cl=(M.cl??S.clip)-1;const m=M.muz.getWorldPosition(v());shoot(M,m,t,S.sp*(eye?1:3),S.spd,{pen:S.pen,dmg:S.dmg});flash(m,1.4,2.2);SND.can(.6);if(M.cl<=0){M.cl=S.clip;M.cd=S.cd*fk*Math.sqrt(nFight);M.warn=false;used();if(S.drive&&M.home){M.dv=v(M.home.x+rand(-30,30),0,M.home.z+rand(-6,6));label(M.muz.getWorldPosition(v()).add(v(0,1.5,0)),'換位置','y')}}return}
+  if(M.cd<=0&&off<(S.big?.06:.1)){const m=M.muz.getWorldPosition(v());if(d>60&&!los(m,tp)){M.cd=.8;return}
+   M.cd=S.cd*fk*rand(.9,1.15)*Math.sqrt(nFight);M.warn=false;M.aimAt=['hull','plL','plR','legL','legR','gat','cannon','plF'][rand(8)|0];
+   shoot(M,m,t,S.sp*(eye?1:3),S.spd,{pen:S.pen,dmg:S.dmg,big:true});flash(m,S.big?3.6:2.6,S.big?7:5);smoke(m,S.big?10:6,S.big?1.1:.75,{c:[.64,.6,.52],a:.85,life:1.2});dust(v(m.x,height(m.x,m.z),m.z),S.big?18:10,S.big?1.5:1.1);if(S.har<100)M.recoil=S.big?1.5:1.1;if(S.shift&&(M.sh=(M.sh||0)+1)%2==0){M.mv=clamp(M.off+(Math.random()<.5?-1:1)*rand(3,S.shift),-S.shift,S.shift);label(M.muz.getWorldPosition(v()).add(v(0,1.5,0)),'換陣地','y')}SND.can(S.big?1.3:1);if(d<50)shake=Math.max(shake,.1);used()}return}
+ if(S.mode=='mg'){if(!live||d>S.rng||!inArc())return;aim(M,tp,tr,dt);clampArc();const off=Math.abs(wrap(to-M.ty));M.bt-=dt;if(M.bt<-1.3)M.bt=rand(1.2,2);
+  if(M.bt>0&&off<.2){M.mt=(M.mt||0)-dt;if(M.mt<=0){M.mt=S.mt;const m=M.muz.getWorldPosition(v());shoot(M,m,tp,S.sp*(eye?1:2),70,{pen:S.pen,dmg:S.dmg});flash(m,.6,.9);if((M.gs=(M.gs||0)+1)%2)SND.gat();if(M.gs%40==0)used()}}return}
+ // 曲射：迫擊砲、火箭砲、海岸砲。只要你被發現（有小隊在交戰）就打；海岸砲還要射擊指揮所活著才準
+ // 主人 2026-12-18：曲射火力要真的發現你才打：自己看得到你、觀測所／射擊指揮所看得到你（打你現在的位置），
+ // 或別的部隊看到你、把座標回報上來（打回報時你所在的位置，你走開了就打空）
+ if(d>S.rng||d<(S.min||0))return;if(S.mode=='coast'&&!inArc())return;
+ const fcS=S.mode=='coast'&&!!obsSees('fcp',420),own=live&&d<(S.see||0)&&(M.losT=(M.losT||0)-dt)<=0&&(M.losT=.5,M.losV=los(M.muz.getWorldPosition(v()),tp),M.losV)||live&&M.losV&&d<(S.see||0),
+  exact=own||fcS||!!obsSees(),rp=repOK();if(!exact&&!rp)return;const base=exact?tp:REP.p.clone().setY(height(REP.p.x,REP.p.z)+1);
+ if(tr){M.ty=turn(M.ty,to,tr*dt);clampArc()}M.pitch=S.mode=='rock'?.7:S.mode=='coast'?.25:0;M.cd-=dt;
+ const fire=sc=>{const t=exact?base.clone().addScaledVector(P.vel,rand(.4,1.4)):base.clone();const r=rand(0,sc),q=rand(6.283);t.x+=Math.cos(q)*r;t.z+=Math.sin(q)*r;t.y=height(t.x,t.z);const m=M.muz.getWorldPosition(v());return[m,t]};
+ if(S.mode=='rock'){if(M.sl>0){M.st-=dt;if(M.st>0)return;M.st=S.st;M.sl--;const[m,t]=fire(S.sc*(eye?1:2));launch(M,m,t,.7,{sr:S.he[0],sd:S.he[1],mark:t.clone()});smoke(m,8,1.4,{c:[.8,.78,.72],a:.9,life:3});if(!M.sl){M.cd=roleOK(M,'feed')?S.cd*Math.sqrt(nFight):1e9;used()}return}
+  if(M.cd<4&&!M.warn&&d<60){M.warn=true;label(M.muz.getWorldPosition(v()).add(v(0,2,0)),'火箭砲裝填完成','r')}
+  if(M.cd<=0&&Math.abs(wrap(to-M.ty))<.15){M.sl=S.salvo;M.st=0;M.warn=false;banner('火箭齊射來襲');tone(300,140,.8,.06,'sawtooth')}return}
+ if(M.cd<1.5&&!M.warn&&d<60){M.warn=true;label(M.muz.getWorldPosition(v()).add(v(0,1.5,0)),S.mode=='coast'?'海岸砲裝填':'迫擊砲裝填','y')}
+ if(M.cd>0||Math.abs(wrap(to-M.ty))>.15)return;M.warn=false;
+ if(S.mode=='mort'){const pre=PRE.some(([x,z])=>Math.hypot(base.x-x,base.z-z)<14);const[m,t]=fire((pre?3:S.sc)*(eye?1:2));M.cd=S.cd*fk*rand(.9,1.2)*Math.sqrt(nFight);launch(M,m,t,1.15,{big:true,sr:S.he[0],sd:S.he[1],mark:t.clone()});flash(m,1.2,2);smoke(m,4,.6);SND.can(.7);label(t.clone().add(v(0,1,0)),pre?'迫擊砲（預先標定）':'迫擊砲落點','r');used();return}
+ if(S.mode=='coast'){const fc=foes.some(X=>X.alive&&X.eid=='fcp'&&empArmed(X));const[m,t]=fire(S.sc*(fc?1:3)*(1+d/400));M.cd=S.cd*fk*rand(.95,1.25);launch(M,m,t,.32,{big:true,sr:S.he[0],sd:S.he[1],mark:t.clone()});gunBlast(m,t,1.4);SND.arty(m,1.6);label(t.clone().add(v(0,1,0)),'海岸砲落點','r');used()}}
 // 偵察型：保持距離、升起感測桅標定玩家座標；標定期間全圖砲兵更準更快，打掉感測桅或偵察艇就解除
 let spotT=0,spotN=0;const spotted=()=>G.uTime.value<spotT;
 function scoutAI(M,tp,d,to,dt){const a=M.parts,t=G.uTime.value;if(M.prop&&a.fan.alive)M.prop.rotation.z+=dt*(M.vel.length()>.5?40:22);
@@ -1043,10 +1100,10 @@ function ambient(M,dt){M.fireT-=dt;if(M.fireT>0)return;const far=M.pos.distanceT
  else if(M.burn>0){M.burn-=.12;const c=M.body.localToWorld(v(rand(-.6,.6),.9,rand(-1.4,.6)));smoke(c,1,1.3*Math.min(1,M.burn/8+.3),{life:2.8});if(M.burn>6){fire(c,.9);fire(c,.6)}}}
 let nFight=1;
 function step(dt){G.uTime.value+=dt;bdt=dt;bt-=dt;stepPlayer(dt);for(const GR of groups)if(GR.tr)trainStep(GR,dt);nFight=Math.max(1,foes.filter(M=>M.alive&&M.grp.state=='fight'&&M.pos.distanceTo(P.pos)<75).length);P.noise=Math.max(0,(P.noise||0)-dt);
- for(const M of[...foes]){const d=M.pos.distanceTo(P.pos);M.near=M.kind=='a'||M.kind=='b'||M.kind=='r'||M.kind=='o'||d<105;if(M.near)stepFoe(M,dt);else if(M.alive&&M.mobile&&M.grp.state=='fight'&&!M.lost){const k=(M.air?9:M.kind=='z'?5:2.6)/d;M.pos.x+=(P.pos.x-M.pos.x)*k*dt;M.pos.z+=(P.pos.z-M.pos.z)*k*dt;M.yaw=Math.atan2(P.pos.x-M.pos.x,P.pos.z-M.pos.z);M.pos.y=height(M.pos.x,M.pos.z)}else if(M.grp.state!='fight'&&M.alive){M.mobile&&patrol(M,dt);M.pos.y=height(M.pos.x,M.pos.z)}}
+ for(const M of[...foes]){const d=M.pos.distanceTo(P.pos);M.near=M.kind=='a'||M.kind=='b'||M.kind=='r'||M.kind=='o'||(M.kind=='e'?d<Math.max(105,M.sp.far):d<105);if(M.near)stepFoe(M,dt);else if(M.alive&&M.mobile&&M.grp.state=='fight'&&!M.lost){const k=(M.air?9:M.kind=='z'?5:2.6)/d;M.pos.x+=(P.pos.x-M.pos.x)*k*dt;M.pos.z+=(P.pos.z-M.pos.z)*k*dt;M.yaw=Math.atan2(P.pos.x-M.pos.x,P.pos.z-M.pos.z);M.pos.y=height(M.pos.x,M.pos.z)}else if(M.grp.state!='fight'&&M.alive){M.mobile&&patrol(M,dt);M.pos.y=height(M.pos.x,M.pos.z)}}
  slowT-=dt;if(slowT<=0){slowT=.4;for(const p of props)p.mesh.visible=Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<100;for(const M of[...foes,...wrecks]){const on=M.pos.distanceTo(P.pos)<(M.air?190:100);M.root.visible=M.legsG.visible=on}
   if(Math.hypot(P.pos.x-gx,P.pos.z-gz)>6){gx=P.pos.x;gz=P.pos.z;props.grass(gx,gz)}reveal();retarget(false);
-  $('#bb').hidden=over;msnStep();secStep();const sw=swamp(P.pos.x,P.pos.z)>.5;if(sw&&!step.sw)label(P.pos.clone().add(v(0,3.5,0)),TER.k=='bocage'?'涉水：移動變慢':'泥沼：移動變慢','y');step.sw=sw;
+  $('#bb').hidden=over;msnStep();repStep();secStep();const sw=swamp(P.pos.x,P.pos.z)>.5;if(sw&&!step.sw)label(P.pos.clone().add(v(0,3.5,0)),TER.k=='l1'?slowName(P.pos.x,P.pos.z):TER.k=='bocage'?'涉水：移動變慢':'泥沼：移動變慢','y');step.sw=sw;
   for(const GR of groups)if(GR.rout>0){GR.rout-=dt;if(GR.rout<=0){GR.state='patrol';GR.wi=0;GR.calm=0}}
   for(const GR of groups)if(GR.fixed&&GR.state!='fight'&&P.alive){const A=foes.find(X=>X.grp===GR);if(A&&!safe()&&(A.kind=='a'||A.pos.distanceTo(P.pos)<125)&&groups.some(o=>o!==GR&&o.state=='fight'&&foes.some(X=>X.grp===o&&X.pos.distanceTo(P.pos)<60))){GR.state='fight';GR.calm=0;banner(GR.n+'收到座標')}}
   for(const m of MINES)if(!m.gone&&P.alive&&Math.hypot(P.pos.x-m[0],P.pos.z-m[1])<1.6){m.gone=true;const at=v(m[0],height(m[0],m[1])+.2,m[1]);boom(at,1.1);splash(P,at,3.6,80);label(at.clone().add(v(0,3,0)),'踩到地雷','r')}
@@ -1066,207 +1123,110 @@ function step(dt){G.uTime.value+=dt;bdt=dt;bt-=dt;stepPlayer(dt);for(const GR of
  const lowK=clamp((.55-pt)/.45,0,1),rx=Math.cos(a)*lowK*5.5*zoom,rz=-Math.sin(a)*lowK*5.5*zoom;cam.position.set(camT.x-Math.sin(a)*Math.cos(pt)*dist-rx,camT.y+Math.sin(pt)*dist+lowK*3,camT.z-Math.cos(a)*Math.cos(pt)*dist-rz);cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+1.2);cam.lookAt(camT);cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
  stepLabs(dt);hud();const r=$('#ret');if(foe&&foe.alive&&foe.parts[tgt]){const[x,y]=proj(wp(foe.parts[tgt]));r.hidden=false;r.style.transform=`translate(${x|0}px,${y|0}px)`;if(G.uTime.value>(hud.t||0)){hud.t=G.uTime.value+.25;dirty=true}}else r.hidden=true}
 /* ---- 聯軍前進基地（主頁面）、任務、空投 ---- */
-let MS=[];const MS_A=[
- {id:'rec',n:'武裝偵察',th:'中',tp:3,need:3,d:'聯軍準備收復灰燼平原，先要摸清 AI 的兵力配置。抵達地圖上的 3 個觀測點，再呼叫撤離。',pts:[[60,58,'甲'],[-66,58,'乙'],[30,-70,'丙']]},
- {id:'swp',n:'清剿巡邏隊',th:'中',tp:4,need:6,d:'AI 的機動巡邏隊擋住後續部隊的推進路線。擊毀 6 個機動敵人（會移動的機體與戰車）。'},
- {id:'fort',n:'拔除喪鐘',th:'極高',tp:8,need:4,d:'喪鐘要塞的榴彈砲涵蓋整個平原，不拔掉它，聯軍主力無法進入。摧毀要塞的 4 門榴彈砲。'},
- {id:'train',n:'截擊導彈列車',th:'高',tp:7,need:4,d:'AI 把接管的武裝列車改成導彈發射平台，沿南部鐵道來回移動，對聯軍集結地發射導彈。摧毀機關車與導彈車，再炸掉車站旁的 2 座燃料庫。建議從「南部鐵道」空降。'},
- {id:'msl',n:'摧毀導彈基地',th:'極高',tp:9,need:3,d:'東北角的導彈基地有 2 座導彈井，每隔一段時間掀開井蓋、升起彈道導彈打向你。摧毀 2 座導彈井與雷達站。導彈升起時是弱點，打爆它整座井一起殉爆。雷達站活著時，導彈更準、裝填更快。建議從「東北荒地」空降。'},
- {id:'boss',n:'終焉：Götterdämmerung',th:'極限',tp:15,need:1,solo:1,d:'AI 的第四代「終焉世代」原型機在北部丘陵現身：一台核動力四足重型機，背負軌道砲、機首裝光束砲，由指揮機與直升機護衛。軌道砲充能約 3.5 秒（砲口發光、紅色雷射指向你），最後 0.6 秒鎖定方向，看到就橫移閃開。兩側電容組打掉就不能開軌道砲；背部散熱片打掉會過熱，光束砲停擺、反應爐受損；車體後段的反應爐被打穿會爐心熔毀，整台爆炸，離遠一點。建議從「西部草原」空降。'},
- {id:'free',n:'自由作戰',th:'—',tp:0,need:0,d:'沒有指定目標，自由偵察與交戰。擊毀敵人一樣取得技術點。'}];
-let DZ=[];const DZ_A=[{n:'西部草原',p:[-140,-40]},{n:'西北荒原',p:[-130,120]},{n:'北部丘陵',p:[-20,165]},{n:'南部鐵道',p:[-160,-108]},{n:'東北荒地',p:[60,172]}];
+let MS=[];let DZ=[];
 
-/* ---- 地圖資料表（主人 2026-12-17：分級地圖、逐關解鎖、軍階）：每張圖各自的地形、場景、小隊、空降點、任務、地圖標示 ---- */
-// 等級一 布雷瓦勒樹籬區：敵人只有第一代接管兵器＋Igel、Spinne；圈套＝誘餌戰車退進只有一個田門的田，田裡兩角的 Pak 88 與 Fallbeil 交叉射擊
-const LN=z=>[BOC.lx(z),z],EW=x=>[x,BOC.lz(x)];
-const PATROLS_B1=[
- {n:'樹籬碉堡線',fixed:1,goal:1,r:[B1.line[0]],t:[5,5,5,5,9,9],p:[...B1.line,...B1.pak],y:[PI,PI,PI,PI,PI,PI]},
- {n:'碉堡線防空',fixed:1,r:[B1.flak],t:[10],p:[B1.flak],y:[PI]},
- {n:'河北岸榴彈砲',fixed:1,r:[B1.bat[0]],t:[4,4],p:B1.bat,y:[PI,PI]},
- {n:'橋頭守備',fixed:1,r:[[B1.bridge[0]+10,B1.bridge[1]-17]],t:[5,9],p:[[B1.bridge[0]+10,B1.bridge[1]-17],[B1.bridge[0]-11,B1.bridge[1]-19]],y:[PI,PI]},
- {n:'巷道裝甲巡邏',r:[LN(-70),LN(-30),B1.vil,EW(40),EW(110),EW(40),B1.vil,LN(-30)],t:[3,7]},
- {n:'西側巷道巡邏',r:[B1.vil,EW(-60),EW(-140),EW(-60)],t:[3]},
- {n:'河谷驅逐車',r:[[30,BOC.rz(30)-8],[110,BOC.rz(110)-8],[165,BOC.rz(165)-8],[110,BOC.rz(110)-8]],t:[8]},
- {n:'村莊 Igel 群',r:[[B1.vil[0]-9,B1.vil[1]-8],[B1.vil[0]+8,B1.vil[1]-9],[B1.vil[0]+7,B1.vil[1]+9],[B1.vil[0]-9,B1.vil[1]+8]],t:[13,13,13,13,13,13]},
- {n:'果園 Spinne 群',r:[[B1.orchard[0]-10,B1.orchard[1]],[B1.orchard[0]+12,B1.orchard[1]+8],[B1.orchard[0],B1.orchard[1]-14]],t:[19,19,19,19]},
- {n:'南方 Spinne 群',r:[[60,-125],[125,-140],[95,-100]],t:[19,19,19]},
- {n:'誘餌戰車',r:[[46,10],[76,11]],t:[3],lure:{to:[60,-22]}},
- {n:'樹籬伏擊組',amb:1,r:[B1.trap.amb[0]],p:B1.trap.amb,t:[9,8],y:[.39,-.49]},
- {n:'反擊部隊',only:'b1esc',wave:1,r:[[B1.bridge[0]+30,172]],t:[3,3,13,13,13,13]},
- {n:'反擊 Spinne 群',only:'b1esc',wave:1,r:[[B1.bridge[0]-30,174]],t:[19,19,19,19]}];
-const MS_B1=[
- {id:'b1rec',n:'武裝偵察',th:'中',tp:3,xp:60,need:3,hold:5,dz:0,sec:'b1',obj:'觀測點',pts:[[B1.church[0]-5,B1.church[1]+10,'甲'],[B1.orchard[0],B1.orchard[1],'乙'],[B1.ford[0],B1.ford[1]-9,'丙']],
-  d:'聯軍要從南岸灘頭往內陸推進，前面是一格一格被樹籬圍起來的田，看不遠也走不快。到 3 個觀測點各停 5 秒觀察：甲＝聖瓦勒村教堂鐘樓、乙＝東南果園高地、丙＝東邊河谷渡口。觀測時附近有敵人交戰會中斷。樹籬擋路也擋視線，主砲轟兩三發就能開出缺口。'},
- {id:'b1brk',n:'突破碉堡線',th:'高',tp:5,xp:120,need:6,kg:1,gk:['樹籬碉堡線'],lim:480,req:'b1rec',dz:2,sec:'b1',obj:'摧毀碉堡與反戰車砲',
-  d:'AI 沿河南岸的樹籬築了一道碉堡線，在樹籬上開出射界缺口，缺口前有鐵絲網和地雷。限時 8 分鐘內摧毀 4 座機槍碉堡與 2 門 Pak 88，超過時間聯軍主力就會錯過渡河時機，任務失敗。別從缺口正面衝，從側面繞或轟開旁邊的樹籬。'},
- {id:'b1esc',n:'護送工兵',th:'高',tp:6,xp:150,need:1,esc:1,req:'b1brk',dz:0,sec:'b1',obj:'護送卡車到石橋',
-  d:'AI 在河上唯一的石橋埋了炸藥。聯軍工兵卡車會沿南北向的低窪小路開到橋頭，拆除炸藥需要 45 秒。卡車前方 45 公尺內有敵人、或你離卡車超過 60 公尺，卡車會停下來等；拆炸藥時 AI 會從北岸反擊。卡車被打爆就任務失敗（自己的砲彈也會傷到它）。從「南部集結地」空降，卡車就在旁邊。'},
- {id:'free',n:'自由作戰',th:'—',tp:0,xp:0,need:0,d:'沒有指定目標，在樹籬區自由偵察與交戰。擊毀敵人一樣取得技術點與經驗。'}];
-const DZ_B1=[{n:'南部集結地',p:[BOC.lx(-166),-166]},{n:'西側田野',p:[-150,-30]},{n:'東南果園',p:[150,-150]},{n:'東側田野',p:[160,30]}];
+/* ---- 地圖資料表（主人 2026-12-17：分級地圖、逐關解鎖、軍階）。主人 2026-12-18：測試地圖、灰燼平原（聯合作戰）、舊的樹籬區與五區分區版都刪掉，只留布雷瓦勒戰區（之後的地圖都做專門的） ---- */
+const LN=z=>[BOC.lx(z),z];
 const MAPS={
- b1:{k:'b1',n:'布雷瓦勒樹籬區',lv:'等級一',ter:'bocage',rank:0,build:bocage,seed:11,patrols:PATROLS_B1,ms:MS_B1,dz:DZ_B1,fog:'abendrot-fog-b1',
-  labels:[['聖瓦勒村',B1.vil[0],B1.vil[1]-20],['果園高地',B1.orchard[0],B1.orchard[1]-24],['石橋',B1.bridge[0],B1.bridge[1]-12],['碉堡線',80,BOC.hz(2,80)+22],['河',-120,BOC.rz(-120)+6]],boxes:[['碉堡線',81,BOC.hz(2,81)+8,64]]},
- lv2:{k:'lv2',n:'施工中',lv:'等級二',soon:1},lv3:{k:'lv3',n:'施工中',lv:'等級三',soon:1},
- // 灰燼平原：主人 2026-12-18「等全部地圖跟分級都完善之後再看那張地圖如何處理，現在先當各種新東西加入的測試地圖」→ 一開始就開放
- ash:{k:'ash',n:'灰燼平原',lv:'測試地圖',ter:'ash',rank:0,build:scenery,seed:7,patrols:PATROLS_A,ms:MS_A,dz:DZ_A,fog:'abendrot-map2',
-  labels:[['泥沼',-66,58],['高地',68,-62],['廢墟城鎮',60,58],['喪鐘要塞',FORT[0],FORT[1]+26]],boxes:[['喪鐘要塞',FORT[0],FORT[1],42]]}};
-// ---- 測試地圖（主人 2026-12-18「做兩張測試圖給我看看，一個無縫、另一個分區移動」）----
-// 無縫大地圖：同一套樹籬地形放大成約 600 公尺見方（±300），外圍多幾支巡邏隊
-const BIGX=[
- {n:'北方裝甲巡邏',r:[[-200,240],[-60,250],[120,240],[260,250],[120,240],[-60,250]],t:[3,7]},
- {n:'西方驅逐車',r:[[-260,-60],[-250,80],[-270,-180]],t:[8]},
- {n:'東方 Spinne 群',r:[[240,-60],[270,40],[220,-150]],t:[19,19,19,19]},
- {n:'東方防空陣地',fixed:1,r:[[230,160]],t:[10,5],p:[[230,160],[222,150]],y:[PI,PI]},
- {n:'遠北砲兵',fixed:1,r:[[60,270]],t:[4,4],p:[[60,270],[84,266]],y:[PI,PI]},
- {n:'南方 Igel 群',r:[[150,-250],[60,-270],[200,-220]],t:[13,13,13,13,13,13]}];
+ lv2:{k:'lv2',n:'施工中',lv:'等級二',soon:1},lv3:{k:'lv3',n:'施工中',lv:'等級三',soon:1}};
 const FREE_T={id:'free',n:'自由作戰',th:'—',tp:0,xp:0,need:0};
-// 分區移動：西區＝等級一同一片樹籬區（不含河北岸榴彈砲），東區＝往東平移 360 公尺的另一區，河北岸有 3 門榴彈砲的砲兵陣地。
-// 走到東西邊界就換區；這次出擊打掉的敵人換區回來不會復活；東區砲兵陣地還有砲，在西區也會挨砲擊，拆光就停
-const SEC_E=[
- {n:'東區砲兵陣地',fixed:1,r:[[110,150]],t:[4,4,4],p:[[96,152],[116,148],[136,152]],y:[PI,PI,PI]},
- {n:'東區防空與碉堡',fixed:1,r:[[118,128]],t:[10,5,9],p:[[118,134],[100,128],[140,126]],y:[PI,PI,PI]},
- {n:'東區巡邏隊',r:[[-120,BOC.lz(240)],[0,BOC.lz(360)],[120,BOC.lz(480)],[0,BOC.lz(360)]],t:[3,3]},
- {n:'東區河谷驅逐車',r:[[-100,BOC.rz(260)-8],[60,BOC.rz(420)-8],[150,BOC.rz(510)-8]],t:[8]},
- {n:'東區 Spinne 群',r:[[40,-60],[90,-20],[20,-110]],t:[19,19,19,19]},
- {n:'東區 Igel 群',r:[[-60,-40],[-20,-80],[-90,-90]],t:[13,13,13,13,13,13]}];
-Object.assign(MAPS,{
- big:{k:'big',n:'無縫大地圖',lv:'測試・無縫',ter:'bocage',half:300,rank:0,build:bocage,seed:12,patrols:[...PATROLS_B1.filter(g=>!g.only),...BIGX],ms:[{...FREE_T,d:'測試地圖：同一套樹籬地形放大到約 600 公尺見方（原本約 370），沒有換區，一路走得到底。主要看手機跑不跑得動、地圖大了好不好玩。'}],
-  dz:[{n:'西南角',p:[-250,-250]},{n:'南部集結地',p:[BOC.lx(-166),-166]},{n:'東南角',p:[250,-250]},{n:'北方',p:[0,255]}],fog:'abendrot-fog-big',labels:[['聖瓦勒村',B1.vil[0],B1.vil[1]-20],['石橋',B1.bridge[0],B1.bridge[1]-12],['碉堡線',80,BOC.hz(2,80)+22]],boxes:[]},
- sW:{k:'sW',n:'分區測試 西區',lv:'測試・分區',ter:'bocage',rank:0,build:bocage,seed:11,patrols:PATROLS_B1.filter(g=>!g.only&&g.n!='河北岸榴彈砲'),ms:[{...FREE_T,sec:1,d:'測試地圖：兩個相鄰的區。往東走到地圖邊界就進入東區，往西走回來。這次出擊打掉的敵人換區回來不會復活。東區河北岸的砲兵陣地還有砲的時候，你在西區也會挨砲擊；把那 3 門砲拆光，西區就安全了。'}],
-  dz:DZ_B1,fog:'abendrot-fog-sw',link:{E:'sE'},arty:{from:'sE',grp:'東區砲兵陣地'},labels:[['聖瓦勒村',B1.vil[0],B1.vil[1]-20],['往東區 →',150,-170]],boxes:[]},
- sE:{k:'sE',n:'分區測試 東區',lv:'測試・分區',tab:'sW',ter:'bocage',ox:360,rank:0,build:bocage,pits:[[456,152],[476,148],[496,152]],seed:13,patrols:SEC_E,ms:null,
-  dz:[{n:'東區南方',p:[0,-160]}],fog:'abendrot-fog-se',link:{W:'sW'},labels:[['砲兵陣地',116,166],['← 往西區',-150,-170]],boxes:[['砲兵陣地',116,150,30]]}});
-MAPS.sE.ms=MAPS.sW.ms;
-// ================= 等級一戰區：布雷瓦勒戰區（主人 2026-12-18 定案：五大區，登陸艇搶灘一路打進內陸）=================
-// 灘頭（登陸艇搶灘）→ 前排兩區（樹籬區、河谷砲兵區）→ 後排兩區（後方機場、內陸指揮中樞）。走到區域入口播過場換區，玩家自己挑順序。
-// 每次出擊隨機：前排兩區左右對調、後排兩區左右對調（入口跟著變），部分小隊的位置與有無也隨機（var、opt）。
-// 區與區互相影響：河谷砲兵陣地還有砲→其他區挨砲擊；機場還有機庫或油庫→其他區有空襲；指揮所或雷達還在→全戰區敵人更準、支援更快。拆掉就停。
-const BW=(x,z)=>[x,z];
-const DZ_L1=[{n:'灘頭西段（登陸艇）',sec:'l1a',p:[-150,BCH.shore(-150)+4],land:1},{n:'灘頭中段（登陸艇）',sec:'l1a',p:[-40,BCH.shore(-40)+4],land:1},{n:'灘頭東段（登陸艇）',sec:'l1a',p:[70,BCH.shore(70)+4],land:1},
- ...DZ_B1.map(d=>({...d,n:'樹籬區・'+d.n,sec:'b1'})),{n:'河谷區・南岸田野',sec:'l1c',p:[-40,-170]}];
-const PATROLS_L1A=[
- {n:'崖上碉堡群',fixed:1,goal:1,r:[[-80,-27]],t:[5,5,5,5,9,9],y:[PI,PI,PI,PI,PI,PI],var:[{p:[[-80,-27],[-44,-25],[36,-25],[74,-27],[-100,-18],[94,-18]]},{p:[[-150,-27],[-60,-26],[48,-26],[150,-27],[-14,-18],[126,-18]]},{p:[[-176,-27],[-90,-27],[-30,-25],[64,-26],[-136,-18],[16,-18]]}]},
- {n:'灘頭防空',fixed:1,r:[[20,-8]],t:[10],y:[PI],var:[{p:[[20,-8]]},{p:[[-60,-6]]},{p:[[140,-8]]}]},
- {n:'崖後迫擊砲',fixed:1,r:[[-20,60]],t:[4,4],y:[PI,PI],var:[{p:[[-20,60],[14,62]]},{p:[[-110,90],[-80,92]]},{p:[[70,88],[100,90]]}]},
- {n:'谷口裝甲巡邏',r:[[-120,30],[0,40],[110,30],[0,40]],t:[3]},
- {n:'台地巡邏',opt:.7,r:[[-170,120],[-60,140],[60,130],[170,120],[60,130],[-60,140]],t:[3,8]},
- {n:'灘頭 Igel 群',r:[[-30,-66],[20,-64],[60,-68]],t:[13,13,13,13],var:[{r:[[-30,-66],[20,-64],[60,-68]]},{r:[[-150,-66],[-100,-64],[-60,-68]]},{r:[[80,-66],[130,-64],[170,-68]]}]},
- {n:'台地 Spinne 群',opt:.6,r:[[-100,70],[-60,90],[-130,100]],t:[19,19,19,19]}];
-const PATROLS_L1C=[
- {n:'河谷砲兵陣地',fixed:1,goal:1,r:[RV.pits[0]],p:RV.pits.map(([x,z])=>[x-440,z]),t:[4,4,4,4],y:[PI,PI,PI,PI]},
- {n:'砲兵陣地防空',fixed:1,r:[[-12,178]],t:[10,9],y:[PI,PI],var:[{p:[[-12,178],[46,150]]},{p:[[60,176],[-50,150]]}]},
- {n:'渡口碉堡',fixed:1,r:[[70,104]],t:[5,5],y:[PI,PI],var:[{p:[[70,104],[94,102]]},{p:[[-120,104],[-96,102]]},{p:[[150,104],[180,102]]}]},
- {n:'河谷裝甲巡邏',r:[[-150,40],[0,60],[150,40],[0,60]],t:[3,3],var:[{r:[[-150,40],[0,60],[150,40],[0,60]]},{r:[[-150,-120],[0,-80],[150,-120],[0,-80]]}]},
- {n:'河谷驅逐車',r:[[-100,BOC.rz(340)-10],[60,BOC.rz(500)-10],[170,BOC.rz(610)-10]],t:[8]},
- {n:'砲兵觀測組',opt:.8,r:[[-60,-40],[-120,-90],[-20,-120]],t:[11,12]},
- {n:'河谷 Spinne 群',r:[[100,-40],[150,-10],[80,-110]],t:[19,19,19,19]},
- {n:'河谷 Igel 群',opt:.6,r:[[-40,10],[0,-30],[-80,-20]],t:[13,13,13,13,13,13]}];
-const PATROLS_L1D=[
- {n:'機場設施',fixed:1,goal:1,r:[AF.hg[0]],p:[...AF.hg,...AF.fuel].map(([x,z])=>[x,z-440]),t:[28,28,24,24],y:[PI,PI,0,0]},
- {n:'機場防空',fixed:1,r:[[-140,40]],t:[10,10,9],y:[PI,0,PI],var:[{p:[[-140,40],[120,24],[0,-40]]},{p:[[-60,-44],[100,80],[-170,20]]}]},
- {n:'跑道巡邏',r:[[-190,-26],[-40,-26],[140,-26],[-40,-26]],t:[3,7]},
- {n:'機場 Mücke 群',r:[[0,60],[60,90],[-60,90]],t:[17,17,17,17]},
- {n:'機場 Geier',r:[[0,0],[120,60],[-120,60]],t:[18],opt:.7},
- {n:'外圍巡邏',opt:.7,r:[[-200,-150],[0,-180],[200,-150],[0,-180]],t:[1,1]}];
-const PATROLS_L1E=[
- {n:'指揮中樞',fixed:1,goal:1,r:[[TN.cmd[0]-440,TN.cmd[1]-440]],p:[[TN.cmd[0]-440,TN.cmd[1]-440],[TN.radar[0]-440,TN.radar[1]-440]],t:[29,26],y:[PI,0]},
- {n:'鎮內防空',fixed:1,r:[[-30,80]],t:[10,10],y:[PI,PI],var:[{p:[[-30,80],[50,10]]},{p:[[30,-10],[-50,60]]}]},
- {n:'鎮口碉堡',fixed:1,r:[[0,-40]],t:[5,9,5],y:[PI,PI,PI],var:[{p:[[-14,-40],[14,-42],[-90,30]]},{p:[[-14,-40],[14,-42],[90,30]]}]},
- {n:'指揮小隊',r:[[0,30],[40,60],[0,90],[-40,60]],t:[14,0,8]},
- {n:'鎮內巡邏',r:[[-70,-10],[70,-10],[70,100],[-70,100]],t:[3,16]},
- {n:'鎮外 Hornisse',opt:.7,r:[[-120,-120],[120,-120],[0,160]],t:[15]},
- {n:'鎮外 Spinne 群',r:[[-150,-60],[-110,-20],[-170,-10]],t:[19,19,19,19]}];
-const LAND={id:'l1land',n:'搶灘登陸',th:'中',tp:4,xp:100,need:6,kg:1,gk:['崖上碉堡群'],dz:1,sec:'l1a',obj:'摧毀崖上碉堡群',
- d:'戰區的第一步。坐登陸艇衝上瓦勒灘頭，海灘上有三排反登陸障礙（比利時門、綁地雷的木樁、捷克刺蝟），崖高約 14 公尺，車輛只能從三條谷口爬上去，谷口有反戰車牆。摧毀崖頂的 4 座機槍碉堡與 2 門 Pak 88。碉堡的位置每次不同，點開地圖看情報。'};
-const ALL={id:'l1all',n:'收復戰區',th:'高',tp:10,xp:300,need:10,kg:1,gk:['河谷砲兵陣地','機場設施','指揮中樞'],req:'l1land',dz:1,sec:'l1a',obj:'摧毀砲兵、機場、指揮中樞',
- d:'從灘頭打進內陸，順序自己決定：河谷砲兵陣地（4 門榴彈砲，它們在時整個戰區都會挨砲）、後方機場（2 座機庫、2 座油庫，它們在時會有空襲）、內陸指揮中樞（指揮所與雷達站，它們在時敵人更準、支援更快）。走到區域邊上的入口（黃黑路牌）就會換區；各區的相對位置每次出擊都不一樣，點開地圖看戰術圖。'};
-const MS_L1=[LAND,...MS_B1.slice(0,3).map((m,i)=>({...m,dz:m.dz+3,...(i==0?{req:'l1land'}:{})})),ALL,{...MS_B1[3],d:'沒有指定目標，在布雷瓦勒戰區自由作戰，各區都去得了。擊毀敵人一樣取得技術點與經驗。'}];
-const SDESC={l1a:'灘頭：海、沙灘、反登陸障礙，崖上是碉堡群。三條谷口是唯一上崖的路。',b1:'樹籬區：一格一格的樹籬田、聖瓦勒村、石橋，碉堡線沿河南岸。',l1c:'河谷砲兵區：河從中間流過，北岸是 4 門榴彈砲的砲兵陣地，淺灘可以涉水。',l1d:'後方機場：整平的跑道與停機坪，2 座機庫、2 座油庫，防空很密。',l1e:'內陸指揮中樞：聖阿芒鎮，廣場邊是指揮所，鎮北小丘上是雷達站。'};
-Object.assign(MAPS,{
- l1a:{k:'l1a',sn:'灘頭',n:'瓦勒灘頭',lv:'等級一',tab:'b1',th:'L1',ter:'beach',half:220,rank:0,build:beach,seed:21,patrols:PATROLS_L1A,ms:MS_L1,dz:DZ_L1,fog:'abendrot-fog-l1a',intel:1,
-  sides:{N:[[0,212]]},labels:[['海',0,-170],['崖',-60,-42],['西谷口',-120,-80],['中谷口',0,-80],['東谷口',110,-80]],boxes:[]},
- l1c:{k:'l1c',sn:'河谷',n:'灰柳河谷砲兵區',lv:'等級一',tab:'b1',th:'L1',ter:'bocage',ox:WIN.l1c[0],oz:WIN.l1c[1],half:250,rank:0,build:valley,seed:22,patrols:PATROLS_L1C,ms:MS_L1,dz:DZ_L1,fog:'abendrot-fog-l1c',intel:1,
-  sides:{S:[[-60,-242],[60,-242]],N:[[60,242]],E:[[242,40]],W:[[-242,40]]},labels:[['砲兵陣地',16,182],['淺灘',RV.ford[0]-440,RV.ford[1]-14],['河',-160,BOC.rz(280)+6]],boxes:[['砲兵陣地',16,158,44]]},
- l1d:{k:'l1d',sn:'機場',n:'勒弗雷後方機場',lv:'等級一',tab:'b1',th:'L1',ter:'bocage',ox:WIN.l1d[0],oz:WIN.l1d[1],half:250,rank:0,build:airfield,seed:23,patrols:PATROLS_L1D,ms:MS_L1,dz:DZ_L1,fog:'abendrot-fog-l1d',intel:1,
-  sides:{S:[[-36,-242],[100,-242]],N:[[0,242]],E:[[242,120]],W:[[-242,120]]},labels:[['跑道',-20,-18],['機庫',-60,70],['油庫',68,78],['塔台',20,20]],boxes:[['機場設施',-2,56,62]]},
- l1e:{k:'l1e',sn:'指揮中樞',n:'聖阿芒指揮中樞',lv:'等級一',tab:'b1',th:'L1',ter:'bocage',ox:WIN.l1e[0],oz:WIN.l1e[1],half:250,rank:0,build:town,seed:24,patrols:PATROLS_L1E,ms:MS_L1,dz:DZ_L1,fog:'abendrot-fog-l1e',intel:1,
-  sides:{S:[[60,-242],[-80,-242]],N:[[0,242]],E:[[242,60]],W:[[-242,60]]},labels:[['聖阿芒鎮',0,20],['指揮所',16,70],['雷達站',40,116]],boxes:[['指揮中樞',28,75,40]]}});
-Object.assign(MAPS.b1,{sn:'樹籬區',th:'L1',thn:'布雷瓦勒戰區',ms:MS_L1,dz:DZ_L1,intel:1,sides:{S:[[BOC.lx(-172),-172],[60,-172]],N:[[BOC.lx(172),172]],E:[[172,BOC.lz(172)]],W:[[-172,BOC.lz(-172)]]}});
-const TH={L1:{n:'布雷瓦勒戰區',src:[{k:'arty',sec:'l1c',grp:'河谷砲兵陣地',n:'河谷砲兵陣地',s:'砲兵'},{k:'air',sec:'l1d',grp:'機場設施',n:'勒弗雷機場',s:'機場'},{k:'c3',sec:'l1e',grp:'指揮中樞',n:'聖阿芒指揮中樞',s:'指揮'}]}};
+const TH={};
 // 換區入口旁清出一條通道（主人 2026-12-18「出生點會卡住，沒有連接起來的感覺」）：入口往區內 45 公尺、寬 20 公尺不長樹籬（全域座標）
 function gClear(m){const H=m.half||180,o=[];for(const sd in m.sides)for(const[x,z]of m.sides[sd]){const gx=x+(m.ox||0),gz=z+(m.oz||0),ix=sd=='E'?-1:sd=='W'?1:0,iz=sd=='N'?-1:sd=='S'?1:0,ex=gx+ix*45,ez=gz+iz*45;o.push([Math.min(gx,ex)-10,Math.min(gz,ez)-10,Math.max(gx,ex)+10,Math.max(gz,ez)+10])}return o}
-// 合併測試圖：五區的小隊搬到同一張圖（灘頭 z−470；樹籬各區 x＋區中心−220）
-const mvG=(gs,dx,dz)=>gs.filter(g=>!g.only).map(g=>{const f=a=>a&&a.map(([x,z])=>[x+dx,z+dz]),o={...g,n:g.n,r:f(g.r)};if(g.p)o.p=f(g.p);if(g.var)o.var=g.var.map(v=>({...v,...(v.p?{p:f(v.p)}:{}),...(v.r?{r:f(v.r)}:{})}));return o});
 let thL=null,c3K=1,gates=[],gateP=[],gateS=null,landS=null;
-MAPS.l1m={k:'l1m',n:'布雷瓦勒戰區（合併）',lv:'測試・合併',ter:'merge',half:690,grid:3,rank:0,build:merged,seed:31,fog:'abendrot-fog-l1m',intel:1,
- patrols:[...mvG(PATROLS_L1A,0,-MZ.bz),...mvG(PATROLS_B1,-MZ.ox,0),...mvG(PATROLS_L1C,WIN.l1c[0]-MZ.ox,0),...mvG(PATROLS_L1D,-MZ.ox,WIN.l1d[1]),...mvG(PATROLS_L1E,WIN.l1e[0]-MZ.ox,WIN.l1e[1])],
- ms:[{...FREE_T,d:'測試地圖：布雷瓦勒戰區五區合併成一整張約 1400 公尺見方的大圖，不分區、不換區，從灘頭一路走得到機場和指揮中樞。主要看手機跑不跑得動。這張圖沒有區域連動（砲擊、空襲），各區的敵人就在原地。'}],
- dz:[{n:'灘頭中段（登陸艇）',p:[-40,BCH.shore(-40)+4-MZ.bz],land:1},{n:'樹籬區',p:[BOC.lx(-150)-MZ.ox,-150]},{n:'河谷南岸',p:[WIN.l1c[0]-40-MZ.ox,-170]},{n:'機場南方',p:[-MZ.ox,WIN.l1d[1]-200]}],bz:MZ.bz,
- labels:[['灘頭',0,-560],['樹籬區',-200,0],['河谷砲兵區',WIN.l1c[0]-MZ.ox,180],['機場',-MZ.ox,WIN.l1d[1]+40],['指揮中樞',WIN.l1e[0]-MZ.ox,WIN.l1e[1]+50]],boxes:[]};
 // ---- 等級一 合併大地圖（主人 2026-12-18 定案重製，T-012）：五區各 500×500 無縫一整張，每次出擊東西隨機鏡像 ----
 // 敵人第一步先用現有單位擺在合理位置（碉堡、砲都放在打得到玩家路線的地方）；第二步起逐批換成 1944 年德軍真實口徑的新單位
 const XRz=z=>xrL(z);
 const G1=[
- {n:'崖上碉堡群',fixed:1,goal:1,r:[[-190,-557]],p:[[-190,-557],[-62,-557],[62,-557],[196,-557],[-122,-546],[32,-546]],t:[5,5,5,5,9,9],y:[PI,PI,PI,PI,PI-.5,PI+.4]},
- {n:'瓦勒岬砲台（暫代）',fixed:1,r:[[-392,-562]],p:[[-392,-562],[-352,-570]],t:[4,4],y:[1.72,1.72]},
- {n:'觀測岬碉堡',fixed:1,r:[[430,-552]],p:[[430,-552]],t:[5],y:[-1.75]},
+ // 灘頭守軍照奧馬哈（DESIGN「等級一德軍火砲與工事」第三節）：兩端 R677 砲廓沿灘對射；每條谷口一個據點＝H669 野砲砲廓側射＋R667 守反戰車牆缺口（這 8 座是搶灘目標）
+ {n:'灘頭砲廓群',fixed:1,goal:1,r:[[-166,-470]],p:[[-196,-476],[224,-474],[-114,-460],[-168,-456],[36,-460],[-20,-456],[124,-460],[178,-456]],t:[EI('c677'),EI('c677'),EI('h669'),EI('r667'),EI('h669'),EI('r667'),EI('h669'),EI('r667')],y:[PI/2+.3,-(PI/2+.3),-(PI/2+.45),PI/2,-(PI/2+.45),PI/2,PI/2+.45,-PI/2]},
+ // 谷口據點的托布魯克坑與露天機槍（中谷口多一座 R35 砲塔與前沿觀測所）
+ {n:'西谷口據點',fixed:1,r:[[-140,-450]],p:[[-156,-446],[-124,-444],[-132,-432]],t:[EI('tbmg'),EI('tbmo'),EI('fmg')],y:[PI,PI,PI]},
+ {n:'中谷口據點',fixed:1,r:[[10,-450]],p:[[-8,-446],[28,-444],[52,-472],[18,-432],[70,-346]],t:[EI('tbmg'),EI('tbmo'),EI('tbr35'),EI('fmg'),EI('ost')],y:[PI,PI,PI,PI,PI]},
+ {n:'東谷口據點',fixed:1,r:[[150,-450]],p:[[170,-442],[126,-448],[144,-432]],t:[EI('tbmg'),EI('tbmo'),EI('fmg')],y:[PI,PI,PI]},
+ // 據點之間：崖頂野戰機槍；崖頂後方迫擊砲坑預先標定谷口（PRE）
+ {n:'崖頂機槍線',fixed:1,r:[[-80,-344]],p:[[-300,-350],[-210,-346],[-80,-344],[84,-350]],t:[EI('fmg'),EI('fmg'),EI('fmg'),EI('fmg')],y:[PI,PI,PI,PI]},
+ {n:'崖後迫擊砲',fixed:1,r:[[0,-260]],p:[[-70,-280],[60,-236]],t:[EI('gw34'),EI('gw34')],y:[PI,PI]},
+ // 瓦勒岬砲台（隆格模型）：4 座 M272 射口朝海，射擊指揮所在崖邊，3 門四聯裝防空
+ {n:'瓦勒岬砲台',fixed:1,r:[[-370,-540]],p:[[-430,-532],[-390,-536],[-350,-536],[-310,-532],[-370,-572],[-455,-520],[-300,-542],[-370,-512]],t:[EI('m272'),EI('m272'),EI('m272'),EI('m272'),EI('fcp'),EI('fv38'),EI('fv38'),EI('fv38')],y:[2.36,2.36,2.36,2.36,PI,PI,PI,PI]},
+ {n:'觀測岬',fixed:1,r:[[430,-552]],p:[[430,-560],[450,-540],[410,-548]],t:[EI('ost'),EI('fv38'),EI('tbmg')],y:[-1.75,-1.75,-1.75]},
  {n:'灘頭 Igel 群',r:[[-40,-612],[20,-608],[70,-614]],t:[13,13,13,13],var:[{r:[[-40,-612],[20,-608],[70,-614]]},{r:[[-170,-612],[-120,-608],[-80,-614]]},{r:[[100,-612],[150,-608],[190,-614]]}]},
- {n:'台地 Spinne 群',opt:.7,r:[[-100,-500],[-60,-470],[-140,-460]],t:[19,19,19,19]},
- {n:'灘頭裝甲預備隊',r:[[-40,-380],[60,-360],[0,-300],[-80,-330]],t:[3,0]},
+ {n:'台地 Spinne 群',opt:.7,r:[[-100,-320],[-60,-300],[-140,-290]],t:[19,19,19,19]},
+ {n:'灘頭裝甲預備隊',r:[[-40,-300],[60,-290],[0,-240],[-80,-270]],t:[3,0]},
  {n:'樹籬裝甲巡邏',r:[[-380,-150],[-250,-100],[-150,-180],[-250,-200]],t:[3,1]},
- {n:'聖瓦勒守備',fixed:1,r:[[-222,-84]],p:[[-238,-84],[-196,-76]],t:[5,9],y:[PI,PI]},
+ {n:'聖瓦勒守備',fixed:1,r:[[-222,-84]],p:[[-242,-76],[-200,-68],[-210,-56]],t:[EI('fmg'),EI('fmg'),EI('pak40')],y:[2.74,2.14,2.14]},// 射界照視線檢查調過（村裡房子會擋）
+ {n:'樹籬機槍',fixed:1,r:[[-300,-200]],p:[[-330,-214],[-262,-186],[-140,-48]],t:[EI('fmg'),EI('fmg'),EI('fmg')],y:[PI,PI-.4,PI+.2]},
+ {n:'樹籬迫擊砲',fixed:1,r:[[-280,-20]],p:[[-280,-20]],t:[EI('gw34')],y:[PI]},
  {n:'誘餌小隊',r:[[-130,-120],[-160,-90],[-110,-80]],t:[1,1],lure:{to:[-300,20]}},
  {n:'勒韋丘伏擊組',amb:1,r:[[-330,40]],p:[[-318,34],[-346,46]],t:[8,3],y:[PI-.4,PI-.4]},
  {n:'樹籬 Spinne 群',r:[[-420,0],[-380,60],[-440,120]],t:[19,19,19,19]},
  {n:'樹籬步行砲',opt:.8,r:[[-300,150],[-200,120],[-150,200]],t:[16]},
  {n:'樹籬 Igel 群',opt:.6,r:[[-100,40],[-60,0],[-140,-10]],t:[13,13,13,13,13]},
- {n:'石橋守備',fixed:1,r:[[0,-6]],p:[[XRz(-20)+44,-6],[XRz(-20)+30,-46],[XRz(-150)+30,-150]],t:[9,5,5],y:[-PI/2,-PI/2,-PI/2]},
+ {n:'石橋守備',fixed:1,r:[[0,-6]],p:[[XRz(-20)+44,-6],[XRz(-20)+30,-46]],t:[EI('pak43'),EI('tbmg')],y:[-PI/2,-PI/2]},
+ // 堤道東頭：一門反戰車砲加機槍碉堡就封得住堤道（考據：La Fière）
+ {n:'堤道守備',fixed:1,r:[[XRz(-150)+116,-150]],p:[[XRz(-150)+130,-136],[XRz(-150)+110,-158]],t:[EI('pak40'),EI('tbmg')],y:[-PI/2,-PI/2]},
+ {n:'聖阿芒橋守備',fixed:1,r:[[XRz(455)+40,455]],p:[[XRz(455)+40,448]],t:[EI('pak40')],y:[-PI/2]},
+ // Nebelwerfer 41 一個連（3 具）在河谷東岸高地，射程 920 蓋住河谷與樹籬區東半
+ {n:'東岸火箭砲連',fixed:1,r:[[474,-200]],p:[[470,-230],[478,-200],[470,-170]],t:[EI('nw41'),EI('nw41'),EI('nw41')],y:[-PI/2,-PI/2,-PI/2]},
  {n:'河谷東岸驅逐車',r:[[430,-100],[440,0],[430,100]],t:[8]},
- {n:'河谷裝甲巡邏',r:[[230,-200],[250,-50],[230,100],[200,200]],t:[3,3]},
+ {n:'河谷裝甲巡邏',r:[[196,-200],[226,-70],[230,100],[200,200]],t:[3,3]},
  {n:'東岸步行砲',r:[[450,60],[460,150],[440,200]],t:[16,16]},
  {n:'砲兵觀測組',opt:.8,r:[[140,80],[100,-50],[180,-150]],t:[11,12]},
  {n:'河谷 Igel 群',opt:.6,r:[[260,40],[230,-20],[200,60]],t:[13,13,13,13]},
- {n:'機場設施',fixed:1,goal:1,r:[[-240,584]],p:[[-300,592],[-240,592],[-180,592],[-74,556],[-52,590]],t:[28,28,28,24,24],y:[PI,PI,PI,0,0]},
- {n:'機場防空',fixed:1,r:[[-380,500]],p:[[-380,500],[-200,520],[-130,440],[-300,620]],t:[10,10,10,10],y:[PI,PI,PI,PI]},
- {n:'跑道巡邏',r:[[-440,446],[-260,446],[-100,446],[-260,446]],t:[3,7]},
+ {n:'機場設施',fixed:1,goal:1,r:[[-240,606]],p:[[-300,610],[-240,610],[-180,610],[-66,604],[-46,624]],t:[28,28,28,24,24],y:[PI,PI,PI,0,0]},
+ // 考據：輕高砲放在跑道進場兩端、離起降區 30～100 公尺
+ {n:'機場防空',fixed:1,r:[[-490,470]],p:[[-496,446],[-496,500],[-8,446],[-8,500],[-400,430],[-120,430]],t:[EI('fv38'),EI('fv38'),EI('fv38'),EI('fv38'),EI('opel'),EI('opel')],y:[PI,PI,PI,PI,PI,PI]},
+ {n:'機場 88 高砲連',fixed:1,r:[[-300,680]],p:[[-300,700],[-320,680],[-300,660],[-280,680]],t:[EI('flak88'),EI('flak88'),EI('flak88'),EI('flak88')],y:[PI,PI,PI,PI]},
+ {n:'跑道巡邏',r:[[-440,440],[-260,440],[-100,440],[-260,440]],t:[3,7]},
  {n:'機場 Mücke 群',r:[[-240,540],[-180,560],[-300,560]],t:[17,17,17,17]},
  {n:'機場 Geier',opt:.7,r:[[-240,500],[-120,560],[-360,560]],t:[18]},
- {n:'林道伏擊組',amb:1,r:[[-250,300]],p:[[-262,306],[-236,310]],t:[9,8],y:[PI,PI]},
+ {n:'林道伏擊組',amb:1,r:[[-250,300]],p:[[-262,306],[-236,310]],t:[EI('pak40'),8],y:[PI,PI]},
  {n:'指揮中樞',fixed:1,goal:1,r:[[212,504]],p:[[212,504],[300,ridgeZL(300)+3]],t:[29,26],y:[PI,0]},
- {n:'嶺後砲兵陣地',fixed:1,goal:1,r:[[140,664]],p:[[132,664],[168,668],[204,664],[256,668],[292,664],[328,668]],t:[4,4,4,4,4,4],y:[PI,PI,PI,PI,PI,PI]},
- {n:'砲兵陣地防空',fixed:1,r:[[270,704]],p:[[270,704],[110,700]],t:[10,10],y:[PI,PI]},
- {n:'鎮口碉堡',fixed:1,r:[[170,392]],p:[[164,384],[232,386],[196,372]],t:[5,5,9],y:[PI,PI,PI]},
- {n:'嶺上守備',fixed:1,r:[[190,560]],p:[[186,ridgeZL(186)-6],[232,ridgeZL(232)-6]],t:[5,5],y:[PI,PI]},
+ {n:'嶺後砲兵陣地',fixed:1,goal:1,r:[[140,664]],p:[[120,664],[156,668],[192,664],[228,668],[290,664],[334,668]],t:[EI('lefh'),EI('lefh'),EI('lefh'),EI('lefh'),EI('sfh'),EI('sfh')],y:[PI,PI,PI,PI,PI,PI]},
+ {n:'砲兵連發電機',fixed:1,r:[[256,690]],p:[[256,692]],t:[EI('battgen')],y:[PI]},
+ {n:'砲兵陣地防空',fixed:1,r:[[270,704]],p:[[270,712],[110,700],[200,700]],t:[EI('flak88'),EI('flak88'),EI('fv38')],y:[PI,PI,PI]},
+ {n:'鎮口碉堡',fixed:1,r:[[170,392]],p:[[164,384],[232,386],[196,372]],t:[EI('tbmg'),EI('tbmg'),EI('pak40')],y:[PI,PI,PI]},
+ {n:'嶺上守備',fixed:1,r:[[190,560]],p:[[198,558],[232,553]],t:[EI('tbmg'),EI('tbmg')],y:[PI,PI]},
  {n:'指揮小隊',r:[[200,440],[240,480],[200,520],[160,480]],t:[14,0,8]},
  {n:'鎮內巡邏',r:[[140,420],[260,420],[260,520],[140,520]],t:[3,16]},
  {n:'核心 Hornisse',opt:.7,r:[[100,380],[300,380],[200,560]],t:[15]},
- {n:'補給站守備',fixed:1,r:[[60,400]],p:[[62,404],[-12,350]],t:[10,5],y:[PI,PI]},
+ {n:'補給站守備',fixed:1,r:[[60,400]],p:[[62,404],[-12,350]],t:[EI('fv38'),EI('tbmg')],y:[PI,PI]},
  {n:'補給站裝甲',r:[[10,330],[30,250],[60,200],[30,250]],t:[3,1]}];
 const mirG=(gs,s)=>gs.map(g=>{const f=a=>a&&a.map(([x,z])=>[s*x,z]),o={...g,r:f(g.r)};if(g.p)o.p=f(g.p);if(g.y)o.y=g.y.map(y=>s*y);if(g.lure)o.lure={...g.lure,to:[s*g.lure.to[0],g.lure.to[1]]};if(g.var)o.var=g.var.map(v=>({...v,...(v.p?{p:f(v.p)}:{}),...(v.r?{r:f(v.r)}:{})}));return o});
-const L1N_LAND={id:'l1nland',n:'搶灘登陸',th:'中',tp:4,xp:100,need:6,kg:1,gk:['崖上碉堡群'],obj:'摧毀崖上碉堡群',dz:0,
- d:'坐登陸艇衝上瓦勒灘頭。海灘上有三排反登陸障礙，卵石堤上有低矮海堤，崖高約 16 公尺，車輛只能從三條谷口上去，谷口有反戰車牆與地雷。崖頂第一線塹壕後是 4 座機槍碉堡與 2 門 Pak 88，射口都朝著海灘。灘頭一側的瓦勒岬上有海岸砲台陣地，另一側河口外是觀測岬。整張地圖每次出擊會東西對調。點開地圖看戰術圖。'};
-const L1N_ALL={id:'l1nall',n:'收復戰區',th:'高',tp:10,xp:300,need:13,kg:1,gk:['嶺後砲兵陣地','機場設施','指揮中樞'],req:'l1nland',obj:'摧毀砲兵、機場、指揮中樞',dz:0,
- d:'從灘頭一路打進內陸，順序自己決定。聖阿芒嶺後方的砲兵陣地（6 門榴彈砲，整張地圖最後方）在時，只要被敵人發現就會挨砲；勒弗雷機場（3 座機庫、2 座油庫）在時會有空襲；聖阿芒鎮的指揮所與嶺上雷達站在時，敵人更準、支援更快。灰柳河只能從橋與淺灘過。'};
-MAPS.l1n={k:'l1n',sn:'布雷瓦勒戰區',n:'五區一體',thn:'布雷瓦勒戰區',lv:'等級一（新版）',ter:'l1',half:750,hx:500,grid:2.6,rank:0,seed:41,fog:'abendrot-fog-l1n',intel:1,uni:1,th:'L1U',mir:1,
- build:(scene,rnd)=>{const ps=l1Build(scene,rnd),s=L1.s,m=MAPS.l1n;m.patrols=mirG(G1,s);
+// 接管火砲佔的地：砲位周圍的房屋、樹木、樹籬、鐵絲網拿掉（考據：只砍掉據點附近的樹籬清出射界），半徑照模型大小
+const ER={c677:11,h669:10,r667:8,m272:12,fcp:8,battgen:7,ost:6,flak88:7,lefh:6,sfh:7.5,pak43:6,pak40:5,opel:5,nw41:4,fv38:4,tbmg:4,tbmo:4,tbr35:4,fmg:4,gw34:4};
+function clearEmp(scene,ps,gs){const E2=[];for(const g of gs)g.t.forEach((ti,j)=>{const t=TY[ti];if(t&&t[2]=='e'&&g.p)E2.push([g.p[j][0],g.p[j][1],ER[t[3].id]||5])});
+ for(let i=ps.length-1;i>=0;i--){const p=ps[i];let hit=false;for(const[x,z,R]of E2){let d;if(p.seg){const[ax,az,bx,bz]=p.seg,ex=bx-ax,ez=bz-az,t=clamp(((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez||1),0,1);d=Math.hypot(x-ax-ex*t,z-az-ez*t)}else d=Math.hypot(x-p.x,z-p.z)-Math.min(p.r||0,5);if(d<R){hit=true;break}}
+  if(hit){scene.remove(p.mesh);ps.splice(i,1)}}}
+// 主人 2026-12-18：這張地圖的任務就是一開始定好的作戰目標，全部完成才算勝利，沒完成就是失敗；說明不寫會隨機的東西
+const L1N_OP={id:'l1nop',n:'布雷瓦勒戰役',th:'高',tp:14,xp:400,dz:0,obj:'作戰目標',
+ op:[{n:'灘頭砲廓',g:'灘頭砲廓群'},{n:'海岸砲台',g:'瓦勒岬砲台',e:'m272'},{n:'嶺後砲兵',g:'嶺後砲兵陣地'},{n:'勒弗雷機場',g:'機場設施'},{n:'指揮中樞',g:'指揮中樞'}],
+ d:'聯軍坐登陸艇衝上瓦勒灘頭，收復布雷瓦勒戰區。作戰目標一開始就定好，五項全部完成才是作戰勝利；沒有全部完成就撤離，或座機被擊毀，都是作戰失敗。\n'+
+ '作戰目標：一、摧毀灘頭 8 座砲廓（灘頭兩端的 PaK 43/41 側射砲廓、三條谷口的 H669 野砲砲廓與 R667 小砲廓）。二、摧毀瓦勒岬 4 座 15 公分海岸砲廓。三、摧毀聖阿芒嶺後的砲兵陣地（4 門 leFH 18、2 門 sFH 18）。四、摧毀勒弗雷機場的 3 座機庫與 2 座油庫。五、摧毀聖阿芒鎮的指揮所與嶺上雷達站。順序自己決定。\n'+
+ '灘頭：退潮後的潮間帶有 137 公尺寬，中間兩道潮溝、四帶反登陸障礙（比利時門、綁地雷的木樁、斜坡障礙、捷克刺蝟）；卵石堤高 2.4 公尺，機甲爬不過，只能從三條谷口前的缺口過去。崖高 30 公尺，車輛只能走三條谷口，或靠河口那條谷口旁的 F-1 陡小徑慢慢爬。谷口有反戰車牆或反戰車壕；崖頂有機槍線，崖後迫擊砲預先標定了谷口。海岸砲廓靠崖邊的射擊指揮所瞄準，打掉指揮所就打不準。這些火砲都是被 AI 接管的無人兵器：打砲身、控制櫃、發電機、觀測鏡各有不同效果。\n'+
+ '內陸：灰柳河谷南段被敵人放水淹成沼澤，只有一條堤道過得去，灰柳河只能從橋與淺灘過。嶺後砲兵在時，只要被敵人發現就會挨砲：前沿觀測所看得到你時打得很準，觀測所看不到時只能靠交戰小隊回報，散布大、間隔長；打掉砲兵連發電機碉堡，整個砲兵連停擺。機場在時會有空襲；指揮所與雷達站在時，敵人更準、支援更快。點開地圖看戰術圖。'};
+MAPS.l1n={k:'l1n',sn:'布雷瓦勒戰區',n:'五區一體',thn:'布雷瓦勒戰區',lv:'等級一',ter:'l1',half:750,hx:500,grid:2.6,rank:0,seed:41,fog:'abendrot-fog-l1n',intel:1,uni:1,th:'L1U',mir:1,
+ build:(scene,rnd)=>{const ps=l1Build(scene,rnd),s=L1.s,m=MAPS.l1n;m.patrols=mirG(G1,s);clearEmp(scene,ps,m.patrols);PRE=L1.DR.flatMap(d=>[[s*d.X,-470],[s*d.X,-440]]);// 迫擊砲預先標定：三條谷口口部與反戰車牆缺口
   const ew=X=>s*X<0?'西':'東';m.dz=[{n:'灘頭'+ew(-150)+'段（登陸艇）',p:[s*-150,shoreL(-150)+4],land:1},{n:'灘頭中段（登陸艇）',p:[s*-40,shoreL(-40)+4],land:1},{n:'灘頭'+ew(110)+'段（登陸艇）',p:[s*110,shoreL(110)+4],land:1}];// 主人 2026-12-18：拿掉空降點，一律從海灘一路打上去
-  m.labels=[['瓦勒灘頭',0,-640],['瓦勒岬砲台',s*-380,-520],['觀測岬',s*430,-530],['科勒維',s*6,-450],['聖瓦勒村',s*-222,-10],['勒韋丘',s*-330,90],['勒弗雷森林',s*-260,250],['灰柳河',s*xrL(80)+s*14,80],['石橋',s*xrL(-20),-6],['淺灘',s*xrL(-150),-138],['勒弗雷機場',s*-260,430],['補給站',s*30,460],['聖阿芒',s*196,540],['聖阿芒嶺',s*330,ridgeZL(330)+14],['砲兵陣地',s*230,730]];
+  m.labels=[['瓦勒灘頭',0,-640],['瓦勒岬砲台',s*-370,-505],['觀測岬',s*430,-530],['科勒維',s*10,-262],['F-1 小徑',s*195,-470],['灰柳堤道',s*xrL(-150),-140],['聖瓦勒村',s*-222,-10],['勒韋丘',s*-330,90],['勒弗雷森林',s*-260,250],['灰柳河',s*xrL(80)+s*14,80],['石橋',s*xrL(-20),-6],['淺灘',s*xrL(330),342],['勒弗雷機場',s*-260,430],['補給站',s*30,460],['聖阿芒',s*196,540],['聖阿芒嶺',s*330,ridgeZL(330)+14],['砲兵陣地',s*230,730]];
   m.boxes=[];return ps},
- patrols:[],ms:[L1N_LAND,L1N_ALL,{...FREE_T,dz:0,d:'沒有指定目標，在布雷瓦勒戰區自由作戰，五區都去得到。擊毀敵人一樣取得技術點與經驗。'}],dz:[{n:'灘頭',p:[0,-600]}],labels:[],boxes:[],shore:x=>shoreL(L1.s*x)};
+ patrols:[],ms:[L1N_OP],dz:[{n:'灘頭',p:[0,-600]}],labels:[],boxes:[],shore:x=>shoreL(L1.s*x)};
 TH.L1U={n:'布雷瓦勒戰區',uni:1,src:[{k:'arty',reg:'core',grp:'嶺後砲兵陣地',n:'嶺後砲兵陣地',s:'砲兵'},{k:'air',reg:'air',grp:'機場設施',n:'勒弗雷機場',s:'機場'},{k:'c3',reg:'core',grp:'指揮中樞',n:'聖阿芒指揮中樞',s:'指揮'}]};
 // 合併大地圖的區域連動：來源設施就在同一張圖上，算活著的數量；只要玩家被敵人發現（有小隊在交戰），砲兵就照著打過來
 const uAlive=S=>foes.filter(M=>M.alive&&M.grp&&M.grp.n==S.grp).length;
 const uSrc=S=>{const g=foes.find(M=>M.grp&&M.grp.n==S.grp);return g?g.pos:v(0,0,0)};
 function thStepU(th){const now=G.uTime.value;c3K=1;
- for(const S of th.src){const n=uAlive(S),was=thL.st[S.k];thL.st[S.k]=n;if(was>0&&n==0)banner(S.n+'已經摧毀　'+(S.k=='arty'?'不再挨砲擊':S.k=='air'?'不再有空襲':'敵人失去指揮與雷達'));if(n&&S.k=='c3')c3K=.8}
+ const gen=!groups.some(GR=>GR.n=='砲兵連發電機')||uAlive({grp:'砲兵連發電機'})>0;if(!gen&&!thL.genD){thL.genD=1;banner('砲兵連發電機碉堡已經摧毀　榴彈砲斷電停擺')}
+ for(const S of th.src){const n=S.k=='arty'&&!gen?0:uAlive(S),was=thL.st[S.k];thL.st[S.k]=n;if(was>0&&n==0)banner(S.n+'已經摧毀　'+(S.k=='arty'?'不再挨砲擊':S.k=='air'?'不再有空襲':'敵人失去指揮與雷達'));if(n&&S.k=='c3')c3K=.8}
  if(safe()||P.pos.z<shoreL(L1.s*P.pos.x)+20)return;const fast=c3K<1?.8:1,spotted=foes.some(M=>M.alive&&M.grp&&M.grp.state=='fight');
  for(const S of th.src){const n=thL.st[S.k];if(!n)continue;const o=uSrc(S),dist=Math.hypot(o.x-P.pos.x,o.z-P.pos.z);
-  if(S.k=='arty'){if(!spotted||dist<180)continue;thL.artyT-=.4;if(thL.artyT>0)continue;thL.artyT=rand(20,28)*fast;banner(S.n+'砲擊　還有 '+n+' 門砲');
-   for(let i=0;i<n;i++)setTimeout(()=>{if(!P.alive||mode!='field'||!thL)return;const a=rand(6.283),r=rand(5,16),t=v(P.pos.x+Math.cos(a)*r,0,P.pos.z+Math.sin(a)*r);t.y=height(t.x,t.z);const dx=o.x-t.x,dz=o.z-t.z,L=Math.hypot(dx,dz)||1,f=v(t.x+dx/L*160,60,t.z+dz/L*160);launch(null,f,t,.85,{big:true,mark:t.clone()});label(t.clone().add(v(0,1,0)),'砲擊落點','r');SND.arty(t,.6)},i*900+rand(0,400))}
+  // 觀測所指揮（DESIGN 第三節第 7 項）：前沿觀測所看得到你＝散布 6 公尺；觀測所看不到或全滅，只能靠交戰小隊回報＝散布 15 公尺、間隔 ×1.5
+  if(S.k=='arty'){const ob=obsSees();if(!ob&&!repOK()||dist<180)continue;thL.artyT-=.4;if(thL.artyT>0)continue;thL.artyT=rand(30,38)*fast*(ob?1:1.5);thL.mi=(thL.mi||0)+1;banner(S.n+'砲擊　還有 '+n+' 門砲'+(ob?'（觀測所指揮）':'（小隊回報，散布大）'));const R1=ob?6:15,HW=foes.filter(X=>X.alive&&X.grp&&X.grp.n==S.grp).map(X=>X.eid).filter(e=>e!='sfh'||thL.mi%2==0),C0=ob?P.pos.clone():REP.p.clone();// 15 公分 sFH 裝填較慢：隔一輪才一起打
+   for(let i=0;i<n;i++)setTimeout(()=>{if(!P.alive||mode!='field'||!thL)return;const a=rand(6.283),r=rand(R1*.3,R1),t=v(C0.x+Math.cos(a)*r,0,C0.z+Math.sin(a)*r);t.y=height(t.x,t.z);const dx=o.x-t.x,dz=o.z-t.z,L=Math.hypot(dx,dz)||1,f=v(t.x+dx/L*160,60,t.z+dz/L*160);launch(null,f,t,.85,{big:true,mark:t.clone(),...(HW[i]=='sfh'?{sr:14.8,sd:98}:{sr:11,sd:74})});label(t.clone().add(v(0,1,0)),'砲擊落點','r');SND.arty(t,.6)},i*900+rand(0,400))}
   if(S.k=='air'){if(dist<220||foes.some(M=>M.alive&&M.grp&&M.grp.raid))continue;thL.airT-=.4;if(thL.airT>0)continue;thL.airT=rand(70,95)*fast;
    const dx=o.x-P.pos.x,dz=o.z-P.pos.z,L=Math.hypot(dx,dz)||1,sx=P.pos.x+dx/L*200,sz=P.pos.z+dz/L*200,g={n:'空襲機隊（'+S.n+'）',raid:1,r:[[sx,sz],[P.pos.x,P.pos.z]],t:n>=3?[18,15]:[18]};
    const GR=mkGroup(g,'R'+(thL.rn++));GR.state='fight';GR.help=1;groups.push(GR);banner(S.n+'起飛的空襲機隊來襲');tone(660,330,.6,.06,'square');retarget(true)}}}
-const KN=M=>{const ty=TY[M.grp.t[M.slot]]||[],kd=ty[2],sub=ty[3]&&ty[3].sub;return kd=='g'?'機槍碉堡':kd=='k'?'Pak 88':kd=='q'?'防空砲':kd=='a'?'榴彈砲':kd=='y'?(sub=='H'?'機庫':sub=='L'?'指揮所':'油庫'):kd=='j'?'雷達站':kd=='b'?'轟炸無人機':'zdn'.includes(kd)&&kd?'雜魚':kd=='v'?'攻擊直升機':kd=='c'?'指揮機':'裝甲'};
+const KN=M=>{const ty=TY[M.grp.t[M.slot]]||[],kd=ty[2],sub=ty[3]&&ty[3].sub;return kd=='e'?EMP[ty[3].id].cat:kd=='g'?'機槍碉堡':kd=='k'?'Pak 88':kd=='q'?'防空砲':kd=='a'?'榴彈砲':kd=='y'?(sub=='H'?'機庫':sub=='L'?'指揮所':'油庫'):kd=='j'?'雷達站':kd=='b'?'轟炸無人機':'zdn'.includes(kd)&&kd?'雜魚':kd=='v'?'攻擊直升機':kd=='c'?'指揮機':'裝甲'};
 function regInfo(k){const c={};for(const M of foes){if(!M.alive||M.grp&&M.grp.raid)continue;if(regionOf(M.pos.x,M.pos.z)!=k)continue;const n=KN(M);c[n]=(c[n]||0)+1}return Object.entries(c).map(([n,x])=>n+' '+x).join('、')||'已肅清'}
 let tacBg=null;
 function tacImg(){const T=L1.TEX;if(tacBg&&tacBg.s==L1.s&&tacBg.T==T)return tacBg.c;const w=250,h=375,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h);
@@ -1322,10 +1282,10 @@ function thStep(){const th=MAP.th&&TH[MAP.th];c3K=1;if(!th||!thL||!P.alive||over
   if(S.k=='air'){if(foes.some(M=>M.alive&&M.grp&&M.grp.raid))continue;thL.airT-=.4;if(thL.airT>0)continue;thL.airT=rand(70,95)*fast;
    const sx=clamp(P.pos.x+dx*HALF*.9,-HALF+5,HALF-5),sz=clamp(P.pos.z+dz*HALF*.9,-HALF+5,HALF-5),g={n:'空襲機隊（'+S.n+'）',raid:1,r:[[sx,sz],[P.pos.x,P.pos.z]],t:n>=3?[18,15]:[18]};
    const GR=mkGroup(g,'R'+(thL.rn++));GR.state='fight';GR.help=1;groups.push(GR);banner(S.n+'起飛的空襲機隊來襲');tone(660,330,.6,.06,'square');retarget(true)}}}
-function thInfo(k){const src=MAPS[k],dead=SEC[k]||new Set(),c={};src.patrols.filter(grpIn(k)).forEach((g0,gi)=>{const g=g0.var?{...g0,...g0.var[thPick(k,g0.n,()=>Math.random()*g0.var.length|0)]}:g0;g.t.forEach((ti,j)=>{if(dead.has(gi+':'+j))return;const ty=TY[ti],kd=ty[2],n=kd=='g'?'機槍碉堡':kd=='k'?'Pak 88':kd=='q'?'防空砲':kd=='a'?'榴彈砲':kd=='y'?(ty[3]&&ty[3].sub=='H'?'機庫':ty[3]&&ty[3].sub=='L'?'指揮所':'油庫'):kd=='j'?'雷達站':'zndb'.includes(kd)&&kd?(kd=='b'?'轟炸無人機':'雜魚'):kd=='v'?'攻擊直升機':kd=='c'?'指揮機':'裝甲';c[n]=(c[n]||0)+1})});return Object.entries(c).map(([n,x])=>n+' '+x).join('、')||'已肅清'}
+function thInfo(k){const src=MAPS[k],dead=SEC[k]||new Set(),c={};src.patrols.filter(grpIn(k)).forEach((g0,gi)=>{const g=g0.var?{...g0,...g0.var[thPick(k,g0.n,()=>Math.random()*g0.var.length|0)]}:g0;g.t.forEach((ti,j)=>{if(dead.has(gi+':'+j))return;const ty=TY[ti],kd=ty[2],n=kd=='e'?EMP[ty[3].id].cat:kd=='g'?'機槍碉堡':kd=='k'?'Pak 88':kd=='q'?'防空砲':kd=='a'?'榴彈砲':kd=='y'?(ty[3]&&ty[3].sub=='H'?'機庫':ty[3]&&ty[3].sub=='L'?'指揮所':'油庫'):kd=='j'?'雷達站':'zndb'.includes(kd)&&kd?(kd=='b'?'轟炸無人機':'雜魚'):kd=='v'?'攻擊直升機':kd=='c'?'指揮機':'裝甲';c[n]=(c[n]||0)+1})});return Object.entries(c).map(([n,x])=>n+' '+x).join('、')||'已肅清'}
 function thLine(){const th=MAP.th&&TH[MAP.th];if(!th||!thL)return'';return th.src.map(S=>{const n=thAlive(S);return S.n+(n?'：運作中（'+n+'）':'：已摧毀')}).join('　')}
 // 換區過場：畫面轉黑、顯示目的區與戰區狀態，換好場景再淡入
-function gateGo(q){inp.x=inp.y=0;P.vel.set(0,0,0);gateS={t:0,q,done:false};const d=MAPS[q.to];$('#xst').textContent='進入　'+d.n;$('#xss').textContent='穿越'+q.n+'　｜　'+SDESC[q.to];$('#xsl').textContent=thLine();$('#xs').hidden=false;$('#xs').style.opacity=0;app.classList.add('cine');sp=null;noise(1200,.9,.05,'lowpass',300)}
+function gateGo(q){inp.x=inp.y=0;P.vel.set(0,0,0);gateS={t:0,q,done:false};const d=MAPS[q.to];$('#xst').textContent='進入　'+d.n;$('#xss').textContent='穿越'+q.n;$('#xsl').textContent=thLine();$('#xs').hidden=false;$('#xs').style.opacity=0;app.classList.add('cine');sp=null;noise(1200,.9,.05,'lowpass',300)}
 function gateStep(dt){const S=gateS;S.t+=dt;const o=S.t<.5?S.t/.5:S.t<2.8?1:Math.max(0,1-(S.t-2.8)/.5);$('#xs').style.opacity=o;if(!S.done&&S.t>=.5){S.done=true;secGo(S.q);$('#xsl').textContent=thLine()}if(S.t>=3.3)gateEnd()}
 function gateEnd(){if(!gateS)return;if(!gateS.done)secGo(gateS.q);gateS=null;$('#xs').hidden=true;app.classList.remove('cine');if(mode=='field'){banner('進入　'+MAP.n);objHUD()}}
 function secGo(q){for(const o of cineO.splice(0))scene.remove(o.m);fx.l.length=0;G.uFlash.value.set(0,0,0,0);for(const M of foes)drop(M);foes=[];wrecks.forEach(drop);wrecks=[];debris.splice(0).forEach(d=>scene.remove(d.g));shots.length=0;rockets.length=0;if(msn.esc&&!msn.done)msnFail('離開了護送區域');
@@ -1334,7 +1294,7 @@ function secGo(q){for(const o of cineO.splice(0))scene.remove(o.m);fx.l.length=0
 function gateStepF(){if(!gates.length||!P.alive||gateS||over)return;const now=G.uTime.value;for(const q of gates){const d=Math.hypot(P.pos.x-q.x,P.pos.z-q.z);
  if(d<8&&now>(P.gateT||0)){gateGo(q);return}if(d<45&&!(q.lt>now)){q.lt=now+7;label(v(q.x,height(q.x,q.z)+5,q.z),q.n+'　往'+MAPS[q.to].n,'y')}}}
 
-const MAPO=['l1n','b1','lv2','lv3','ash','big','sW','l1m'];
+const MAPO=['l1n','lv2','lv3'];
 // 軍階（主人 2026-12-17）：擊毀與完成任務取得經驗，升軍階解鎖更高等級的作戰地圖；之後的友軍戰術指令也用軍階解鎖
 const RANKS=[['二等兵',0],['一等兵',60],['上等兵',150],['下士',300],['中士',500],['上士',800],['三等士官長',1150],['少尉',1600],['中尉',2200],['上尉',3000]];
 let xp=0,xp0=0,clear=new Set();try{const x=localStorage.getItem('abendrot-xp');xp=x==null?total*10:+x||0;clear=new Set(JSON.parse(localStorage.getItem('abendrot-clear')||'[]'))}catch(e){}
@@ -1357,27 +1317,33 @@ function loadMap(k){if(mapK==k)return;if(MAP)save();for(const p of props){scene.
  const m=MAPS[k];MAP=m;mapK=k;HALF=m.half||180;MW=2*HALF+10;groundSize(2*(m.hx||HALF)+40,m.grid||1.82,2*HALF+40);setTerrain(m.ter,0,0);seed=m.seed;props=m.build(scene,rnd,{ox:m.ox||0,oz:m.oz||0,half:HALF,pits:m.pits,clear:m.sides?gClear(m):[]});setTerrain(m.ter,m.ox||0,m.oz||0);groundH();PATROLS=m.patrols;MS=m.ms;DZ=m.dz;
  seen.fill(0);try{const f=localStorage.getItem(m.fog);if(f)seen.set(Uint8Array.from(atob(f),c=>c.charCodeAt(0)))}catch(e){}if(m.intel)seen.fill(1);buildMbg();if(esc){esc=null}}
 let esc=null;
-{let k='b1';try{k=localStorage.getItem('abendrot-mapsel')||(DEV?'ash':'b1')}catch(e){}if(!MAPS[k]||!mapOpen(MAPS[k]))k=DEV?'ash':'b1';loadMap(k)}
+{let k='l1n';try{k=localStorage.getItem('abendrot-mapsel')||'l1n'}catch(e){}if(!MAPS[k]||!mapOpen(MAPS[k]))k='l1n';loadMap(k)}
 let msI=0,dzI=0,msn={...MS.find(m=>m.id=='free'),c:0,got:new Set(),done:false,tp0:tpEarn};
 const OBJ={rec:'觀測點',swp:'擊毀機動敵人',fort:'摧毀榴彈砲',train:'摧毀列車與燃料庫',msl:'摧毀導彈井與雷達',boss:'擊毀終焉兵器'};
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function objHUD(){const o=$('#obj');if(mode!='field'){o.hidden=true;return}o.hidden=false;const m=msn;
  const lim=m.lim&&!m.done&&!m.fail?'　剩餘 '+mmss(m.lim-(G.uTime.value-m.t0)):'',ex=m.esc&&esc?(esc.phase=='work'?'　拆除炸藥 '+Math.floor(esc.work/45*100)+'%':esc.halt?'　卡車停車：'+esc.halt:'　卡車前進中')+'　卡車 '+Math.max(0,Math.ceil(esc.p.hp/esc.max*100))+'%':'';
+ if(m.op){const L=opLeft();o.textContent=m.done?m.n+'　作戰勝利，按「撤離」返回基地':m.fail?m.n+'　'+m.fail:m.n+'　作戰目標 '+L.filter(x=>!x.n).length+'/'+L.length+'　'+L.filter(x=>x.n).map(x=>x.o.n+' 剩 '+x.n).join('、');return}
  o.textContent=m.id=='free'?'自由作戰　隨時可以撤離':m.fail?m.n+'　'+m.fail+'　撤離後可以重新出擊':m.done?m.n+'　目標達成，按「撤離」返回基地':m.n+'　'+(m.obj||OBJ[m.id])+(m.esc?'':' '+m.c+'/'+m.need)+lim+ex+(m.id=='l1all'&&thL?'　（'+TH.L1.src.map(S=>S.s+' 剩 '+thAlive(S)).join('、')+'）':'')}
+// 作戰目標：每一項是一個小隊（可再限定單位種類），裡面的目標單位全滅就完成
+const opUnit=M=>!!msn.op&&!!M.grp&&msn.op.some(o=>M.grp.n==o.g&&(!o.e||M.eid==o.e));
+function opLeft(){return msn.op.map(o=>({o,n:foes.filter(M=>M.alive&&M.grp&&M.grp.n==o.g&&(!o.e||M.eid==o.e)&&!(M.grp.raid)).length}))}
+function opCheck(){if(!msn.op||msn.done||msn.fail||mode!='field')return;const L=opLeft();msn.opd=msn.opd||new Set();for(const x of L)if(!x.n&&!msn.opd.has(x.o.n)){msn.opd.add(x.o.n);banner('作戰目標完成：'+x.o.n+'　（'+msn.opd.size+'/'+L.length+'）');tone(523,784,.25,.07,'square')}
+ objHUD();if(L.every(x=>!x.n)){msn.done=true;banner('作戰勝利　五項作戰目標全部完成　可以撤離');setTimeout(()=>tone(784,1046,.3,.07,'square'),220);objHUD()}}
 function msnDone(){if(msn.done||msn.fail||msn.c<msn.need)return;msn.done=true;banner('任務目標達成　可以撤離');tone(523,784,.25,.07,'square');setTimeout(()=>tone(784,1046,.3,.07,'square'),220)}
 function msnFail(why){if(msn.done||msn.fail)return;msn.fail=why;banner('任務失敗　'+why);tone(392,196,.5,.08,'square');objHUD()}
 const goalMs=()=>msn.kg||msn.id=='train'||msn.id=='msl'||msn.id=='boss';
 const gkOk=M=>!msn.gk||!!M.grp&&msn.gk.includes(M.grp.n);
-function msnKill(M){if(msn.done||msn.fail)return;if(msn.id=='swp'&&M.mobile||msn.id=='fort'&&M.kind=='a'||goalMs()&&M.goal&&gkOk(M)){msn.c++;objHUD();msnDone()}}
+function msnKill(M){if(msn.done||msn.fail)return;if(msn.op){setTimeout(opCheck,0);return}if(msn.id=='swp'&&M.mobile||msn.id=='fort'&&M.kind=='a'||goalMs()&&M.goal&&gkOk(M)){msn.c++;objHUD();msnDone()}}
 // 每 0.4 秒：觀測點（hold＝要停留幾秒，附近 30 公尺有交戰中的敵人就中斷）、時限
-function msnStep(){if(msn.done||msn.fail||!P.alive)return;
+function msnStep(){if(msn.done||msn.fail||!P.alive)return;if(msn.op)opCheck();
  if(msn.lim){if(G.uTime.value-msn.t0>msn.lim)msnFail('時限已過');objHUD()}
  if(!msn.pts||msn.sec&&msn.sec!=mapK)return;for(const[x,z,n]of msn.pts){if(msn.got.has(n))continue;if(Math.hypot(P.pos.x-x,P.pos.z-z)<12){
   if(msn.hold){const busy=foes.some(M=>M.alive&&M.grp.state=='fight'&&M.pos.distanceTo(P.pos)<30);msn.ht??={};if(busy){if(msn.ht[n]>0)label(P.pos.clone().add(v(0,4,0)),'觀測點'+n+'　附近有敵人，觀測中斷','r');msn.ht[n]=0;continue}
    msn.ht[n]=(msn.ht[n]||0)+.4;if(msn.ht[n]<msn.hold){if(Math.abs(msn.ht[n]%1.2)<.41)label(P.pos.clone().add(v(0,4,0)),'觀測點'+n+'　觀測中 '+Math.min(99,Math.floor(msn.ht[n]/msn.hold*100))+'%','y');continue}}
   msn.got.add(n);msn.c=msn.got.size;label(P.pos.clone().add(v(0,4,0)),'觀測點'+n+'　回報完成','y');objHUD();msnDone()}else if(msn.ht&&msn.ht[n])msn.ht[n]=0}}
 function msnMap(x,N){const dia_=(X,Z,c)=>{const[u,q]=m2c(X,Z,N),r=Math.max(3,N/40);x.fillStyle=c;x.beginPath();x.moveTo(u,q-r);x.lineTo(u+r,q);x.lineTo(u,q+r);x.lineTo(u-r,q);x.fill();x.strokeStyle='#16130f';x.stroke()};
- if(mode!='field')return;if(goalMs())for(const M of foes)if(M.goal&&M.alive&&gkOk(M))dia_(M.pos.x,M.pos.z,'#f0c04c');
+ if(mode!='field')return;if(msn.op){for(const M of foes)if(M.alive&&opUnit(M))dia_(M.pos.x,M.pos.z,'#f0c04c')}else if(goalMs())for(const M of foes)if(M.goal&&M.alive&&gkOk(M))dia_(M.pos.x,M.pos.z,'#f0c04c');
  if(msn.pts&&!(msn.sec&&msn.sec!=mapK))for(const[X,Z,n]of msn.pts)dia_(X,Z,msn.got.has(n)?'#8a8069':'#f0c04c');
  if(esc&&esc.p.hp>0){const[u,q]=m2c(esc.p.x,esc.p.z,N);x.fillStyle='#7fd0ff';x.fillRect(u-3,q-3,6,6);x.strokeStyle='#16130f';x.strokeRect(u-3,q-3,6,6);const[bx,bz]=B1.bridge;dia_(bx,bz,'#f0c04c')}}
 /* ---- 護送工兵：卡車是會移動的場景物件（可以被打），沿低窪小路開到石橋南端，再拆 45 秒炸藥；拆的時候北岸反擊部隊出動 ---- */
@@ -1468,6 +1434,10 @@ function landStep(dt){const S=landS,c=S.c;S.t+=dt;G.uTime.value+=dt;fx.step(dt);
  c.g.position.set(S.x,-.35+Math.sin(S.t*1.8)*.15*calm,cz);c.g.rotation.set(Math.sin(S.t*1.3)*.035*calm-(k>=1?.02:0),0,Math.sin(S.t*1.1)*.05*calm);c.g.updateMatrixWorld(true);
  if(k<1&&Math.random()<dt*8)dust(v(S.x+rand(-2.4,2.4),.1,cz-7.5),2,.7,[.82,.86,.86]);
  S.sp-=dt;if(k<1&&S.sp<0){S.sp=rand(.4,.9);const at=v(S.x+rand(-34,34),0,cz+rand(-8,46));if(Math.abs(at.x-S.x)>5||at.z>cz+12){at.y=Math.max(0,height(at.x,at.z));dust(at,18,1.8,[.82,.88,.9]);dust(at.clone().add(v(0,2.5,0)),8,1.2,[.9,.93,.94]);SND.boom(.35)}}
+ // 瓦勒岬海岸砲（M272）朝登陸艇航道開火：水柱，近失彈讓登陸艇中彈、座機掉血（打掉射擊指揮所後散布大）
+ if(k<1&&MAP.k=='l1n'){S.cg=(S.cg??2)-dt;S.sh=S.sh||[];if(S.cg<0){S.cg=rand(1.8,3.2);const C=foes.filter(X=>X.alive&&X.eid=='m272'&&empArmed(X));if(C.length){const M=C[rand(C.length)|0],m=M.muz.getWorldPosition(v()),fc=foes.some(X=>X.alive&&X.eid=='fcp'&&empArmed(X)),r=rand(fc?2:7,fc?24:40),q=rand(6.283),at=v(S.x+Math.cos(q)*r*.7,0,cz+6+Math.sin(q)*r);S.sh.push({t:S.t+Math.min(2.4,m.distanceTo(at)/300),at});SND.arty(m,.5);if(!S.cgB){S.cgB=1;banner('瓦勒岬海岸砲正在打登陸艇')}}}}
+ if(S.sh)for(let i=S.sh.length-1;i>=0;i--){const h=S.sh[i];if(S.t<h.t)continue;S.sh.splice(i,1);const at=h.at;dust(at,34,2.8,[.84,.9,.92]);dust(at.clone().add(v(0,5,0)),16,2,[.9,.94,.95]);dust(at.clone().add(v(0,10,0)),8,1.4,[.92,.95,.96]);SND.boom(.7);shake=Math.max(shake,.25);
+  if(Math.hypot(at.x-S.x,at.z-(c.g.position.z))<5){shake=.7;flash(at.clone().add(v(0,1.5,0)),3,6);const hp=P.parts.hull;if(hp&&hp.alive)hp.hp=Math.max(hp.max*.3,hp.hp-48);label(P.pos.clone().add(v(0,3,0)),'登陸艇中彈','r');SND.hit()}}
  if(k>=1&&c.ramp.rotation.x<.35){c.ramp.rotation.x=Math.min(.35,c.ramp.rotation.x+dt*1.6);if(c.ramp.rotation.x>=.35){shake=.4;dust(v(S.x,.2,S.zb+2),24,1.6,[.82,.86,.86]);SND.hit()}}
  if(!S.out){const d=c.g.localToWorld(v(0,1.05,0));P.pos.copy(d);P.yaw=P.ty=0;P.pitch=0;for(const L of P.legs){home(P,L,L.foot);L.foot.y=P.pos.y}pose(P,0);if(c.ramp.rotation.x>=.35&&S.t>T1+1.2){S.out=true;S.wt=S.t}}
  else{P.vel.set(0,0,3.6);P.pos.z+=3.6*dt;gait(P,dt);pose(P,dt);const deck=P.pos.z<S.zb+3?(P.pos.z<S.zb?1.05:1.05*(1-(P.pos.z-S.zb)/3)):0;P.pos.y=Math.max(P.pos.y,deck-.35);if(Math.random()<dt*6)dust(v(P.pos.x,Math.max(0,height(P.pos.x,P.pos.z)),P.pos.z),3,.8,[.82,.86,.86]);if(S.end<0&&P.pos.z>S.zb+9)S.end=S.t}
@@ -1482,6 +1452,6 @@ function landEnd(skip){const S=landS;if(!S)return;landS=null;if(skip&&!(S.end>=0
 $('#skip').onclick=()=>dropS?dropEnd(true):landEnd(true);
 applyLook();reset();camT.copy(P.pos);if(mode=='hq')app.classList.add('hq');
 let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(document.hidden)return;if(show)stepShow(dt);else if(mode=='hq'){hqStep(dt);pipe.draw(hqS,hqCam,hqT);if(setOpen())pvDraw(dt);return}else if(dropS)dropStep(dt);else if(landS)landStep(dt);else if(gateS){gateStep(dt);step(0)}else started?step(modOpen()||setOpen()?0:dt):(orb+=dt*.12,step(0));pipe.draw(scene,cam,camT);hitCam(dt);meCam(dt);if(setOpen())pvDraw(dt)}
-if(DEV)window.g={asm:()=>({mod:{...mod},W:wt(),sp:LD.sp,ms:P&&P.ms&&{...P.ms},pack:!!(P&&P.parts.pack),go:$("#go").textContent}),setMod:o=>{Object.assign(mod,o);applyMod();if(P)buildP(P.pos.x,P.pos.z,P.yaw,true);hqUI()},pl:()=>P,pvf:()=>{pv.c.aspect=cv.width/cv.height;pv.c.updateProjectionMatrix();pipe.draw(pv.S,pv.c,v(3003,0,3005))},pvi:()=>pv,pvx:(R,re)=>{pipe.draw(scene,cam,camT);pipe.inset(pv.S,pv.c,...R,false,false,'pv')},pvy:()=>pipe.draw(pv.S,pv.c,v(3000,0,3000)),pvr:()=>[pvRect(),pipe.r.getDrawingBufferSize(v()),pipe.r.getSize(v()),pipe.rt.width,pipe.rt.height],pvd:(n=1,dt=1/30)=>{for(let i=0;i<n;i++){mode=='hq'?pipe.draw(hqS,hqCam,hqT):pipe.draw(scene,cam,camT);pvDraw(dt)}},grps:()=>groups,fxt:(k,a,b,s)=>({blast:gunBlast,boom,launch:(m,t)=>launch(null,m,t,.85,{big:true,mark:t.clone()}),shoot:(m,t)=>shoot(P,m,t,0,220,{big:true,pen:100,dmg:60}),mg:(m,t)=>{for(let i=0;i<6;i++)shoot(P,m,t,.01,260,{pen:20,dmg:4})},msl:(m,t)=>launch(P,m,t,.5)})[k](a,b,s),V:(x,y,z)=>v(x,y,z),cam:()=>cam,fx:()=>fx,camT:()=>camT,step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):mode=='hq'?hqStep(dt):dropS?dropStep(dt):landS?landStep(dt):gateS?(gateStep(dt),step(0)):step(dt)},hq:r=>goHQ(r),sortie:(m,d)=>{msI=m??msI;dzI=d??dzI;sortie()},get mode(){return mode},get dropS(){return dropS},get landS(){return landS},get gateS(){return gateS},get gates(){return gates},get thL(){return thL},thAlive,thInfo,TH,gateGo,landSkip:()=>landEnd(true),get c3K(){return c3K},G,dropSkip:()=>dropEnd(true),get msn(){return msn},map:k=>{loadMap(k);hqUI()},get SEC(){return SEC},get HALF(){return HALF},get MAP(){return MAP},secStep,get mapK(){return mapK},get MS(){return MS},get DZ(){return DZ},get esc(){return esc},get xp(){return xp},setXp:n=>{xp=n},clear,B1,BOC,height,get props(){return props},get groups(){return groups},rankI,hqDraw:()=>{hqStep(1/30);pipe.draw(hqS,hqCam,hqT);return cv.toDataURL('image/png')},get kills(){return kills},tp:()=>tpAvail(),part,stage,get show(){return show},draw:()=>{pipe.draw(scene,cam,camT);hitCam(1/30);meCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkM:(M,k)=>breakPart(M.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset,L1s:()=>L1.s,setCy:a=>{cyaw=a;orb=0}};
+if(DEV)window.g={asm:()=>({mod:{...mod},W:wt(),sp:LD.sp,ms:P&&P.ms&&{...P.ms},pack:!!(P&&P.parts.pack),go:$("#go").textContent}),setMod:o=>{Object.assign(mod,o);applyMod();if(P)buildP(P.pos.x,P.pos.z,P.yaw,true);hqUI()},pl:()=>P,pvf:()=>{pv.c.aspect=cv.width/cv.height;pv.c.updateProjectionMatrix();pipe.draw(pv.S,pv.c,v(3003,0,3005))},pvi:()=>pv,pvx:(R,re)=>{pipe.draw(scene,cam,camT);pipe.inset(pv.S,pv.c,...R,false,false,'pv')},pvy:()=>pipe.draw(pv.S,pv.c,v(3000,0,3000)),pvr:()=>[pvRect(),pipe.r.getDrawingBufferSize(v()),pipe.r.getSize(v()),pipe.rt.width,pipe.rt.height],pvd:(n=1,dt=1/30)=>{for(let i=0;i<n;i++){mode=='hq'?pipe.draw(hqS,hqCam,hqT):pipe.draw(scene,cam,camT);pvDraw(dt)}},grps:()=>groups,fxt:(k,a,b,s)=>({blast:gunBlast,boom,launch:(m,t)=>launch(null,m,t,.85,{big:true,mark:t.clone()}),shoot:(m,t)=>shoot(P,m,t,0,220,{big:true,pen:100,dmg:60}),mg:(m,t)=>{for(let i=0;i<6;i++)shoot(P,m,t,.01,260,{pen:20,dmg:4})},msl:(m,t)=>launch(P,m,t,.5)})[k](a,b,s),V:(x,y,z)=>v(x,y,z),cam:()=>cam,fx:()=>fx,camT:()=>camT,step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):mode=='hq'?hqStep(dt):dropS?dropStep(dt):landS?landStep(dt):gateS?(gateStep(dt),step(0)):step(dt)},hq:r=>goHQ(r),sortie:(m,d)=>{msI=m??msI;dzI=d??dzI;sortie()},get mode(){return mode},get dropS(){return dropS},get landS(){return landS},get gateS(){return gateS},get gates(){return gates},get thL(){return thL},thAlive,thInfo,TH,gateGo,landSkip:()=>landEnd(true),get c3K(){return c3K},G,dropSkip:()=>dropEnd(true),get msn(){return msn},map:k=>{loadMap(k);hqUI()},get SEC(){return SEC},get HALF(){return HALF},get MAP(){return MAP},secStep,get mapK(){return mapK},get MS(){return MS},get DZ(){return DZ},get esc(){return esc},get xp(){return xp},setXp:n=>{xp=n},clear,B1,BOC,height,get props(){return props},get groups(){return groups},rankI,hqDraw:()=>{hqStep(1/30);pipe.draw(hqS,hqCam,hqT);return cv.toDataURL('image/png')},get kills(){return kills},tp:()=>tpAvail(),part,stage,get show(){return show},draw:()=>{pipe.draw(scene,cam,camT);hitCam(1/30);meCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkM:(M,k)=>breakPart(M.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset,L1s:()=>L1.s,L1:()=>L1,los,REP,repOK:()=>repOK(),setCy:a=>{cyaw=a;orb=0}};
 else requestAnimationFrame(loop);
 if(DEV){$('#load').remove();app.classList.remove('pre')}else $('#load').classList.add('ok');

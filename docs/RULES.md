@@ -17,6 +17,9 @@
 - **原創**：不照抄其他遊戲的介面外觀、標誌、名稱；主人說「像某某遊戲那樣」時，只取玩法上的概念，用本作畫風重做。
 - **寫實**：主人喜歡硬核、寫實。陣地配置、裝甲、彈種、殉爆要說得出道理（例如碉堡後門要接交通壕、障礙物放在進攻路線上）。
 - **平衡**：抓在「有挑戰但不至於被壓著打」。
+- **地圖與任務**（主人 2026-12-18）：一張作戰地圖的任務就是一開始定好的作戰目標，全部完成才是勝利，沒完成就撤離或被擊毀都是失敗；說明不寫會隨機的東西（說出來就不叫隨機）。不留測試用地圖，之後每種玩法都做專門的地圖。
+- **地圖做完要實際走一趟**（主人 2026-12-18）：每次設計或修改地圖，都要用無敵機甲從每個登陸點沿路走到各作戰目標（`tests/walk-l1n.mjs` 的做法），沒有卡住才算完成；防禦設施要用視線檢查射界，不能被房子或地形擋住。
+- **曲射火力要真的發現玩家才打**（主人 2026-12-18）：要有部隊或偵察真的看到、回報座標；砲兵依口徑裝填，輪與輪之間要有喘息時間，迫擊砲可以頻繁；遠處火砲的裝填提示不顯示（會暴露砲位）。
 - **介面一律分手機與電腦檢查**（主人 2026-12-17 定的常設規則）：
   - 每個介面（基地、整備、技能樹、百科、設定、戰場、撤離、結算、過場）都要在手機橫拿（含整頁轉 90 度）、手機直拿、平板、電腦四種版面看過截圖。
   - 面板內容放不下時要能捲動（`#mp`、`#hqm` 等面板用 `game.js` 裡的拖曳捲動清單），不能被別的面板或按鈕擋住；重要按鈕（出擊、完成、撤離）要不必捲動就看得到。
@@ -28,7 +31,8 @@
 - 可編輯的正本：`abendrot-game/game.js`、`models.js`、`xr.js`、`snd.js`、`tpl.html`、`renderer/gfx.js`、`blender/blib.py`、`abendrot-game/*.py`。
 - 產生出來的檔案（**不准手改**）：`abendrot-game/index.html`（正式版）、`dev.html`（測試版，不進倉庫）、`o.js`（不進倉庫）、`px.woff2`（字型子集）、`bl0.js`、`bl.js`（Blender 匯出的模型）。
 - 建置：`cd abendrot-game && python3 build.py`。它會列出字型缺字（`missing [...]`），有缺字要處理。
-- 重建模型（需要 `bpy`、`numpy`），順序固定：`turret.py → mechs.py → undertaker.py → tank_art.py → rkmount.py → fort.py → newunits.py → quad.py → indep.py → backgun.py → plane.py → scout.py → igel.py → commander.py → hornet.py → walker.py → drone.py → bomber.py → spider.py → train.py → silo.py → gen4.py → longgun.py → addon.py → build.py`。
+- 重建模型（需要 `bpy`、`numpy`），順序固定：`turret.py → mechs.py → undertaker.py → tank_art.py → rkmount.py → fort.py → newunits.py → quad.py → indep.py → backgun.py → plane.py → scout.py → igel.py → commander.py → hornet.py → walker.py → drone.py → bomber.py → spider.py → train.py → silo.py → gen4.py → longgun.py → addon.py → casemate.py → h669.py → r667.py → tobruk.py → fieldmg.py → grw34.py → ostelle.py → m272.py → fcp.py → pak43.py → pak40.py → nebel.py → flak.py → flak88.py → fh18.py → battgen.py → build.py`。
+- 雲端新環境建置前：`pip install bpy fonttools brotli numpy`、`cd abendrot-game && npm i`，再 `ln -s ../abendrot-game/node_modules renderer/node_modules`（`renderer/gfx.js` 要找得到 three）。
 - 新增單位時：模型腳本、`models.js` 的建構函式、`game.js` 的 `TY`（出場清單）、`WHO` 與 `PT`（百科）都要加。
 - 用腳本做字串替換時，先確認舊字串存在、換完看 diff，避免沒換到卻以為換了。
 - 全域新增函式、常數、CSS id／class 前先 `grep` 防撞名。
