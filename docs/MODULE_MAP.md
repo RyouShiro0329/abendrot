@@ -11,7 +11,7 @@
 | `abendrot-game/theater.js` | 等級一戰區的場景（程式積木）：`WIN`（各區在樹籬地形上的視窗）、`AF`（機場跑道與停機坪，整平）、`TN`（聖阿芒鎮）、`RV`（河谷砲坑）、`beach`（灘頭）、`valley`（河谷砲兵區）、`airfield`（機場）、`town`（鎮上）、`lcraft`（登陸艇）、`gateMark`（入口路牌） |
 | `abendrot-game/emplace.js` | 接管火砲與工事（v0.68.0）：`EMP` 規格表（20 種：射擊方式、射程、射界、穿甲、傷害、部位與角色）、`emplace()` 用 `vmodels.js` 的 Blender 零件組裝成敵方單位（kind `e`，`noGround` 拿掉展示地板）、`empArmed()`。AI 在 `game.js` 的 `empAI`，佈陣在 `G1`，百科條目 `x_<id>` 自動產生 |
 | `abendrot-game/l1n.js` | 等級一合併大地圖 `l1n` 的場景（程式積木）：`build`（樹籬、村鎮、教堂、農莊、森林、白楊、橋、斷橋、淺灘標、灘頭障礙、擱淺登陸艇、海堤與反戰車牆 `cwall`、沙包胸牆 `parapet`、塹壕踏板 `duck`、鐵絲網帶 `wireBelt`、隆美爾蘆筍、彈坑、機場、鎮、砲兵陣地砲坑與掩體、鐵路 `track`、補給站與貨車 `wagon`、海岸補給站、電線桿）、`l1Tex`（地面貼圖上傳給著色器）、`l1Mirror`（東西鏡像） |
-| `abendrot-game/net.js` | 連線傳輸層（照搬零號病例即時版 `src/net.js`）：`openNet`（Firebase 開房 `rooms/ab-房號`、WebRTC 直連、轉送、`?net=bc` 用 BroadcastChannel） |
+| `abendrot-game/net.js` | 連線傳輸層（照搬零號病例即時版 `src/net.js`）：`openNet`（Firebase 開房 `rooms/zc-房號`、WebRTC 直連、轉送、`?net=bc` 用 BroadcastChannel） |
 | `abendrot-game/mp.js` | 連線合作：`MP` 狀態、`ui`（基地「連線合作」頁 `#hqr`）、`openRoom`／`joinRoom`／`leaveRoom`、`hostGo`／`startField`／`stopField`（出擊、代理座機 `mkProxy`）、`seeded`（同一個亂數種子產生敵人）、`reg`（敵人編號 `nid`）、`tgt`（敵人挑最近的玩家）、`step`（送狀態與敵人快照）、`clientFoes`（隊員套用快照）、`shot`／`rocket`（開火畫面）、`hurtFoe`／`splFoe`／`hitRemote`／`splRemote`（傷害轉送）、`pb`／`kl`（打掉部位、擊毀）、`onMsg`（收訊）。`game.js` 端的對應：`ghostShot`、`ghostRocket`、`endField`、`clientGo`、`mpLock`、`initMP({...})` |
 | `abendrot-game/hq.js` | 基地場景與空投道具（程式積木）：`hqWorld`（拱頂機庫、整備架、卡車、帳篷、彈藥、沙包、無線電塔、遠山）、`transport`（運輸機）、`chute`（降落傘） |
 | `abendrot-game/xr.js` | 右上角裝甲受損圖：`XR`（`build`、`hit`、`step`、`flashPart`、`fade`） |
