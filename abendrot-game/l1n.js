@@ -123,12 +123,9 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
   for(const[X,z,ry,w,d,dm]of H){const[x]=W(10+X,0);house(x,-284+z,s*ry,w,d,1,dm)}const[cx]=W(56,0);church(cx,-270,0,false)}
  for(const[X,z,ry,dm]of[[-166,-290,0,1],[-128,-292,PI/2,0],[-170,-268,PI/2,1],[-124,-270,0,1]]){const[x]=W(X,0);house(x,z,s*ry,6,8,1,dm,{tim:rnd()<.5})}
  for(const[X,z,ry,dm]of[[166,-282,0,1],[190,-286,PI/2,0],[186,-262,0,1]]){const[x]=W(X,0);house(x,z,s*ry,6,8,1,dm)}
- // 西岬角：海岸砲台（4 座砲位一字排開、間距 40 公尺，照 Azeville；射擊指揮所在前方 40 公尺崖邊，照 Longues）。砲之後換成 M272 砲廓
+ // 西岬角：海岸砲台（照隆格：4 座 M272 砲廓一字排開、射擊指揮所在前方崖邊）。砲廓與指揮所是 game.js G1「瓦勒岬砲台」的接管火砲單位，這裡只留座標
  L1.BAT={pits:[[-430,-532],[-390,-536],[-350,-536],[-310,-532]],cmd:[-370,-572]};
- for(const[X,z]of L1.BAT.pits){const[x]=W(X,z),b=new B(),h0=height(x,z);for(let i=0;i<14;i++){const a=i/14*PI*2;b.box(2.2,1.2,2.6,Math.sin(a)*7.2,height(x+Math.sin(a)*7.2,z+Math.cos(a)*7.2)-h0+.4,Math.cos(a)*7.2,CON[i%3],{ry:a,tx:.7,k:6})}b.cyl(6,6,.12,0,.06,0,0x7d786c,{seg:16,k:6});add(b,x,z,{r:0,kind:'flat',flat:1})}
- {const[x,z]=W(...L1.BAT.cmd),b=new B();b.box(10,3,8,0,1.2,0,CON[0],{k:6}).box(10.6,.5,8.6,0,2.9,0,CON[1],{k:6}).box(4,.8,.2,0,2,-4.05,0x1c1c1a,{k:0});for(let i=0;i<10;i++)b.box(2,1.4,2,(rnd()-.5)*9,3.4,(rnd()-.5)*7,EARTH[i%3],{ry:rnd()*3,tx:.6,tz:.6,k:6});add(b,x,z,{r:4.6,col:CON[0]})}
- // 東岬角：河口東邊的觀測所
- {const[x,z]=W(430,-560),b=new B();b.box(6,2.6,6,0,1.1,0,CON[0],{k:6}).box(3,1,3,0,3,0,CON[1],{k:6}).box(2.6,.3,.1,0,3,-1.55,0x1c1c1a,{k:0});add(b,x,z,{r:3,col:CON[0]})}
+ // 東岬角：河口東邊的觀測岬（前沿觀測所、四聯裝防空、機槍托布魯克，都是 game.js G1「觀測岬」的接管單位）
  // 隆美爾蘆筍（反空降木樁，考據：內陸開闊地、間距 8～10 公尺）：機場北邊、核心區南邊的田、河谷北段西岸草地
  const asp=(r,step)=>{for(let z=r[1];z<r[3];z+=step)for(let X=r[0];X<r[2];X+=step){const XX=X+(rnd()-.5)*3,zz=z+(rnd()-.5)*3;if(!free(XX,zz)||rnd()<.25)continue;const[x]=W(XX,zz),b=new B();b.rod(0,0,0,.2,3.4,.1,.13,0x6d583a,{k:5});add(b,x,zz,{r:.25,hp:25,kind:'tree',col:0x6d583a})}};
  asp([60,290,200,330],10);asp([-470,650,-260,700],10);asp([300,120,336,190],10);
@@ -210,7 +207,8 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  // 聖阿芒嶺：稜線上的觀測塹壕（朝南），嶺後的砲兵陣地：砲坑、彈藥掩體、偽裝網
  // 考據：砲間距 27～46 公尺；西側 4 門 10.5 公分 leFH 18（砲坑直徑 9）、東側 2 門 15 公分 sFH 18（砲坑直徑 12）
  L1.PITS=[[120,664,4.5],[156,668,4.5],[192,664,4.5],[228,668,4.5],[290,664,6],[334,668,6]];
- for(const[X,z,R]of L1.PITS){const rr=R+1.2,nn=Math.round(rr*3);const[x]=W(X,z),b=new B(),h0=height(x,z);for(let i=0;i<nn;i++){const a=i/nn*PI*2;if(Math.abs(Math.cos(a)+1)<.15)continue;b.box(1.6,1.3,1.4,Math.sin(a)*rr,height(x+Math.sin(a)*rr,z+Math.cos(a)*rr)-h0+.45,Math.cos(a)*rr,EARTH[i%3],{ry:a,tx:.6,k:6})}
+ // 砲坑本身在 leFH／sFH 模型裡（game.js G1「嶺後砲兵陣地」），這裡只架偽裝網
+ for(const[X,z,R]of L1.PITS){const[x]=W(X,z),b=new B();
   for(const[dx,dz]of[[-R+.5,-R+.5],[R-.5,-R+.5],[-R+.5,R-.5],[R-.5,R-.5]])b.rod(dx,0,dz,dx,3.4,dz,.06,WOOD,{k:5});b.box(R*2,.08,R*2,0,3.45,0,0x5a6640,{k:0});for(let i=0;i<10;i++)b.box(1.4,.12,1,(rnd()-.5)*R*1.8,3.52,(rnd()-.5)*R*1.8,[0x4d5f34,0x6b6046][i%2],{ry:rnd()*3,k:0});add(b,x,z,{r:0,kind:'flat',flat:1})}
  const bunk=(X,z,ry,w,d)=>{const[x]=W(X,z),b=new B();b.box(w,2.4,d,0,1,0,CON[0],{k:6}).box(w*.5,1.6,.3,0,.8,d/2+.1,0x2a2622,{k:0});for(let i=0;i<8;i++)b.box(w*.4,1.2,d*.4,(rnd()-.5)*w*.7,2.4,(rnd()-.5)*d*.7,EARTH[i%3],{ry:rnd()*3,tx:.5,tz:.5,k:6});return add(b,x,z,{ry:s*ry,r:Math.max(w,d)*.45,col:CON[0]})};
  for(const[X,z]of[[150,702],[230,704],[310,702],[118,640],[338,642]])bunk(X,z,PI,8,6);
