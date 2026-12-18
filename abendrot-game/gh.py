@@ -58,14 +58,9 @@ for s in(-1,1):
     hook((s*.6,.5,-2.8),-1)
 reg(box('rear',1.9,.55,.1,(0,.85,-2.75),b=.02),'b')
 for s in(-1,1):reg(lathe('spw',[(-.06,.24),(.06,.24)],(s*.5,FY+.12,-2.45),'y',16),'dk')   # 備用路輪（平放）
-# 偽裝樹枝：插在擋泥板與側箱邊的支架上
-for s,z in((1,.9),(1,-.35),(-1,.55),(-1,-.8),(1,1.55),(-1,1.65),(1,-1.2)):
-    reg(box('brh',.06,.12,.06,(s*1.42,FY+.06,z),b=0),'m')
-    tip=(s*(1.5+random.uniform(0,.15)),FY+.7+random.uniform(0,.2),z+random.uniform(-.2,.2))
-    reg(poly('stem',[(s*1.42,FY+.1,z),tip],.02),'w',id=152)
-    for k in range(4):
-        u=.35+k*.2;p=(s*1.42+(tip[0]-s*1.42)*u,FY+.1+(tip[1]-FY-.1)*u,z+(tip[2]-z)*u)
-        reg(box('lf',.28,.04,.16,p,(random.uniform(-.6,.6),random.uniform(0,3),s*random.uniform(.4,1.0)),b=0),'canvas',kind=6,id=145)
+# 偽裝網：捲起來綁在戰鬥室後方（停下伏擊時才放下）
+reg(lathe('net',[(-1.0,.16),(1.0,.16)],(0,2.18,-1.02),'x',12),'canvas',kind=6)
+for x in(-.7,0,.7):reg(lathe('st',[(-.03,.17),(.03,.17)],(x,2.18,-1.02),'x',12),'m',id=145)
 cur[0]='gh_skirt'
 for s in(-1,1):
     reg(lathe('skr',[(-2.6,.025),(2.4,.025)],(s*1.5,FY-.05,-.1),'z',6),'m')        # 吊掛桿
