@@ -8,7 +8,7 @@ await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScal
 await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await new Promise(r=>setTimeout(r,2500));
 const ev=async c=>{const r=await p.evaluate(`(()=>{try{${c}}catch(e){return 'ERR '+e.stack}})()`);console.log(r);return r};
 // 登陸：瓦勒岬海岸砲打登陸艇（水柱、近失彈掉血）
-await ev(`g.hq();g.map('l1n');g.step(2);g.sortie(2,1);let i=0,n=0,last=0;const h0=g.P.parts.hull.hp;while(g.landS&&i++<900){g.step(1);const L=g.landS&&g.landS.sh?g.landS.sh.length:0;if(L>last)n+=L-last;last=L}return '登陸途中海岸砲彈 '+n+' 發 座機車體 '+h0.toFixed(0)+'→'+g.P.parts.hull.hp.toFixed(0)`);
+await ev(`g.hq();g.map('l1n');g.step(2);g.sortie(0,1);let i=0,n=0,last=0;const h0=g.P.parts.hull.hp;while(g.landS&&i++<900){g.step(1);const L=g.landS&&g.landS.sh?g.landS.sh.length:0;if(L>last)n+=L-last;last=L}return '登陸途中海岸砲彈 '+n+' 發 座機車體 '+h0.toFixed(0)+'→'+g.P.parts.hull.hp.toFixed(0)`);
 await ev(`g.step(3);
  const E=g.foes.filter(M=>M.kind=='e'),c={};for(const M of E)c[M.eid]=(c[M.eid]||0)+1;
  const bad=E.filter(M=>!isFinite(M.pos.y)||Math.abs(M.pos.y-g.height(M.pos.x,M.pos.z))>.6);
@@ -29,6 +29,10 @@ await ev(`g.P.parts.hull.hp=g.P.parts.hull.max;for(const k in g.P.parts){const q
 await ev(`const s=g.L1s(),M=g.foes.find(X=>X.eid=='gw34'&&X.grp.n=='崖後迫擊砲');g.P.grace=0;g.P.pos.set(s*-140,0,-470);g.step(2);g.alert(M);let n=0,cd=M.cd;for(let i=0;i<450;i++){g.step(1);if(M.cd>cd+1)n++;cd=M.cd}g.P.grace=1e9;return '迫擊砲 開火 '+n+' 次 距離 '+M.pos.distanceTo(g.P.pos).toFixed(0)`);
 // 海岸砲：射擊指揮所
 await ev(`const F=g.foes.find(X=>X.eid=='fcp');g.brkM(F,'rf');g.brkM(F,'comp');const k=g.foes.filter(X=>X.eid=='m272'&&X.alive).length;return '射擊指揮所 alive '+F.alive+'　海岸砲還在 '+k`);
+// 砲兵平衡：沒被看到就不開砲；被看到時兩輪間隔 30 秒以上
+const heal=`for(const k in g.P.parts){const q=g.P.parts[k];q.alive=true;q.hp=q.max}g.P.alive=true;`;
+await ev(`const s=g.L1s();g.REP.t=-1e9;for(const X of g.foes)if(!X.see)X.see=40;g.P.grace=0;g.P.pos.set(s*-460,0,240);for(const X of g.foes){X.grp.state='patrol'}g.thL.artyT=0;let n=0,a=g.thL.artyT;for(let i=0;i<1800;i++){${heal}g.step(1);if(g.thL.artyT>a+5)n++;a=g.thL.artyT}return '沒被發現 60 秒：嶺後砲兵開砲 '+n+' 輪'`);
+await ev(`const s=g.L1s(),M=g.foes.find(X=>X.alive&&X.grp.n=='樹籬裝甲巡邏');g.P.grace=0;g.P.pos.set(M.pos.x+8,0,M.pos.z+8);g.step(2);g.alert(M);g.thL.artyT=0;const T=[];let a=g.thL.artyT;for(let i=0;i<3600;i++){${heal}for(const X of g.foes)if(X.grp===M.grp&&X.alive){X.cd=99}g.step(1);if(g.thL.artyT>a+5)T.push((i/30).toFixed(0));a=g.thL.artyT}g.P.grace=1e9;return '被發現 120 秒：嶺後砲兵開砲時間 '+T.join('、')+' 秒'`);
 // 嶺後砲兵：觀測所看得到你才精準；發電機碉堡毀了就停擺
 await ev(`const s=g.L1s(),O=g.foes.find(X=>X.eid=='ost'&&X.grp.n=='中谷口據點');g.P.grace=0;g.P.pos.set(O.pos.x+s*30,0,O.pos.z+30);g.step(2);g.alert(O);g.thL.artyT=0;g.step(30);
  const a=g.thL.st.arty;const B=g.foes.find(X=>X.eid=='battgen');g.brkM(B,'gen');g.brkM(B,'sw');g.step(20);g.P.grace=1e9;return '砲兵 '+a+' 門 → 發電機碉堡 alive '+B.alive+' 砲兵 '+g.thL.st.arty+' 門'`);

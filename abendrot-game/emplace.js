@@ -1,7 +1,8 @@
 // 接管火砲與工事（主人 2026-12-18 確認模型可以放進遊戲）：直接用模型檢視頁 vmodels.js 的同一套 Blender 零件組裝成敵方單位。
 // 每個零件對應一個遊戲部位：hull＝結構本體（主部位，打掉＝整座毀）、gun＝武器（全部打掉就停火）、tur＝方向機構（打掉就不能轉）、
 // brain＝控制櫃（打掉整座停擺）、eye＝觀測鏡／測距儀（打掉散布 ×3）、pow＝發電機（打掉後只剩蓄壓器裡幾發）、feed＝供彈（打掉裝填 ×2.5）、deco＝會擋子彈的附屬物。
-// 數值照 docs/DESIGN.md「等級一德軍火砲與工事：遊戲數值」。
+// 數值照 docs/DESIGN.md「等級一德軍火砲與工事：遊戲數值」。裝填時間 cd 依口徑（主人 2026-12-18：照口徑調、不必照現實那麼慢，迫擊砲可以頻繁）：
+// 5 公分迫擊砲 5 秒、8 公分迫擊砲 7 秒、7.5 公分 6 秒、8.8 公分 7 秒、15 公分海岸砲 24 秒；嶺後 leFH 18 約 30～38 秒一輪、sFH 18 隔一輪（game.js thStepU）
 import * as T from 'three';
 import {mat,nextObj} from '../renderer/gfx.js';
 import {blGeo,PAL} from './models.js';
@@ -11,7 +12,7 @@ const PI=Math.PI;
 // gun：rng 射程、cd 間隔、pen 穿甲、dmg 傷害、spd 彈速、sp 散布；he：[半徑, 傷害]；mort／rock：min 最小射程
 // P：[零件鍵, 部位名, 耐久, 裝甲, 角色]；H：併進結構本體的零件；tg／ag：會轉的方向／高低群組是哪個零件的父群組
 export const EMP={
- c677:{wing:1,n:'PaK 43/41 側射砲廓',cat:'側射砲廓',mode:'gun',see:120,far:185,arc:.49,tr:.45,rng:180,cd:6,pen:185,dmg:129,spd:82,sp:.006,big:1,
+ c677:{wing:1,n:'PaK 43/41 側射砲廓',cat:'側射砲廓',mode:'gun',see:120,far:185,arc:.49,tr:.45,rng:180,cd:7,pen:185,dmg:129,spd:82,sp:.006,big:1,
   H:['shell','roof','earth','exh'],har:300,hhp:4000,P:[['car','砲架與推彈器',240,40,'tur'],['gun','砲身',150,40,'gun'],['ctl','控制櫃',90,20,'brain'],['peri','觀測鏡',40,10,'eye'],['gen','柴油發電機',140,15,'pow'],['mag','彈藥輸送槽',100,15,'feed']],tg:'car',ag:'gun'},
  h669:{wing:1,n:'H669 野砲砲廓',cat:'野砲砲廓',mode:'gun',see:90,far:105,arc:.52,tr:.4,rng:85,cd:6,pen:50,dmg:100,spd:60,sp:.012,he:[7.8,40],
   H:['shell','roof','earth','floor'],har:300,hhp:4000,P:[['car','尾輪台車與砲架',220,30,'tur'],['gun','砲身與開閂臂',140,35,'gun'],['drum','六發彈鼓',70,15,'feed'],['mag','彈架與吊車',80,15,'deco'],['ctl','控制櫃',90,20,'brain'],['peri','觀測鏡',40,10,'eye'],['annex','發電機附屋',160,25,'deco'],['aroof','附屋屋頂',80,25,'deco'],['gen','柴油發電機',120,15,'pow'],['exh','排氣管',40,10,'deco']],tg:'car',ag:'gun'},
@@ -19,21 +20,21 @@ export const EMP={
   H:['shell','roof','earth'],har:300,hhp:4000,P:[['car','砲架',180,30,'tur'],['gun','5 公分砲',110,30,'gun'],['mag','鏈式彈庫',80,15,'feed'],['ctl','控制櫃',80,20,'brain'],['rf','測距儀',40,10,'eye'],['gen','發電機箱',100,10,'pow']],tg:'car',ag:'gun'},
  tbmg:{lift:1.1,n:'托布魯克坑（雙聯 MG 42）',cat:'機槍',mode:'mg',see:55,far:105,arc:null,tr:1.4,rng:50,mt:.05,pen:15,dmg:2.4,sp:.035,
   H:['pit','top','earth','mgf'],har:250,hhp:3000,P:[['mg','雙聯 MG 42',70,15,'gun'],['pow','電纜與蓄電池',60,8,'pow']],tg:'mg',ag:null},
- tbmo:{n:'托布魯克坑（5 公分迫擊砲）',cat:'迫擊砲',mode:'mort',see:70,far:105,arc:null,tr:.8,rng:70,min:10,cd:4,he:[4.4,30],sc:6,
+ tbmo:{n:'托布魯克坑（5 公分迫擊砲）',cat:'迫擊砲',mode:'mort',see:70,far:105,arc:null,tr:.8,rng:70,min:10,cd:5,he:[4.4,30],sc:6,
   H:['pit','top','earth','mof'],har:250,hhp:3000,P:[['mo','迫擊砲與彈鼓',70,15,'gun'],['moarm','投彈臂',40,8,'gun'],['pow','電纜與蓄電池',60,8,'pow']],tg:'mo',ag:null},
  tbr35:{lift:.5,n:'托布魯克坑（R35 砲塔）',cat:'戰車砲塔',mode:'gun',see:60,far:105,arc:null,tr:.9,rng:55,cd:3.5,pen:35,dmg:45,spd:50,sp:.02,
   H:['pit','top','earth','r35f'],har:250,hhp:3000,P:[['r35','R35 砲塔',200,40,'tur'],['r35g','3.7 公分短砲',70,20,'gun'],['pow','電纜與蓄電池',60,8,'pow']],tg:'r35',ag:'r35g'},
  fmg:{n:'野戰機槍陣地',cat:'機槍',mode:'mg',see:45,far:105,arc:1.05,tr:1.3,rng:40,mt:.05,pen:15,dmg:2.4,sp:.04,
   H:['tri'],har:15,hhp:90,P:[['head','伺服槍架與雙聯 MG 42',60,12,'gun'],['gen','小發電機拖車',60,8,'pow'],['wall','沙包胸牆',140,10,'deco']],tg:'head',ag:null,res:0},
- gw34:{n:'8 公分迫擊砲坑',cat:'迫擊砲',mode:'mort',see:60,far:330,arc:null,tr:.6,rng:320,min:55,cd:5,he:[7.1,48],sc:10,
+ gw34:{n:'8 公分迫擊砲坑',cat:'迫擊砲',mode:'mort',see:60,far:330,arc:null,tr:.6,rng:320,min:55,cd:7,he:[7.1,48],sc:10,
   H:['pit'],har:200,hhp:2500,P:[['tt','轉盤與迫擊砲',100,15,'gun'],['arm','投彈臂',40,8,'gun'],['feed','輸送槽',60,10,'feed'],['base','控制箱',70,15,'brain'],['gen','發電機龕',60,10,'pow']],tg:'tt',ag:null},
  ost:{n:'前沿觀測所',cat:'觀測所',mode:'obs',see:150,far:160,arc:null,tr:.5,
   H:['shell','roof','earth'],har:180,hhp:2500,P:[['sch','電動剪式觀測鏡',50,10,'key'],['comp','射擊計算機',90,20,'key'],['rf','測距儀與天線',40,10,'deco'],['gen','發電機',60,8,'deco']],tg:'sch',ag:null},
- m272:{n:'M272 海岸砲廓（15 公分）',cat:'海岸砲',mode:'coast',see:0,far:2000,arc:1.05,tr:.25,rng:900,cd:9,he:[13,87],sc:10,
+ m272:{n:'M272 海岸砲廓（15 公分）',cat:'海岸砲',mode:'coast',see:0,far:2000,arc:1.05,tr:.25,rng:900,cd:24,he:[13,87],sc:10,
   H:['shell','roof','earth','ring'],har:300,hhp:5000,P:[['car','艦砲台座',300,60,'tur'],['gun','15 公分砲身',180,50,'gun'],['trol','環形天車',80,15,'feed']],tg:'car',ag:'gun'},
  fcp:{n:'砲台射擊指揮所',cat:'射擊指揮所',mode:'obs',see:400,far:420,arc:null,tr:.3,
   H:['shell','roof','earth'],har:300,hhp:4000,P:[['rf','4 公尺立體測距儀',60,10,'key'],['comp','射擊計算機',100,20,'key']],tg:'rf',ag:null},
- pak43:{n:'PaK 43 十字砲架',cat:'反戰車砲',mode:'gun',see:110,far:185,arc:null,tr:.5,rng:180,cd:6,pen:185,dmg:129,spd:82,sp:.006,big:1,
+ pak43:{n:'PaK 43 十字砲架',cat:'反戰車砲',mode:'gun',see:110,far:185,arc:null,tr:.5,rng:180,cd:7,pen:185,dmg:129,spd:82,sp:.006,big:1,
   H:['pos'],har:60,hhp:500,P:[['car','十字砲架與彈藥拖車',260,30,'tur'],['gun','8.8 公分砲身',150,35,'gun']],tg:'car',ag:'gun'},
  pak40:{shift:5,n:'PaK 40',cat:'反戰車砲',mode:'gun',see:90,far:105,arc:.57,tr:.6,rng:100,cd:3.4,pen:96,dmg:104,spd:70,sp:.01,big:1,
   H:['pos'],har:10,hhp:300,P:[['car','砲架與輪轂馬達',200,25,'tur'],['gun','7.5 公分砲身',120,30,'gun']],tg:'car',ag:'gun'},

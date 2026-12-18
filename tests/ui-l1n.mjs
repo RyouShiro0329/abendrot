@@ -9,7 +9,7 @@ for(const [n,vp,portrait] of VP){const p=await b.newPage();p.on('pageerror',e=>e
  await new Promise(r=>setTimeout(r,2500));
  const shot=async tag=>{await p.evaluate(()=>{g.mode=='hq'?g.hqDraw():g.draw()});await p.screenshot({path:`/tmp/ui2/${n}-${tag}.png`})};
  await p.evaluate(()=>{g.hq();g.step(2);g.map('l1n');g.step(4)});await shot('hq');
- await p.evaluate(()=>{g.sortie(2,1);let i=0;while(g.landS&&i++<900)g.step(1);g.step(5)});await shot('field');
+ await p.evaluate(()=>{g.sortie(0,1);let i=0;while(g.landS&&i++<900)g.step(1);g.step(5)});await shot('field');
  await p.evaluate(()=>document.querySelector('#mm').click());await new Promise(r=>setTimeout(r,200));await p.screenshot({path:`/tmp/ui2/${n}-tac.png`});
  await p.evaluate(()=>document.querySelector('#mtg').click());await new Promise(r=>setTimeout(r,200));await p.screenshot({path:`/tmp/ui2/${n}-map.png`});
  console.log(n,'ok');await p.close()}
