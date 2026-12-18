@@ -5,6 +5,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import dome,dmount
 random.seed(677)
 X0,X1,Z0,Z1,H=-5.2,5.2,-8.4,5.2,2.6      # 外框、牆頂（屋頂另一件）
 RT=4.4                                     # 屋頂頂面
@@ -138,9 +139,11 @@ reg(box('fir',.14,.16,.2,(.26,.05,-.75),b=.02),'dk');reg(tube('fw',[(.3,.05,-.85
 W=[(.3,-.35*math.cos(a)-.05,-.35*math.sin(a)) for a in[i*pi/8-pi/2 for i in range(9)]];reg(poly('sect',W,.04),'m',id=88)
 # ================= 觀測鏡（穿過屋頂，頭上紅色鏡片＝AI 的眼睛） =================
 cur[0]='c677_peri'
-reg(lathe('pt',[(1.2,.12),(RT+.5,.12)],(-1.9,0,2.4),'y',10),'dk')
-reg(box('head',.34,.34,.42,(-1.9,RT+.65,2.45),b=.04),'m');reg(box('hood',.4,.08,.5,(-1.9,RT+.86,2.5),b=.02),'dk')
-reg(lathe('pl',[(.2,.1),(.24,.1)],(-1.9,RT+.65,2.45),'z',10),'red',kind=3)
+reg(lathe('pt',[(1.2,.12),(RT+.1,.12)],(-1.9,0,2.4),'y',10),'dk')
+dc=dmount((-1.9,RT,2.4),.36)                                                       # 屋頂鋼座圈＋旋轉環（鏡筒從中間穿下去）
+cur[0]='c677_eye'
+dome(dc,.36)
+cur[0]='c677_peri'
 reg(box('eyep',.3,.25,.3,(-1.9,1.25,2.3),b=.02),'m');reg(tube('pc',[(-1.9,1.1,2.2),(-2.4,.6,1.4),(-2.9,.1,0),(-2.8,.05,-1.8),(2.4,.05,-2.4)],.04,4),'dk')
 # 量化上限 ±8.19 公尺：整組縮成 1/2 再烘，遊戲裡放大 2 倍
 bpy.context.view_layer.update()

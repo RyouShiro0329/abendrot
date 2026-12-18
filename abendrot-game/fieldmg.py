@@ -5,6 +5,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import dome,dmount
 random.seed(42)
 # ================= 胸牆（沙包弧牆）與地面 =================
 cur[0]='fm_wall'
@@ -38,8 +39,8 @@ for y in(HY+.27,HY+.42):
     reg(lathe('mb',[(.62,.012),(.72,.012),(.74,.022),(.78,.022)],(0,y,0),'z',6),'dk')
     reg(box('stk',.06,.08,.25,(0,y-.02,-.38),b=.01),'d');reg(box('sol',.06,.06,.09,(.07,y-.04,-.15),b=.01),'b')
 for s,y in((-1,HY+.27),(1,HY+.42)):reg(tube('fc',[(s*.12,HY+.18,-.4),(s*.16,HY+.22,-.25),(-.12,y,-.08),(-.05,y,-.04)],.035,4),'canvas',id=85)
-reg(box('ps',.08,.08,.12,(-.17,HY+.56,.02),b=.01),'m');reg(lathe('pl',[(.06,.03),(.08,.03)],(-.17,HY+.56,.02),'z',8),'red',kind=3)
-reg(poly('pp',[(-.17,HY+.5,.0),(-.15,HY+.3,0)],.02),'dk')
+reg(poly('pp',[(-.22,HY+.55,.0),(-.2,HY+.3,0),(-.13,HY+.25,0)],.022),'dk')        # 槍架左側的支桿（離兩挺槍的機匣夠遠，抬槍碰不到）
+dome(dmount((-.22,HY+.55,0),.11,h=.03,motor=False),.11)                              # 小圓頂感測罩
 # ================= 小發電機拖車（後方淺坑） =================
 cur[0]='fm_gen'
 GX,GZ=1.9,-4.9

@@ -3,6 +3,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import dome,dmount
 def oct_ring(z,w,top,bot,ch=.28,cx=0):   # chamfered rectangle section (welded slab look)
     c=ch*min(w,(top-bot)/2);return [(cx+x,y,z) for x,y in((-w+c,bot),(w-c,bot),(w,bot+c),(w,top-c),(w-c,top),(-w+c,top),(-w,top-c),(-w,bot+c))]
 # ================= TANK TURRET (local: on the turret ring, gun trunnion at (0,.55,.85)) =================
@@ -35,7 +36,10 @@ mz=lathe('mz',[(3.05,.16),(3.1,.2),(3.35,.2),(3.4,.15)],c,n=12);cut(mz,box('sl',
 for z in(2.5,2.6):reg(lathe('kl',[(z-.015,.14),(z+.015,.14)],c,n=12),'x',id=64)
 reg(box('cg',.12,.12,.4,(.32,.2,.25),b=.02),'dk')
 cur[0]='t_opt'
-reg(box('hood',.36,.24,.32,(0,.2,0),b=.03,seg=2),'d');reg(box('win',.26,.08,.04,(0,.22,.17),b=0),'glass');reg(box('lid',.4,.04,.2,(0,.34,.12),(-.3,0,0),.01),'dk')
+# 圓頂感測罩：砲塔頂左前的鋼座圈＋旋轉環；圓頂本體烘成 t_eye
+dc=dmount((0,0,0),.3,h=.08)
+cur[0]='t_eye'
+dome(dc,.3)
 cur[0]='t_mg'
 reg(lathe('ball',[(-.2,.1),(-.12,.22),(0,.25),(.12,.22),(.18,.12)],(0,0,0),'z',16),'b')
 reg(lathe('ring',[(-.04,.3),(.04,.3)],(0,0,-.05),'z',16),'m')
@@ -43,12 +47,12 @@ reg(lathe('jk',[(.15,.06),(.6,.06),(.62,.04),(.8,.035)],c,n=10),'dk')
 for z in(.25,.35,.45):reg(lathe('h',[(z-.01,.075),(z+.01,.075)],c,n=10),'m',id=65)
 # ================= HOWITZER RANGEFINDER (local: on the ground) =================
 cur[0]='a_opt'
-for i in range(3):a=i*2*pi/3+.5;reg(poly('leg',[(0,.75,0),(math.sin(a)*.45,0,math.cos(a)*.45)],.022),'w',kind=6,id=66)
-reg(lathe('hd',[(.7,.06),(.8,.08),(.86,.06)],(0,0,0),'y',10),'m')
-reg(lathe('tube',[(-.62,.055),(-.58,.07),(.58,.07),(.62,.055)],(0,.95,0),'x',12),'d')
-for s in(-1,1):reg(lathe('end',[(-.06,.09),(.06,.09)],(s*.62,.95,0),'x',12),'m');reg(lathe('ln',[(.0,.05),(.03,.05)],(s*.62,.95,.08),'z',10),'glass')
-reg(box('ey',.18,.1,.12,(0,.95,-.12),b=.02),'dk');reg(box('case',.4,.2,.14,(.35,.1,.3),(0,.4,0),.02),'w',kind=5)
-# ================= UNDERTAKER CHASSIS (body space: hips at (+-1.55,-.1,+-1.5), turret ring at (0,.72,.15)) =================
+# 榴彈砲的眼睛：三腳架上一座圓頂感測罩（罩內雙物鏡兼測距），取代原本的橫桿測距儀
+for i in range(3):a=i*2*pi/3+.5;reg(poly('leg',[(0,.72,0),(math.sin(a)*.45,0,math.cos(a)*.45)],.022),'w',kind=6,id=66)
+reg(lathe('hd',[(.66,.06),(.72,.08),(.78,.09)],(0,0,0),'y',10),'m')
+dome(dmount((0,.78,0),.2,h=.05,motor=False),.2)
+reg(box('case',.4,.2,.14,(.35,.1,.3),(0,.4,0),.02),'w',kind=5)
+reg(tube('cab',[(0,.75,-.1),(-.2,.3,-.3),(-.3,.02,-.6)],.015,4),'dk')
 cur[0]='u_hull'
 # angular welded hull: flat deck, sharp chines, steep glacis; reload rack on the rear deck
 R=[oct_ring(z,w,t,b,.3) for z,w,t,b in((2.55,.7,.12,-.3),(2.2,1.2,.5,-.5),(1.6,1.45,.68,-.62),(-1.4,1.45,.68,-.62),(-2.0,1.3,.6,-.52),(-2.2,1.0,.45,-.4))]
@@ -105,7 +109,9 @@ for y in(-.5,0,.5):reg(box('bar',1.0,.07,.06,(0,y,.06),b=.01),'b',id=78)
 reg(box('st',.36,.1,.02,(.2,.25,.1),b=0),'x')
 for y in(.3,-.3):reg(box('arm',.14,.12,.4,(0,y,-.22),b=.02),'m')
 cur[0]='u_opt'
-reg(lathe('mast',[(-.05,.13),(.05,.12),(.3,.09)],n=10),'m');reg(box('hd',.46,.22,.3,(0,.42,0),b=.03,seg=2),'d')
-for s in(-1,1):reg(lathe('ear',[(-.05,.07),(.05,.07)],(s*.28,.42,0),'x',10),'m');reg(lathe('ln',[(.0,.05),(.03,.05)],(s*.28,.42,.1),'z',8),'red')
+reg(lathe('mast',[(-.05,.13),(.05,.12),(.3,.09)],n=10),'m')
+dc=dmount((0,.3,0),.22,h=.06)
+cur[0]='u_eye'
+dome(dc,.22)
 out=bake()
 d=json.loads(open('bl.js').read().split('=',1)[1]);d.update(out);open('bl.js','w').write('export const BL='+json.dumps(d))

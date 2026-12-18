@@ -5,11 +5,12 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import dome,dmount
 cur[0]='d_hull'
 # 蛋形機身（沿 z），上方一片裝甲背蓋
 reg(lathe('body',[(-.5,.001),(-.45,.16),(-.25,.27),(.1,.28),(.35,.2),(.5,.001)],(0,0,0),'z',14),'a',40)
 reg(box('top',.34,.06,.6,(0,.25,-.02),b=.02),'b',id=10)
-reg(lathe('eye',[(0,.07),(.03,.07)],(0,.02,.49),'z',10),'red',id=11)
+dome((0,-.2,.22),.13,up=-1)                       # 機腹前方倒掛的小圓頂感測罩
 reg(lathe('eyer',[(-.02,.1),(.02,.1)],(0,.02,.47),'z',10),'dk',id=12)
 # 四支斜臂與導管（導管中心 (±.62, .1, ±.55)）
 for sx in(-1,1):

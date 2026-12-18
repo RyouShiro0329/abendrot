@@ -124,3 +124,12 @@ def dome(c,R,face=1,up=1,key='b',lens=True):
         reg(box('dlh',R*.62,R*.42,R*.3,(x,ly,lz),b=R*.08),'dk')
         reg(lathe('dlr',[(0,R*.2),(face*R*.06,R*.2)],(x,ly,lz+face*R*.15),'z',12),'red',kind=3)
         reg(box('dvz',R*.7,R*.06,R*.22,(x,ly+u*R*.25,lz+face*R*.05),b=0),'d')   # 遮光簷
+def dmount(c,R,h=.16,key='m',motor=True):
+    """圓頂感測罩的安裝座：鋼座圈（螺栓鎖在下面的結構上）＋電動旋轉環＋驅動馬達。回傳圓頂該放的中心點。
+    在目前的零件群組裡建；圓頂本體請另外切到 *_eye 零件再呼叫 dome()，好讓它單獨轉動盯著目標。"""
+    x,y,z=c
+    reg(lathe('dmb',[(-.04,R*1.3),(h*.6,R*1.28),(h*.65,R*1.12),(h,R*1.1)],(x,y,z),'y',22),key)
+    for i in range(10):a=2*pi*(i+.5)/10;ico((x+math.cos(a)*R*1.22,y+h*.62,z+math.sin(a)*R*1.22),max(.02,R*.05),'dk',1,9)
+    reg(lathe('dmr',[(h,R*1.1),(h+R*.06,R*1.13),(h+R*.12,R*1.1)],(x,y,z),'y',22),'d')
+    if motor:reg(box('dmm',R*.42,R*.36,R*.36,(x+R*1.0,y+h+R*.1,z-R*.75),b=.02),'d')
+    return (x,y+h+R*.12,z)

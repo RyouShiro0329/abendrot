@@ -5,11 +5,12 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import dome,dmount
 cur[0]='b_hull'
 R=[sect(z,w,t,b,2.6) for z,w,t,b in[(-1.6,.28,.3,-.25),(-1.0,.42,.45,-.4),(.4,.46,.5,-.42),(1.4,.38,.36,-.34),(2.0,.2,.15,-.18)]]
 reg(loft('pod',R),'a',40)
 reg(lathe('nose',[(0,.2),(.12,.16),(.18,.001)],(0,-.02,2.0),'z',12),'d',id=10)
-reg(lathe('eye',[(0,.11),(.03,.11)],(0,-.02,2.17),'z',10),'red',id=11)
+dome((0,-.18,1.7),.18,up=-1)                      # 機鼻下方倒掛的圓頂感測罩（俯衝瞄準）
 reg(box('dorsal',.3,.25,1.2,(0,.55,-.3),b=.04,taper=.7),'b',id=12)
 reg(lathe('cowl',[(-2.0,.22),(-1.6,.3)],(0,0,0),'z',12),'m',id=13)
 # 水平安定面（連接兩根尾桁）與兩片垂直尾翼

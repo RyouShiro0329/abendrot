@@ -29,7 +29,7 @@ export const EMP={
  gw34:{n:'8 公分迫擊砲坑',cat:'迫擊砲',mode:'mort',see:60,far:330,arc:null,tr:.6,rng:320,min:55,cd:7,he:[7.1,48],sc:10,
   H:['pit'],har:200,hhp:2500,P:[['tt','轉盤與迫擊砲',100,15,'gun'],['arm','投彈臂',40,8,'gun'],['feed','輸送槽',60,10,'feed'],['base','控制箱',70,15,'brain'],['gen','發電機龕',60,10,'pow']],tg:'tt',ag:null},
  ost:{n:'前沿觀測所',cat:'觀測所',mode:'obs',see:150,far:160,arc:null,tr:.5,
-  H:['shell','roof','earth'],har:180,hhp:2500,P:[['sch','電動剪式觀測鏡',50,10,'key'],['comp','射擊計算機',90,20,'key'],['rf','測距儀與天線',40,10,'deco'],['gen','發電機',60,8,'deco']],tg:'sch',ag:null},
+  H:['shell','roof','earth'],har:180,hhp:2500,P:[['sch','圓頂潛望桅',50,10,'key'],['comp','射擊計算機',90,20,'key'],['rf','無線電天線',40,10,'deco'],['gen','發電機',60,8,'deco']],tg:'sch',ag:null},
  m272:{n:'M272 海岸砲廓（15 公分）',cat:'海岸砲',mode:'coast',see:0,far:2000,arc:1.05,tr:.25,rng:900,cd:24,he:[13,87],sc:10,
   H:['shell','roof','earth','ring'],har:300,hhp:5000,P:[['car','艦砲台座',300,60,'tur'],['gun','15 公分砲身',180,50,'gun'],['trol','環形天車',80,15,'feed']],tg:'car',ag:'gun'},
  fcp:{n:'砲台射擊指揮所',cat:'射擊指揮所',mode:'obs',see:400,far:420,arc:null,tr:.3,
@@ -77,12 +77,14 @@ export function emplace(scene,C,name,id,yaw=0){const S=EMP[id],md=MODELS.find(m=
  // 圓頂感測罩本體（eye）併進觀測部位，打掉就一起掉
  for(const[k,label,hp,ar,role]of S.P){if(!RM[k])continue;used.add(k);const L=[RM[k]];if(eyeK&&eyeK[0]==k){L.push(RM.eye);used.add('eye')}mk(k,label,hp,ar,role,L)}
  if(RM.eye&&!used.has('eye')){used.add('eye');mk('eye','圓頂感測罩',40,10,'eye',[RM.eye])}
- M.look=r.look||null;if(M.look)M.eyeP=eyeK?eyeK[0]:'eye';
+ 
  const hl=[];for(const k in RM)if(!used.has(k))hl.push(RM[k]);
  mk('hull',S.n,S.hhp,S.har,'hull',hl).main=true;
  // 方向／高低群組：沒有就放一個空群組，讓共用的 pose() 照常運作
  M.tur=S.tg&&RM[S.tg]&&RM[S.tg].parent!==sc?RM[S.tg].parent:new T.Group();if(!M.tur.parent)M.body.add(M.tur);
  M.arm=S.ag&&RM[S.ag]&&RM[S.ag].parent!==M.tur&&RM[S.ag].parent!==sc?RM[S.ag].parent:new T.Group();if(!M.arm.parent)M.tur.add(M.arm);
+ // 圓頂盯人：和方向機構是同一個群組的（觀測所、射擊指揮所）交給方向機構轉，不重複
+ M.look=(r.look||[]).filter(g=>g!==M.tur);if(M.look.length)M.eyeP=r.eyeP||(eyeK?eyeK[0]:'eye');else M.look=null;
  M.arm0=M.arm.rotation.x;M.tur0=M.tur.position.clone();M.lift=0;M.off=0;M.barrel=new T.Group();
  // 砲口：武器零件外框的最前端
  const g=S.ag&&RM[S.ag]||S.P.find(x=>x[4]=='gun')&&RM[S.P.find(x=>x[4]=='gun')[0]];

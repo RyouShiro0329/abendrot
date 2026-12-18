@@ -3,6 +3,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import dome,dmount
 # ================= ANTI-TANK GUN (body: ground y=0, muzzle +z) =================
 cur[0]='k_base'
 # cruciform platform: long beam fore-aft, two folding outriggers, levelling jacks at the four ends
@@ -51,7 +52,9 @@ for i,(x,z,ry) in enumerate(((0,0,.05),(.5,.1,-.08))):
     for j in range(3):reg(lathe('rd',[(-.5,.06),(.25,.06),(.42,.045),(.55,.012)],(x-.13+j*.13,.32,z),'z',10),'brass' if j!=1 else 'red',id=143+j)
 for x,z,a in((-.5,.4,.4),(-.65,-.2,1.3),(.9,-.5,2.1)):reg(lathe('cs',[(-.25,.06),(.25,.06)],(x,.06,z),'x',10),'brass',id=147)
 cur[0]='k_opt'
-reg(lathe('tel',[(-.25,.05),(-.2,.065),(.25,.065),(.3,.05)],(0,.2,0),n=10),'m');reg(box('bk',.12,.2,.14,(0,.08,0),b=.015),'dk');reg(lathe('lens',[(.29,.045),(.31,.04)],(0,.2,0),n=10),'glass')
+# 瞄準鏡換成防盾左側托架上的小圓頂
+reg(box('bk',.1,.22,.12,(0,.06,0),b=.015),'dk')
+dome(dmount((0,.18,0),.13,h=.03,motor=False),.13)
 # ================= HEAVY CASEMATE DESTROYER (body: ground y=0, front +z) =================
 cur[0]='h_hull'
 HZ=[(3.6,1.32,.78,.42,2.6),(3.4,1.58,1.0,.4,3.2),(2.8,1.75,1.4,.4,3.6),(-2.8,1.78,1.45,.4,3.8),(-3.5,1.7,1.3,.46,3.2),(-3.62,1.5,1.0,.5,2.6)]
@@ -122,8 +125,10 @@ cut(mz,lathe('bo',[(6.0,.11),(7.0,.11)],c,n=10));reg(mz,'dk',35,2)
 for z in(3.6,3.72,3.84,3.96):reg(lathe('kl',[(z-.015,.15),(z+.015,.15)],c,n=12),'x',id=22)
 reg(lathe('ev',[(2.4,.15),(2.5,.19),(3.0,.19),(3.1,.15)],c,n=14),'m')
 cur[0]='h_opt'
-reg(box('rf',1.4,.18,.24,(0,.16,0),b=.04,seg=2),'m');reg(box('rfh',.3,.2,.3,(0,.0,0),b=.02),'dk')
-for s in(-1,1):reg(lathe('eye',[(-.02,.08),(.02,.08)],(s*.7,.16,0),'x',10),'glass')
+# 原本戰鬥室頂上的橫桿測距儀拆掉：鋼座圈＋旋轉環，圓頂本體烘成 h_eye（會轉過來盯著你）
+dc=dmount((0,0,0),.42,h=.1)
+cur[0]='h_eye'
+dome(dc,.42)
 # ================= SHOULDER MISSILE POD (local: origin on the mount, muzzles +z) =================
 cur[0]='s_pod'
 # armoured box with a 2x2 tube matrix, hinged front lid swung up, mounting yoke and cable
