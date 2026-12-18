@@ -54,6 +54,19 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 #app:not(.hq) #mod{display:none!important}
 #hqm{position:absolute;right:8px;top:8px;bottom:8px;width:min(46em,66%,calc(100% - 9.5em - 32px));background:#16130ff0;border:2px solid #57503f;padding:6px 10px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 12px;overflow:hidden auto;touch-action:none}
 #hqm .c1,#hqm .c2{display:flex;flex-direction:column;min-height:0}
+#hqr{position:absolute;right:8px;top:8px;bottom:8px;width:min(46em,66%,calc(100% - 9.5em - 32px));background:#16130ff0;border:2px solid #57503f;padding:6px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;overflow:hidden auto;touch-action:none}
+#hqr[hidden]{display:none}
+#hqr h2{margin:2px 0 4px;font-size:1rem;font-weight:400;color:var(--yl)}
+#hqr .c1,#hqr .c2{display:flex;flex-direction:column;gap:6px;min-height:0}
+#hqr p{margin:0}.mpn{color:#c9c0a2;line-height:1.4;font-size:.92em}.mpn b{font-weight:400;color:var(--ink);word-break:break-all}.mpm{color:var(--yl);min-height:1.2em}
+.mpb{display:flex;gap:6px}.mpb button{min-height:40px;flex:1}#mpj,#mpx{min-height:40px;flex:none}
+.mpc{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.mpc b{font-weight:400;border:2px solid #57503f;background:#0d0b08;text-align:center;font-size:1.4em;line-height:1.6;min-height:1.6em;color:var(--yl)}.mpc.big b{font-size:2em}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.kp button{min-height:36px;padding:0}
+.mpl{list-style:none;margin:0;padding:0;display:grid;gap:4px}.mpl li{display:flex;justify-content:space-between;gap:8px;border:2px solid #3a342a;padding:4px 8px}.mpl li.me{border-color:var(--yl)}.mpl i{font-style:normal;color:#a89f86}
+#app:not(.ls) #hqr{left:8px;right:8px;top:auto;width:auto;height:56%;grid-template-columns:1fr;overflow-y:auto}
+.mpt{position:fixed;left:0;top:0;z-index:2;pointer-events:none;color:#9cc4ff;font-size:.85em;text-shadow:0 0 2px #000,0 0 2px #000;white-space:nowrap}.mpt.dead{color:#8a8069}
+#app.hq .mpt,#app.cine .mpt{display:none}
+
 #hqm .c2{container-type:size}
 #hqm h2{margin:2px 0 4px;font-size:1rem;font-weight:400;color:var(--yl);flex:none}
 #hql{display:grid;gap:4px;flex:none}.msb{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:36px;padding:0 8px}.msb i{font-style:normal;color:#a89f86;font-size:.85em;white-space:nowrap}
@@ -215,9 +228,9 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <div id="over" hidden><h1>座機損毀　作戰失敗</h1><div class="row"><button id="again">返回基地</button></div></div>
 <div id="wf"><div class="r" id="wf1"></div><div class="r" id="wf2"></div></div><button id="back">回到戰鬥</button><div id="pl"></div><section id="info"><div class="bt"><span id="who" style="display:contents"></span><button id="far">遠看</button><button id="txt" aria-pressed="false">說明</button></div><div class="tx"><h2 id="qt"></h2><p id="q0"></p><p id="dt"></p></div></section>
 <div id="hq" hidden><div id="hqh"><h1>前進基地　灰鴉</h1><p id="hqs"></p></div>
-<nav id="hqn"><button data-h="sortie">出擊作戰</button><button data-h="mod">整備改裝</button><button data-h="sk">技能樹</button><button data-h="who">百科</button><button data-h="set">設定</button></nav>
+<nav id="hqn"><button data-h="sortie">出擊作戰</button><button data-h="mp">連線合作</button><button data-h="mod">整備改裝</button><button data-h="sk">技能樹</button><button data-h="who">百科</button><button data-h="set">設定</button></nav>
 <section id="hqm"><div class="c1"><div id="hqmp"></div><h2 id="hqmt">作戰地圖</h2><div id="hql"></div><p id="hqd"></p></div><div class="c2"><h2>空降地點</h2><div class="dzw"><canvas id="dzm" width="192" height="192" aria-label="空降地點地圖，點選地點"></canvas></div><div id="hqz"></div><button id="go">出擊</button></div></section>
-<div id="deb" hidden><h2 id="debh"></h2><p id="debt"></p><button id="debok">確認</button></div></div>
+<section id="hqr" hidden></section><div id="deb" hidden><h2 id="debh"></h2><p id="debt"></p><button id="debok">確認</button></div></div>
 <div id="xs" hidden><b id="xst"></b><i id="xss"></i><p id="xsl"></p></div><div id="cine" hidden><i></i><i></i><p id="cns"></p><p id="cnt"></p><button id="skip">跳過</button></div>
 <div id="load"><h1>往日餘暉</h1><p class="en">Abendrot</p><p>暖機中</p><div class="row"><button id="g1">橫向全螢幕開始</button><button id="g2">直接開始</button><button id="g3">百科</button></div></div></div>
 <script>__JS__</script></body></html>
