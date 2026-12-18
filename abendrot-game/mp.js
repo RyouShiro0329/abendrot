@@ -193,8 +193,10 @@ function snap() {
   for (const M of H.foes()) {
     if (!M.alive || M.nid == null) continue;
     const a = [M.nid, r2(M.pos.x), r2(M.pos.y), r2(M.pos.z), r3(M.yaw), r3(M.ty || 0), r3(M.pitch || 0), r2(M.vel ? M.vel.x : 0), r2(M.vel ? M.vel.z : 0)];
+    // 等級一機動部隊（mobile.js）：飛行高度、報喪人雲梯、輓歌發射框
+    if (M.kind == 'm') a.push(r2(M.bodyH), r2(M.up || 0), r2(M.rka || 0));
     const o = L.get(M.nid);
-    if (!full && o && Math.abs(o[1] - a[1]) + Math.abs(o[3] - a[3]) < .03 && Math.abs(o[4] - a[4]) + Math.abs(o[5] - a[5]) + Math.abs(o[6] - a[6]) < .01 && Math.abs(o[7]) + Math.abs(o[8]) < .01) continue;
+    if (!full && o && (o[10] || 0) == (a[10] || 0) && (o[11] || 0) == (a[11] || 0) && Math.abs(o[1] - a[1]) + Math.abs(o[3] - a[3]) < .03 && Math.abs(o[4] - a[4]) + Math.abs(o[5] - a[5]) + Math.abs(o[6] - a[6]) < .01 && Math.abs(o[7]) + Math.abs(o[8]) < .01) continue;
     L.set(M.nid, a); e.push(a);
   }
   const gs = H.groups().map(g => g.state == 'fight' ? 1 : 0).join('');
@@ -215,6 +217,7 @@ export function clientFoes(dt) {
     if (Math.hypot(s[1] - M.pos.x, s[3] - M.pos.z) > 15) { M.pos.x = s[1]; M.pos.z = s[3]; }
     M.yaw = lerpA(M.yaw, s[4], k); M.ty = lerpA(M.ty || 0, s[5], k); M.pitch = (M.pitch || 0) + (s[6] - (M.pitch || 0)) * k;
     if (M.vel) M.vel.set(s[7], 0, s[8]);
+    if (s.length > 9) { M.bodyH += (s[9] - M.bodyH) * k; if (M.anim && M.sp.mode == 'obs') { M.up = s[10]; M.anim(2 + 8 * M.up); } if (M.rkF) for (const g of M.rkF) g.rotation.x = -(.15 + .5 * s[11]); if (M.propM) M.propM.rotation.z += dt * 40; if (M.rotG) { M.rotG[0].rotation.y += dt * 20; M.rotG[1].rotation.y -= dt * 20; } }
   }
 }
 

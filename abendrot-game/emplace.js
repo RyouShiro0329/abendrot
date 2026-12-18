@@ -54,7 +54,7 @@ export const EMP={
   H:['shell','roof','earth'],har:140,hhp:2500,P:[['gen','柴油發電機',140,15,'key'],['sw','配電盤',80,15,'key'],['ext','天線桿',40,8,'deco']],tg:null,ag:null}};
 // 檢視頁的模型帶一塊展示用地面（零件 id 70、kind 0）：遊戲裡有真的地形，把那些三角面拿掉
 const NG=new Map();
-function noGround(k,c){const g=blGeo(k,c),id=g.uuid;if(NG.has(id))return NG.get(id);const I=g.getAttribute('aInf'),ix=g.index.array,keep=[];
+export function noGround(k,c){const g=blGeo(k,c),id=g.uuid;if(NG.has(id))return NG.get(id);const I=g.getAttribute('aInf'),ix=g.index.array,keep=[];
  const gnd=v=>Math.round(I.getX(v))==70&&Math.round(I.getY(v))==0;
  for(let i=0;i<ix.length;i+=3)if(!(gnd(ix[i])&&gnd(ix[i+1])&&gnd(ix[i+2])))keep.push(ix[i],ix[i+1],ix[i+2]);
  let o=g;if(keep.length<ix.length){o=g.clone();o.setIndex(keep);const P=g.getAttribute('position'),bb=new T.Box3(),q=new T.Vector3();for(const i of keep)bb.expandByPoint(q.fromBufferAttribute(P,i));o.boundingBox=bb;o.boundingSphere=bb.getBoundingSphere(new T.Sphere())}NG.set(id,o);return o}

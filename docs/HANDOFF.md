@@ -3,8 +3,8 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.73.0（分支 `claude/project-thread-shllmv`，還沒併入 main；沒有發布到 claude.ai 作品，因為作品頁不能連線，而且另一條分支 9fkeuj 已把 v0.72.x 發布上去，蓋掉會倒退）
-- 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 目前指向分支 `claude/project-thread-shllmv`，合併後主人要改回 `main`）
+- 版本：v0.73.1（claude.ai 作品第 106 版；分支 `claude/project-thread-9fkeuj`，已合併 main 的 v0.73.0 連線合作，還沒併回 main，等主人說可以合併）
+- 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 跟著的分支以主人設定為準）
 - 試玩：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，私人倉庫 `RyouShiro0329/abendrot`
 
@@ -12,7 +12,7 @@
 - 分支 `claude/project-thread-shllmv`（1～4 人連線合作，v0.73.0）：照零號病例即時版（Firebase 開房＋WebRTC 直連），見 DESIGN「連線合作」。主人說可以合併才併 main；合併後 Pages 的分支要改回 `main`。
 - 分支 `claude/project-thread-37b47j`（瞄準與介面改版）：v0.70.0 手動鎖定、精簡戰場提示；v0.70.1 解除自由瞄準平滑回一般視角；v0.70.2 自動鎖定回預設、鎖定轉向平滑；v0.70.3 開火鍵拖曳不壓鏡頭、過場後介面淡入；v0.70.4 鏡頭不跟鎖定轉；介面全面改版先出設計稿給主人看，主人說可以合併才併 main。
 
-- 分支 `claude/project-thread-e82ywt`（統一圓頂感測罩與動力源，已合併 9fayvy、9uybvf 與 main v0.70.4）：v0.71.0 全面換圓頂、圓頂會轉頭盯人、補煙囪；v0.71.1（分支 `claude/project-thread-9fkeuj` 接續）照主人更正只留「原本是橫桿測距儀」的圓頂，其他還原，刪掉執燭者；v0.71.2 百科拿掉舊版積木模型與舊版／新版切換鈕。主人說可以合併才併 main。
+- 分支 `claude/project-thread-e82ywt`（統一圓頂感測罩與動力源，已合併 9fayvy、9uybvf 與 main v0.70.4）：v0.71.0 全面換圓頂、圓頂會轉頭盯人、補煙囪；v0.71.1（分支 `claude/project-thread-9fkeuj` 接續）照主人更正只留「原本是橫桿測距儀」的圓頂，其他還原，刪掉執燭者；v0.71.2 百科拿掉舊版積木模型與舊版／新版切換鈕（以上已併 main，PR #3）。v0.72.0（同分支 `claude/project-thread-9fkeuj`）：借用的舊單位第一批換成檢視頁的真正地面車輛（`mobile.js`，kind `'m'`）；v0.72.1 第二批換飛機與鐵道（報死鳥、渡鴉、鬼臉天蛾、送葬列車、陵寢），地圖上已無借用單位。v0.72.2 鏡頭能抬頭看飛機、工事不再晃動下沉。等主人說可以合併。
 
 ## 3. 待主人決定
 - **D-004**：隊長機被擊毀時，現在按「返回基地」會結束全隊的作戰。要不要改成隊長陣亡後還能觀戰、等隊員打完或全滅才結束（或改由隊員接手當隊長）。
