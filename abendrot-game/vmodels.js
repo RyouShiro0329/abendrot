@@ -143,4 +143,18 @@ export const MODELS=[
   ['comp','射擊計算機與同步發送器','下層：大型齒輪射擊計算機算出方向、距離與提前量，右牆四個同步發送器各對應一門砲，電纜束從後門沿交通壕送到砲廓；左邊蓄電池，前面一支備用觀測鏡（一般玻璃鏡片）。'],
   ['shell','指揮所本體','照隆格砲台的兩層指揮所：下層半埋，有觀測縫；上層測距室有橫向長窗與遮簷，蓋在崖邊、砲台前方 40 公尺（真實 300 公尺 ÷ 7.5）。'],
   ['roof','屋頂','可以拿掉看測距室。'],['earth','地面與崖邊','前方就是崖邊，兩側堆土。']]}}},
+{id:'pak43',n:'8.8 公分 PaK 43 十字砲架＋彈藥拖車',build(root,add,PAL){
+ const M={};M.pos=add('p43_pos',PAL.conc);const car=new T.Group();root.add(car);M.car=add('p43_car',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.6,0);car.add(gun);M.gun=add('p43_gun',PAL.slate,gun);
+ return {M,tgt:[0,1,-1],dist:30,inside:[],
+  anim:t=>{car.rotation.y=Math.sin(t*.35)*2.2;gun.rotation.x=-(.04+.04*Math.sin(t*.7))},
+  INFO:[['car','十字砲架與彈藥拖車','PaK 43 的十字砲架本來就能 360° 轉，砲手座椅與手輪拆掉換成伺服馬達。真正的改造在後面：砲尾用拉桿拖著一台「彈藥拖車」，車上有柴油發電機（排氣管朝後冒煙）和彈架，鏈條輸送槽把彈送到砲閂右後方的彈盤，液壓推彈器推彈入膛。拖車的輪子跑在外圈的環形軌道上，砲轉，拖車跟著繞。防盾左上是紅色瞄準鏡。【弱點】防盾後的推彈器、拖車發電機（停轉）、輸送槽。從側面或後面打最好打。'],
+  ['gun','砲身','8.8 公分 L/71，雙孔砲口制退器，半自動橫楔砲閂，電擊發。整個灰柳河谷最兇的反戰車砲。'],
+  ['pos','砲位','圓形淺砲位：外圈一道低土堤，裡面一圈雙軌環形軌道給拖車跑；中央滑環座把電訊號接上會轉的砲架；土堤內側的控制櫃是大腦。']]}}},
+{id:'pak40',n:'7.5 公分 PaK 40（露天，輪轂馬達）',build(root,add,PAL){
+ const M={};M.pos=add('p40_pos',PAL.conc);const car=new T.Group();root.add(car);M.car=add('p40_car',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.475,0);car.add(gun);M.gun=add('p40_gun',PAL.slate,gun);
+ return {M,tgt:[0,.8,-.8],dist:16,grp:{cas:['pos']},inside:[],
+  anim:t=>{car.rotation.y=Math.sin(t*.4)*.5;gun.rotation.x=-(.03+.03*Math.sin(t*.9))},
+  INFO:[['car','砲架、輪轂馬達與動力腳輪','PaK 40 是拖曳砲，砲架上只能轉 65°。AI 保留車輪，在輪轂裡塞進馬達，兩支駐鋤換成有馬達的腳輪：整門砲可以自己原地轉向，打完一輪還會往旁邊挪幾公尺（史實砲組也會換陣地）。右腳架綁著小發電機（排氣管）、蓄電池與控制盒；左腳架上一條斜彈槽，6 發靠重力滑到砲閂旁的托盤，短推彈器推彈入膛。【弱點】露天：高爆彈或機砲打得到發電機、彈槽、輪子；打掉發電機就不能轉也不能移動。'],
+  ['gun','砲身','7.5 公分 L/46，砲口制退器，半自動砲閂，電擊發，約 3.4 秒一發。'],
+  ['pos','陣地','前方一道低沙包弧牆，插著偽裝樹枝。']]}}},
 ];
