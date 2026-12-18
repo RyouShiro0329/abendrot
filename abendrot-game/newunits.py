@@ -3,6 +3,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import dome,dmount
 # ================= ANTI-TANK GUN (body: ground y=0, muzzle +z) =================
 cur[0]='k_base'
 # cruciform platform: long beam fore-aft, two folding outriggers, levelling jacks at the four ends
@@ -122,8 +123,10 @@ cut(mz,lathe('bo',[(6.0,.11),(7.0,.11)],c,n=10));reg(mz,'dk',35,2)
 for z in(3.6,3.72,3.84,3.96):reg(lathe('kl',[(z-.015,.15),(z+.015,.15)],c,n=12),'x',id=22)
 reg(lathe('ev',[(2.4,.15),(2.5,.19),(3.0,.19),(3.1,.15)],c,n=14),'m')
 cur[0]='h_opt'
-reg(box('rf',1.4,.18,.24,(0,.16,0),b=.04,seg=2),'m');reg(box('rfh',.3,.2,.3,(0,.0,0),b=.02),'dk')
-for s in(-1,1):reg(lathe('eye',[(-.02,.08),(.02,.08)],(s*.7,.16,0),'x',10),'glass')
+# 原本戰鬥室頂上的橫桿測距儀拆掉：鋼座圈＋旋轉環，圓頂本體烘成 h_eye（會轉過來盯著你）
+dc=dmount((0,0,0),.42,h=.1)
+cur[0]='h_eye'
+dome(dc,.42)
 # ================= SHOULDER MISSILE POD (local: origin on the mount, muzzles +z) =================
 cur[0]='s_pod'
 # armoured box with a 2x2 tube matrix, hinged front lid swung up, mounting yoke and cable

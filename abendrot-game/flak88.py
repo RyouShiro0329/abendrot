@@ -1,11 +1,12 @@
 # 獨立新模型：8.8 公分 FlaK 36 雙用途砲＋連部射擊指揮儀（f88_*、kg_*）
 # 這是最符合史實的改造：真實的 Flak 88 砲連早就用射擊指揮儀（Kommandogerät）把方向、仰角、引信秒數用電訊號送到砲上，
 # 砲手只是照「指針對指針」轉手輪。AI 把手輪換成伺服馬達直接接上這套系統，再加真實存在的「自動引信設定機」與「推彈盤」。
-# 砲本身沒有紅眼；眼睛是連部那台指揮儀的 4 公尺測距儀。
+# 砲本身沒有紅眼；眼睛是連部那台指揮儀頂上的大圓頂感測罩。
 # 座標：x 右、y 上（地面 y=0）、z 前；原點＝砲座中心；指揮儀放在右後方 9 公尺。1/2 比例烘進 bl.js，使用時 scale 2。
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import dome,dmount
 random.seed(88)
 # ================= 砲坑（八角形，牆上有彈藥龕） =================
 cur[0]='f88_pit'
@@ -54,9 +55,10 @@ for k in range(16):a=2*pi*k/16;reg(box('ks',.7,.25,.4,(KX+math.cos(a)*2.4,.12,KZ
 cur[0]='kg_top'         # 會轉
 reg(box('kb',1.3,1.1,1.0,(0,1.5,0),b=.05,seg=2),'a')
 for i in range(3):reg(lathe('kd',[(0,.12),(.03,.12)],(-.4+i*.4,1.6,.52),'z',12),'x',kind=2,id=77)
-reg(lathe('ktube',[(-2.0,.13),(2.0,.13)],(0,2.25,.1),'x',12),'b')
-for s in(-1,1):reg(box('ke',.3,.35,.35,(s*2.05,2.25,.12),b=.03),'m');reg(lathe('kl',[(.18,.11),(.21,.11)],(s*2.05,2.25,.12),'z',10),'red',kind=3)
-reg(box('kc',.5,.4,.4,(0,2.25,.0),b=.03),'m');reg(box('km',.3,.3,.3,(.6,1.0,-.3),b=.02),'b')
+# 原本頂上那支 4 公尺立體測距儀拆掉，改成計算機箱頂的大圓頂感測罩（罩內雙物鏡兼測距），整台跟著目標轉
+dome(dmount((0,2.05,.05),.55,h=.12),.55)
+for s in(-1,1):reg(box('kh',.12,.5,.12,(s*.6,1.85,-.35),b=.01),'m')                   # 吊環（換罩用）
+reg(box('km',.3,.3,.3,(.6,1.0,-.3),b=.02),'b')
 bpy.context.view_layer.update()
 for o in bpy.data.objects:o.matrix_world=Matrix.Scale(.5,4)@o.matrix_world
 out=bake()

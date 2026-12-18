@@ -17,7 +17,7 @@ export const EMP={
  h669:{wing:1,n:'H669 野砲砲廓',cat:'野砲砲廓',mode:'gun',see:90,far:105,arc:.52,tr:.4,rng:85,cd:6,pen:50,dmg:100,spd:60,sp:.012,he:[7.8,40],
   H:['shell','roof','earth','floor'],har:300,hhp:4000,P:[['car','尾輪台車與砲架',220,30,'tur'],['gun','砲身與開閂臂',140,35,'gun'],['drum','六發彈鼓',70,15,'feed'],['mag','彈架與吊車',80,15,'deco'],['ctl','控制櫃',90,20,'brain'],['peri','觀測鏡',40,10,'eye'],['annex','發電機附屋',160,25,'deco'],['aroof','附屋屋頂',80,25,'deco'],['gen','柴油發電機',120,15,'pow'],['exh','排氣管',40,10,'deco']],tg:'car',ag:'gun'},
  r667:{n:'R667 小砲廓',cat:'小砲廓',mode:'gun',see:70,far:105,arc:.52,tr:.5,rng:65,cd:3.2,pen:47,dmg:57,spd:58,sp:.015,
-  H:['shell','roof','earth'],har:300,hhp:4000,P:[['car','砲架',180,30,'tur'],['gun','5 公分砲',110,30,'gun'],['mag','鏈式彈庫',80,15,'feed'],['ctl','控制櫃',80,20,'brain'],['rf','測距儀',40,10,'eye'],['gen','發電機箱',100,10,'pow']],tg:'car',ag:'gun'},
+  H:['shell','roof','earth'],har:300,hhp:4000,P:[['car','砲架',180,30,'tur'],['gun','5 公分砲',110,30,'gun'],['mag','鏈式彈庫',80,15,'feed'],['ctl','控制櫃',80,20,'brain'],['rf','圓頂感測罩',40,10,'eye'],['gen','發電機箱',100,10,'pow']],tg:'car',ag:'gun'},
  tbmg:{lift:1.1,n:'托布魯克坑（雙聯 MG 42）',cat:'機槍',mode:'mg',see:55,far:105,arc:null,tr:1.4,rng:50,mt:.05,pen:15,dmg:2.4,sp:.035,
   H:['pit','top','earth','mgf'],har:250,hhp:3000,P:[['mg','雙聯 MG 42',70,15,'gun'],['pow','電纜與蓄電池',60,8,'pow']],tg:'mg',ag:null},
  tbmo:{n:'托布魯克坑（5 公分迫擊砲）',cat:'迫擊砲',mode:'mort',see:70,far:105,arc:null,tr:.8,rng:70,min:10,cd:5,he:[4.4,30],sc:6,
@@ -29,11 +29,11 @@ export const EMP={
  gw34:{n:'8 公分迫擊砲坑',cat:'迫擊砲',mode:'mort',see:60,far:330,arc:null,tr:.6,rng:320,min:55,cd:7,he:[7.1,48],sc:10,
   H:['pit'],har:200,hhp:2500,P:[['tt','轉盤與迫擊砲',100,15,'gun'],['arm','投彈臂',40,8,'gun'],['feed','輸送槽',60,10,'feed'],['base','控制箱',70,15,'brain'],['gen','發電機龕',60,10,'pow']],tg:'tt',ag:null},
  ost:{n:'前沿觀測所',cat:'觀測所',mode:'obs',see:150,far:160,arc:null,tr:.5,
-  H:['shell','roof','earth'],har:180,hhp:2500,P:[['sch','電動剪式觀測鏡',50,10,'key'],['comp','射擊計算機',90,20,'key'],['rf','測距儀與天線',40,10,'deco'],['gen','發電機',60,8,'deco']],tg:'sch',ag:null},
+  H:['shell','roof','earth'],har:180,hhp:2500,P:[['sch','電動剪式觀測鏡',50,10,'key'],['comp','射擊計算機',90,20,'key'],['rf','圓頂感測罩與天線',40,10,'deco'],['gen','發電機',60,8,'deco']],tg:'sch',ag:null},
  m272:{n:'M272 海岸砲廓（15 公分）',cat:'海岸砲',mode:'coast',see:0,far:2000,arc:1.05,tr:.25,rng:900,cd:24,he:[13,87],sc:10,
   H:['shell','roof','earth','ring'],har:300,hhp:5000,P:[['car','艦砲台座',300,60,'tur'],['gun','15 公分砲身',180,50,'gun'],['trol','環形天車',80,15,'feed']],tg:'car',ag:'gun'},
  fcp:{n:'砲台射擊指揮所',cat:'射擊指揮所',mode:'obs',see:400,far:420,arc:null,tr:.3,
-  H:['shell','roof','earth'],har:300,hhp:4000,P:[['rf','4 公尺立體測距儀',60,10,'key'],['comp','射擊計算機',100,20,'key']],tg:'rf',ag:null},
+  H:['shell','roof','earth'],har:300,hhp:4000,P:[['rf','大圓頂感測罩',60,10,'key'],['comp','射擊計算機',100,20,'key']],tg:'rf',ag:null},
  pak43:{n:'PaK 43 十字砲架',cat:'反戰車砲',mode:'gun',see:110,far:185,arc:null,tr:.5,rng:180,cd:7,pen:185,dmg:129,spd:82,sp:.006,big:1,
   H:['pos'],har:60,hhp:500,P:[['car','十字砲架與彈藥拖車',260,30,'tur'],['gun','8.8 公分砲身',150,35,'gun']],tg:'car',ag:'gun'},
  pak40:{shift:5,n:'PaK 40',cat:'反戰車砲',mode:'gun',see:90,far:105,arc:.57,tr:.6,rng:100,cd:3.4,pen:96,dmg:104,spd:70,sp:.01,big:1,
@@ -73,13 +73,18 @@ export function emplace(scene,C,name,id,yaw=0){const S=EMP[id],md=MODELS.find(m=
  const r=md.build(sc,add,PAL),RM=r.M;
  if(mir)sc.traverse(o=>{if(o===sc)return;o.position.x*=-1;o.rotation.y*=-1;o.rotation.z*=-1});
  const mk=(key,label,hp,ar,role,list)=>{const p={key,label,hp,max:hp,ar,mesh:list[0],meshes:list,m:list[0].material,alive:true,mech:M,role,nobl:1};for(const m of list){m.material=p.m;m.userData.part=p}M.parts[key]=p;return p};
- const used=new Set();
- for(const[k,label,hp,ar,role]of S.P){if(!RM[k])continue;used.add(k);mk(k,label,hp,ar,role,[RM[k]])}
+ const used=new Set(),eyeK=RM.eye&&S.P.find(x=>x[4]=='eye'||x[0]=='rf');
+ // 圓頂感測罩本體（eye）併進觀測部位，打掉就一起掉
+ for(const[k,label,hp,ar,role]of S.P){if(!RM[k])continue;used.add(k);const L=[RM[k]];if(eyeK&&eyeK[0]==k){L.push(RM.eye);used.add('eye')}mk(k,label,hp,ar,role,L)}
+ if(RM.eye&&!used.has('eye')){used.add('eye');mk('eye','圓頂感測罩',40,10,'eye',[RM.eye])}
+ 
  const hl=[];for(const k in RM)if(!used.has(k))hl.push(RM[k]);
  mk('hull',S.n,S.hhp,S.har,'hull',hl).main=true;
  // 方向／高低群組：沒有就放一個空群組，讓共用的 pose() 照常運作
  M.tur=S.tg&&RM[S.tg]&&RM[S.tg].parent!==sc?RM[S.tg].parent:new T.Group();if(!M.tur.parent)M.body.add(M.tur);
  M.arm=S.ag&&RM[S.ag]&&RM[S.ag].parent!==M.tur&&RM[S.ag].parent!==sc?RM[S.ag].parent:new T.Group();if(!M.arm.parent)M.tur.add(M.arm);
+ // 圓頂盯人：和方向機構是同一個群組的（觀測所、射擊指揮所）交給方向機構轉，不重複
+ M.look=(r.look||[]).filter(g=>g!==M.tur);if(M.look.length)M.eyeP=r.eyeP||(eyeK?eyeK[0]:'eye');else M.look=null;
  M.arm0=M.arm.rotation.x;M.tur0=M.tur.position.clone();M.lift=0;M.off=0;M.barrel=new T.Group();
  // 砲口：武器零件外框的最前端
  const g=S.ag&&RM[S.ag]||S.P.find(x=>x[4]=='gun')&&RM[S.P.find(x=>x[4]=='gun')[0]];

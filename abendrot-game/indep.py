@@ -3,6 +3,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import dome,dmount
 def oct_ring(z,w,top,bot,ch=.28,cx=0):   # chamfered rectangle section (welded slab look)
     c=ch*min(w,(top-bot)/2);return [(cx+x,y,z) for x,y in((-w+c,bot),(w-c,bot),(w,bot+c),(w,top-c),(w-c,top),(-w+c,top),(-w,top-c),(-w,bot+c))]
 # ================= TANK TURRET (local: on the turret ring, gun trunnion at (0,.55,.85)) =================
@@ -43,12 +44,12 @@ reg(lathe('jk',[(.15,.06),(.6,.06),(.62,.04),(.8,.035)],c,n=10),'dk')
 for z in(.25,.35,.45):reg(lathe('h',[(z-.01,.075),(z+.01,.075)],c,n=10),'m',id=65)
 # ================= HOWITZER RANGEFINDER (local: on the ground) =================
 cur[0]='a_opt'
-for i in range(3):a=i*2*pi/3+.5;reg(poly('leg',[(0,.75,0),(math.sin(a)*.45,0,math.cos(a)*.45)],.022),'w',kind=6,id=66)
-reg(lathe('hd',[(.7,.06),(.8,.08),(.86,.06)],(0,0,0),'y',10),'m')
-reg(lathe('tube',[(-.62,.055),(-.58,.07),(.58,.07),(.62,.055)],(0,.95,0),'x',12),'d')
-for s in(-1,1):reg(lathe('end',[(-.06,.09),(.06,.09)],(s*.62,.95,0),'x',12),'m');reg(lathe('ln',[(.0,.05),(.03,.05)],(s*.62,.95,.08),'z',10),'glass')
-reg(box('ey',.18,.1,.12,(0,.95,-.12),b=.02),'dk');reg(box('case',.4,.2,.14,(.35,.1,.3),(0,.4,0),.02),'w',kind=5)
-# ================= UNDERTAKER CHASSIS (body space: hips at (+-1.55,-.1,+-1.5), turret ring at (0,.72,.15)) =================
+# 榴彈砲的眼睛：三腳架上一座圓頂感測罩（罩內雙物鏡兼測距），取代原本的橫桿測距儀
+for i in range(3):a=i*2*pi/3+.5;reg(poly('leg',[(0,.72,0),(math.sin(a)*.45,0,math.cos(a)*.45)],.022),'w',kind=6,id=66)
+reg(lathe('hd',[(.66,.06),(.72,.08),(.78,.09)],(0,0,0),'y',10),'m')
+dome(dmount((0,.78,0),.2,h=.05,motor=False),.2)
+reg(box('case',.4,.2,.14,(.35,.1,.3),(0,.4,0),.02),'w',kind=5)
+reg(tube('cab',[(0,.75,-.1),(-.2,.3,-.3),(-.3,.02,-.6)],.015,4),'dk')
 cur[0]='u_hull'
 # angular welded hull: flat deck, sharp chines, steep glacis; reload rack on the rear deck
 R=[oct_ring(z,w,t,b,.3) for z,w,t,b in((2.55,.7,.12,-.3),(2.2,1.2,.5,-.5),(1.6,1.45,.68,-.62),(-1.4,1.45,.68,-.62),(-2.0,1.3,.6,-.52),(-2.2,1.0,.45,-.4))]

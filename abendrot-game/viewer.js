@@ -11,7 +11,7 @@ if(MODELS.length>1)$('#ttl').replaceWith(sw);
 function load(id){if(root)scene.remove(root);root=new T.Group();root.scale.setScalar(2);scene.add(root);   // 模型以 1/2 比例烘焙
  const D=MODELS.find(m=>m.id==id)||MODELS[0];cur=D.build(root,add,PAL);tgt.set(...cur.tgt);dist=cur.dist;sel=null;show.roof=show.earth=show.cas=true;
  if($('#tn'))$('#tn').textContent=D.n;sw.value=D.id;history.replaceState(null,'','#'+D.id);
- for(const[k,b]of[['roof','#broof'],['earth','#bearth'],['cas','#bcas']])$(b).hidden=!(cur.grp&&cur.grp[k]);$('#banim').hidden=!cur.anim;
+ for(const[k,b]of[['roof','#broof'],['earth','#bearth'],['cas','#bcas']])$(b).hidden=!(cur.grp&&cur.grp[k]);const LB={roof:'拿掉屋頂',earth:'拿掉覆土',cas:'只看機構',...cur.lbl};for(const[k,b]of[['roof','#broof'],['earth','#bearth'],['cas','#bcas']])$(b).textContent=LB[k];$('#banim').hidden=!cur.anim;
  const list=$('#list');list.textContent='';for(const[k,n]of cur.INFO){const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>pick(k);list.append(b)}$('#desc').hidden=true;vis()}
 function vis(){const M=cur.M,g=cur.grp||{};for(const k in M)M[k].visible=true;for(const k of['roof','earth','cas'])if(!show[k])for(const q of g[k]||[])M[q].visible=false;
  $('#bcas').setAttribute('aria-pressed',!show.cas);$('#broof').setAttribute('aria-pressed',!show.roof);$('#bearth').setAttribute('aria-pressed',!show.earth)}
@@ -51,8 +51,9 @@ addEventListener('resize',resize);document.addEventListener('fullscreenchange',(
 let t=0,last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
  if(anim&&cur.anim)cur.anim(t);
+ if(cur.look)for(const g of cur.look){g.parent.updateMatrixWorld();const l=g.parent.worldToLocal(cam.position.clone()),w=Math.atan2(l.x-g.position.x,l.z-g.position.z),d=Math.atan2(Math.sin(w-g.rotation.y),Math.cos(w-g.rotation.y));g.rotation.y+=d*.08}   // 圓頂感測罩盯著鏡頭（像 AI 在看你）
  if(sel&&blink<2.2){blink+=dt;cur.M[sel].visible=(blink*4|0)%2==0;if(blink>=2.2)vis()}
  cam.position.set(tgt.x+Math.sin(yaw)*Math.cos(pit)*dist,tgt.y+Math.sin(pit)*dist,tgt.z+Math.cos(yaw)*Math.cos(pit)*dist);cam.lookAt(tgt);cam.updateMatrixWorld();
  pipe.draw(scene,cam,tgt);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.V={full,tgt:(x,y,z)=>tgt.set(x,y,z),get dist0(){return cur.dist},get rot(){return rot},get M(){return cur.M},set:(y,p,d)=>{yaw=y;pit=p;dist=d},pick,show,vis,load};
+window.V={pose:x=>cur.anim&&cur.anim(x),full,tgt:(x,y,z)=>tgt.set(x,y,z),get dist0(){return cur.dist},get rot(){return rot},get M(){return cur.M},set:(y,p,d)=>{yaw=y;pit=p;dist=d},pick,show,vis,load};

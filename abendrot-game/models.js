@@ -13,7 +13,7 @@ export function blMesh(k,C){const m=new T.Mesh(blGeo(k,C),mat());m.layers.enable
 const GK={hull:'g_hull',mg:'g_mg'};
 const TK={hull:'t_hull',eng:'t_eng',trkL:'t_trk',trkR:'t_trk',plL:'t_skirt',plR:'t_skirt',tur:'t_tur',gun:'t_gun',opt:'t_opt',mg:'t_mg'},AK={hull:'a_base',tur:'a_tur',gun:'a_gun',shd:'a_shd',amm:'a_amm',opt:'a_opt'};
 export function blMap(M){if(M.bl)return M.bl;const L=M.bl=[],add=(m,k)=>L.push([m,k]),p=M.parts,e=!M.player;for(const k in p){const q=p[k];if(q.nobl)continue;if(q.bk){add(q.mesh,q.bk);continue}if(q.kind=='leg'){const lp=M.lp||(!e?'p_':M.kind=='u'?'u_':'e_');add(q.leg.up,lp+'up');add(q.leg.lo,lp+'lo');add(q.leg.ft,lp+'ft')}else if(e)add(q.mesh,M.kind=='t'?TK[k]:M.kind=='a'?AK[k]:M.kind=='g'?GK[k]:M.kind=='u'?(q.pod?'u_pod':k.startsWith('sh')?'u_sh':'u_'+k):k=='tur'||k=='gun'?k:k.startsWith('sh')?'e_sh':'e_'+k);else if(k!='cannon'&&k!='gat')add(q.mesh,'p_'+k)}
- if(!e){add(M.pel,'p_pel');for(const x of M.blx)add(...x)}return L}
+ if(!e)add(M.pel,'p_pel');if(M.blx)for(const x of M.blx)add(...x);return L}
 export function useBlender(M,on){for(const[m,k]of blMap(M)){if(!m.userData.box){const bx=m.userData.box=m.geometry;m.raycast=function(r,h){const g=this.geometry;this.geometry=bx;T.Mesh.prototype.raycast.call(this,r,h);this.geometry=g}}m.geometry=on?blGeo(k,M.C):m.userData.box}}
 export const tris=M=>blMap(M).reduce((a,[m])=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
 export const PAL={air:{a:0x5d6148,b:0x4f5342,c:0x6c705a,d:0x8a8c80,m:0x5a5852,dk:0x26282a,x:0xd8d2bd,w:0x6e5a3e},tan:{a:0xa79a6c,b:0x8f8459,c:0xc3b88c,d:0x6f6748,m:0x55524a,dk:0x3b3833,x:0xe7dcc0,w:0x8a6f4c},
@@ -160,11 +160,11 @@ export function enemy(scene,C,name,kind='',o={}){
   const g=hold(L.lo,0,-.72,.52);part(M,'sh'+k,l+'護盾',70,42,g,b,{kind:'plate',ax:'z'})}
  return M}
 
-// AI 控制的痕跡：只放在合理的位置，少量。觀測鏡前端換成一顆紅色鏡片；守墓人砲塔頂一個小感測罩；碉堡屋頂一根通訊天線；四聯機槍不加
+// AI 控制的痕跡：只放在合理的位置，少量。觀測鏡前端換成一顆紅色鏡片（原本是橫桿測距儀的已改成圓頂感測罩，自帶紅色鏡片窗，不另加）；守墓人砲塔頂一個小感測罩；碉堡屋頂一根通訊天線；四聯機槍不加
 export function eyes(M){if(M.eyes||'szce'.includes(M.kind||'-'))return;const R=0xff3b28,DK=0x23201c,b=new B(),kind=M.kind||'';
  const vs=p=>{const a=p.mesh.geometry.attributes.position.array,o=[];for(let i=0;i<a.length;i+=3)o.push([a[i],a[i+1],a[i+2]]);return o},q=(arr,t)=>{const s=[...arr].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(t*s.length))]};
  let p;
- if(M.parts.opt){p=M.parts.opt;const v=vs(p),zf=q(v.map(a=>a[2]),.97),fr=v.filter(a=>a[2]>zf-.12),y=q(fr.map(a=>a[1]),.5),x=q(fr.map(a=>a[0]),.5);
+ if(M.parts.opt&&!M.parts.opt.label.includes('圓頂')){p=M.parts.opt;const v=vs(p),zf=q(v.map(a=>a[2]),.97),fr=v.filter(a=>a[2]>zf-.12),y=q(fr.map(a=>a[1]),.5),x=q(fr.map(a=>a[0]),.5);
   b.cyl(.075,.075,.05,x,y,zf+.02,DK,{ax:'z',seg:10,k:2}).cyl(.055,.055,.05,x,y,zf+.04,R,{ax:'z',seg:10,k:3})}
  else if(kind=='t'&&M.parts.tur){p=M.parts.tur;const v=vs(p),Z=v.map(a=>a[2]),zc=q(Z,.6),top=q(v.filter(a=>a[2]>zc-.3&&a[2]<zc+.3&&a[0]>.2&&a[0]<.8).map(a=>a[1]),.9);
   const x=.5,z=zc;b.box(.34,.2,.4,x,top+.1,z,0x4a4740,{tz:.85,k:1}).box(.36,.05,.44,x,top+.21,z,DK,{k:2}).cyl(.055,.055,.04,x,top+.1,z+.21,R,{ax:'z',seg:10,k:3})}
@@ -172,6 +172,8 @@ export function eyes(M){if(M.eyes||'szce'.includes(M.kind||'-'))return;const R=0
   b.rod(-.9,top-.1,zb,-.9,top+1.9,zb,.035,DK,{k:2}).rod(-1.15,top+1.55,zb,-.65,top+1.55,zb,.02,DK,{k:2}).box(.16,.2,.16,-.9,top+.05,zb,0x4a453c,{k:2}).sph(.05,-.9,top+1.95,zb,R,{k:3})}
  if(!p)return;const m=b.mesh(mat(M.obj,M.flag));m.raycast=()=>{};p.mesh.add(m);M.eyes=m}
 
+// 圓頂感測罩本體：另外烘成 *_eye，放在觀測部位的群組裡、以圓頂中心為軸轉，會轉過來盯著玩家（game.js eyeTrack）
+function eyeOn(M,g,key){M.eye=hold(g,0,0,0);const p=M.parts.opt,eg=new T.BufferGeometry();eg.setAttribute('position',new T.Float32BufferAttribute([0,0,0],3));eg.computeBoundingBox();eg.computeBoundingSphere();const em=new T.Mesh(eg,p.m);em.layers.enable(1);em.raycast=()=>{};M.eye.add(em);p.meshes.push(em);(M.blx=M.blx||[]).push([em,key]);M.look=[M.eye];M.eyeP='opt'}
 /* a pair of small missile pods (same shape as the rocket walker's), scaled down, for a shoulder or back mount */
 export function podPair(M,C,par,x,y,z,hp,lab,player){M.muzP=M.muzP||{};for(const sd of[-1,1]){const b=new B();
   if(player){b.box(.48,.6,1.0,0,0,0,C.a,{tx:.9}).box(.5,.62,.04,0,0,-.54,C.m,{k:1}).box(.16,.18,.3,0,-.36,0,C.dk);for(const yy of[-.17,0,.17])b.cyl(.06,.06,.08,0,yy,.5,0xb08a3e,{ax:'z',seg:8,k:2})}
@@ -242,7 +244,7 @@ export function destroyer(scene,C,name){
  part(M,'tur','砲盾',280,110,M.tur,b,{bk:'h_mant'});
  M.arm=hold(M.tur,0,0,0);b=new B();b.cyl(.15,.2,5.6,0,0,3.4,C.b,{ax:'z'}).cyl(.24,.24,.6,0,0,6.5,C.dk,{ax:'z',seg:10});
  const gun=part(M,'gun','長砲管',170,30,M.arm,b,{bk:'h_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,6.85);
- b=new B();b.box(1.4,.18,.24,0,.16,0,C.m).box(.3,.2,.3,0,0,0,C.dk);{const g=hold(M.body,-.3,2.74,-.2);part(M,'opt','測距儀',40,10,g,b,{bk:'h_opt'})}
+ b=new B();b.cyl(.36,.42,.5,0,.25,0,C.dk);{const g=hold(M.body,-.3,2.74,-.2);part(M,'opt','圓頂感測罩',40,10,g,b,{bk:'h_opt'});eyeOn(M,g,'h_eye')}
  return M}
 /* 第三代・窺伺者 偵察型：氣墊偵察艇。楔形艇身坐在橡膠氣墊裙上、艇尾導管風扇推進（打掉就趴窩），
    中段三節伸縮感測桅（標定時升起，打掉就不能標定），艇首小砲塔雙聯 20 公釐機砲。全部是獨立模型（scout.py）。 */
@@ -404,7 +406,7 @@ export function dreizack(scene,C,name){
  let b=new B();b.box(2.7,1.5,4,0,0,0,C.a).box(.42,.62,1.5,1.45,.15,-.55,C.b).box(.42,.62,1.5,-1.45,.15,-.55,C.b);
  part(M,'hull','車體',480,55,M.body,b,{main:true,bk:'w_hull'});M.exh=[[1,1.5,-2],[-1,1.5,-2]];M.fireP=[0,.9,-1.2];
  M.tur=hold(M.body,0,.8,.25);b=new B();b.box(2.3,.7,2.6,0,.35,-.2,C.a);part(M,'tur','砲塔',220,60,M.tur,b,{bk:'w_tur'});
- {const g=hold(M.tur,0,.75,.55);b=new B();b.cyl(.13,.13,3.2,0,0,0,C.d,{ax:'x'});part(M,'opt','測距儀',35,8,g,b,{bk:'w_opt'})}
+ {const g=hold(M.tur,-.45,.68,-.55);b=new B();b.cyl(.4,.5,.75,0,.4,0,C.d);part(M,'opt','圓頂感測罩',35,8,g,b,{bk:'w_opt'});eyeOn(M,g,'w_eye')}
  M.arm=hold(M.tur,0,.4,1.05);b=new B();b.box(1.5,.6,1,0,0,.1,C.d);for(const x of[-.45,0,.45])b.cyl(.11,.11,3.5,x,0,2.2,C.dk,{ax:'z',seg:8});
  const gun=part(M,'gun','三聯裝火砲',130,25,M.arm,b,{bk:'w_gun'});M.barrel=gun.mesh;M.muzW=[-.45,0,.45].map(x=>hold(gun.mesh,x,0,3.98));M.muz=M.muzW[1];
  for(const s of[1,-1]){const up=new B();up.box(.8,2.6,.7,0,-1.3,0,C.a);const lo=new B();lo.box(.5,2.9,.5,0,-1.45,0,C.b);const ft=new B();ft.box(.9,.22,1.3,0,.12,.2,C.d);
@@ -473,7 +475,7 @@ export function artillery(scene,C,name){
  const gun=part(M,'gun','榴彈砲管',120,20,M.arm,b);M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,4.0);
  {const g=hold(M.tur,0,.9,.75);b=new B();b.box(1.9,1.15,.06,0,.22,.06,C.c,{k:1});part(M,'shd','防盾',90,35,g,b,{kind:'plate',ax:'z'})}
  {const g=hold(M.body,1.7,0,-1.3);b=new B();b.box(.5,.32,.8,0,.18,0,C.w,{k:5}).box(.5,.32,.8,.55,.18,.05,C.w,{k:5}).box(.5,.32,.8,.25,.5,0,C.w,{k:5});for(let i=0;i<4;i++)b.cyl(.085,.085,.7,-.55,.1,-.3+i*.2,0xb08a3e,{ax:'x',k:4});part(M,'amm','彈藥堆',40,4,g,b,{ammo:true})}
- {const g=hold(M.body,-1.7,0,-.8);b=new B();b.cyl(.15,.15,.4,0,.2,0,C.m).box(.5,.26,.3,0,.45,.02,C.dk,{k:0}).box(.16,.12,.06,-.13,.45,.19,0xe7604a,{k:3}).box(.16,.12,.06,.13,.45,.19,0xe7604a,{k:3});part(M,'opt','測距儀',35,8,g,b)}
+ {const g=hold(M.body,-1.7,0,-.8);b=new B();b.cyl(.15,.15,.75,0,.37,0,C.m).cyl(.22,.26,.3,0,.85,0,C.dk,{k:0});part(M,'opt','圓頂感測罩',35,8,g,b)}
  return M}
 
 /* machine-gun bunker: concrete pillbox, the gun traverses inside the embrasure */
