@@ -112,3 +112,15 @@ def save():
     out=bake()
     d=json.loads(open('bl.js').read().split('=',1)[1]);d.update(out);open('bl.js','w').write('export const BL='+json.dumps(d))
     print({k:len(v) for k,v in out.items()})
+def dome(c,R,face=1,up=1,key='b',lens=True):
+    """胖墩墩的半球形感測罩：底座環＋圓頂＋正面紅色鏡片窗。face＝鏡片朝 +z(1)／-z(-1)，up＝-1 時倒掛在下方。
+    取代橫桿雙鏡片測距儀：罩內是可轉的光學頭與短基線雙鏡，AI 用它測距。"""
+    x,y,z=c;u=up
+    reg(lathe('dbs',[(0,R*1.06),(u*.12*R,R*1.06),(u*.12*R,R*.98),(u*.32*R,R*.98)],(x,y,z),'y',22),'d')
+    for i in range(8):a=2*pi*(i+.5)/8;ico((x+math.cos(a)*R*1.04,y+u*.06*R,z+math.sin(a)*R*1.04),max(.018,R*.05),'m',1,9)
+    reg(lathe('dom',[(u*.32*R,R*.98),(u*.6*R,R*.93),(u*.9*R,R*.76),(u*1.12*R,R*.48),(u*1.24*R,0)],(x,y,z),'y',22),key)
+    if lens:
+        ly=y+u*.68*R;lz=z+face*R*.8
+        reg(box('dlh',R*.62,R*.42,R*.3,(x,ly,lz),b=R*.08),'dk')
+        reg(lathe('dlr',[(0,R*.2),(face*R*.06,R*.2)],(x,ly,lz+face*R*.15),'z',12),'red',kind=3)
+        reg(box('dvz',R*.7,R*.06,R*.22,(x,ly+u*R*.25,lz+face*R*.05),b=0),'d')   # 遮光簷
