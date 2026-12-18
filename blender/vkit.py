@@ -133,3 +133,10 @@ def dmount(c,R,h=.16,key='m',motor=True):
     reg(lathe('dmr',[(h,R*1.1),(h+R*.06,R*1.13),(h+R*.12,R*1.1)],(x,y,z),'y',22),'d')
     if motor:reg(box('dmm',R*.42,R*.36,R*.36,(x+R*1.0,y+h+R*.1,z-R*.75),b=.02),'d')
     return (x,y+h+R*.12,z)
+def stack(x,z,y0,y1,r=.08,shield=True,key='m'):
+    """看得到的動力源：直立排氣煙囪（管身＋固定箍＋隔熱護罩＋防雨帽）。x、z＝位置，y0～y1＝管底到管頂。"""
+    reg(lathe('stk',[(y0,r),(y1,r),(y1+r*.2,r*1.15)],(x,0,z),'y',12),'dk')
+    for t in(.25,.7):y=y0+(y1-y0)*t;reg(lathe('stb',[(y-r*.4,r*1.25),(y+r*.4,r*1.25)],(x,0,z),'y',12),key)
+    if shield:reg(lathe('sts',[(y0+(y1-y0)*.35,r*1.6),(y0+(y1-y0)*.62,r*1.6)],(x,0,z),'y',12),key)
+    reg(box('stc',r*2.6,r*.3,r*2.6,(x,y1+r*.9,z-r*.3),(-.35,0,0),b=.01),'d')          # 防雨帽（斜蓋）
+    reg(box('sth',r*.5,r*.9,r*.5,(x,y1+r*.45,z-r*1.2),b=0),'m')                       # 帽鉸鏈
