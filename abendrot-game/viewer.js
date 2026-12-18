@@ -29,6 +29,16 @@ async function full(){if(rot||document.fullscreenElement){rot=false;try{if(docum
   await new Promise(r=>setTimeout(r,350));rot=innerWidth<innerHeight}
  $('#bfull').setAttribute('aria-pressed',rot||!!document.fullscreenElement);$('#bfull').textContent=rot||document.fullscreenElement?'還原':'橫向全螢幕';resize()}
 $('#bfull').onclick=full;
+// 清單與說明的拖曳捲動：自己算（瀏覽器原生捲動在整頁轉 90 度時方向會錯、手機上常常滑不動）
+for(const el of[$('#list'),$('#desc')]){let id=null,ly=0,mv=0,vel=0,lt=0;
+ const Y=e=>rot?-e.clientX:e.clientY;
+ el.addEventListener('pointerdown',e=>{id=e.pointerId;ly=Y(e);mv=0;vel=0;lt=performance.now()});
+ el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const y=Y(e),d=y-ly;ly=y;mv+=Math.abs(d);if(mv>6){if(!el.hasPointerCapture(id))el.setPointerCapture(id);el.scrollTop-=d;const n=performance.now();vel=d/Math.max(1,n-lt);lt=n}});
+ const end=e=>{if(e.pointerId!==id)return;id=null;if(mv>6){let v=vel*16;const f=()=>{if(Math.abs(v)<.5)return;el.scrollTop-=v;v*=.92;requestAnimationFrame(f)};requestAnimationFrame(f)}};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ el.addEventListener('click',e=>{if(mv>6){e.stopPropagation();e.preventDefault()}},true);
+ el.addEventListener('wheel',e=>{el.scrollTop+=e.deltaY;e.preventDefault()},{passive:false})}
+
 const ptr=new Map();let pd=0;const Z=d=>Math.min(90,Math.max(5,d));
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==2){const[a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
 cv.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;if(ptr.size==1){const dx=rot?e.clientY-o[1]:e.clientX-o[0],dy=rot?o[0]-e.clientX:e.clientY-o[1];yaw-=dx*.008;pit=Math.min(1.45,Math.max(-.05,pit+dy*.006))}ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)dist=Z(dist*pd/d);pd=d}});
