@@ -74,12 +74,12 @@ export const MODELS=[
   anim:t=>{car.rotation.y=Math.sin(t*.55)*.5;gunG.rotation.x=-(.05+.06*Math.sin(t*.8))},
   INFO:[
  ['shell','砲廓本體（R667）','最小型的砲廓，2 公尺混凝土，砲室只有 3.4 公尺見方。射口階梯式往外變寬，射界 60°，守谷口的反戰車牆缺口。左後是彈藥間，右後是通往後門的窄通道。'],
- ['roof','屋頂','頂板，中央是輸送槽旋轉接頭的頂蓋，左後方是測距儀座。'],
+ ['roof','屋頂','頂板，中央是輸送槽旋轉接頭的頂蓋，左後方是圓頂感測罩的座圈。'],
  ['car','砲座與待發彈槽','三號戰車的 5 公分砲整組搬來，架在錐形砲座上。原本的方向手輪換成伺服馬達咬住齒環，高低也是伺服。砲閂右側是五發待發彈槽，推彈爪把彈推入膛；彈槽上方接一段跟著砲轉的活動輸送槽。下面的帆布收殼袋是戰車原本就有的。【弱點】待發彈槽：輸送槽斷了只剩這五發。'],
  ['gun','砲身','KwK L/42，戰車砲本來就有半自動立楔砲閂（開火後自己退殼開閂）和電擊發，是最容易改的一門，約 3 秒一發。砲閂後面的擋框是防後座傷人的護框，原本保護車長，現在保護推彈爪。'],
  ['mag','循環彈庫與輸送槽','彈藥間裡一具直立的鏈式循環彈庫：兩條鏈條像電梯一樣轉，每格夾一發彈。最上面那發滑進天花板的輸送槽，經過砲座正上方的旋轉接頭（砲怎麼轉都接得上）垂到待發彈槽。【弱點】輸送槽或彈庫馬達：斷了只剩五發待發彈。'],
  ['ctl','控制櫃（大腦）','右前角的裝甲控制櫃與液壓蓄壓器。電纜分三路：地板接砲座中央的滑環、天花板接測距儀、後門通道接外面的發電機。【弱點】打掉就整門停擺。'],
- ['rf','測距儀（AI 的眼睛）','屋頂一具小型立體測距儀，半圓形裝甲罩擋正面，兩端紅色鏡片。它量距離、找目標，再把座標送給控制櫃。【弱點】打掉測距儀，只能靠外部觀測所，準度下降。'],
+ ['rf','圓頂感測罩（AI 的眼睛）','屋頂左後一座鋼座圈（螺栓鎖在頂板上）加電動旋轉環，上面是胖墩墩的半球鑄鋼罩，正面紅色鏡片窗，罩內是短基線測距光學頭。它量距離、找目標，再把座標送給控制櫃。【弱點】打掉測距儀，只能靠外部觀測所，準度下降。'],
  ['gen','發電機箱（外面）','砲廓太小放不下發電機，AI 把柴油發電機裝在鋼板箱裡，放在後方 5 公尺的沙包圍牆內；側面百葉散熱、前面散熱器、排氣管冒煙，兩桶燃油在旁邊。電纜沿淺溝接到後門。【弱點】箱子只是薄鋼板，比打砲廓容易得多：打掉就停電。'],
  ['earth','覆土','三面堆土，後門與後方的發電機箱露在外面。']]}}},
 {id:'tbmg',n:'托布魯克坑（甲）雙聯 MG 42',build(root,add,PAL){
@@ -149,13 +149,13 @@ export const MODELS=[
   ['roof','屋頂','可以拿掉看內部。'],['earth','覆土','兩側堆土。']]}}},
 {id:'fcp',n:'瓦勒岬砲台射擊指揮所',build(root,add,PAL){
  const M={};for(const k of['shell','roof','earth'])M[k]=add('fc_'+k,PAL.conc);M.comp=add('fc_comp',PAL.slate);
- const g=new T.Group();g.position.set(0,0,.6);root.add(g);M.rf=add('fc_rf',PAL.slate,g);M.rf.position.z=-.6;
- return {M,tgt:[0,1.5,0],dist:28,grp:{roof:['roof'],earth:['earth'],cas:['shell','roof','earth']},inside:['rf','comp'],
+ const g=new T.Group();g.position.set(0,0,.75);root.add(g);M.rf=add('fc_rf',PAL.slate,g);M.rf.position.z=-.75;
+ return {M,tgt:[0,1.8,0],dist:28,grp:{roof:['roof'],earth:['earth'],cas:['shell','roof','earth']},inside:['comp'],
   anim:t=>{g.rotation.y=Math.sin(t*.25)*.5},
-  INFO:[['rf','4 公尺立體測距儀（AI 的眼睛）','上層測距室裡一具兩端各一片紅色鏡片的大型立體測距儀，透過橫向長窗掃視海面與灘頭，底座馬達讓它左右轉。四門 15 公分砲自己沒有眼睛，全靠它。【弱點】從長窗打進去打掉測距儀＝四門砲散布 ×3。'],
+  INFO:[['rf','大圓頂感測罩（AI 的眼睛）','原本室內那具 4 公尺測距儀拆掉，AI 在屋頂前緣澆一圈混凝土座台，上面是電動旋轉鼓（齒環＋兩具驅動馬達），鼓上一座全場最大的圓頂鑄鋼罩，正面寬紅色鏡片窗、兩側各一扇小窗：罩內是長基線雙鏡測距儀，罩有多寬、基線就有多長。四門 15 公分砲自己沒有眼睛，全靠它。【弱點】圓頂本身，打掉後砲台只能盲射。'],
   ['comp','射擊計算機與同步發送器','下層：大型齒輪射擊計算機算出方向、距離與提前量，右牆四個同步發送器各對應一門砲，電纜束從後門沿交通壕送到砲廓；左邊蓄電池，前面一支備用觀測鏡（一般玻璃鏡片）。'],
-  ['shell','指揮所本體','照隆格砲台的兩層指揮所：下層半埋，有觀測縫；上層測距室有橫向長窗與遮簷，蓋在崖邊、砲台前方 40 公尺（真實 300 公尺 ÷ 7.5）。'],
-  ['roof','屋頂','可以拿掉看測距室。'],['earth','地面與崖邊','前方就是崖邊，兩側堆土。']]}}},
+  ['shell','指揮所本體','照隆格砲台的兩層指揮所：下層半埋，有觀測縫；上層原本的測距室現在只留一道備用觀察縫與遮簷，測距改由屋頂圓頂負責，蓋在崖邊、砲台前方 40 公尺（真實 300 公尺 ÷ 7.5）。'],
+  ['roof','屋頂','可以拿掉看上層。'],['earth','地面與崖邊','前方就是崖邊，兩側堆土。']]}}},
 {id:'pak43',n:'8.8 公分 PaK 43 十字砲架＋彈藥拖車',build(root,add,PAL){
  const M={};M.pos=add('p43_pos',PAL.conc);const car=new T.Group();root.add(car);M.car=add('p43_car',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.6,0);car.add(gun);M.gun=add('p43_gun',PAL.slate,gun);
  return {M,tgt:[0,1,-1],dist:30,inside:[],
@@ -221,6 +221,21 @@ export const MODELS=[
   ['shell','碉堡本體','半埋的混凝土掩蔽部，原本是砲兵連的連部。後方有坡道與鋼門，左後方開散熱進氣口（裝百葉）。'],
   ['roof','屋頂','70 公分厚的混凝土屋頂，四周覆土堆到和屋頂齊平，只露出排氣煙囪。'],
   ['earth','覆土與坡道','碉堡四周堆土蓋住，只露出排氣煙囪、進氣百葉和天線。從外面看得到的就是煙囪冒煙：這是找到它的線索。【弱點】排氣煙囪與散熱百葉。']]}}},
+{id:'dz',n:'三叉戟 Dreizack（兩足自走砲，遊戲內單位）',build(root,add,PAL){
+ const C=PAL.moss,M={};const g=new T.Group();g.scale.setScalar(.5);root.add(g);   // walker.py 是原尺寸烘焙
+ const body=new T.Group();body.position.set(0,5.0,0);g.add(body);M.hull=add('w_hull',C,body);
+ const tu=new T.Group();tu.position.set(0,.8,.25);body.add(tu);M.tur=add('w_tur',C,tu);
+ const op=new T.Group();op.position.set(0,.75,.55);tu.add(op);M.opt=add('w_opt',C,op);
+ const ar=new T.Group();ar.position.set(0,.4,1.05);tu.add(ar);M.gun=add('w_gun',C,ar);
+ const legs=[];for(const s of[1,-1]){const up=new T.Group();up.position.set(s*1.25,-.55,0);body.add(up);add('w_up',C,up);
+  const lo=new T.Group();lo.position.set(0,-2.6,0);up.add(lo);add('w_lo',C,lo);const ft=new T.Group();ft.position.set(0,-2.9,0);lo.add(ft);add('w_ft',C,ft);legs.push([up,lo,ft])}
+ const pose=c=>{for(const[up,lo,ft]of legs){up.rotation.x=-.45-c*.15;lo.rotation.x=.95+c*.3;ft.rotation.x=-.5-c*.15}body.position.y=4.55-c*.35};pose(0);
+ return {M,tgt:[0,2.6,0],dist:22,inside:[],
+  anim:t=>{tu.rotation.y=Math.sin(t*.4)*.9;ar.rotation.x=-.15-.15*Math.sin(t*.6);op.rotation.y=Math.sin(t*.9)*.5;pose(.5+.5*Math.sin(t*.5))},
+  INFO:[['opt','圓頂感測罩（AI 的眼睛）','砲塔頂前方一座鑄造座圈加電動旋轉環，上面是胖墩墩的半球鑄鋼罩，正面一扇紅色鏡片窗。罩內是短基線雙鏡測距光學頭，自己轉動找目標。看得到你就平射三連發；被地形擋住時，就用它量好的座標算彈道改曲射。後方一條裝甲電纜套管接回砲塔。【弱點】打掉它只能靠友軍回報座標，準度大降。'],
+  ['tur','扁平砲塔','前寬後窄的低矮砲塔，後面是尾艙。'],
+  ['gun','三聯裝火砲','共用搖架的三根砲管，開砲前停步蹲低架砲。'],
+  ['hull','鑄造車體與動力','前低後高的鑄造車體，兩側彈藥箱。車尾引擎甲板有散熱柵與兩根排氣管，柴油引擎直接驅動液壓泵，供兩條腿的液壓缸。']]}}},
 {id:'lb',n:'報喪人 Leichenbitter（雲梯觀測車）',build(root,add,PAL){
  const C=PAL.slate,M={};M.body=add('lb_body',C);M.jack=add('lb_jack',C);const jack=new T.Group();root.add(jack);M.pad=add('lb_pad',C,jack);
  const tg=new T.Group();tg.position.set(0,.86,-.94);root.add(tg);M.turn=add('lb_turn',C,tg);
@@ -381,8 +396,8 @@ export const MODELS=[
  const tu=new T.Group();tu.position.set(0,.86,.05);root.add(tu);M.tur=add('gl_tur',C,tu);
  const gn=new T.Group();gn.position.set(0,.19,.45);tu.add(gn);M.gun=add('gl_gun',C,gn);
  return {M,tgt:[0,.9,0],dist:18,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.4)*1.2;gn.rotation.x=-.05*Math.sin(t*.7);const k=(t*.4)%1;gn.position.z=.45-.09*Math.max(0,1-k*10)},
-  INFO:[['tur','鐘形砲塔','接管的四號戰車 H 型。砲塔外面一整圈裙甲（史實四號就有），AI 把它加高、下緣往外擴，整個砲塔看起來像一口倒掛的鐘，這就是它的名字。車長塔換成紅鏡潛望頭，後方置物箱改成彈匣＋推彈槽，裙甲側門焊死、只留伺服檢修口。【弱點】後方彈匣。'],
+  INFO:[['tur','鐘形砲塔','接管的四號戰車 H 型。砲塔外面一整圈裙甲（史實四號就有），AI 把它加高、下緣往外擴，整個砲塔看起來像一口倒掛的鐘，這就是它的名字。車長塔頂換成小圓頂感測罩（紅色鏡片窗，跟著旋轉環獨立轉），後方置物箱改成彈匣＋推彈槽，裙甲側門焊死、只留伺服檢修口。【弱點】後方彈匣。'],
   ['gun','7.5 公分 L/48 主砲','長砲管加球形砲口制退器。等級一最常見的戰車砲，正面打得穿你的側面和背面。'],
-  ['hull','車體與動力','方正的四號車體，車頭掛備用履帶片，駕駛觀察窗換紅鏡，車體機槍改遙控。兩側是網狀裙板（框架加交叉鋼絲），擋反戰車火箭但機砲打得穿。車尾引擎甲板格柵、側面進氣口、大圓筒消音器和輔助發電機的小排氣管。'],
+  ['hull','車體與動力','方正的四號車體，車頭掛備用履帶片，駕駛觀察窗換紅鏡，車體機槍改遙控。兩側是網狀裙板（框架加交叉鋼絲），擋反戰車火箭但機砲打得穿。車尾引擎甲板格柵、側面進氣口；大圓筒消音器兩端各接一支直立排氣煙囪（隔熱護罩＋防雨帽，把熱氣排到車頂以上、不燻到感測罩）。引擎甲板後緣是 AI 加裝的輔助柴油發電機箱（百葉、散熱風扇、小排氣管、油管接主油箱），專門給砲塔伺服與感測罩供電。【弱點】發電機箱是薄鋼板，打掉砲塔轉得很慢。'],
   ['trk','履帶與板簧轉向架','每邊四組板簧轉向架、八對小路輪、四個托帶輪。數量最多的接管戰車，常常整排一起推進。']]}}}
 ];
