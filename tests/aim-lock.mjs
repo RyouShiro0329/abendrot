@@ -24,4 +24,9 @@ await ev(`const e=document.querySelector('#pcm');e.textContent='';g.shout('巡�
 ok('敵人動向的橫幅不顯示',await ev(`return document.querySelector('#pcm').textContent==''`));
 await ev(`g.shout('敵機擊毀　彈藥殉爆')`);
 ok('擊毀橫幅照常',await ev(`return document.querySelector('#pcm').textContent.includes('擊毀')`));
+// 解除自由瞄準：俯角回到進入前、鏡頭平滑過渡（不瞬間跳成鳥瞰）
+await ev(`g.foe=null;g.pitchO=-.3;g.step(30);g.setFree(true);g.step(30)`);
+const jump=await ev(`const c=g.cam(),p=c.position.clone();g.setFree(false);g.step(1);return c.position.distanceTo(p)`);
+ok('解除自由瞄準第一格鏡頭只移動 '+jump.toFixed(2)+' 公尺',jump<3);
+ok('俯角回到進入自由瞄準前',await ev(`g.step(40);return Math.abs(g.pitchO+.3)<1e-6`));
 console.log(out.join('\n'));console.log(errs);await b.close();
