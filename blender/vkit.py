@@ -18,15 +18,44 @@ def _resample(pr,step):
         a,b,d=seg[k];u=(s-acc)/d if d else 0
         out.append((a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,(b[0]-a[0])/(d or 1),(b[1]-a[1])/(d or 1)))
     return out
-def track(x,w,z0,z1,r0,r1,yc,step=.17,horn=True):
-    """履帶：帶身＋外側每節履齒（沿輪廓方向擺）＋中央導齒。輪廓 pill：後輪中心 z0 半徑 r0、前輪中心 z1 半徑 r1、輪心高 yc。"""
-    pr=pill(z0,z1,r0,r1,yc,36);pi_=pill(z0,z1,r0-.07,r1-.07,yc,36)
-    o=[[(x+dx,y,z) for z,y in pr] for dx in(-w/2,w/2)];i=[[(x+dx,y,z) for z,y in pi_] for dx in(w/2,-w/2)]
+def _hull(pts):
+    pts=sorted(set(pts))
+    def cr(o,a,b):return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])
+    lo=[];up=[]
+    for p in pts:
+        while len(lo)>=2 and cr(lo[-2],lo[-1],p)<=0:lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(up)>=2 and cr(up[-2],up[-1],p)<=0:up.pop()
+        up.append(p)
+    return lo[:-1]+up[:-1]
+def _ray(poly,c,a):
+    dz,dy=math.cos(a),math.sin(a);best=None
+    for i in range(len(poly)):
+        p=poly[i];q=poly[(i+1)%len(poly)];ez,ey=q[0]-p[0],q[1]-p[1]
+        den=dz*ey-dy*ez
+        if abs(den)<1e-12:continue
+        t=((p[0]-c[0])*ey-(p[1]-c[1])*ez)/den;u=((p[0]-c[0])*dy-(p[1]-c[1])*dz)/den
+        if t>0 and -1e-9<=u<=1+1e-9 and (best is None or t<best):best=t
+    return (c[0]+dz*best,c[1]+dy*best)
+def track(x,w,z0,z1,r0,r1,yc,step=.17,horn=True,wheels=(),yc0=None,yc1=None,th=.07,N=72):
+    """履帶：繃緊在驅動輪、惰輪與每個路輪外面的帶身（凸包，不會被路輪穿出）＋外側履齒＋內側導齒。
+    z0/r0/yc0＝後輪，z1/r1/yc1＝前輪（r 為外緣半徑），wheels＝路輪 (z, y, R)：帶身內緣貼著輪緣。"""
+    y0=yc if yc0 is None else yc0;y1=yc if yc1 is None else yc1
+    C=[(z0,y0,r0-th),(z1,y1,r1-th)]+[(z,y,R) for z,y,R in wheels]
+    def hull(o):return _hull([(z+math.cos(2*pi*k/48)*(r+o),y+math.sin(2*pi*k/48)*(r+o)) for z,y,r in C for k in range(48)])
+    ho=hull(th);hi=hull(0)
+    c=(sum(p[0] for p in hi)/len(hi),sum(p[1] for p in hi)/len(hi))
+    po=[_ray(ho,c,2*pi*k/N) for k in range(N)];pi_=[_ray(hi,c,2*pi*k/N) for k in range(N)]
+    o=[[(x+dx,y,z) for z,y in po] for dx in(-w/2,w/2)];i=[[(x+dx,y,z) for z,y in pi_] for dx in(w/2,-w/2)]
     reg(loft('belt',o+i+[o[0]],cap=False),'dk')
-    for z,y,tz,ty in _resample(pr,step):
-        nz,ny=ty,-tz;th=math.atan2(-ty,tz)
-        reg(box('gr',w*1.04,.045,step*.55,(x,y+ny*.02,z+nz*.02),(th,0,0),b=0),'m',id=21)
-        if horn:reg(box('hn',.05,.08,step*.35,(x,y-ny*.06,z-nz*.06),(th,0,0),b=0),'m',id=23)
+    for z,y,tz,ty in _resample(ho,step):
+        nz,ny=ty,-tz;a=math.atan2(-ty,tz)
+        reg(box('gr',w*1.04,.045,step*.55,(x,y+ny*.02,z+nz*.02),(a,0,0),b=0),'m',id=21)
+    if horn:
+        for z,y,tz,ty in _resample(hi,step):
+            nz,ny=ty,-tz;a=math.atan2(-ty,tz)
+            reg(box('hn',.05,.08,step*.35,(x,y-ny*.04,z-nz*.04),(a,0,0),b=0),'m',id=23)
 def wheel(x,y,z,R,W,key='m',spokes=0,bolts_n=6,dish=.55,id=None,side=1):
     """路輪／車輪：膠圈＋輪盤＋輪轂＋螺栓圈。side＝外側方向（+1 朝 +x）。"""
     reg(lathe('rim',[(-W/2,R*.86),(-W/2,R),(W/2,R),(W/2,R*.86)],(x,y,z),'x',20),'dk',id=id)

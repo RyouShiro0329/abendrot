@@ -54,7 +54,7 @@ reg(lathe('ant',[(0,.03),(1.6,.012)],(-1.1,3.1,-2.6),'y',6),'dk')
 for s in(-1,1):hook((s*.95,.85,-3.1),-1)
 cur[0]='gf_trk'
 for s in(-1,1):
-    track(s*TX,.66,-2.85,2.75,.5,.5,.6,step=.2)
+    track(s*TX,.66,-2.85,2.75,.5,.5,.6,step=.2,wheels=[(zc+dz,.5,.42) for zc in(-1.65,.05,1.75) for dz in(-.35,.35)])
     for zc in(-1.65,.05,1.75):
         reg(box('bg',.12,.3,1.0,(s*(TX-.02),.62,zc),b=.03),'d',id=106);reg(lathe('bgp',[(-.2,.1),(.2,.1)],(s*(TX+.05),.62,zc),'x',10),'m')        # 轉向架
         for dz in(-.35,.35):wheel(s*(TX+.2),.5,zc+dz,.42,.22,side=s,bolts_n=6)

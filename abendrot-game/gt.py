@@ -48,7 +48,7 @@ reg(box('jack',.25,.6,.2,(.0,1.5,-3.0),b=.02),'m')
 for s in(-1,1):hook((s*.95,.8,-2.95),-1)
 cur[0]='gt_trk'
 for s in(-1,1):
-    track(s*TX,.72,-2.35,2.15,.5,.55,.7,step=.2)
+    track(s*TX,.72,-2.35,2.15,.5,.55,.7,step=.2,wheels=[(-1.8+k*.66+d,.52,.45) for k in range(6) for d in((0,.33) if k<5 else (0,))])
     for k in range(6):
         z=-1.8+k*.66
         wheel(s*(TX+.22),.52,z,.45,.14,side=s,bolts_n=8)                       # 外排大路輪

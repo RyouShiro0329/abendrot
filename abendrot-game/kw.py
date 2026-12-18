@@ -45,7 +45,7 @@ hook((0,.42,-1.3),-1)
 cable([(0,1.0,-.25),(0,.98,-.45),(.0,1.0,-.6)],.018)
 cur[0]='kw_trk'
 for s in(-1,1):
-    track(s*TX,.26,-1.05,.3,.26,.28,.3,step=.12)
+    track(s*TX,.26,-1.05,.3,.26,.28,.3,step=.12,wheels=[(z,.3,.25) for z in(-.85,-.5,-.15,.15)])
     for k,z in enumerate((-.85,-.5,-.15,.15)):wheel(s*(TX+(.05 if k%2 else -.05)),.3,z,.25,.1,side=s,bolts_n=5)
     wheel(s*TX,.3,.3,.24,.16,side=s,bolts_n=6)
 cur[0]='kw_mg'        # 原點＝伺服座（後座位置）
