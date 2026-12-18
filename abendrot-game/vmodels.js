@@ -292,5 +292,91 @@ export const MODELS=[
   ['tur','2 公分機砲砲塔','車頂砲塔，右後方加了換匣臂和三個 20 發彈匣，打空一匣自動換下一匣。左前方一支紅鏡潛望鏡。【弱點】換匣臂：打掉後每打完一匣要停很久。'],
   ['gun','2 公分機砲與同軸機槍','對地對空都能打，在開闊的鐵道沿線射程很遠。'],
   ['whl','鐵道車輪','兩軸四個有輪緣的鐵輪。【弱點】炸斷前方鐵軌，它就被困在那一段；打斷車軸它就不能動。'],
-  ['rail','鐵軌（場景）','標準軌距鐵軌、枕木與道碴，只是展示用。可以用「拿掉」鍵隱藏。']]}}}
+  ['rail','鐵軌（場景）','標準軌距鐵軌、枕木與道碴，只是展示用。可以用「拿掉」鍵隱藏。']]}}},
+{id:'gt',n:'死神教父 Gevatter Tod（虎式重戰車）',build(root,add,PAL){
+ const C=PAL.slate,M={};for(const k of['hull','eng','trk'])M[k]=add('gt_'+k,C);
+ const tu=new T.Group();tu.position.set(0,1.0,.15);root.add(tu);M.tur=add('gt_tur',C,tu);
+ const gn=new T.Group();gn.position.set(0,.225,.575);tu.add(gn);M.gun=add('gt_gun',C,gn);
+ return {M,tgt:[0,1,0],dist:24,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.3)*.8;gn.rotation.x=-.05*Math.sin(t*.6);const k=(t*.4)%1;gn.position.z=.575-.12*Math.max(0,1-k*10)},
+  INFO:[['hull','車體','接管的虎式重戰車，整個等級一最硬的東西：正面 100 公釐、幾乎垂直的厚鋼板，正面主砲幾乎打不穿。上車體整個蓋過履帶。駕駛觀察窗換成紅眼、方向機換成轉向伺服，車體機槍照留。一張地圖只會出現一台，出現時戰術圖會標示。'],
+  ['tur','砲塔與自動裝填','馬蹄形大砲塔。AI 在砲塔後面焊了一個裝甲彈匣，裡面的推彈器把 8.8 公分砲彈直接推進砲閂，不用人搬，所以裝填比原本快。車長塔換成全周觀測頭和一顆大紅眼，砲塔兩側是旋轉伺服，側面各有三具煙幕彈發射筒。【弱點】後方彈匣：從後面或側面打穿會殉爆。'],
+  ['gun','8.8 公分 L/56 主砲','雙孔砲口制退器。穿甲力足以從遠距離打穿你的正面。按「動起來」可看後座。'],
+  ['eng','車尾引擎甲板','V12 引擎在車尾：甲板上兩個大散熱風扇格柵，車尾兩支有護罩的排氣管和散熱格柵。【弱點】這裡裝甲最薄。繞到後面或從高處往下打，引擎起火就殉爆。它轉砲塔很慢，側翼包抄是正解。'],
+  ['trk','交錯路輪與寬履帶','又大又密的交錯路輪、很寬的履帶。重量大，在河谷淹水區和沼澤會陷得很慢。【弱點】打斷履帶，它就變成固定砲台。']]}}},
+{id:'gf',n:'墓穴 Gruft（象式重驅逐車）',build(root,add,PAL){
+ const C=PAL.slate,M={};for(const k of['hull','gen','cas','trk'])M[k]=add('gf_'+k,C);
+ const gn=new T.Group();gn.position.set(0,1.225,-.05);root.add(gn);M.gun=add('gf_gun',C,gn);
+ return {M,tgt:[0,1,0],dist:26,inside:[],anim:t=>{gn.rotation.y=Math.sin(t*.4)*.2;gn.rotation.x=-.04*Math.sin(t*.6)},
+  INFO:[['hull','車體與加掛裝甲','接管的象式重驅逐戰車：正面 200 公釐（原本 100 公釐再用螺栓加掛一片），整個等級一正面最厚的東西。駕駛窗換成紅眼。它在機場跑道和開闊田的遠端停著不動，從 150 公尺外打你。'],
+  ['gun','8.8 公分 L/71 長砲','球形防盾，左右只能轉 ±14°（沒有砲塔），要整台車轉向才能打側面目標。穿甲力是等級一最強的。'],
+  ['cas','後方戰鬥室','高大的固定戰鬥室。AI 在後面裝自動推彈器（頂上那個方蓋），屋頂一具 1.4 公尺測距儀，兩端紅鏡。車尾兩具電動馬達驅動履帶。'],
+  ['gen','中段引擎與發電機（弱點）','這台的特別之處：史實象式本來就是「兩具汽油引擎各帶一台發電機、再用電動馬達開車」，AI 不用改傳動，直接接電腦就能開。引擎甲板兩片大格柵和兩支排氣管就在車身中段。【弱點】這片甲板：從側面或高處打穿，發電機停了，整台車和砲的伺服一起停。'],
+  ['trk','履帶與路輪','三組大轉向架、六個大路輪。很重，轉向慢：繞側面是對付它的方法。']]}}},
+{id:'ms',n:'陵寢 Mausoleum（28 公分列車砲）',build(root,add,PAL){
+ const C=PAL.slate,M={};M.rail=add('ms_rail',PAL.conc);const car=new T.Group();root.add(car);M.bog=add('ms_bog',C,car);M.car=add('ms_car',C,car);
+ const gn=new T.Group();gn.position.set(0,2.0,0);car.add(gn);M.gun=add('ms_gun',C,gn);gn.rotation.x=-.35;
+ return {M,tgt:[0,2,0],dist:60,grp:{cas:['rail']},inside:[],anim:t=>{const k=(t*.12)%1;gn.rotation.x=-.1-.4*Math.min(1,k*3)*(k<.8?1:Math.max(0,(1-k)*5));gn.position.z=-.25*Math.max(0,1-Math.abs(k-.4)*20)},
+  INFO:[['gun','28 公分 K5 砲身','整張地圖最大的砲：砲管加上搖架二十多公尺長，兩支復進機。它自己沒有眼睛，只能靠前沿觀測所或報喪人報座標；一旦被標定，一發就能把一整塊樹籬田炸平。打出去的砲彈要飛很久，落點有大範圍紅色預警。'],
+  ['car','車架、裝填平台與發電機','長長的箱形車架。砲尾後方是裝填平台：原本要十幾個砲兵用吊車吊彈、人力推彈，AI 換成門形天車吊起 28 公分彈（黃銅色那顆），再用砲尾後方的液壓推彈器推進膛。車架前段是柴油發電機（側面格柵、直立排氣管），給天車、推彈器、高低機供電；平台旁是控制櫃和收報天線。【弱點】發電機、天車、控制櫃：打掉任一個就裝不了彈。'],
+  ['bog','前後轉向架','兩組多軸轉向架承重。它只能在鐵軌上前後移動：炸斷鐵路，它就被困在原地。'],
+  ['rail','鐵軌（場景）','後方鐵路補給線。可以用「拿掉」鍵隱藏。']]}}},
+{id:'gh',n:'墳丘 Grabhügel（突擊砲）',build(root,add,PAL){
+ const C=PAL.slate,M={};for(const k of['hull','skirt','trk'])M[k]=add('gh_'+k,C);
+ const gn=new T.Group();gn.position.set(0,1.075,.9);root.add(gn);M.gun=add('gh_gun',C,gn);
+ return {M,tgt:[0,.8,0],dist:20,inside:[],anim:t=>{gn.rotation.y=Math.sin(t*.5)*.18;const k=(t*.35)%1;gn.position.z=.9-.1*Math.max(0,1-k*10)},
+  INFO:[['hull','低矮車身與偽裝','接管的三號突擊砲：沒有砲塔，整台只比樹籬土堤高一點。AI 照德軍習慣在車上插滿樹枝，停在樹籬角落一動也不動，等你走進田中間才開火。戰鬥室頂上一具紅鏡瞄準鏡、一挺遙控機槍。車尾引擎甲板有格柵，後面橫著消音器和排氣管。'],
+  ['gun','7.5 公分 L/48 與豬頭防盾','圓滾滾的鑄造「豬頭」防盾，砲左右只能轉一點點。中型主力反戰車火力，正面裝甲 80 公釐。'],
+  ['skirt','側裙板','掛在車側的薄鋼板，擋反戰車步槍和火箭。【弱點】裙板被打掉後側面就很好打。'],
+  ['trk','履帶','六個小路輪。打斷履帶它就只能原地轉砲（但它的砲本來就轉不動）。']]}}},
+{id:'tm',n:'安魂彌撒 Totenmesse（豹式戰車）',build(root,add,PAL){
+ const C=PAL.slate,M={};for(const k of['hull','eng','trk'])M[k]=add('tm_'+k,C);
+ const tu=new T.Group();tu.position.set(0,.975,-.15);root.add(tu);M.tur=add('tm_tur',C,tu);
+ const gn=new T.Group();gn.position.set(0,.2,.425);tu.add(gn);M.gun=add('tm_gun',C,gn);
+ return {M,tgt:[0,1,0],dist:24,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.4)*1.0;gn.rotation.x=-.05*Math.sin(t*.7)},
+  INFO:[['hull','傾斜車體','接管的豹式戰車：整片傾斜的正面裝甲，跳彈機率高。中型主力，速度快，是機動部隊的骨幹。'],
+  ['tur','砲塔、紅外線探照燈','史實豹式有一套紅外線夜視探照燈（車長塔旁那顆青色大燈），人類年代很少用上；AI 全部接上了：在霧裡和夜裡，它比你先看到。砲塔後加自動推彈艙，車長塔換紅眼觀測頭。【弱點】紅外線燈：打掉後在霧裡看不遠。'],
+  ['gun','7.5 公分 L/70 長砲','很長的高速砲，穿甲比墳丘強很多，遠距也準。'],
+  ['eng','車尾引擎甲板','兩個圓形散熱風扇、兩支直立排氣管。【弱點】後面最薄。'],
+  ['trk','交錯路輪','大交錯路輪，跑得快、轉向靈活。']]}}},
+{id:'sh',n:'火葬堆 Scheiterhaufen（噴火戰車）',build(root,add,PAL){
+ const C=PAL.slate,M={};for(const k of['hull','trk'])M[k]=add('sh_'+k,C);
+ const tu=new T.Group();tu.position.set(0,.92,0);root.add(tu);M.tur=add('sh_tur',C,tu);
+ const fl=new T.Group();fl.position.set(0,.2,.4);tu.add(fl);M.fl=add('sh_fl',C,fl);
+ const tr=new T.Group();tr.position.set(0,.45,-1.375);root.add(tr);M.trl=add('sh_trl',C,tr);
+ return {M,tgt:[0,.8,-.8],dist:24,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.6)*.9;fl.rotation.x=-.15-.1*Math.sin(t*.9);tr.rotation.y=-Math.sin(t*.6)*.08},
+  INFO:[['fl','火焰噴射管','主砲換成粗噴射管，管口一支點火器（紅點）。射程只有 30 公尺左右，但能越過樹籬土堤往下噴：躲在樹籬後面沒用。被噴到會持續燒傷，座機溫度上升。'],
+  ['trl','裝甲燃料拖車（最大弱點）','原本車內的燃料只夠噴幾次，AI 在後面拖了一台裝甲燃料車，泵浦和軟管接到砲塔。所以它噴得很久，但也拖著一顆炸彈。【弱點】打穿拖車，整台連同拖車一起燒起來。'],
+  ['tur','砲塔與泵浦','原本三號戰車的砲塔，後半是燃料泵浦，車長塔換紅眼。'],
+  ['hull','車體與動力','三號戰車車體，車尾引擎甲板格柵、消音器與排氣管，拖鉤上接燃料軟管。'],
+  ['trk','履帶','六個小路輪。']]}}},
+{id:'tk',n:'輓歌 Totenklage（半履帶重型火箭車）',build(root,add,PAL){
+ const C=PAL.slate,M={};for(const k of['hull','trk'])M[k]=add('tk_'+k,C);
+ const rk=new T.Group();rk.position.set(0,.8,0);root.add(rk);M.rk=add('tk_rk',C,rk);
+ return {M,tgt:[0,.8,0],dist:18,inside:[],anim:t=>{rk.rotation.x=-.25-.4*(.5+.5*Math.sin(t*.4))},
+  INFO:[['rk','六具重型火箭發射框','車身兩側各三具木框，裡面是 28／32 公分重型火箭（彈頭粗大、尾巴細）。整排一起抬起來、幾秒內六發全部射出，一輪就能把一整塊田翻過來。射擊時煙跡很長，位置會曝光。打完要開回補給站重裝。【弱點】發射框裡還沒射出的火箭：打中會殉爆。'],
+  ['hull','半履帶車體','接管的 251 半履帶裝甲車：多稜角的車身、前面兩個輪子、後面履帶。車頭引擎蓋兩側有散熱百葉，排氣管在側面。駕駛窗焊死換紅眼。車廂後方一個電擊發箱（大腦）接到每一具發射框，旁邊是收報天線（座標從觀測所或報喪人來）。【弱點】電擊發箱、車頭引擎；裝甲很薄，機砲就打得穿。'],
+  ['trk','履帶與前輪','前輪轉向、後段履帶驅動。']]}}},
+{id:'tv',n:'報死鳥 Totenvogel（觀測機）',build(root,add,PAL){
+ const C=PAL.slate,M={};M.body=add('tv_body',C);M.wing=add('tv_wing',C);
+ const pr=new T.Group();pr.position.set(0,.875,1.35);root.add(pr);M.prop=add('tv_prop',C,pr);
+ return {M,tgt:[0,1,-.5],dist:26,inside:[],anim:t=>{pr.rotation.z=t*25},
+  INFO:[['body','機身、引擎與測距吊艙','接管的鸛式輕型觀測機：飛得非常慢（幾乎能在空中停住），一塊樹籬田就能起降。原本是大玻璃座艙，AI 全部焊上鋼板、只留觀察縫和機頭一顆紅眼。機腹掛著測距吊艙。機頭是倒 V8 氣冷引擎（整流罩上的散熱口、兩側排氣管）。它在你頭上慢慢繞圈，替砲兵和陵寢列車砲報座標：它在天上，砲彈就準。【弱點】引擎；機身只是鋼管和布，機砲一串就掉。'],
+  ['wing','大機翼與信號燈','又長又寬的高翼，前緣有縫翼（才能飛那麼慢），兩支斜撐桿。右翼下一具信號燈，用摩斯密碼對地面打座標。'],
+  ['prop','螺旋槳','雙葉木槳。']]}}},
+{id:'rb',n:'渡鴉 Rabe（反戰車俯衝機）',build(root,add,PAL){
+ const C=PAL.slate,M={};for(const k of['body','wing','gun'])M[k]=add('rb_'+k,C);
+ const pr=new T.Group();pr.position.set(0,.975,1.725);root.add(pr);M.prop=add('rb_prop',C,pr);
+ return {M,tgt:[0,1,-.3],dist:26,inside:[],anim:t=>{pr.rotation.z=t*25},
+  INFO:[['gun','兩門 3.7 公分機砲莢艙','兩翼下各一門 3.7 公分機砲，史實就是專門從上面打戰車的。AI 在莢艙上加了彈夾槽（黃銅色），每夾 6 發。它從高空俯衝下來，專打你頭頂最薄的裝甲，一次俯衝打一兩夾。【弱點】莢艙：打掉一邊，它就打不準。'],
+  ['body','機身與引擎','接管的斯圖卡 G 型。座艙蓋換成鋼板、只留觀察縫，機頭一顆紅眼。原本的後座機槍手位置改成自動換彈夾機。機頭是液冷 V12 引擎：機首下方一個大散熱器進氣口、兩側一排排氣管。【弱點】機首下的散熱器：打穿就冒白煙，飛一陣子就掉下來。'],
+  ['wing','倒鷗翼與起落架','招牌的倒鷗翼，固定式起落架包著大整流罩。右腿上一具俯衝汽笛：AI 照樣留著，俯衝時那聲尖嘯就是它要來了的警報（也算是摩斯的長音）。'],
+  ['prop','螺旋槳','三葉螺旋槳。']]}}},
+{id:'th',n:'鬼臉天蛾 Totenkopfschwärmer（雙旋翼直升機）',build(root,add,PAL){
+ const C=PAL.slate,M={};M.body=add('th_body',C);
+ const r1=new T.Group();r1.position.set(-.175,1.375,-.35);r1.rotation.z=-.22;root.add(r1);const a=new T.Group();r1.add(a);M.r1=add('th_r1',C,a);
+ const r2=new T.Group();r2.position.set(.175,1.375,-.35);r2.rotation.z=.22;root.add(r2);const b=new T.Group();r2.add(b);M.r2=add('th_r2',C,b);b.rotation.y=Math.PI/2;
+ return {M,tgt:[0,.8,-.5],dist:16,inside:[],anim:t=>{a.rotation.y=t*9;b.rotation.y=-t*9+Math.PI/2;root.position.y=Math.max(0,Math.sin(t*.4))*1.5},
+  INFO:[['body','鋼管機身與星形引擎','接管的蜂鳥式直升機，1944 年德國真的有在用。機身就是一副鋼管骨架；中段一具七缸星形氣冷引擎，汽缸一圈露在外面，往上帶動兩支旋翼。座位拆掉，機頭一顆紅眼，下面一挺伺服 MG 15 和兩個彈鼓，機身下掛兩枚小炸彈。它躲在樹林或樹籬後面低空懸停，突然冒出來掃射、丟彈，再躲回去。【弱點】露在外面的星形引擎：機砲一掃就停。'],
+  ['r1','左旋翼','兩支旋翼斜斜向外張開、互相交錯，同步反轉（這是它的招牌，不需要尾旋翼）。【弱點】任一支旋翼打斷，它就打轉墜落。'],
+  ['r2','右旋翼','和左旋翼差 90° 同步轉，兩支槳葉剛好錯開不會打到。']]}}}
 ];
