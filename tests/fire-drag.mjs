@@ -3,7 +3,7 @@ const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/goo
 const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
 await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>localStorage.clear());await p.reload();await new Promise(r=>setTimeout(r,2500));
-await p.evaluate(()=>{const T=g.foes.find(f=>f.name=='Grabwächter');for(const f of g.foes)if(f!==T){f.alive=false;f.root.visible=false}g.P.pos.set(T.pos.x+25,0,T.pos.z-15);window.T=T;g.step(60);g.lock()});
+await p.evaluate(()=>{const T=g.foes.find(f=>f.name=='Grabwächter');for(const f of g.foes)if(f!==T){f.alive=false;f.root.visible=false}g.P.pos.set(T.pos.x+25,0,T.pos.z-15);window.T=T;g.step(60);g.foe=T});
 const r=await p.evaluate(()=>{const e=document.querySelector('#bc').getBoundingClientRect();return [e.x+e.width/2,e.y+e.height/2]});
 const am=()=>p.evaluate(()=>g.P.slots[0].ammo);const st=n=>p.evaluate(n=>g.step(n),n);
 const ts=p.touchscreen;
