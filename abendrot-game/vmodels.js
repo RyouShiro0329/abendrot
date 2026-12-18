@@ -221,15 +221,15 @@ export const MODELS=[
   ['shell','碉堡本體','半埋的混凝土掩蔽部，原本是砲兵連的連部。後方有坡道與鋼門，左後方開散熱進氣口（裝百葉）。'],
   ['roof','屋頂','70 公分厚的混凝土屋頂，四周覆土堆到和屋頂齊平，只露出排氣煙囪。'],
   ['earth','覆土與坡道','碉堡四周堆土蓋住，只露出排氣煙囪、進氣百葉和天線。從外面看得到的就是煙囪冒煙：這是找到它的線索。【弱點】排氣煙囪與散熱百葉。']]}}},
-{id:'gw4h',n:'Trauergast 弔唁者（四號戰車 H 型接管型）',build(root,add,PAL){
- const A=PAL.slate,M={},TR=.135;M.gnd=add('g4_gnd',PAL.conc);
- for(const k of['hull','hmg','sup','drv','ctl','eng','aux','run','skirt'])M[k]=add('g4_'+k,A);
+{id:'gw4h',n:'弔唁者 A 版：遊戲造型＋四號招牌',build(root,add,PAL){
+ const A=PAL.slate,M={},TR=.135;M.gnd=add('tga_gnd',PAL.conc);
+ for(const k of['hull','hmg','sup','drv','ctl','eng','aux','run','skirt'])M[k]=add('tga_'+k,A);
  const tp=new T.Group();tp.position.set(0,0,TR);root.add(tp);const tu=new T.Group();tu.position.set(0,0,-TR);tp.add(tu);   // 砲塔繞座圈中心轉
- for(const k of['tur','tskirt','load'])M[k]=add('g4_'+k,A,tu);
- const dp=new T.Group();dp.position.set(0,0,-.475);tu.add(dp);const dm=new T.Group();dm.position.set(0,0,.475);dp.add(dm);M.dome=add('g4_dome',A,dm);
- const dr=new T.Group();dr.position.set(0,.66,TR);tu.add(dr);M.drum=add('g4_drum',A,dr);
- const rm=new T.Group();rm.position.set(.06,1.065,-.14);tu.add(rm);M.ram=add('g4_ram',A,rm);
- const gn=new T.Group();gn.position.set(0,1.1,.5);tu.add(gn);M.gun=add('g4_gun',A,gn);
+ for(const k of['tur','tskirt','load'])M[k]=add('tga_'+k,A,tu);
+ const dp=new T.Group();dp.position.set(0,0,-.475);tu.add(dp);const dm=new T.Group();dm.position.set(0,0,.475);dp.add(dm);M.dome=add('tga_dome',A,dm);
+ const dr=new T.Group();dr.position.set(0,.66,TR);tu.add(dr);M.drum=add('tga_drum',A,dr);
+ const rm=new T.Group();rm.position.set(.06,1.065,-.14);tu.add(rm);M.ram=add('tga_ram',A,rm);
+ const gn=new T.Group();gn.position.set(0,1.1,.5);tu.add(gn);M.gun=add('tga_gun',A,gn);
  const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
  return {M,tgt:[0,1.1,.3],dist:20,lbl:{roof:'拿掉車頂與砲塔殼',earth:'拿掉側裙'},
   grp:{roof:['sup','tur','tskirt','dome'],earth:['skirt','tskirt'],cas:['hull','sup','tur','tskirt','skirt','run','gnd','hmg']},inside:['ctl','eng','load','drum','ram'],
@@ -253,5 +253,36 @@ export const MODELS=[
  ['load','提彈臂與砲尾托盤','砲塔籃地板上一支提彈臂，用液壓缸把彈從彈盤抬到砲尾後的托盤。砲要回到接近水平的裝填角度才能接彈。'],
  ['drum','旋轉彈盤（16 發）','砲塔籃底部的旋轉彈盤，16 發直立放，每打一發轉一格把下一發送到提彈臂。已經打掉兩發。【弱點】砲塔被擊穿時彈盤可能殉爆。'],
  ['ram','液壓推彈器','砲尾正後方的液壓缸，把托盤上的彈推進砲膛，取代裝填手。【弱點】推彈器壞了只剩很慢的備用裝填。'],
+ ['gun','7.5 公分 KwK 40 L/48 與防盾','原車主砲與防盾、同軸機槍。砲閂是半自動，開火後自己退殼。左下是高低伺服馬達，咬著原本的高低機齒弧；拉火換成電擊發盒；防盾右上的瞄準鏡換紅色鏡片。']]}}},
+{id:'gw4b',n:'弔唁者 B 版：完全原創造型（四號只當內在邏輯）',build(root,add,PAL){
+ const A=PAL.slate,M={},TR=.135;M.gnd=add('tgb_gnd',PAL.conc);
+ for(const k of['hull','hmg','sup','drv','ctl','eng','aux','run'])M[k]=add('tgb_'+k,A);
+ const tp=new T.Group();tp.position.set(0,0,TR);root.add(tp);const tu=new T.Group();tu.position.set(0,0,-TR);tp.add(tu);   // 砲塔繞座圈中心轉
+ for(const k of['tur','load'])M[k]=add('tgb_'+k,A,tu);
+ const dp=new T.Group();dp.position.set(0,0,-.275);tu.add(dp);const dm=new T.Group();dm.position.set(0,0,.275);dp.add(dm);M.dome=add('tgb_dome',A,dm);
+ const dr=new T.Group();dr.position.set(0,1.15,-.8);tu.add(dr);M.drum=add('tgb_drum',A,dr);
+ const rm=new T.Group();rm.position.set(.06,1.065,-.14);tu.add(rm);M.ram=add('tgb_ram',A,rm);
+ const gn=new T.Group();gn.position.set(0,1.1,.5);tu.add(gn);M.gun=add('tgb_gun',A,gn);
+ const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+ return {M,tgt:[0,1.1,.3],dist:20,lbl:{roof:'拿掉車頂與砲塔殼'},
+  grp:{roof:['sup','tur','dome'],cas:['hull','sup','tur','run','gnd','hmg']},inside:['ctl','eng','load','ram'],
+  anim:t=>{const c=t%6;tp.rotation.y=Math.sin(t*.35)*.7;dp.rotation.y=t*.9;
+   const ld=sm(0,.8,c)-sm(2.2,3,c);gn.rotation.x=-.04-.06*Math.sin(t*.5)*(1-ld)+.0*ld;
+   rm.position.z=-.14+.2*(sm(.9,1.4,c)-sm(1.5,2.1,c));dr.rotation.z=Math.floor(t/6)*Math.PI/4+sm(2.4,3,c)*Math.PI/4;
+   gn.position.z=.5-(c>3.2&&c<3.6?(1-(c-3.2)/.4)*.06:0)},
+  INFO:[
+ ['hull','車體（原創造型）','B 版不照四號的外形，只照守墓人的做法：圓胖的曲面車體一體成形。四號只決定它的身分：中型戰車、7.5 公分砲、汽油引擎、DKW 輔助發電機這些內在邏輯。前斜甲掛備用履帶片，擋泥板上有工具箱、油桶、車燈，引擎蓋上綁帆布捲。'],
+ ['sup','上車體與引擎蓋','駕駛與無線電手的兩個艙蓋已經焊死（看得到焊道）：裡面沒有人要進出。後面兩片引擎蓋下是散熱格柵。可以用上方「拿掉車頂與砲塔殼」鍵看內部。'],
+ ['drv','駕駛機構','駕駛觀察窗換成一對並排的紅色鏡頭，兩顆鏡頭的視差算距離（立體視覺）。車內兩支液壓缸直接拉原本的兩根轉向桿，另一個致動器踩油門與離合器。左前擋泥板上的裝甲盒裝兩支液壓蓄壓器，供所有液壓缸用油壓。【弱點】打碎鏡頭，它只能直線前進、撞到東西才轉；打掉蓄壓器盒，慢慢停車。'],
+ ['hmg','車體機槍（伺服球座）','原本無線電手用的 MG 34 球座，旁邊加一個小伺服馬達箱帶動，電纜從球座下面進車內。'],
+ ['ctl','控制櫃（大腦）','無線電手的座位拆掉，換成裝甲控制櫃：真空管與繼電器的控制電路，有散熱百葉。收所有鏡頭與測距儀的資料，驅動駕駛、砲塔、裝填、射擊，用摩斯密碼和小隊通訊。電纜沿車內地板接到砲塔座圈。【弱點】擊穿車體正面右側，整台停擺。'],
+ ['eng','主引擎與排氣煙囪（動力源）','汽油引擎在車尾，兩側散熱器。排氣接到車尾兩支直立的煙囪，遠遠就看得到冒煙，是這台的招牌輪廓之一。'],
+ ['aux','DKW 輔助發電機（伺服電源）','四號 H 型原本就在引擎室裝了一具小型二行程發電機，專門給電動砲塔迴轉用。AI 把它搬到車尾右側的裝甲盒裡，當成全車伺服、裝填、電台的電源，盒頂有散熱格柵，旁邊一支小排氣管會冒煙。【弱點】打掉它，砲塔就轉不動，只能整台車轉向瞄準（史實的四號 J 型就是拿掉了它，改成手搖）。'],
+ ['run','行走機構與履帶','每側 5 個大路輪，用扭力臂懸吊，不掛側裙，大輪子直接露出來。【弱點】打斷履帶就原地趴窩。'],
+ ['tur','砲塔','圓胖的曲面砲塔，兩側的乘員側門焊死。右後方開了一個拋殼口，開火後黃銅彈殼從這裡掉出來。'],
+ ['dome','感測罩（原車長塔）','車長塔拆掉，換成會一直轉的圓頂感測罩，前方一顆紅色鏡片，負責四周警戒。測距不另外加測距儀：感測罩的鏡片和防盾上的瞄準鏡相隔一公尺多，兩隻眼睛看同一個目標，用夾角算出距離。【弱點】打掉感測罩，視野變窄、比較晚發現主人，遠距離也量不準、散布變大。'],
+ ['load','砲尾托盤與推彈器導軌','B 版沒有砲塔籃彈盤，彈從後面的彈鼓直接往前推進砲膛。'],
+ ['drum','外掛左輪彈鼓（8 發）','裝填機構不藏在車裡，直接做成砲塔後面一個像左輪手槍的彈鼓：8 發橫放，每打一發轉 45 度，把下一發對準砲膛，推彈器從後面推進去。這是 B 版最好認的輪廓。【弱點】彈鼓整個露在外面，打中可能殉爆，打歪了就卡彈。'],
+ ['ram','液壓推彈器','從彈鼓後方把彈往前推進砲膛，取代裝填手。【弱點】推彈器壞了只剩很慢的備用裝填。'],
  ['gun','7.5 公分 KwK 40 L/48 與防盾','原車主砲與防盾、同軸機槍。砲閂是半自動，開火後自己退殼。左下是高低伺服馬達，咬著原本的高低機齒弧；拉火換成電擊發盒；防盾右上的瞄準鏡換紅色鏡片。']]}}},
 ];
