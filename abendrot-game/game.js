@@ -5,7 +5,7 @@ import {XR} from './xr.js';
 import {hqWorld,transport,chute} from './hq.js';
 import {beach,valley,airfield,town,merged,lcraft,gateMark,WIN,AF,TN,RV} from './theater.js';
 import {build as l1Build,l1Mirror} from './l1n.js';
-import {L1,shoreX as shoreL,xr as xrL,ridgeZ as ridgeZL,regionOf} from '../renderer/l1ter.js';
+import {L1,shoreX as shoreL,xr as xrL,ridgeZ as ridgeZL,regionOf,slowName} from '../renderer/l1ter.js';
 import {goetter,silo,radar,MBASE,zugCar,depot,railAt,railProj,RLEN,DEPOT,spinne,geier,muecke,dreizack,hornisse,dirigent,igel,spaeher,hangar,leitstand,player,enemy,tank,artillery,bunker,destroyer,atgun,quadAA,scenery,bocage,B1,truck,PAL,useBlender,tris,BASE,FORT,ATP,AAP,MINES,eyes} from './models.js';
 const $=s=>document.querySelector(s),app=document.querySelector('#app'),PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,m)=>a+clamp(wrap(b-a),-m,m);
@@ -1046,7 +1046,7 @@ function step(dt){G.uTime.value+=dt;bdt=dt;bt-=dt;stepPlayer(dt);for(const GR of
  for(const M of[...foes]){const d=M.pos.distanceTo(P.pos);M.near=M.kind=='a'||M.kind=='b'||M.kind=='r'||M.kind=='o'||d<105;if(M.near)stepFoe(M,dt);else if(M.alive&&M.mobile&&M.grp.state=='fight'&&!M.lost){const k=(M.air?9:M.kind=='z'?5:2.6)/d;M.pos.x+=(P.pos.x-M.pos.x)*k*dt;M.pos.z+=(P.pos.z-M.pos.z)*k*dt;M.yaw=Math.atan2(P.pos.x-M.pos.x,P.pos.z-M.pos.z);M.pos.y=height(M.pos.x,M.pos.z)}else if(M.grp.state!='fight'&&M.alive){M.mobile&&patrol(M,dt);M.pos.y=height(M.pos.x,M.pos.z)}}
  slowT-=dt;if(slowT<=0){slowT=.4;for(const p of props)p.mesh.visible=Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<100;for(const M of[...foes,...wrecks]){const on=M.pos.distanceTo(P.pos)<(M.air?190:100);M.root.visible=M.legsG.visible=on}
   if(Math.hypot(P.pos.x-gx,P.pos.z-gz)>6){gx=P.pos.x;gz=P.pos.z;props.grass(gx,gz)}reveal();retarget(false);
-  $('#bb').hidden=over;msnStep();secStep();const sw=swamp(P.pos.x,P.pos.z)>.5;if(sw&&!step.sw)label(P.pos.clone().add(v(0,3.5,0)),TER.k=='bocage'?'涉水：移動變慢':'泥沼：移動變慢','y');step.sw=sw;
+  $('#bb').hidden=over;msnStep();secStep();const sw=swamp(P.pos.x,P.pos.z)>.5;if(sw&&!step.sw)label(P.pos.clone().add(v(0,3.5,0)),TER.k=='l1'?slowName(P.pos.x,P.pos.z):TER.k=='bocage'?'涉水：移動變慢':'泥沼：移動變慢','y');step.sw=sw;
   for(const GR of groups)if(GR.rout>0){GR.rout-=dt;if(GR.rout<=0){GR.state='patrol';GR.wi=0;GR.calm=0}}
   for(const GR of groups)if(GR.fixed&&GR.state!='fight'&&P.alive){const A=foes.find(X=>X.grp===GR);if(A&&!safe()&&(A.kind=='a'||A.pos.distanceTo(P.pos)<125)&&groups.some(o=>o!==GR&&o.state=='fight'&&foes.some(X=>X.grp===o&&X.pos.distanceTo(P.pos)<60))){GR.state='fight';GR.calm=0;banner(GR.n+'收到座標')}}
   for(const m of MINES)if(!m.gone&&P.alive&&Math.hypot(P.pos.x-m[0],P.pos.z-m[1])<1.6){m.gone=true;const at=v(m[0],height(m[0],m[1])+.2,m[1]);boom(at,1.1);splash(P,at,3.6,80);label(at.clone().add(v(0,3,0)),'踩到地雷','r')}
@@ -1207,12 +1207,13 @@ MAPS.l1m={k:'l1m',n:'布雷瓦勒戰區（合併）',lv:'測試・合併',ter:'m
 // 敵人第一步先用現有單位擺在合理位置（碉堡、砲都放在打得到玩家路線的地方）；第二步起逐批換成 1944 年德軍真實口徑的新單位
 const XRz=z=>xrL(z);
 const G1=[
- {n:'崖上碉堡群',fixed:1,goal:1,r:[[-190,-557]],p:[[-190,-557],[-62,-557],[62,-557],[196,-557],[-122,-546],[32,-546]],t:[5,5,5,5,9,9],y:[PI,PI,PI,PI,PI-.5,PI+.4]},
- {n:'瓦勒岬砲台（暫代）',fixed:1,r:[[-392,-562]],p:[[-392,-562],[-352,-570]],t:[4,4],y:[1.72,1.72]},
+ // 灘頭守軍照奧馬哈：碉堡在谷口兩肩的灘頭平地（比照 WN 據點），兩門 Pak 88 在谷口肩部側射（暫代 R677 側射砲廓）
+ {n:'崖上碉堡群',fixed:1,goal:1,r:[[-166,-470]],p:[[-170,-468],[-16,-472],[38,-472],[178,-466],[-110,-452],[122,-452]],t:[5,5,5,5,9,9],y:[PI,PI,PI,PI,PI-.5,PI+.4]},
+ {n:'瓦勒岬砲台（暫代）',fixed:1,r:[[-390,-536]],p:[[-390,-536],[-350,-536]],t:[4,4],y:[1.72,1.72]},
  {n:'觀測岬碉堡',fixed:1,r:[[430,-552]],p:[[430,-552]],t:[5],y:[-1.75]},
  {n:'灘頭 Igel 群',r:[[-40,-612],[20,-608],[70,-614]],t:[13,13,13,13],var:[{r:[[-40,-612],[20,-608],[70,-614]]},{r:[[-170,-612],[-120,-608],[-80,-614]]},{r:[[100,-612],[150,-608],[190,-614]]}]},
- {n:'台地 Spinne 群',opt:.7,r:[[-100,-500],[-60,-470],[-140,-460]],t:[19,19,19,19]},
- {n:'灘頭裝甲預備隊',r:[[-40,-380],[60,-360],[0,-300],[-80,-330]],t:[3,0]},
+ {n:'台地 Spinne 群',opt:.7,r:[[-100,-320],[-60,-300],[-140,-290]],t:[19,19,19,19]},
+ {n:'灘頭裝甲預備隊',r:[[-40,-300],[60,-290],[0,-240],[-80,-270]],t:[3,0]},
  {n:'樹籬裝甲巡邏',r:[[-380,-150],[-250,-100],[-150,-180],[-250,-200]],t:[3,1]},
  {n:'聖瓦勒守備',fixed:1,r:[[-222,-84]],p:[[-238,-84],[-196,-76]],t:[5,9],y:[PI,PI]},
  {n:'誘餌小隊',r:[[-130,-120],[-160,-90],[-110,-80]],t:[1,1],lure:{to:[-300,20]}},
@@ -1220,20 +1221,23 @@ const G1=[
  {n:'樹籬 Spinne 群',r:[[-420,0],[-380,60],[-440,120]],t:[19,19,19,19]},
  {n:'樹籬步行砲',opt:.8,r:[[-300,150],[-200,120],[-150,200]],t:[16]},
  {n:'樹籬 Igel 群',opt:.6,r:[[-100,40],[-60,0],[-140,-10]],t:[13,13,13,13,13]},
- {n:'石橋守備',fixed:1,r:[[0,-6]],p:[[XRz(-20)+44,-6],[XRz(-20)+30,-46],[XRz(-150)+30,-150]],t:[9,5,5],y:[-PI/2,-PI/2,-PI/2]},
+ {n:'石橋守備',fixed:1,r:[[0,-6]],p:[[XRz(-20)+44,-6],[XRz(-20)+30,-46]],t:[9,5],y:[-PI/2,-PI/2]},
+ // 堤道東頭：一門反戰車砲加機槍碉堡就封得住堤道（考據：La Fière）
+ {n:'堤道守備',fixed:1,r:[[XRz(-150)+116,-150]],p:[[XRz(-150)+118,-144],[XRz(-150)+112,-160]],t:[9,5],y:[-PI/2,-PI/2]},
  {n:'河谷東岸驅逐車',r:[[430,-100],[440,0],[430,100]],t:[8]},
- {n:'河谷裝甲巡邏',r:[[230,-200],[250,-50],[230,100],[200,200]],t:[3,3]},
+ {n:'河谷裝甲巡邏',r:[[196,-200],[226,-70],[230,100],[200,200]],t:[3,3]},
  {n:'東岸步行砲',r:[[450,60],[460,150],[440,200]],t:[16,16]},
  {n:'砲兵觀測組',opt:.8,r:[[140,80],[100,-50],[180,-150]],t:[11,12]},
  {n:'河谷 Igel 群',opt:.6,r:[[260,40],[230,-20],[200,60]],t:[13,13,13,13]},
- {n:'機場設施',fixed:1,goal:1,r:[[-240,584]],p:[[-300,592],[-240,592],[-180,592],[-74,556],[-52,590]],t:[28,28,28,24,24],y:[PI,PI,PI,0,0]},
- {n:'機場防空',fixed:1,r:[[-380,500]],p:[[-380,500],[-200,520],[-130,440],[-300,620]],t:[10,10,10,10],y:[PI,PI,PI,PI]},
- {n:'跑道巡邏',r:[[-440,446],[-260,446],[-100,446],[-260,446]],t:[3,7]},
+ {n:'機場設施',fixed:1,goal:1,r:[[-240,606]],p:[[-300,610],[-240,610],[-180,610],[-66,604],[-46,624]],t:[28,28,28,24,24],y:[PI,PI,PI,0,0]},
+ // 考據：輕高砲放在跑道進場兩端、離起降區 30～100 公尺
+ {n:'機場防空',fixed:1,r:[[-490,470]],p:[[-496,446],[-496,500],[-8,446],[-8,500]],t:[10,10,10,10],y:[PI,PI,PI,PI]},
+ {n:'跑道巡邏',r:[[-440,440],[-260,440],[-100,440],[-260,440]],t:[3,7]},
  {n:'機場 Mücke 群',r:[[-240,540],[-180,560],[-300,560]],t:[17,17,17,17]},
  {n:'機場 Geier',opt:.7,r:[[-240,500],[-120,560],[-360,560]],t:[18]},
  {n:'林道伏擊組',amb:1,r:[[-250,300]],p:[[-262,306],[-236,310]],t:[9,8],y:[PI,PI]},
  {n:'指揮中樞',fixed:1,goal:1,r:[[212,504]],p:[[212,504],[300,ridgeZL(300)+3]],t:[29,26],y:[PI,0]},
- {n:'嶺後砲兵陣地',fixed:1,goal:1,r:[[140,664]],p:[[132,664],[168,668],[204,664],[256,668],[292,664],[328,668]],t:[4,4,4,4,4,4],y:[PI,PI,PI,PI,PI,PI]},
+ {n:'嶺後砲兵陣地',fixed:1,goal:1,r:[[140,664]],p:[[120,664],[156,668],[192,664],[228,668],[290,664],[334,668]],t:[4,4,4,4,4,4],y:[PI,PI,PI,PI,PI,PI]},
  {n:'砲兵陣地防空',fixed:1,r:[[270,704]],p:[[270,704],[110,700]],t:[10,10],y:[PI,PI]},
  {n:'鎮口碉堡',fixed:1,r:[[170,392]],p:[[164,384],[232,386],[196,372]],t:[5,5,9],y:[PI,PI,PI]},
  {n:'嶺上守備',fixed:1,r:[[190,560]],p:[[186,ridgeZL(186)-6],[232,ridgeZL(232)-6]],t:[5,5],y:[PI,PI]},
@@ -1244,13 +1248,13 @@ const G1=[
  {n:'補給站裝甲',r:[[10,330],[30,250],[60,200],[30,250]],t:[3,1]}];
 const mirG=(gs,s)=>gs.map(g=>{const f=a=>a&&a.map(([x,z])=>[s*x,z]),o={...g,r:f(g.r)};if(g.p)o.p=f(g.p);if(g.y)o.y=g.y.map(y=>s*y);if(g.lure)o.lure={...g.lure,to:[s*g.lure.to[0],g.lure.to[1]]};if(g.var)o.var=g.var.map(v=>({...v,...(v.p?{p:f(v.p)}:{}),...(v.r?{r:f(v.r)}:{})}));return o});
 const L1N_LAND={id:'l1nland',n:'搶灘登陸',th:'中',tp:4,xp:100,need:6,kg:1,gk:['崖上碉堡群'],obj:'摧毀崖上碉堡群',dz:0,
- d:'坐登陸艇衝上瓦勒灘頭。海灘上有三排反登陸障礙，卵石堤上有低矮海堤，崖高約 16 公尺，車輛只能從三條谷口上去，谷口有反戰車牆與地雷。崖頂第一線塹壕後是 4 座機槍碉堡與 2 門 Pak 88，射口都朝著海灘。灘頭一側的瓦勒岬上有海岸砲台陣地，另一側河口外是觀測岬。整張地圖每次出擊會東西對調。點開地圖看戰術圖。'};
+ d:'坐登陸艇衝上瓦勒灘頭。退潮後的潮間帶有 137 公尺寬，中間兩道潮溝、四帶反登陸障礙（比利時門、綁地雷的木樁、斜坡障礙、捷克刺蝟）；卵石堤高 2.4 公尺，機甲爬不過，只能從三條谷口前的缺口過去，西半段卵石堤後還有海堤。崖高 30 公尺，車輛只能走三條谷口，或東谷口再往東那條 F-1 陡小徑慢慢爬。谷口兩肩是機槍碉堡與 Pak 88 側射陣地，西谷口有兩道反戰車牆、東谷口有反戰車壕。灘頭一側的瓦勒岬上有海岸砲台，另一側河口外是觀測岬。整張地圖每次出擊會東西對調。點開地圖看戰術圖。'};
 const L1N_ALL={id:'l1nall',n:'收復戰區',th:'高',tp:10,xp:300,need:13,kg:1,gk:['嶺後砲兵陣地','機場設施','指揮中樞'],req:'l1nland',obj:'摧毀砲兵、機場、指揮中樞',dz:0,
- d:'從灘頭一路打進內陸，順序自己決定。聖阿芒嶺後方的砲兵陣地（6 門榴彈砲，整張地圖最後方）在時，只要被敵人發現就會挨砲；勒弗雷機場（3 座機庫、2 座油庫）在時會有空襲；聖阿芒鎮的指揮所與嶺上雷達站在時，敵人更準、支援更快。灰柳河只能從橋與淺灘過。'};
+ d:'從灘頭一路打進內陸，順序自己決定。灰柳河谷南段被敵人放水淹成沼澤，只有一條堤道過得去。聖阿芒嶺後方的砲兵陣地（6 門榴彈砲，整張地圖最後方）在時，只要被敵人發現就會挨砲；勒弗雷機場（3 座機庫、2 座油庫）在時會有空襲；聖阿芒鎮的指揮所與嶺上雷達站在時，敵人更準、支援更快。灰柳河只能從橋與淺灘過。'};
 MAPS.l1n={k:'l1n',sn:'布雷瓦勒戰區',n:'五區一體',thn:'布雷瓦勒戰區',lv:'等級一（新版）',ter:'l1',half:750,hx:500,grid:2.6,rank:0,seed:41,fog:'abendrot-fog-l1n',intel:1,uni:1,th:'L1U',mir:1,
  build:(scene,rnd)=>{const ps=l1Build(scene,rnd),s=L1.s,m=MAPS.l1n;m.patrols=mirG(G1,s);
   const ew=X=>s*X<0?'西':'東';m.dz=[{n:'灘頭'+ew(-150)+'段（登陸艇）',p:[s*-150,shoreL(-150)+4],land:1},{n:'灘頭中段（登陸艇）',p:[s*-40,shoreL(-40)+4],land:1},{n:'灘頭'+ew(110)+'段（登陸艇）',p:[s*110,shoreL(110)+4],land:1}];// 主人 2026-12-18：拿掉空降點，一律從海灘一路打上去
-  m.labels=[['瓦勒灘頭',0,-640],['瓦勒岬砲台',s*-380,-520],['觀測岬',s*430,-530],['科勒維',s*6,-450],['聖瓦勒村',s*-222,-10],['勒韋丘',s*-330,90],['勒弗雷森林',s*-260,250],['灰柳河',s*xrL(80)+s*14,80],['石橋',s*xrL(-20),-6],['淺灘',s*xrL(-150),-138],['勒弗雷機場',s*-260,430],['補給站',s*30,460],['聖阿芒',s*196,540],['聖阿芒嶺',s*330,ridgeZL(330)+14],['砲兵陣地',s*230,730]];
+  m.labels=[['瓦勒灘頭',0,-640],['瓦勒岬砲台',s*-370,-505],['觀測岬',s*430,-530],['科勒維',s*10,-262],['F-1 小徑',s*195,-470],['灰柳堤道',s*xrL(-150),-140],['聖瓦勒村',s*-222,-10],['勒韋丘',s*-330,90],['勒弗雷森林',s*-260,250],['灰柳河',s*xrL(80)+s*14,80],['石橋',s*xrL(-20),-6],['淺灘',s*xrL(330),342],['勒弗雷機場',s*-260,430],['補給站',s*30,460],['聖阿芒',s*196,540],['聖阿芒嶺',s*330,ridgeZL(330)+14],['砲兵陣地',s*230,730]];
   m.boxes=[];return ps},
  patrols:[],ms:[L1N_LAND,L1N_ALL,{...FREE_T,dz:0,d:'沒有指定目標，在布雷瓦勒戰區自由作戰，五區都去得到。擊毀敵人一樣取得技術點與經驗。'}],dz:[{n:'灘頭',p:[0,-600]}],labels:[],boxes:[],shore:x=>shoreL(L1.s*x)};
 TH.L1U={n:'布雷瓦勒戰區',uni:1,src:[{k:'arty',reg:'core',grp:'嶺後砲兵陣地',n:'嶺後砲兵陣地',s:'砲兵'},{k:'air',reg:'air',grp:'機場設施',n:'勒弗雷機場',s:'機場'},{k:'c3',reg:'core',grp:'指揮中樞',n:'聖阿芒指揮中樞',s:'指揮'}]};

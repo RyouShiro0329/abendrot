@@ -25,15 +25,15 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  const markR=(r,m=0)=>{for(let z=r[1]-m;z<=r[3]+m;z+=CS)for(let X=r[0]-m;X<=r[2]+m;X+=CS){const o=ci(X,z);if(o>=0)occ[o]=1}};
  const free=(X,z)=>{const o=ci(X,z);return o>=0&&!occ[o]};
  for(const r of L1.ROADS)markL(r.q,r.w+5);markL(L1.RAIL,8);markL(L1.SPUR,7);for(const t of L1.TR)markL(t,5);for(const t of L1.DITCH)markL(t,7);
- markR([-460,436,-78,610]);markR([L1.F.yard[0]-6,320,L1.F.yard[2]+16,456]);markR(L1.TOWN,6);markR(L1.ART,6);markR(L1.DEP,6);
+ markR([-484,336,-20,644]);markR([L1.F.yard[0]-6,320,L1.F.yard[2]+16,456]);markR(L1.TOWN,6);markR(L1.ART,6);markR(L1.DEP,6);
  for(let z=-740;z<750;z+=4){const X=xr(z);for(let d=-16;d<=16;d+=4){const o=ci(X+d,z);if(o>=0)occ[o]=1}}
- const VIL=[[-222,-40,46],[6,-488,48],[xr(-20)-62,-26,30]];for(const[x,z,r]of VIL)mark(x,z,r);
+ const VIL=L1.VIL;for(const[x,z,r]of VIL)mark(x,z,r);
  // ================= 地物積木 =================
  // 樹籬（10 公尺一段，土堤上長灌木，偶爾一棵老橡樹）
  const hedge=(ax,az,bx,bz)=>{const cx=(ax+bx)/2,cz=(az+bz)/2,L=hyp(bx-ax,bz-az),ry=Math.atan2(bx-ax,bz-az),h0=height(cx,cz),b=new B(),n=Math.max(2,Math.round(L/2.2)),sx=Math.sin(ry),sz=Math.cos(ry);
-  for(let i=0;i<n;i++){const t=-L/2+(i+.5)*L/n,y=height(cx+sx*t,cz+sz*t)-h0;b.box(2.1,1.1,L/n+.12,0,y+.3,t,EARTH[i%2],{tx:.55,tz:1,k:6});
-   b.add(new T.IcosahedronGeometry(1.05+rnd()*.4,0),HG[(i+(rnd()*4|0))%4],(rnd()-.5)*.6,y+1.55+rnd()*.45,t,{rx:rnd()*3,ry:rnd()*3,k:0});
-   if(rnd()<.5)b.add(new T.IcosahedronGeometry(.75+rnd()*.3,0),HG[(i+2)%4],(rnd()-.5)*.8,y+2.4+rnd()*.5,t+(rnd()-.5)*.8,{rx:rnd()*3,ry:rnd()*3,k:0})}
+  for(let i=0;i<n;i++){const t=-L/2+(i+.5)*L/n,y=height(cx+sx*t,cz+sz*t)-h0;b.box(2.7,1.8,L/n+.12,0,y+.6,t,EARTH[i%2],{tx:.5,tz:1,k:6});// 土堤：底寬 2.7、高 1.5（考據 2.4～3 × 1.2～1.8）
+   b.add(new T.IcosahedronGeometry(1.05+rnd()*.4,0),HG[(i+(rnd()*4|0))%4],(rnd()-.5)*.6,y+2.3+rnd()*.4,t,{rx:rnd()*3,ry:rnd()*3,k:0});
+   b.add(new T.IcosahedronGeometry(.8+rnd()*.3,0),HG[(i+2)%4],(rnd()-.5)*.8,y+3.4+rnd()*.5,t+(rnd()-.5)*.8,{rx:rnd()*3,ry:rnd()*3,k:0})}// 連灌木總高約 4.6～5 公尺
   if(rnd()<.22){const t=(rnd()-.5)*L*.5,y=height(cx+sx*t,cz+sz*t)-h0,q=.9+rnd()*.4;b.rod(0,y,t,.1,y+4.6*q,t,.28*q,0x5d4a36,{k:5}).rod(.1,y+3.4*q,t,1.2,y+5*q,t+.3,.12*q,0x5d4a36,{k:5});
    for(let i=0;i<6;i++){const a=i*1.9;b.add(new T.IcosahedronGeometry((1.3+rnd()*.5)*q,0),LEAF[i%3],Math.cos(a)*1.3*q,y+(5.2+rnd()*1.4)*q,t+Math.sin(a)*1.3*q,{rx:i,ry:i*2,k:0})}}
   return add(b,cx,cz,{ry,r:1.2,hp:520,kind:'hedge',col:0x4d5f34,seg:[ax,az,bx,bz]})};
@@ -79,52 +79,67 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  // 混凝土牆（海堤、谷口反戰車牆）
  const cwall=(pl,hh,th,col=CON)=>{for(const c of chunks(pl,10)){const a=c[0],e=c[c.length-1],cx=(a[0]+e[0])/2,cz=(a[1]+e[1])/2,h0=height(cx,cz),b=new B();along(c,1.9,(x,y,z,ry,_,k)=>{b.box(th,hh+.6,2,x,y+hh/2-.3,z,col[k%col.length],{ry,tx:.8,k:6})},cx,cz,h0);
   add(b,cx,cz,{r:0,kind:'solid',col:col[0],seg:[a[0],a[1],e[0],e[1]]})}};
- // ================= 1. 瓦勒灘頭 =================
- const cove=X=>Math.abs(X)<205;
- const inDraw=X=>L1.DRAWS.some(d=>Math.abs(X-d)<14);
- // 反登陸障礙三排：外排比利時門、中排綁地雷的木樁、內排捷克刺蝟
- for(let X=-200;X<200;X+=15+rnd()*4){if(rnd()<.2)continue;const z=shoreX(X)+8+rnd()*4,[x]=W(X,z),b=new B();
+ // ================= 1. 瓦勒灘頭（尺寸依主人的考據文件換算，見 docs/DESIGN.md「等級一地形依據」）=================
+ const south=[0,-1],cove=X=>Math.abs(X)<205,TD=L1.TIDE,zU=(X,u)=>shoreX(X)+u,zf=L1.cliffF;
+ const inDraw=(X,m=0)=>L1.DR.some(d=>Math.abs(X-d.X)<d.w0+m);
+ // 反登陸障礙四帶（照奧馬哈，由海往岸）：比利時門 → 木樁（每三根一根綁地雷）→ 斜坡障礙（掛地雷）→ 捷克刺蝟；避開兩道潮溝
+ for(let X=-200;X<200;X+=15+rnd()*4){if(rnd()<.2)continue;const z=zU(X,24+rnd()*6),[x]=W(X,z),b=new B();
   for(const sd of[-1,1])b.box(.18,3,.18,sd*1.5,1.5,0,STEEL,{k:2}).rod(sd*1.5,2.9,0,sd*1.5,0,-2.6,.08,STEEL,{k:2});b.box(3.2,.16,.16,0,2.9,0,STEEL,{k:2}).box(3.2,.16,.16,0,1.5,0,STEEL,{k:2}).rod(-1.5,.2,0,1.5,2.8,0,.06,STEEL,{k:2}).rod(1.5,.2,0,-1.5,2.8,0,.06,STEEL,{k:2});
   add(b,x,z,{ry:(rnd()-.5)*.2,r:1.6,hp:160,kind:'brick',col:STEEL})}
- for(let X=-202;X<202;X+=7+rnd()*5){if(rnd()<.22)continue;const z=shoreX(X)+20+rnd()*6,[x]=W(X,z),b=new B();b.rod(0,0,0,0,2.4,-1.4,.14,WOOD,{k:5});const mine=rnd()<.45;if(mine)b.cyl(.32,.32,.12,0,2.45,-1.42,0x4b4d50,{seg:10,rx:-.52,k:2});
+ for(let X=-202;X<202;X+=7+rnd()*5){if(rnd()<.22)continue;const z=zU(X,58+rnd()*8),[x]=W(X,z),b=new B();b.rod(0,0,0,0,2.4,-1.4,.14,WOOD,{k:5});const mine=rnd()<.33;if(mine)b.cyl(.32,.32,.12,0,2.45,-1.42,0x4b4d50,{seg:10,rx:-.52,k:2});
   add(b,x,z,{r:.3,hp:30,kind:'tree',col:WOOD});if(mine&&!inDraw(X))MINES.push([x,z-1.2])}
- for(let X=-204;X<204;X+=6+rnd()*4){if(rnd()<.28)continue;const z=shoreX(X)+34+rnd()*6,[x]=W(X,z),b=new B();for(const[rx,ry]of[[0,0],[0,1.57],[1.57,.78]])b.box(.2,.2,2.6,0,.95,0,STEEL,{rx:rx+.6,ry,k:2});add(b,x,z,{ry:rnd()*3,r:.9,hp:90,kind:'brick',col:STEEL})}
+ for(let X=-198;X<198;X+=12+rnd()*6){if(rnd()<.3)continue;const z=zU(X,76+rnd()*8),[x]=W(X,z),b=new B();// 斜坡障礙：兩根斜木朝海，頂端掛地雷
+  b.rod(0,0,-3.2,0,2.6,0,.16,WOOD,{k:5}).rod(0,0,0,0,2.5,-.2,.14,WOOD,{k:5}).rod(-.5,0,-1.2,.5,1.6,-1.1,.08,WOOD,{k:5}).cyl(.3,.3,.12,0,2.75,.05,0x4b4d50,{seg:10,k:2});
+  add(b,x,z,{ry:(rnd()-.5)*.3,r:.5,hp:40,kind:'tree',col:WOOD});if(!inDraw(X))MINES.push([x,z])}
+ for(let X=-204;X<204;X+=6+rnd()*4){if(rnd()<.28)continue;const z=zU(X,112+rnd()*14),[x]=W(X,z),b=new B();for(const[rx,ry]of[[0,0],[0,1.57],[1.57,.78]])b.box(.2,.2,2.6,0,.95,0,STEEL,{rx:rx+.6,ry,k:2});add(b,x,z,{ry:rnd()*3,r:.9,hp:90,kind:'brick',col:STEEL})}
  // 擱淺燒毀的登陸艇（上一波搶灘失敗）
- for(const[X,dz,ry]of[[-80,6,.4],[118,12,-.3],[40,-4,.15]]){const[x]=W(X,0),z=shoreX(X)+dz,{g}=lcraft(scene,true);g.position.set(x,height(x,z)-.3,z);g.rotation.set(.05,s*ry,.08);g.updateMatrixWorld(true);const p={mesh:g,m:g.children[0].material,r:3,hp:1e9,kind:'solid',col:0x3a3833,x,z};g.userData.prop=p;g.traverse(c=>{c.userData.prop=p});props.push(p)}
- // 卵石堤上的低矮海堤（谷口前斷開）與崖腳鐵絲網
- {const seg=[];for(let X=-200;X<=200;X+=4){if(inDraw(X)){if(seg.length>1)cwall(Wp(seg),1.5,.9);seg.length=0;continue}seg.push([X,shoreX(X)+63])}if(seg.length>1)cwall(Wp(seg),1.5,.9)}
- {const seg=[];for(let X=-204;X<=204;X+=4){if(L1.DRAWS.some(d=>Math.abs(X-d)<5)){if(seg.length>1)wireBelt(Wp(seg));seg.length=0;continue}seg.push([X,-603+2*Math.sin(X*.1)])}if(seg.length>1)wireBelt(Wp(seg))}
- // 谷口的反戰車牆（中間留 13 公尺缺口，機體過得去）與谷口兩側的地雷
- for(const d of L1.DRAWS){for(const sd of[-1,1])cwall(Wp([[d+sd*6.5,-575],[d+sd*17,-576]]),2.4,1.3);for(let i=0;i<8;i++){const X=d+(rnd()-.5)*26,z=-590+rnd()*14;if(Math.abs(X-d)<3)continue;const[x]=W(X,z);MINES.push([x,z])}}
- // 崖頂第一線塹壕（胸牆朝海）、第二線塹壕與反戰車壕後方的胸牆
- const south=[0,-1],north=[0,1];
- for(let i=0;i<L1.TR.length;i++){const pl=Wp(L1.TR[i]);duck(pl);if(i<7)parapet(pl,south,{berm:1})}
- for(const t of L1.WIRE)wireBelt(Wp(t));
- // 谷口路邊的警告牌、雷區標示（Achtung Minen 的三角牌）
+ for(const[X,u,ry]of[[-80,10,.4],[118,30,-.3],[40,4,.15],[-160,70,.6]]){const z=zU(X,u),[x]=W(X,z),{g}=lcraft(scene,true);g.position.set(x,height(x,z)-.3,z);g.rotation.set(.05,s*ry,.08);g.updateMatrixWorld(true);const p={mesh:g,m:g.children[0].material,r:3,hp:1e9,kind:'solid',col:0x3a3833,x,z};g.userData.prop=p;g.traverse(c=>{c.userData.prop=p});props.push(p)}
+ // 海堤（只有西半段：卵石堤後，石砌轉木造，高 1.5～2.5 公尺，兩個缺口）與堤後一排濱海別墅
+ {let seg=[];const out=()=>{if(seg.length>1){const wood=seg[0][0]>-100;cwall(Wp(seg),wood?1.6:2.4,wood?.5:.9,wood?[0x6b5540,0x5d4a36,0x74604a]:[0x9a9282,0xa8a090,0x8d8676])}seg=[]};
+  for(let X=-205;X<=0;X+=4){if(inDraw(X,5)||Math.abs(X+62)<6||Math.abs(X+100)<2){out();continue}seg.push([X,zU(X,TD+L1.SHW+1.5)])}out()}
+ for(let X=-196;X<-10;X+=21){if(inDraw(X,8)||Math.abs(X+62)<10)continue;const z=zU(X,TD+L1.SHW+20),[x]=W(X,z);house(x,z,s*PI,8,10,2,rnd()<.5,{tim:rnd()<.3})}
+ // 崖腳鐵絲網（谷口谷底與 F-1 小徑斷開）
+ {let seg=[];const out=()=>{if(seg.length>1)wireBelt(Wp(seg));seg=[]};for(let X=-204;X<=204;X+=4){if(inDraw(X,2)||Math.abs(X-L1.F1X)<4){out();continue}seg.push([X,zf(X)-8+1.5*Math.sin(X*.1)])}out()}
+ // 崖腳雷區：一排代表，每 5 公尺一顆，留 8 公尺寬的雷區通道
+ for(let X=-200;X<200;X+=5){if(inDraw(X,3)||((X+400)%48)<8)continue;const[x]=W(X,0);MINES.push([x,zf(X)-16+(rnd()-.5)*4])}
+ // 谷口：西谷口兩道反戰車牆（各 38 × 2.7 × 1.8 公尺，中間 13 公尺缺口）、中谷口兩道短牆、東谷口一道反戰車壕（地形已挖）；牆前地雷
+ for(const d of L1.DR){const zw=zf(d.X)-12;if(d.X==150){for(let i=0;i<6;i++){const X=d.X+(rnd()-.5)*30,z=zw-6-rnd()*8;if(Math.abs(X-d.X)<4)continue;const[x]=W(X,z);MINES.push([x,z])}continue}
+  const L=d.X<0?38:22;for(const sd of[-1,1])cwall(Wp([[d.X+sd*6.5,zw],[d.X+sd*(6.5+L),zw-1]]),2.7,1.8);
+  for(let i=0;i<8;i++){const X=d.X+(rnd()-.5)*(2*L+13),z=zw-5-rnd()*9;if(Math.abs(X-d.X)<4)continue;const[x]=W(X,z);MINES.push([x,z])}}
+ // 谷口路邊的雷區三角牌
  const sign=(x,z,ry)=>{const b=new B();b.rod(0,0,0,0,1.6,0,.05,WOOD,{k:5}).box(.7,.6,.04,0,1.5,0,0xd8c24a,{rz:.785,k:3}).box(.4,.35,.05,0,1.5,0,0x9a4f3d,{rz:.785,k:3});return add(b,x,z,{ry,r:.2,hp:20,kind:'tree',col:WOOD})};
- for(const d of L1.DRAWS){const[x]=W(d+8,0);sign(x,-560,0)}
- // 海邊小村（科勒維）：中谷口公路兩旁，被艦砲轟過
- {const H=[[-24,-500,0,7,9,1],[-26,-478,PI/2,6,8,0],[22,-505,0,6,9,1],[26,-480,PI/2,7,9,0],[-30,-458,0,6,8,1],[28,-458,0,6,8,1],[44,-494,PI/2,6,8,0],[-46,-486,PI/2,7,8,1],[-6,-520,PI/2,8,10,1]];
-  for(const[X,z,ry,w,d,dm]of H){const[x]=W(X,z);house(x,z,s*ry,w,d,1,dm)}const[cx]=W(52,-468);church(cx,-468,0,false)}
- // 西岬角：海岸砲台陣地的位置（砲坑與彈藥掩體；砲第二步再換成 15.5 公分 K 418(f)）
- L1.BAT={pits:[[-430,-548],[-392,-562],[-352,-570],[-312,-566]],cmd:[-372,-530]};
+ for(const d of L1.DR){const[x]=W(d.X+d.w0+2,0);sign(x,zf(d.X)-4,0)}
+ // 崖坡灌叢（東谷口以東較密，給步兵掩蔽）
+ for(let i=0;i<150;i++){const X=-200+rnd()*400,z=zf(X)+10+rnd()*70;if(inDraw(X,6)||Math.abs(X-L1.F1X)<5)continue;if(X<130&&rnd()<.55)continue;const[x]=W(X,z),b=new B();for(let k=0;k<3;k++)b.add(new T.IcosahedronGeometry(.8+rnd()*.5,0),HG[(k+i)%4],(rnd()-.5)*1.6,.5+rnd()*.4,(rnd()-.5)*1.6,{rx:k,ry:i,k:0});add(b,x,z,{r:.8,hp:40,kind:'tree',col:HG[0]})}
+ // F-1 小徑：沿路的木樁與繩索
+ for(let z=zf(L1.F1X)+4;z<zf(L1.F1X)+86;z+=7){for(const sd of[-1,1]){const[x]=W(L1.F1X+sd*2.4,0),b=new B();b.rod(0,0,0,0,1.1,0,.06,WOOD,{k:5});add(b,x,z,{r:.1,hp:10,kind:'tree',col:WOOD})}}
+ // 塹壕（踏板與壕壁木板）、胸牆（照各段朝向）、鐵絲網
+ for(let i=0;i<L1.TR.length;i++){const pl=Wp(L1.TR[i]),f=L1.TRF[i];duck(pl);if(f)parapet(pl,[s*f[0],f[1]],{berm:1});else parapet(pl,[0,0],{layers:2,off:1.4})}
+ for(const t of L1.WIRE)wireBelt(Wp(t));
+ // 反戰車壕後方的胸牆（中谷口崖頂兩段與鎮南兩段，朝南）
+ for(const i of[0,1,3,4]){const pl=Wp(L1.DITCH[i]).map(([x,z])=>[x,z+5]);parapet(pl,south,{off:0,layers:2,hp:300})}
+ // 谷頂三個村：科勒維（中谷口）、勒穆蘭（西谷口）、聖洛朗（東谷口），被艦砲轟過
+ {const H=[[-22,-12,0,7,9,1],[-24,10,PI/2,6,8,0],[24,-14,0,6,9,1],[26,8,PI/2,7,9,0],[-32,28,0,6,8,1],[30,26,0,6,8,0],[44,-6,PI/2,6,8,0],[-46,4,PI/2,7,8,1]];
+  for(const[X,z,ry,w,d,dm]of H){const[x]=W(10+X,0);house(x,-284+z,s*ry,w,d,1,dm)}const[cx]=W(56,0);church(cx,-270,0,false)}
+ for(const[X,z,ry,dm]of[[-166,-290,0,1],[-128,-292,PI/2,0],[-170,-268,PI/2,1],[-124,-270,0,1]]){const[x]=W(X,0);house(x,z,s*ry,6,8,1,dm,{tim:rnd()<.5})}
+ for(const[X,z,ry,dm]of[[166,-282,0,1],[190,-286,PI/2,0],[186,-262,0,1]]){const[x]=W(X,0);house(x,z,s*ry,6,8,1,dm)}
+ // 西岬角：海岸砲台（4 座砲位一字排開、間距 40 公尺，照 Azeville；射擊指揮所在前方 40 公尺崖邊，照 Longues）。砲之後換成 M272 砲廓
+ L1.BAT={pits:[[-430,-532],[-390,-536],[-350,-536],[-310,-532]],cmd:[-370,-572]};
  for(const[X,z]of L1.BAT.pits){const[x]=W(X,z),b=new B(),h0=height(x,z);for(let i=0;i<14;i++){const a=i/14*PI*2;b.box(2.2,1.2,2.6,Math.sin(a)*7.2,height(x+Math.sin(a)*7.2,z+Math.cos(a)*7.2)-h0+.4,Math.cos(a)*7.2,CON[i%3],{ry:a,tx:.7,k:6})}b.cyl(6,6,.12,0,.06,0,0x7d786c,{seg:16,k:6});add(b,x,z,{r:0,kind:'flat',flat:1})}
  {const[x,z]=W(...L1.BAT.cmd),b=new B();b.box(10,3,8,0,1.2,0,CON[0],{k:6}).box(10.6,.5,8.6,0,2.9,0,CON[1],{k:6}).box(4,.8,.2,0,2,-4.05,0x1c1c1a,{k:0});for(let i=0;i<10;i++)b.box(2,1.4,2,(rnd()-.5)*9,3.4,(rnd()-.5)*7,EARTH[i%3],{ry:rnd()*3,tx:.6,tz:.6,k:6});add(b,x,z,{r:4.6,col:CON[0]})}
  // 東岬角：河口東邊的觀測所
  {const[x,z]=W(430,-560),b=new B();b.box(6,2.6,6,0,1.1,0,CON[0],{k:6}).box(3,1,3,0,3,0,CON[1],{k:6}).box(2.6,.3,.1,0,3,-1.55,0x1c1c1a,{k:0});add(b,x,z,{r:3,col:CON[0]})}
- // 第二線：反戰車壕後的胸牆
- for(const t of L1.DITCH.slice(0,3)){const pl=Wp(t).map(([x,z])=>[x,z+5]);parapet(pl,south,{off:0,layers:2,hp:300})}
- // 隆美爾蘆筍（反空降木樁）：台地上的大塊開闊田
- const asp=(r,step)=>{for(let z=r[1];z<r[3];z+=step)for(let X=r[0];X<r[2];X+=step){const XX=X+(rnd()-.5)*8,zz=z+(rnd()-.5)*8;if(!free(XX,zz)||cellHash(XX,zz)>.5||rnd()<.3)continue;const[x]=W(XX,zz),b=new B();b.rod(0,0,0,.2,3.4,.1,.13,0x6d583a,{k:5});add(b,x,zz,{r:.25,hp:25,kind:'tree',col:0x6d583a})}};
- asp([-240,-520,240,-270],30);asp([30,280,300,380],34);asp([-470,620,-100,740],36);
- // 被炸過的彈坑（地上的深色圓塊）
+ // 隆美爾蘆筍（反空降木樁，考據：內陸開闊地、間距 8～10 公尺）：機場北邊、核心區南邊的田、河谷北段西岸草地
+ const asp=(r,step)=>{for(let z=r[1];z<r[3];z+=step)for(let X=r[0];X<r[2];X+=step){const XX=X+(rnd()-.5)*3,zz=z+(rnd()-.5)*3;if(!free(XX,zz)||rnd()<.25)continue;const[x]=W(XX,zz),b=new B();b.rod(0,0,0,.2,3.4,.1,.13,0x6d583a,{k:5});add(b,x,zz,{r:.25,hp:25,kind:'tree',col:0x6d583a})}};
+ asp([60,290,200,330],10);asp([-470,650,-260,700],10);asp([300,120,336,190],10);
+ // 被炸過的彈坑
  const crater=(x,z,r)=>{const b=new B();b.cyl(r,r*1.1,.06,0,.04,0,0x4e4334,{seg:12,k:0});for(let i=0;i<8;i++){const a=i*.8+rnd();b.box(.9,.3,.6,Math.cos(a)*(r+.3),.1,Math.sin(a)*(r+.3),0x6b5a44,{ry:a,k:6})}add(b,x,z,{r:0,kind:'flat',flat:1})};
- for(let i=0;i<70;i++){const X=-230+rnd()*460,z=-600+rnd()*330;if(!free(X,z))continue;const[x]=W(X,z);crater(x,z,1.2+rnd()*1.4)}
+ for(let i=0;i<80;i++){const X=-230+rnd()*460,z=-520+rnd()*280;if(!free(X,z)||Math.abs(z-zf(X)-45)<44)continue;const[x]=W(X,z);crater(x,z,1.2+rnd()*1.4)}
  // ================= 2. 樹籬區 =================
- const BOCR=L1.REG.boc,hx=(k,z)=>40*k-4*Math.sin(z*.045),hz=(k,X)=>40*k-4*Math.sin(X*.05);
+ // 田塊：北半每 71 公尺一道樹籬、南半 150 公尺的大田，每塊田一個開口（l1ter.js 的 F.hedges）
+ const BOCR=L1.REG.boc;
  const inBoc=(X,z)=>X>BOCR[0]+4&&X<BOCR[2]-6&&z>BOCR[1]+2&&z<BOCR[3]-4&&!inForest(X,z);
- for(let k=-13;k<=0;k++)for(let z=BOCR[1];z<BOCR[3];z+=10){const ax=hx(k,z),bx=hx(k,z+10),mx=(ax+bx)/2,mz=z+5;if(!inBoc(mx,mz)||!free(mx,mz)||rnd()<.2)continue;const[a]=W(ax,0),[c]=W(bx,0);hedge(a,z,c,z+10)}
- for(let k=-7;k<=7;k++)for(let X=BOCR[0];X<BOCR[2];X+=10){const az=hz(k,X),bz=hz(k,X+10),mx=X+5,mz=(az+bz)/2;if(!inBoc(mx,mz)||!free(mx,mz)||rnd()<.2)continue;const[a]=W(X,0),[c]=W(X+10,0);hedge(a,az,c,bz)}
+ for(const[ax,az,bx,bz]of L1.F.hedges){const mx=(ax+bx)/2,mz=(az+bz)/2;if(!inBoc(mx,mz)||!free(mx,mz))continue;const[a]=W(ax,0),[c]=W(bx,0);hedge(a,az,c,bz)}
  // 低窪小路兩側的樹籬
  for(const r of L1.ROADS)if(r.sk)for(let i=0;i<r.q.length-2;i+=2){const[ax,az]=r.q[i],[bx,bz]=r.q[i+2],L=hyp(bx-ax,bz-az)||1,nx=(bz-az)/L,nz=-(bx-ax)/L;for(const sd of[-1,1]){const o=r.w+3.2,mx=(ax+bx)/2+nx*sd*o,mz=(az+bz)/2+nz*sd*o;if(VIL.some(([x,z,rr])=>hyp(mx-x,mz-z)<rr)||rnd()<.12||mz>240)continue;const[a]=W(ax+nx*sd*o,0),[c]=W(bx+nx*sd*o,0);hedge(a,az+nz*sd*o,c,bz+nz*sd*o)}}
  // 聖瓦勒村：沿路的石屋、教堂、石牆圍的院子
@@ -143,52 +158,60 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
   for(let i=0;i<4;i++){const dx=(rnd()-.5)*10,dz=(rnd()-.5)*10;tree(b,dx,height(x+dx,zz+dz)-h0,dz,'oak')}add(b,x,zz,{r:3.2,hp:300,kind:'solid',col:LEAF[0]})}
  // ================= 3. 灰柳河谷 =================
  // 河岸的白楊
- for(let z=-560;z<740;z+=14+rnd()*10){for(const sd of[-1,1]){if(rnd()<.45)continue;const X=xr(z)+sd*(12+rnd()*6);if(L1.BR.some(b=>Math.abs(z-b.z)<14)||L1.FORDS.some(f=>Math.abs(z-f)<16))continue;if(z>396&&z<530&&sd<0)continue;const[x]=W(X,z);tree1(x,z,'pop')}}
- // 橋：河口鋼樑橋、灰柳石橋、聖阿芒石橋；舊鐵橋只剩橋墩
+ for(let z=-560;z<740;z+=14+rnd()*10){for(const sd of[-1,1]){if(rnd()<.45)continue;const X=xr(z)+sd*(12+rnd()*6);if(L1.BR.some(b=>Math.abs(z-b.z)<14)||L1.FORDS.some(f=>Math.abs(z-f)<16))continue;if(z>396&&z<530&&sd<0)continue;if(L1.floodK(X,z)>.3)continue;const[x]=W(X,z);tree1(x,z,'pop')}}
+ // 橋：河口鋼樑橋、堤道石橋（跨 16 公尺）、灰柳石橋、聖阿芒石橋；舊鐵橋只剩橋墩
  const bridge=(bz,hl,steel)=>{const X0=xr(bz),[x]=W(X0,bz),y0=height(x,bz),b=new B(),wd=7;b.box(hl*2,.5,wd,0,-.1,0,steel?0x6b665c:CON[1],{k:6});
   for(const sd of[-1,1]){if(steel){for(let i=-hl;i<hl;i+=2.4)b.rod(i,.2,sd*wd/2,i+1.2,2.4,sd*wd/2,.06,0x55524a,{k:2}).rod(i+1.2,2.4,sd*wd/2,i+2.4,.2,sd*wd/2,.06,0x55524a,{k:2});b.box(hl*2,.16,.16,0,2.4,sd*wd/2,0x55524a,{k:2})}
    else b.box(hl*2,.9,.5,0,.5,sd*(wd/2-.25),ST[1],{k:6})}
   for(const px of[-5,5])b.box(1.6,4.6,wd-.6,px,-2.6,0,steel?CON[2]:ST[3],{k:6});return add(b,x,bz,{yA:y0,r:0,kind:'flat',flat:1})};
- bridge(-470,15,true);bridge(-20,14,false);bridge(455,13,false);
+ for(const g of L1.BR)bridge(g.z,g.hl,g.n=='河口橋');
+ // 灰柳堤道：兩側路緣石樁，堤上燒毀的車輛（考據：La Fière 堤道一門反戰車砲就封得住）
+ {const[c0,c1]=L1.CW;for(let X=c0;X<c1;X+=8){if(Math.abs(X-xr(L1.CWZ))<10)continue;for(const sd of[-1,1]){const[x]=W(X,0),b=new B();b.box(.3,.5,.3,0,.25,0,ST[(X/8|0)%4],{k:6});add(b,x,L1.CWZ+sd*2.4,{r:.15,hp:40,kind:'brick',col:ST[0]})}}
+  for(const[X,dz,ry]of[[c0+40,.8,1.4],[c1-30,-.6,1.9]]){const[x]=W(X,0),z=L1.CWZ+dz,b=new B();b.box(2.2,1.2,5,0,.8,0,0x3a3833,{k:1}).box(2,1,2.2,0,1.8,-1,0x33312c,{k:1});add(b,x,z,{ry:s*ry,r:2,col:0x3a3833})}
+  for(let i=0;i<26;i++){const X=c0+20+rnd()*(c1-c0-40),z=L1.CWZ+(rnd()<.5?-1:1)*(12+rnd()*70);if(L1.floodK(X,z)<.6)continue;const[x]=W(X,z),b=new B();b.rod(0,-.6,0,.1,2.6+rnd()*2,0,.12,0x4a3e30,{k:5}).rod(0,1.8,0,.8,2.6,.3,.06,0x4a3e30,{k:5});add(b,x,z,{r:.2,hp:20,kind:'tree',col:0x4a3e30})}}
  {const X0=xr(L1.BROKE),[x]=W(X0,L1.BROKE),b=new B(),y0=height(x,L1.BROKE);for(const px of[-7,0,7])b.box(1.8,6,6,px,0,0,ST[3],{k:6});b.box(9,.6,6.4,-9,1.6,0,ST[1],{rz:.25,k:6}).box(8,.6,6.4,9,1.2,.4,ST[1],{rz:-.35,k:6});for(let i=0;i<10;i++)b.box(1+rnd(),.6,1+rnd(),(rnd()-.5)*12,-1.6,(rnd()-.5)*6,ST[i%3],{ry:rnd()*3,k:6});add(b,x,L1.BROKE,{yA:y0,r:0,kind:'flat',flat:1})}
  // 淺灘：兩岸的木樁標示
  for(const f of L1.FORDS)for(const sd of[-1,1])for(const dz of[-7,7]){const[x]=W(xr(f)+sd*9,0),b=new B();b.rod(0,-.6,0,0,1.4,0,.08,WOOD,{k:5}).box(.12,.3,.12,0,1.4,0,0xd8d2bd,{k:0});add(b,x,f+dz,{r:.15,hp:20,kind:'tree',col:WOOD})}
  // 石橋西頭的小村（磨坊與幾間屋）
  {const bx=xr(-20)-60,H=[[-10,-14,0,7,9,0],[10,-16,0,6,8,1],[-12,12,PI/2,6,9,1],[12,14,PI/2,7,8,0],[-28,0,0,6,8,0]];for(const[X,z,ry,w,d,dm]of H){const[x]=W(bx+X,0);house(x,-20+z,s*ry,w,d,1,dm,{tile:rnd()<.5})}
   const[mx]=W(xr(-20)-24,0),b=new B();b.box(8,7,10,0,3.5,0,ST[0],{k:6}).box(8.6,.24,10.6,0,7.3,0,SL[0],{k:3}).cyl(3,3,.5,s*4.5,3,0,DKW,{ax:'x',seg:12,k:5});add(b,mx,6,{r:5,col:ST[0]})}
- // 河谷東岸高地的塹壕胸牆（朝西，俯瞰石橋與淺灘）
- parapet(Wp(L1.TR[7]),[s,0],{berm:1});parapet(Wp(L1.TR[8]),[-s,0],{berm:1});
  // ================= 4. 勒弗雷機場 =================
  {const A=L1.AIR,run=A.run,apr=A.apr,cz=(run[1]+run[3])/2;
-  for(let X=run[0];X<run[2];X+=20){const b=new B(),bad=rnd()<.15;b.box(19.8,.2,28,0,.1,0,(X/20&1)?0x8e8a80:0x9a968a,{k:6});if(!bad)b.box(8,.04,.5,0,.22,0,0xe0dccd,{k:0});else for(let i=0;i<6;i++)b.box(1.2+rnd(),.3,1+rnd(),(rnd()-.5)*12,.22,(rnd()-.5)*14,0x6f6b62,{ry:rnd()*3,k:6});const[x]=W(X+10,0);add(b,x,cz,{r:0,kind:'flat',flat:1,ry:0})}
-  for(const X of[run[0]+6,run[2]-6]){const b=new B();for(let i=0;i<9;i++)b.box(5,.04,1.4,0,.23,-11.2+i*2.8,0xe0dccd,{k:0});const[x]=W(X,0);add(b,x,cz,{r:0,kind:'flat',flat:1})}
+  for(let X=run[0];X<run[2];X+=20){const b=new B(),bad=rnd()<.15;b.box(19.8,.2,36,0,.1,0,(X/20&1)?0x8e8a80:0x9a968a,{k:6});if(!bad)b.box(8,.04,.5,0,.22,0,0xe0dccd,{k:0});else for(let i=0;i<6;i++)b.box(1.2+rnd(),.3,1+rnd(),(rnd()-.5)*12,.22,(rnd()-.5)*14,0x6f6b62,{ry:rnd()*3,k:6});const[x]=W(X+10,0);add(b,x,cz,{r:0,kind:'flat',flat:1,ry:0})}
+  for(const X of[run[0]+6,run[2]-6]){const b=new B();for(let i=0;i<12;i++)b.box(5,.04,1.4,0,.23,-15.4+i*2.8,0xe0dccd,{k:0});const[x]=W(X,0);add(b,x,cz,{r:0,kind:'flat',flat:1})}
   for(let X=apr[0];X<apr[2];X+=24)for(let z=apr[1];z<apr[3];z+=19){const b=new B();b.box(23.8,.16,18.8,0,.08,0,((X+z)/4&1)?0x8a867c:0x96928a,{k:6});const[x]=W(X+12,0);add(b,x,z+9.5,{r:0,kind:'flat',flat:1})}
   // 滑行道：停機坪到跑道兩條
   for(const X of[-300,-180])for(let z=run[3];z<apr[1];z+=7){const b=new B();b.box(12,.14,7,0,.07,0,0x8e8a80,{k:6});const[x]=W(X,0);add(b,x,z+3.5,{r:0,kind:'flat',flat:1})}
   // 塔台
   {const[x,z]=W(...A.tower),b=new B();b.box(8,6.4,6,0,3.2,0,0xb9ad92,{k:6}).box(5,2.4,4.4,0,7.6,0,0xa99f88,{k:6});for(const sd of[-1,1])b.box(4.6,1.2,.08,0,7.9,sd*2.24,0x3a4a52,{k:0});b.box(5.6,.3,5,0,8.9,0,0x5b5f66,{k:3});
    b.rod(5,0,2,5,7,2,.06,STEEL,{k:2}).cyl(.35,.12,1.6,5.8,6.8,2,0xd87a3a,{ax:'x',k:3});add(b,x,z,{r:5,col:0xb9ad92})}
-  // 跑道南側的土堤掩體（U 字形）與裡面蓋帆布的物資
-  for(const X of[-420,-350,-280,-210,-140]){const z=run[1]-30,[x]=W(X,z),b=new B(),h0=height(x,z);for(const[dx,dz,w,d]of[[-8,0,2.5,14],[8,0,2.5,14],[0,-7,18,2.5]])b.box(w,2.2,d,s*dx,height(x+s*dx,z+dz)-h0+.8,dz,EARTH[0],{tx:.6,tz:.8,k:6});b.box(5,1.6,4,0,.8,-2,0x6e6a4e,{k:6}).box(5.2,.1,4.2,0,1.65,-2,0x5a6640,{k:6});add(b,x,z,{r:0,col:EARTH[0]})}
-  // 營房與機庫前的油桶
-  for(const[X,z]of[[-420,520],[-420,545],[-420,570]]){const[x]=W(X,z),b=new B();b.box(16,3.2,7,0,1.6,0,0x7a7262,{k:5}).box(16.4,.2,7.6,0,3.5,0,0x5b5f66,{k:3,rz:0});add(b,x,z,{r:4,col:0x7a7262,ry:PI/2})}
-  for(const[X,z]of[[-150,560],[-330,560],[-100,500]]){const[x]=W(X,z),b=new B();for(let i=0;i<9;i++)b.cyl(.3,.3,.9,(i%3)*.64,.45,((i/3)|0)*.64,[0x5f6646,0x7d4a3c][i%2],{seg:8,k:2});add(b,x,z,{r:1.2,hp:30,kind:'drum',col:0x5f6646})}
+  // 有頂 U 形混凝土機堡（大 30 × 25、牆高 4；小 18 × 15、牆高 3），頂上偽裝網；開口朝跑道
+  const shel=(X,z,big,face)=>{const[x]=W(X,z),b=new B(),w=big?30:18,d=big?25:15,hh=big?4:3,t=.8;
+   for(const sd of[-1,1])b.box(t,hh,d,sd*(w/2-t/2),hh/2,0,CON[(sd+1)/2],{k:6});b.box(w,hh,t,0,hh/2,-d/2+t/2,CON[2],{k:6});b.box(w+.4,.5,d+.2,0,hh+.25,0,CON[1],{k:6});
+   b.box(w+2,.06,d+2,0,hh+.56,0,0x5a6640,{k:0});for(let i=0;i<14;i++)b.box(2+rnd()*2,.12,1.6,(rnd()-.5)*w,hh+.62,(rnd()-.5)*d,[0x4d5f34,0x6b6046,0x5a6640][i%3],{ry:rnd()*3,k:0});
+   for(const sd of[-1,1])b.box(t+.2,hh+.6,t+.4,sd*(w/2-t/2),(hh+.6)/2,d/2-.2,CON[0],{k:6});
+   return add(b,x,z,{ry:face,r:0,col:CON[0],seg:[x-s*w/2*Math.cos(face),z+w/2*Math.sin(face)*s,x+s*w/2*Math.cos(face),z-w/2*Math.sin(face)*s]})};
+  for(const[X,z]of A.bigS)shel(X,z,1,0);for(const[X,z]of A.smS)shel(X,z,0,PI);
+  // T 形停機坑（深 2.7 公尺，地形已挖）邊上的沙包
+  for(const[X,z]of A.tpit)parapet(Wp([[X-13,z-5.5],[X+13,z-5.5]]),south,{off:0,layers:2});
+  // 高砲塔（高 9.1、寬 3.7 公尺）：跑道進場兩端
+  for(const[X,z]of A.flt){const[x]=W(X,z),b=new B();for(const[dx,dz]of[[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]])b.rod(dx,0,dz,dx*.8,8.6,dz*.8,.2,WOOD,{k:5});for(const y of[3,6])b.box(3.6,.15,.15,0,y,1.4,WOOD,{k:5}).box(3.6,.15,.15,0,y,-1.4,WOOD,{k:5});
+   b.box(3.7,.4,3.7,0,8.9,0,DKW,{k:5});for(let i=0;i<4;i++){const a=i*PI/2;b.box(3.7,.9,.25,Math.sin(a)*1.75,9.5,Math.cos(a)*1.75,SAND[i],{ry:a,k:0})}add(b,x,z,{r:2.4,col:WOOD})}
+  // 營房（整平帶外）與油桶
+  for(const[X,z]of[[-470,616],[-470,640],[-440,656]]){const[x]=W(X,z),b=new B();b.box(16,3.2,7,0,1.6,0,0x7a7262,{k:5}).box(16.4,.2,7.6,0,3.5,0,0x5b5f66,{k:3,rz:0});add(b,x,z,{r:4,col:0x7a7262,ry:PI/2})}
+  for(const[X,z]of[[-150,598],[-330,598],[-100,612]]){const[x]=W(X,z),b=new B();for(let i=0;i<9;i++)b.cyl(.3,.3,.9,(i%3)*.64,.45,((i/3)|0)*.64,[0x5f6646,0x7d4a3c][i%2],{seg:8,k:2});add(b,x,z,{r:1.2,hp:30,kind:'drum',col:0x5f6646})}
   // 機場外圍鐵絲網
-  wireBelt(Wp([[-460,432],[-300,430],[-160,432],[-90,434]]))}
+  wireBelt(Wp([[-478,364],[-300,362],[-160,364],[-28,364]]))}
  // ================= 5. 聖阿芒核心區 =================
  {const[t0,z0,t1,z1]=L1.TOWN,cx=196,cz=462;
   for(let z=z0+8;z<z1-6;z+=12)for(let X=t0+8;X<t1-6;X+=13){const lx=(X-120)%26,lz=(z-396)%26;if(lx<8||lz<8)continue;if(Math.abs(X-cx)<18&&Math.abs(z-cz)<18)continue;if(rnd()<.1)continue;const[x]=W(X,z);house(x,z,s*(rnd()<.5?0:PI/2),7,9,2,rnd()<.3,{tile:rnd()<.5,tim:rnd()<.25})}
   const[x]=W(cx+24,0);church(x,cz+24,0,true);
   {const[x2]=W(cx,0),b=new B();b.box(2.4,1,2.4,0,.5,0,ST[1],{k:6}).box(1.2,4,1.2,0,3,0,ST[0],{k:6});add(b,x2,cz,{r:1.6,col:ST[0]})}}
- // 鎮南的反戰車壕後方胸牆（朝南）
- for(const t of L1.DITCH.slice(3))parapet(Wp(t).map(([x,z])=>[x,z+5]),south,{off:0,layers:2,hp:300});
  // 聖阿芒嶺：稜線上的觀測塹壕（朝南），嶺後的砲兵陣地：砲坑、彈藥掩體、偽裝網
- parapet(Wp(L1.TR[9]),south,{berm:1});parapet(Wp(L1.TR[10]),south,{berm:1});
- for(const t of L1.TR.slice(11,14))parapet(Wp(t),[0,0],{layers:2,off:1.4});
- for(const t of L1.TR.slice(14))parapet(Wp(t),south,{berm:1});
- L1.PITS=[[132,664],[168,668],[204,664],[256,668],[292,664],[328,668]];
- for(const[X,z]of L1.PITS){const[x]=W(X,z),b=new B(),h0=height(x,z);for(let i=0;i<20;i++){const a=i/20*PI*2;if(Math.abs(Math.cos(a)+1)<.15)continue;b.box(1.6,1.3,1.4,Math.sin(a)*6.5,height(x+Math.sin(a)*6.5,z+Math.cos(a)*6.5)-h0+.45,Math.cos(a)*6.5,EARTH[i%3],{ry:a,tx:.6,k:6})}
-  for(const[dx,dz]of[[-4,-4],[4,-4],[-4,4],[4,4]])b.rod(dx,0,dz,dx,3.4,dz,.06,WOOD,{k:5});b.box(9,.08,9,0,3.45,0,0x5a6640,{k:0});for(let i=0;i<10;i++)b.box(1.4,.12,1,(rnd()-.5)*8,3.52,(rnd()-.5)*8,[0x4d5f34,0x6b6046][i%2],{ry:rnd()*3,k:0});add(b,x,z,{r:0,kind:'flat',flat:1})}
+ // 考據：砲間距 27～46 公尺；西側 4 門 10.5 公分 leFH 18（砲坑直徑 9）、東側 2 門 15 公分 sFH 18（砲坑直徑 12）
+ L1.PITS=[[120,664,4.5],[156,668,4.5],[192,664,4.5],[228,668,4.5],[290,664,6],[334,668,6]];
+ for(const[X,z,R]of L1.PITS){const rr=R+1.2,nn=Math.round(rr*3);const[x]=W(X,z),b=new B(),h0=height(x,z);for(let i=0;i<nn;i++){const a=i/nn*PI*2;if(Math.abs(Math.cos(a)+1)<.15)continue;b.box(1.6,1.3,1.4,Math.sin(a)*rr,height(x+Math.sin(a)*rr,z+Math.cos(a)*rr)-h0+.45,Math.cos(a)*rr,EARTH[i%3],{ry:a,tx:.6,k:6})}
+  for(const[dx,dz]of[[-R+.5,-R+.5],[R-.5,-R+.5],[-R+.5,R-.5],[R-.5,R-.5]])b.rod(dx,0,dz,dx,3.4,dz,.06,WOOD,{k:5});b.box(R*2,.08,R*2,0,3.45,0,0x5a6640,{k:0});for(let i=0;i<10;i++)b.box(1.4,.12,1,(rnd()-.5)*R*1.8,3.52,(rnd()-.5)*R*1.8,[0x4d5f34,0x6b6046][i%2],{ry:rnd()*3,k:0});add(b,x,z,{r:0,kind:'flat',flat:1})}
  const bunk=(X,z,ry,w,d)=>{const[x]=W(X,z),b=new B();b.box(w,2.4,d,0,1,0,CON[0],{k:6}).box(w*.5,1.6,.3,0,.8,d/2+.1,0x2a2622,{k:0});for(let i=0;i<8;i++)b.box(w*.4,1.2,d*.4,(rnd()-.5)*w*.7,2.4,(rnd()-.5)*d*.7,EARTH[i%3],{ry:rnd()*3,tx:.5,tz:.5,k:6});return add(b,x,z,{ry:s*ry,r:Math.max(w,d)*.45,col:CON[0]})};
  for(const[X,z]of[[150,702],[230,704],[310,702],[118,640],[338,642]])bunk(X,z,PI,8,6);
  // ================= 鐵路（後方運補線）=================
@@ -213,16 +236,16 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
   const sx=Math.sin(ry)*L/2,sz=Math.cos(ry)*L/2;return add(b,x,z,{ry,r:0,col:0x3a3833,seg:[x-sx,z-sz,x+sx,z+sz]})};
  {let k=0;for(const[X,z0,z1]of[[30,350,430],[40,356,424]])for(let z=z0;z<z1;z+=10.4){if(rnd()<.3)continue;const[x]=W(X,0);wagon(x,z,0,(k++)%3)}}
  // 海岸補給站（鐵路終點，運補灘頭守軍）：月台與倉庫
- {const[x0,z0,x1,z1]=L1.DEP;for(const[X,z,w,d]of[[150,-350,10,14],[186,-344,9,12],[184,-322,9,10]]){const[x]=W(X,0),b=new B();b.box(w,4,d,0,2,0,0x8a7e68,{k:5}).box(w+.6,.2,d+.6,0,4.3,0,SL[1],{k:3});add(b,x,z,{r:Math.max(w,d)*.45,col:0x8a7e68})}
-  for(let i=0;i<5;i++){const[x]=W(172+rnd()*12,0),b=new B();for(let k=0;k<6;k++)b.box(.55,.35,1.1,(k%3)*.6,.18+(k>2)*.36,0,0x6e6a4e,{k:2});add(b,x,-358+rnd()*30,{r:1,hp:40,kind:'brick',col:0x6e6a4e})}}
+ {const[x0,z0,x1,z1]=L1.DEP;for(const[X,z,w,d]of[[86,-306,10,14],[122,-284,8,12],[88,-284,9,10]]){const[x]=W(X,0),b=new B();b.box(w,4,d,0,2,0,0x8a7e68,{k:5}).box(w+.6,.2,d+.6,0,4.3,0,SL[1],{k:3});add(b,x,z,{r:Math.max(w,d)*.45,col:0x8a7e68})}
+  for(let i=0;i<5;i++){const[x]=W(88+rnd()*10,0),b=new B();for(let k=0;k<6;k++)b.box(.55,.35,1.1,(k%3)*.6,.18+(k>2)*.36,0,0x6e6a4e,{k:2});add(b,x,-320+rnd()*8,{r:1,hp:40,kind:'brick',col:0x6e6a4e})}}
  // 鐵路與幹道旁的電線桿
  const pole=(x,z,ry)=>{const b=new B();b.rod(0,0,0,0,6.4,0,.12,0x6d583a,{k:5}).rod(-.9,5.8,0,.9,5.8,0,.08,0x6d583a,{k:5});for(const i of[-.7,0,.7])b.cyl(.07,.07,.2,i,5.95,0,0xd8d2bd,{k:0,seg:6});return add(b,x,z,{ry,r:.3,hp:30,kind:'tree',col:0x6d583a})};
  {const R=Wp(L1.RAIL);for(let i=0;i<R.length-1;i+=12){const[ax,az]=R[i],[bx,bz]=R[i+1],ry=Math.atan2(bx-ax,bz-az);pole(ax+Math.cos(ry)*5,az-Math.sin(ry)*5,ry)}}
- {const R=Wp(L1.ROADS[0].q);for(let i=0;i<R.length-1;i+=10){const[ax,az]=R[i],[bx,bz]=R[i+1],ry=Math.atan2(bx-ax,bz-az);if(az<-560)continue;pole(ax-Math.cos(ry)*6,az+Math.sin(ry)*6,ry)}}
+ {const R=Wp(L1.ROADS[0].q);for(let i=0;i<R.length-1;i+=10){const[ax,az]=R[i],[bx,bz]=R[i+1],ry=Math.atan2(bx-ax,bz-az);if(az<-470)continue;pole(ax-Math.cos(ry)*6,az+Math.sin(ry)*6,ry)}}
  // 零星的樹與灌木叢（田角、路邊），讓台地不那麼空
- for(let i=0;i<260;i++){const X=-490+rnd()*980,z=-540+rnd()*1280;if(!free(X,z)||inForest(X,z))continue;const r=L1.REG.boc;if(X>r[0]&&X<r[2]&&z>r[1]&&z<r[3])continue;const[x]=W(X,z);tree1(x,z,rnd()<.15?'pop':'oak')}
+ for(let i=0;i<260;i++){const X=-490+rnd()*980,z=-540+rnd()*1280;if(!free(X,z)||inForest(X,z))continue;const r=L1.REG.boc;if(X>r[0]&&X<r[2]&&z>r[1]&&z<r[3])continue;if(Math.abs(X)<262&&z<L1.cliffF(X)+L1.CLH+8)continue;if(L1.floodK(X,z)>.2)continue;const[x]=W(X,z);tree1(x,z,rnd()<.15?'pop':'oak')}
  // 撞毀的車輛（路邊）
- for(const[X,z,ry]of[[4,-430,.4],[-210,-150,1.2],[120,60,-.3],[-150,505,.2],[250,330,.9],[200,610,-.5]]){const[x]=W(X,z),b=new B();b.box(2.2,1.2,5,0,.8,0,0x3a3833,{k:1}).box(2,1,2.2,0,1.8,-1,0x33312c,{k:1});for(const zz of[-1.6,1.6])for(const sd of[-1,1])b.cyl(.45,.45,.3,sd*1.1,.45,zz,0x222220,{ax:'x',seg:8,k:2});add(b,x,z,{ry:s*ry+.2,r:2,col:0x3a3833})}
+ for(const[X,z,ry]of[[4,-430,.4],[-210,-150,1.2],[120,60,-.3],[-120,700,.2],[250,330,.9],[200,610,-.5]]){const[x]=W(X,z),b=new B();b.box(2.2,1.2,5,0,.8,0,0x3a3833,{k:1}).box(2,1,2.2,0,1.8,-1,0x33312c,{k:1});for(const zz of[-1.6,1.6])for(const sd of[-1,1])b.cyl(.45,.45,.3,sd*1.1,.45,zz,0x222220,{ax:'x',seg:8,k:2});add(b,x,z,{ry:s*ry+.2,r:2,col:0x3a3833})}
  grassField(scene,rnd,props,(x,z)=>{const X=L1.s*x,i=Math.floor((X+500)/2),j=Math.floor((z+750)/2),T=L1.TEX;if(i<0||j<0||i>=T.W||j>=T.H)return false;const m=T.a[(j*T.W+i)*4+3];return m==0||m==1||m==11});
  return props}
 export {resetL1};
