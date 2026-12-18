@@ -7,7 +7,9 @@ const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message)
 await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
 await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await new Promise(r=>setTimeout(r,2500));
 const ev=async c=>{const r=await p.evaluate(`(()=>{try{${c}}catch(e){return 'ERR '+e.stack}})()`);console.log(r);return r};
-await ev(`g.hq();g.map('l1n');g.step(2);g.sortie(2,1);let i=0;while(g.landS&&i++<900)g.step(1);g.step(3);
+// 登陸：瓦勒岬海岸砲打登陸艇（水柱、近失彈掉血）
+await ev(`g.hq();g.map('l1n');g.step(2);g.sortie(2,1);let i=0,n=0,last=0;const h0=g.P.parts.hull.hp;while(g.landS&&i++<900){g.step(1);const L=g.landS&&g.landS.sh?g.landS.sh.length:0;if(L>last)n+=L-last;last=L}return '登陸途中海岸砲彈 '+n+' 發 座機車體 '+h0.toFixed(0)+'→'+g.P.parts.hull.hp.toFixed(0)`);
+await ev(`g.step(3);
  const E=g.foes.filter(M=>M.kind=='e'),c={};for(const M of E)c[M.eid]=(c[M.eid]||0)+1;
  const bad=E.filter(M=>!isFinite(M.pos.y)||Math.abs(M.pos.y-g.height(M.pos.x,M.pos.z))>.6);
  return '接管單位 '+E.length+' '+JSON.stringify(c)+' 沒落地 '+bad.length`);
@@ -32,4 +34,13 @@ await ev(`const s=g.L1s(),O=g.foes.find(X=>X.eid=='ost'&&X.grp.n=='中谷口據�
  const a=g.thL.st.arty;const B=g.foes.find(X=>X.eid=='battgen');g.brkM(B,'gen');g.brkM(B,'sw');g.step(20);g.P.grace=1e9;return '砲兵 '+a+' 門 → 發電機碉堡 alive '+B.alive+' 砲兵 '+g.thL.st.arty+' 門'`);
 await ev(`return '戰術圖敵情 '+g.thInfo('l1n')`);
 await ev(`document.querySelector('#mm').click();return 'map'`);await p.screenshot({path:'/tmp/em/tac.png'});
+// 側射砲廓、野砲砲廓的翼牆一定朝海（-z）：砲口朝東打的那座左右鏡像
+await ev(`return '翼牆朝海 '+g.foes.filter(M=>M.wing!==0&&(M.eid=='c677'||M.eid=='h669')).map(M=>{const w=M.mir?1:-1,c=Math.cos(M.yaw),sn=Math.sin(M.yaw),z=-sn*w;return M.eid+(z<0?'✓':'✗')}).join(' ')`);
+// 托布魯克坑升降柱：交戰時升出坑口，砲口在地面以上
+await ev(`${one}const M=g.foes.find(X=>X.eid=='tbmg'&&X.alive),s=g.L1s();g.P.grace=0;for(const k in g.P.parts){const q=g.P.parts[k];q.alive=true;q.hp=q.max}g.P.pos.set(M.pos.x+Math.sin(M.yaw)*25,0,M.pos.z+Math.cos(M.yaw)*25);g.step(2);g.alert(M);for(let i=0;i<120;i++){only(M);M.grp.state='fight';g.step(1)}const m=M.muz.getWorldPosition(g.V());g.P.grace=1e9;return '托布魯克升起 '+M.lift.toFixed(2)+' 砲口離地 '+(m.y-g.height(m.x,m.z)).toFixed(2)`);
+// PaK 40 打兩發換陣地、Opel 卡車會開動
+await ev(`${one}const M=g.foes.find(X=>X.eid=='pak40'&&X.grp.n=='聖阿芒橋守備');g.P.grace=0;g.P.pos.set(M.pos.x+Math.sin(M.yaw)*50,0,M.pos.z+Math.cos(M.yaw)*50);g.step(2);g.alert(M);let mx=0;for(let i=0;i<900;i++){only(M);M.grp.state='fight';for(const k in g.P.parts){const q=g.P.parts[k];q.alive=true;q.hp=q.max}g.step(1);mx=Math.max(mx,Math.abs(M.off))}g.P.grace=1e9;return 'PaK 40 換陣地 最大位移 '+mx.toFixed(1)+' 公尺'`);
+await ev(`const M=g.foes.find(X=>X.eid=='opel'),p0=M.pos.clone();g.P.grace=0;g.P.pos.set(M.pos.x,0,M.pos.z-112);for(let i=0;i<600;i++){for(const X of g.foes){X.grp.state='patrol';X.see=0}g.step(1)}g.P.grace=1e9;return 'Opel 卡車移動 '+M.pos.distanceTo(p0).toFixed(1)+' 公尺'`);
+// 樹籬不擋路：樹籬段中點離路中線的最近距離
+await ev(`const L=g.L1(),s=L.s,R=L.ROADS;let bad=0,n=0;for(const p of g.props){if(p.kind!='hedge'||!p.seg)continue;n++;const X=(p.seg[0]+p.seg[2])/2*s,z=(p.seg[1]+p.seg[3])/2;if(R.some(r=>r.q.some(([x,q])=>Math.hypot(X-x,z-q)<r.w/2+.5)))bad++}return '樹籬段 '+n+' 壓在路上 '+bad`);
 console.log(errs);await b.close();

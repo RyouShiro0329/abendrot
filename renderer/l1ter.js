@@ -152,6 +152,10 @@ function feats(){const F={};
    if(!sides.length)continue;const[t,v,m]=sides[Math.floor(H32(i+q*13,j+7)*sides.length)];gap.add(t+v+':'+Math.floor(((t=='x'?m+750:m+500))/10))}}
  for(let q=0;q<2;q++){for(const X0 of BX[q]){const L=[];for(let z=ZR[q][0];z<ZR[q][1];z+=10){const sg=[hxw(X0,z),z,hxw(X0,z+10),z+10];L.push(sg);if(!gap.has('x'+X0+':'+Math.floor((z+5+750)/10)))F.hedges.push(sg)}F.hlines.push(L)}
   for(const Z0 of BZ[q]){const L=[];for(let X=-500;X<0;X+=10){const sg=[X,hzw(Z0,X),X+10,hzw(Z0,X+10)];L.push(sg);if(!gap.has('z'+Z0+':'+Math.floor((X+5+500)/10)))F.hedges.push(sg)}F.hlines.push(L)}}
+ // 道路穿過樹籬的地方開口（主人 2026-12-18：路被樹籬擋住看起來奇怪）：樹籬段離路中線小於半路寬＋3 公尺就拿掉
+ const dSeg=(px,pz,ax,az,bx,bz)=>{const ex=bx-ax,ez=bz-az,t=Math.max(0,Math.min(1,((px-ax)*ex+(pz-az)*ez)/(ex*ex+ez*ez||1)));return Math.hypot(px-ax-ex*t,pz-az-ez*t)};
+ const onRoad=(X,z)=>F.roads.some(r=>{for(let i=0;i<r.p.length-1;i++)if(dSeg(X,z,...r.p[i],...r.p[i+1])<r.w/2+3)return true;return false});
+ F.hedges=F.hedges.filter(([ax,az,bx,bz])=>![0,.25,.5,.75,1].some(t=>onRoad(ax+(bx-ax)*t,az+(bz-az)*t)));
  return F}
 // 鐵路縱斷面：沿線取原始地形、前後 60 公尺平均（坡度平緩，經過低處填路堤、高處挖路塹）
 function prof(pl,win=15){const h=pl.map(([X,z])=>hL(X,z)),o=[];for(let i=0;i<pl.length;i++){let s=0,n=0;for(let k=-win;k<=win;k++){const j=i+k;if(j<0||j>=pl.length)continue;s+=h[j];n++}o.push(s/n)}return o}

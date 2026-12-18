@@ -138,7 +138,9 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  const inBoc=(X,z)=>X>BOCR[0]+4&&X<BOCR[2]-6&&z>BOCR[1]+2&&z<BOCR[3]-4&&!inForest(X,z);
  for(const[ax,az,bx,bz]of L1.F.hedges){const mx=(ax+bx)/2,mz=(az+bz)/2;if(!inBoc(mx,mz)||!free(mx,mz))continue;const[a]=W(ax,0),[c]=W(bx,0);hedge(a,az,c,bz)}
  // 低窪小路兩側的樹籬
- for(const r of L1.ROADS)if(r.sk)for(let i=0;i<r.q.length-2;i+=2){const[ax,az]=r.q[i],[bx,bz]=r.q[i+2],L=hyp(bx-ax,bz-az)||1,nx=(bz-az)/L,nz=-(bx-ax)/L;for(const sd of[-1,1]){const o=r.w+3.2,mx=(ax+bx)/2+nx*sd*o,mz=(az+bz)/2+nz*sd*o;if(VIL.some(([x,z,rr])=>hyp(mx-x,mz-z)<rr)||rnd()<.12||mz>240)continue;const[a]=W(ax+nx*sd*o,0),[c]=W(bx+nx*sd*o,0);hedge(a,az+nz*sd*o,c,bz+nz*sd*o)}}
+ // 小路兩側樹籬：碰到別條路的地方斷開，路口才過得去
+ const xRoad=(X,z,me)=>L1.ROADS.some(o=>o!==me&&o.q.some(([x,q])=>hyp(X-x,z-q)<o.w/2+5));
+ for(const r of L1.ROADS)if(r.sk)for(let i=0;i<r.q.length-2;i+=2){const[ax,az]=r.q[i],[bx,bz]=r.q[i+2],L=hyp(bx-ax,bz-az)||1,nx=(bz-az)/L,nz=-(bx-ax)/L;for(const sd of[-1,1]){const o=r.w+3.2,mx=(ax+bx)/2+nx*sd*o,mz=(az+bz)/2+nz*sd*o;if(VIL.some(([x,z,rr])=>hyp(mx-x,mz-z)<rr)||rnd()<.12||mz>240)continue;if(xRoad(ax+nx*sd*o,az+nz*sd*o,r)||xRoad(bx+nx*sd*o,bz+nz*sd*o,r)||xRoad(mx,mz,r))continue;const[a]=W(ax+nx*sd*o,0),[c]=W(bx+nx*sd*o,0);hedge(a,az+nz*sd*o,c,bz+nz*sd*o)}}
  // 聖瓦勒村：沿路的石屋、教堂、石牆圍的院子
  {const[vx,vz]=[-222,-40],H=[[-14,16,0,7,9,1],[-26,10,PI/2,6,9,0],[-14,-14,0,7,10,0],[-28,-12,PI/2,6,8,1],[14,-16,0,6,10,1],[28,-12,PI/2,6,9,0],[-12,32,0,6,8,1],[36,-10,PI/2,6,8,0],[36,12,PI/2,7,8,1],[-40,10,PI/2,6,8,0],[-12,-32,0,6,8,0],[12,-32,0,7,9,1],[18,30,0,6,8,0]];
   for(const[X,z,ry,w,d,dm]of H){const[x]=W(vx+X,0);house(x,vz+z,s*ry,w,d,1+(rnd()<.3),dm,{tim:rnd()<.4})}

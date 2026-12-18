@@ -11,17 +11,17 @@ const PI=Math.PI;
 // gun：rng 射程、cd 間隔、pen 穿甲、dmg 傷害、spd 彈速、sp 散布；he：[半徑, 傷害]；mort／rock：min 最小射程
 // P：[零件鍵, 部位名, 耐久, 裝甲, 角色]；H：併進結構本體的零件；tg／ag：會轉的方向／高低群組是哪個零件的父群組
 export const EMP={
- c677:{n:'PaK 43/41 側射砲廓',cat:'側射砲廓',mode:'gun',see:120,far:185,arc:.49,tr:.45,rng:180,cd:6,pen:185,dmg:129,spd:82,sp:.006,big:1,
+ c677:{wing:1,n:'PaK 43/41 側射砲廓',cat:'側射砲廓',mode:'gun',see:120,far:185,arc:.49,tr:.45,rng:180,cd:6,pen:185,dmg:129,spd:82,sp:.006,big:1,
   H:['shell','roof','earth','exh'],har:300,hhp:4000,P:[['car','砲架與推彈器',240,40,'tur'],['gun','砲身',150,40,'gun'],['ctl','控制櫃',90,20,'brain'],['peri','觀測鏡',40,10,'eye'],['gen','柴油發電機',140,15,'pow'],['mag','彈藥輸送槽',100,15,'feed']],tg:'car',ag:'gun'},
- h669:{n:'H669 野砲砲廓',cat:'野砲砲廓',mode:'gun',see:90,far:105,arc:.52,tr:.4,rng:85,cd:6,pen:50,dmg:100,spd:60,sp:.012,he:[7.8,40],
+ h669:{wing:1,n:'H669 野砲砲廓',cat:'野砲砲廓',mode:'gun',see:90,far:105,arc:.52,tr:.4,rng:85,cd:6,pen:50,dmg:100,spd:60,sp:.012,he:[7.8,40],
   H:['shell','roof','earth','floor'],har:300,hhp:4000,P:[['car','尾輪台車與砲架',220,30,'tur'],['gun','砲身與開閂臂',140,35,'gun'],['drum','六發彈鼓',70,15,'feed'],['mag','彈架與吊車',80,15,'deco'],['ctl','控制櫃',90,20,'brain'],['peri','觀測鏡',40,10,'eye'],['annex','發電機附屋',160,25,'deco'],['aroof','附屋屋頂',80,25,'deco'],['gen','柴油發電機',120,15,'pow'],['exh','排氣管',40,10,'deco']],tg:'car',ag:'gun'},
  r667:{n:'R667 小砲廓',cat:'小砲廓',mode:'gun',see:70,far:105,arc:.52,tr:.5,rng:65,cd:3.2,pen:47,dmg:57,spd:58,sp:.015,
   H:['shell','roof','earth'],har:300,hhp:4000,P:[['car','砲架',180,30,'tur'],['gun','5 公分砲',110,30,'gun'],['mag','鏈式彈庫',80,15,'feed'],['ctl','控制櫃',80,20,'brain'],['rf','測距儀',40,10,'eye'],['gen','發電機箱',100,10,'pow']],tg:'car',ag:'gun'},
- tbmg:{n:'托布魯克坑（雙聯 MG 42）',cat:'機槍',mode:'mg',see:55,far:105,arc:null,tr:1.4,rng:50,mt:.05,pen:15,dmg:2.4,sp:.035,
+ tbmg:{lift:1.1,n:'托布魯克坑（雙聯 MG 42）',cat:'機槍',mode:'mg',see:55,far:105,arc:null,tr:1.4,rng:50,mt:.05,pen:15,dmg:2.4,sp:.035,
   H:['pit','top','earth','mgf'],har:250,hhp:3000,P:[['mg','雙聯 MG 42',70,15,'gun'],['pow','電纜與蓄電池',60,8,'pow']],tg:'mg',ag:null},
  tbmo:{n:'托布魯克坑（5 公分迫擊砲）',cat:'迫擊砲',mode:'mort',see:70,far:105,arc:null,tr:.8,rng:70,min:10,cd:4,he:[4.4,30],sc:6,
   H:['pit','top','earth','mof'],har:250,hhp:3000,P:[['mo','迫擊砲與彈鼓',70,15,'gun'],['moarm','投彈臂',40,8,'gun'],['pow','電纜與蓄電池',60,8,'pow']],tg:'mo',ag:null},
- tbr35:{n:'托布魯克坑（R35 砲塔）',cat:'戰車砲塔',mode:'gun',see:60,far:105,arc:null,tr:.9,rng:55,cd:3.5,pen:35,dmg:45,spd:50,sp:.02,
+ tbr35:{lift:.5,n:'托布魯克坑（R35 砲塔）',cat:'戰車砲塔',mode:'gun',see:60,far:105,arc:null,tr:.9,rng:55,cd:3.5,pen:35,dmg:45,spd:50,sp:.02,
   H:['pit','top','earth','r35f'],har:250,hhp:3000,P:[['r35','R35 砲塔',200,40,'tur'],['r35g','3.7 公分短砲',70,20,'gun'],['pow','電纜與蓄電池',60,8,'pow']],tg:'r35',ag:'r35g'},
  fmg:{n:'野戰機槍陣地',cat:'機槍',mode:'mg',see:45,far:105,arc:1.05,tr:1.3,rng:40,mt:.05,pen:15,dmg:2.4,sp:.04,
   H:['tri'],har:15,hhp:90,P:[['head','伺服槍架與雙聯 MG 42',60,12,'gun'],['gen','小發電機拖車',60,8,'pow'],['wall','沙包胸牆',140,10,'deco']],tg:'head',ag:null,res:0},
@@ -35,13 +35,13 @@ export const EMP={
   H:['shell','roof','earth'],har:300,hhp:4000,P:[['rf','4 公尺立體測距儀',60,10,'key'],['comp','射擊計算機',100,20,'key']],tg:'rf',ag:null},
  pak43:{n:'PaK 43 十字砲架',cat:'反戰車砲',mode:'gun',see:110,far:185,arc:null,tr:.5,rng:180,cd:6,pen:185,dmg:129,spd:82,sp:.006,big:1,
   H:['pos'],har:60,hhp:500,P:[['car','十字砲架與彈藥拖車',260,30,'tur'],['gun','8.8 公分砲身',150,35,'gun']],tg:'car',ag:'gun'},
- pak40:{n:'PaK 40',cat:'反戰車砲',mode:'gun',see:90,far:105,arc:.57,tr:.6,rng:100,cd:3.4,pen:96,dmg:104,spd:70,sp:.01,big:1,
+ pak40:{shift:5,n:'PaK 40',cat:'反戰車砲',mode:'gun',see:90,far:105,arc:.57,tr:.6,rng:100,cd:3.4,pen:96,dmg:104,spd:70,sp:.01,big:1,
   H:['pos'],har:10,hhp:300,P:[['car','砲架與輪轂馬達',200,25,'tur'],['gun','7.5 公分砲身',120,30,'gun']],tg:'car',ag:'gun'},
  nw41:{n:'Nebelwerfer 41 六管火箭砲',cat:'火箭砲',mode:'rock',see:0,far:930,arc:null,tr:.3,rng:920,min:90,salvo:6,st:1.7,cd:72,he:[12.2,81],sc:16,
   H:['pos'],har:30,hhp:400,P:[['l','轉盤與砲架',160,20,'tur'],['tubes','六管發射管束',110,15,'gun'],['jib','懸臂吊架',60,10,'feed']],tg:'l',ag:'tubes'},
  fv38:{n:'Flakvierling 38',cat:'防空砲',mode:'mg',see:70,far:125,arc:null,tr:1.5,rng:65,mt:.075,pen:20,dmg:3,sp:.03,quad:1,
   H:['pos'],har:20,hhp:300,P:[['car','四聯砲與換匣器',160,15,'gun']],tg:'car',ag:null},
- opel:{n:'3.7 公分 FlaK 36（Opel 卡車）',cat:'防空砲',mode:'auto',see:110,far:115,arc:null,tr:1,rng:110,clip:8,mt:.36,cd:2.5,pen:35,dmg:14,spd:65,sp:.02,
+ opel:{drive:1,n:'3.7 公分 FlaK 36（Opel 卡車）',cat:'防空砲',mode:'auto',see:110,far:115,arc:null,tr:1,rng:110,clip:8,mt:.36,cd:2.5,pen:35,dmg:14,spd:65,sp:.02,
   H:['truck'],har:15,hhp:420,P:[['car','砲座與彈夾漏斗',120,15,'tur'],['gun','3.7 公分砲',70,15,'gun']],tg:'car',ag:'gun'},
  flak88:{n:'8.8 公分 FlaK 36',cat:'防空砲',mode:'gun',see:110,far:175,arc:null,tr:.5,rng:170,cd:3.4,pen:120,dmg:125,spd:80,sp:.008,big:1,
   H:['pit','kg_base'],har:60,hhp:600,P:[['car','上砲架與自動裝填',240,30,'tur'],['gun','8.8 公分砲身',140,35,'gun'],['kg_top','射擊指揮儀',60,10,'eye']],tg:'car',ag:'gun'},
@@ -57,13 +57,20 @@ function noGround(k,c){const g=blGeo(k,c),id=g.uuid;if(NG.has(id))return NG.get(
  const gnd=v=>Math.round(I.getX(v))==70&&Math.round(I.getY(v))==0;
  for(let i=0;i<ix.length;i+=3)if(!(gnd(ix[i])&&gnd(ix[i+1])&&gnd(ix[i+2])))keep.push(ix[i],ix[i+1],ix[i+2]);
  let o=g;if(keep.length<ix.length){o=g.clone();o.setIndex(keep);const P=g.getAttribute('position'),bb=new T.Box3(),q=new T.Vector3();for(const i of keep)bb.expandByPoint(q.fromBufferAttribute(P,i));o.boundingBox=bb;o.boundingSphere=bb.getBoundingSphere(new T.Sphere())}NG.set(id,o);return o}
+const MG=new Map();
+function mirGeo(g){if(MG.has(g.uuid))return MG.get(g.uuid);const o=g.clone();for(const k of['position','normal']){const a=o.getAttribute(k).clone();for(let i=0;i<a.count;i++)a.setX(i,-a.getX(i));o.setAttribute(k,a)}
+ const ix=Array.from(o.index.array);for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}o.setIndex(ix);
+ if(g.boundingBox){const b=g.boundingBox.clone(),x0=b.min.x;b.min.x=-b.max.x;b.max.x=-x0;o.boundingBox=b;o.boundingSphere=b.getBoundingSphere(new T.Sphere())}MG.set(g.uuid,o);return o}
 // 組裝：回傳和 models.js 其他單位相同結構的 M（parts、root、body、tur、arm、muz…），kind 'e'
-export function emplace(scene,C,name,id){const S=EMP[id],md=MODELS.find(m=>m.id==id);
+export function emplace(scene,C,name,id,yaw=0){const S=EMP[id],md=MODELS.find(m=>m.id==id);
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:0,name,C,kind:'e',heavy:true,sp:S,eid:id,exh:[],fireP:[0,1.5,0]};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=new T.Group();M.root.add(M.body);
  const sc=new T.Group();sc.scale.setScalar(2);M.body.add(sc);// 模型以 1/2 比例烘焙
- const ms={},add=(k,c,par=sc)=>{const m=new T.Mesh(noGround(k,c),mat(M.obj,M.flag));m.layers.enable(1);par.add(m);ms[k]=m;return m};
+ // 側射砲廓的翼牆在模型的 -x（朝海那面）；砲口朝東打的那座翼牆會跑到陸側，整座左右鏡像，讓翼牆一定朝海（海在 -z）
+ const mir=!!S.wing&&Math.sin(yaw)>0;M.mir=mir;
+ const ms={},add=(k,c,par=sc)=>{const m=new T.Mesh(mir?mirGeo(noGround(k,c)):noGround(k,c),mat(M.obj,M.flag));m.layers.enable(1);par.add(m);ms[k]=m;return m};
  const r=md.build(sc,add,PAL),RM=r.M;
+ if(mir)sc.traverse(o=>{if(o===sc)return;o.position.x*=-1;o.rotation.y*=-1;o.rotation.z*=-1});
  const mk=(key,label,hp,ar,role,list)=>{const p={key,label,hp,max:hp,ar,mesh:list[0],meshes:list,m:list[0].material,alive:true,mech:M,role,nobl:1};for(const m of list){m.material=p.m;m.userData.part=p}M.parts[key]=p;return p};
  const used=new Set();
  for(const[k,label,hp,ar,role]of S.P){if(!RM[k])continue;used.add(k);mk(k,label,hp,ar,role,[RM[k]])}
@@ -72,7 +79,7 @@ export function emplace(scene,C,name,id){const S=EMP[id],md=MODELS.find(m=>m.id=
  // 方向／高低群組：沒有就放一個空群組，讓共用的 pose() 照常運作
  M.tur=S.tg&&RM[S.tg]&&RM[S.tg].parent!==sc?RM[S.tg].parent:new T.Group();if(!M.tur.parent)M.body.add(M.tur);
  M.arm=S.ag&&RM[S.ag]&&RM[S.ag].parent!==M.tur&&RM[S.ag].parent!==sc?RM[S.ag].parent:new T.Group();if(!M.arm.parent)M.tur.add(M.arm);
- M.arm0=M.arm.rotation.x;M.barrel=new T.Group();
+ M.arm0=M.arm.rotation.x;M.tur0=M.tur.position.clone();M.lift=0;M.off=0;M.barrel=new T.Group();
  // 砲口：武器零件外框的最前端
  const g=S.ag&&RM[S.ag]||S.P.find(x=>x[4]=='gun')&&RM[S.P.find(x=>x[4]=='gun')[0]];
  if(g){g.geometry.computeBoundingBox();const b=g.geometry.boundingBox;M.muz=new T.Object3D();M.muz.position.set((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2+(S.mode=='mort'?b.max.y-(b.min.y+b.max.y)/2:0),S.mode=='mort'||S.mode=='rock'?(b.min.z+b.max.z)/2:b.max.z);g.add(M.muz)}else{M.muz=new T.Object3D();M.muz.position.set(0,1,0);M.body.add(M.muz)}
