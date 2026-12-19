@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.83.0（強化等級一防空火力網為前／中／後三層並拉長射程，升級戰術地圖軍用質感並顯示即時防空火力紅圈與進場航線預覽。已推送至 `main`，GitHub Pages 自動部署；試玩作品待有發布工具的環境補發）
+- 版本：v0.84.0（戰術地圖新增 1×～3.5× 放大縮小與拖曳／雙指捏合，並補齊金色菱形任務目標、防空準星與核心設施圖示。已推送至 `main`，GitHub Pages 自動部署；試玩作品待有發布工具的環境補發）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`

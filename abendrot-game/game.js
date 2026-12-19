@@ -956,8 +956,9 @@ function clearSupport(){
  ledger=supportLedger();selection=selectedCell=null;supportMessage=''
 }
 function orderUI(){
- const bar=$('#orders')
+ const bar=$('#orders'),zb=$('#mapZ')
  bar.hidden=!MAP.uni||!tac
+ if(zb)zb.hidden=!MAP.uni||!tac
  for(const b of bar.querySelectorAll('[data-order]')){
   const k=b.dataset.order
   b.textContent=supportNames[k]+' '+ledger.remaining[k]+'/'+limits[k]
@@ -981,11 +982,67 @@ $('#orders').onclick=e=>{
  }
  if(!$('#map').hidden)mapDraw()
 }
+// 戰術地圖縮放與平移狀態（tacZ 1～3.5 倍；tacX/tacY 為世界座標中心偏移）
+let tacZ=1,tacX=0,tacY=0,tacMoved=false,tacDrag=null,tacPinch=null
+const TAC_M0=26,TAC_HH=364,TAC_WM=TAC_HH*2/3
+function clampTac(){
+ tacZ=clamp(tacZ,1,3.5)
+ const mx=500*(1-1/tacZ),my=750*(1-1/tacZ)
+ tacX=clamp(tacX,-mx,mx);tacY=clamp(tacY,-my,my)
+ const zr=$('#zReset');if(zr)zr.textContent=(tacZ%1?tacZ.toFixed(1):tacZ)+'×'
+}
+function tacM2(wx,wz){return[TAC_M0+TAC_WM*.5+(wx-tacX)/1000*TAC_WM*tacZ,TAC_M0+TAC_HH*.5+(tacY-wz)/1500*TAC_HH*tacZ]}
+function tacC2W(cx,cy){return[tacX+(cx-(TAC_M0+TAC_WM*.5))/(TAC_WM*tacZ)*1000,tacY-(cy-(TAC_M0+TAC_HH*.5))/(TAC_HH*tacZ)*1500]}
+function tacZoomBy(f,cx,cy){
+ if(cx!==undefined&&cy!==undefined){
+  const [wx,wz]=tacC2W(cx,cy);tacZ*=f;clampTac()
+  const [nx,nz]=tacC2W(cx,cy);tacX+=wx-nx;tacY+=wz-nz;clampTac()
+ }else{tacZ*=f;clampTac()}
+ if(!$('#map').hidden)mapDraw()
+}
+$('#zIn').onclick=e=>{e.stopPropagation();tacZoomBy(1.4)}
+$('#zOut').onclick=e=>{e.stopPropagation();tacZoomBy(1/1.4)}
+$('#zReset').onclick=e=>{e.stopPropagation();tacZ=1;tacX=0;tacY=0;clampTac();if(!$('#map').hidden)mapDraw()}
+$('#mbig').addEventListener('wheel',e=>{
+ if(!tac||!MAP.uni)return
+ e.preventDefault();e.stopPropagation()
+ const cv=e.currentTarget,x=e.offsetX*cv.width/cv.clientWidth,y=e.offsetY*cv.height/cv.clientHeight
+ tacZoomBy(e.deltaY<0?1.25:1/1.25,x,y)
+},{passive:false})
+$('#mbig').addEventListener('pointerdown',e=>{
+ if(!tac||!MAP.uni||e.button>0)return
+ tacMoved=false
+ tacDrag={id:e.pointerId,x:e.clientX,y:e.clientY,tx:tacX,ty:tacY}
+})
+$('#mbig').addEventListener('pointermove',e=>{
+ if(!tacDrag||tacDrag.id!==e.pointerId||!tac||!MAP.uni)return
+ const cv=e.currentTarget,dx=e.clientX-tacDrag.x,dy=e.clientY-tacDrag.y
+ if(Math.hypot(dx,dy)>5)tacMoved=true
+ if(!tacMoved||tacZ<=1)return
+ tacX=tacDrag.tx-(dx*cv.width/cv.clientWidth)/(TAC_WM*tacZ)*1000
+ tacY=tacDrag.ty+(dy*cv.height/cv.clientHeight)/(TAC_HH*tacZ)*1500
+ clampTac();mapDraw()
+})
+$('#mbig').addEventListener('pointerup',e=>{if(tacDrag&&tacDrag.id===e.pointerId)tacDrag=null})
+$('#mbig').addEventListener('pointercancel',()=>{tacDrag=null})
+$('#mbig').addEventListener('touchstart',e=>{
+ if(!tac||!MAP.uni||e.touches.length!==2)return
+ const [a,b]=e.touches;tacPinch={d:Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY),z:tacZ};tacMoved=true
+},{passive:true})
+$('#mbig').addEventListener('touchmove',e=>{
+ if(!tacPinch||e.touches.length!==2||!tac||!MAP.uni)return
+ e.preventDefault()
+ const [a,b]=e.touches,d=Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)
+ if(d>10&&tacPinch.d>10){tacZ=tacPinch.z*d/tacPinch.d;clampTac();mapDraw()}
+},{passive:false})
+$('#mbig').addEventListener('touchend',e=>{if(e.touches.length<2)tacPinch=null})
 $('#mbig').onclick=e=>{
+ if(tacMoved){tacMoved=false;e.stopPropagation();return}
  if(!selection||!tac||!MAP.uni)return
  e.stopPropagation()
  const cv=e.currentTarget, x=e.offsetX*cv.width/cv.clientWidth,y=e.offsetY*cv.height/cv.clientHeight
- const col=Math.floor((x-26)/(364/15)),row=Math.floor((y-26)/(364/15))
+ const [wx,wz]=tacC2W(x,y)
+ const col=Math.floor((wx+500)/100),row=Math.floor((750-wz)/100)
  if(col>=0&&col<10&&row>=0&&row<15){
   selectedCell={col,row}
   if(selection==='supply'){
@@ -1174,18 +1231,19 @@ function requestSupport(from,o){
   }
  }
  function supportOverlay(ctx,m2,clipRect){
+  const cell=364/15*tacZ
   const box=(col,row,radius,color,dash)=>{
    const left=Math.max(0,col-radius),top=Math.max(0,row-radius)
    const [x,y]=m2(left*100-500,750-top*100)
    ctx.save();if(dash)ctx.setLineDash(dash)
    ctx.strokeStyle=color;ctx.lineWidth=1.5
-   ctx.strokeRect(x+.5,y+.5,(Math.min(10,col+radius+1)-left)*364/15-1,(Math.min(15,row+radius+1)-top)*364/15-1)
+   ctx.strokeRect(x+.5,y+.5,(Math.min(10,col+radius+1)-left)*cell-1,(Math.min(15,row+radius+1)-top)*cell-1)
    ctx.restore()
   }
-  // 繪製仍存活且可開火的敵方防空火力圈（裁切在地圖框內）
+  // 繪製仍存活且可開火的敵方防空火力圈（裁切在地圖框內，半徑隨縮放倍率變化）
   ctx.save()
   if(clipRect){ctx.beginPath();ctx.rect(...clipRect);ctx.clip()}
-  const scale=364/1500
+  const scale=364/1500*tacZ
   for(const m of foes){
    if(!m.alive||(m.kind==='e'?!empArmed(m):m.parts.gun?.alive===false))continue
    const aa=aaProfile(m.eid,m.kind);if(!aa)continue
@@ -1193,13 +1251,15 @@ function requestSupport(from,o){
    ctx.fillStyle=aa.big?'rgba(224,52,38,0.14)':'rgba(224,84,56,0.09)'
    ctx.beginPath();ctx.arc(ax,ay,rr,0,6.283);ctx.fill()
    ctx.setLineDash(aa.big?[5,3]:[3,3])
-   ctx.strokeStyle=aa.big?'rgba(255,108,84,0.82)':'rgba(235,104,78,0.58)'
+   ctx.strokeStyle=aa.big?'rgba(255,108,84,0.85)':'rgba(235,104,78,0.62)'
    ctx.lineWidth=aa.big?1.4:1
    ctx.beginPath();ctx.arc(ax,ay,rr,0,6.283);ctx.stroke()
    ctx.setLineDash([])
-   // 中心防空砲準星記號
-   ctx.fillStyle=aa.big?'#ff7b66':'#f09b78'
-   ctx.fillRect(ax-2,ay-2,4,4)
+   // 中心防空砲十字準星圖示
+   const cr=aa.big?4.5:3.5
+   ctx.strokeStyle=aa.big?'#ff8b75':'#f2a584';ctx.lineWidth=1.2
+   ctx.beginPath();ctx.moveTo(ax-cr,ay);ctx.lineTo(ax+cr,ay);ctx.moveTo(ax,ay-cr);ctx.lineTo(ax,ay+cr);ctx.stroke()
+   ctx.beginPath();ctx.arc(ax,ay,cr*.6,0,6.283);ctx.stroke()
   }
   ctx.restore()
   for(const r of reports){box(r.col,r.row,1,'#8dbdb6',[4,3]);for(const p of r.points){const [x,y]=m2(...p);ctx.fillStyle='#ffc891';ctx.fillRect(x-2,y-2,4,4)}}
@@ -1925,23 +1985,26 @@ let tacBg=null;
 function tacImg(){const T=L1.TEX;if(tacBg&&tacBg.s==L1.s&&tacBg.T==T)return tacBg.c;const w=250,h=375,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h);
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const X=L1.s*((i+.5)/w*1000-500),z=750-(j+.5)/h*1500,ti=Math.floor((X+500)/2),tj=Math.floor((z+750)/2),o=(tj*T.W+ti)*4,q=(j*w+i)*4;im.data[q]=T.a[o]*.8;im.data[q+1]=T.a[o+1]*.8;im.data[q+2]=T.a[o+2]*.8;im.data[q+3]=255}
  x.putImageData(im,0,0);tacBg={s:L1.s,T,c};return c}
-function drawTacU(cv){if(cv.width!=640){cv.width=640;cv.height=420}const x=cv.getContext('2d'),NW=cv.width,NH=cv.height,th=TH[MAP.th];x.imageSmoothingEnabled=false;
+function drawTacU(cv){if(cv.width!=640){cv.width=640;cv.height=420}const x=cv.getContext('2d'),NW=cv.width,NH=cv.height,th=TH[MAP.th];x.imageSmoothingEnabled=false;clampTac();
  // 背景底盤：深軍橄欖碳黑＋雙層黃銅細邊框
  x.fillStyle='#16140f';x.fillRect(0,0,NW,NH);
  x.strokeStyle='#6e6045';x.lineWidth=1.5;x.strokeRect(1.5,1.5,NW-3,NH-3);
  x.strokeStyle='#332d21';x.lineWidth=1;x.strokeRect(4.5,4.5,NW-9,NH-9);
- const M0=26,Hh=NH-M0-30,Wm=Hh*2/3,F=15,m2=(wx,wz)=>[M0+(wx+500)/1000*Wm,M0+(750-wz)/1500*Hh];
- // 地圖本體陰影底與地形底圖
+ const M0=TAC_M0,Hh=TAC_HH,Wm=TAC_WM,m2=tacM2;
+ // 地圖本體陰影底
  x.fillStyle='#0d0c09';x.fillRect(M0-2,M0-2,Wm+4,Hh+4);
- x.drawImage(tacImg(),M0,M0,Wm,Hh);
+ // 裁切地圖內部所有圖層（支援 1×～3.5× 縮放與拖曳）
+ x.save();x.beginPath();x.rect(M0,M0,Wm,Hh);x.clip();
+ const [bx0,by0]=m2(-500,750);
+ x.drawImage(tacImg(),bx0,by0,Wm*tacZ,Hh*tacZ);
  // 細微暗角／復古戰術紙壓色
  const vg=x.createRadialGradient(M0+Wm*.5,M0+Hh*.5,Hh*.22,M0+Wm*.5,M0+Hh*.5,Hh*.72);
- vg.addColorStop(0,'rgba(24,20,12,0)');vg.addColorStop(1,'rgba(12,10,7,0.38)');
+ vg.addColorStop(0,'rgba(24,20,12,0)');vg.addColorStop(1,'rgba(12,10,7,0.34)');
  x.fillStyle=vg;x.fillRect(M0,M0,Wm,Hh);
- // 座標格線與刻度
- x.strokeStyle='rgba(239,230,204,0.16)';x.lineWidth=1;x.font=`11px Px,sans-serif`;x.fillStyle='#a89b7e';
- for(let i=0;i<=10;i++){const u=M0+i*Wm/10;x.beginPath();x.moveTo(u,M0);x.lineTo(u,M0+Hh);x.stroke();if(i<10){const ch='ABCDEFGHJK'[i],cw=x.measureText(ch).width;x.fillText(ch,u+Wm/20-cw/2,M0-7)}}
- for(let j=0;j<=15;j++){const q=M0+j*Hh/15;x.beginPath();x.moveTo(M0,q);x.lineTo(M0+Wm,q);x.stroke();if(j<15){const s=String(j+1),sw=x.measureText(s).width;x.fillText(s,M0-sw-5,q+Hh/30+4)}}
+ // 動態座標格線
+ x.strokeStyle='rgba(239,230,204,0.18)';x.lineWidth=1;
+ for(let i=0;i<=10;i++){const [u]=m2(-500+i*100,0);if(u<M0||u>M0+Wm)continue;x.beginPath();x.moveTo(u,M0);x.lineTo(u,M0+Hh);x.stroke()}
+ for(let j=0;j<=15;j++){const [,q]=m2(0,750-j*100);if(q<M0||q>M0+Hh)continue;x.beginPath();x.moveTo(M0,q);x.lineTo(M0+Wm,q);x.stroke()}
  // 戰區框線（目前所在區高亮）
  const RC={beach:'#d8c24a',boc:'#9fbf6a',val:'#7fb0c0',air:'#c8b8a0',core:'#e08a6a'};
  const cur=regionOf(P.pos.x,P.pos.z);
@@ -1951,12 +2014,33 @@ function drawTacU(cv){if(cv.width!=640){cv.width=640;cv.height=420}const x=cv.ge
  x.lineWidth=1;
  // 防空火力圈、偵察報告、預覽航線與支援機
  supportOverlay(x,m2,[M0,M0,Wm,Hh]);
- // 關鍵設施目標方框與敵軍位置點
- for(const S of th.src){const n=uAlive(S);if(!n)continue;const o=uSrc(S),[u,q]=m2(o.x,o.z);x.strokeStyle='#ff6b4a';x.lineWidth=1.8;x.strokeRect(u-7,q-7,14,14);x.fillStyle='#ff6b4a33';x.fillRect(u-6,q-6,12,12)}
+ // 核心設施徽章（紅橘方框＋內襯）
+ for(const S of th.src){const n=uAlive(S);if(!n)continue;const o=uSrc(S),[u,q]=m2(o.x,o.z);
+  x.fillStyle='rgba(255,107,74,0.22)';x.fillRect(u-7,q-7,14,14);
+  x.strokeStyle='#ff6b4a';x.lineWidth=1.8;x.strokeRect(u-7,q-7,14,14)}
  x.lineWidth=1;
- for(const M of foes){if(!M.alive||(M.grp&&M.grp.raid))continue;const[u,q]=m2(M.pos.x,M.pos.z),isAA=!!aaProfile(M.eid,M.kind);x.fillStyle=isAA?'#ff9876':'#ff5a44';x.fillRect(u-(isAA?2:1.5),q-(isAA?2:1.5),isAA?4:3,isAA?4:3)}
+ // 一般敵軍紅點（防空砲已有準星圖示、任務目標另畫金菱形）
+ for(const M of foes){if(!M.alive||(M.grp&&M.grp.raid))continue;
+  const [u,q]=m2(M.pos.x,M.pos.z);
+  if(opUnit(M)||M.goal){continue}
+  if(aaProfile(M.eid,M.kind))continue;
+  x.fillStyle='#ff5a44';x.fillRect(u-1.5,q-1.5,3,3)}
+ // 任務目標：金色菱形＋深色外框＋亮核（最顯眼）
+ for(const M of foes){if(!M.alive||(M.grp&&M.grp.raid))continue;if(!(opUnit(M)||M.goal))continue;
+  const [u,q]=m2(M.pos.x,M.pos.z),r=tacZ>1.6?6.5:5.5;
+  x.fillStyle='#f0c04c';x.strokeStyle='#16130f';x.lineWidth=1.4;
+  x.beginPath();x.moveTo(u,q-r);x.lineTo(u+r,q);x.lineTo(u,q+r);x.lineTo(u-r,q);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#fff4c2';x.fillRect(u-1,q-1,2,2)}
+ x.lineWidth=1;
  // 玩家座機指標
- {const[u,q]=m2(P.pos.x,P.pos.z);x.save();x.translate(u,q);x.rotate(P.yaw);x.fillStyle='#f0c04c';x.strokeStyle='#16130f';x.lineWidth=1.2;x.beginPath();x.moveTo(0,-8);x.lineTo(5.5,6.5);x.lineTo(0,3.5);x.lineTo(-5.5,6.5);x.closePath();x.fill();x.stroke();x.restore()}
+ {const[u,q]=m2(P.pos.x,P.pos.z);x.save();x.translate(u,q);x.rotate(P.yaw);x.fillStyle='#ffe169';x.strokeStyle='#16130f';x.lineWidth=1.3;x.beginPath();x.moveTo(0,-8.5);x.lineTo(5.5,6.5);x.lineTo(0,3.5);x.lineTo(-5.5,6.5);x.closePath();x.fill();x.stroke();x.restore()}
+ // 放大倍率徽章（左下角）
+ if(tacZ>1.02){x.fillStyle='rgba(22,20,15,0.78)';x.fillRect(M0+5,M0+Hh-20,44,15);x.strokeStyle='#8e7d5a';x.strokeRect(M0+5.5,M0+Hh-19.5,43,14);x.fillStyle='#f0dfba';x.font='11px Px,sans-serif';x.fillText(tacZ.toFixed(1)+'×',M0+11,M0+Hh-9)}
+ x.restore();
+ // 動態座標文字刻度（框外，不隨圖層裁切）
+ x.font=`11px Px,sans-serif`;x.fillStyle='#a89b7e';
+ for(let i=0;i<10;i++){const [u]=m2(-450+i*100,0);if(u<M0+4||u>M0+Wm-4)continue;const ch='ABCDEFGHJK'[i],cw=x.measureText(ch).width;x.fillText(ch,u-cw/2,M0-7)}
+ for(let j=0;j<15;j++){const [,q]=m2(0,700-j*100);if(q<M0+6||q>M0+Hh-4)continue;const s=String(j+1),sw=x.measureText(s).width;x.fillText(s,M0-sw-5,q+4)}
  // 地圖外框與黃銅四角括號
  x.strokeStyle='#8e7d5a';x.lineWidth=1.2;x.strokeRect(M0-.5,M0-.5,Wm+1,Hh+1);
  x.strokeStyle='#d6be86';x.lineWidth=2;const bl=10;
@@ -1965,7 +2049,7 @@ function drawTacU(cv){if(cv.width!=640){cv.width=640;cv.height=420}const x=cv.ge
  // 羅盤方位標
  {const cx=M0+Wm-18,cy=M0+20,r=11;x.fillStyle='rgba(22,20,15,0.72)';x.beginPath();x.arc(cx,cy,r+3,0,6.283);x.fill();
   x.strokeStyle='#c9b27a';x.beginPath();x.arc(cx,cy,r,0,6.283);x.stroke();
-  x.fillStyle='#f0c04c';x.beginPath();x.moveTo(cx,cy-r-2);x.lineTo(cx+3.5,cy+1);x.lineTo(cx,cy-1);x.lineTo(-3.5+cx,cy+1);x.closePath();x.fill();
+  x.fillStyle='#f0c04c';x.beginPath();x.moveTo(cx,cy-r-2);x.lineTo(cx+3.5,cy+1);x.lineTo(cx,cy-1);x.lineTo(cx-3.5,cy+1);x.closePath();x.fill();
   x.fillStyle='#efe6cc';x.font='10px Px,sans-serif';x.fillText('北',cx-5,cy+r+12)}
  // 右側：軍用資訊面板
  const lx=M0+Wm+14,lw=NW-lx-10,ly=M0,lh=Hh;
@@ -1987,12 +2071,17 @@ function drawTacU(cv){if(cv.width!=640){cv.width=640;cv.height=420}const x=cv.ge
   y+=8;
   if(k!='beach'){x.strokeStyle='rgba(201,178,122,0.16)';x.beginPath();x.moveTo(lx+10,y-4);x.lineTo(lx+lw-10,y-4);x.stroke()}}
  // 底部圖例與比例尺
- const by=NH-10;x.font='12px Px,sans-serif';x.fillStyle='#efe6cc';x.fillText(th.n+'　每格 100m',M0,by);
- let gx=M0+160;
- x.fillStyle='rgba(224,52,38,0.45)';x.beginPath();x.arc(gx+5,by-4,5,0,6.283);x.fill();x.strokeStyle='#ff7b66';x.stroke();x.fillStyle='#cfc4aa';x.fillText('防空射程',gx+14,by);gx+=76;
- x.strokeStyle='#ff6b4a';x.strokeRect(gx,by-9,9,9);x.fillText('核心設施',gx+13,by);gx+=76;
- x.fillStyle='#b5e1ef';x.fillRect(gx+1,by-7,8,4);x.fillText('友軍支援機',gx+13,by);
- x.fillStyle='#a89b7e';const nt='等級一：偵察完整';x.fillText(nt,NW-12-x.measureText(nt).width,by)}
+ const by=NH-10;x.font='11px Px,sans-serif';x.fillStyle='#efe6cc';x.fillText(th.n+' 100m/格',M0,by);
+ let gx=M0+136;
+ // 金色菱形＝任務目標
+ x.fillStyle='#f0c04c';x.beginPath();x.moveTo(gx+5,by-9);x.lineTo(gx+10,by-4);x.lineTo(gx+5,by+1);x.lineTo(gx,by-4);x.closePath();x.fill();x.fillStyle='#cfc4aa';x.fillText('目標',gx+13,by);gx+=52;
+ // 紅圈＝防空射程
+ x.fillStyle='rgba(224,52,38,0.45)';x.beginPath();x.arc(gx+5,by-4,5,0,6.283);x.fill();x.strokeStyle='#ff7b66';x.stroke();x.fillStyle='#cfc4aa';x.fillText('防空',gx+13,by);gx+=52;
+ // 橘框＝核心設施
+ x.strokeStyle='#ff6b4a';x.strokeRect(gx,by-8,8,8);x.fillStyle='#cfc4aa';x.fillText('設施',gx+12,by);gx+=50;
+ // 淡藍＝友軍機
+ x.fillStyle='#b5e1ef';x.fillRect(gx,by-6,8,4);x.fillStyle='#cfc4aa';x.fillText('友機',gx+12,by);
+ x.fillStyle='#a89b7e';const nt='滾輪／雙指縮放，放大後拖曳移動';x.fillText(nt,NW-12-x.measureText(nt).width,by)}
 
 // 這次出擊的隨機結果（配置、可選小隊有沒有出現），同一次出擊內固定
 function thPick(k,n,gen){if(!thL)return gen();const key=k+'|'+n;if(!(key in thL.pick))thL.pick[key]=gen();return thL.pick[key]}
