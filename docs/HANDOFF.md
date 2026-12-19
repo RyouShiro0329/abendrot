@@ -3,9 +3,9 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.74.0（GitHub Pages，介面改版、自訂按鍵、聯合作戰指揮室）
+- 版本：v0.74.1（GitHub Pages，啟動畫面定案為「前線哨所」）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
-- 試玩（Claude 作品未同步 v0.74.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
+- 試玩（Claude 作品未同步 v0.74.1）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
 
 ## 2. 進行中的 PR
