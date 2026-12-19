@@ -130,7 +130,8 @@ const lab=$('#lab'),labs=[];
 // 主人 2026-12-18：只顯示重要的戰場提示（擊毀、喪失戰鬥能力、部位破壞、跳彈、傷害數字與自己的動作），敵人的動向、裝填、瞄準、落點都不顯示
 const QUIET=/發現|伏擊|後撤|包抄|支援|瞄準|裝填|落點|升出坑口|換位置|換陣地|來襲|標定|俯衝|三聯砲|井開啟|豎起|充能|引信|返航|指揮鏈接|準備發射|收到座標|中了埋伏|砲擊　還有|門砲$|正在打登陸艇/;
 // 主人 2026-12-19：「部分黃字可以加回來例如被直升機鎖定那些 不然有時候沒注意到」→ 衝著你來、來不及看就會吃大虧的威脅，不過濾，並且一律在受損圖上方的黃色戰場訊息再講一次（敵人在畫面外也看得到）
-const WARN=/俯衝|低空掃射|空襲機隊來襲|火箭齊射來襲|反戰車砲瞄準|重砲瞄準|列車砲瞄準|座標標定完成|標定了你的位置|感測桅升起|軌道砲充能|光束砲充能|準備發射|導彈井開啟|陵寢列車砲開火|中了埋伏|潮間帶/;let warnT={};
+// 主人同日再收斂：「只需要提醒一些重要的 不用每個都提醒 例如被反戰車炮瞄準這些就不用」→ 只留空中攻擊、齊射與空襲、被標定（砲兵會變準）、頭目大招、中埋伏、灘頭火網
+const WARN=/俯衝|低空掃射|空襲機隊來襲|火箭齊射來襲|座標標定完成|標定了你的位置|軌道砲充能|光束砲充能|準備發射|導彈井開啟|陵寢列車砲開火|中了埋伏|潮間帶/;let warnT={};
 function warn(t){if(!WARN.test(t)||mode!='field'||P&&P.remote)return false;const now=G.uTime.value;if(now-(warnT[t]??-99)<4)return true;warnT[t]=now;$('#pcm').textContent=t;$('#pcm').hidden=false;msgT=3.2;return true}
 function label(p,t,c=''){const w=WARN.test(t);if(w)warn(t);if(QUIET.test(t)&&!w)return;if(labs.length>9)labs.shift().e.remove();const e=document.createElement('b');e.textContent=t;e.className=c;lab.append(e);for(const l of labs)if(l.p.distanceToSquared(p)<3)l.o+=17;labs.push({e,p:p.clone(),t:0,o:0,life:c.includes('k')?2.4:1.15})}
 const proj=p=>{const a=p.clone().project(cam);return[(a.x*.5+.5)*VW(),(-a.y*.5+.5)*VH()]};
@@ -1032,10 +1033,10 @@ function empAI(M,dt,d,to){const S=M.sp,a=M.parts,GR=M.grp;if(!P.alive)return;
 // ---- 灘頭預先標定火力（主人 2026-12-19：「最一開始登陸的地方有一段完全沒有敵人純走路……怎麼會沒有搶灘登陸時的感覺」）----
 // 考據（奧馬哈）：守軍不必看到人才開火。機槍裝在 Lafette 34 三腳架上，照事先量好的固定射線掃整片潮間帶；迫擊砲與野砲把潮間帶預先標定成方格，
 // 看到登陸艇靠岸就照方格落彈。卵石堤後面是死角，才有掩護。
-// 做法：座機在低潮線到卵石堤後（離低潮線 -6～155 公尺）之間，灘頭還能打的機槍朝你周圍掃射、迫擊砲與野砲砲廓朝你周圍落彈；打掉一座就少一份火力。
+// 做法：座機在低潮線到卵石堤後（離低潮線 -6～155 公尺）之間，灘頭還能打的機槍朝你周圍掃射、迫擊砲朝你周圍落彈（野砲砲廓與側射砲廓 v0.76.0 起擺在卵石堤頂，直接照射界打）；打掉一座就少一份火力。
 // 只算自己的座機，不送給隊友（每位隊員各自在自己的畫面算，避免重複）；一進潮間帶就讓灘頭據點進入交戰，接著由一般 AI 接手。
 const BF={on:0,mgT:2,moT:4,q:[],tip:0,st:{mg:0,mo:0}};
-const BF_MG=['tbmg','fmg','tbr35'],BF_MO=['tbmo','gw34','h669'];
+const BF_MG=['tbmg','fmg','tbr35'],BF_MO=['tbmo','gw34'];
 function bfSrc(ids,R){return foes.filter(M=>M.alive&&M.kind=='e'&&ids.includes(M.eid)&&empArmed(M)&&M.pos.z<-200&&Math.hypot(M.pos.x-P.pos.x,M.pos.z-P.pos.z)<R)}
 function bfQuiet(f){const a=MP.applying;MP.applying=true;try{f()}finally{MP.applying=a}}
 function beachFire(dt){if(BF.off||MAP.k!='l1n'||mode!='field'||!P||!P.alive||over||landS){BF.q.length=0;return}
@@ -1047,7 +1048,7 @@ function beachFire(dt){if(BF.off||MAP.k!='l1n'||mode!='field'||!P||!P.alive||ove
  BF.mgT-=dt;if(BF.mgT<=0&&!cover){const S=bfSrc(BF_MG,380);BF.mgT=S.length?rand(1.4,2.6)/Math.sqrt(S.length):3;if(S.length){BF.st.mg++;const M=S[rand(S.length)|0],a0=rand(6.283),r0=rand(0,8),sw=rand(-1,1)>0?1:-1,n=8+(rand(6)|0);
   for(let i=0;i<n;i++){const k=i/(n-1)-.5,at=v(P.pos.x+Math.cos(a0)*r0+sw*k*9,0,P.pos.z+Math.sin(a0)*r0+k*3);at.y=Math.max(0,height(at.x,at.z))+rand(.8,2.6);BF.q.push({M,at,t:i*.055,snd:i%2==0})}}}
  BF.moT-=dt;if(BF.moT<=0){const S=bfSrc(BF_MO,340);BF.moT=S.length?rand(3.5,6)/Math.sqrt(S.length):5;if(S.length){BF.st.mo++;const M=S[rand(S.length)|0],S2=M.sp,a=rand(6.283),r=rand(5,28),t=v(P.pos.x+Math.cos(a)*r,0,P.pos.z+Math.sin(a)*r+P.vel.z*rand(.5,1.5));t.y=Math.max(0,height(t.x,t.z));const m=M.muz.getWorldPosition(v()),he=S2.he||[7.1,48];
-  bfQuiet(()=>launch(M,m,t,S2.mode=='gun'?.35:1.15,{big:true,sr:he[0],sd:he[1],mark:t.clone()}));if(S2.mode=='gun'){flash(m,2.6,5);smoke(m,6,.75,{c:[.64,.6,.52],a:.85,life:1.2});SND.can(1)}else{flash(m,1.2,2);SND.can(.7)}}}}
+  bfQuiet(()=>launch(M,m,t,1.15,{big:true,sr:he[0],sd:he[1],mark:t.clone()}));flash(m,1.2,2);SND.can(.7)}}}
 // 鐵道單位：沿 L1.RAIL（送葬列車）或 L1.SPUR（陵寢）移動，世界座標 x＝L1.s×X（出擊時東西鏡像）
 function railInit(M){const L=M.sp.spur?L1.SPUR:L1.RAIL,s=L1.s;let acc=0;M.R=L.map(([X,z],i)=>{if(i){const[px,pz]=L[i-1];acc+=Math.hypot(s*(X-px),z-pz)}return[s*X,z,acc]});M.RL=acc;M.rs=M.sp.spur?acc-14:railProjS(M,M.pos.x,M.pos.z);M.rdir=Math.random()<.5?1:-1;railSet(M)}
 function railProjS(M,x,z){let b=0,bd=1e18;for(const p of M.R){const q=(p[0]-x)**2+(p[1]-z)**2;if(q<bd){bd=q;b=p[2]}}return b}
@@ -1326,9 +1327,11 @@ let thL=null,c3K=1,gates=[],gateP=[],gateS=null,landS=null;
 // ---- 等級一 合併大地圖（主人 2026-12-18 定案重製，T-012）：五區各 500×500 無縫一整張，每次出擊東西隨機鏡像 ----
 // 敵人第一步先用現有單位擺在合理位置（碉堡、砲都放在打得到玩家路線的地方）；第二步起逐批換成 1944 年德軍真實口徑的新單位
 const XRz=z=>xrL(z);
+// 卵石堤頂（離低潮線 145 公尺）：側射砲廓與野砲砲廓蓋在海堤線上，射口沿灘頭橫掃，越過卵石堤看得到潮間帶（主人 2026-12-19：原本擺在崖腳、射界沒對準灘頭與谷口）
+const SHZ=X=>shoreL(X)+L1.TIDE+8;
 const G1=[
  // 灘頭守軍照奧馬哈（DESIGN「等級一德軍火砲與工事」第三節）：兩端 R677 砲廓沿灘對射；每條谷口一個據點＝H669 野砲砲廓側射＋R667 守反戰車牆缺口（這 8 座是搶灘目標）
- {n:'灘頭砲廓群',fixed:1,goal:1,r:[[-166,-470]],p:[[-196,-476],[224,-474],[-114,-460],[-168,-456],[36,-460],[-20,-456],[124,-460],[178,-456]],t:[EI('c677'),EI('c677'),EI('h669'),EI('r667'),EI('h669'),EI('r667'),EI('h669'),EI('r667')],y:[PI/2+.3,-(PI/2+.3),-(PI/2+.45),PI/2,-(PI/2+.45),PI/2,PI/2+.45,-PI/2]},
+ {n:'灘頭砲廓群',fixed:1,goal:1,r:[[-166,-470]],p:[[-196,SHZ(-196)],[224,SHZ(224)],[-114,SHZ(-114)],[-168,-456],[36,SHZ(36)],[-20,-456],[124,SHZ(124)],[178,-456]],t:[EI('c677'),EI('c677'),EI('h669'),EI('r667'),EI('h669'),EI('r667'),EI('h669'),EI('r667')],y:[PI/2+.3,-(PI/2+.3),-(PI/2+.45),PI/2,-(PI/2+.45),PI/2,PI/2+.45,-PI/2]},
  // 谷口據點的托布魯克坑與露天機槍（中谷口多一座 R35 砲塔與前沿觀測所）
  {n:'西谷口據點',fixed:1,r:[[-140,-450]],p:[[-156,-446],[-124,-444],[-132,-432]],t:[EI('tbmg'),EI('tbmo'),EI('fmg')],y:[PI,PI,PI]},
  {n:'中谷口據點',fixed:1,r:[[10,-450]],p:[[-8,-446],[28,-444],[52,-472],[18,-432],[70,-346]],t:[EI('tbmg'),EI('tbmo'),EI('tbr35'),EI('fmg'),EI('ost')],y:[PI,PI,PI,PI,PI]},
