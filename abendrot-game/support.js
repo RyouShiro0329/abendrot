@@ -8,9 +8,9 @@ export const aircraftSpecs = Object.freeze({
 })
 // 敵方防空火力對支援機的射程、射擊間隔與單發／單輪傷害
 export function aaProfile(id, kind) {
- if (id === 'flak88') return {range:190, cd:2.4,  dmg:75, big:true}
- if (id === 'opel')   return {range:140, cd:0.45, dmg:18, big:false}
- if (id === 'fv38' || kind === 'q') return {range:120, cd:0.18, dmg:6, big:false}
+ if (id === 'flak88') return {range:260, cd:2.2,  dmg:85, big:true}
+ if (id === 'opel')   return {range:180, cd:0.42, dmg:20, big:false}
+ if (id === 'fv38' || kind === 'q') return {range:150, cd:0.16, dmg:7, big:false}
  return null
 }
 export function supportLedger() {

@@ -1173,16 +1173,48 @@ function requestSupport(from,o){
    banner('空投補給已領取');dia()
   }
  }
- function supportOverlay(ctx,m2){
-  const box=(col,row,radius,color)=>{
+ function supportOverlay(ctx,m2,clipRect){
+  const box=(col,row,radius,color,dash)=>{
    const left=Math.max(0,col-radius),top=Math.max(0,row-radius)
    const [x,y]=m2(left*100-500,750-top*100)
-   ctx.strokeStyle=color;ctx.strokeRect(x,y,(Math.min(10,col+radius+1)-left)*364/15,(Math.min(15,row+radius+1)-top)*364/15)
+   ctx.save();if(dash)ctx.setLineDash(dash)
+   ctx.strokeStyle=color;ctx.lineWidth=1.5
+   ctx.strokeRect(x+.5,y+.5,(Math.min(10,col+radius+1)-left)*364/15-1,(Math.min(15,row+radius+1)-top)*364/15-1)
+   ctx.restore()
   }
-  for(const r of reports){box(r.col,r.row,1,'#8dbdb6');for(const p of r.points){const [x,y]=m2(...p);ctx.fillStyle='#ffc891';ctx.fillRect(x-2,y-2,4,4)}}
+  // 繪製仍存活且可開火的敵方防空火力圈（裁切在地圖框內）
+  ctx.save()
+  if(clipRect){ctx.beginPath();ctx.rect(...clipRect);ctx.clip()}
+  const scale=364/1500
+  for(const m of foes){
+   if(!m.alive||(m.kind==='e'?!empArmed(m):m.parts.gun?.alive===false))continue
+   const aa=aaProfile(m.eid,m.kind);if(!aa)continue
+   const [ax,ay]=m2(m.pos.x,m.pos.z),rr=aa.range*scale
+   ctx.fillStyle=aa.big?'rgba(224,52,38,0.14)':'rgba(224,84,56,0.09)'
+   ctx.beginPath();ctx.arc(ax,ay,rr,0,6.283);ctx.fill()
+   ctx.setLineDash(aa.big?[5,3]:[3,3])
+   ctx.strokeStyle=aa.big?'rgba(255,108,84,0.82)':'rgba(235,104,78,0.58)'
+   ctx.lineWidth=aa.big?1.4:1
+   ctx.beginPath();ctx.arc(ax,ay,rr,0,6.283);ctx.stroke()
+   ctx.setLineDash([])
+   // 中心防空砲準星記號
+   ctx.fillStyle=aa.big?'#ff7b66':'#f09b78'
+   ctx.fillRect(ax-2,ay-2,4,4)
+  }
+  ctx.restore()
+  for(const r of reports){box(r.col,r.row,1,'#8dbdb6',[4,3]);for(const p of r.points){const [x,y]=m2(...p);ctx.fillStyle='#ffc891';ctx.fillRect(x-2,y-2,4,4)}}
+  // 選擇目標格時，預覽支援機從南側海面進場的航線
+  if(selectedCell&&DZ&&DZ[dzI]){
+   const tx=selectedCell.col*100-450,tz=700-selectedCell.row*100
+   const [sx,sy]=m2(DZ[dzI].p[0],-750),[ex,ey]=m2(tx,tz)
+   ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='rgba(255,242,160,0.78)';ctx.lineWidth=1.5
+   ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();ctx.restore()
+  }
   for(const f of flights.values()){
-   if(!f.done)box(f.col,f.row,f.type==='recon'?1:0,'#cbb483')
-   const [x,y]=m2(f.pl.position.x,f.pl.position.z)
+   if(!f.done)box(f.col,f.row,f.type==='recon'?1:0,'#cbb483',[3,2])
+   const [sx,sy]=m2(f.entryX,-750),[x,y]=m2(f.pl.position.x,f.pl.position.z)
+   ctx.save();ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(181,225,239,0.5)';ctx.lineWidth=1.2
+   ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(x,y);ctx.stroke();ctx.restore()
    const [x2,y2]=m2(f.pl.position.x+f.dir.x*10,f.pl.position.z+f.dir.z*10)
    const ang=Math.atan2(y2-y,x2-x)
    ctx.save();ctx.translate(x,y);ctx.rotate(ang)
@@ -1200,12 +1232,12 @@ function requestSupport(from,o){
    ctx.fillStyle=r<.3?'#e7604a':r<.6?'#f0c04c':'#86d16a'
    ctx.fillRect(x-10,y-14,Math.round(20*r),2)
   }
- if(selectedCell?.spot){
-  const [x,y]=m2(selectedCell.spot.x,selectedCell.spot.z)
-  ctx.fillStyle='#fff2a0';ctx.fillRect(x-2,y-2,4,4)
+  if(selectedCell?.spot){
+   const [x,y]=m2(selectedCell.spot.x,selectedCell.spot.z)
+   ctx.fillStyle='#fff2a0';ctx.fillRect(x-2,y-2,4,4)
+  }
+  if(selectedCell)box(selectedCell.col,selectedCell.row,selection==='recon'?1:0,'#fff2a0')
  }
- if(selectedCell)box(selectedCell.col,selectedCell.row,selection==='recon'?1:0,'#fff2a0')
-}
 
 function wrapT(x,t,w){const out=[];let l='';for(const ch of t){if(x.measureText(l+ch).width>w){out.push(l);l=ch}else l+=ch}if(l)out.push(l);return out}
 function drawTac(cv){if(MAP.uni){drawTacU(cv);return}if(cv.width!=640){cv.width=640;cv.height=420}const x=cv.getContext('2d'),NW=cv.width,NH=cv.height,th=TH[MAP.th];x.imageSmoothingEnabled=false;x.fillStyle='#1d1a14';x.fillRect(0,0,NW,NH);if(!th||!thL)return;
@@ -1797,6 +1829,10 @@ const G1=[
  // 據點之間：崖頂野戰機槍；崖頂後方迫擊砲坑預先標定谷口（PRE）
  {n:'崖頂機槍線',fixed:1,r:[[-80,-344]],p:[[-300,-350],[-210,-346],[-80,-344],[84,-350]],t:[EI('fmg'),EI('fmg'),EI('fmg'),EI('fmg')],y:[PI,PI,PI,PI]},
  {n:'崖後迫擊砲',fixed:1,r:[[0,-260]],p:[[-70,-280],[60,-236]],t:[EI('gw34'),EI('gw34')],y:[PI,PI]},
+ // 前線防空（涵蓋三條登陸航線，需先推進壓制才能安全空投／轟炸）
+ {n:'崖頂防空陣地',fixed:1,r:[[12,-330]],p:[[-140,-330],[12,-330],[152,-332]],t:[EI('opel'),EI('fv38'),EI('fv38')],y:[PI,PI,PI]},
+ // 中段防空網（涵蓋樹籬區與河谷通道，銜接補給站與機場防空）
+ {n:'中段防空網',fixed:1,r:[[-120,40]],p:[[-200,-105],[-120,40],[220,-40],[160,210]],t:[EI('fv38'),EI('opel'),EI('opel'),EI('fv38')],y:[PI,PI,PI,PI]},
  // 瓦勒岬砲台（隆格模型）：4 座 M272 射口朝海，射擊指揮所在崖邊，3 門四聯裝防空
  {n:'瓦勒岬砲台',fixed:1,r:[[-370,-540]],p:[[-430,-532],[-390,-536],[-350,-536],[-310,-532],[-370,-572],[-455,-520],[-300,-542],[-370,-512]],t:[EI('m272'),EI('m272'),EI('m272'),EI('m272'),EI('fcp'),EI('fv38'),EI('fv38'),EI('fv38')],y:[2.36,2.36,2.36,2.36,PI,PI,PI,PI]},
  {n:'觀測岬',fixed:1,r:[[430,-552]],p:[[430,-560],[450,-540],[410,-548]],t:[EI('ost'),EI('fv38'),EI('tbmg')],y:[-1.75,-1.75,-1.75]},
@@ -1889,26 +1925,74 @@ let tacBg=null;
 function tacImg(){const T=L1.TEX;if(tacBg&&tacBg.s==L1.s&&tacBg.T==T)return tacBg.c;const w=250,h=375,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h);
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const X=L1.s*((i+.5)/w*1000-500),z=750-(j+.5)/h*1500,ti=Math.floor((X+500)/2),tj=Math.floor((z+750)/2),o=(tj*T.W+ti)*4,q=(j*w+i)*4;im.data[q]=T.a[o]*.8;im.data[q+1]=T.a[o+1]*.8;im.data[q+2]=T.a[o+2]*.8;im.data[q+3]=255}
  x.putImageData(im,0,0);tacBg={s:L1.s,T,c};return c}
-function drawTacU(cv){if(cv.width!=640){cv.width=640;cv.height=420}const x=cv.getContext('2d'),NW=cv.width,NH=cv.height,th=TH[MAP.th];x.imageSmoothingEnabled=false;x.fillStyle='#1d1a14';x.fillRect(0,0,NW,NH);
- const M0=26,Hh=NH-M0-30,Wm=Hh*2/3,F=16,m2=(wx,wz)=>[M0+(wx+500)/1000*Wm,M0+(750-wz)/1500*Hh];
+function drawTacU(cv){if(cv.width!=640){cv.width=640;cv.height=420}const x=cv.getContext('2d'),NW=cv.width,NH=cv.height,th=TH[MAP.th];x.imageSmoothingEnabled=false;
+ // 背景底盤：深軍橄欖碳黑＋雙層黃銅細邊框
+ x.fillStyle='#16140f';x.fillRect(0,0,NW,NH);
+ x.strokeStyle='#6e6045';x.lineWidth=1.5;x.strokeRect(1.5,1.5,NW-3,NH-3);
+ x.strokeStyle='#332d21';x.lineWidth=1;x.strokeRect(4.5,4.5,NW-9,NH-9);
+ const M0=26,Hh=NH-M0-30,Wm=Hh*2/3,F=15,m2=(wx,wz)=>[M0+(wx+500)/1000*Wm,M0+(750-wz)/1500*Hh];
+ // 地圖本體陰影底與地形底圖
+ x.fillStyle='#0d0c09';x.fillRect(M0-2,M0-2,Wm+4,Hh+4);
  x.drawImage(tacImg(),M0,M0,Wm,Hh);
- x.strokeStyle='#efe6cc30';x.lineWidth=1;x.font=`${F-4}px Px,sans-serif`;x.fillStyle='#8a8069';
- for(let i=0;i<=10;i++){const u=M0+i*Wm/10;x.beginPath();x.moveTo(u,M0);x.lineTo(u,M0+Hh);x.stroke();if(i<10)x.fillText('ABCDEFGHJK'[i],u+Wm/20-4,M0-6)}
- for(let j=0;j<=15;j++){const q=M0+j*Hh/15;x.beginPath();x.moveTo(M0,q);x.lineTo(M0+Wm,q);x.stroke();if(j<15)x.fillText(String(j+1),4,q+Hh/30+4)}
+ // 細微暗角／復古戰術紙壓色
+ const vg=x.createRadialGradient(M0+Wm*.5,M0+Hh*.5,Hh*.22,M0+Wm*.5,M0+Hh*.5,Hh*.72);
+ vg.addColorStop(0,'rgba(24,20,12,0)');vg.addColorStop(1,'rgba(12,10,7,0.38)');
+ x.fillStyle=vg;x.fillRect(M0,M0,Wm,Hh);
+ // 座標格線與刻度
+ x.strokeStyle='rgba(239,230,204,0.16)';x.lineWidth=1;x.font=`11px Px,sans-serif`;x.fillStyle='#a89b7e';
+ for(let i=0;i<=10;i++){const u=M0+i*Wm/10;x.beginPath();x.moveTo(u,M0);x.lineTo(u,M0+Hh);x.stroke();if(i<10){const ch='ABCDEFGHJK'[i],cw=x.measureText(ch).width;x.fillText(ch,u+Wm/20-cw/2,M0-7)}}
+ for(let j=0;j<=15;j++){const q=M0+j*Hh/15;x.beginPath();x.moveTo(M0,q);x.lineTo(M0+Wm,q);x.stroke();if(j<15){const s=String(j+1),sw=x.measureText(s).width;x.fillText(s,M0-sw-5,q+Hh/30+4)}}
+ // 戰區框線（目前所在區高亮）
  const RC={beach:'#d8c24a',boc:'#9fbf6a',val:'#7fb0c0',air:'#c8b8a0',core:'#e08a6a'};
- for(const k in L1.REG){const[a,b,c,d]=L1.REG[k],xa=L1.s*a,xc=L1.s*c,[u0,q0]=m2(Math.min(xa,xc),d),[u1,q1]=m2(Math.max(xa,xc),b);x.strokeStyle=RC[k];x.lineWidth=regionOf(P.pos.x,P.pos.z)==k?3:1.5;x.strokeRect(u0+1,q0+1,u1-u0-2,q1-q0-2)}
+ const cur=regionOf(P.pos.x,P.pos.z);
+ for(const k in L1.REG){const[a,b,c,d]=L1.REG[k],xa=L1.s*a,xc=L1.s*c,[u0,q0]=m2(Math.min(xa,xc),d),[u1,q1]=m2(Math.max(xa,xc),b),act=cur==k;
+  if(act){x.fillStyle=RC[k]+'14';x.fillRect(u0+1,q0+1,u1-u0-2,q1-q0-2)}
+  x.strokeStyle=act?RC[k]:RC[k]+'b8';x.lineWidth=act?2.5:1.2;x.strokeRect(u0+1,q0+1,u1-u0-2,q1-q0-2)}
  x.lineWidth=1;
- for(const S of th.src){const n=uAlive(S);if(!n)continue;const o=uSrc(S),[u,q]=m2(o.x,o.z);x.strokeStyle='#e0412e';x.lineWidth=2;x.strokeRect(u-8,q-8,16,16);x.lineWidth=1}
- x.fillStyle='#ff5a44';for(const M of foes)if(M.alive&&!(M.grp&&M.grp.raid)){const[u,q]=m2(M.pos.x,M.pos.z);x.fillRect(u-1.5,q-1.5,3,3)}
- {const[u,q]=m2(P.pos.x,P.pos.z);x.save();x.translate(u,q);x.rotate(P.yaw);x.fillStyle='#f0c04c';x.strokeStyle='#16130f';x.beginPath();x.moveTo(0,-8);x.lineTo(6,7);x.lineTo(-6,7);x.closePath();x.fill();x.stroke();x.restore()}
- {const cx=M0+Wm-14,cy=M0+18,r=10;x.strokeStyle='#efe6cc';x.beginPath();x.arc(cx,cy,r,0,6.283);x.stroke();x.fillStyle='#f0c04c';x.beginPath();x.moveTo(cx,cy-r-5);x.lineTo(cx+4,cy);x.lineTo(cx-4,cy);x.fill();x.fillStyle='#efe6cc';x.fillText('北',cx-6,cy+r+14)}
- supportOverlay(x,m2)
- // 右側：各區敵情與連動
- const lx=M0+Wm+18,tw=NW-lx-12;let y=M0+4;x.font=`${F}px Px,sans-serif`;const cur=regionOf(P.pos.x,P.pos.z);
- for(const k of['core','air','val','boc','beach']){x.fillStyle=RC[k];x.fillRect(lx,y+2,10,10);x.fillStyle=k==cur?'#f0c04c':'#efe6cc';x.fillText(L1.RN[k]+(k==cur?'　◀ 你在這裡':''),lx+16,y+F-2);y+=F+3;
-  const S=th.src.filter(S=>S.reg==k);for(const s of S){const n=uAlive(s);x.fillStyle=n?'#ff8a70':'#8a8069';x.fillText(n?(s.k=='arty'?'被發現就砲擊':s.k=='air'?'出動空襲':'敵人更準、支援更快')+'（剩 '+n+'）':s.n+'已摧毀',lx+16,y+F-2);y+=F+2}
-  x.fillStyle='#cfc6ad';x.font=`${F-2}px Px,sans-serif`;for(const l of wrapT(x,'敵情：'+regInfo(k),tw-16).slice(0,2)){x.fillText(l,lx+16,y+F-3);y+=F}x.font=`${F}px Px,sans-serif`;y+=6}
- x.fillStyle='#efe6cc';x.fillText(th.n+'　戰術圖（每格 100 公尺）',M0,NH-9);x.fillStyle='#b9ad92';const nt='等級一：偵察完整';x.fillText(nt,NW-12-x.measureText(nt).width,NH-9)}
+ // 防空火力圈、偵察報告、預覽航線與支援機
+ supportOverlay(x,m2,[M0,M0,Wm,Hh]);
+ // 關鍵設施目標方框與敵軍位置點
+ for(const S of th.src){const n=uAlive(S);if(!n)continue;const o=uSrc(S),[u,q]=m2(o.x,o.z);x.strokeStyle='#ff6b4a';x.lineWidth=1.8;x.strokeRect(u-7,q-7,14,14);x.fillStyle='#ff6b4a33';x.fillRect(u-6,q-6,12,12)}
+ x.lineWidth=1;
+ for(const M of foes){if(!M.alive||(M.grp&&M.grp.raid))continue;const[u,q]=m2(M.pos.x,M.pos.z),isAA=!!aaProfile(M.eid,M.kind);x.fillStyle=isAA?'#ff9876':'#ff5a44';x.fillRect(u-(isAA?2:1.5),q-(isAA?2:1.5),isAA?4:3,isAA?4:3)}
+ // 玩家座機指標
+ {const[u,q]=m2(P.pos.x,P.pos.z);x.save();x.translate(u,q);x.rotate(P.yaw);x.fillStyle='#f0c04c';x.strokeStyle='#16130f';x.lineWidth=1.2;x.beginPath();x.moveTo(0,-8);x.lineTo(5.5,6.5);x.lineTo(0,3.5);x.lineTo(-5.5,6.5);x.closePath();x.fill();x.stroke();x.restore()}
+ // 地圖外框與黃銅四角括號
+ x.strokeStyle='#8e7d5a';x.lineWidth=1.2;x.strokeRect(M0-.5,M0-.5,Wm+1,Hh+1);
+ x.strokeStyle='#d6be86';x.lineWidth=2;const bl=10;
+ for(const[cx,cy,dx,dy]of[[M0,M0,1,1],[M0+Wm,M0,-1,1],[M0,M0+Hh,1,-1],[M0+Wm,M0+Hh,-1,-1]]){x.beginPath();x.moveTo(cx+dx*bl,cy);x.lineTo(cx,cy);x.lineTo(cx,cy+dy*bl);x.stroke()}
+ x.lineWidth=1;
+ // 羅盤方位標
+ {const cx=M0+Wm-18,cy=M0+20,r=11;x.fillStyle='rgba(22,20,15,0.72)';x.beginPath();x.arc(cx,cy,r+3,0,6.283);x.fill();
+  x.strokeStyle='#c9b27a';x.beginPath();x.arc(cx,cy,r,0,6.283);x.stroke();
+  x.fillStyle='#f0c04c';x.beginPath();x.moveTo(cx,cy-r-2);x.lineTo(cx+3.5,cy+1);x.lineTo(cx,cy-1);x.lineTo(-3.5+cx,cy+1);x.closePath();x.fill();
+  x.fillStyle='#efe6cc';x.font='10px Px,sans-serif';x.fillText('北',cx-5,cy+r+12)}
+ // 右側：軍用資訊面板
+ const lx=M0+Wm+14,lw=NW-lx-10,ly=M0,lh=Hh;
+ x.fillStyle='#1f1c15';x.fillRect(lx,ly,lw,lh);
+ x.strokeStyle='#5a4f3a';x.lineWidth=1;x.strokeRect(lx+.5,ly+.5,lw-1,lh-1);
+ x.fillStyle='#2a261c';x.fillRect(lx+1,ly+1,lw-2,24);
+ x.font=`13px Px,sans-serif`;x.fillStyle='#e8d5a3';x.fillText('戰區情報與連動',lx+10,ly+17);
+ x.fillStyle='#b5a684';x.font='11px Px,sans-serif';const aaN=foes.filter(m=>m.alive&&(m.kind==='e'?empArmed(m):m.parts.gun?.alive!==false)&&aaProfile(m.eid,m.kind)).length;
+ const at='防空 '+aaN+' 門';x.fillText(at,lx+lw-x.measureText(at).width-10,ly+17);
+ let y=ly+34;const px=lx+10,tw=lw-20;
+ for(const k of['core','air','val','boc','beach']){const act=cur==k;
+  if(act){x.fillStyle=RC[k]+'1a';x.fillRect(lx+4,y-4,lw-8,54);x.fillStyle=RC[k];x.fillRect(lx+4,y-4,3,54)}
+  x.fillStyle=RC[k];x.fillRect(px,y,9,9);
+  x.font=`14px Px,sans-serif`;x.fillStyle=act?'#f0c04c':'#efe6cc';x.fillText(L1.RN[k]+(act?' ◀':''),px+14,y+10);y+=15;
+  const S=th.src.filter(S=>S.reg==k);x.font='12px Px,sans-serif';
+  for(const s of S){const n=uAlive(s);x.fillStyle=n?'#ff8f75':'#7d7460';x.fillText(n?(s.k=='arty'?'被發現砲擊':s.k=='air'?'出動空襲':'強化命中與支援')+'（剩 '+n+'）':s.n+'已摧毀',px+14,y+10);y+=14}
+  x.fillStyle='#c4baa0';x.font='11px Px,sans-serif';
+  for(const l of wrapT(x,regInfo(k),tw-14).slice(0,2)){x.fillText(l,px+14,y+9);y+=13}
+  y+=8;
+  if(k!='beach'){x.strokeStyle='rgba(201,178,122,0.16)';x.beginPath();x.moveTo(lx+10,y-4);x.lineTo(lx+lw-10,y-4);x.stroke()}}
+ // 底部圖例與比例尺
+ const by=NH-10;x.font='12px Px,sans-serif';x.fillStyle='#efe6cc';x.fillText(th.n+'　每格 100m',M0,by);
+ let gx=M0+160;
+ x.fillStyle='rgba(224,52,38,0.45)';x.beginPath();x.arc(gx+5,by-4,5,0,6.283);x.fill();x.strokeStyle='#ff7b66';x.stroke();x.fillStyle='#cfc4aa';x.fillText('防空射程',gx+14,by);gx+=76;
+ x.strokeStyle='#ff6b4a';x.strokeRect(gx,by-9,9,9);x.fillText('核心設施',gx+13,by);gx+=76;
+ x.fillStyle='#b5e1ef';x.fillRect(gx+1,by-7,8,4);x.fillText('友軍支援機',gx+13,by);
+ x.fillStyle='#a89b7e';const nt='等級一：偵察完整';x.fillText(nt,NW-12-x.measureText(nt).width,by)}
 
 // 這次出擊的隨機結果（配置、可選小隊有沒有出現），同一次出擊內固定
 function thPick(k,n,gen){if(!thL)return gen();const key=k+'|'+n;if(!(key in thL.pick))thL.pick[key]=gen();return thL.pick[key]}
