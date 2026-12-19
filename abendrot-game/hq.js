@@ -85,17 +85,20 @@ export function chute(scene,r=5.2,L=10){const b=new B();
  const rr=r*Math.sin(PI*.42),yr=L;for(let k=0;k<8;k++){const a=k*PI/4;b.rod(0,0,0,Math.cos(a)*rr,yr,Math.sin(a)*rr,.03,0x3b3833,{k:2})}
  const m=b.mesh(mat());scene.add(m);return m}
 
-// 支援指令・盟軍雙發中型戰術轟炸機（獨立模型 sup_bomber.py，1/5 比例烘焙、放大 5 倍）
+// 支援指令・雙發中型戰術轟炸機（歷史原型：B-25 米契爾式，1/5 比例烘焙、放大 5 倍）
 export function bomberPlane(scene){const g=new T.Group(),C=PAL.air,body=blMesh('xb_hull',C),pr=[];g.add(body);
- for(const x of[-.96,.96]){const p=blMesh('xb_prop',C);p.position.set(x,.08,.96);g.add(p);pr.push(p)}
+ for(const x of[-.88,.88]){const p=blMesh('xb_prop',C);p.position.set(x,.07,.96);g.add(p);pr.push(p)}
  body.onBeforeRender=()=>{const t=performance.now()*.034;pr.forEach((p,i)=>p.rotation.z=t+i*1.7)};
  g.scale.setScalar(5);scene.add(g);return g}
 
-// 支援指令・盟軍單發高空照相偵察機（獨立模型 sup_recon.py，1/5 比例烘焙、放大 5 倍）
+// 支援指令・單發高空照相偵察機（歷史原型：F-6D 野馬偵察型，1/5 比例烘焙、放大 5 倍）
 export function reconPlane(scene){const g=new T.Group(),C=PAL.air,body=blMesh('xr_hull',C),pr=blMesh('xr_prop',C);g.add(body);
- pr.position.set(0,0,1.26);g.add(pr);
+ pr.position.set(0,0,1.20);g.add(pr);
  body.onBeforeRender=()=>{pr.rotation.z=performance.now()*.038};
  g.scale.setScalar(5);scene.add(g);return g}
+
+// 支援指令・獨立 500 磅航空炸彈（投彈時實際從機腹彈艙落下，1/2 比例烘焙、放大 2 倍）
+export function dropBomb(scene){const m=blMesh('xb_bomb',PAL.air);m.scale.setScalar(2);scene.add(m);return m}
 
 // 支援指令・空投物資托盤與降落傘（獨立模型 sup_crate.py，1/2 比例烘焙、放大 2 倍）
 export function supplyCrate(scene){const g=new T.Group(),C=PAL.air,crate=blMesh('xc_crate',C),ch=blMesh('xc_chute',C);

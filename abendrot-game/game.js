@@ -4,7 +4,7 @@ import {B,mat,G,height,groundMat,Parts,Pipe,hex,swamp,rim,setTerrain,TER,BOC,BCH
 import {SB} from './snd.js';
 import {bgmSys} from './bgm.js';
 import {XR} from './xr.js';
-import {hqWorld,transport,chute,bomberPlane,reconPlane,supplyCrate} from './hq.js';
+import {hqWorld,transport,chute,bomberPlane,reconPlane,supplyCrate,dropBomb} from './hq.js';
 import {beach,valley,airfield,town,merged,lcraft,gateMark,WIN,AF,TN,RV} from './theater.js';
 import {build as l1Build,l1Mirror} from './l1n.js';
 import {emplace,empArmed,EMP} from './emplace.js';
@@ -933,7 +933,7 @@ function drawMap(cv,big){const x=cv.getContext('2d'),N=cv.width;x.imageSmoothing
 let tac=true;
 const supportNames={supply:'空投',recon:'偵察',bomb:'轟炸'}
 let ledger=supportLedger(), selection=null, selectedCell=null, orderSeq=0, supportMessage=''
-const flights=new Map(), supplies=[], reports=[]
+const flights=new Map(), supplies=[], reports=[], fallingBombs=[]
 const flightView=$('#flightView')
 let watchingFlight=false
 flightView.onpointerdown=e=>{
@@ -951,7 +951,8 @@ function clearSupport(){
  watchingFlight=false;flightView.hidden=true
  for(const f of flights.values())scene.remove(f.pl)
  for(const crate of supplies)scene.remove(crate.mesh)
- flights.clear();supplies.length=reports.length=0
+ for(const b of fallingBombs)scene.remove(b.mesh)
+ flights.clear();supplies.length=reports.length=fallingBombs.length=0
  ledger=supportLedger();selection=selectedCell=null;supportMessage=''
 }
 function orderUI(){
@@ -1049,8 +1050,12 @@ function applySupport(e){
    c.mesh.position.set(at.x,f.pl.position.y,at.z)
    supplies.push({mesh:c.mesh,chute:c.chute,y:at.y,t:0})
   }else if(f.type==='bomb'){
-   boom(at.clone().add(v(0,1,0)),7)
-   if(!MP.client)for(const m of foes)if(m.alive&&Math.abs(m.pos.x-f.x)<50&&Math.abs(m.pos.z-f.z)<50)splash(m,m.pos.clone(),14,130)
+   const right=v(f.dir.z,0,-f.dir.x)
+   for(let i=0;i<5;i++){
+    const b=dropBomb(scene),delay=i*.22,lat=(i-2)*6
+    b.visible=false
+    fallingBombs.push({mesh:b,pos:v(f.pl.position.x,f.pl.position.y-1.8,f.pl.position.z).addScaledVector(right,lat),vx:f.dir.x*22,vy:0,vz:f.dir.z*22,delay,yaw:f.pl.rotation.y,tx:f.x,tz:f.z,hit:false,smk:0})
+   }
   }else{
    reports.push({col:f.col,row:f.row,points:e.points||[]})
    if(e.points?.length){xpAdd(15);msn.reconMerit=(msn.reconMerit||0)+15}
@@ -1081,6 +1086,27 @@ function supportStep(dt){
    }
   }
   if(f.done&&f.distance>f.length+260){removeSupportPlane(f)}
+ }
+ for(let i=fallingBombs.length-1;i>=0;i--){
+  const b=fallingBombs[i]
+  if(b.delay>0){b.delay-=dt;continue}
+  b.mesh.visible=true
+  b.vy-=22*dt
+  b.pos.x+=b.vx*dt;b.pos.y+=b.vy*dt;b.pos.z+=b.vz*dt
+  b.mesh.position.copy(b.pos)
+  const vh=Math.hypot(b.vx,b.vz)
+  b.mesh.rotation.order='YXZ'
+  b.mesh.rotation.y=b.yaw
+  b.mesh.rotation.x=Math.atan2(-b.vy,Math.max(1,vh))
+  b.smk+=dt
+  if(b.smk>.08){b.smk=0;smoke(b.pos.clone(),1,.38,{life:.45,a:.5,c:[.42,.38,.34]})}
+  const gy=height(b.pos.x,b.pos.z)
+  if(b.pos.y<=gy+.4){
+   const at=v(b.pos.x,gy+.6,b.pos.z)
+   boom(at,5.2);SND.boom(1.1);shake=Math.max(shake,.32)
+   if(!MP.client)for(const m of foes)if(m.alive&&Math.hypot(m.pos.x-at.x,m.pos.z-at.z)<24)splash(m,at,16,95)
+   scene.remove(b.mesh);fallingBombs.splice(i,1)
+  }
  }
  for(const crate of supplies){
   const mesh=crate.mesh

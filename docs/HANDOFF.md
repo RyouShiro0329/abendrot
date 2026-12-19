@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.80.0（修正戰術地圖使用指令後自動關閉；支援指令改用獨立轟炸機、偵察機、運輸機與帶降落傘空投物資托盤模型。已推送至 `main`，GitHub Pages 自動部署；試玩作品待有發布工具的環境補發）
+- 版本：v0.81.0（支援飛機依歷史原型升級：轟炸機參考 B-25J 米契爾式、偵察機參考 F-6D 野馬偵察型，並新增轟炸時實際落下的 5 枚獨立 500 磅航空炸彈 `xb_bomb`。已推送至 `main`，GitHub Pages 自動部署；試玩作品待有發布工具的環境補發）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
