@@ -13,6 +13,8 @@
 | `abendrot-game/models.js` | 程式積木版模型、場景與要塞配置、色票 `PAL` |
 | `abendrot-game/xr.js` | 右上角裝甲受損圖 |
 | `abendrot-game/snd.js` | 音效取樣（base64 OGG） |
+| `abendrot-game/bgm.js` | 背景音樂控制 |
+| `abendrot-game/bgm/` | 背景音樂與勝利返回音（OGG，相對路徑載入） |
 | `abendrot-game/tpl.html` | 頁面樣板與 CSS |
 | `abendrot-game/*.py` | Blender 建模腳本，產生 `bl0.js`、`bl.js` |
 | `abendrot-game/build.py` | 打包成單一 HTML |
@@ -71,3 +73,5 @@ python3 build.py
 ## 音效授權
 
 取樣音效來自 Freesound 與 npm 套件 `@fastmotion/sfx`，皆為 CC0；機槍聲由 `sfx/synth_gen.py` 合成。
+
+基地與標題音樂〈I Want to go Home〉由 Eldritch Grim 製作，CC0，來源 https://opengameart.org/content/i-want-to-go-home 。戰場曲由使用者提供。檔案與重新編碼說明在 `abendrot-game/bgm/CREDITS.txt`。

@@ -3,13 +3,13 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.74.1（GitHub Pages，啟動畫面定案為「前線哨所」）
+- 版本：v0.75.0（GitHub Pages，背景音樂與音樂音量；啟動畫面仍是「前線哨所」）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品未同步 v0.74.1）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
 
 ## 2. 進行中的 PR
-- 目前沒有開啟中的 PR。
+- 背景音樂、勝敗過場音與音樂音量（v0.75.0）：分支 `cursor/bgm-music-system-cc17`，待主人審核。
 
 ## 3. 待主人決定
 - **D-001**：部位破壞音要用哪一個。候選是 `pd_6`～`pd_9`（真實錄音疊加的加重版），遊戲「設定」裡的「部位破壞音」按鈕可以切換試聽，預設 `pd_6`。主人挑定後固定下來，並拿掉那個按鈕（`game.js` 的 `BRKS`、`tpl.html` 的 `#brk`）。
