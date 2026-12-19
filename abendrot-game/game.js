@@ -1109,14 +1109,17 @@ function requestSupport(from,o){
    if(!MP.client){
     let shot=false
     for(const m of foes){
-     if(!m.alive||m.parts.gun?.alive===false)continue
-     const aa=aaProfile(m.sp?.id,m.kind)
+     if(!m.alive||(m.kind==='e'?!empArmed(m):m.parts.gun?.alive===false))continue
+     const aa=aaProfile(m.eid,m.kind)
      if(!aa)continue
      if(Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)>=aa.range)continue
+     // 讓防空砲轉向並抬高瞄準空中的支援機（視覺追蹤）
+     if(m.tur)m.yaw=Math.atan2(pos.x-m.pos.x,pos.z-m.pos.z)
      const cd=(f.aaCd.get(m)||0)-dt
      if(cd>0){f.aaCd.set(m,cd);continue}
      f.aaCd.set(m,aa.cd)
-     // 在飛機旁產生防空砲爆煙（88 重砲為大黑煙，輕砲為小團煙）
+     // 砲口閃光與飛機旁防空砲爆煙（88 重砲為大黑煙，輕砲為小團煙）
+     if(m.muz)flash(m.muz.getWorldPosition(v()),aa.big?.9:.45,aa.big?1.1:.6)
      const puff=pos.clone().add(v((Math.random()-.5)*6,(Math.random()-.5)*3,(Math.random()-.5)*6))
      smoke(puff,aa.big?2:1,aa.big?2.2:.85,{life:aa.big?.85:.38,a:aa.big?.75:.55,c:aa.big?[.15,.14,.13]:[.72,.64,.42]})
      f.hp=Math.max(0,f.hp-aa.dmg);shot=true
@@ -1180,12 +1183,22 @@ function requestSupport(from,o){
   for(const f of flights.values()){
    if(!f.done)box(f.col,f.row,f.type==='recon'?1:0,'#cbb483')
    const [x,y]=m2(f.pl.position.x,f.pl.position.z)
-   ctx.save();ctx.translate(x,y);ctx.rotate(f.pl.rotation.y);ctx.fillStyle='#b5e1ef';ctx.fillText('✈',-6,4);ctx.restore()
+   const [x2,y2]=m2(f.pl.position.x+f.dir.x*10,f.pl.position.z+f.dir.z*10)
+   const ang=Math.atan2(y2-y,x2-x)
+   ctx.save();ctx.translate(x,y);ctx.rotate(ang)
+   ctx.fillStyle='#b5e1ef';ctx.strokeStyle='#16130f';ctx.lineWidth=1
+   ctx.beginPath()
+   ctx.moveTo(8,0);ctx.lineTo(2,2);ctx.lineTo(-1,8);ctx.lineTo(-3,8);ctx.lineTo(-2,2)
+   ctx.lineTo(-6,1.5);ctx.lineTo(-8,4);ctx.lineTo(-9,4);ctx.lineTo(-7.5,0)
+   ctx.lineTo(-9,-4);ctx.lineTo(-8,-4);ctx.lineTo(-6,-1.5)
+   ctx.lineTo(-2,-2);ctx.lineTo(-3,-8);ctx.lineTo(-1,-8);ctx.lineTo(2,-2)
+   ctx.closePath();ctx.fill();ctx.stroke()
+   ctx.restore()
    // 戰術地圖上顯示支援機血條
    const r=f.maxHp?Math.max(0,f.hp)/f.maxHp:1
-   ctx.fillStyle='#1d1a14';ctx.fillRect(x-11,y-14,22,4)
+   ctx.fillStyle='#1d1a14';ctx.fillRect(x-11,y-15,22,4)
    ctx.fillStyle=r<.3?'#e7604a':r<.6?'#f0c04c':'#86d16a'
-   ctx.fillRect(x-10,y-13,Math.round(20*r),2)
+   ctx.fillRect(x-10,y-14,Math.round(20*r),2)
   }
  if(selectedCell?.spot){
   const [x,y]=m2(selectedCell.spot.x,selectedCell.spot.z)
