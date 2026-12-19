@@ -82,16 +82,16 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  // ================= 1. 瓦勒灘頭（尺寸依主人的考據文件換算，見 docs/DESIGN.md「等級一地形依據」）=================
  const south=[0,-1],cove=X=>Math.abs(X)<205,TD=L1.TIDE,zU=(X,u)=>shoreX(X)+u,zf=L1.cliffF;
  const inDraw=(X,m=0)=>L1.DR.some(d=>Math.abs(X-d.X)<d.w0+m);
- // 反登陸障礙四帶（照奧馬哈，由海往岸）：比利時門 → 木樁（每三根一根綁地雷）→ 斜坡障礙（掛地雷）→ 捷克刺蝟；避開兩道潮溝
- for(let X=-200;X<200;X+=15+rnd()*4){if(rnd()<.2)continue;const z=zU(X,24+rnd()*6),[x]=W(X,z),b=new B();
+ // 反登陸障礙四帶（照奧馬哈，由海往岸；主人 2026-12-19 嫌灘頭空曠，密度加到約 1.5 倍，每帶也拉寬）：比利時門 → 木樁（每三根一根綁地雷）→ 斜坡障礙（掛地雷）→ 捷克刺蝟；避開兩道潮溝
+ for(let X=-200;X<200;X+=10+rnd()*4){if(rnd()<.15)continue;const z=zU(X,22+rnd()*10),[x]=W(X,z),b=new B();
   for(const sd of[-1,1])b.box(.18,3,.18,sd*1.5,1.5,0,STEEL,{k:2}).rod(sd*1.5,2.9,0,sd*1.5,0,-2.6,.08,STEEL,{k:2});b.box(3.2,.16,.16,0,2.9,0,STEEL,{k:2}).box(3.2,.16,.16,0,1.5,0,STEEL,{k:2}).rod(-1.5,.2,0,1.5,2.8,0,.06,STEEL,{k:2}).rod(1.5,.2,0,-1.5,2.8,0,.06,STEEL,{k:2});
   add(b,x,z,{ry:(rnd()-.5)*.2,r:1.6,hp:160,kind:'brick',col:STEEL})}
- for(let X=-202;X<202;X+=7+rnd()*5){if(rnd()<.22)continue;const z=zU(X,58+rnd()*8),[x]=W(X,z),b=new B();b.rod(0,0,0,0,2.4,-1.4,.14,WOOD,{k:5});const mine=rnd()<.33;if(mine)b.cyl(.32,.32,.12,0,2.45,-1.42,0x4b4d50,{seg:10,rx:-.52,k:2});
+ for(let X=-202;X<202;X+=5+rnd()*4){if(rnd()<.18)continue;const z=zU(X,54+rnd()*14),[x]=W(X,z),b=new B();b.rod(0,0,0,0,2.4,-1.4,.14,WOOD,{k:5});const mine=rnd()<.33;if(mine)b.cyl(.32,.32,.12,0,2.45,-1.42,0x4b4d50,{seg:10,rx:-.52,k:2});
   add(b,x,z,{r:.3,hp:30,kind:'tree',col:WOOD});if(mine&&!inDraw(X))MINES.push([x,z-1.2])}
- for(let X=-198;X<198;X+=12+rnd()*6){if(rnd()<.3)continue;const z=zU(X,76+rnd()*8),[x]=W(X,z),b=new B();// 斜坡障礙：兩根斜木朝海，頂端掛地雷
+ for(let X=-198;X<198;X+=9+rnd()*5){if(rnd()<.25)continue;const z=zU(X,74+rnd()*12),[x]=W(X,z),b=new B();// 斜坡障礙：兩根斜木朝海，頂端掛地雷
   b.rod(0,0,-3.2,0,2.6,0,.16,WOOD,{k:5}).rod(0,0,0,0,2.5,-.2,.14,WOOD,{k:5}).rod(-.5,0,-1.2,.5,1.6,-1.1,.08,WOOD,{k:5}).cyl(.3,.3,.12,0,2.75,.05,0x4b4d50,{seg:10,k:2});
   add(b,x,z,{ry:(rnd()-.5)*.3,r:.5,hp:40,kind:'tree',col:WOOD});if(!inDraw(X))MINES.push([x,z])}
- for(let X=-204;X<204;X+=6+rnd()*4){if(rnd()<.28)continue;const z=zU(X,112+rnd()*14),[x]=W(X,z),b=new B();for(const[rx,ry]of[[0,0],[0,1.57],[1.57,.78]])b.box(.2,.2,2.6,0,.95,0,STEEL,{rx:rx+.6,ry,k:2});add(b,x,z,{ry:rnd()*3,r:.9,hp:90,kind:'brick',col:STEEL})}
+ for(let X=-204;X<204;X+=4.5+rnd()*3){if(rnd()<.2)continue;const z=zU(X,108+rnd()*20),[x]=W(X,z),b=new B();for(const[rx,ry]of[[0,0],[0,1.57],[1.57,.78]])b.box(.2,.2,2.6,0,.95,0,STEEL,{rx:rx+.6,ry,k:2});add(b,x,z,{ry:rnd()*3,r:.9,hp:90,kind:'brick',col:STEEL})}
  // 擱淺燒毀的登陸艇（上一波搶灘失敗）
  for(const[X,u,ry]of[[-80,10,.4],[118,30,-.3],[40,4,.15],[-160,70,.6]]){const z=zU(X,u),[x]=W(X,z),{g}=lcraft(scene,true);g.position.set(x,height(x,z)-.3,z);g.rotation.set(.05,s*ry,.08);g.updateMatrixWorld(true);const p={mesh:g,m:g.children[0].material,r:3,hp:1e9,kind:'solid',col:0x3a3833,x,z};g.userData.prop=p;g.traverse(c=>{c.userData.prop=p});props.push(p)}
  // 海堤（只有西半段：卵石堤後，石砌轉木造，高 1.5～2.5 公尺，兩個缺口）與堤後一排濱海別墅
@@ -101,11 +101,12 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  // 崖腳鐵絲網（谷口谷底與 F-1 小徑斷開）
  {let seg=[];const out=()=>{if(seg.length>1)wireBelt(Wp(seg));seg=[]};for(let X=-204;X<=204;X+=4){if(inDraw(X,2)||Math.abs(X-L1.F1X)<4){out();continue}seg.push([X,zf(X)-8+1.5*Math.sin(X*.1)])}out()}
  // 崖腳雷區：一排代表，每 5 公尺一顆，留 8 公尺寬的雷區通道
- for(let X=-200;X<200;X+=5){if(inDraw(X,3)||((X+400)%48)<8)continue;const[x]=W(X,0);MINES.push([x,zf(X)-16+(rnd()-.5)*4])}
+ const nearE=(X,z)=>[...L1.R667,L1.R35].some(([a,b])=>Math.hypot(a-X,b-z)<8);// 砲廓底下不埋雷
+ for(let X=-200;X<200;X+=5){if(inDraw(X,3)||((X+400)%48)<8)continue;if(nearE(X,zf(X)-16))continue;const[x]=W(X,0);MINES.push([x,zf(X)-16+(rnd()-.5)*4])}
  // 谷口：西谷口兩道反戰車牆（各 38 × 2.7 × 1.8 公尺，中間 13 公尺缺口）、中谷口兩道短牆、東谷口一道反戰車壕（地形已挖）；牆前地雷
  for(const d of L1.DR){const zw=zf(d.X)-12;if(d.X==150){for(let i=0;i<6;i++){const X=d.X+(rnd()-.5)*30,z=zw-6-rnd()*8;if(Math.abs(X-d.X)<4)continue;const[x]=W(X,z);MINES.push([x,z])}continue}
   const L=d.X<0?38:22;for(const sd of[-1,1])cwall(Wp([[d.X+sd*6.5,zw],[d.X+sd*(6.5+L),zw-1]]),2.7,1.8);
-  for(let i=0;i<8;i++){const X=d.X+(rnd()-.5)*(2*L+13),z=zw-5-rnd()*9;if(Math.abs(X-d.X)<4)continue;const[x]=W(X,z);MINES.push([x,z])}}
+  for(let i=0;i<8;i++){const X=d.X+(rnd()-.5)*(2*L+13),z=zw-5-rnd()*9;if(Math.abs(X-d.X)<4)continue;if(nearE(X,z))continue;const[x]=W(X,z);MINES.push([x,z])}}
  // 谷口路邊的雷區三角牌
  const sign=(x,z,ry)=>{const b=new B();b.rod(0,0,0,0,1.6,0,.05,WOOD,{k:5}).box(.7,.6,.04,0,1.5,0,0xd8c24a,{rz:.785,k:3}).box(.4,.35,.05,0,1.5,0,0x9a4f3d,{rz:.785,k:3});return add(b,x,z,{ry,r:.2,hp:20,kind:'tree',col:WOOD})};
  for(const d of L1.DR){const[x]=W(d.X+d.w0+2,0);sign(x,zf(d.X)-4,0)}

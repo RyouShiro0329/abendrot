@@ -142,7 +142,8 @@ export function hostGo() {   // 隊長按出擊：送出種子與名單，自己
   const d = { t: 'go', seed: MP.seed, mir: Math.random() < .5 ? 1 : -1, s: H.getSel(), r: MP.roster.map(x => ({ id: x.id, mod: x.mod, rank:x.rank, ready:!!x.ready })) };
   for(const x of d.r)x.ready=false; MP.roster = d.r; MP.net.bcast(d); return d;
 }
-export const slotPos = (x, z, i) => [x + [0, 7, -7, 14][i], z];
+// 隊員間隔 10 公尺：登陸艇寬 5.6 公尺，並排搶灘時船與船之間留 4 公尺（主人 2026-12-19 要幾個人就幾艘登陸艇）
+export const slotPos = (x, z, i) => [x + [0, 10, -10, 20][i], z];
 export function startField(p0) {   // 出擊後（reset 完成）建立隊友的代理座機
   MP.field = true; clearProxies(); const P = H.P();
   MP.roster.forEach((x, i) => { if (x.id === MP.net.me) return; const [px, pz] = slotPos(p0[0], p0[1], i); mkProxy(x.id, x.mod, px, pz, P.yaw); });

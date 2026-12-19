@@ -18,12 +18,38 @@ L1.RN={beach:'瓦勒灘頭',boc:'樹籬區',val:'灰柳河谷',air:'勒弗雷機
 export const shoreX=X=>-665+7*Math.sin(X*.021+.4)+75*sm(215,330,Math.abs(X));
 // 灘頭剖面（u＝離低潮線的距離，真實奧馬哈 ×0.5）：潮間帶 137 公尺（落差 2.7、兩道潮溝寬 4 深 1）→ 卵石堤 14 公尺（高 2.4，機甲過不去）→ 堤後平地 → 崖
 L1.TIDE=137;L1.SHW=14;L1.RUN=[45,100];
+
 // 崖腳線與崖頂（崖高 30 公尺、坡面 90 公尺，平均約 18 度）
 export const cliffF=X=>-440+5*Math.sin(X*.031+.7)+3*Math.sin(X*.083);
 L1.cliffF=cliffF;L1.CLH=90;
+// 灘頭砲廓的土丘（考據：奧馬哈 WN61 的 8.8 公分砲廓蓋在離高潮線約 40 碼的小土丘上，WN72、WN65 的砲廓蓋在谷口口部，射口沿灘頭橫掃、厚牆朝海）。
+// 卵石堤正後方的平地上整出高 6.8 公尺的平台（比堤後平地高 2.8、比卵石堤頂高 1.5），砲廓整座坐在平的地面上，射口越過卵石堤看得到潮間帶
+L1.padZ=X=>shoreX(X)+L1.TIDE+L1.SHW+10;L1.PADH=6.8;
+const aimG=(X,DX)=>Math.atan2(DX-X,shoreX(DX)+115-L1.padZ(X));// H669 射口朝自己谷口前的卵石堤缺口與缺口前的灘頭
+// [X, 朝向, 平台在砲廓座標的範圍 左右、後、前]：平台前緣就在射口前 3～5 公尺，再往外 7 公尺順坡降回平地，射線才不會被自己的平台擋住
+L1.CASE=[['c677',-196,Math.PI/2+.3,9,-12,9],['c677',224,-(Math.PI/2+.3),9,-12,9],['h669',-102,aimG(-102,-140),8,-10,6],['h669',54,aimG(54,10),8,-10,6],['h669',112,aimG(112,150),8,-10,6]];
+// 其他灘頭工事的座位：坡上的機槍陣地、觀測所、托布魯克、海岸砲台，以中心點的地面高度整平（挖進坡裡），避免一邊埋進土裡、一邊懸空
+L1.SEAT=[[-132,-432,7],[18,-432,7],[144,-432,7],[170,-442,6],[70,-346,8],[-210,-346,7],[-80,-344,7],[84,-350,7],[-310,-532,16],[-300,-542,8]];
+// 灘頭機槍陣地候選位置（主人 2026-12-19「灘頭的機槍碉堡呢」）：卵石堤頂的托布魯克坑（離低潮線 146 公尺）與崖坡半腰的野戰機槍（崖腳往上 24～34 公尺），每次出擊在遊戲裡隨機挑一部分出場
+L1.BMG={crest:[-170,-62,-32,82,182].map(X=>[X,shoreX(X)+L1.TIDE+9]),bluff:[[-185,30],[-88,26],[-50,32],[72,28],[98,24],[172,30]].map(([X,d])=>[X,cliffF(X)+d])};
+for(const[X,z]of[...L1.BMG.crest,...L1.BMG.bluff])L1.SEAT.push([X,z,6]);
 // 谷口：X、谷底半寬 w0、兩側崖坡頂半寬 w1（中谷口照 D-3 最寬，西谷口照 D-1 窄而陡，東谷口照 E-1）
 L1.DR=[{X:-140,w0:7,w1:24,n:'西谷口'},{X:10,w0:14,w1:32,n:'中谷口'},{X:150,w0:9,w1:27,n:'東谷口'}];
 L1.DRAWS=L1.DR.map(d=>d.X);
+// 灘頭砲廓的朝向（主人 2026-12-19 兩次反映砲廓「橫著」、「沒有對準路口，打不到玩家」）：
+// 原本照奧馬哈把 8.8 公分砲廓與 R667 擺成沿灘頭橫掃（射口朝側面），從登陸艇衝上來時看到的都是砲廓的側面，R667 更是幾乎打不到登陸路線。
+// 改成每座都把射口對準「自己負責的那條登陸路線」：從登陸艇到谷口路口（卵石堤缺口）的灘頭路段。射口瞄準路線上離砲廓約六成射程的那一點，
+// 衝灘的人一路都在射界裡，看到的是砲廓正面；厚牆與翼牆仍在朝海的一側。
+L1.LAND=[-150,-40,110];// 三艘登陸艇靠岸的 X（game.js 的 dz 照這個）
+const lane=i=>{const d=L1.DR[i],lx=L1.LAND[i],P=[];for(let k=0;k<=60;k++){const t=k/60;P.push([d.X+(lx-d.X)*t,-524-131*t])}return P};// 路口 → 登陸艇
+const aimL=(X,z,i,r)=>{let b=null,bd=1e9;for(const[px,pz]of lane(i)){const e=Math.abs(Math.hypot(px-X,pz-z)-r);if(e<bd-1e-6){bd=e;b=[px,pz]}}return Math.atan2(b[0]-X,b[1]-z)};
+L1.aimL=aimL;L1.lane=lane;
+for(const c of L1.CASE){let i=0;L1.DR.forEach((d,k)=>{if(Math.abs(d.X-c[1])<Math.abs(L1.DR[i].X-c[1]))i=k});c[2]=aimL(c[1],L1.padZ(c[1]),i,(c[0]=='c677'?180:85)*.6)}
+// R667 小砲廓：蓋在谷口路旁 14 公尺、反戰車牆海側 8 公尺（牆不擋自己），射口朝路口與登陸路線，正對衝上來的人。[X, z, 朝向]
+L1.R667=L1.DR.map((d,i)=>{const X=d.X-14,z=cliffF(d.X)-20;return[X,z,aimL(X,z,i,39)]});
+for(const[X,z]of L1.R667)L1.SEAT.push([X,z,7]);
+// 中谷口的 R35 砲塔：原本在路東 60 公尺，射程 55 公尺搆不到路；改到路東 20 公尺、牆的海側
+L1.R35=[30,cliffF(10)-26];L1.SEAT.push([...L1.R35,6]);
 L1.F1X=195;// F-1 式陡小徑（東谷口再往東 45 公尺，機甲可以慢慢爬）
 const drawK=X=>{let k=0;for(const d of L1.DR)k=Math.max(k,sm(d.w0+3,d.w0-1,Math.abs(X-d.X)));return k};
 L1.drawK=drawK;
@@ -94,6 +120,8 @@ function rasterLine(pl,R,fn){for(let i=0;i<pl.length-1;i++){const[ax,az]=pl[i],[
  for(let j=Math.max(0,Math.floor((z0-L1.Z0)/GS));j<=Math.min(NZ-1,Math.ceil((z1-L1.Z0)/GS));j++)for(let k=Math.max(0,Math.floor((x0-L1.X0)/GS));k<=Math.min(NX-1,Math.ceil((x1-L1.X0)/GS));k++){
   const X=L1.X0+k*GS,z=L1.Z0+j*GS,[d,t]=segD(X,z,ax,az,bx,bz);if(d<R)fn(j*NX+k,d,i+t)}}}
 let WA=null,TA=null;function putW(o,w,t){if(w>WA[o]){WA[o]=w;TA[o]=t*w}}
+// 依朝向 a 轉過的長方形平台：側向 ±hw、前後 zb～zf（前方＝(sin a, cos a)）
+function flatR(cx,cz,a,hw,zb,zf,fe,t){const S=Math.sin(a),C=Math.cos(a),R=Math.max(hw,-zb,zf)*1.5+fe;for(let j=0;j<NZ;j++){const z=L1.Z0+j*GS;if(Math.abs(z-cz)>R)continue;for(let k=0;k<NX;k++){const X=L1.X0+k*GS;if(Math.abs(X-cx)>R)continue;const f=(X-cx)*S+(z-cz)*C,l=(X-cx)*C-(z-cz)*S,dx=Math.max(Math.abs(l)-hw,0),dz=Math.max(zb-f,0,f-zf);putW(j*NX+k,sm(fe,0,hyp(dx,dz)),t)}}}
 function flat(X0,z0,X1,z1,fe,t){for(let j=0;j<NZ;j++){const z=L1.Z0+j*GS;if(z<z0-fe||z>z1+fe)continue;for(let k=0;k<NX;k++){const X=L1.X0+k*GS;if(X<X0-fe||X>X1+fe)continue;const dx=Math.max(X0-X,0,X-X1),dz=Math.max(z0-z,0,z-z1);putW(j*NX+k,sm(fe,0,hyp(dx,dz)),t)}}}
 // ---- 地物（未鏡像座標，初始化時生成）----
 const BRX=b=>xr(b.z);
@@ -171,6 +199,8 @@ export function initL1(){if(L1.ready)return L1;GW=null;const F=L1.F=feats();
  L1.DEP=[78,-322,124,-272];flat(...L1.DEP,12,raw(100,-296));
  flat(120,396,276,526,18,raw(196,462));L1.TOWN=[120,396,276,526];
  flat(100,640,350,728,10,raw(220,690));L1.ART=[100,640,350,728];
+ for(const[,X,a,hw,zb,zf]of L1.CASE)flatR(X,L1.padZ(X),a,hw,zb,zf,7,L1.PADH);
+ for(const[X,z,r]of L1.SEAT)flat(X-r-1,z-r-1,X+r+1,z+r+1,6,raw(X,z));
  GW=W;GT=T;
  // 鐵路（含機場支線）：路基寬 5 公尺，兩側 7 公尺漸變
  L1.RAIL=resample(F.rail,4);const rp=prof(L1.RAIL,15);L1.RAILH=rp;
@@ -184,6 +214,8 @@ export function initL1(){if(L1.ready)return L1;GW=null;const F=L1.F=feats();
  // 塹壕（深 1.3、寬約 2 公尺）與反戰車壕（深 2.6、寬 6 公尺）
  L1.TR=F.trench.map(t=>resample(t.p,3));L1.TRF=F.trench.map(t=>t.f);for(const t of L1.TR)rasterLine(t,2.4,(o,d)=>{D[o]=Math.min(D[o],-1.3*sm(2.4,.8,d))});
  L1.DITCH=F.ditch.map(t=>resample(t,3));for(const t of L1.DITCH)rasterLine(t,5,(o,d)=>{D[o]=Math.min(D[o],-2.6*sm(5,2,d))});
+ // 工事座位與砲廓土丘上不挖壕（塹壕、反戰車壕繞過工事本身）
+ {const Q=[...L1.SEAT.map(([X,z,r])=>[X,z,r+2]),...L1.CASE.map(c=>[c[1],L1.padZ(c[1]),17])];for(let j=0;j<NZ;j++){const z=L1.Z0+j*GS;for(let k=0;k<NX;k++){const X=L1.X0+k*GS;for(const[qx,qz,r]of Q)if(Math.abs(X-qx)<r&&Math.abs(z-qz)<r){D[j*NX+k]=0;break}}}}
  // 機場的 T 形停機坑（深 2.7 公尺）
  for(const[X,z]of L1.AIR.tpit){rasterLine([[X-12,z],[X+12,z]],5,(o,d)=>{D[o]=Math.min(D[o],-2.7*sm(5,3,d))});rasterLine([[X,z],[X,z+16]],4,(o,d)=>{D[o]=Math.min(D[o],-2.7*sm(4,2.2,d))})}
  // 樹籬旁的排水溝（寬約 1、深 0.6 公尺；道路、村莊、森林處不挖）
