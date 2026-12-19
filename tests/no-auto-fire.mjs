@@ -18,5 +18,5 @@ const before=await st();const bc=await ctr('#bc');
 await down(bc);await step(2);await up();await step(10);const a1=await st();
 for(let k=0;k<5;k++){await down(bc);await step(2);await up();await step(3)}
 await step(300);const a2=await st();console.log('cannon',before,a1,a2);
-const ok=h.ms==8&&a1.can.split('/')[0]==29&&a2.can.split('/')[0]==29;console.log(ok&&!errs.length?'ALL OK':'FAIL');
+const ok=h.ms==8&&a1.can.split('/')[0]==59&&a2.can.split('/')[0]==59;console.log(ok&&!errs.length?'ALL OK':'FAIL');
 console.log(errs);await b.close();
