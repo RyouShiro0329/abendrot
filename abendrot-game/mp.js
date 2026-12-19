@@ -88,8 +88,8 @@ function bind(net) {
 }
 function hostRoster() {
   if (!MP.roster.length || MP.roster[0].id !== MP.net.me) MP.roster = [{ id: MP.net.me, mod: H.mod() }, ...MP.roster.filter(x => x.id !== MP.net.me)];
-  MP.roster[0].mod = H.mod();
-  MP.net.bcast({ t: 'ros', r: MP.roster.map(x => ({ id: x.id, mod: x.mod })) });
+  MP.roster[0].mod = H.mod(); MP.roster[0].rank = H.rank();
+  MP.net.bcast({ t: 'ros', r: MP.roster.map(x => ({ id: x.id, mod: x.mod, rank:x.rank, ready:!!x.ready })) });
   for (const R of MP.R.values()) R.tag.textContent = nameOf(R.id);
   ui();
 }
@@ -112,10 +112,10 @@ export async function joinRoom(code) {
   catch (e) { console.error(e); MP.msg = e.message === 'nohost' ? '找不到這個房間，請確認房號。' : noNet(e); }
   MP.busy = false; ui();
 }
-const noNet = e => (/claude|anthropic/.test(location.hostname) || location.origin === 'null' ? '這個網頁不允許連線。連線版請用 GitHub 網址開啟（見下方）。' : '連不上房間功能，請檢查網路後再試一次。') + (e ? `（錯誤：${String(e.code || e.message || e).slice(0, 80)}）` : '');
+const noNet = () => '無法連線，請稍後再試。';
 function hello() {   // 隊員報到：直連或轉送接通前送出的會丟掉，所以每秒補送到隊長回應為止
   if (!MP.client) return; const n = MP.net; if (!n || MP.ok) return;
-  if (n.hostId) n.send(n.hostId, { t: 'hi', mod: H.mod() });
+  if (n.hostId) n.send(n.hostId, { t: 'hi', rank:H.rank(), mod: H.mod() });
   setTimeout(hello, 1000);
 }
 export async function leaveRoom() {
@@ -139,8 +139,8 @@ export function selChanged() { if (MP.host && MP.net) MP.net.bcast({ t: 'sel', s
 /* ---------- 出擊 ---------- */
 export function hostGo() {   // 隊長按出擊：送出種子與名單，自己也用同一個種子
   MP.seed = (Math.random() * 2 ** 31) | 0;
-  const d = { t: 'go', seed: MP.seed, mir: Math.random() < .5 ? 1 : -1, s: H.getSel(), r: MP.roster.map(x => ({ id: x.id, mod: x.mod })) };
-  MP.roster = d.r; MP.net.bcast(d); return d;
+  const d = { t: 'go', seed: MP.seed, mir: Math.random() < .5 ? 1 : -1, s: H.getSel(), r: MP.roster.map(x => ({ id: x.id, mod: x.mod, rank:x.rank, ready:!!x.ready })) };
+  for(const x of d.r)x.ready=false; MP.roster = d.r; MP.net.bcast(d); return d;
 }
 export const slotPos = (x, z, i) => [x + [0, 7, -7, 14][i], z];
 export function startField(p0) {   // 出擊後（reset 完成）建立隊友的代理座機
@@ -262,12 +262,18 @@ function onMsg(from, o) {
     case 'hi':   // 隊長收到隊員報到
       if (!MP.host) return;
       if (MP.field) { n.send(from, { t: 'no', why: '隊長已經在作戰中，等這場結束再加入。' }); return; }
-      if (!MP.roster.some(x => x.id === from)) { if (MP.roster.length >= MAXP) { n.send(from, { t: 'no', why: '房間已滿（最多 4 人）。' }); return; } MP.roster.push({ id: from, mod: o.mod }); }
+      if (!MP.roster.some(x => x.id === from)) { if (MP.roster.length >= MAXP) { n.send(from, { t: 'no', why: '房間已滿（最多 4 人）。' }); return; } MP.roster.push({ id: from, mod: o.mod, rank:crewRank(o.rank) }); }
       else MP.roster.find(x => x.id === from).mod = o.mod;
       hostRoster(); n.send(from, { t: 'sel', s: H.getSel() }); return;
     case 'no': if (MP.client) { MP.msg = o.why; leaveRoom().then(() => { MP.msg = o.why; ui(); }); } return;
     case 'ros': if (MP.client) { MP.ok = true; MP.roster = o.r; if (MP.msg.startsWith('找到房間')) MP.msg = ''; for (const R of MP.R.values()) R.tag.textContent = nameOf(R.id); ui(); } return;
-    case 'mod': if (MP.host) { const x = MP.roster.find(x => x.id === from); if (x) { x.mod = o.mod; hostRoster(); } } return;
+    case 'ready': {
+      if (!MP.host || MP.field) return;
+      const x=MP.roster.find(x=>x.id===from);
+      if(x){x.ready=o.ready===true;hostRoster()}
+      return;
+    }
+    case 'mod': if (MP.host) { const x = MP.roster.find(x => x.id === from); if (x) { x.mod = o.mod; x.rank=crewRank(o.rank); x.ready=false; hostRoster(); } } return;
     case 'sel': if (MP.client) { MP.sel = o.s; H.setSel(o.s); ui(); } return;
     case 'go': if (MP.client) { MP.roster = o.r; MP.seed = o.seed; H.clientGo(o); } return;
     case 'st': {
@@ -309,27 +315,56 @@ function onMsg(from, o) {
     case 'bye': { if (!MP.host) return; if (MP.R.has(from)) { H.banner(nameOf(from) + ' 撤離'); dropProxy(from); } return; }
   }
 }
-export function modChanged() { if (MP.client && MP.net && MP.net.hostId) MP.net.send(MP.net.hostId, { t: 'mod', mod: H.mod() }); else if (MP.host) hostRoster(); }
+export function modChanged() { if (MP.client && MP.net && MP.net.hostId) MP.net.send(MP.net.hostId, { t: 'mod', rank:H.rank(), mod: H.mod() }); else if (MP.host) hostRoster(); }
 
 /* ---------- 基地「連線合作」頁 ---------- */
 let code = '';
 export function ui() {
   const el = $('#hqr'); if (!el) return; H && H.goBtn && H.goBtn();
   const n = MP.net;
+  el.classList.toggle('assembled',MP.on);
+  el.innerHTML = '<header><button id="roomBack">返回基地</button><h2>聯合作戰指揮室</h2><span></span></header>';
+  el.querySelector('#roomBack').onclick=()=>$('#hqn [data-h=mp]').click();
+  const head=el.querySelector('header span');
   if (!MP.on) {
-    el.innerHTML = `<div class="c1"><h2>連線合作（1～4 人）</h2><p class="mpn">隊長開房間，把四位數房號告訴隊友；隊友按「加入房間」輸入房號。隊長選地圖、任務與登陸點，按出擊時全隊一起出發。每個人用自己的機體配置。</p>
-<div class="mpb"><button id="mpo" ${MP.busy ? 'disabled' : ''}>開房間</button></div><p class="mpm">${esc(MP.msg)}</p>
-${/github\.io$/.test(location.hostname) ? '' : '<p class="mpn">連線版網址：<b>ryoushiro0329.github.io/abendrot/abendrot-game/</b>（claude.ai 作品頁不允許連線，要用這個網址開）</p>'}</div>
-<div class="c2"><h2>加入房間</h2><div class="mpc">${(code + '____').slice(0, 4).split('').map(c => `<b>${c == '_' ? '' : c}</b>`).join('')}</div><div class="kp">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '清除', 0, '←'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div><button id="mpj" ${MP.busy || code.length != 4 ? 'disabled' : ''}>加入房間</button></div>`;
+    head.textContent='小隊編制　1 – 4 人';
+    el.insertAdjacentHTML('beforeend',`
+    <div class="createRoom"><small>01　／　隊長</small><h3>建立小隊</h3>
+      <p>選擇作戰任務，率領小隊出擊。</p>
+      <button class="primary" id="mpo" ${MP.busy?'disabled':''}>建立房間</button>
+      <p role="status">${esc(MP.msg)}</p>
+    </div>
+    <div class="joinRoom"><small>02　／　輸入房號</small>
+      <div class="digits" aria-label="四位數房號">${code.padEnd(4,' ').split('').map(c=>`<b>${c}</b>`).join('')}</div>
+      <div class="kp">${[1,2,3,4,5,6,7,8,9,'清除',0,'←'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>
+      <button id="mpj" class="primary" ${MP.busy||code.length!==4?'disabled':''}>加入房間</button>
+    </div>`);
     el.querySelector('#mpo').onclick = () => openRoom();
     el.querySelector('#mpj').onclick = () => joinRoom(code);
     for (const b of el.querySelectorAll('.kp button')) b.onclick = () => { const k = b.dataset.k; if (k == '清除') code = ''; else if (k == '←') code = code.slice(0, -1); else if (code.length < 4) code += k; ui(); };
     return;
   }
-  const rows = MP.roster.map((x, i) => `<li${x.id === n.me ? ' class="me"' : ''}><span>${SLOTN[i]}${x.id === n.me ? '（你）' : ''}</span><i>${x.id === n.me ? '' : MP.host || x.id === n.hostId ? n.state(x.id) || '連線中' : '經由隊長'}</i></li>`).join('');
-  const s = MP.host ? H.selText() : MP.sel ? H.selText() : '等待隊長選擇';
-  el.innerHTML = `<div class="c1"><h2>房號</h2><div class="mpc big">${n.code.split('').map(c => `<b>${c}</b>`).join('')}</div><p class="mpn">${MP.host ? '把房號告訴隊友，人到齊了到「出擊作戰」按出擊，全隊一起出發。' : '等隊長按出擊。地圖、任務與登陸點由隊長決定。'}</p><p class="mpm">${esc(MP.msg)}</p></div>
-<div class="c2"><h2>隊伍（${MP.roster.length}／${MAXP}）</h2><ul class="mpl">${rows || '<li><span>連線中…</span></li>'}</ul><p class="mpn">作戰：${esc(s)}</p><button id="mpx">離開房間</button></div>`;
-  el.querySelector('#mpx').onclick = () => leaveRoom();
+
+  head.innerHTML=`房號　<strong>${esc(n.code)}</strong>`;
+  const me=MP.roster.find(x=>x.id===n.me);
+  const bays=SLOTN.map((name,i)=>{
+    const x=MP.roster[i];
+    const state=i===0?'隊長':x?.ready?'已準備':'整備中';
+    return `<div class="bay ${!x?'vacant':x.id===n.me?'mine':''}">
+      <small>0${i+1}　${x?esc(x.rank):''}</small>
+      ${x?`<div>${name}${x.id===n.me?' · 我':''}<span class="${x.ready?'ready':''}">${state}</span></div>`:'<div>等待加入</div>'}
+    </div>`
+  }).join('');
+  const mission=MP.host||MP.sel?H.selText():'等待隊長選擇';
+  el.insertAdjacentHTML('beforeend',`<div class="bays">${bays}</div>
+    <footer><button id="mpx">離開房間</button>
+    <div><small>作戰任務　／　${MP.roster.length} 人</small><p>${esc(MP.msg||mission)}</p></div>
+    <button class="primary" id="briefing" ${me?'':'disabled'}>${MP.host?'選擇作戰':me?.ready?'取消準備':'準備就緒'}</button></footer>`);
+  el.querySelector('#briefing').onclick=()=>{
+    if(MP.host)$('#hqn [data-h=sortie]').click();
+    else if(me)n.send(n.hostId,{t:'ready',ready:!me.ready});
+  };
+  el.querySelector('#mpx').onclick=()=>leaveRoom();
 }
+const crewRank=r=>typeof r==='string'?r.slice(0,8):'';
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

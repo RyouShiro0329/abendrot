@@ -24,9 +24,14 @@ for(const p of C){await clk(p,'#hqn button[data-h=mp]');for(const d of code)awai
 for(const [i,p] of C.entries())ok(await until(p,()=>g.MP.ok),`隊員 ${i+2} 加入`);
 ok(await until(H,n=>g.MP.roster.length==n,15000,N),'名單人數');
 ok(await H.evaluate(n=>g.MP.roster.length==n,N),`隊長名單 ${N} 人`);
+ok(await H.evaluate(()=>document.querySelectorAll('#hqr .bay').length===4),'指揮室有四個機位');
+await clk(C[0],'#briefing');
+ok(await until(H,()=>!!document.querySelector('#hqr .bay .ready')),'隊長看見隊員已準備');
 await shot(H,'mp_room_host.png');await shot(C[0],'mp_room_crew.png');
+await clk(C[0],'#briefing');
+ok(await until(H,()=>!document.querySelector('#hqr .bay .ready')),'隊員取消準備');
 // 隊長換登陸點，隊員跟著變；隊員的出擊鈕鎖住
-await H.evaluate(()=>{document.querySelector('#hqn button[data-h=sortie]').click();document.querySelectorAll('#hqz button')[1].click()});
+await H.evaluate(()=>{document.querySelector('#briefing').click();document.querySelectorAll('#hqz button')[1].click()});
 ok(await until(C[0],()=>g.dzI==1||document.querySelector('#hqz button[aria-pressed=true]')?.textContent==document.querySelectorAll('#hqz button')[1].textContent),'登陸點同步');
 ok(await C[0].evaluate(()=>{document.querySelector('#hqn button[data-h=sortie]').click();const g0=document.querySelector('#go');return g0.disabled&&g0.textContent.includes('隊長')}),'隊員出擊鈕鎖住');
 await shot(C[0],'mp_crew_sortie.png');
