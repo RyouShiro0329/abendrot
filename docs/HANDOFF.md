@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.82.1（修正敵方防空砲誤讀 `m.sp.id` 導致支援機完全不扣血，改用 `m.eid`＋`empArmed(m)` 並補砲塔追蹤與砲口閃光；修正戰術地圖飛機圖示橫向飛行。已推送至 `main`，GitHub Pages 自動部署；試玩作品待有發布工具的環境補發）
+- 版本：v0.82.2（修正出擊頁登陸地點在東西鏡像時「灘頭東段」跑到最左邊的問題，改依 X 座標由西至東排序。已推送至 `main`，GitHub Pages 自動部署；試玩作品待有發布工具的環境補發）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`

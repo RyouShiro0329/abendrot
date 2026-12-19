@@ -1864,7 +1864,7 @@ const L1N_OP={id:'l1nop',n:'布雷瓦勒戰役',th:'高',tp:14,xp:400,dz:0,obj:'
  '內陸：灰柳河谷南段被敵人放水淹成沼澤，只有一條堤道過得去，灰柳河只能從橋與淺灘過。嶺後砲兵在時，只要被敵人發現就會挨砲：前沿觀測所看得到你時打得很準，觀測所看不到時只能靠交戰小隊回報，散布大、間隔長；打掉砲兵連發電機碉堡，整個砲兵連停擺。機場在時會有空襲；指揮所與雷達站在時，敵人更準、支援更快。點開地圖看戰術圖。'};
 MAPS.l1n={k:'l1n',sn:'布雷瓦勒戰區',n:'五區一體',thn:'布雷瓦勒戰區',lv:'等級一',ter:'l1',half:750,hx:500,grid:2.6,rank:0,seed:41,fog:'abendrot-fog-l1n',intel:1,uni:1,th:'L1U',mir:1,
  build:(scene,rnd)=>{const ps=l1Build(scene,rnd),s=L1.s,m=MAPS.l1n;m.patrols=mirG(G1,s);clearEmp(scene,ps,m.patrols);PRE=L1.DR.flatMap(d=>[[s*d.X,-470],[s*d.X,-440]]);// 迫擊砲預先標定：三條谷口口部與反戰車牆缺口
-  const ew=X=>s*X<0?'西':'東';const[LW,LM,LE]=L1.LAND;m.dz=[{n:'灘頭'+ew(LW)+'段（登陸艇）',p:[s*LW,shoreL(LW)+4],land:1},{n:'灘頭中段（登陸艇）',p:[s*LM,shoreL(LM)+4],land:1},{n:'灘頭'+ew(LE)+'段（登陸艇）',p:[s*LE,shoreL(LE)+4],land:1}];// 主人 2026-12-18：拿掉空降點，一律從海灘一路打上去
+  const ew=X=>s*X<0?'西':'東';const[LW,LM,LE]=L1.LAND;m.dz=[{n:'灘頭'+ew(LW)+'段（登陸艇）',p:[s*LW,shoreL(LW)+4],land:1},{n:'灘頭中段（登陸艇）',p:[s*LM,shoreL(LM)+4],land:1},{n:'灘頭'+ew(LE)+'段（登陸艇）',p:[s*LE,shoreL(LE)+4],land:1}].sort((a,b)=>a.p[0]-b.p[0]);// 主人 2026-12-18：拿掉空降點，一律從海灘一路打上去；2026-12-19：鏡像後照地圖由西（左）至東（右）排
   m.labels=[['瓦勒灘頭',0,-640],['瓦勒岬砲台',s*-370,-505],['觀測岬',s*430,-530],['科勒維',s*10,-262],['F-1 小徑',s*195,-470],['灰柳堤道',s*xrL(-150),-140],['聖瓦勒村',s*-222,-10],['勒韋丘',s*-330,90],['勒弗雷森林',s*-260,250],['灰柳河',s*xrL(80)+s*14,80],['石橋',s*xrL(-20),-6],['淺灘',s*xrL(330),342],['勒弗雷機場',s*-260,430],['補給站',s*30,460],['聖阿芒',s*196,540],['聖阿芒嶺',s*330,ridgeZL(330)+14],['砲兵陣地',s*230,730]];
   m.boxes=[];return ps},
  patrols:[],ms:[L1N_OP],dz:[{n:'灘頭',p:[0,-600]}],labels:[],boxes:[],shore:x=>shoreL(L1.s*x)};
