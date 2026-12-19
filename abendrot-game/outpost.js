@@ -4,7 +4,7 @@ export function outpost(root,volume=1,snd=1){
  const sound=root.querySelector('audio'),button=root.querySelector('#stormSound')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const front=root.querySelector('.front'),roman=root.querySelector('.roman'),title=root.querySelector('h1'),launch=root.querySelector('.launch')
- let elapsed=0,last=0,skip=false,audible=!!snd
+ let elapsed=0,last=0,skip=false,audible=!!snd,playStarted=false,btnIdleAtGesture=false
  button.setAttribute('aria-pressed',String(audible))
  const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
  const sin=Math.sin,cos=Math.cos
@@ -131,21 +131,34 @@ export function outpost(root,volume=1,snd=1){
  const playStorm=()=>{
   if(!audible)return
   sound.volume=.62*volume
-  sound.play().catch(()=>{})
+  const p=sound.play()
+  if(p&&p.then)p.then(()=>{if(audible&&!sound.paused)playStarted=true}).catch(()=>{})
  }
  const unlock=()=>{skip=true;reveal(9);playStorm()}
+ const onBtnGesture=()=>{btnIdleAtGesture=audible&&sound.paused}
  root.addEventListener('pointerdown',unlock);front.addEventListener('focusin',unlock)
+ addEventListener('keydown',unlock);addEventListener('touchstart',unlock,{passive:true})
+ button.addEventListener('pointerdown',onBtnGesture);button.addEventListener('keydown',onBtnGesture)
+ playStorm()
  button.onclick=async e=>{
   e.stopPropagation()
+  skip=true;reveal(9)
+  if(audible&&(btnIdleAtGesture||(sound.paused&&!playStarted))){
+   btnIdleAtGesture=false
+   playStorm()
+   button.setAttribute('aria-pressed','true')
+   return
+  }
+  btnIdleAtGesture=false
   audible=!audible
-  if(audible){try{sound.currentTime=0;sound.volume=.62*volume;await sound.play()}catch{}}
-  else sound.pause()
+  if(audible){try{sound.currentTime=0;sound.volume=.62*volume;await sound.play();playStarted=true}catch{}}
+  else{sound.pause();playStarted=false}
   button.setAttribute('aria-pressed',String(audible))
  }
  function visibility(){
   last=0
   if(document.hidden)sound.pause()
-  else if(audible)sound.play().catch(()=>{})
+  else playStorm()
  }
  document.addEventListener('visibilitychange',visibility)
  reveal(0)
@@ -158,6 +171,6 @@ export function outpost(root,volume=1,snd=1){
    last=now
    reveal(elapsed);weather(audible&&!sound.paused?sound.currentTime:elapsed%24)
   },
-  stop(){sound.pause();document.removeEventListener('visibilitychange',visibility)}
+  stop(){sound.pause();document.removeEventListener('visibilitychange',visibility);removeEventListener('keydown',unlock);removeEventListener('touchstart',unlock)}
  }
 }
