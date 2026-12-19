@@ -593,8 +593,9 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 }
 @font-face{font-family:TitleTC;src:url(data:font/woff2;base64,__TITLE_FONT__) format('woff2');font-weight:700;font-display:swap}
 #app #load{
+ --outpost:url(data:image/webp;base64,__COVER__);
  container-type:size;display:block;overflow:hidden;touch-action:none;inset:0;padding:0;border:0;
- background:linear-gradient(90deg,#090b10a6,transparent 60%),linear-gradient(0deg,#06080a70,transparent 28%),#131516 url(data:image/webp;base64,__COVER__) 75% 48% / cover no-repeat;
+ background:linear-gradient(90deg,#090b10a6,transparent 60%),linear-gradient(0deg,#06080a70,transparent 28%),#131516 var(--outpost) 75% 48% / cover no-repeat;
  color:#f6edd7;font:700 1rem TitleTC,"Noto Serif CJK TC",serif
 }
 #load .front{position:absolute;width:34%;left:6.3%;top:24%}
@@ -635,6 +636,15 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
  #app #load button{font-size:4.3cqw;height:8cqh}
  #app #load #g1{font-size:5cqw}
 }
+
+#app.pre{background:#060809}
+#app.pre>#cv{visibility:hidden}
+#load .release{position:absolute;left:max(4%,env(safe-area-inset-left));bottom:max(5%,env(safe-area-inset-bottom));display:flex;align-items:center;gap:1em;pointer-events:none;color:#dec394;font:clamp(11px,3.15cqh,17px)/1.3 Georgia,serif;letter-spacing:.1em;text-shadow:0 1px 4px #000}
+#load .release:before{content:"";height:1px;width:2.4em;background:linear-gradient(90deg,transparent,#d3ad70)}
+#rainLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#load .launch:after{transform:scaleX(var(--spread,1))}
+#app #load #stormSound{position:absolute;right:2%;bottom:3%;width:44px;height:44px;background:#08090991;color:#f1dfbc;border-radius:50%;font-size:19px}
+#stormSound[aria-pressed=false] .wave,#stormSound[aria-pressed=true] .mute{display:none}
 </style>
 </head><body><div id="app" class="pre">
 <canvas id="cv" aria-label="戰場"></canvas><canvas id="ck"></canvas><div id="ckh"></div><div id="ckd"></div><div id="lab"></div><div id="hc" hidden></div><div id="pc" hidden></div><em id="pcm" hidden></em><div id="ret" hidden><i></i></div>
@@ -657,6 +667,10 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <section id="hqr" hidden></section><div id="deb" hidden><h2 id="debh"></h2><p id="debt"></p><button id="debok">確認</button></div></div>
 <div id="xs" hidden><b id="xst"></b><i id="xss"></i><p id="xsl"></p></div><div id="cine" hidden><i></i><i></i><p id="cns"></p><p id="cnt"></p><button id="skip">跳過</button></div>
 <div id="load">
+ <canvas id="rainLayer" aria-hidden="true"></canvas>
+ <small class="release">__VERSION__</small>
+ <audio preload="none" loop src="data:audio/ogg;base64,__STORM__"></audio>
+ <button id="stormSound" aria-label="環境音效" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path class="mute" d="M16 9l6 6m0-6-6 6"/><path class="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
  <div class="front">
   <div class="roman" lang="de">ABENDROT</div>
   <h1>往日餘暉</h1>
