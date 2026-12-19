@@ -157,20 +157,20 @@ foes.splice(foes.indexOf(M),1);M.loot=true;wrecks.push(M);while(wrecks.length>10
 // 換裝重建座機時，把上一場已壞的部位直接設成壞掉的樣子（主人 2026-12-19 兩次回報「改裝點了不同部位一直出現砲擊那些聲音」）。
 // 不能借用 breakPart：它會重演破壞的經過（火箭莢艙 55% 殉爆、引擎爆炸、零件飛出、扣車體耐久，兩臂都壞還會判定擊毀），在基地裡就是一直爆炸
 function restoreBroken(p,o){const M=p.mech;p.alive=false;p.hp=0;p.m.uniforms.uBurn.value=o.m.uniforms.uBurn.value;const gone=m=>{if(m&&m.parent)m.parent.remove(m)};
- if(M.player&&(p.key=='cannon'||p.key=='gat')){const q=M.parts[p.key=='cannon'?'plR':'plL'];if(q){q.alive=false;q.hp=0;gone(q.mesh)}}
+ if(M.player&&(p.key=='cannon'||p.key=='gat')){const q=M.parts[p.key=='cannon'?'plR':'plL'];if(q){q.alive=false;q.hp=0;for(const m of q.meshes||[q.mesh])gone(m)}}
  if(p.kind=='leg'){p.alive=true;p.hp=1;p.lame=true;p.m.uniforms.uBurn.value=.5;return}
  if(p.key=='eng'||p.kind=='track'||p.core||p.main)return;
  for(const m of p.meshes||[p.mesh])gone(m);gone(p.mesh)}
 function breakPart(p,dir,quiet){if(!p.alive)return;if(MP.client&&p.mech.nid!=null&&!MP.applying){p.hp=Math.max(p.hp,1);return}mpPb(p,dir);p.alive=false;p.hp=0;const M=p.mech,c=wp(p);const out=c.clone().sub(M.pos);out.y=0;out.normalize();const vel=()=>out.clone().multiplyScalar(rand(2,5)).add(v(rand(-1,1),rand(4,7),rand(-1,1)));
  splinter(c,8,hex(M.C.b),5);sparks(c,14,out);smoke(c,3,.7);SND.tear();
- if(M.player&&(p.key=='cannon'||p.key=='gat')){const q=M.parts[p.key=='cannon'?'plR':'plL'];if(q&&q.alive){q.alive=false;q.hp=0;detach(q.mesh,vel(),'x')}}
+ if(M.player&&(p.key=='cannon'||p.key=='gat')){const q=M.parts[p.key=='cannon'?'plR':'plL'];if(q&&q.alive){q.alive=false;q.hp=0;for(const m of (q.meshes||[q.mesh]).slice())if(m&&m.parent)detach(m,vel(),'x')}}
  if(p.kind=='leg'){const L=p.leg,sh=M.parts['sh'+p.key.slice(3)];if(M.player){p.alive=true;p.hp=1;p.lame=true;p.m.uniforms.uBurn.value=.5;if(!quiet)label(c,p.label+' 受損','r');return}
   if(sh&&sh.alive){sh.alive=false}detach(L.up,vel(),'x');detach(L.lo,vel(),'x');detach(L.ft,vel(),'y');M.lost++;M.tiltT.x+=L.home.z>0?.1:-.1;M.tiltT.z+=L.side>0?-.1:.1;M.dropT=M.biped?2.4:M.lost>1?1.35:.2;if(M.lost>1||M.biped){M.mobile=false;M.tiltT.multiplyScalar(.8);if(!quiet)setTimeout(()=>M.alive&&label(wp(M.parts.hull),'失去行動能力','r'),350)}
   shake=.4;if(!quiet)label(c,p.label+' 斷裂','r')}
  else if(p.kind=='fan'){detach(p.mesh,vel(),'y');M.lost++;M.tiltT.x+=p.z>0?.12:-.12;M.tiltT.z+=p.side>0?-.12:.12;shake=.35;if(!quiet)label(c,p.label+' 摧毀','r');if(M.lost>1||p.crash){M.mobile=false;M.dropT=p.crash?M.bodyH-.3:M.bodyH-.7;if(!quiet)setTimeout(()=>M.alive&&label(wp(M.parts.hull),'墜落　失去行動能力','r'),350)}}
  else if(p.kind=='track'){p.m.uniforms.uBurn.value=.7;M.mobile=false;M.lost=2;shake=.3;if(!quiet)label(c,p.label+' 斷裂　無法移動','r')}
  else if(p.ammo){detach(p.mesh,vel(),'x');boom(c,1.3);if(M.alive){label(c,'彈藥殉爆','r');kill(M,true);return}}
- else if(p.kind=='plate'){detach(p.mesh,vel(),p.ax);if(!quiet)label(c,p.label+' 脫落','y')}
+ else if(p.kind=='plate'){for(const m of (p.meshes||[p.mesh]).slice())if(m&&m.parent)detach(m,vel(),p.ax);if(!quiet)label(c,p.label+' 脫落','y')}
  else if(p.main){kill(M,true)}
  else if(p.core){p.m.uniforms.uBurn.value=.95;M.burn=99;if(M.alive&&!M.melt)meltdown(M,c)}
  else if(p.cap||p.rad){detach(p.mesh,vel(),'x');boom(c,p.cap?1.1:.6);sparks(c,30,out,16);if(!quiet)label(c,p.label+' 摧毀','r');if(p.cap&&M.alive){M.parts.hull.hp-=80;setTimeout(()=>M.alive&&label(c,'電容放電','y'),300)}}
