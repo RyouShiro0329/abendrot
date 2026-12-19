@@ -40,6 +40,7 @@ Chrome 路徑預設 `/usr/bin/google-chrome`，可用環境變數 `CHROME` 指�
 | `damage-diagram.mjs` | 右上角裝甲受損圖 | 敵人名稱、擊穿與 `[]` |
 | `kill-label.mjs` | 擊毀時頭上跳出「擊毀」 | labels 裡有 `擊毀:r k` |
 | `sound-decode.mjs` | 所有音效取樣都能解碼 | `[]` |
+| `bgm.mjs` | 背景音樂：基地循環、分頁不重播、出擊交叉淡化、勝利運輸機音、全滅戰敗不播運輸機、音樂音量儲存（自帶網頁伺服器） | 每列 `ok`，最後 `ALL OK` |
 | `mp-coop.mjs` | 連線合作（`?net=bc` 分頁互連，自帶網頁伺服器）：開房、加入、登陸點同步、全隊出擊、敵人配置一致、位置同步、隊員打敵人由隊長結算與擊毀同步、敵人打隊員、隊長撤離全隊結算、離開房間。`node mp-coop.mjs 4` 測 4 人 | 最後 `ALL OK` |
 | `title.mjs` | 標題畫面截圖 | 沒有錯誤 |
 
