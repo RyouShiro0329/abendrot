@@ -1631,7 +1631,7 @@ function cmdAI(M,tp,d,to,dt){const a=M.parts,GR=M.grp,t=G.uTime.value;if(a.ant.a
  else if(!M.lkx){M.lkx=1;label(wp(M.parts.hull),'雷達摧毀　指揮鏈中斷','g');banner(GR.n+'的指揮鏈被切斷')}
  if(!a.tur.alive)return;aim(M,tp,1.2,dt);if(!a.gun.alive||d>45)return;const off=Math.abs(wrap(to-M.ty));M.cd-=dt;if(M.cd<=0&&off<.25){M.bst=14;M.cd=rand(3,4.5)*Math.sqrt(nFight)}
  if(M.bst>0){M.mt=(M.mt||0)-dt;if(M.mt<=0){M.mt=.08;M.bst--;const m=M.muz.getWorldPosition(v());shoot(M,m,tp,.04,70,{pen:28,dmg:2.4});flash(m,.6,.8);SND.gat()}}}
-function hoverFx(M,dt){if(!M.alive||M.lost>1||Math.random()>dt*14)return;const f=['fanLF','fanRF','fanLB','fanRB'].map(k=>M.parts[k]).filter(q=>q&&q.alive);if(!f.length)return;const q=f[Math.random()*f.length|0],w=wp(q);w.y-=.35;
+function hoverFx(M,dt){if(M.alive&&M.rots)for(const r of M.rots)if(!r.p||r.p.alive)r.g.rotation.y+=dt*11*r.dir;if(!M.alive||M.lost>1||Math.random()>dt*14)return;const f=['fanLF','fanRF','fanLB','fanRB'].map(k=>M.parts[k]).filter(q=>q&&q.alive);if(!f.length)return;const q=f[Math.random()*f.length|0],w=wp(q);w.y-=.35;
  fx.add({x:w.x+rand(-.25,.25),y:w.y,z:w.z+rand(-.25,.25),vx:0,vy:-3,vz:0,k:3,s:rand(.25,.4),life:.12,a:1,c:[.7,.95,1]});if(Math.random()<.35&&M.pos.distanceTo(P.pos)<60){const g=v(w.x,height(w.x,w.z)+.1,w.z);dust(g,1,.8)}}
 function ambient(M,dt){M.fireT-=dt;if(M.fireT>0)return;const far=M.pos.distanceTo(P.pos)>45;M.fireT=M.alive?.16:.12;if(far)return;
  if(M.player){if(M.alive){const s=Math.random()<.5?-.6:.6,p=M.tur.localToWorld(v(s,1.8,-1.56));smoke(p,1,.26,{life:.8,a:.5,c:[.36,.33,.3]});if(M.parts.hull.hp<160)smoke(M.tur.localToWorld(v(0,1,-1)),1,.6)}else{smoke(M.tur.localToWorld(v(0,1,-.5)),1,1.1,{life:2.6});fire(M.tur.localToWorld(v(0,.9,-.6)),.8)}return}

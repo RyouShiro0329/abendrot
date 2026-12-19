@@ -14,8 +14,8 @@ import {noGround} from './emplace.js';
 export const MOB={
  gw4c:{n:'Trauergast 弔唁者',role:'as',cat:'中戰車',pre:'tgc_',mv:'trk',v:3.2,see:72,rr:[20,34],mode:'gun',rng:95,cd:3.8,pen:105,dmg:85,spd:65,sp:.012,arc:null,tr:.9,
   H:['車體',680,100],P:[['tur','砲塔與自動裝填',200,65,'tur',['tur','tskirt','load','drum','ram']],['gun','7.5 公分 L/48 主砲',120,30,'gun'],['dome','圓頂感測罩',40,10,'eye'],['eng','引擎與輔助發電機',120,18,'eng',['eng','aux']],['run','履帶與路輪',140,35,'trk'],['skirt','車體側裙',70,25,'plate'],['drv','駕駛鏡頭與蓄壓器',50,10,'deco'],['mg','車體機槍',35,12,'mg',['hmg']]],tg:'tur',tgUp:1,ag:'gun'},
- tm:{n:'Totenmesse 安魂彌撒',role:'hu',cat:'中戰車',pre:'tm_',mv:'trk',v:3.8,see:85,rr:[30,50],mode:'gun',rng:125,cd:4.4,pen:140,dmg:100,spd:80,sp:.008,arc:null,tr:.85,
-  H:['傾斜車體',720,110],P:[['tur','砲塔與紅外線燈',220,80,'tur'],['gun','7.5 公分 L/70 長砲',120,30,'gun'],['eng','車尾引擎甲板',120,15,'eng'],['trk','交錯路輪與履帶',150,35,'trk']],tg:'tur',ag:'gun'},
+ tm:{n:'Totenmesse 安魂彌撒',role:'hu',cat:'中戰車',pre:'tm2_',mv:'trk',v:3.8,see:85,rr:[30,50],mode:'gun',rng:125,cd:4.4,pen:140,dmg:100,spd:80,sp:.008,arc:null,tr:.85,
+  H:['傾斜車體',720,110],P:[['tur','砲塔與裝填尾艙',220,80,'tur'],['gun','7.5 公分 L/70 長砲',120,30,'gun'],['eye','圓頂感測罩',40,10,'eye'],['eng','車尾引擎甲板',120,15,'eng'],['trk','交錯路輪與履帶',150,35,'trk']],tg:'tur',ag:'gun'},
  gs:{n:'Grabstein 墓碑',role:'as',cat:'重戰車',pre:'gs_',mv:'trk',v:2.4,see:70,rr:[14,26],mode:'gun',rng:75,cd:3.6,pen:75,dmg:62,spd:55,sp:.015,arc:null,tr:.7,plow:1,
   H:['車體（Char B1 bis）',780,115],P:[['tur','單人砲塔',170,50,'tur'],['gun','砲塔 4.7 公分砲',90,25,'gun',['tgun']],['plow','液壓破籬耙',120,30,'deco'],['eng','左側散熱格柵（引擎）',90,12,'eng',['rad']],['trk','履帶與裙板',160,40,'trk']],tg:'tur',ag:'tgun'},
  gh:{n:'Grabhügel 墳丘',role:'sn',cat:'突擊砲',pre:'gh_',mv:'trk',v:3,see:80,rr:[34,56],mode:'gun',rng:100,cd:4.2,pen:100,dmg:95,spd:70,sp:.01,arc:.2,tr:.6,

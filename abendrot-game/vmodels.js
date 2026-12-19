@@ -339,14 +339,16 @@ export const MODELS=[
   ['skirt','側裙板','掛在車側的薄鋼板，擋反戰車步槍和火箭。【弱點】裙板被打掉後側面就很好打。'],
   ['trk','履帶','每邊六對雙輪路輪、三個托帶輪，前面是驅動輪。打斷履帶它就只能原地轉砲（但它的砲本來就轉不動）。']]}}},
 {id:'tm',n:'安魂彌撒 Totenmesse（豹式戰車）',build(root,add,PAL){
- const C=PAL.slate,M={};for(const k of['hull','eng','trk'])M[k]=add('tm_'+k,C);
- const tu=new T.Group();tu.position.set(0,.975,-.15);root.add(tu);M.tur=add('tm_tur',C,tu);
- const gn=new T.Group();gn.position.set(0,.2,.425);tu.add(gn);M.gun=add('tm_gun',C,gn);
- return {M,tgt:[0,1,0],dist:24,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.4)*1.0;gn.rotation.x=-.05*Math.sin(t*.7)},
-  INFO:[['hull','傾斜車體','接管的豹式 G 型：整片傾斜的正面裝甲，跳彈機率高。車體機槍改成遙控，駕駛潛望鏡換紅鏡。側面掛裙板、拖纜、清砲桿和工具。中型主力，速度快，是機動部隊的骨幹。'],
-  ['tur','砲塔、紅外線探照燈','史實豹式有一套紅外線夜視探照燈（車長塔旁那顆青色大燈），人類年代很少用上；AI 全部接上了：在霧裡和夜裡，它比你先看到。砲塔後方原本的逃生門改成自動推彈輸送口，車長塔換紅眼觀測頭。【弱點】紅外線燈：打掉後在霧裡看不遠。'],
-  ['gun','7.5 公分 L/70 長砲','很長的高速砲，穿甲比墳丘強很多，遠距也準。'],
-  ['eng','車尾引擎甲板','兩個圓形散熱風扇、兩片進氣百葉、中央引擎艙蓋；車尾兩支直立排氣管加防火罩、兩個置物箱。【弱點】後面最薄。'],
+ const C=PAL.slate,M={};for(const k of['hull','eng','trk'])M[k]=add('tm2_'+k,C);
+ const tu=new T.Group();tu.position.set(0,.86,-.11);root.add(tu);M.tur=add('tm2_tur',C,tu);
+ const eye=new T.Group();eye.position.set(.19,.4695,-.12);tu.add(eye);M.eye=add('tm2_eye',C,eye);
+ const gn=new T.Group();gn.position.set(0,.18,.44);tu.add(gn);M.gun=add('tm2_gun',C,gn);
+ return {M,look:[eye],tgt:[0,.9,0],dist:24,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.4)*1.0;gn.rotation.x=-.05*Math.sin(t*.7)},
+  INFO:[['hull','低伏傾斜車體與前斜甲','壓低 23 公分的一體成型傾斜車體（無穿模），搭 4 段傾斜裝甲側裙板、遙控車體機槍與精巧駕駛潛望鏡；車尾甲板裝有紅外線高壓電源箱。'],
+  ['tur','低矮楔形砲塔與長尾裝填艙','窄臉內傾砲塔，後方延伸長尾裝甲自動裝填艙（兩片洩壓蓋板＋雙液壓推彈缸）；頂部裝甲遮光罩裡包著紅外線探照燈，粗高壓電纜一路拉回車尾電源箱。【弱點】紅外線燈與尾艙。'],
+  ['eye','圓頂感測罩','左側帶電動旋轉座環的半球形圓頂感測罩，會轉過來盯著目標。【弱點】打掉後散布變大。'],
+  ['gun','7.5 公分 L/70 長砲','防跳彈下巴防盾配修長 L/70 高速砲，穿甲強、遠距準。'],
+  ['eng','車尾引擎甲板','雙圓形散熱風扇格柵、後進氣百葉與雙直立防雨帽排氣煙囪。【弱點】後面裝甲最薄。'],
   ['trk','交錯路輪','每邊八個大路輪、四排交錯，跑得快、轉向靈活。']]}}},
 {id:'sh',n:'火葬堆 Scheiterhaufen（噴火戰車）',build(root,add,PAL){
  const C=PAL.slate,M={};for(const k of['hull','trk'])M[k]=add('sh_'+k,C);

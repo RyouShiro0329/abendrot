@@ -12,9 +12,9 @@ export function blMesh(k,C){const m=new T.Mesh(blGeo(k,C),mat());m.layers.enable
 // swap every box-built mesh for its Blender twin; hits always use the simple shape
 const GK={hull:'g_hull',mg:'g_mg'};
 const TK={hull:'t_hull',eng:'t_eng',trkL:'t_trk',trkR:'t_trk',plL:'t_skirt',plR:'t_skirt',tur:'t_tur',gun:'t_gun',opt:'t_opt',mg:'t_mg'},AK={hull:'a_base',tur:'a_tur',gun:'a_gun',shd:'a_shd',amm:'a_amm',opt:'a_opt'};
-export function blMap(M){if(M.bl)return M.bl;const L=M.bl=[],add=(m,k)=>L.push([m,k]),p=M.parts,e=!M.player;for(const k in p){const q=p[k];if(q.nobl)continue;if(q.bk){add(q.mesh,q.bk);continue}if(q.kind=='leg'){const lp=M.lp||(!e?'p_':M.kind=='u'?'u_':'e_');add(q.leg.up,lp+'up');add(q.leg.lo,lp+'lo');add(q.leg.ft,lp+'ft')}else if(e)add(q.mesh,M.kind=='t'?TK[k]:M.kind=='a'?AK[k]:M.kind=='g'?GK[k]:M.kind=='u'?(q.pod?'u_pod':k.startsWith('sh')?'u_sh':'u_'+k):k=='tur'||k=='gun'?k:k.startsWith('sh')?'e_sh':'e_'+k);else if(k!='cannon'&&k!='gat')add(q.mesh,'p_'+k)}
+export function blMap(M){if(M.bl)return M.bl;const L=M.bl=[],add=(m,k)=>L.push([m,k]),p=M.parts,e=!M.player;for(const k in p){const q=p[k];if(q.nobl)continue;if(q.bk){add(q.mesh,q.bk);continue}if(q.kind=='leg'){const lp=M.lp||(!e?'p_':M.kind=='u'?'u_':'e_');add(q.leg.up,lp+'up');add(q.leg.lo,lp+'lo');add(q.leg.ft,lp+'ft')}else if(e)add(q.mesh,M.kind=='t'?TK[k]:M.kind=='a'?AK[k]:M.kind=='g'?GK[k]:M.kind=='u'?(q.pod?'ub_pod':k.startsWith('sh')?'u_sh':'ub_'+k):k=='tur'||k=='gun'?k:k.startsWith('sh')?'e_sh':'e_'+k);else if(k!='cannon'&&k!='gat')add(q.mesh,'p_'+k)}
  if(!e)add(M.pel,'p_pel');if(M.blx)for(const x of M.blx)add(...x);return L}
-export function useBlender(M,on){for(const[m,k]of blMap(M)){if(!m.userData.box){const bx=m.userData.box=m.geometry;m.raycast=function(r,h){const g=this.geometry;this.geometry=bx;T.Mesh.prototype.raycast.call(this,r,h);this.geometry=g}}m.geometry=on?blGeo(k,M.C):m.userData.box}}
+export function useBlender(M,on){for(const[m,k]of blMap(M)){if(!m.userData.box){const bx=m.userData.box=m.geometry;m.raycast=function(r,h){const g=this.geometry;this.geometry=bx;T.Mesh.prototype.raycast.call(this,r,h);this.geometry=g}}m.geometry=on?blGeo(k,M.C):m.userData.box;if(k&&k.startsWith('ub_'))m.scale.setScalar(on?2:1)}}
 export const tris=M=>blMap(M).reduce((a,[m])=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
 export const PAL={air:{a:0x5d6148,b:0x4f5342,c:0x6c705a,d:0x8a8c80,m:0x5a5852,dk:0x26282a,x:0xd8d2bd,w:0x6e5a3e},tan:{a:0xa79a6c,b:0x8f8459,c:0xc3b88c,d:0x6f6748,m:0x55524a,dk:0x3b3833,x:0xe7dcc0,w:0x8a6f4c},
  slate:{a:0x6c7f86,b:0x586a73,c:0x8a9a9c,d:0x46545c,m:0x4b4d50,dk:0x33353a,x:0xd8d2bd,w:0x7a6148},
@@ -141,13 +141,13 @@ export function enemy(scene,C,name,kind='',o={}){
   const g=hold(M.body,s*1.85,.28,0);g.rotation.z=s*.12;part(M,s>0?'plL':'plR',s>0?'左側裙板':'右側裙板',80,40,g,b,{kind:'plate',ax:'x'})}
  b=new B();b.box(1.9,.75,.14,0,0,0,C.c,{tx:.85}).box(.5,.1,.04,-.5,.1,.09,C.x,{k:0}).box(.5,.1,.04,-.5,-.1,.09,C.x,{k:0}).box(.12,.12,.06,.7,.25,.09,C.m,{k:0}).box(.12,.12,.06,.7,-.25,.09,C.m,{k:0});
  {const g=hold(M.body,.25,.12,2.62);g.rotation.x=-.45;part(M,'plF','首上裝甲',130,90,g,b,{kind:'plate',ax:'z'})}
- // 第三代送葬者：浮升扇取代四條腿
- if(kind=='u'){M.hover=true;M.bodyH=2.5;M.body.position.y=2.5;const fn={'1,1':['LF','左前浮升扇'],'-1,1':['RF','右前浮升扇'],'1,-1':['LB','左後浮升扇'],'-1,-1':['RB','右後浮升扇']};
-  for(const z of[1,-1])for(const s of[-1,1]){const[k,l]=fn[s+','+z],g=hold(M.body,s*1.95,-.62,z*1.6);b=new B();
-   b.cyl(.66,.7,.46,0,0,0,C.d,{seg:14,k:1}).cyl(.72,.72,.08,0,.22,0,C.m,{seg:14,k:2}).cyl(.72,.72,.08,0,-.2,0,C.m,{seg:14,k:2}).cyl(.17,.17,.5,0,0,0,C.dk,{seg:8,k:2});
-   for(let i=0;i<5;i++)b.box(1.04,.05,.16,0,.06,0,C.x,{ry:i*1.2566,rx:.25,k:0});
-   b.cyl(.5,.5,.04,0,-.25,0,0x9ed4d0,{seg:12,k:3}).box(.34,.3,.9,-s*.62,.12,0,C.b,{k:1}).box(.1,.4,.5,-s*.95,.25,0,C.m,{k:2}).rod(-s*.4,.25,.3,-s*.9,.45,.1,.035,0xb08a3e,{k:2});
-   const p=part(M,'fan'+k,l,70,22,g,b,{kind:'fan',nobl:true,ax:'y'});p.z=z;p.side=s}
+ // 第三代送葬者：新版中空涵道浮升扇＋獨立五葉旋轉槳盤取代四條腿
+ if(kind=='u'){M.hover=true;M.bodyH=2.5;M.body.position.y=2.5;M.rots=[];const fn={'1,1':['LF','左前浮升扇'],'-1,1':['RF','右前浮升扇'],'1,-1':['LB','左後浮升扇'],'-1,-1':['RB','右後浮升扇']};
+  for(const z of[1,-1])for(const s of[-1,1]){const[k,l]=fn[s+','+z],g=hold(M.body,s*2.43,-.58,z*1.66);b=new B();
+   b.cyl(.66,.7,.46,0,0,0,C.d,{seg:14,k:1}).cyl(.72,.72,.08,0,.22,0,C.m,{seg:14,k:2});
+   const p=part(M,'fan'+k,l,70,22,g,b,{kind:'fan',ax:'y',bk:s>0?'ub_fanL':'ub_fanR'});p.z=z;p.side=s;
+   const rg=hold(g,0,0,0),rm=new T.Mesh(blGeo('ub_rot',C),p.m);rm.scale.setScalar(2);rm.layers.enable(1);rm.raycast=()=>{};rg.add(rm);p.meshes.push(rm);
+   M.rots.push({g:rg,dir:s*z,p})}
   return M}
  // legs
  const nm={'1,1':['LF','左前腿'],'-1,1':['RF','右前腿'],'1,-1':['LB','左後腿'],'-1,-1':['RB','右後腿']};
@@ -203,11 +203,11 @@ function undertaker(M,C){
  for(let i=0;i<4;i++)b.cyl(.07,.02,.2,-.66+i*.24,.78,-1.68,0xb08a3e,{k:4,seg:6});
  part(M,'tur','砲塔',190,60,M.tur,b);
  b=new B();b.cyl(.15,.15,.4,0,.2,0,C.m).box(.5,.26,.3,0,.45,.02,C.dk,{k:0}).box(.16,.12,.06,-.13,.45,.19,0xe7604a,{k:3}).box(.16,.12,.06,.13,.45,.19,0xe7604a,{k:3});
- {const g=hold(M.tur,-.42,.62,.3);part(M,'opt','觀測鏡',35,8,g,b)}
+ {const g=hold(M.tur,-.42,.776,.28);part(M,'opt','圓頂感測罩',35,8,g,b,{bk:'ub_eye'});M.eye=g;M.look=[g];M.eyeP='opt'}
  M.arm=hold(M.tur,0,.55,.85);M.barrel=new T.Group();M.muzP={};
  for(const s of[-1,1]){b=new B();b.box(.64,.74,2.0,0,.03,.05,C.a,{tx:.92,tz:.95});for(let i=0;i<6;i++){const x=(i%3-1)*.17,y=i<3?.2:-.15;b.cyl(.085,.085,.08,x,y,1.06,C.dk,{ax:'z',seg:8,k:0});if(i!=4)b.cyl(.06,.01,.16,x,y,.98,i%2?0xe7604a:0xb08a3e,{ax:'z',seg:6,k:4})}
   b.box(.6,.6,.04,0,.02,-.99,C.b,{k:1}).box(.03,.08,.5,s*.33,.1,.3,C.x,{k:0});
-  const g=hold(M.arm,s*1.08,.1,0);const k=s>0?'podL':'podR';part(M,k,s>0?'左火箭莢艙':'右火箭莢艙',80,22,g,b,{pod:true});M.muzP[k]=hold(g,0,0,1.1)}
+  const g=hold(M.arm,s*1.10,.1,0);const k=s>0?'podL':'podR';part(M,k,s>0?'左火箭莢艙':'右火箭莢艙',80,22,g,b,{pod:true});M.muzP[k]=hold(g,0,0,1.1)}
 }
 
 /* tracked tank: body origin on the ground; tracks can be broken but stay on */
