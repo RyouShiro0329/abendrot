@@ -41,8 +41,8 @@ export function bgmSys(){
   want=next;ensureTick();
   if(next=='base'||next=='combat'){
    const v=voice(next);
-   // 同一首已在播或正在載入時不重頭；只有從另一首／淡出切過來才從頭。
-   if(switched&&next=='combat')try{v.el.currentTime=0}catch(e){}
+   // 同一首已在播或正在載入時不重頭；從另一首或淡出切過來才從頭。
+   if(switched)try{v.el.currentTime=0}catch(e){}
    v.target=1;apply(v);if(unlocked)play(v.el);
    for(const k of['base','combat'])if(k!=next&&voices[k]){voices[k].target=0;pauseSoon(voices[k],FADE*1000+80)}
   }else{

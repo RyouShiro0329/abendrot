@@ -3,13 +3,13 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.76.5（切換標題與基地各頁不再重播基地曲；標題環境音效預設開啟。v0.76.4 已在 `main`：換頁曾改成從頭播、登陸跳板切戰鬥曲、灘頭機槍陣地）
+- 版本：v0.76.5（切換標題與基地各頁不再重播基地曲；從戰場回到基地時基地曲從頭播；標題環境音效預設開啟。v0.76.4 已在 `main`：換頁曾改成從頭播、登陸跳板切戰鬥曲、灘頭機槍陣地）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，v0.76.3 已發布）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
 
 ## 2. 進行中的 PR
-- v0.76.5（分支 `cursor/fix-bgm-title-sfx-0f41`，[PR #12](https://github.com/RyouShiro0329/abendrot/pull/12)）：基地曲換頁不重播、標題音效預設開啟。待主人審核，不准自行合併。
+- v0.76.5（分支 `cursor/fix-bgm-title-sfx-0f41`，[PR #12](https://github.com/RyouShiro0329/abendrot/pull/12)）：基地曲換頁不重播、戰場返回基地從頭播、標題音效預設開啟。待主人審核，不准自行合併。
 
 ## 3. 待主人決定
 - **D-001**：部位破壞音要用哪一個。候選是 `pd_6`～`pd_9`（真實錄音疊加的加重版），遊戲「設定」裡的「部位破壞音」按鈕可以切換試聽，預設 `pd_6`。主人挑定後固定下來，並拿掉那個按鈕（`game.js` 的 `BRKS`、`tpl.html` 的 `#brk`）。
