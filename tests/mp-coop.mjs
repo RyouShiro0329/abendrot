@@ -38,6 +38,7 @@ await shot(C[0],'mp_crew_sortie.png');
 // 出擊
 await H.evaluate(()=>document.querySelector('#go').click());
 for(const [i,p] of C.entries())ok(await until(p,()=>g.mode=='field'),`隊員 ${i+2} 一起出擊`);
+for(const [i,p] of P.entries())ok(await p.evaluate(()=>g.landS?1+g.landS.cs.length:0)==N,`登陸艇 ${N} 艘（第 ${i+1} 人的畫面）`);
 for(const p of P)await p.evaluate(()=>{if(g.landS)g.landSkip();if(g.dropS)g.dropSkip()});
 const sig=()=>g.foes.map(M=>M.nid+(M.eid||M.kind)+Math.round(M.pos.x)+','+Math.round(M.pos.z)).join('|');
 const s0=await H.evaluate(sig);for(const [i,p] of C.entries())ok(await p.evaluate(sig)==s0,`敵人配置一致（隊員 ${i+2}，${s0.split('|').length} 個）`);
