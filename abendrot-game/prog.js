@@ -57,17 +57,140 @@ export const NODE={};for(const b of SK)for(const q of b.nodes){q.b=b.k;NODE[q.id
 export const SUB={
  muz:{n:'砲口裝置',none:'none',rank:{brake:1,flash:0},cost:{brake:12,flash:8},w:{none:0,brake:.3,flash:.2},
   o:[{id:'none',n:'不裝',d:'不加重量。'},{id:'brake',n:'雙室砲口制退器',d:'重 0.3 噸。主砲後座造成的散布累積 -25%；砲口焰與揚塵更大，開火後被發現的距離 +10%。'},{id:'flash',n:'消焰器',d:'重 0.2 噸。開火不會增加被發現距離；主砲散布 +5%。'}]},
- breech:{n:'裝填機構',none:'none',rank:{ram:1,rack:3},cost:{ram:14,rack:18},w:{none:0,ram:.8,rack:.6},
-  o:[{id:'none',n:'人工裝填',d:'不加重量。'},{id:'ram',n:'電動推彈器',d:'重 0.8 噸。主砲裝填 -10%；機構佔彈架空間，每門主砲少帶 4 發（88 長砲管少帶 2 發）。'},{id:'rack',n:'濕式彈架',d:'重 0.6 噸。被擊穿時彈藥殉爆機率降低；主砲裝填 +5%。'}]},
- skirt:{n:'防護配件',none:'none',rank:{mesh:1,cover:0},cost:{mesh:14,cover:10},w:{none:0,mesh:.9,cover:.7},
-  o:[{id:'none',n:'不裝',d:'不加重量。'},{id:'mesh',n:'側裙鐵絲網',d:'重 0.9 噸。火箭、飛彈打在側面時，提前引爆的機率提高，傷害 -30%；被機砲打幾輪就破。'},{id:'cover',n:'背部掛載護罩',d:'重 0.7 噸。背部掛載耐久 +40%。'}]},
- hyd:{n:'液壓系統',none:'none',rank:{hi:1,seal:0},cost:{hi:12,seal:10},w:{none:0,hi:.6,seal:.5},
-  o:[{id:'none',n:'標準液壓',d:'不加重量。'},{id:'hi',n:'高壓液壓泵',d:'重 0.6 噸。上半身轉動速度 +12%；液壓噪音大，被發現距離 +8%。'},{id:'seal',n:'自封液壓管路',d:'重 0.5 噸。腿被打壞時的速度懲罰減半；步伐速度 -3%。'}]},
- sup:{n:'戰場支援模組',none:'none',rank:{smoke:4,radio:4},cost:{smoke:24,radio:22},w:{none:0,smoke:.5,radio:.4},
-  o:[{id:'none',n:'不裝',d:'不加重量。'},{id:'smoke',n:'煙霧彈發射器',d:'重 0.5 噸。每場 2 次，放出煙幕 8 秒，敵人命中散布變大；自己的視野也受影響。'},{id:'radio',n:'增程無線電',d:'重 0.4 噸。連線時協同天賦的作用距離 +50%；單人沒有效果。'}]},
+ breech:{n:'裝填機構',none:'none',rank:{reserve:1,ram:1,rack:3},cost:{reserve:12,ram:14,rack:18},w:{reserve:0.5,none:0,ram:.8,rack:.6},
+  o:[{id:'none',n:'人工裝填',d:'不加重量。'},{id:'ram',n:'電動推彈器',d:'重 0.8 噸。主砲裝填 -10%；機構佔彈架空間，每門主砲少帶 4 發（88 長砲管少帶 2 發）。'},{id:'rack',n:'濕式彈架',d:'重 0.6 噸。被擊穿時彈藥殉爆機率降低；主砲裝填 +5%。'},
+     {id:'reserve',n:'備用主砲彈架',d:'空架重 0.5 噸，另計彈藥重量。每門短砲可多配 8 發，長砲可多配 4 發。請在主砲配彈頁配置。'}]},
+ skirt:{n:'防護配件',none:'none',rank:{boots:0,mesh:1,cover:0},cost:{boots:0,mesh:14,cover:10},w:{boots:0.8,none:0,mesh:.9,cover:.7},
+  o:[{id:'none',n:'不裝',d:'不加重量。'},{id:'mesh',n:'側裙鐵絲網',d:'重 0.9 噸。火箭、飛彈打在側面時，提前引爆的機率提高，傷害 -30%；被機砲打幾輪就破。'},{id:'cover',n:'背部掛載護罩',d:'重 0.7 噸。背部掛載耐久 +40%。'},
+     {id:'boots',n:'腿部護套',d:'重 0.8 噸。腿部耐久提高 20%。'}]},
+ hyd:{n:'液壓系統',none:'none',rank:{quiet:0,hi:1,seal:0},cost:{quiet:0,hi:12,seal:10},w:{quiet:0.4,none:0,hi:.6,seal:.5},
+  o:[{id:'none',n:'標準液壓',d:'不加重量。'},{id:'hi',n:'高壓液壓泵',d:'重 0.6 噸。上半身轉動速度 +12%；液壓噪音大，被發現距離 +8%。'},{id:'seal',n:'自封液壓管路',d:'重 0.5 噸。腿被打壞時的速度懲罰減半；步伐速度 -3%。'},
+     {id:'quiet',n:'低噪音液壓泵',d:'重 0.4 噸。被發現距離縮短 12%，上半身轉向慢 8%。'}]},
+ sup:{n:'戰場支援模組',none:'none',rank:{belt:1,tools:0,smoke:4,radio:4},cost:{belt:12,tools:8,smoke:24,radio:22},w:{belt:0.7,tools:0.5,none:0,smoke:.5,radio:.4},
+  o:[{id:'none',n:'不裝',d:'不加重量。'},{id:'smoke',n:'煙霧彈發射器',d:'重 0.5 噸。每場 2 次，放出煙幕 8 秒，敵人命中散布變大；自己的視野也受影響。'},{id:'radio',n:'增程無線電',d:'重 0.4 噸。連線時協同天賦的作用距離 +50%；單人沒有效果。'},
+     {id:'tools',n:'快拆工具架',d:'重 0.5 噸。維修背包和補彈背包的作業時間縮短 25%，需搭配其中一種背包。'},
+     {id:'belt',n:'備用彈鏈箱',d:'空箱重 0.7 噸，另計彈藥重量。每支機砲增加 300 發備彈。'}]},
  fc:{n:'觀測與火控',none:'none',rank:{stereo:0,ir:3},cost:{stereo:8,ir:18},w:{none:0,stereo:.3,ir:.4},
   o:[{id:'none',n:'標準潛望鏡',d:'不加重量。'},{id:'stereo',n:'立體測距儀',d:'重 0.3 噸。靜止時主砲散布 -10%；移動時沒有效果。'},{id:'ir',n:'紅外線探照燈',d:'重 0.4 噸。小地圖揭露範圍 +20%；被發現距離 +10%。'}]}
 };
+export const nationalParts=[
+ {
+  "id": "field_de",
+  "slot": "fc",
+  "n": "德系校準鏡座",
+  "w": 0.4,
+  "d": "重 0.4 噸。主砲散布減少 8%，轉向慢 4%。",
+  "effects": {
+   "sp": 0.92,
+   "turn": 0.96
+  }
+ },
+ {
+  "id": "field_su",
+  "slot": "skirt",
+  "n": "蘇系加強骨架",
+  "w": 1.2,
+  "d": "重 1.2 噸。車體耐久提高 10%，移速降低 3%。",
+  "effects": {
+   "hp": 1.1,
+   "spd": 0.97
+  }
+ },
+ {
+  "id": "field_us",
+  "slot": "breech",
+  "n": "美系供彈盤",
+  "w": 0.6,
+  "d": "重 0.6 噸。機砲備彈提高 15%，主砲裝填時間增加 4%。",
+  "effects": {
+   "gat": 1.15,
+   "cd": 1.04
+  }
+ },
+ {
+  "id": "field_uk",
+  "slot": "hyd",
+  "n": "英系工兵步行架",
+  "w": 0.9,
+  "d": "重 0.9 噸。跛行減速懲罰減少 30%，步伐速度降低 2%。",
+  "effects": {
+   "lame": 0.7,
+   "spd": 0.98
+  }
+ },
+ {
+  "id": "field_fr",
+  "slot": "skirt",
+  "n": "法系鑄造護板",
+  "w": 1.1,
+  "d": "重 1.1 噸。裝甲板耐久提高 15%，轉向慢 5%。",
+  "effects": {
+   "plate": 1.15,
+   "turn": 0.95
+  }
+ },
+ {
+  "id": "field_se",
+  "slot": "fc",
+  "n": "瑞系行進瞄具",
+  "w": 0.4,
+  "d": "重 0.4 噸。行進時主砲散布減少 14%，裝填時間增加 3%。",
+  "effects": {
+   "mvSp": 0.86,
+   "cd": 1.03
+  }
+ },
+ {
+  "id": "field_jp",
+  "slot": "hyd",
+  "n": "日系靜音傳動",
+  "w": 0.5,
+  "d": "重 0.5 噸。被發現距離縮短 15%，腿部耐久降低 5%。",
+  "effects": {
+   "loud": 0.85,
+   "leg": 0.95
+  }
+ },
+ {
+  "id": "field_it",
+  "slot": "hyd",
+  "n": "義系快速傳動",
+  "w": 0.7,
+  "d": "重 0.7 噸。步伐速度提高 8%，車體耐久降低 5%。",
+  "effects": {
+   "spd": 1.08,
+   "hp": 0.95
+  }
+ },
+ {
+  "id": "field_cz",
+  "slot": "hyd",
+  "n": "捷系強化懸吊",
+  "w": 0.8,
+  "d": "重 0.8 噸。腿部耐久提高 12%，轉向慢 3%。",
+  "effects": {
+   "leg": 1.12,
+   "turn": 0.97
+  }
+ }
+]
+for(const part of nationalParts){
+ const slot=SUB[part.slot]
+ slot.o.push(part);slot.w[part.id]=part.w;slot.rank[part.id]=0;slot.cost[part.id]=14
+}
+export function fitParts(base,loadout,grades={}){
+ for(const slot of SUBK){
+  const part=partsById.get(loadout[slot])
+  if(!part)continue
+  const entries=Object.entries(part.effects)
+  for(const [stat,factor] of entries){
+   const upgraded=grades[part.id]===2&&stat===entries[0][0]
+   base[stat]=(base[stat]??1)*(upgraded?1+(factor-1)*1.25:factor)
+  }
+ }
+ return base
+}
+const partsById=new Map(nationalParts.map(p=>[p.id,p]))
 export const SUBK=Object.keys(SUB);
 export const KIT_RANK=3,KIT_COST=36,MK_RANK=[0,0,4,6],MK_COST=[0,0,20,32],MK_SORT=[0,0,2,4];
 export const KIT_IDS=['de','su','us','uk','fr','se','jp','it','cz'];

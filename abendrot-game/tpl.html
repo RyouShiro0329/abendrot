@@ -217,6 +217,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 #orders button:disabled{opacity:.5}
 #orderStatus{font-size:.78rem}
 #flightView{position:absolute;top:13%;left:50%;transform:translateX(-50%);z-index:5;background:#211f18df;color:#f0dfba;border:1px solid #86795d;padding:.35rem .7rem;touch-action:none}
+#useStore{position:absolute;left:3%;top:35%;z-index:4;color:#efe6cc;background:#28261eed;border:1px solid #92836a;padding:.4rem .6rem;font:inherit}
 </style><style>
 #app.ls #hq{container-type:size;background:linear-gradient(90deg,#090908f7,#100f0ce6 18%,transparent 48%),linear-gradient(0deg,#090907e8,transparent 24%,transparent 75%,#08080696);font-family:"Noto Serif CJK TC",serif;color:#eee8da}
 .ls #hq button{font-family:inherit;border:1px solid #a696714f;color:#e1dbcd;background:#171714;font-weight:500}
@@ -698,7 +699,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <canvas id="mm" width="128" height="128" aria-label="小地圖，點一下放大"></canvas><button id="bb" hidden>撤離</button><p id="obj" hidden></p>
 <div id="bp" hidden><h2>呼叫撤離</h2><p id="bt"></p><button id="rest">撤離返回基地</button><button id="bx">取消</button></div>
 <div id="map" hidden><canvas id="mbig" width="512" height="512"></canvas><div id="orders" hidden><button data-order="supply"></button><button data-order="recon"></button><button data-order="bomb"></button><button id="dispatch" hidden>確認派機</button> <span id="orderStatus"></span></div><p id="mtx">黃色菱形是觀測點，紅點是看得到的敵機，暗處是還沒去過的地方。點一下關閉。</p><button id="mtg" hidden>看本區地圖</button></div>
-<button id="flightView" hidden>按住看支援機</button><p id="ban" hidden></p>
+<button id="useStore" hidden>任務物資</button><button id="flightView" hidden>按住看支援機</button><p id="ban" hidden></p>
 <div id="st"><div id="nub"></div></div><button class="fb" id="next" aria-label="換部位">部位</button><button class="fb" id="nt">換目標</button><button class="fb" id="fa" aria-pressed="false" aria-label="自由瞄準">自由</button><button class="fb" id="fp" aria-pressed="false" hidden>第一人稱</button><button class="fb" id="aa" hidden>穿甲彈</button><div id="xh" hidden><i></i><span id="xd"></span></div><button class="fb" id="bg">機砲</button><button class="fb" id="bm" hidden>飛彈</button><button class="fb" id="bs" hidden>煙幕</button><button class="fb" id="bc">開火</button>
 <p id="keys">WASD 移動　空白鍵 主砲　K 機砲　Q 換部位　E 換目標　M 整備</p>
 <div id="spec" hidden><span id="spect"></span><button id="specn">換人</button><button id="specx">返回基地</button></div><div id="over" hidden><h1>座機損毀　作戰失敗</h1><div class="row"><button id="again">返回基地</button></div></div>

@@ -136,7 +136,7 @@ export function outpost(root,volume=1,snd=1){
  }
  const unlock=()=>{skip=true;reveal(9);playStorm()}
  const onBtnGesture=()=>{btnIdleAtGesture=audible&&sound.paused}
- root.addEventListener('pointerdown',unlock);front.addEventListener('focusin',unlock)
+ root.addEventListener('pointerdown',unlock);root.addEventListener('pointerup',unlock);front.addEventListener('focusin',unlock)
  addEventListener('keydown',unlock);addEventListener('touchstart',unlock,{passive:true})
  button.addEventListener('pointerdown',onBtnGesture);button.addEventListener('keydown',onBtnGesture)
  playStorm()
