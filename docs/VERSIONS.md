@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | commit | 說明 |
 |---|---|---|---|
+| v0.80.0 | 2026-12-19 | 見 commit 訊息 | 修正戰術地圖下達支援指令後未自動關閉的問題（`#orders` 按下 `#dispatch` 立刻隱藏 `#map` 並避免立即重繪）；新增三組獨立支援模型：`sup_bomber.py`（`xb_hull`／`xb_prop` 雙發雙垂尾轟炸機）、`sup_recon.py`（`xr_hull`／`xr_prop` 單發照相偵察機）、`sup_crate.py`（`xc_crate`／`xc_chute` 空投物資托盤與降落傘，落地自動收傘，取代原本素色方塊 `BoxGeometry`）；空投任務沿用四發運輸機 `x_plane`。 |
 | v0.79.0 | 2026-12-19 | 見 commit 訊息 | 送葬者重做（`bestatter.py` → `ub_*`，中空涵道浮升扇、旋轉五葉槳盤、動力艙斜角托架樑、圓頂感測罩追蹤目標）；安魂彌撒（豹式）重做為方案 A 獵手版（`tm2.py` → `tm2_*`，一體成型前斜甲零穿模、長尾自動裝填艙、紅外線探照燈＋獨立圓頂感測罩、車尾高壓電源箱坐穩甲板、駕駛維持潛望鏡）。已合入 `bl.js`、`models.js`、`vmodels.js`、`mobile.js`、`game.js` 並重建 `index.html`／`viewer.html`（`missing []`）。 |
 | v0.78.0 | 2026-12-19 | 277ea27（前置 eb1bc09、6ae4976） | GPT 製作並直接推進 `main`：九國零件可跨國混裝與升級二型；舊經驗與技術點轉成功勳與補給券，基地可兌換搶修備件、預備彈箱；新增全隊共用的空投、偵察、轟炸支援（`support.js`），可按住查看飛機；標題嘗試自動播放、基地換頁接續播放。新增 `tests/stores.mjs`、`tests/field-equipment.mjs`，`support.mjs`、`mp-coop.mjs` 補檢查。 |
 | v0.77.1 | 2026-12-19 | 見 commit 訊息 | 標題環境音效預設開卻要先把 `#stormSound` 關再開才聽得到雨聲。原因：`outpost.js` 只在 `#load` 的 `pointerdown` 與按鈕 click 裡呼叫 `play()`，載入時不嘗試播放，按鍵也不解鎖；按鈕顯示開但尚未出聲時，第一次按下會被當成關閉。改成允許自動播放就立刻播，否則第一次點、觸控或按鍵就播；尚未出聲時按環境音效鈕會開始播並維持開。設定關音效或手動關閉後維持靜音。`tests/title.mjs` 補上自動播放、第一次操作、按鈕與手動關閉檢查。 |

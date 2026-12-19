@@ -84,3 +84,21 @@ export function chute(scene,r=5.2,L=10){const b=new B();
  for(let k=0;k<8;k++){const g=new T.SphereGeometry(r,3,5,k*PI/4,PI/4,0,PI*.42);g.translate(0,L-r*Math.cos(PI*.42),0);b.add(g,k%2?0xc9b98a:0x9a8a5c,0,0,0,{k:5,id:40+k});b.add(flip(new T.SphereGeometry(r*.98,3,5,k*PI/4,PI/4,0,PI*.42).translate(0,L-r*Math.cos(PI*.42),0)),k%2?0x8f8159:0x6e6342,0,0,0,{k:5,id:40+k})}
  const rr=r*Math.sin(PI*.42),yr=L;for(let k=0;k<8;k++){const a=k*PI/4;b.rod(0,0,0,Math.cos(a)*rr,yr,Math.sin(a)*rr,.03,0x3b3833,{k:2})}
  const m=b.mesh(mat());scene.add(m);return m}
+
+// 支援指令・盟軍雙發中型戰術轟炸機（獨立模型 sup_bomber.py，1/5 比例烘焙、放大 5 倍）
+export function bomberPlane(scene){const g=new T.Group(),C=PAL.air,body=blMesh('xb_hull',C),pr=[];g.add(body);
+ for(const x of[-.96,.96]){const p=blMesh('xb_prop',C);p.position.set(x,.08,.96);g.add(p);pr.push(p)}
+ body.onBeforeRender=()=>{const t=performance.now()*.034;pr.forEach((p,i)=>p.rotation.z=t+i*1.7)};
+ g.scale.setScalar(5);scene.add(g);return g}
+
+// 支援指令・盟軍單發高空照相偵察機（獨立模型 sup_recon.py，1/5 比例烘焙、放大 5 倍）
+export function reconPlane(scene){const g=new T.Group(),C=PAL.air,body=blMesh('xr_hull',C),pr=blMesh('xr_prop',C);g.add(body);
+ pr.position.set(0,0,1.26);g.add(pr);
+ body.onBeforeRender=()=>{pr.rotation.z=performance.now()*.038};
+ g.scale.setScalar(5);scene.add(g);return g}
+
+// 支援指令・空投物資托盤與降落傘（獨立模型 sup_crate.py，1/2 比例烘焙、放大 2 倍）
+export function supplyCrate(scene){const g=new T.Group(),C=PAL.air,crate=blMesh('xc_crate',C),ch=blMesh('xc_chute',C);
+ ch.position.set(0,.88,0);g.add(crate,ch);
+ g.scale.setScalar(2);scene.add(g);return {mesh:g,chute:ch}}
+

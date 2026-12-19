@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.79.0（送葬者獨立重做為中空涵道浮升型＋旋轉五葉槳盤＋圓頂感測罩；安魂彌撒（豹式）重做為方案 A 獵手版＋一體成型前斜甲＋長尾自動裝填艙＋獨立圓頂感測罩。已推送至 `main`，GitHub Pages 自動部署；claude.ai 試玩作品待有發布工具的環境補發）
+- 版本：v0.80.0（修正戰術地圖使用指令後自動關閉；支援指令改用獨立轟炸機、偵察機、運輸機與帶降落傘空投物資托盤模型。已推送至 `main`，GitHub Pages 自動部署；試玩作品待有發布工具的環境補發）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`

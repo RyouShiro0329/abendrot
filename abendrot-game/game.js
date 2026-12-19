@@ -4,7 +4,7 @@ import {B,mat,G,height,groundMat,Parts,Pipe,hex,swamp,rim,setTerrain,TER,BOC,BCH
 import {SB} from './snd.js';
 import {bgmSys} from './bgm.js';
 import {XR} from './xr.js';
-import {hqWorld,transport,chute} from './hq.js';
+import {hqWorld,transport,chute,bomberPlane,reconPlane,supplyCrate} from './hq.js';
 import {beach,valley,airfield,town,merged,lcraft,gateMark,WIN,AF,TN,RV} from './theater.js';
 import {build as l1Build,l1Mirror} from './l1n.js';
 import {emplace,empArmed,EMP} from './emplace.js';
@@ -950,7 +950,7 @@ function watchSupport(){
 function clearSupport(){
  watchingFlight=false;flightView.hidden=true
  for(const f of flights.values())scene.remove(f.pl)
- for(const crate of supplies){scene.remove(crate.mesh);crate.mesh.geometry.dispose();crate.mesh.material.dispose()}
+ for(const crate of supplies)scene.remove(crate.mesh)
  flights.clear();supplies.length=reports.length=0
  ledger=supportLedger();selection=selectedCell=null;supportMessage=''
 }
@@ -973,10 +973,12 @@ $('#orders').onclick=e=>{
  if(e.target.id==='dispatch'&&selection&&selectedCell){
   const o={...selectedCell,type:selection,id:String(++orderSeq)}
   selection=selectedCell=null
+  $('#map').hidden=true
   if(MP.client)MP.net.send(MP.net.hostId,{t:'supportReq',seed:MP.seed,o})
   else requestSupport(MP.net?.me||'solo',o)
+  return
  }
- mapDraw()
+ if(!$('#map').hidden)mapDraw()
 }
 $('#mbig').onclick=e=>{
  if(!selection||!tac||!MAP.uni)return
@@ -1024,7 +1026,7 @@ function requestSupport(from,o){
 function applySupport(e){
  if(e.remaining)Object.assign(ledger.remaining,e.remaining)
  if(e.launch){
-  const m=e.launch,pl=transport(scene)
+  const m=e.launch,pl=m.type==='bomb'?bomberPlane(scene):m.type==='recon'?reconPlane(scene):transport(scene)
   const startZ=-780,dx=m.x-m.entryX,dz=m.z-startZ
   const length=Math.hypot(dx,dz),dir=v(dx/length,0,dz/length)
   pl.position.set(m.entryX,32,startZ)
@@ -1040,13 +1042,14 @@ function applySupport(e){
  if(e.result){
   const f=flights.get(e.id)
   if(!f)return
-  const at=v(f.x,height(f.x,f.z)+1,f.z)
+  const at=v(f.x,height(f.x,f.z),f.z)
   if(e.result==='lost'){boom(f.pl.position.clone(),4);removeSupportPlane(f)}
   else if(f.type==='supply'){
-   const mesh=new T.Mesh(new T.BoxGeometry(3,2,3),new T.MeshLambertMaterial({color:0x83805a}))
-   mesh.position.set(at.x,f.pl.position.y,at.z);scene.add(mesh);supplies.push({mesh,y:at.y})
+   const c=supplyCrate(scene)
+   c.mesh.position.set(at.x,f.pl.position.y,at.z)
+   supplies.push({mesh:c.mesh,chute:c.chute,y:at.y,t:0})
   }else if(f.type==='bomb'){
-   boom(at,7)
+   boom(at.clone().add(v(0,1,0)),7)
    if(!MP.client)for(const m of foes)if(m.alive&&Math.abs(m.pos.x-f.x)<50&&Math.abs(m.pos.z-f.z)<50)splash(m,m.pos.clone(),14,130)
   }else{
    reports.push({col:f.col,row:f.row,points:e.points||[]})
@@ -1081,7 +1084,12 @@ function supportStep(dt){
  }
  for(const crate of supplies){
   const mesh=crate.mesh
-  mesh.position.y=Math.max(crate.y,mesh.position.y-12*dt)
+  if(mesh.position.y>crate.y){
+   crate.t=(crate.t||0)+dt
+   mesh.position.y=Math.max(crate.y,mesh.position.y-10*dt)
+   mesh.rotation.z=Math.sin(crate.t*2.4)*.08
+   if(mesh.position.y<=crate.y){mesh.rotation.z=0;if(crate.chute)crate.chute.visible=false}
+  }
   if(crate.used||mesh.position.y>crate.y||!P.alive||P.pos.distanceTo(mesh.position)>6)continue
   crate.used=true
   for(const w of P.slots)if(w.w==='can')fillCan(w);else w.ammo=AM[w.w]
