@@ -36,6 +36,11 @@ for(const[X,z]of[...L1.BMG.crest,...L1.BMG.bluff])L1.SEAT.push([X,z,6]);
 // 谷口：X、谷底半寬 w0、兩側崖坡頂半寬 w1（中谷口照 D-3 最寬，西谷口照 D-1 窄而陡，東谷口照 E-1）
 L1.DR=[{X:-140,w0:7,w1:24,n:'西谷口'},{X:10,w0:14,w1:32,n:'中谷口'},{X:150,w0:9,w1:27,n:'東谷口'}];
 L1.DRAWS=L1.DR.map(d=>d.X);
+// R667 小砲廓（主人 2026-12-19「後面的沒有對準路口，打不到玩家，橫在那裡不對」）：原本貼著反戰車牆、射口與谷口路垂直，±30° 射界只掃到缺口前一小段。
+// 改成蓋在谷口旁、反戰車牆的海側（牆不擋自己），離谷口路 34 公尺，射口斜朝谷口路口：射界從牆的缺口一路涵蓋到缺口前約 40 公尺的路面與灘頭。
+// 一律放在谷口西側（西、中谷口在 H669 對面；東谷口東側是 F-1 小徑，只能放西側，離 H669 還有 40 公尺）。[X, z, 朝向]
+L1.R667=L1.DR.map(d=>{const X=d.X-34,zw=cliffF(d.X)-12,z=zw-10;return[X,z,Math.atan2(d.X-X,zw-14-z)]});
+for(const[X,z]of L1.R667)L1.SEAT.push([X,z,7]);
 L1.F1X=195;// F-1 式陡小徑（東谷口再往東 45 公尺，機甲可以慢慢爬）
 const drawK=X=>{let k=0;for(const d of L1.DR)k=Math.max(k,sm(d.w0+3,d.w0-1,Math.abs(X-d.X)));return k};
 L1.drawK=drawK;

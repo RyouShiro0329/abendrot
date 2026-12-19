@@ -3,13 +3,13 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.76.1（不再自己開火、改裝頁不再有破壞音、介面按鈕喀聲；百科捲動修正、連線依人數出登陸艇、灘頭預先標定火力、威脅提示加回黃色戰場訊息；分支 `claude/project-thread-qgaa7s`，待主人審核合併）
+- 版本：v0.76.2（改裝頁換裝不再重演部位破壞與殉爆、灘頭 R667 改朝谷口路口；v0.76.1 不再自己開火、介面按鈕喀聲；百科捲動修正、連線依人數出登陸艇、灘頭預先標定火力、威脅提示加回黃色戰場訊息；分支 `claude/project-thread-nxzjoi`，接在 PR #9 的分支上，待主人審核合併）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
-- 試玩（Claude 作品，v0.76.1 已發布）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
+- 試玩（Claude 作品，v0.76.2 已發布）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
 
 ## 2. 進行中的 PR
-- v0.76.0 百科捲動、登陸艇數量、灘頭預先標定火力（分支 `claude/project-thread-qgaa7s`），待主人審核。不准自行合併。
+- v0.76.2（分支 `claude/project-thread-nxzjoi`）：包含 PR [#9](https://github.com/RyouShiro0329/abendrot/pull/9) 的 v0.76.0～v0.76.1 全部內容，再加改裝頁殉爆音與 R667 朝向修正；合併這個就涵蓋 #9。待主人審核，不准自行合併。
 - [#8](https://github.com/RyouShiro0329/abendrot/pull/8) 背景音樂、勝敗過場音與音樂音量（v0.75.0），待主人審核。不准自行合併。
 
 ## 3. 待主人決定

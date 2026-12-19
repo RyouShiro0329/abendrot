@@ -149,8 +149,15 @@ function kill(M,ammo){if(!M.alive)return;if(MP.client&&M.nid!=null&&!MP.applying
  if(M.role=='cm'&&M.grp)cmdLost(M);
  if(M.player){if(M!==P)return;over=true;if(msn.op&&!msn.done&&!msn.fail)msn.fail='座機被擊毀';fpvBody();setTimeout(()=>{if(mode!='field'||P.alive)return;if(MP.field&&mechs().some(M=>M.alive))specOn();else{$('#over').hidden=false;BGM.toBase()}},1500)}else{kills++;$('#k').textContent=kills;secDead(M);msnKill(M);const pts=M.kind=='d'||M.kind=='n'?(dK++%3==2?1:0):{t:2,h:3,a:2,k:2,w:3,b:2,r:3,y:2,o:4,j:3,i:20}[M.kind]||1;tpEarn+=pts;skSave();xpAdd(M.kind=='d'||M.kind=='n'?2:10+pts*2);total++;try{localStorage.setItem('abendrot-total',total)}catch(e){}banner(ammo?'敵機擊毀　彈藥殉爆':'敵機失去戰力');// 主人 2026-12-19：戰場上不顯示「技術點 +」（多餘），結算畫面照常列出
 foes.splice(foes.indexOf(M),1);M.loot=true;wrecks.push(M);while(wrecks.length>10)drop(wrecks.shift());if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},1800)}}
-function breakPart(p,dir,quiet,silent){if(!p.alive)return;if(MP.client&&p.mech.nid!=null&&!MP.applying){p.hp=Math.max(p.hp,1);return}mpPb(p,dir);p.alive=false;p.hp=0;const M=p.mech,c=wp(p);const out=c.clone().sub(M.pos);out.y=0;out.normalize();const vel=()=>out.clone().multiplyScalar(rand(2,5)).add(v(rand(-1,1),rand(4,7),rand(-1,1)));
- if(!silent){splinter(c,8,hex(M.C.b),5);sparks(c,14,out);smoke(c,3,.7);SND.tear()}
+// 換裝重建座機時，把上一場已壞的部位直接設成壞掉的樣子（主人 2026-12-19 兩次回報「改裝點了不同部位一直出現砲擊那些聲音」）。
+// 不能借用 breakPart：它會重演破壞的經過（火箭莢艙 55% 殉爆、引擎爆炸、零件飛出、扣車體耐久，兩臂都壞還會判定擊毀），在基地裡就是一直爆炸
+function restoreBroken(p,o){const M=p.mech;p.alive=false;p.hp=0;p.m.uniforms.uBurn.value=o.m.uniforms.uBurn.value;const gone=m=>{if(m&&m.parent)m.parent.remove(m)};
+ if(M.player&&(p.key=='cannon'||p.key=='gat')){const q=M.parts[p.key=='cannon'?'plR':'plL'];if(q){q.alive=false;q.hp=0;gone(q.mesh)}}
+ if(p.kind=='leg'){p.alive=true;p.hp=1;p.lame=true;p.m.uniforms.uBurn.value=.5;return}
+ if(p.key=='eng'||p.kind=='track'||p.core||p.main)return;
+ for(const m of p.meshes||[p.mesh])gone(m);gone(p.mesh)}
+function breakPart(p,dir,quiet){if(!p.alive)return;if(MP.client&&p.mech.nid!=null&&!MP.applying){p.hp=Math.max(p.hp,1);return}mpPb(p,dir);p.alive=false;p.hp=0;const M=p.mech,c=wp(p);const out=c.clone().sub(M.pos);out.y=0;out.normalize();const vel=()=>out.clone().multiplyScalar(rand(2,5)).add(v(rand(-1,1),rand(4,7),rand(-1,1)));
+ splinter(c,8,hex(M.C.b),5);sparks(c,14,out);smoke(c,3,.7);SND.tear();
  if(M.player&&(p.key=='cannon'||p.key=='gat')){const q=M.parts[p.key=='cannon'?'plR':'plL'];if(q&&q.alive){q.alive=false;q.hp=0;detach(q.mesh,vel(),'x')}}
  if(p.kind=='leg'){const L=p.leg,sh=M.parts['sh'+p.key.slice(3)];if(M.player){p.alive=true;p.hp=1;p.lame=true;p.m.uniforms.uBurn.value=.5;if(!quiet)label(c,p.label+' 受損','r');return}
   if(sh&&sh.alive){sh.alive=false}detach(L.up,vel(),'x');detach(L.lo,vel(),'x');detach(L.ft,vel(),'y');M.lost++;M.tiltT.x+=L.home.z>0?.1:-.1;M.tiltT.z+=L.side>0?-.1:.1;M.dropT=M.biped?2.4:M.lost>1?1.35:.2;if(M.lost>1||M.biped){M.mobile=false;M.tiltT.multiplyScalar(.8);if(!quiet)setTimeout(()=>M.alive&&label(wp(M.parts.hull),'失去行動能力','r'),350)}
@@ -866,7 +873,7 @@ function save(){try{localStorage.setItem(MAP.fog,btoa(String.fromCharCode(...see
 $('#bb').onclick=()=>{if(dropS||over)return;const h=hot();$('#bp').hidden=false;$('#bt').textContent=h?'附近還有交戰中的敵人，回收機無法降落。先脫離接觸（60 公尺內沒有交戰中的敵人）。':msn.done?(msn.tp?`任務目標已達成。撤離後獲得任務獎勵 ${msn.tp} 技術點。`:'撤離後回到基地。'):msn.op?'作戰目標還沒全部完成（剩 '+opLeft().filter(x=>x.n).length+' 項）。現在撤離就是作戰失敗，拿不到作戰獎勵；擊毀取得的技術點會保留。':msn.id=='free'?'自由作戰沒有任務獎勵。撤離後回到基地，擊毀取得的技術點會保留。':'任務目標還沒完成，現在撤離拿不到任務獎勵；擊毀取得的技術點會保留。';$('#rest').disabled=h};$('#rest').onclick=rest;$('#bx').onclick=()=>{$('#bp').hidden=true};
 $('#nt').onclick=toggleLock;addEventListener('keydown',e=>{if(e.code=='KeyE')toggleLock();if(e.code=='Tab'&&mode=='field'){e.preventDefault();nextTarget()}});
 function buildP(x,z,yaw,keep){setTimeout(fpvBody,0);const old=keep?P:null;P=player(scene,PAL.blk,{R:mod.armR,L:mod.armL},mod.back,mod.eng,{R:mod.amR,L:mod.amL},mod.ad);useBlender(P,look.bl);setup(P,x,z,yaw);Object.assign(P,{mobile:true,noise:0});applyMod();fixLoad();for(const S of P.slots){S.ammo=AM[S.w];if(S.w=='can')fillCan(S)}P.at=ATK.find(k=>load[k]>0)||'ap';{const mm=has('s3')?18:12,hm=has('s3')?14:10;P.ms=P.muzP?{type:'msl',ammo:mm,max:mm,cd:0,salvo:0}:P.muzH?{type:'how',ammo:hm,max:hm,cd:0}:P.parts.pack?{type:mod.back,ammo:mod.back=='rep'?3:2,max:mod.back=='rep'?3:2,cd:0,ch:0}:null}P.era=has('ax')?(old&&old.era!=null?old.era:3):0;if(old&&old.ms&&P.ms&&old.ms.type==P.ms.type)P.ms.ammo=old.ms.ammo;$('#bm').hidden=!P.ms;if(P.ms)$('#bm').textContent=MSN[P.ms.type]+(P.ms.type=='rep'||P.ms.type=='amm'?' '+P.ms.ammo:'');
- if(old){for(const k in old.parts){const o=old.parts[k],p=P.parts[k];if(!p||(k=='cannon'||k=='gat')&&(old.slots.find(q=>q.key==k).w!=P.slots.find(q=>q.key==k).w||old.slots.find(q=>q.key==k).l!=P.slots.find(q=>q.key==k).l))continue;if(!o.alive&&p.kind!='leg')breakPart(p,v(0,1,0),true,true);/* 主人 2026-12-19「改裝那裡點了不同部位一直出現砲擊那些聲音」：換裝重建座機時，把上一場已壞的部位標回壞掉，不再播部位破壞音與碎片 */else{p.hp=o.hp/o.max*p.max;p.lame=o.lame;p.m.uniforms.uBurn.value=o.m.uniforms.uBurn.value}}
+ if(old){for(const k in old.parts){const o=old.parts[k],p=P.parts[k];if(!p||(k=='cannon'||k=='gat')&&(old.slots.find(q=>q.key==k).w!=P.slots.find(q=>q.key==k).w||old.slots.find(q=>q.key==k).l!=P.slots.find(q=>q.key==k).l))continue;if(!o.alive)restoreBroken(p,o);else{p.hp=o.hp/o.max*p.max;p.lame=o.lame;p.m.uniforms.uBurn.value=o.m.uniforms.uBurn.value}}
   for(const S of P.slots){const O=old.slots.find(q=>q.side==S.side);if(O.w==S.w&&O.l==S.l){S.ammo=O.ammo;if(O.am)S.am={...O.am}}}if(old.at&&atLeft(old.at)>0)P.at=old.at;drop(old)}
  $('#bg')._html=null;dia()}
 function reset(){drop(P);for(const M of foes)drop(M);wrecks.forEach(drop);wrecks=[];debris.splice(0).forEach(d=>scene.remove(d.g));shots.length=0;rockets.length=0;kills=0;$('#k').textContent=0;over=false;
@@ -1380,7 +1387,7 @@ const XRz=z=>xrL(z);
 const SHZ=X=>L1.padZ(X),CY=X=>L1.CASE.find(c=>c[1]==X)[2];
 const G1=[
  // 灘頭守軍照奧馬哈（DESIGN「等級一德軍火砲與工事」第三節）：兩端 R677 砲廓沿灘對射；每條谷口一個據點＝H669 野砲砲廓側射＋R667 守反戰車牆缺口（這 8 座是搶灘目標）
- {n:'灘頭砲廓群',fixed:1,goal:1,r:[[-166,-470]],p:[[-196,SHZ(-196)],[224,SHZ(224)],[-102,SHZ(-102)],[-168,-456],[54,SHZ(54)],[-20,-456],[112,SHZ(112)],[178,-456]],t:[EI('c677'),EI('c677'),EI('h669'),EI('r667'),EI('h669'),EI('r667'),EI('h669'),EI('r667')],y:[CY(-196),CY(224),CY(-102),PI/2,CY(54),PI/2,CY(112),-PI/2]},
+ {n:'灘頭砲廓群',fixed:1,goal:1,r:[[-166,-470]],p:[[-196,SHZ(-196)],[224,SHZ(224)],[-102,SHZ(-102)],L1.R667[0],[54,SHZ(54)],L1.R667[1],[112,SHZ(112)],L1.R667[2]],t:[EI('c677'),EI('c677'),EI('h669'),EI('r667'),EI('h669'),EI('r667'),EI('h669'),EI('r667')],y:[CY(-196),CY(224),CY(-102),L1.R667[0][2],CY(54),L1.R667[1][2],CY(112),L1.R667[2][2]]},
  // 灘頭機槍陣地（主人 2026-12-19）：卵石堤頂的托布魯克雙聯 MG 42 坑、崖坡半腰的野戰機槍；每座各自六成機率出場，每次出擊不同（候選位置與整平在 L1.BMG）
  ...L1.BMG.crest.map(([X,z],i)=>({n:'卵石堤機槍坑 '+(i+1),fixed:1,opt:.6,r:[[X,z]],p:[[X,z]],t:[EI('tbmg')],y:[PI]})),
  ...L1.BMG.bluff.map(([X,z],i)=>({n:'崖坡機槍 '+(i+1),fixed:1,opt:.6,r:[[X,z]],p:[[X,z]],t:[EI('fmg')],y:[PI]})),
