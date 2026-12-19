@@ -43,20 +43,14 @@ let AC,mute=false,nb;
 const BGM=bgmSys();
 const SBUF={};let sp=null;const att=()=>{if(!sp)return 1;const d=cam.position.distanceTo(sp);return Math.pow(clamp(1.12-d/170,0,1),1.5)};
 function playS(k,vol=1,rate=1,dl=0){const L=SBUF[k];if(!AC||mute||!L||!L.length)return;const g0=vol*att();if(g0<.02)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=L[Math.random()*L.length|0];s.playbackRate.value=rate*rand(.94,1.06);g.gain.value=g0;s.connect(g).connect(AC.out);s.start(AC.currentTime+dl)}
-// 切換基地頁面才重播。解鎖音訊、調整音量與重繪同一頁不重新起播。
-let musicPage='title'
+// 標題與基地各頁同一首基地曲，換頁不重頭。解鎖音訊、調整音量與重繪同一頁不重新起播。
 function bgmSync(){
  if(mode==='field'&&started&&$('#over').hidden){
-  musicPage='field'
   if((landS&&!landS.rampOpen)||(dropS&&!dropS.out))BGM.fadeOut()
   else BGM.toCombat()
   return
  }
- const page=!started?'title':mode==='field'?'defeat':setOpen()?'settings':show?'wiki':
-  !$('#mp').hidden?mTab:!$('#deb').hidden?'report':!$('#hqr').hidden?'room':!$('#hqm').hidden?'sortie':'base'
- if(page!==musicPage)BGM.restartBase()
- else BGM.toBase()
- musicPage=page
+ BGM.toBase()
 }
 function musicNav(){if(started&&mode==='hq')queueMicrotask(bgmSync)}
 function audio(){if(AC){if(AC.state=='suspended')AC.resume().catch(()=>{});BGM.unlock();bgmSync();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();AC.out=AC.createGain();AC.out.gain.value=typeof setCur=='object'?setCur.vol:1;AC.out.connect(AC.destination);BGM.attach(AC);if(typeof setCur=='object')BGM.setMix(setCur.mus??1,setCur.vol,setCur.snd);for(const k in SB){SBUF[k]=[];for(const b of SB[k]){const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));AC.decodeAudioData(u.buffer).then(x=>SBUF[k].push(x)).catch(()=>{})}}nb=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;BGM.unlock();bgmSync()}catch(e){}}
@@ -1849,4 +1843,4 @@ let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t
  if(show)stepShow(dt);else if(mode=='hq'){hqStep(dt);pipe.draw(hqS,hqCam,hqT);if(setOpen())pvDraw(dt);return}else if(dropS)dropStep(dt);else if(landS)landStep(dt);else if(gateS){gateStep(dt);step(0)}else started?step(modOpen()||setOpen()?0:dt):(orb+=dt*.12,step(0));pipe.draw(scene,cam,camT);if(mode=='field')mpTags();hitCam(dt);meCam(dt);if(setOpen())pvDraw(dt)}
 if(DEV)window.g={MP,mechs,kill,get spec(){return spec},get over(){return over},rest0,asm:()=>({mod:{...mod},W:wt(),sp:LD.sp,ms:P&&P.ms&&{...P.ms},pack:!!(P&&P.parts.pack),go:$("#go").textContent}),setMod:o=>{Object.assign(mod,o);applyMod();if(P)buildP(P.pos.x,P.pos.z,P.yaw,true);hqUI()},pl:()=>P,pvf:()=>{pv.c.aspect=cv.width/cv.height;pv.c.updateProjectionMatrix();pipe.draw(pv.S,pv.c,v(3003,0,3005))},pvi:()=>pv,pvx:(R,re)=>{pipe.draw(scene,cam,camT);pipe.inset(pv.S,pv.c,...R,false,false,'pv')},pvy:()=>pipe.draw(pv.S,pv.c,v(3000,0,3000)),pvr:()=>[pvRect(),pipe.r.getDrawingBufferSize(v()),pipe.r.getSize(v()),pipe.rt.width,pipe.rt.height],pvd:(n=1,dt=1/30)=>{for(let i=0;i<n;i++){mode=='hq'?pipe.draw(hqS,hqCam,hqT):pipe.draw(scene,cam,camT);pvDraw(dt)}},grps:()=>groups,fxt:(k,a,b,s)=>({blast:gunBlast,boom,launch:(m,t)=>launch(null,m,t,.85,{big:true,mark:t.clone()}),shoot:(m,t)=>shoot(P,m,t,0,220,{big:true,pen:100,dmg:60}),mg:(m,t)=>{for(let i=0;i<6;i++)shoot(P,m,t,.01,260,{pen:20,dmg:4})},msl:(m,t)=>launch(P,m,t,.5)})[k](a,b,s),V:(x,y,z)=>v(x,y,z),cam:()=>cam,fx:()=>fx,camT:()=>camT,step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):mode=='hq'?hqStep(dt):dropS?dropStep(dt):landS?landStep(dt):gateS?(gateStep(dt),step(0)):step(dt)},hq:r=>goHQ(r),sortie:(m,d)=>{msI=m??msI;dzI=d??dzI;sortie()},get mode(){return mode},get dropS(){return dropS},get landS(){return landS},get gateS(){return gateS},get gates(){return gates},get thL(){return thL},set bfOff(x){BF.off=x},beachClearLine,beachGuns,get BF(){return BF},thAlive,thInfo,TH,gateGo,landSkip:()=>landEnd(true),get c3K(){return c3K},G,dropSkip:()=>dropEnd(true),get msn(){return msn},map:k=>{loadMap(k);hqUI()},get SEC(){return SEC},get HALF(){return HALF},get MAP(){return MAP},secStep,get mapK(){return mapK},get MS(){return MS},get DZ(){return DZ},get esc(){return esc},get xp(){return xp},setXp:n=>{xp=n},clear,B1,BOC,height,get props(){return props},get groups(){return groups},rankI,hqDraw:()=>{hqStep(1/30);pipe.draw(hqS,hqCam,hqT);return cv.toDataURL('image/png')},get kills(){return kills},tp:()=>tpAvail(),part,stage,get show(){return show},draw:()=>{pipe.draw(scene,cam,camT);hitCam(1/30);meCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},setFree:o=>setFree(o),get pitchO(){return pitchO},get cyaw(){return cyaw},set pitchO(x){pitchO=x},set foe(x){foe=x},lock:()=>toggleLock(),get alock(){return alock},set alock(x){alock=!!x},say:(t,c)=>label(P.pos.clone(),t,c),shout:t=>banner(t),buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkM:(M,k)=>breakPart(M.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},bgm:()=>BGM.state(),bgmSync,set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset,L1s:()=>L1.s,L1:()=>L1,los,REP,DST,DSH,IMP,EMP,get artyMode(){return artyMode},set artyMode(x){artyMode=x;for(const k in ARTY_CD[x])EMP[k].cd=ARTY_CD[x][k]},repOK:()=>repOK(),setCy:a=>{cyaw=a;orb=0}};
 else requestAnimationFrame(loop);
-if(DEV){$('#load').remove();app.classList.remove('pre')}else {intro=outpost($('#load'),setCur.vol);$('#load').classList.add('ok')}
+if(DEV){$('#load').remove();app.classList.remove('pre')}else {intro=outpost($('#load'),setCur.vol,setCur.snd);$('#load').classList.add('ok')}
