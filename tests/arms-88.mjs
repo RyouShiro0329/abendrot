@@ -5,7 +5,7 @@ const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message)
 await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
 await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('abendrot-tree','["a1","a_add","m_lite","m_hyd","m_servo"]')});await p.reload();await new Promise(r=>setTimeout(r,2500));await p.evaluate(()=>{g.hq();g.step(5)});
 const A=()=>p.evaluate(()=>{const a=g.asm(),W=a.W;return `總重${W.tot.toFixed(2)}/${W.cap} 右臂${W.A.R.w}/${W.A.R.c}${W.A.R.no?'扛不動':W.A.R.heavy?'吃力':''} 左臂${W.A.L.w}/${W.A.L.c}${W.A.L.no?'扛不動':W.A.L.heavy?'吃力':''} over=${W.over} go=${a.go}`});
-console.log('預設（總重應與 v0.58 相同 39.55）',await A());
+console.log('預設（主砲 60 發後總重約 40.15）',await A());
 await p.evaluate(()=>g.setMod({armR:'c88'}));console.log('88 裝標準臂',await A());
 await p.evaluate(()=>g.setMod({amR:'heavy'}));console.log('88 裝重型臂',await A());
 await p.evaluate(()=>g.setMod({armL:'can',amL:'lite'}));console.log('75 裝輕型臂',await A());

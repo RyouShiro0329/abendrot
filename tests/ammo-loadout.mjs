@@ -1,9 +1,18 @@
 import puppeteer from 'puppeteer-core';
 const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:2});
+await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
 await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('abendrot-tree','["f1","f2","f_he","f_apds"]')});await p.reload();await new Promise(r=>setTimeout(r,2500));
-await p.evaluate(()=>document.querySelector('#mod').onclick());await new Promise(r=>setTimeout(r,300));
+const cap0=await p.evaluate(()=>({can:g.pl().slots.find(S=>S.w=='can').ammo,load:JSON.parse(localStorage.getItem('abendrot-load')||'{}')}));
+if(cap0.can!==60||(cap0.load.ap||0)+(cap0.load.he||0)+(cap0.load.apds||0)!==60)errs.push('預設主砲彈量應為 60，實際 '+JSON.stringify(cap0));
+await p.evaluate(()=>{localStorage.setItem('abendrot-load',JSON.stringify({ap:20,he:10,apds:0}));localStorage.removeItem('abendrot-load-v')});await p.reload();await new Promise(r=>setTimeout(r,2500));
+const mig=await p.evaluate(()=>JSON.parse(localStorage.getItem('abendrot-load')||'{}'));
+if((mig.ap||0)+(mig.he||0)+(mig.apds||0)!==60||mig.he!==20)errs.push('舊配彈應依比例換成 60，實際 '+JSON.stringify(mig));
+await p.evaluate(()=>{localStorage.setItem('abendrot-load',JSON.stringify({ap:60,he:0,apds:0}));g.hq();g.step(5)});
+await p.evaluate(()=>document.querySelector('#hqn [data-h=mod]').click());await new Promise(r=>setTimeout(r,300));
+await p.evaluate(()=>document.querySelector('#parts button[data-part=ammo]').click());await new Promise(r=>setTimeout(r,200));
+const ui0=await p.evaluate(()=>[...document.querySelectorAll('#ml p')].find(e=>e.textContent.startsWith('主砲配彈'))?.textContent||'');
+if(!ui0.includes('/60'))errs.push('配彈畫面應顯示上限 60，實際 '+ui0);
 await p.evaluate(()=>{const ld=[...document.querySelectorAll('#ml .ld')];ld[0].querySelectorAll('button')[0].click()});await new Promise(r=>setTimeout(r,100));
 await p.evaluate(()=>{const ld=[...document.querySelectorAll('#ml .ld')];ld[2].querySelectorAll('button')[3].click();ld.length});
 await p.evaluate(()=>{const ld=[...document.querySelectorAll('#ml .ld')];[...document.querySelectorAll('#ml .ld')][2].querySelectorAll('button')[3].click()});
@@ -11,6 +20,7 @@ await p.evaluate(()=>{const el=[...document.querySelectorAll('#ml p')].find(e=>e
 await p.screenshot({path:'am0.png'});
 console.log(await p.evaluate(()=>localStorage.getItem('abendrot-load')+' | '+[...document.querySelectorAll('#ml .ld')].map(e=>e.textContent).join(' / ')));
 await p.evaluate(()=>document.querySelector('#mok').onclick());
+await p.evaluate(()=>{g.sortie(0,1);let i=0;while((g.dropS||g.landS)&&i++<900)g.step(1);g.step(10)});
 console.log(await p.evaluate(()=>document.querySelector('#aa').textContent+' hidden='+document.querySelector('#aa').hidden+' | '+document.querySelector('#am').textContent));
 await p.keyboard.press('KeyR');await p.evaluate(()=>g.step(3));
 console.log(await p.evaluate(()=>document.querySelector('#aa').textContent+' | '+document.querySelector('#am').textContent));
