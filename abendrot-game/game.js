@@ -1,4 +1,4 @@
-import {limits,supportLedger} from './support.js'
+import {limits,supportLedger,aircraftSpecs,aaProfile} from './support.js'
 import * as T from 'three';
 import {B,mat,G,height,groundMat,Parts,Pipe,hex,swamp,rim,setTerrain,TER,BOC,BCH,deep,MZ} from '../renderer/gfx.js';
 import {SB} from './snd.js';
@@ -1024,117 +1024,169 @@ function requestSupport(from,o){
  }
  publishSupport({launch:mission,remaining:{...ledger.remaining}})
 }
-function applySupport(e){
- if(e.remaining)Object.assign(ledger.remaining,e.remaining)
- if(e.launch){
-  const m=e.launch,pl=m.type==='bomb'?bomberPlane(scene):m.type==='recon'?reconPlane(scene):transport(scene)
-  const startZ=-780,dx=m.x-m.entryX,dz=m.z-startZ
-  const length=Math.hypot(dx,dz),dir=v(dx/length,0,dz/length)
-  pl.position.set(m.entryX,32,startZ)
-  pl.rotation.y=Math.atan2(dx,dz)
-  flights.set(m.id,{...m,pl,dir,length,distance:0,defense:0})
-  flightView.hidden=false
-  if(flights.size===1){cam.far=1400;cam.updateProjectionMatrix()}
-  playS('plane',.8)
-  supportMessage=supportNames[m.type]+'前往 '+cellName(m)
-  if(m.id.startsWith((MP.net?.me||'solo')+'/'))$('#map').hidden=true
-  banner(supportMessage)
+ function updateFlightView(){
+  if(!flights.size){flightView.hidden=true;return}
+  let nearest=null
+  for(const f of flights.values())if(!nearest||f.pl.position.distanceToSquared(P.pos)<nearest.pl.position.distanceToSquared(P.pos))nearest=f
+  const r=nearest.maxHp?Math.max(0,nearest.hp)/nearest.maxHp:1
+  flightView.textContent='按住看 '+supportNames[nearest.type]+' '+Math.max(0,Math.ceil(nearest.hp))+'/'+nearest.maxHp
+  flightView.style.color=r<.3?'#ff7b66':r<.6?'#f0c04c':'#f0dfba'
  }
- if(e.result){
-  const f=flights.get(e.id)
-  if(!f)return
-  const at=v(f.x,height(f.x,f.z),f.z)
-  if(e.result==='lost'){boom(f.pl.position.clone(),4);removeSupportPlane(f)}
-  else if(f.type==='supply'){
-   const c=supplyCrate(scene)
-   c.mesh.position.set(at.x,f.pl.position.y,at.z)
-   supplies.push({mesh:c.mesh,chute:c.chute,y:at.y,t:0})
-  }else if(f.type==='bomb'){
-   const right=v(f.dir.z,0,-f.dir.x)
-   for(let i=0;i<5;i++){
-    const b=dropBomb(scene),delay=i*.22,lat=(i-2)*6
-    b.visible=false
-    fallingBombs.push({mesh:b,pos:v(f.pl.position.x,f.pl.position.y-1.8,f.pl.position.z).addScaledVector(right,lat),vx:f.dir.x*22,vy:0,vz:f.dir.z*22,delay,yaw:f.pl.rotation.y,tx:f.x,tz:f.z,hit:false,smk:0})
-   }
-  }else{
-   reports.push({col:f.col,row:f.row,points:e.points||[]})
-   if(e.points?.length){xpAdd(15);msn.reconMerit=(msn.reconMerit||0)+15}
+ function applySupport(e){
+  if(e.remaining)Object.assign(ledger.remaining,e.remaining)
+  if(e.launch){
+   const m=e.launch,pl=m.type==='bomb'?bomberPlane(scene):m.type==='recon'?reconPlane(scene):transport(scene)
+   const spec=aircraftSpecs[m.type]||aircraftSpecs.supply
+   const startZ=-780,dx=m.x-m.entryX,dz=m.z-startZ
+   const length=Math.hypot(dx,dz),dir=v(dx/length,0,dz/length)
+   pl.position.set(m.entryX,32,startZ)
+   pl.rotation.y=Math.atan2(dx,dz)
+   flights.set(m.id,{...m,pl,dir,length,distance:0,hp:spec.hp,maxHp:spec.hp,speed:spec.speed,smokeT:0,aaCd:new Map()})
+   flightView.hidden=false;updateFlightView()
+   if(flights.size===1){cam.far=1400;cam.updateProjectionMatrix()}
+   playS('plane',.8)
+   supportMessage=supportNames[m.type]+'前往 '+cellName(m)
+   if(m.id.startsWith((MP.net?.me||'solo')+'/'))$('#map').hidden=true
+   banner(supportMessage)
   }
-  f.done=true
-  supportMessage=supportNames[f.type]+(e.result==='lost'?'遭擊落':'已完成')+' '+cellName(f)
- }
- if(e.msg)supportMessage=e.msg
- if(!$('#map').hidden)mapDraw()
-}
-function removeSupportPlane(f){
- scene.remove(f.pl);flights.delete(f.id)
- if(!flights.size){watchingFlight=false;flightView.hidden=true;cam.far=170;cam.updateProjectionMatrix()}
-}
-function supportStep(dt){
- for(const f of flights.values()){
-  const pos=f.pl.position
-  const advance=dt*36
-  f.distance+=advance;pos.addScaledVector(f.dir,advance)
-  pos.y=Math.max(0,height(pos.x,pos.z))+32
-  if(!MP.client&&!f.done){
-   const aa=foes.some(m=>m.alive&&(m.kind==='q'||m.sp?.cat==='防空砲')&&m.parts.gun?.alive!==false&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<110)
-   if(aa)f.defense+=dt
-   if(f.defense>=2){publishSupport({id:f.id,result:'lost'});continue}
-   if(f.distance>=f.length){
-    const points=f.type==='recon'?foes.filter(m=>m.alive&&Math.abs(m.pos.x-f.x)<=150&&Math.abs(m.pos.z-f.z)<=150).map(m=>[m.pos.x,m.pos.z]):[]
-    publishSupport({id:f.id,result:'done',points})
+  if(e.hp!==undefined&&!e.result){
+   const f=flights.get(e.id)
+   if(f){f.hp=e.hp;if(e.maxHp)f.maxHp=e.maxHp;updateFlightView()}
+  }
+  if(e.result){
+   const f=flights.get(e.id)
+   if(!f)return
+   const at=v(f.x,height(f.x,f.z),f.z)
+   if(e.result==='lost'){
+    f.hp=0;boom(f.pl.position.clone(),5.5);SND.boom(1.1);removeSupportPlane(f)
+    supportMessage=supportNames[f.type]+'遭防空火力擊落 '+cellName(f)
+    banner(supportMessage)
+   }else{
+    if(f.type==='supply'){
+     const c=supplyCrate(scene)
+     c.mesh.position.set(at.x,f.pl.position.y,at.z)
+     supplies.push({mesh:c.mesh,chute:c.chute,y:at.y,t:0})
+    }else if(f.type==='bomb'){
+     const right=v(f.dir.z,0,-f.dir.x)
+     for(let i=0;i<5;i++){
+      const b=dropBomb(scene),delay=i*.22,lat=(i-2)*6
+      b.visible=false
+      fallingBombs.push({mesh:b,pos:v(f.pl.position.x,f.pl.position.y-1.8,f.pl.position.z).addScaledVector(right,lat),vx:f.dir.x*22,vy:0,vz:f.dir.z*22,delay,yaw:f.pl.rotation.y,tx:f.x,tz:f.z,hit:false,smk:0})
+     }
+    }else{
+     reports.push({col:f.col,row:f.row,points:e.points||[]})
+     if(e.points?.length){xpAdd(15);msn.reconMerit=(msn.reconMerit||0)+15}
+    }
+    f.done=true
+    supportMessage=supportNames[f.type]+'已完成 '+cellName(f)
    }
   }
-  if(f.done&&f.distance>f.length+260){removeSupportPlane(f)}
+  if(e.msg)supportMessage=e.msg
+  if(!$('#map').hidden)mapDraw()
  }
- for(let i=fallingBombs.length-1;i>=0;i--){
-  const b=fallingBombs[i]
-  if(b.delay>0){b.delay-=dt;continue}
-  b.mesh.visible=true
-  b.vy-=22*dt
-  b.pos.x+=b.vx*dt;b.pos.y+=b.vy*dt;b.pos.z+=b.vz*dt
-  b.mesh.position.copy(b.pos)
-  const vh=Math.hypot(b.vx,b.vz)
-  b.mesh.rotation.order='YXZ'
-  b.mesh.rotation.y=b.yaw
-  b.mesh.rotation.x=Math.atan2(-b.vy,Math.max(1,vh))
-  b.smk+=dt
-  if(b.smk>.08){b.smk=0;smoke(b.pos.clone(),1,.38,{life:.45,a:.5,c:[.42,.38,.34]})}
-  const gy=height(b.pos.x,b.pos.z)
-  if(b.pos.y<=gy+.4){
-   const at=v(b.pos.x,gy+.6,b.pos.z)
-   boom(at,5.2);SND.boom(1.1);shake=Math.max(shake,.32)
-   if(!MP.client)for(const m of foes)if(m.alive&&Math.hypot(m.pos.x-at.x,m.pos.z-at.z)<24)splash(m,at,16,95)
-   scene.remove(b.mesh);fallingBombs.splice(i,1)
+ function removeSupportPlane(f){
+  scene.remove(f.pl);flights.delete(f.id)
+  if(!flights.size){watchingFlight=false;flightView.hidden=true;cam.far=170;cam.updateProjectionMatrix()}
+  else updateFlightView()
+ }
+ function supportStep(dt){
+  for(const f of flights.values()){
+   const pos=f.pl.position
+   const advance=dt*(f.speed||36)
+   f.distance+=advance;pos.addScaledVector(f.dir,advance)
+   pos.y=Math.max(0,height(pos.x,pos.z))+32
+   // 受損冒煙與起火表現（血量低於 65% 冒煙，低於 35% 濃煙＋火光）
+   const r=f.maxHp?f.hp/f.maxHp:1
+   if(r<.65){
+    f.smokeT=(f.smokeT||0)+dt
+    const gap=r<.35?.07:.12
+    if(f.smokeT>=gap){
+     f.smokeT=0
+     smoke(pos.clone(),r<.35?2:1,r<.35?1.1:.7,{life:.7,a:.6,c:r<.35?[.22,.2,.18]:[.52,.5,.46]})
+     if(r<.35&&Math.random()<.45)smoke(pos.clone(),1,.55,{life:.25,a:.85,c:[.95,.48,.16]})
+    }
+   }
+   if(!MP.client){
+    let shot=false
+    for(const m of foes){
+     if(!m.alive||m.parts.gun?.alive===false)continue
+     const aa=aaProfile(m.sp?.id,m.kind)
+     if(!aa)continue
+     if(Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)>=aa.range)continue
+     const cd=(f.aaCd.get(m)||0)-dt
+     if(cd>0){f.aaCd.set(m,cd);continue}
+     f.aaCd.set(m,aa.cd)
+     // 在飛機旁產生防空砲爆煙（88 重砲為大黑煙，輕砲為小團煙）
+     const puff=pos.clone().add(v((Math.random()-.5)*6,(Math.random()-.5)*3,(Math.random()-.5)*6))
+     smoke(puff,aa.big?2:1,aa.big?2.2:.85,{life:aa.big?.85:.38,a:aa.big?.75:.55,c:aa.big?[.15,.14,.13]:[.72,.64,.42]})
+     f.hp=Math.max(0,f.hp-aa.dmg);shot=true
+     if(f.hp<=0){publishSupport({id:f.id,result:'lost',hp:0});break}
+    }
+    if(!flights.has(f.id))continue
+    if(shot){
+     updateFlightView()
+     if(MP.host&&MP.field)MP.net.bcast({t:'supportEvent',seed:MP.seed,event:{id:f.id,hp:f.hp,maxHp:f.maxHp}})
+    }
+    if(!f.done&&f.distance>=f.length){
+     const points=f.type==='recon'?foes.filter(m=>m.alive&&Math.abs(m.pos.x-f.x)<=150&&Math.abs(m.pos.z-f.z)<=150).map(m=>[m.pos.x,m.pos.z]):[]
+     publishSupport({id:f.id,result:'done',points})
+    }
+   }
+   if(f.done&&f.distance>f.length+260){removeSupportPlane(f)}
+  }
+  for(let i=fallingBombs.length-1;i>=0;i--){
+   const b=fallingBombs[i]
+   if(b.delay>0){b.delay-=dt;continue}
+   b.mesh.visible=true
+   b.vy-=22*dt
+   b.pos.x+=b.vx*dt;b.pos.y+=b.vy*dt;b.pos.z+=b.vz*dt
+   b.mesh.position.copy(b.pos)
+   const vh=Math.hypot(b.vx,b.vz)
+   b.mesh.rotation.order='YXZ'
+   b.mesh.rotation.y=b.yaw
+   b.mesh.rotation.x=Math.atan2(-b.vy,Math.max(1,vh))
+   b.smk+=dt
+   if(b.smk>.08){b.smk=0;smoke(b.pos.clone(),1,.38,{life:.45,a:.5,c:[.42,.38,.34]})}
+   const gy=height(b.pos.x,b.pos.z)
+   if(b.pos.y<=gy+.4){
+    const at=v(b.pos.x,gy+.6,b.pos.z)
+    boom(at,5.2);SND.boom(1.1);shake=Math.max(shake,.32)
+    if(!MP.client)for(const m of foes)if(m.alive&&Math.hypot(m.pos.x-at.x,m.pos.z-at.z)<24)splash(m,at,16,95)
+    scene.remove(b.mesh);fallingBombs.splice(i,1)
+   }
+  }
+  for(const crate of supplies){
+   const mesh=crate.mesh
+   if(mesh.position.y>crate.y){
+    crate.t=(crate.t||0)+dt
+    mesh.position.y=Math.max(crate.y,mesh.position.y-10*dt)
+    mesh.rotation.z=Math.sin(crate.t*2.4)*.08
+    if(mesh.position.y<=crate.y){mesh.rotation.z=0;if(crate.chute)crate.chute.visible=false}
+   }
+   if(crate.used||mesh.position.y>crate.y||!P.alive||P.pos.distanceTo(mesh.position)>6)continue
+   crate.used=true
+   for(const w of P.slots)if(w.w==='can')fillCan(w);else w.ammo=AM[w.w]
+   if(P.ms&&['msl','how'].includes(P.ms.type))P.ms.ammo=P.ms.max
+   banner('空投補給已領取');dia()
   }
  }
- for(const crate of supplies){
-  const mesh=crate.mesh
-  if(mesh.position.y>crate.y){
-   crate.t=(crate.t||0)+dt
-   mesh.position.y=Math.max(crate.y,mesh.position.y-10*dt)
-   mesh.rotation.z=Math.sin(crate.t*2.4)*.08
-   if(mesh.position.y<=crate.y){mesh.rotation.z=0;if(crate.chute)crate.chute.visible=false}
+ function supportOverlay(ctx,m2){
+  const box=(col,row,radius,color)=>{
+   const left=Math.max(0,col-radius),top=Math.max(0,row-radius)
+   const [x,y]=m2(left*100-500,750-top*100)
+   ctx.strokeStyle=color;ctx.strokeRect(x,y,(Math.min(10,col+radius+1)-left)*364/15,(Math.min(15,row+radius+1)-top)*364/15)
   }
-  if(crate.used||mesh.position.y>crate.y||!P.alive||P.pos.distanceTo(mesh.position)>6)continue
-  crate.used=true
-  for(const w of P.slots)if(w.w==='can')fillCan(w);else w.ammo=AM[w.w]
-  if(P.ms&&['msl','how'].includes(P.ms.type))P.ms.ammo=P.ms.max
-  banner('空投補給已領取');dia()
- }
-}
-function supportOverlay(ctx,m2){
- const box=(col,row,radius,color)=>{
-  const left=Math.max(0,col-radius),top=Math.max(0,row-radius)
-  const [x,y]=m2(left*100-500,750-top*100)
-  ctx.strokeStyle=color;ctx.strokeRect(x,y,(Math.min(10,col+radius+1)-left)*364/15,(Math.min(15,row+radius+1)-top)*364/15)
- }
- for(const r of reports){box(r.col,r.row,1,'#8dbdb6');for(const p of r.points){const [x,y]=m2(...p);ctx.fillStyle='#ffc891';ctx.fillRect(x-2,y-2,4,4)}}
- for(const f of flights.values()){
-  if(!f.done)box(f.col,f.row,f.type==='recon'?1:0,'#cbb483')
-  const [x,y]=m2(f.pl.position.x,f.pl.position.z)
-  ctx.save();ctx.translate(x,y);ctx.rotate(f.pl.rotation.y);ctx.fillStyle='#b5e1ef';ctx.fillText('✈',-6,4);ctx.restore()
- }
+  for(const r of reports){box(r.col,r.row,1,'#8dbdb6');for(const p of r.points){const [x,y]=m2(...p);ctx.fillStyle='#ffc891';ctx.fillRect(x-2,y-2,4,4)}}
+  for(const f of flights.values()){
+   if(!f.done)box(f.col,f.row,f.type==='recon'?1:0,'#cbb483')
+   const [x,y]=m2(f.pl.position.x,f.pl.position.z)
+   ctx.save();ctx.translate(x,y);ctx.rotate(f.pl.rotation.y);ctx.fillStyle='#b5e1ef';ctx.fillText('✈',-6,4);ctx.restore()
+   // 戰術地圖上顯示支援機血條
+   const r=f.maxHp?Math.max(0,f.hp)/f.maxHp:1
+   ctx.fillStyle='#1d1a14';ctx.fillRect(x-11,y-14,22,4)
+   ctx.fillStyle=r<.3?'#e7604a':r<.6?'#f0c04c':'#86d16a'
+   ctx.fillRect(x-10,y-13,Math.round(20*r),2)
+  }
  if(selectedCell?.spot){
   const [x,y]=m2(selectedCell.spot.x,selectedCell.spot.z)
   ctx.fillStyle='#fff2a0';ctx.fillRect(x-2,y-2,4,4)
