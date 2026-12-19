@@ -82,16 +82,16 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  // ================= 1. 瓦勒灘頭（尺寸依主人的考據文件換算，見 docs/DESIGN.md「等級一地形依據」）=================
  const south=[0,-1],cove=X=>Math.abs(X)<205,TD=L1.TIDE,zU=(X,u)=>shoreX(X)+u,zf=L1.cliffF;
  const inDraw=(X,m=0)=>L1.DR.some(d=>Math.abs(X-d.X)<d.w0+m);
- // 反登陸障礙四帶（照奧馬哈，由海往岸）：比利時門 → 木樁（每三根一根綁地雷）→ 斜坡障礙（掛地雷）→ 捷克刺蝟；避開兩道潮溝
- for(let X=-200;X<200;X+=15+rnd()*4){if(rnd()<.2)continue;const z=zU(X,24+rnd()*6),[x]=W(X,z),b=new B();
+ // 反登陸障礙四帶（照奧馬哈，由海往岸；主人 2026-12-19 嫌灘頭空曠，密度加到約 1.5 倍，每帶也拉寬）：比利時門 → 木樁（每三根一根綁地雷）→ 斜坡障礙（掛地雷）→ 捷克刺蝟；避開兩道潮溝
+ for(let X=-200;X<200;X+=10+rnd()*4){if(rnd()<.15)continue;const z=zU(X,22+rnd()*10),[x]=W(X,z),b=new B();
   for(const sd of[-1,1])b.box(.18,3,.18,sd*1.5,1.5,0,STEEL,{k:2}).rod(sd*1.5,2.9,0,sd*1.5,0,-2.6,.08,STEEL,{k:2});b.box(3.2,.16,.16,0,2.9,0,STEEL,{k:2}).box(3.2,.16,.16,0,1.5,0,STEEL,{k:2}).rod(-1.5,.2,0,1.5,2.8,0,.06,STEEL,{k:2}).rod(1.5,.2,0,-1.5,2.8,0,.06,STEEL,{k:2});
   add(b,x,z,{ry:(rnd()-.5)*.2,r:1.6,hp:160,kind:'brick',col:STEEL})}
- for(let X=-202;X<202;X+=7+rnd()*5){if(rnd()<.22)continue;const z=zU(X,58+rnd()*8),[x]=W(X,z),b=new B();b.rod(0,0,0,0,2.4,-1.4,.14,WOOD,{k:5});const mine=rnd()<.33;if(mine)b.cyl(.32,.32,.12,0,2.45,-1.42,0x4b4d50,{seg:10,rx:-.52,k:2});
+ for(let X=-202;X<202;X+=5+rnd()*4){if(rnd()<.18)continue;const z=zU(X,54+rnd()*14),[x]=W(X,z),b=new B();b.rod(0,0,0,0,2.4,-1.4,.14,WOOD,{k:5});const mine=rnd()<.33;if(mine)b.cyl(.32,.32,.12,0,2.45,-1.42,0x4b4d50,{seg:10,rx:-.52,k:2});
   add(b,x,z,{r:.3,hp:30,kind:'tree',col:WOOD});if(mine&&!inDraw(X))MINES.push([x,z-1.2])}
- for(let X=-198;X<198;X+=12+rnd()*6){if(rnd()<.3)continue;const z=zU(X,76+rnd()*8),[x]=W(X,z),b=new B();// 斜坡障礙：兩根斜木朝海，頂端掛地雷
+ for(let X=-198;X<198;X+=9+rnd()*5){if(rnd()<.25)continue;const z=zU(X,74+rnd()*12),[x]=W(X,z),b=new B();// 斜坡障礙：兩根斜木朝海，頂端掛地雷
   b.rod(0,0,-3.2,0,2.6,0,.16,WOOD,{k:5}).rod(0,0,0,0,2.5,-.2,.14,WOOD,{k:5}).rod(-.5,0,-1.2,.5,1.6,-1.1,.08,WOOD,{k:5}).cyl(.3,.3,.12,0,2.75,.05,0x4b4d50,{seg:10,k:2});
   add(b,x,z,{ry:(rnd()-.5)*.3,r:.5,hp:40,kind:'tree',col:WOOD});if(!inDraw(X))MINES.push([x,z])}
- for(let X=-204;X<204;X+=6+rnd()*4){if(rnd()<.28)continue;const z=zU(X,112+rnd()*14),[x]=W(X,z),b=new B();for(const[rx,ry]of[[0,0],[0,1.57],[1.57,.78]])b.box(.2,.2,2.6,0,.95,0,STEEL,{rx:rx+.6,ry,k:2});add(b,x,z,{ry:rnd()*3,r:.9,hp:90,kind:'brick',col:STEEL})}
+ for(let X=-204;X<204;X+=4.5+rnd()*3){if(rnd()<.2)continue;const z=zU(X,108+rnd()*20),[x]=W(X,z),b=new B();for(const[rx,ry]of[[0,0],[0,1.57],[1.57,.78]])b.box(.2,.2,2.6,0,.95,0,STEEL,{rx:rx+.6,ry,k:2});add(b,x,z,{ry:rnd()*3,r:.9,hp:90,kind:'brick',col:STEEL})}
  // 擱淺燒毀的登陸艇（上一波搶灘失敗）
  for(const[X,u,ry]of[[-80,10,.4],[118,30,-.3],[40,4,.15],[-160,70,.6]]){const z=zU(X,u),[x]=W(X,z),{g}=lcraft(scene,true);g.position.set(x,height(x,z)-.3,z);g.rotation.set(.05,s*ry,.08);g.updateMatrixWorld(true);const p={mesh:g,m:g.children[0].material,r:3,hp:1e9,kind:'solid',col:0x3a3833,x,z};g.userData.prop=p;g.traverse(c=>{c.userData.prop=p});props.push(p)}
  // 海堤（只有西半段：卵石堤後，石砌轉木造，高 1.5～2.5 公尺，兩個缺口）與堤後一排濱海別墅
