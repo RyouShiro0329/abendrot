@@ -36,12 +36,13 @@ export function bgmSys(){
  function loop(t){tick=requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(!document.hidden)stepFade(dt)}
  function ensureTick(){if(!tick){last=performance.now();tick=requestAnimationFrame(loop)}}
 
- function setWant(next,replay=false){
-  const restart=replay||next!==want;
+ function setWant(next){
+  const switched=next!==want;
   want=next;ensureTick();
   if(next=='base'||next=='combat'){
    const v=voice(next);
-   if(restart)v.el.currentTime=0;
+   // 同一首已在播或正在載入時不重頭；只有從另一首／淡出切過來才從頭。
+   if(switched&&next=='combat')try{v.el.currentTime=0}catch(e){}
    v.target=1;apply(v);if(unlocked)play(v.el);
    for(const k of['base','combat'])if(k!=next&&voices[k]){voices[k].target=0;pauseSoon(voices[k],FADE*1000+80)}
   }else{
@@ -78,9 +79,8 @@ export function bgmSys(){
    if(hid){for(const k of['base','combat'])if(voices[k]&&!voices[k].el.paused)try{voices[k].el.pause()}catch(e){}if(winEl&&!winEl.paused)try{winEl.pause()}catch(e){}}
    else if(unlocked){if(AC&&AC.state=='suspended')AC.resume().catch(()=>{});setWant(want)}
   },
-  restartBase(){setWant('base',true)},
-  toBase(){if(want=='base'&&voices.base&&!voices.base.el.paused&&voices.base.target==1)return;setWant('base')},
-  toCombat(){if(want=='combat'&&voices.combat&&!voices.combat.el.paused&&voices.combat.target==1)return;setWant('combat')},
+  toBase(){if(want=='base'&&voices.base&&voices.base.target==1&&(!unlocked||!voices.base.el.paused))return;setWant('base')},
+  toCombat(){if(want=='combat'&&voices.combat&&voices.combat.target==1&&(!unlocked||!voices.combat.el.paused))return;setWant('combat')},
   fadeOut(){setWant('none')},
   playWin(){
    if(!unlocked||!sfxOn)return;
