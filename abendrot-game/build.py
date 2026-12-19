@@ -2,7 +2,7 @@ import subprocess,base64,re,sys,os
 from fontTools import subset
 from fontTools.ttLib import TTFont
 F='node_modules/@fontsource/fusion-pixel-12px-proportional-tc/files/fusion-pixel-12px-proportional-tc-latin-400-normal.woff2'
-t=open('tpl.html').read();txt=set(t+open('game.js').read()+open('models.js').read()+open('emplace.js').read()+open('mp.js').read())
+t=open('tpl.html').read();txt=set(t+open('game.js').read()+open('prog.js').read()+open('models.js').read()+open('emplace.js').read()+open('mp.js').read())
 with open('../更新說明.txt',encoding='utf-8') as notes:
  version=re.search(r'v[0-9]+(?:\.[0-9]+)+',notes.readline()).group()
 t=t.replace('__VERSION__',version)
