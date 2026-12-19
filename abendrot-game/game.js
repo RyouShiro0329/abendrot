@@ -358,9 +358,9 @@ for(const q of['#wf1','#wf2','#load','#setb','#info','#pl','#parts','#mp','#ml',
 /* ---- 整備：改裝 ---- */
 // u: 累計擊毀幾台解鎖
 const MODS=[
- {k:'armR',n:'右臂武器',arm:1,o:[{id:'can',n:'75 短砲管',u:0,d:'75 公釐主砲，重 4.5 噸。單發、高穿深，打裝甲的主力。每門 30 發。'},{id:'c88',n:'88 長砲管',u:0,d:'88 公釐長砲管，重 7.2 噸，標準臂扛不動，要裝重型臂。彈速快、穿深 +35%、傷害 +25%、散布較小；砲彈大，裝填慢 35%，每門只帶 20 發（每發 0.03 噸）。'},{id:'gat',n:'旋轉機砲',u:0,d:'重 2.4 噸。按住連射，壓制腿、觀測鏡和輕裝甲。'},{id:'rkt',n:'火箭莢艙',u:0,d:'重 3 噸。一按齊射 6 發，範圍傷害，適合打斷腿和履帶。共 24 發，裝填 6 秒。'}]},
+ {k:'armR',n:'右臂武器',arm:1,o:[{id:'can',n:'75 短砲管',u:0,d:'75 公釐主砲，重 4.5 噸。單發、高穿深，打裝甲的主力。每門 60 發。'},{id:'c88',n:'88 長砲管',u:0,d:'88 公釐長砲管，重 7.2 噸，標準臂扛不動，要裝重型臂。彈速快、穿深 +35%、傷害 +25%、散布較小；砲彈大，裝填慢 35%，每門只帶 20 發（每發 0.03 噸）。'},{id:'gat',n:'旋轉機砲',u:0,d:'重 2.4 噸。按住連射，壓制腿、觀測鏡和輕裝甲。'},{id:'rkt',n:'火箭莢艙',u:0,d:'重 3 噸。一按齊射 6 發，範圍傷害，適合打斷腿和履帶。共 24 發，裝填 6 秒。'}]},
  {k:'amR',n:'右臂',arm:1,o:[{id:'std',n:'標準臂',u:0,d:'重 2.4 噸，承重 5 噸。'},{id:'heavy',n:'重型臂',u:0,d:'重 3.6 噸，承重 7.5 噸，多一組雙液壓俯仰缸。手臂耐久 +30%；比較重，上半身轉動慢 15%。'},{id:'lite',n:'輕型臂',u:0,d:'重 1.6 噸，承重 4 噸，打孔減重的細托架。上半身轉動快 10%；手臂耐久 -20%。'}]},
- {k:'armL',n:'左臂武器',arm:1,o:[{id:'can',n:'75 短砲管',u:0,d:'75 公釐主砲，重 4.5 噸。單發、高穿深，打裝甲的主力。每門 30 發。'},{id:'c88',n:'88 長砲管',u:0,d:'88 公釐長砲管，重 7.2 噸，標準臂扛不動，要裝重型臂。彈速快、穿深 +35%、傷害 +25%、散布較小；砲彈大，裝填慢 35%，每門只帶 20 發（每發 0.03 噸）。'},{id:'gat',n:'旋轉機砲',u:0,d:'重 2.4 噸。按住連射，壓制腿、觀測鏡和輕裝甲。'},{id:'rkt',n:'火箭莢艙',u:0,d:'重 3 噸。一按齊射 6 發，範圍傷害，適合打斷腿和履帶。共 24 發，裝填 6 秒。'}]},
+ {k:'armL',n:'左臂武器',arm:1,o:[{id:'can',n:'75 短砲管',u:0,d:'75 公釐主砲，重 4.5 噸。單發、高穿深，打裝甲的主力。每門 60 發。'},{id:'c88',n:'88 長砲管',u:0,d:'88 公釐長砲管，重 7.2 噸，標準臂扛不動，要裝重型臂。彈速快、穿深 +35%、傷害 +25%、散布較小；砲彈大，裝填慢 35%，每門只帶 20 發（每發 0.03 噸）。'},{id:'gat',n:'旋轉機砲',u:0,d:'重 2.4 噸。按住連射，壓制腿、觀測鏡和輕裝甲。'},{id:'rkt',n:'火箭莢艙',u:0,d:'重 3 噸。一按齊射 6 發，範圍傷害，適合打斷腿和履帶。共 24 發，裝填 6 秒。'}]},
  {k:'amL',n:'左臂',arm:1,o:[{id:'std',n:'標準臂',u:0,d:'重 2.4 噸，承重 5 噸。'},{id:'heavy',n:'重型臂',u:0,d:'重 3.6 噸，承重 7.5 噸，多一組雙液壓俯仰缸。手臂耐久 +30%；比較重，上半身轉動慢 15%。'},{id:'lite',n:'輕型臂',u:0,d:'重 1.6 噸，承重 4 噸，打孔減重的細托架。上半身轉動快 10%；手臂耐久 -20%。'}]},
  {k:'back',n:'背部掛載',arm:1,o:[{id:'msl',n:'飛彈架',u:0,d:'背上兩具小型飛彈莢艙，一按齊射 4 發，會追蹤鎖定的部位（自由瞄準時追準星對到的部位）。共 12 發，裝填 9 秒；被打掉可能殉爆。'},{id:'how',n:'曲射砲',u:0,d:'背上一門後膛迫擊砲，朝鎖定目標（或自由瞄準的準星）曲射，落點範圍 11 公尺、能越過掩體。共 10 發，裝填 7 秒。'},{id:'rep',n:'維修背包',u:0,d:'背上一個工具箱，裝 3 組維修套件。停下來按「維修」鍵，原地不動 4 秒，所有還沒被摧毀的部位各回復 30% 耐久；移動就中斷。背包被打掉，裡面的套件也沒了。'},{id:'amm',n:'彈藥背包',u:0,d:'背上一個彈藥箱，裝 2 次補給。停下來按「補彈」鍵，原地不動 3 秒，雙臂武器補回出擊時的彈量；移動就中斷。'},{id:'none',n:'不掛',u:0,d:'背部不掛東西，不會被打爆。'}]},
  {k:'ammo',n:'主砲配彈',o:[{id:'ap',n:'穿甲彈',u:0,d:'標準彈。穿深 140，傷害 88，裝填 1.5 秒。'},{id:'he',n:'高爆彈',u:1,t:'f_he',d:'穿深 80，傷害 68。命中點 2 公尺內的零件一起受損，打腿、護盾和火箭莢艙好用；正面厚甲打不穿。'},{id:'apds',n:'脫殼穿甲彈',u:3,t:'f_apds',d:'穿深 185，傷害 78，彈速快、散布小，正面也打得穿。裝填 1.9 秒。'}]},
@@ -373,8 +373,14 @@ let total=0,mod={armR:'can',armL:'gat',amR:'std',amL:'std',ad:'none',back:'msl',
 
 // main-gun rounds: each cannon carries a mix chosen at the base; the loaded type is switched in battle (the breech is cleared and reloaded)
 const AT={ap:{n:'穿甲彈',s:'穿甲',pen:140,dmg:88,cd:1.5,v:62,sp:.008},he:{n:'高爆彈',s:'高爆',pen:80,dmg:68,he:50,cd:1.5,v:55,sp:.01},apds:{n:'脫殼穿甲彈',s:'脫殼',pen:185,dmg:78,cd:1.9,v:90,sp:.004}},ATK=['ap','he','apds'];
-let load={ap:30,he:0,apds:0};try{Object.assign(load,JSON.parse(localStorage.getItem('abendrot-load')||'{}'))}catch(e){}
-function fixLoad(){const g=MODS.find(g=>g.k=='ammo');let n=0;for(const k of ATK){const o=g.o.find(o=>o.id==k);if(locked(o)&&load[k]){load.ap+=load[k];load[k]=0}load[k]=clamp(Math.round(load[k]||0),0,AM.can-n);n+=load[k]}try{localStorage.setItem('abendrot-load',JSON.stringify(load))}catch(e){}}
+let load={ap:60,he:0,apds:0};try{Object.assign(load,JSON.parse(localStorage.getItem('abendrot-load')||'{}'))}catch(e){}
+function fixLoad(){const g=MODS.find(g=>g.k=='ammo');
+ // 舊存檔依 30／36 發上限：若總數不超過舊上限，依比例換成目前上限，避免只帶一半彈
+ let lv=2;try{lv=+localStorage.getItem('abendrot-load-v')||0}catch(e){}
+ if(lv<2){const n0=ATK.reduce((a,k)=>a+Math.max(0,Math.round(+load[k]||0)),0),old=has('f3')?36:30;if(n0>0&&n0<=old){const to=Math.max(1,Math.round(n0*AM.can/old));let t=0;const m={};for(const k of ATK){m[k]=Math.floor(Math.max(0,Math.round(+load[k]||0))*to/n0);t+=m[k]}const top=ATK.filter(k=>(+load[k]||0)>0).sort((a,b)=>(+load[b]||0)-(+load[a]||0))[0]||'ap';m[top]+=Math.max(0,to-t);for(const k of ATK)load[k]=m[k]}try{localStorage.setItem('abendrot-load-v','2')}catch(e){}}
+ let n=0;for(const k of ATK){const o=g.o.find(o=>o.id==k);if(locked(o)&&load[k]){load.ap+=load[k];load[k]=0}load[k]=clamp(Math.round(load[k]||0),0,AM.can-n);n+=load[k]}
+ if(!n){load.ap=AM.can;load.he=0;load.apds=0}
+ try{localStorage.setItem('abendrot-load',JSON.stringify(load))}catch(e){}}
 const canS=()=>P?P.slots.filter(S=>S.w=='can'):[],atLeft=k=>canS().reduce((a,S)=>a+(P.parts[S.key].alive?S.am[k]:0),0);
 function setAT(k,quiet){if(!P||P.at==k)return;P.at=k;for(const S of canS())S.cd=Math.max(S.cd,AT[k].cd);if(!quiet){label(P.pos.clone().add(v(0,4,0)),'換裝 '+AT[k].n,'y');tone(520,660,.08,.05,'square')}dia()}
 function cycleAT(){if(!P)return;const i=ATK.indexOf(P.at);for(let j=1;j<=3;j++){const k=ATK[(i+j)%3];if(atLeft(k)>0){setAT(k);return}}}
@@ -386,7 +392,7 @@ const SK=[
   {id:'f2',n:'砲管強化',ab:'砲管',c:2,r:['f1'],p:[0,1],d:'加厚砲管、提高膛壓：主砲傷害 +8%、穿深 +10。'},
   {id:'f_he',n:'高爆彈',ab:'高爆',c:2,r:['f1'],p:[2,1],d:'解鎖高爆彈，可以帶進主砲配彈。'},
   {id:'f_apds',n:'脫殼穿甲彈',ab:'脫殼',c:3,r:['f2'],p:[0,2],d:'解鎖脫殼穿甲彈，可以帶進主砲配彈。'},
-  {id:'f3',n:'擴充彈艙',ab:'彈艙',c:3,r:['f_he'],p:[2,2],d:'重新配置彈架：每門主砲多帶 6 發（30→36）。'},
+  {id:'f3',n:'擴充彈艙',ab:'彈艙',c:3,r:['f_he'],p:[2,2],d:'重新配置彈架：每門主砲多帶 6 發（60→66）。'},
   {id:'fx',n:'彈藥架瞄準',ab:'核心',c:5,r:['f_apds','f3'],p:[1,3],core:1,d:'核心能力。主砲打穿敵方車體時，有 15% 機率直接命中彈藥架引爆。'}]},
  {k:'s',n:'副武裝',d:'機砲、火箭、背部掛載',nodes:[
   {id:'s1',n:'供彈擴充',ab:'供彈',c:1,r:[],p:[1,0],d:'加大彈鼓：機砲彈 1500→2000 發。'},
@@ -437,7 +443,7 @@ function mTabSet(t){musicNav();mTab=t;$('#parts').hidden=t!='mod';for(const b of
 // 主砲目前的實際數值（彈種＋技能）
 // 88 長砲管：穿深 ×1.35、傷害 ×1.25、彈速 ×1.3、散布 ×0.8、裝填 ×1.35；手臂扛得吃力時散布 ×1.6、裝填 ×1.15
 function canStat(S){const A=AT[P.at],mv=P.vel.length()>1,L=S&&S.l,hv=S&&LD.armHeavy&&LD.armHeavy[S.side];return {...A,cd:A.cd*(has('f1')?.92:1)*(L?1.35:1)*(hv?1.15:1),dmg:A.dmg*(has('f2')?1.08:1)*(L?1.25:1),pen:(A.pen+(has('f2')?10:0))*(L?1.35:1),v:A.v*(L?1.3:1),sp:A.sp*(has('e1')?.8:1)*(mv&&has('m2')?.6:1)*(L?.8:1)*(hv?1.6:1)}}
-const AM={can:30,c88:20,gat:1500,rkt:24},WN={can:'主砲',gat:'機砲',rkt:'火箭'},wn=(S,T=WN)=>S.l?'88砲':T[S.w];
+const AM={can:60,c88:20,gat:1500,rkt:24},WN={can:'主砲',gat:'機砲',rkt:'火箭'},wn=(S,T=WN)=>S.l?'88砲':T[S.w];
 function calcLD(){const A=AT.ap;
  const G={std:{pen:42,dmg:5.5,cd:.07,sp:.02},fast:{pen:38,dmg:4.3,cd:.045,sp:.028},heavy:{pen:62,dmg:10,cd:.125,sp:.016}}[mod.gat];
  const ar={std:[1.4,1.2,0,1],add:[1.8,1.6,12,1],lite:[1.25,.85,0,1]}[mod.arm],lg={std:[1.25,1,.27,.3],hyd:[1.8,.92,.27,.15],servo:[1,1.12,.22,.3]}[mod.leg];
@@ -453,7 +459,7 @@ function wt(){const am=w=>w=='can'?AM.can*.02:w=='c88'?AM.c88*.03:w=='gat'?AM.ga
 const capOf=S=>S.l?AM.c88:AM.can;
 function mixOf(S){if(!S.l)return {...load};const n=ATK.reduce((a,k)=>a+load[k],0)||1,c=Math.round(AM.c88*Math.min(1,n/AM.can)),m={};let t=0;for(const k of ATK){m[k]=Math.floor(load[k]*c/n);t+=m[k]}const top=ATK.filter(k=>load[k]>0).sort((a,b)=>load[b]-load[a])[0]||'ap';m[top]+=Math.max(0,c-t);return m}
 function fillCan(S){S.am=mixOf(S);S.ammo=ATK.reduce((a,k)=>a+S.am[k],0)}
-function applyMod(){for(const g of MODS){const o=g.o.find(o=>o.id==mod[g.k]);if(!o||locked(o))mod[g.k]=g.o[0].id}if(mod.eng!='std')mod.back='none';AM.can=has('f3')?36:30;AM.c88=has('f3')?24:20;AM.gat=has('s1')?2000:1500;LD=calcLD();try{localStorage.setItem('abendrot-mod',JSON.stringify(mod))}catch(e){}modChanged();if(!P)return;
+function applyMod(){for(const g of MODS){const o=g.o.find(o=>o.id==mod[g.k]);if(!o||locked(o))mod[g.k]=g.o[0].id}if(mod.eng!='std')mod.back='none';AM.can=has('f3')?66:60;AM.c88=has('f3')?24:20;AM.gat=has('s1')?2000:1500;LD=calcLD();try{localStorage.setItem('abendrot-mod',JSON.stringify(mod))}catch(e){}modChanged();if(!P)return;
  for(const k in P.parts){const p=P.parts[k];if(!p.base)p.base={hp:p.max,ar:p.ar};const f=p.kind=='leg'?LD.legHp:p.kind=='plate'?LD.plate:p.main?LD.hull:k=='cannon'?LD.armHp.R:k=='gat'?LD.armHp.L:1,r=p.max?p.hp/p.max:1;p.max=p.base.hp*f;p.hp=r*p.max;p.ar=p.base.ar+(p.kind=='plate'||p.main?LD.arAdd:0);if(p.ad){p.max*=1.7;p.hp=r*p.max;p.ar+=k=='plF'?25:20}}
  const th=mod.arm=='add'?1.6:1;for(const k of['plL','plR'])P.parts[k].mesh.scale.x=th;P.parts.plF.mesh.scale.z=th;dia()}
 const modOpen=()=>!$('#mp').hidden;
@@ -1800,7 +1806,7 @@ const layouts=layoutTools({app,$,loc,VW,VH,rot,open(){
  const wasHQ=$('#hq').hidden
  $('#pan').hidden=true;$('#hq').hidden=true;app.classList.toggle('liveEdit',!base);app.classList.remove('hq');app.classList.toggle('ops',VW()>VH());app.style.setProperty('--ui','1')
  for(const [e] of old)e.hidden=false
- const sample={bc:'<small>右臂</small><b>主砲</b><span>30</span>',bg:'<small>左臂</small><b>機砲</b><span>1500</span>',bm:'<small>副武器</small><span>飛彈　12</span>',aa:'穿甲彈',brief:'布雷瓦勒戰役<small>作戰目標　0 / 5</small>',vitals:'<small>車體耐久</small><strong>100%</strong>',rounds:'<small>行進速度</small><strong>0 km/h</strong>'}
+ const sample={bc:'<small>右臂</small><b>主砲</b><span>60</span>',bg:'<small>左臂</small><b>機砲</b><span>1500</span>',bm:'<small>副武器</small><span>飛彈　12</span>',aa:'穿甲彈',brief:'布雷瓦勒戰役<small>作戰目標　0 / 5</small>',vitals:'<small>車體耐久</small><strong>100%</strong>',rounds:'<small>行進速度</small><strong>0 km/h</strong>'}
  for(const [el,hidden] of old)if((base||hidden)&&sample[el.id])el.innerHTML=sample[el.id]
  if(base){$('#mm').style.transform='none';drawMap($('#mm'),false);$('#bearing b').textContent='000°'}
  for(const a of P.slots){a.held=false;a.want=0}
