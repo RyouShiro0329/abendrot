@@ -3,9 +3,9 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.76.0（百科捲動修正、連線依人數出登陸艇、灘頭預先標定火力、威脅提示加回黃色戰場訊息；分支 `claude/project-thread-qgaa7s`，待主人審核合併）
+- 版本：v0.76.1（不再自己開火、改裝頁不再有破壞音、介面按鈕喀聲；百科捲動修正、連線依人數出登陸艇、灘頭預先標定火力、威脅提示加回黃色戰場訊息；分支 `claude/project-thread-qgaa7s`，待主人審核合併）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
-- 試玩（Claude 作品，v0.76.0 已發布）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
+- 試玩（Claude 作品，v0.76.1 已發布）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
 
 ## 2. 進行中的 PR

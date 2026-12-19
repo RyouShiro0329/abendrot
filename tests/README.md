@@ -52,3 +52,5 @@ Chrome 路徑預設 `/usr/bin/google-chrome`，可用環境變數 `CHROME` 指�
 
 - 觸控測試的 `deviceScaleFactor` 要設 1：設 2 時 touchMove 座標會減半。
 - 沒跑的測試回報時寫「未測試（原因）」；手機實機一律寫「待主人實機驗收」。
+- `no-auto-fire.mjs`：按住副武器鍵只打一輪、主砲裝填中連點不會之後自己開火（v0.76.1）。
+- `mod-sound.mjs`：上一場有部位壞掉，回基地在改裝頁換部位不播部位破壞音，按鈕有介面喀聲（v0.76.1）。

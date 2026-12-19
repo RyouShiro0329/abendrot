@@ -15,7 +15,7 @@
 | `abendrot-game/mp.js` | 連線合作：`MP` 狀態、`ui`（基地「連線合作」頁 `#hqr`）、`openRoom`／`joinRoom`／`leaveRoom`、`hostGo`／`startField`／`stopField`（出擊、代理座機 `mkProxy`）、`seeded`（同一個亂數種子產生敵人）、`reg`（敵人編號 `nid`）、`tgt`（敵人挑最近的玩家）、`step`（送狀態與敵人快照）、`clientFoes`（隊員套用快照）、`shot`／`rocket`（開火畫面）、`hurtFoe`／`splFoe`／`hitRemote`／`splRemote`（傷害轉送）、`pb`／`kl`（打掉部位、擊毀）、`onMsg`（收訊）。`game.js` 端的對應：`ghostShot`、`ghostRocket`、`endField`、`clientGo`、`mpLock`、`initMP({...})` |
 | `abendrot-game/hq.js` | 基地場景與空投道具（程式積木）：`hqWorld`（拱頂機庫、整備架、卡車、帳篷、彈藥、沙包、無線電塔、遠山）、`transport`（運輸機）、`chute`（降落傘） |
 | `abendrot-game/xr.js` | 右上角裝甲受損圖：`XR`（`build`、`hit`、`step`、`flashPart`、`fade`） |
-| `abendrot-game/snd.js` | 音效取樣 `SB`（base64 OGG） |
+| `abendrot-game/snd.js` | 音效取樣 `SB`（base64 OGG）；`SB.click` 是介面按鈕喀聲（取自零號病例即時版 `assets/sfx/click.mp3`） |
 | `abendrot-game/bgm.js` | 背景音樂：`bgmSys`（解鎖、交叉淡化、基地／戰場切換、勝利過場音、音樂音量） |
 | `abendrot-game/bgm/` | 背景音樂與勝利返回音（OGG）與 `CREDITS.txt` |
 | `abendrot-game/tpl.html` | 頁面樣板、CSS、按鈕版面（開火圈與圓弧按鈕、`#hc` 右上角、`#ck` 座艙、`#hq` 基地主頁面、`#cine` 空投過場、`#obj` 任務目標） |
