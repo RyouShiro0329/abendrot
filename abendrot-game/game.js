@@ -146,7 +146,8 @@ function kill(M,ammo){if(!M.alive)return;if(MP.client&&M.nid!=null&&!MP.applying
   else if(M.player)for(const k of['cannon','gat'])if(M.parts[k].alive)breakPart(M.parts[k],v(0,1,0),true)}
  if(!M.player){const hb=new T.Box3().setFromObject(M.root);label(v(c.x,hb.max.y+1.2,c.z),ammo?'擊毀':'喪失戰鬥能力','r k')}
  if(M.role=='cm'&&M.grp)cmdLost(M);
- if(M.player){if(M!==P)return;over=true;if(msn.op&&!msn.done&&!msn.fail)msn.fail='座機被擊毀';fpvBody();setTimeout(()=>{if(mode!='field'||P.alive)return;if(MP.field&&mechs().some(M=>M.alive))specOn();else{$('#over').hidden=false;BGM.toBase()}},1500)}else{kills++;$('#k').textContent=kills;secDead(M);msnKill(M);const pts=M.kind=='d'||M.kind=='n'?(dK++%3==2?1:0):{t:2,h:3,a:2,k:2,w:3,b:2,r:3,y:2,o:4,j:3,i:20}[M.kind]||1;tpEarn+=pts;skSave();xpAdd(M.kind=='d'||M.kind=='n'?2:10+pts*2);total++;try{localStorage.setItem('abendrot-total',total)}catch(e){}banner(ammo?'敵機擊毀　彈藥殉爆':'敵機失去戰力');if(pts)setTimeout(()=>banner('技術點 +'+pts+'（可用 '+tpAvail()+'）'),2700);foes.splice(foes.indexOf(M),1);M.loot=true;wrecks.push(M);while(wrecks.length>10)drop(wrecks.shift());if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},1800)}}
+ if(M.player){if(M!==P)return;over=true;if(msn.op&&!msn.done&&!msn.fail)msn.fail='座機被擊毀';fpvBody();setTimeout(()=>{if(mode!='field'||P.alive)return;if(MP.field&&mechs().some(M=>M.alive))specOn();else{$('#over').hidden=false;BGM.toBase()}},1500)}else{kills++;$('#k').textContent=kills;secDead(M);msnKill(M);const pts=M.kind=='d'||M.kind=='n'?(dK++%3==2?1:0):{t:2,h:3,a:2,k:2,w:3,b:2,r:3,y:2,o:4,j:3,i:20}[M.kind]||1;tpEarn+=pts;skSave();xpAdd(M.kind=='d'||M.kind=='n'?2:10+pts*2);total++;try{localStorage.setItem('abendrot-total',total)}catch(e){}banner(ammo?'敵機擊毀　彈藥殉爆':'敵機失去戰力');// 主人 2026-12-19：戰場上不顯示「技術點 +」（多餘），結算畫面照常列出
+foes.splice(foes.indexOf(M),1);M.loot=true;wrecks.push(M);while(wrecks.length>10)drop(wrecks.shift());if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},1800)}}
 function breakPart(p,dir,quiet){if(!p.alive)return;if(MP.client&&p.mech.nid!=null&&!MP.applying){p.hp=Math.max(p.hp,1);return}mpPb(p,dir);p.alive=false;p.hp=0;const M=p.mech,c=wp(p);const out=c.clone().sub(M.pos);out.y=0;out.normalize();const vel=()=>out.clone().multiplyScalar(rand(2,5)).add(v(rand(-1,1),rand(4,7),rand(-1,1)));
  splinter(c,8,hex(M.C.b),5);sparks(c,14,out);smoke(c,3,.7);SND.tear();
  if(M.player&&(p.key=='cannon'||p.key=='gat')){const q=M.parts[p.key=='cannon'?'plR':'plL'];if(q&&q.alive){q.alive=false;q.hp=0;detach(q.mesh,vel(),'x')}}
@@ -1260,7 +1261,7 @@ function zDie(M,self){if(!M.alive)return;if(MP.client&&M.nid!=null&&!MP.applying
  if(esc&&esc.p.hp>0){const dT=Math.hypot(esc.p.x-c.x,esc.p.z-c.z);if(dT<7)truckHit(esc.p,c,(self?320:120)*(1-dT/8),true,M)}
  for(const X of[...foes])if(X!==M&&X.alive&&X.pos.distanceTo(c)<3.5){if(X.kind=='z')setTimeout(()=>X.alive&&zDie(X,false),rand(80,220));else splash(X,c,3.5,30)}
  foes.splice(foes.indexOf(M),1);setTimeout(()=>drop(M),60);
- secDead(M);if(!self){kills++;$('#k').textContent=kills;msnKill(M);xpAdd(2);zK++;if(zK%4==0){tpEarn++;skSave();banner('技術點 +1（雜魚擊毀 4 台）')}}
+ secDead(M);if(!self){kills++;$('#k').textContent=kills;msnKill(M);xpAdd(2);zK++;if(zK%4==0){tpEarn++;skSave()}}
  if(M===foe)setTimeout(()=>{if(foe===M)retarget(true)},300)}
 // 指揮型：雷達連結小隊（散布 0.75 倍、主砲裝填 0.88 倍）；指揮者被擊毀小隊失控暴走（全員直衝、速度 1.3 倍、裝填 0.75 倍，但散布 1.45 倍、不再包抄）
 const linked=GR=>GR.cmdr&&GR.cmdr.alive&&GR.cmdr.parts.ant.alive,cmdK=M=>M.grp.broken?1.45:linked(M.grp)&&M!==M.grp.cmdr?.75:1;
