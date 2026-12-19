@@ -3,13 +3,13 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.77.1（標題環境音效：允許自動播放就立刻播，否則第一次操作就播。v0.77.0 已在 `main`：四條天賦、六槽改裝、九國聯軍套件）
+- 版本：v0.78.0（九國零件跨國混裝與二型升級、功勳／補給券與基地兌換搶修備件、預備彈箱、全隊共用空投／偵察／轟炸支援、可按住查看支援飛機。由 GPT 直接推進 `main`，2026-12-19 Claude 檢查建置與回歸測試後發布）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
-- 試玩（Claude 作品，v0.76.3 已發布）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
+- 試玩（Claude 作品，v0.78.0 已發布）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
 
 ## 2. 進行中的 PR
-- v0.77.1（分支 `cursor/fix-title-rain-audio-7be4`）：修正標題雨聲預設開卻要先關再開才出聲。待主人審核，不准自行合併。
+- 無（v0.77.1 已由 PR #15 合併）。
 
 ## 3. 待主人決定
 - **D-001**：部位破壞音要用哪一個。候選是 `pd_6`～`pd_9`（真實錄音疊加的加重版），遊戲「設定」裡的「部位破壞音」按鈕可以切換試聽，預設 `pd_6`。主人挑定後固定下來，並拿掉那個按鈕（`game.js` 的 `BRKS`、`tpl.html` 的 `#brk`）。
