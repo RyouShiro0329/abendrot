@@ -96,7 +96,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 #mtab button[aria-pressed=true]{color:var(--yl);border-color:var(--yl);background:#2a2418}
 #sk .skh{display:flex;justify-content:space-between;align-items:center;margin:4px 0}
 #sk .skh b{font-weight:400;color:var(--yl)}
-#sk .skb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:6px}
+#sk .skb{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
 #sk .skb button{padding:4px 2px;font-size:.88rem;display:flex;flex-direction:column;align-items:center}
 #sk .skb i{font-style:normal;color:#8a8270}
 #sk .skb button[aria-pressed=true]{color:var(--yl);border-color:var(--yl);background:#2a2418}
@@ -361,6 +361,42 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 #app.ls #mp #sk .skd{touch-action:pan-y}
 #app.ls #mp #ml.ammo{height:68%}
 #app.ls #mp #parts button{white-space:nowrap}
+.ico{display:inline-block;width:1.05em;height:1.05em;margin-right:.35em;vertical-align:-.15em;border:1px solid #c6a263;background:#1a1610 center/70% 70% no-repeat;flex:none}
+.ico[data-icon^="tal-f"],.ico[data-icon^="br-f"]{border-radius:2px;background-image:linear-gradient(#e69959,#e69959)}
+.ico[data-icon^="tal-s"],.ico[data-icon^="br-s"]{border-radius:50%;background-image:radial-gradient(#e69959 40%,transparent 42%)}
+.ico[data-icon^="tal-a"],.ico[data-icon^="br-a"]{clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%);background:#8a6a3a}
+.ico[data-icon^="tal-m"],.ico[data-icon^="br-m"]{border-radius:2px;transform:rotate(45deg);background:#5b7c99}
+.ico[data-icon^="kit-de"]{background:linear-gradient(135deg,#6b7c4a,#2a2a22)}
+.ico[data-icon^="kit-su"]{background:linear-gradient(135deg,#7a3a2a,#2a2218)}
+.ico[data-icon^="kit-us"]{background:linear-gradient(135deg,#3d5a3a,#c9c2a0)}
+.ico[data-icon^="kit-uk"]{background:linear-gradient(135deg,#3a4a62,#8a7a4a)}
+.ico[data-icon^="kit-fr"]{background:linear-gradient(135deg,#4a4a62,#b8a070)}
+.ico[data-icon^="kit-se"]{background:linear-gradient(135deg,#d4c36a,#3a4a6a)}
+.ico[data-icon^="kit-jp"]{background:linear-gradient(135deg,#8a3a32,#d8c8a0)}
+.ico[data-icon^="kit-it"]{background:linear-gradient(135deg,#3f6a3a,#c45a3a)}
+.ico[data-icon^="kit-cz"]{background:linear-gradient(135deg,#4a5a48,#b0a070)}
+#ml .kitg{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:6px}
+#ml .kitg button{min-height:44px;text-align:left;padding:6px 8px}
+#app.ls #mp #ml .kitg{display:grid;grid-template-columns:1fr}
+.ico[data-icon^="sub-"],.ico[data-icon^="mod-"],.ico[data-icon^="opt-"]{background:#2a2418}
+#sk .skl{display:flex;flex-direction:column;gap:6px;overflow:auto;height:auto;min-height:12rem;padding:6px;border:1px solid #3a342a;background:#120f0c}
+#sk .skl .skn{position:relative;left:auto;top:auto;transform:none;width:100%;height:auto;min-height:44px;border-radius:0;display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:6px 8px;text-align:left}
+#sk .skl .skn em{position:static;transform:none;margin:0;background:none;white-space:normal}
+#sk .skl .skn i{margin-left:auto;font-style:normal;color:#8a8270;font-size:.88em}
+#sk .skb button,#sk .skh,#sk .skd,#mp #parts button,#ml button{word-break:keep-all;overflow-wrap:anywhere}
+#sk .skh{flex-wrap:wrap;gap:.3em}
+#app.ls #mp #sk .skb button{white-space:normal;line-height:1.15;height:auto;min-height:9cqh;padding:.4em .6em}
+#app.ls #mp #sk .skh{white-space:normal;line-height:1.35}
+#app.ls #mp #ml:not(.ammo) button{white-space:nowrap;line-height:1.2;height:auto;min-height:8cqh;font-size:3.1cqh}
+#app.ls #mp #ml .kitg button{white-space:nowrap;font-size:3cqh}
+#sk .skn.ex{border-style:dashed}
+#sk .skd h3 .ico{width:1.2em;height:1.2em}
+#sk .skrst{margin-top:6px}
+#bs{right:196px;bottom:calc(96px + env(safe-area-inset-bottom));width:56px;height:56px;background:#16130fd9}
+#ml button .ico{pointer-events:none}
+#app.ls #mp #sk .skl{position:absolute;inset:7% auto auto 28%;width:40%;height:86%;overflow:auto;background:none;border:0;padding:1vh 0}
+#app.ls #mp #sk .skl .skn{width:100%;height:auto;min-height:9cqh;border-radius:0;box-shadow:none}
+#app.ls #mp #sk .skb{grid-template-columns:none}
 #app:not(.hq):not(.cmp):not(.cine):not(.pre)::after{content:"";pointer-events:none;position:absolute;inset:0;background:radial-gradient(ellipse 56% 52% at 0 0,#0b0906e8,transparent),radial-gradient(ellipse 39% 65% at 100% 100%,#100e09c7,transparent),radial-gradient(ellipse 29% 49% at 0 100%,#0c0b08a8,transparent);z-index:0}
 #app :is(#st,#top,#mm,#bb,.fb){z-index:2}
 #app:not(.cmp) #top{left:2%;gap:0 1em;text-shadow:0 1px 3px black;max-width:46%;align-items:center}
@@ -652,17 +688,17 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <div id="bearing"><div></div><b></b></div><button id="brief" aria-expanded="false"></button><div id="vitals"></div><div id="rounds"></div><div id="top"><p id="kills">擊毀 <span id="k">0</span></p><p id="am"></p><button id="set" aria-expanded="false">設定</button><button id="mod" aria-expanded="false">整備</button></div>
 <section class="card" id="em"><p id="en"></p><svg id="de" viewBox="-3 0 106 96"></svg><div class="bar"><i id="eh"></i></div><p id="tn"></p></section>
 <div id="pan" hidden role="dialog" aria-label="設定"><div id="seth"><h2>設定</h2><p id="setd"></p><button id="layoutLaunch">編輯按鍵配置</button></div><div id="setpv"><div id="setpw"><span>預覽：切換畫面選項會即時改變</span></div></div><div id="setb"></div><div id="setf"><button id="setsv">儲存</button><button id="setdf">還原預設</button><button id="setx">關閉</button></div><div id="setq" hidden><div><h3>還有未儲存的變更</h3><p>要先儲存再離開嗎？不儲存的話，畫面會回到上次儲存的樣子。</p><button id="setq1">儲存並離開</button><button id="setq2">不儲存，直接離開</button><button id="setq3">繼續調整</button></div></div></div>
-<div id="mp" hidden><h2>鐵鷲　二型</h2><div id="mtab"><button data-t="mod" aria-pressed="true">改裝與配彈</button><button data-t="sk" aria-pressed="false">技能樹</button></div><nav id="parts"></nav><p id="ms"></p><div id="ml"></div><div id="sk" hidden></div><button id="mok">完成，繼續戰鬥</button></div>
+<div id="mp" hidden><h2>鐵鷲　二型</h2><div id="mtab"><button data-t="mod" aria-pressed="true">改裝與配彈</button><button data-t="sk" aria-pressed="false">天賦</button></div><nav id="parts"></nav><p id="ms"></p><div id="ml"></div><div id="sk" hidden></div><button id="mok">完成，繼續戰鬥</button></div>
 <canvas id="mm" width="128" height="128" aria-label="小地圖，點一下放大"></canvas><button id="bb" hidden>撤離</button><p id="obj" hidden></p>
 <div id="bp" hidden><h2>呼叫撤離</h2><p id="bt"></p><button id="rest">撤離返回基地</button><button id="bx">取消</button></div>
 <div id="map" hidden><canvas id="mbig" width="512" height="512"></canvas><p id="mtx">黃色菱形是觀測點，紅點是看得到的敵機，暗處是還沒去過的地方。點一下關閉。</p><button id="mtg" hidden>看本區地圖</button></div>
 <p id="ban" hidden></p>
-<div id="st"><div id="nub"></div></div><button class="fb" id="next" aria-label="換部位">部位</button><button class="fb" id="nt">換目標</button><button class="fb" id="fa" aria-pressed="false" aria-label="自由瞄準">自由</button><button class="fb" id="fp" aria-pressed="false" hidden>第一人稱</button><button class="fb" id="aa" hidden>穿甲彈</button><div id="xh" hidden><i></i><span id="xd"></span></div><button class="fb" id="bg">機砲</button><button class="fb" id="bm" hidden>飛彈</button><button class="fb" id="bc">開火</button>
+<div id="st"><div id="nub"></div></div><button class="fb" id="next" aria-label="換部位">部位</button><button class="fb" id="nt">換目標</button><button class="fb" id="fa" aria-pressed="false" aria-label="自由瞄準">自由</button><button class="fb" id="fp" aria-pressed="false" hidden>第一人稱</button><button class="fb" id="aa" hidden>穿甲彈</button><div id="xh" hidden><i></i><span id="xd"></span></div><button class="fb" id="bg">機砲</button><button class="fb" id="bm" hidden>飛彈</button><button class="fb" id="bs" hidden>煙幕</button><button class="fb" id="bc">開火</button>
 <p id="keys">WASD 移動　空白鍵 主砲　K 機砲　Q 換部位　E 換目標　M 整備</p>
 <div id="spec" hidden><span id="spect"></span><button id="specn">換人</button><button id="specx">返回基地</button></div><div id="over" hidden><h1>座機損毀　作戰失敗</h1><div class="row"><button id="again">返回基地</button></div></div>
 <div id="wf"><div class="r" id="wf1"></div><div class="r" id="wf2"></div></div><button id="back">回到戰鬥</button><div id="pl"></div><section id="info"><div class="bt"><span id="who" style="display:contents"></span><button id="far">遠看</button><button id="txt" aria-pressed="false">說明</button></div><div class="tx"><h2 id="qt"></h2><p id="q0"></p><p id="dt"></p></div></section>
 <div id="hq" hidden><div id="hqh"><h1>往日餘暉</h1><p id="hqs"></p></div>
-<nav id="hqn"><button data-h="sortie">出擊作戰</button><button data-h="mp">連線合作</button><button data-h="mod">整備改裝</button><button data-h="sk">技能樹</button><button data-h="who">戰地百科</button><button data-h="set">系統設定</button></nav>
+<nav id="hqn"><button data-h="sortie">出擊作戰</button><button data-h="mp">連線合作</button><button data-h="mod">整備改裝</button><button data-h="sk">天賦</button><button data-h="who">戰地百科</button><button data-h="set">系統設定</button></nav>
 <section id="hqm"><div class="c1"><div id="hqmp"></div><h2 id="hqmt">作戰地圖</h2><div id="hql"></div><p id="hqd"></p></div><div class="c2"><h2>空降地點</h2><div class="dzw"><canvas id="dzm" width="192" height="192" aria-label="空降地點地圖，點選地點"></canvas></div><div id="hqz"></div><button id="go">出擊</button></div></section>
 <section id="hqr" hidden></section><div id="deb" hidden><h2 id="debh"></h2><p id="debt"></p><button id="debok">確認</button></div></div>
 <div id="xs" hidden><b id="xst"></b><i id="xss"></i><p id="xsl"></p></div><div id="cine" hidden><i></i><i></i><p id="cns"></p><p id="cnt"></p><button id="skip">跳過</button></div>

@@ -2,7 +2,7 @@ import puppeteer from 'puppeteer-core';
 const b=await puppeteer.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.setViewport({width:800,height:360,isMobile:true,hasTouch:true,deviceScaleFactor:1});
-await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('abendrot-tree','["f1","f2","f_he","f_apds"]')});await p.reload();await new Promise(r=>setTimeout(r,2500));
+await p.goto(new URL('../abendrot-game/dev.html',import.meta.url).href);await p.evaluate(()=>{localStorage.clear();localStorage.setItem('abendrot-xp','3000');localStorage.setItem('abendrot-tree-v','2');localStorage.setItem('abendrot-tree','["f1","f2","fB"]')});await p.reload();await new Promise(r=>setTimeout(r,2500));
 const cap0=await p.evaluate(()=>({can:g.pl().slots.find(S=>S.w=='can').ammo,load:JSON.parse(localStorage.getItem('abendrot-load')||'{}')}));
 if(cap0.can!==60||(cap0.load.ap||0)+(cap0.load.he||0)+(cap0.load.apds||0)!==60)errs.push('預設主砲彈量應為 60，實際 '+JSON.stringify(cap0));
 await p.evaluate(()=>{localStorage.setItem('abendrot-load',JSON.stringify({ap:20,he:10,apds:0}));localStorage.removeItem('abendrot-load-v')});await p.reload();await new Promise(r=>setTimeout(r,2500));
