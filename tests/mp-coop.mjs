@@ -40,6 +40,20 @@ await H.evaluate(()=>document.querySelector('#go').click());
 for(const [i,p] of C.entries())ok(await until(p,()=>g.mode=='field'),`隊員 ${i+2} 一起出擊`);
 for(const [i,p] of P.entries())ok(await p.evaluate(()=>g.landS?1+g.landS.cs.length:0)==N,`登陸艇 ${N} 艘（第 ${i+1} 人的畫面）`);
 for(const p of P)await p.evaluate(()=>{if(g.landS)g.landSkip();if(g.dropS)g.dropSkip()});
+// 同場兩人同時確認唯一一次轟炸，房主必須只接受一次。
+await Promise.all([H,C[0]].map(p=>p.evaluate(()=>{
+ document.querySelector('#mm').click()
+ document.querySelector('[data-order=bomb]').click()
+ const canvas=document.querySelector('#mbig'),e=new MouseEvent('click',{bubbles:true})
+ Object.defineProperties(e,{offsetX:{value:135*canvas.clientWidth/canvas.width},offsetY:{value:330*canvas.clientHeight/canvas.height}})
+ canvas.dispatchEvent(e)
+ document.querySelector('#dispatch').click()
+})))
+for(const p of P){
+ await clk(p,'#mm')
+ ok(await until(p,()=>document.querySelector('[data-order=bomb]').textContent==='轟炸 0/1'),'隊伍共用最後一次轟炸')
+ await clk(p,'#map')
+}
 const sig=()=>g.foes.map(M=>M.nid+(M.eid||M.kind)+Math.round(M.pos.x)+','+Math.round(M.pos.z)).join('|');
 const s0=await H.evaluate(sig);for(const [i,p] of C.entries())ok(await p.evaluate(sig)==s0,`敵人配置一致（隊員 ${i+2}，${s0.split('|').length} 個）`);
 ok(await H.evaluate(n=>g.mechs().length==n-1,N),'隊長畫面有隊友座機');

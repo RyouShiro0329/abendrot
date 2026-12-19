@@ -260,6 +260,12 @@ function apply(fn) { MP.applying = true; try { fn(); } finally { MP.applying = f
 function onMsg(from, o) {
   const n = MP.net, v = H.v;
   switch (o.t) {
+    case 'supportReq':
+      if(MP.field&&MP.host&&o.seed===MP.seed&&MP.roster.some(r=>r.id===from))H.requestSupport(from,o.o)
+      return
+    case 'supportEvent':
+      if(MP.field&&MP.client&&from===n.hostId&&o.seed===MP.seed)H.applySupport(o.event)
+      return
     case 'hi':   // 隊長收到隊員報到
       if (!MP.host) return;
       if (MP.field) { n.send(from, { t: 'no', why: '隊長已經在作戰中，等這場結束再加入。' }); return; }
