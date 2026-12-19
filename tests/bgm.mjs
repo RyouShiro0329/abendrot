@@ -25,17 +25,21 @@ await p.evaluate(()=>document.querySelector('#hqn [data-h=mod]').click());await 
 await p.evaluate(()=>document.querySelector('#mok').click());
 await p.evaluate(()=>document.querySelector('#hqn [data-h=set]').click());await sleep(200);
 s=await bgm();
-ok(s.want=='base'&&s.base.t>t0+0.3,'基地分頁切換不重頭播');
+ok(s.want=='base'&&s.base.t<t0+0.3&&!s.base.paused,'切換到設定頁從頭播放基地曲');
 const hasMus=await p.evaluate(()=>[...document.querySelectorAll('#setb button[data-k=mus]')].map(b=>b.textContent).join(','));
 ok(hasMus.includes('音樂')||hasMus=='關,25%,50%,75%,100%','設定頁有音樂音量');
 ok(await p.evaluate(()=>document.querySelector('#setb').textContent.includes('音樂音量')),'設定頁看得到「音樂音量」');
 await p.evaluate(()=>{const b=[...document.querySelectorAll('#setb button[data-k=mus]')].find(x=>x.textContent=='50%');b.click()});
-s=await bgm();ok(s.mus==0.5,'音樂音量調到 50% 立即套用');
+s=await bgm();ok(s.base.t>=0.1&&s.mus==0.5,'音樂音量調到 50% 立即套用');
 await p.evaluate(()=>document.querySelector('#setsv').click());
 ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('abendrot-set')||'{}').mus==0.5),'音樂音量寫入設定儲存');
 await p.evaluate(()=>document.querySelector('#setx').click());
 
-await p.evaluate(()=>{g.sortie(0,0);g.dropSkip()});await sleep(900);
+await p.evaluate(()=>{g.map('l1n');g.sortie(0,0);g.step(210)});
+ok((await bgm()).want==='none','登陸艇接近岸邊時保留海浪與砲聲');
+await p.evaluate(()=>g.step(18));
+ok((await bgm()).want==='combat','開始放下跳板時進戰鬥曲');
+await p.evaluate(()=>g.landSkip());await sleep(900);
 s=await bgm();
 ok(s.want=='combat'&&s.combat&&!s.combat.paused,'出擊後改播戰場曲');
 ok(s.combat&&/combat\.ogg/.test(s.combat.src),'戰場曲檔名正確');
@@ -54,14 +58,15 @@ await sleep(9000);
 s=await bgm();ok(!s.win||s.win.paused,'勝利過場音播完會停');
 
 // 單人全滅：戰敗畫面改播基地曲，返回基地不播運輸機
-await p.evaluate(()=>{g.sortie(0,0);g.dropSkip();g.sb()});await sleep(800);
+await p.evaluate(()=>{g.sortie(0,0);g.landSkip();g.sb()});await sleep(800);
+s=await bgm();ok(s.want==='combat'&&s.combat.t<1.7,'略過過場立即從頭播戰鬥曲');
 await p.evaluate(()=>{g.kill(g.P)});
 await sleep(1800);
 ok(await p.evaluate(()=>!document.querySelector('#over').hidden),'單人座機被擊毀出現戰敗畫面');
 s=await bgm();ok(s.want=='base','全滅戰敗改播基地曲');
 await p.evaluate(()=>document.querySelector('#again').click());await sleep(400);
 s=await bgm();
-ok(s.want=='base'&&s.base&&!s.base.paused,'戰敗返回基地後基地曲繼續');
+ok(s.want=='base'&&s.base&&!s.base.paused&&s.base.t<1.2,'戰敗返回基地後基地曲重播');
 ok(!s.win||s.win.paused,'戰敗返回不播運輸機過場音');
 
 ok(errs.length==0,'沒有執行錯誤');

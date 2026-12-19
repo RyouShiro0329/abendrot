@@ -104,7 +104,7 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  const nearE=(X,z)=>[...L1.R667,L1.R35].some(([a,b])=>Math.hypot(a-X,b-z)<8);// 砲廓底下不埋雷
  for(let X=-200;X<200;X+=5){if(inDraw(X,3)||((X+400)%48)<8)continue;if(nearE(X,zf(X)-16))continue;const[x]=W(X,0);MINES.push([x,zf(X)-16+(rnd()-.5)*4])}
  // 谷口：西谷口兩道反戰車牆（各 38 × 2.7 × 1.8 公尺，中間 13 公尺缺口）、中谷口兩道短牆、東谷口一道反戰車壕（地形已挖）；牆前地雷
- for(const d of L1.DR){const zw=zf(d.X)-12;if(d.X==150){for(let i=0;i<6;i++){const X=d.X+(rnd()-.5)*30,z=zw-6-rnd()*8;if(Math.abs(X-d.X)<4)continue;const[x]=W(X,z);MINES.push([x,z])}continue}
+ for(const d of L1.DR){const zw=zf(d.X)-12;if(d.X==150){for(let i=0;i<6;i++){const X=d.X+(rnd()-.5)*30,z=zw-6-rnd()*8;if(Math.abs(X-d.X)<4||nearE(X,z))continue;const[x]=W(X,z);MINES.push([x,z])}continue}
   const L=d.X<0?38:22;for(const sd of[-1,1])cwall(Wp([[d.X+sd*6.5,zw],[d.X+sd*(6.5+L),zw-1]]),2.7,1.8);
   for(let i=0;i<8;i++){const X=d.X+(rnd()-.5)*(2*L+13),z=zw-5-rnd()*9;if(Math.abs(X-d.X)<4)continue;if(nearE(X,z))continue;const[x]=W(X,z);MINES.push([x,z])}}
  // 谷口路邊的雷區三角牌

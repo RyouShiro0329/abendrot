@@ -131,7 +131,7 @@ export function outpost(root,volume=1){
  root.addEventListener('pointerdown',unlock);front.addEventListener('focusin',unlock)
  button.onclick=async()=>{
   audible=!audible
-  if(audible){try{sound.currentTime=elapsed%24;sound.volume=.62*volume;await sound.play()}catch{audible=false}}
+  if(audible){try{sound.currentTime=0;sound.volume=.62*volume;await sound.play()}catch{audible=false}}
   else sound.pause()
   button.setAttribute('aria-pressed',String(audible))
  }
