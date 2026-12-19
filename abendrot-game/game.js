@@ -129,7 +129,10 @@ function pose(M,dt){const h0=height(M.pos.x,M.pos.z);M.pos.y+=(h0-M.pos.y)*Math.
 const lab=$('#lab'),labs=[];
 // 主人 2026-12-18：只顯示重要的戰場提示（擊毀、喪失戰鬥能力、部位破壞、跳彈、傷害數字與自己的動作），敵人的動向、裝填、瞄準、落點都不顯示
 const QUIET=/發現|伏擊|後撤|包抄|支援|瞄準|裝填|落點|升出坑口|換位置|換陣地|來襲|標定|俯衝|三聯砲|井開啟|豎起|充能|引信|返航|指揮鏈接|準備發射|收到座標|中了埋伏|砲擊　還有|門砲$|正在打登陸艇/;
-function label(p,t,c=''){if(QUIET.test(t))return;if(labs.length>9)labs.shift().e.remove();const e=document.createElement('b');e.textContent=t;e.className=c;lab.append(e);for(const l of labs)if(l.p.distanceToSquared(p)<3)l.o+=17;labs.push({e,p:p.clone(),t:0,o:0,life:c.includes('k')?2.4:1.15})}
+// 主人 2026-12-19：「部分黃字可以加回來例如被直升機鎖定那些 不然有時候沒注意到」→ 衝著你來、來不及看就會吃大虧的威脅，不過濾，並且一律在受損圖上方的黃色戰場訊息再講一次（敵人在畫面外也看得到）
+const WARN=/俯衝|低空掃射|空襲機隊來襲|火箭齊射來襲|反戰車砲瞄準|重砲瞄準|列車砲瞄準|座標標定完成|標定了你的位置|感測桅升起|軌道砲充能|光束砲充能|準備發射|導彈井開啟|陵寢列車砲開火|中了埋伏|潮間帶/;let warnT={};
+function warn(t){if(!WARN.test(t)||mode!='field'||P&&P.remote)return false;const now=G.uTime.value;if(now-(warnT[t]??-99)<4)return true;warnT[t]=now;$('#pcm').textContent=t;$('#pcm').hidden=false;msgT=3.2;return true}
+function label(p,t,c=''){const w=WARN.test(t);if(w)warn(t);if(QUIET.test(t)&&!w)return;if(labs.length>9)labs.shift().e.remove();const e=document.createElement('b');e.textContent=t;e.className=c;lab.append(e);for(const l of labs)if(l.p.distanceToSquared(p)<3)l.o+=17;labs.push({e,p:p.clone(),t:0,o:0,life:c.includes('k')?2.4:1.15})}
 const proj=p=>{const a=p.clone().project(cam);return[(a.x*.5+.5)*VW(),(-a.y*.5+.5)*VH()]};
 function stepLabs(dt){for(let i=labs.length-1;i>=0;i--){const l=labs[i];l.t+=dt;if(l.t>l.life){l.e.remove();labs.splice(i,1);continue}const[x,y]=proj(l.p);l.e.style.transform=`translate(${clamp(x,50,VW()-50)|0}px,${(y-l.o-l.t*22)|0}px) translate(-50%,-50%)`}}
 /* ---- damage ---- */
@@ -311,7 +314,7 @@ const svg=(el,D,M,t)=>{el.innerHTML=Object.entries(D).filter(([k])=>M.parts[k]).
 let dirty=true;const dia=()=>{dirty=true};
 function hud(){if(!dirty)return;dirty=false;svg($('#dp'),P.ms&&P.ms.type=='how'?Object.assign({},DP,DPH):P.ms&&P.ms.type=='msl'?Object.assign({},DP,DPB):DP,P,null);$('#em').hidden=!foe;$('#am').textContent=P.slots.map(S=>(S.side=='R'?'右':'左')+wn(S)+' '+(S.w=='can'?AT[P.at].s+' '+S.am[P.at]+'/'+S.ammo:S.ammo)).join('　')+(P.ms?'　'+MSN[P.ms.type]+' '+P.ms.ammo:'');{const e=$('#aa'),cs=canS();e.hidden=!cs.length;if(cs.length){const tx=AT[P.at].s+'彈';if(e._t!=tx){e.innerHTML=tx;e._t=tx}}}$('#hp').style.width=clamp(P.parts.hull.hp/P.parts.hull.max*100,0,100)+'%';if(foe){svg($('#de'),foe.cas?DEH:foe.how?DEHW:foe.kind=='q'?DEQ:foe.kind=='k'?DEK:foe.muzP&&foe.kind!='u'?(foe.kind=='t'?Object.assign(DETM,DET,{podL:[28,50,8,14],podR:[64,50,8,14]}):DEM):({u:DEU,t:DET,a:DEA,g:DEG,s:DES,z:DEZ,c:DEC,v:DEHO,w:DEW,d:DED,b:DEB,n:DEN,r:DER,y:DEY,o:DEO,j:DEJ,i:DEI})[foe.kind]||DE,foe,tgt);$('#eh').style.width=clamp(foe.parts.hull.hp/foe.parts.hull.max*100,0,100)+'%';$('#en').textContent=foe.name;const p=foe.parts[tgt];$('#tn').textContent=foe.alive?`${p.label} ${Math.max(0,Math.ceil(p.hp/p.max*100))}%`:'殘骸'}}
 $('#de').onpointerdown=e=>{const k=e.target.dataset.k;if(k&&foe.alive&&foe.parts[k].alive){tgt=k;dia()}};
-function banner(t){if(QUIET.test(t))return;if(mode=='field'&&!show){$('#pcm').textContent=t;$('#pcm').hidden=false;msgT=3.2;return}const b=$('#ban');b.textContent=t;b.hidden=false;bT=2.6}
+function banner(t){if(QUIET.test(t)&&!WARN.test(t))return;if(WARN.test(t)&&P&&P.remote)return;if(mode=='field'&&!show){$('#pcm').textContent=t;$('#pcm').hidden=false;msgT=3.2;return}const b=$('#ban');b.textContent=t;b.hidden=false;bT=2.6}
 $('#next').onclick=()=>pick(true);$('#set').onclick=()=>setOpen()?setClose():openSet();
 let show=null;
 const look={bl:1,px:230,line:1,dith:1,raw:0};
