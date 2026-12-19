@@ -18,6 +18,7 @@
 | `abendrot-game/xr.js` | 右上角裝甲受損圖：`XR`（`build`、`hit`、`step`、`flashPart`、`fade`） |
 | `abendrot-game/snd.js` | 音效取樣 `SB`（base64 OGG）；`SB.click` 是介面按鈕喀聲（取自零號病例即時版 `assets/sfx/click.mp3`） |
 | `abendrot-game/bgm.js` | 背景音樂：`bgmSys`（解鎖、交叉淡化、基地／戰場切換、同一首不重頭、勝利過場音、音樂音量） |
+| `abendrot-game/outpost.js` | 標題畫面「前線哨所」：雨、閃電、環境音效 `#stormSound` |
 | `abendrot-game/bgm/` | 背景音樂與勝利返回音（OGG）與 `CREDITS.txt` |
 | `abendrot-game/tpl.html` | 頁面樣板、CSS、按鈕版面（開火圈與圓弧按鈕、`#hc` 右上角、`#ck` 座艙、`#hq` 基地主頁面、`#cine` 空投過場、`#obj` 任務目標） |
 | `abendrot-game/build.py` | 字型子集、esbuild 打包，產生 `index.html` 與 `dev.html` |
