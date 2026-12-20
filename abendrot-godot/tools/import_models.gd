@@ -1,6 +1,6 @@
 # 一次性轉檔：把 tools/bake.mjs 產生的 data/ 轉成 Godot 原生資源
-#   res://models/<鑰匙>.res  每個 Blender 模型一個 ArrayMesh
-#   res://units/<名稱>.scn   每種單位一個場景（節點樹＋部位與腿部資料）
+#   res://assets/models/<鑰匙>.res  每個 Blender 模型一個 ArrayMesh
+#   res://assets/units/<名稱>.scn   每種單位一個場景（節點樹＋部位與腿部資料）
 # 用法：godot --headless --path abendrot-godot -s tools/import_models.gd
 extends SceneTree
 
@@ -11,8 +11,9 @@ func _init() -> void:
 	print("模型 ", n)
 	var d := DirAccess.open("res://data/units")
 	for f in d.get_files():
-		if f.ends_with(".json"):
+		if f.ends_with(".json") and not f.begins_with("_"):
 			_unit(f.get_basename())
+	DirAccess.copy_absolute("res://data/units/_catalog.json", "res://assets/units/catalog.json")
 	quit()
 
 func _mesh(b: PackedByteArray, off: int, with_color: bool) -> ArrayMesh:
@@ -36,6 +37,20 @@ func _mesh(b: PackedByteArray, off: int, with_color: bool) -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, FMT)
 	return m
 
+## 只取三角形的頂點位置（命中外形用）
+func _faces(b: PackedByteArray, off: int) -> PackedVector3Array:
+	var nv := b.decode_u32(off)
+	var ni := b.decode_u32(off + 4)
+	var verts := b.slice(off + 8, off + 8 + nv * 12).to_vector3_array()
+	if ni == 0:
+		return verts
+	var idx := b.slice(off + 8 + nv * 44, off + 8 + nv * 44 + ni * 4).to_int32_array()
+	var out := PackedVector3Array()
+	out.resize(ni)
+	for i in ni:
+		out[i] = verts[idx[i]]
+	return out
+
 func _models() -> int:
 	var b := FileAccess.get_file_as_bytes("res://data/models.bin")
 	var n := b.decode_u32(4)
@@ -46,7 +61,7 @@ func _models() -> int:
 		w += 1 + kl
 		var off := b.decode_u32(w)
 		w += 8
-		ResourceSaver.save(_mesh(b, off, false), "res://models/%s.res" % key, ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(_mesh(b, off, false), "res://assets/models/%s.res" % key, ResourceSaver.FLAG_COMPRESS)
 	return n
 
 # 把資料裡的 {"$n":編號} 換成節點路徑，三個數字的陣列換成 Vector3
@@ -84,7 +99,7 @@ func _unit(name: String) -> void:
 	_names(j.data, "", names)
 	var root := Node3D.new()
 	root.name = name
-	root.set_script(load("res://scripts/unit.gd"))
+	root.set_script(load("res://scripts/units/unit.gd"))
 	var nodes: Array[Node3D] = []
 	var paths := []
 	for i in j.nodes.size():
@@ -93,12 +108,23 @@ func _unit(name: String) -> void:
 		if d.has("bl") or d.has("geo"):
 			var mi := MeshInstance3D.new()
 			if d.has("bl"):
-				mi.mesh = load("res://models/%s.res" % d.bl)
+				mi.mesh = load("res://assets/models/%s.res" % d.bl)
 			else:
 				var g: Array = j.geos[int(d.geo)]
 				mi.mesh = _mesh(bin, int(g[0]), true)
 			if d.has("part"):
 				mi.set_meta("part", d.part)
+			if d.has("pal"):       # 這個零件用的色票和整台不同
+				mi.set_meta("pal", d.pal)
+			if d.has("hit"):       # 命中判定用的簡化外形（戰鬥階段才會用到）
+				var hg: Array = j.geos[int(d.hit)]
+				var shape := ConcavePolygonShape3D.new()
+				var faces := _faces(bin, int(hg[0]))
+				if faces.size() >= 3:
+					shape.set_faces(faces)
+					mi.set_meta("hit_shape", shape)
+				else:
+					print("  命中外形是空的：", name, " ", d.get("part", ""), " 頂點 ", bin.decode_u32(int(hg[0])))
 			if d.has("noshadow"):
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			n = mi
@@ -118,6 +144,6 @@ func _unit(name: String) -> void:
 	root.set("data", _fix(j.data, paths))
 	var ps := PackedScene.new()
 	ps.pack(root)
-	ResourceSaver.save(ps, "res://units/%s.scn" % name, ResourceSaver.FLAG_COMPRESS)
+	ResourceSaver.save(ps, "res://assets/units/%s.scn" % name, ResourceSaver.FLAG_COMPRESS)
 	print("單位 ", name, " ", nodes.size())
 	root.free()

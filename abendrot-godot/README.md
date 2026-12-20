@@ -2,15 +2,26 @@
 
 用 Godot 4.7.2（相容性算繪器）重建中的版本。目前進度與搬遷順序見 `docs/GODOT_PORT.md`。
 
+程式照用途分資料夾，一個檔案只管一件事。新增功能時放進對應的資料夾，不要塞回 `battle.gd`。
+
 | 位置 | 內容 |
 |---|---|
-| `scenes/main.tscn`、`scripts/main.gd` | 戰場場景：低解析度 3D 畫面、後製、鏡頭、操作 |
-| `scripts/unit.gd` | 單位：材質、移動、身體姿勢、落腳與腿部關節 |
-| `scripts/terrain.gd` | 地面與高度查詢（目前是展示用的臨時地形） |
-| `scripts/gfx.gd` | 畫面共用工具：圖層、物件編號、材質 |
-| `shaders/` | 像素畫風：`common.gdshaderinc`（光影分階、網點）、`unit`（單位表面）、`ground`（地面）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階） |
-| `models/*.res` | 419 個模型（由舊版 `bl.js` 轉成 Godot 原生網格，**產生出來的，不手改**） |
-| `units/*.scn` | 各單位的場景（節點樹＋部位與腿部資料，**產生出來的，不手改**） |
+| `scenes/battle.tscn`、`scripts/battle/battle.gd` | 戰場：把畫面、地形、鏡頭、操作、特效、單位組起來（目前是展示場地） |
+| `scripts/render/pixel_view.gd` | 像素畫面：顏色與編號兩張低解析度畫面、後製、整數倍放大、畫面設定（像素大小、抖色、描邊） |
+| `scripts/render/gfx.gd` | 畫面共用工具：圖層、物件編號、材質、`Gfx.dress()` |
+| `scripts/world/terrain.gd` | 地面與高度查詢（目前是臨時地形） |
+| `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
+| `scripts/input/touch_controls.gd` | 觸控搖桿、拖曳轉鏡頭、輕點；電腦鍵鼠 |
+| `scripts/units/unit.gd` | 單位：材質、移動、身體姿勢、落腳 |
+| `scripts/units/leg.gd` | 一條腿的資料與關節角度計算 |
+| `scripts/units/unit_catalog.gd` | 單位清單：用序號或檔名產生單位 |
+| `scripts/fx/particle_field.gd` | 粒子池（會飛的粒子、地面印記） |
+| `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印 |
+| `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
+| `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
+| `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位表面）、`ground`（地面）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記） |
+| `assets/models/*.res` | 419 個模型（由舊版 `bl.js` 轉成 Godot 原生網格，**產生出來的，不手改**） |
+| `assets/units/*.scn`、`catalog.json` | 座機與 68 種單位的場景與清單（**產生出來的，不手改**） |
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |
 | `tests/web-smoke.mjs` | 網頁版冒煙測試 |
@@ -22,7 +33,9 @@ godot --headless --path abendrot-godot --import
 godot --headless --path abendrot-godot --export-release Web web/index.html
 ```
 
-需要 Godot 4.7.2 與同版本的匯出範本。本機看畫面：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 -- --shot=輸出.png`（跑 90 幀後存圖結束）。
+需要 Godot 4.7.2 與同版本的匯出範本。本機看畫面：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 -- --shot=輸出.png`（跑 90 幀後存圖結束；可加 `--frames=數字`、`--walk`、`--fx`、`--orbit=`、`--zoom=`、`--debug=`）。
+
+檢查全部單位：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 res://scenes/gallery.tscn -- --page=0 --shot=輸出.png`，`--page` 從 0 到 11。
 
 ## 模型有更新時重新轉檔
 
@@ -34,5 +47,6 @@ godot --headless --path abendrot-godot -s tools/import_models.gd
 ## 畫面做法（和舊版不同的地方）
 
 - Godot 的表面著色器一次只能輸出一張畫面，所以每個模型放兩份：本體畫顏色（第 1 層），分身畫編號（第 2 層）。新增任何看得見的模型都要經過 `Gfx.dress()`，否則不會有描邊。
+- 粒子也一樣有顏色版和編號版兩份（`ParticleField` 會自己建），兩份共用 `particle_common.gdshaderinc`，形狀才會一致。
 - 編號畫面不能直接把編號當顏色寫，很暗的數值會被算繪器壓掉；編碼方式寫在 `shaders/ident.gdshader` 開頭。
 - 陰影用 Godot 內建的平行光陰影（硬邊）。光影在著色器的 `light()` 裡算，數值照 `docs/ART_STYLE.md`。
