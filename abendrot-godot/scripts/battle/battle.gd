@@ -4,6 +4,9 @@ extends Node
 
 const MAP := "l1n"
 
+## 這場作戰結束（結果已寫進 Game.result），要回基地看結算
+signal finished
+
 var view := PixelView.new()
 var rig := CameraRig.new()
 var controls := TouchControls.new()
@@ -16,6 +19,10 @@ var ai := EnemyAI.new()
 var theater := Theater.new()
 var beach := BeachFire.new()
 var hud := Hud.new()
+var mission := Mission.new()
+var _clock := 0.0
+var _mission_tick := 0.0
+var _ended := false
 var pilot := PlayerControl.new()
 var player: Unit
 var dev_walk := 0.0              # 開發用：自動往鏡頭方向走的速度
@@ -24,13 +31,14 @@ var _body_tick := 0.0
 
 func _ready() -> void:
 	add_child(view)
+	Game.apply(view)
 	add_child(controls)
 	view.add_sun()
 	view.world.add_child(map)
 	map.build(MAP)
 	view.world.add_child(fx)
 
-	var dz := map.drop_zone(int(DevArgs.number("dz", 0)))
+	var dz := map.drop_zone(Game.drop_zone)
 	if DevArgs.has("at"):              # 開發用：--at=x,z 直接從指定位置出發
 		var xz := DevArgs.text("at").split(",")
 		dz.x = float(xz[0])
@@ -122,14 +130,35 @@ func _ready() -> void:
 	hud.rig = rig
 	hud.map = map
 	add_child(hud)
-	controls.button_up.connect(func(name: String, inside: bool):
-		if name == "again" and inside:
-			get_tree().reload_current_scene())
+	hud.mission = mission
+	mission.setup((map.info.get("ms", [{}]) as Array)[0])
+	mission.refresh(combat.units, ai, true)
+	controls.button_up.connect(_on_button)
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
 
 func _on_killed(u: Unit, _ammo: bool) -> void:
 	if u == player and DevArgs.has("log"):
 		print("［戰場］座機被擊毀")
+
+func _on_button(name: String, inside: bool) -> void:
+	if not inside:
+		return
+	match name:
+		"again": end(false, "座機被擊毀")
+		"evac": hud.asking_evac = true
+		"evac_no": hud.asking_evac = false
+		"evac_yes": end(mission.completed(), "已撤離" if mission.completed() else "作戰目標沒有全部完成就撤離")
+
+## 結束這場作戰，回基地看結算
+func end(won: bool, reason: String) -> void:
+	if _ended:
+		return
+	_ended = true
+	var obs := []
+	for ob in mission.objectives:
+		obs.append({n = ob.name, done = ob.done()})
+	Game.result = {won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs}
+	finished.emit()
 
 ## 產生一台單位並放到地圖上。which 是單位序號或檔名
 func spawn(which: Variant, x: float, z: float, facing: float) -> Unit:
@@ -146,6 +175,20 @@ func _on_step(at: Vector3, foot_yaw: float, u: Unit) -> void:
 		rig.shake = maxf(rig.shake, 0.035)
 
 func _process(dt: float) -> void:
+	_clock += dt
+	_mission_tick -= dt
+	if _mission_tick <= 0.0 and not _ended:        # 每半秒檢查一次作戰目標
+		_mission_tick = 0.5
+		var before := mission.done_count()
+		mission.refresh(combat.units, ai)
+		if mission.done_count() > before:
+			combat.announced.emit("作戰目標完成　%d／%d" % [mission.done_count(), mission.objectives.size()])
+		if mission.completed() and player.alive:
+			combat.announced.emit("全部作戰目標完成　作戰勝利")
+			_ended = true
+			get_tree().create_timer(4.0).timeout.connect(func():
+				_ended = false
+				end(true, "全部作戰目標完成"))
 	if map.grass:
 		map.grass.follow(player.pos)
 	_body_tick -= dt
@@ -159,6 +202,8 @@ func _dev() -> void:
 	_frames += 1
 	if DevArgs.has("fire") and _frames % 50 == 10:
 		pilot._pulse("can")
+	if DevArgs.has("evac") and _frames == 40:      # 開發用：直接撤離，測結算流程
+		end(mission.completed(), "測試撤離")
 	if DevArgs.has("report"):
 		ai.force_report()
 	if DevArgs.has("gat"):
