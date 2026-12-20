@@ -1,7 +1,9 @@
 extends Node
 ## 戰場場景：低解析度的 3D 畫面（顏色＋編號兩張）、後製、鏡頭、操作。
 
-const BASE_PX := 230.0            # 畫布短邊（直向）；橫向乘 1.25
+## 主人 2026-12-20 指定的畫面設定：細像素、抖色關、描邊開、像素後製開。
+## 舊版設定的對應值：像素大小 細＝320、中＝230、粗＝150；抖色 原本＝1、弱＝0.4、關＝0（px_dither，在專案設定的著色器全域變數）
+const BASE_PX := 320.0            # 畫布短邊（直向）；橫向乘 1.25
 const UNITS := ["totengraeber_a", "totengraeber_b", "bestatter", "grabwaechter", "totenglocke", "mg_bunker"]
 
 var view: SubViewport            # 顏色畫面
@@ -54,8 +56,8 @@ func _ready() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 90.0
-	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 0.4
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 1.0
 	sun.light_cull_mask = Gfx.LAYER_COLOR
 	world.add_child(sun)
 	sun.look_at_from_position(Gfx.SUN * 50.0, Vector3.ZERO)
@@ -115,7 +117,7 @@ func _spawn(kind: String, x: float, z: float, facing: float) -> Unit:
 	u.place(x, z, facing)
 	return u
 
-## 畫布大小：短邊約 230 像素（橫向乘 1.25），整數倍放大到螢幕，不做平滑
+## 畫布大小：短邊約 BASE_PX 像素（橫向乘 1.25），整數倍放大到螢幕，不做平滑
 func _resize() -> void:
 	var win := Vector2(get_tree().root.size)
 	var land := win.x > win.y

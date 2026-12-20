@@ -34,7 +34,7 @@ environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 
 px_dither={
 "type": "float",
-"value": 1.0
+"value": 0.0
 }
 px_flash={
 "type": "vec4",
