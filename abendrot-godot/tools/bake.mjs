@@ -111,7 +111,8 @@ function dumpUnit(file, make) {
   console.log(file, nodes.length, '個節點', geos.length, '個方塊模型');
 }
 const P = MD.PAL;
-dumpUnit('player', s => MD.player(s, P.blk));
+// 座機用舊版的預設配備：右臂主砲、左臂機砲、背部飛彈、標準引擎
+dumpUnit('player', s => MD.player(s, P.blk, {R: 'can', L: 'gat'}, 'msl', 'std', {R: 'std', L: 'std'}, 'none'));
 dumpUnit('totengraeber_a', s => MD.enemy(s, P.slate, 'Totengräber Ausf.A', ''));
 dumpUnit('totengraeber_b', s => MD.enemy(s, P.rust, 'Totengräber Ausf.B', ''));
 dumpUnit('bestatter', s => MD.enemy(s, P.moss, 'Bestatter', 'u'));

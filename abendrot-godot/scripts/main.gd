@@ -99,7 +99,11 @@ func _ready() -> void:
 		a = TAU * i / UNITS.size() + 0.5
 		_spawn(UNITS[i], sin(a) * 22.0, cos(a) * 22.0 + 14.0, a + PI)
 
-	for arg in OS.get_cmdline_user_args():
+	var args := OS.get_cmdline_user_args()
+	if OS.has_feature("web"):   # 網頁版用網址參數，例如 ?debug=1&orbit=0.5
+		for kv in str(JavaScriptBridge.eval("location.search.slice(1)")).split("&", false):
+			args.append("--" + kv)
+	for arg in args:
 		if arg.begins_with("--shot="):
 			_shot = arg.trim_prefix("--shot=")
 		elif arg.begins_with("--debug="):
