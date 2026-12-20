@@ -1811,7 +1811,7 @@ function siloAI(M,dt,d,to){const a=M.parts,p=a.msl;if(!p.alive){if(!M.mb){M.mb=1
 function trainStep(GR,dt){const S=GR.tr,L=GR.cars.find(c=>c.sub=='L'),go=L&&L.alive;let want=0;
  if(go){if(GR.state=='fight'&&P&&P.alive){const e=clamp(railProj(P.pos.x,P.pos.z)+14,40,RLEN-8)-S.s;want=Math.abs(e)<6?0:Math.sign(e)*6.5}else{want=S.dir*5;if(S.s>RLEN-14)S.dir=-1;if(S.s<44)S.dir=1}}
  S.v+=clamp(want-S.v,-1.3*dt,1.3*dt);S.s=clamp(S.s+S.v*dt,40,RLEN-8);
- for(const c of GR.cars){const[x,z,yw]=railAt(S.s-c.off);c.pos.x=x;c.pos.z=z;c.yaw=yw;c.vel.set(Math.sin(yw)*S.v,0,Math.cos(yw)*S.v);if(!c.alive)c.ty=c.ty}
+ for(const c of GR.cars){const[x,z,yw]=railAt(S.s-c.off);c.pos.x=x;c.pos.z=z;c.pos.y=height(x,z)+.26;c.yaw=yw;c.vel.set(Math.sin(yw)*S.v,0,Math.cos(yw)*S.v);if(!c.alive)c.ty=c.ty}
  if(go&&Math.abs(S.v)>.5&&P){S.ch=(S.ch||0)-dt*Math.abs(S.v)/3;if(S.ch<=0){S.ch=1;const d=L.pos.distanceTo(P.pos);if(d<150){sp=L.pos;tone(70,48,.16,.06*clamp(1.2-d/150,0,1),'triangle')}if(Math.random()<.6)smoke(L.body.localToWorld(v(.5,4,-2.6)),1,.9,{life:2.2,a:.7,c:[.3,.28,.26]})}}}
 function carAI(M,dt,d,to){const a=M.parts;if(M.kind=='y'||!P.alive)return;const tp=wp(P.parts.hull);
  if(M.sub=='L'){if(a.tur.alive&&a.gun.alive&&d<50){aim(M,tp,1.4,dt);const off=Math.abs(wrap(to-M.ty));M.bt-=dt;if(M.bt<-1.2)M.bt=rand(1.2,2);if(M.bt>0&&off<.2){M.mt=(M.mt||0)-dt;if(M.mt<=0){M.mt=.1;const m=M.muz.getWorldPosition(v());shoot(M,m,tp,.035,70,{pen:32,dmg:2.2});flash(m,.6,.8);SND.gat()}}}return}

@@ -1,3 +1,7 @@
+往日餘暉 v0.96.1
+時間：2026-12-21（Asia/Taipei）
+修復武裝導彈列車（`train.py`／`models.js`／`game.js`）多處懸空問題並升級 `tests/check-floating.py` 分件獨立檢查：一、`train.py` 原把所有車廂與設施疊在原點 `(0,0,0)`，互相遮蔽間隙；已升級 `tests/check-floating.py` 改為針對多單位腳本逐件獨立檢查；二、`r_loco` 與 `r_deck` 轉向架補齊鋼製枕樑 `bolster` 並加高彈簧 `spring`，徹底消除底盤與轉向架間 4.5～5 公分空隙；三、導彈車豎起架 `r_ers` 樞軸降低（`M.ersG` `1.55 → 1.44`）、補樞軸座 `pivbr` 並加高托架 `cradle` 貼合導彈 `r_rkt`；四、防空車 `r_ftur` 補齊中央立柱 `ped` 承托雙聯 20mm 機砲 `r_fgun`；五、`game.js` 的 `trainStep()` 補齊 `c.pos.y = height(x, z) + 0.26`，確保車輪緊貼鋼軌頂面。
+
 往日餘暉 v0.96.0
 時間：2026-12-21（Asia/Taipei）
 全專案 41 支 3D 模型懸空零件與排氣管路全面清查修復（`tests/check-floating.py` 全數 41/41 通過 `ALL OK`）：一、`pz4.py` 比照 `Trauerbote` 重做雙排氣煙囪管路：消音器 `muf` 兩端接出彎管 `ex_r`／`ex_l` → 裝甲法蘭座圈 `stfl_r`／`stfl_l` → 煙囪底座深埋進引擎斜甲（`y0 = 1.38`/`1.36`），並以 `0.5x` 比例正確合入 `bl.js` 的 `p4_eng`；二、`gs.py` 加寬車尾消音器至 `±0.68` 並對齊雙煙囪（`±0.60, z = -2.95`）；三、`flak88.py` 補齊方向伺服馬達支架 `motbr`、雙縱樑 `ldrb` 與橫樑 `ldrx`，徹底錨固引信設定盤、推彈盤與待發彈架；四、`pak40.py` 補齊延伸至搖架的托盤支架 `trbr`；五、`pak43.py` 將外偏的高低伺服馬達 `emot` 內移至 `x = 0.54` 貼合砲架板；六、`gw4c.py` 加寬並內移側裙吊鉤 `hk`（寬 `0.18`、`x = s * 1.62`）鎖回擋泥板。

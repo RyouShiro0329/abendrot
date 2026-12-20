@@ -306,7 +306,7 @@ export function zugCar(scene,C,name,sub){
  if(sub=='F'){M.tur=hold(M.body,0,1.31,0);b=new B();b.cyl(1.15,1.15,.6,0,.3,0,C.b,{seg:12});part(M,'tur','環形砲座',150,30,M.tur,b,{bk:'r_ftur'});
   M.arm=hold(M.tur,0,.85,.2);b=new B();b.box(.7,.35,1.7,0,0,.6,C.d);const g=part(M,'gun','雙聯 20 公釐',70,15,M.arm,b,{bk:'r_fgun'});M.barrel=g.mesh;M.muzQ=[.22,-.22].map(x=>hold(g.mesh,x,0,1.7));M.muz=M.muzQ[0];return M}
  // 導彈車：豎起架以後端樞軸轉動，導彈本體是可被打爆的部位
- M.ersG=hold(M.body,0,1.55,-3.6);const fr=new T.Mesh(blGeo('r_ers',C),M.parts.hull.m);fr.layers.enable(1);fr.raycast=()=>{};M.ersG.add(fr);
+ M.ersG=hold(M.body,0,1.44,-3.6);const fr=new T.Mesh(blGeo('r_ers',C),M.parts.hull.m);fr.layers.enable(1);fr.raycast=()=>{};M.ersG.add(fr);
  b=new B();b.cyl(.45,.45,7,0,.55,3.6,C.c,{ax:'z',seg:10});const p=part(M,'msl','導彈',80,12,M.ersG,b,{bk:'r_rkt',ammo:true});M.muzR=hold(p.mesh,0,.55,7.1);
  M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
 export function depot(scene,C,name){

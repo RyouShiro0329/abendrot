@@ -92,58 +92,73 @@ def check_script(path):
             continue
         pts = np.array([tuple(o.matrix_world @ v.co) for v in m.vertices])
         ev.to_mesh_clear()
-        objs.append((o.name, (pts.min(axis=0), pts.max(axis=0))))
+        objs.append((o.name, (pts.min(axis=0), pts.max(axis=0)), o.get('part', '')))
     if len(objs) < 2:
         return {'script': bn, 'objs': len(objs), 'floating': []}
 
     txt = real_open(path, encoding='utf-8').read()
     scale = 0.5 if 'Matrix.Scale(.5' in txt or 'Matrix.Scale(0.5' in txt else 1.0
     thr = 0.04 * scale
-    n = len(objs)
-    mins = np.array([x[1][0] for x in objs])
-    maxs = np.array([x[1][1] for x in objs])
-    adj = [[] for _ in range(n)]
-    for i in range(n):
-        d = np.maximum(0.0, np.maximum(mins[i] - maxs, mins - maxs[i]))
-        dist = np.linalg.norm(d, axis=1)
-        for j in np.where(dist <= thr)[0]:
-            if j != i:
-                adj[i].append(int(j))
-
-    seen = [False] * n
-    comps = []
-    for i in range(n):
-        if seen[i]:
-            continue
-        st = [i]; seen[i] = True; c = []
-        while st:
-            u = st.pop(); c.append(u)
-            for w in adj[u]:
-                if not seen[w]:
-                    seen[w] = True; st.append(w)
-        comps.append(c)
-    if len(comps) <= 1:
-        return {'script': bn, 'objs': n, 'floating': []}
-
-    comps.sort(key=len, reverse=True)
-    main = set(comps[0])
     allow = ALLOWED.get(bn, set())
+
+    def check_subset(sub, label=''):
+        m = len(sub)
+        if m < 2:
+            return []
+        mins = np.array([x[1][0] for x in sub])
+        maxs = np.array([x[1][1] for x in sub])
+        adj = [[] for _ in range(m)]
+        for i in range(m):
+            d = np.maximum(0.0, np.maximum(mins[i] - maxs, mins - maxs[i]))
+            dist = np.linalg.norm(d, axis=1)
+            for j in np.where(dist <= thr)[0]:
+                if j != i:
+                    adj[i].append(int(j))
+        seen = [False] * m
+        comps = []
+        for i in range(m):
+            if seen[i]:
+                continue
+            st = [i]; seen[i] = True; c = []
+            while st:
+                u = st.pop(); c.append(u)
+                for w in adj[u]:
+                    if not seen[w]:
+                        seen[w] = True; st.append(w)
+            comps.append(c)
+        if len(comps) <= 1:
+            return []
+        comps.sort(key=len, reverse=True)
+        main = set(comps[0])
+        out = []
+        for c in comps[1:]:
+            base_names = {sub[i][0].split('.')[0] for i in c}
+            if allow and base_names <= allow:
+                continue
+            best = 1e9; nearest = None
+            for i in c:
+                for j in main:
+                    gap = aabb_gap(sub[i][1], sub[j][1])
+                    if gap < best:
+                        best = gap
+                        nearest = (sub[i][0], sub[j][0])
+            if best > thr:
+                nm = f'{label}:' if label else ''
+                out.append({'gap_m': round(best / scale, 3), 'names': [nm + sub[i][0] for i in c[:6]], 'near': nearest[1]})
+        return out
+
+    # For multi-unit scripts (e.g. train.py), check each 'part' group independently so overlapping origin parts never mask gaps!
+    by_part = {}
+    for x in objs:
+        by_part.setdefault(x[2], []).append(x)
     floating = []
-    for c in comps[1:]:
-        base_names = {objs[i][0].split('.')[0] for i in c}
-        if allow and base_names <= allow:
-            continue
-        best = 1e9; nearest = None
-        for i in c:
-            for j in main:
-                gap = aabb_gap(objs[i][1], objs[j][1])
-                if gap < best:
-                    best = gap
-                    nearest = (objs[i][0], objs[j][0])
-        if best > thr:
-            floating.append({'gap_m': round(best / scale, 3), 'names': [objs[i][0] for i in c[:6]], 'near': nearest[1]})
+    if len(by_part) > 1 and bn in ('train.py',):
+        for pk, sub in sorted(by_part.items()):
+            floating.extend(check_subset(sub, pk))
+    else:
+        floating.extend(check_subset(objs))
     floating.sort(key=lambda x: -x['gap_m'])
-    return {'script': bn, 'objs': n, 'floating': floating}
+    return {'script': bn, 'objs': len(objs), 'floating': floating}
 
 def main():
     args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []

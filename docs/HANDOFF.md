@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.96.0（全專案 41 支 3D 模型通過 `tests/check-floating.py` 41/41 `ALL OK`：完成 `pz4` 消音器彎管與深埋法蘭煙囪、`gs` 消音器加寬對齊、`flak88` 馬達／引信盤／推彈盤與彈架樑架、`pak40` 托盤支架延伸至搖架、`pak43` 高低馬達內移、`gw4c` 側裙吊鉤加寬鎖回擋泥板。已推送至 `main`，GitHub Pages 自動部署）
+- 版本：v0.96.1（修復武裝導彈列車 `train.py`／`models.js`／`game.js` 轉向架枕樑、導彈豎起架樞軸與托架、防空車立柱、`trainStep()` 鋼軌貼合高度，並升級 `tests/check-floating.py` 支援分件獨立檢查。已推送至 `main`，GitHub Pages 自動部署）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
