@@ -10,6 +10,7 @@ class Shell:
 	var big := false             # 大口徑砲彈（沒有尾焰，落地爆炸較大）
 	var radius := 0.0            # 爆風半徑（0＝用預設）
 	var damage := 0.0            # 爆風傷害（0＝用預設）
+	var home: Part               # 追蹤的部位（沒有＝照拋物線飛）
 	var exclude: Array[RID] = []
 
 var combat: Combat
@@ -18,7 +19,7 @@ var world: Node3D
 var _shells: Array[Shell] = []
 
 ## 發射。theta＝仰角（弧度），越大彈道越高
-func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, radius := 0.0, damage := 0.0) -> void:
+func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, radius := 0.0, damage := 0.0, home: Part = null) -> void:
 	var dx := to.x - from.x
 	var dz := to.z - from.z
 	var d := maxf(Vector2(dx, dz).length(), 0.01)
@@ -30,6 +31,7 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	s.big = big
 	s.radius = radius
 	s.damage = damage
+	s.home = home
 	if by:
 		s.exclude = by.hit_rids.duplicate()
 	_shells.append(s)
@@ -49,7 +51,11 @@ func _process(dt: float) -> void:
 	var keep: Array[Shell] = []
 	for s in _shells:
 		s.t += dt
-		s.v.y -= 9.8 * dt
+		if s.home and s.t > 0.35 and s.home.alive and s.home.unit.alive:   # 飛彈：發射 0.35 秒後轉向追蹤鎖定的部位
+			var want := (s.home.center() - s.p).normalized() * maxf(34.0, s.v.length())
+			s.v = s.v.lerp(want, minf(1.0, dt * 3.2))
+		else:
+			s.v.y -= 9.8 * dt
 		var step := s.v.length() * dt
 		var dir := s.v.normalized()
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(s.p, s.p + dir * step, Gfx.HIT_UNIT | Gfx.HIT_PROP, s.exclude))

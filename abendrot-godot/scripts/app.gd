@@ -8,6 +8,11 @@ var _current: Node
 
 func _ready() -> void:
 	Game.load_settings()
+	if DevArgs.has("mod"):                          # 開發用：--mod=armR:c88,back:how 指定配備
+		for kv in DevArgs.text("mod").split(",", false):
+			var p := kv.split(":")
+			Game.loadout.mod[p[0]] = p[1]
+		Game.loadout.fix()
 	if DevArgs.has("menu"):                         # 開發用：--menu=頁名 --shot=檔名 拍選單畫面
 		if DevArgs.text("menu") == "debrief":
 			Game.result = {won = false, reason = "作戰目標沒有全部完成就撤離", kills = 7, time = 754.0, objectives = [{n = "灘頭砲廓", done = true}, {n = "海岸砲台", done = false}]}

@@ -2,7 +2,7 @@ class_name TouchControls
 extends Node
 ## 觸控與鍵鼠輸入。多指同時操作：每根手指按下時決定它是「某個按鍵」、「搖桿」還是「轉鏡頭」，之後一路歸它。
 ## 按鍵的位置由介面（ui/hud.gd）告訴這裡：buttons＝名稱 → 螢幕上的範圍。
-## 電腦：方向鍵或 WASD 移動，按住滑鼠拖曳轉鏡頭（滑鼠會被當成一根手指），J 主砲、K 機砲、Tab 換目標、R 換部位、L 鎖定開關。
+## 電腦：方向鍵或 WASD 移動，按住滑鼠拖曳轉鏡頭（滑鼠會被當成一根手指），J 右臂武器、K 左臂武器、B 背部、V 換彈種、Tab 換目標、R 換部位、L 鎖定開關。
 
 signal looked(delta: Vector2)
 ## 按鍵被按下、放開（放開時 inside＝手指還在按鍵上，沒有滑出去）
@@ -17,7 +17,7 @@ var stick_radius := 60.0
 var _owner := {}                 # 手指編號 → "stick"、"look" 或按鍵名稱
 var _held := {}                  # 按鍵名稱 → 是否按著（觸控或鍵盤）
 
-const KEYS := {KEY_J: "cannon", KEY_SPACE: "cannon", KEY_K: "gatling", KEY_TAB: "target", KEY_R: "part", KEY_L: "lock"}
+const KEYS := {KEY_J: "armR", KEY_SPACE: "armR", KEY_K: "armL", KEY_B: "back", KEY_V: "shell", KEY_TAB: "target", KEY_R: "part", KEY_L: "lock"}
 
 func move() -> Vector2:
 	if stick.length() > 0.05:

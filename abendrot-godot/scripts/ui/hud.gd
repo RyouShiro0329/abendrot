@@ -3,7 +3,7 @@ extends Control
 ## 戰場介面：搖桿、開火鍵、鎖定與部位鍵、羅盤、小地圖、耐久與速度、目標資訊、準星、戰場文字、橫幅、作戰失敗畫面。
 ## 全部自己畫（_draw），按鍵範圍交給 input/touch_controls.gd 判斷，這樣多指同時按不會互相干擾。
 ## 版面單位 u＝螢幕短邊的 1/30；字級是 12 的整數倍（像素字型放大才不會糊）。
-## 還沒搬：按鍵配置編輯、右上角的命中特寫畫面、機體受損圖、戰術大地圖、彈種切換鍵、背部武器鍵。
+## 還沒搬：按鍵配置編輯、右上角的命中特寫畫面、機體受損圖、戰術大地圖。
 
 const BG := Color(0.08, 0.07, 0.055, 0.78)
 const LINE := Color(0.73, 0.63, 0.44)
@@ -83,8 +83,10 @@ func _layout() -> void:
 	var r := _u * 3.6                              # 圓形開火鍵的半徑
 	controls.stick_radius = _u * 3.2
 	controls.buttons = {
-		"cannon": Rect2(s.x - r * 2.4, s.y - r * 2.5, r * 2.0, r * 2.0),
-		"gatling": Rect2(s.x - r * 4.7, s.y - r * 2.2, r * 2.0, r * 2.0),
+		"armR": Rect2(s.x - r * 2.4, s.y - r * 2.5, r * 2.0, r * 2.0),
+		"armL": Rect2(s.x - r * 4.7, s.y - r * 2.2, r * 2.0, r * 2.0),
+		"back": Rect2(s.x - _u * 14.0, s.y - r * 2.5 - _u * 3.6, _u * 8.0, _u * 2.8),
+		"shell": Rect2(s.x - _u * 19.5, s.y - r * 2.5 - _u * 3.6, _u * 5.0, _u * 2.8),
 		"lock": Rect2(_u * 9.5, s.y - _u * 12.0, _u * 3.4, _u * 3.0),
 		"part": Rect2(_u * 9.5, s.y - _u * 8.6, _u * 3.4, _u * 3.0),
 		"target": Rect2(_u * 9.5, s.y - _u * 5.2, _u * 3.4, _u * 3.0),
@@ -224,10 +226,18 @@ func _draw() -> void:
 	_button("target", "", "換目標")
 	for sl in pilot.slots:
 		var dead := sl.part == null or not sl.part.alive
-		if sl.kind == "can":
-			_round_button("cannon", "右臂" if sl.side < 0.0 else "左臂", "損毀" if dead else ("彈盡" if sl.ammo <= 0 else "主砲"), str(sl.ammo), sl.cooldown / pilot.reload_time(), dead)
-		elif sl.kind == "gat":
-			_round_button("gatling", "右臂" if sl.side < 0.0 else "左臂", "損毀" if dead else ("彈盡" if sl.ammo <= 0 else "機砲"), str(sl.ammo), 0.0, dead)
+		var arm := "右臂" if sl.arm == "R" else "左臂"
+		var label := {"can": "88 長砲" if sl.long else "主砲", "gat": "機砲", "rkt": "火箭"}.get(sl.kind, sl.kind) as String
+		var count := str(int(sl.shells.get(pilot.shell, 0))) if sl.kind == "can" else str(sl.ammo)
+		var reload := 0.0 if sl.kind == "gat" else sl.cooldown / pilot.reload_time(sl)
+		_round_button(pilot.button_of(sl), arm, "損毀" if dead else ("彈盡" if sl.ammo <= 0 else label), count, reload, dead)
+	_button("shell", "", str(Arsenal.SHELLS[pilot.shell].name))
+	var back_names := {"msl": "飛彈", "how": "曲射砲", "rep": "維修背包", "amm": "彈藥背包"}
+	if pilot.back != "":
+		var state := "%.1f s" % pilot.back_cooldown if pilot.back_cooldown > 0.0 else str(pilot.back_ammo)
+		if pilot.back_charge > 0.0:
+			state = "進行中 %.1f" % pilot.back_charge
+		_button("back", "", "%s　%s" % [back_names.get(pilot.back, pilot.back), state])
 
 func _draw_notes() -> void:
 	for n in _notes:

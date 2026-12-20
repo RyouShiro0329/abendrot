@@ -2,7 +2,7 @@ class_name Menu
 extends Control
 ## 基地的各個選單畫面：主選單、出擊（任務與登陸點）、系統設定、戰地百科、任務結算。
 ## 用 Godot 的版面節點排，螢幕大小改變時整個重排，內容太長可以拖曳捲動。
-## 還沒搬：整備改裝、天賦、連線合作、基地的 3D 機庫背景、百科的模型檢視與說明文字。
+## 還沒搬：天賦、細部改裝與各國套件、連線合作、基地的 3D 機庫背景、百科的模型檢視與說明文字。
 
 signal sortie(drop_zone: int)
 
@@ -46,6 +46,7 @@ func show_page(which: String) -> void:
 		"settings": _settings(col)
 		"book": _book(col)
 		"debrief": _debrief(col)
+		"loadout": _loadout(col)
 
 func _title(col: VBoxContainer, text: String, sub := "") -> void:
 	col.add_child(UiTheme.label(text, UiTheme.YELLOW, 2 * UiTheme.font_size(get_viewport_rect().size) / 12))
@@ -59,7 +60,7 @@ func _back(col: VBoxContainer) -> void:
 func _home(col: VBoxContainer) -> void:
 	_title(col, "往日餘暉", "ABENDROT　Godot 重建版")
 	col.add_child(UiTheme.button("出擊作戰", show_page.bind("sortie")))
-	col.add_child(UiTheme.button("整備改裝（尚未搬到新版）", func(): pass, false))
+	col.add_child(UiTheme.button("整備改裝", show_page.bind("loadout")))
 	col.add_child(UiTheme.button("天賦（尚未搬到新版）", func(): pass, false))
 	col.add_child(UiTheme.button("戰地百科", show_page.bind("book")))
 	col.add_child(UiTheme.button("系統設定", show_page.bind("settings")))
@@ -92,7 +93,8 @@ func _sortie(col: VBoxContainer) -> void:
 		right.add_child(UiTheme.button(("▶ " if k == Game.drop_zone else "　 ") + str(dz[k].n), func():
 			Game.drop_zone = k
 			show_page("")))
-	right.add_child(UiTheme.button("出擊", func(): sortie.emit(Game.drop_zone)))
+	var blocked: bool = Game.loadout.weights().blocked
+	right.add_child(UiTheme.button("超重或手臂扛不動，請先整備" if blocked else "出擊", func(): sortie.emit(Game.drop_zone), not blocked))
 	right.add_child(UiTheme.button("返回基地", show_page.bind("home")))
 	col.add_child(HSeparator.new())
 	col.add_child(UiTheme.label("任務說明", UiTheme.YELLOW))
@@ -131,6 +133,54 @@ func _settings(col: VBoxContainer) -> void:
 		Game.settings = {"px": 320, "dith": 0.0, "line": true}
 		Game.save_settings()
 		show_page("")))
+	_back(col)
+
+## 整備改裝：每個欄位一排選項，上方顯示總重、承載與算出來的數值；超重或手臂扛不動就不能出擊
+func _loadout(col: VBoxContainer) -> void:
+	var lo := Game.loadout
+	var w := lo.weights()
+	var d := lo.derive()
+	_title(col, "整備改裝", "鐵鷺 二型")
+	var warn := "超重，請減重" if w.over else ("手臂承重不足，無法出擊" if w.no_arm else "")
+	col.add_child(UiTheme.label("總重 %.1f／承載 %.1f 噸　功重比 %.1f 匹／噸　速度 %d%%　車體耐久 %d%%" % [w.total, w.cap, w.power, roundi(float(d.speed) * 100.0), roundi(float(d.hull) * 100.0)], UiTheme.RED if w.blocked else UiTheme.TEXT))
+	if warn != "":
+		col.add_child(UiTheme.label(warn, UiTheme.RED))
+	for side in ["R", "L"]:
+		if w.arms[side].heavy:
+			col.add_child(UiTheme.label("%s臂吃力：武器超過手臂承重，散布 ×1.6、裝填 ×1.15" % ("右" if side == "R" else "左"), UiTheme.YELLOW))
+	_back(col)
+	for g: Array in Loadout.GROUPS:
+		var key: String = g[0]
+		col.add_child(UiTheme.label(str(g[1]), UiTheme.YELLOW))
+		if key == "back" and lo.mod.eng != "std":
+			col.add_child(UiTheme.label("大型引擎佔掉背部，不能掛背部裝備", UiTheme.DIM))
+			continue
+		var row := HFlowContainer.new()
+		for o: Array in g[2]:
+			var on: bool = lo.mod[key] == o[0]
+			row.add_child(UiTheme.button(("● " if on else "○ ") + str(o[1]), func():
+				lo.mod[key] = o[0]
+				lo.fix()
+				lo.save()
+				show_page("")))
+		col.add_child(row)
+	col.add_child(UiTheme.label("主砲配彈（合計最多 60 發）", UiTheme.YELLOW))
+	for k in ["ap", "he", "apds"]:
+		var row := HBoxContainer.new()
+		var name := UiTheme.label("%s　%d 發" % [str(Arsenal.SHELLS[k].name), int(lo.mod[k])])
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name)
+		for step in [-10, 10]:
+			row.add_child(UiTheme.button("%+d" % step, func():
+				var total := int(lo.mod.ap) + int(lo.mod.he) + int(lo.mod.apds)
+				var v := clampi(int(lo.mod[k]) + step, 0, 60)
+				if step > 0:
+					v = mini(v, int(lo.mod[k]) + 60 - total)
+				lo.mod[k] = v
+				lo.fix()
+				lo.save()
+				show_page("")))
+		col.add_child(row)
 	_back(col)
 
 ## 百科（基本版）：列出每種單位的名稱與各部位的耐久、裝甲。資料直接從單位檔讀
