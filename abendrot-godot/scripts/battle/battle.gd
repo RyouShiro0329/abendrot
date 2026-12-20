@@ -13,6 +13,8 @@ var combat := Combat.new()
 var shots := Shots.new()
 var rockets := Rockets.new()
 var ai := EnemyAI.new()
+var theater := Theater.new()
+var beach := BeachFire.new()
 var pilot := PlayerControl.new()
 var player: Unit
 var dev_walk := 0.0              # 開發用：自動往鏡頭方向走的速度
@@ -35,8 +37,26 @@ func _ready() -> void:
 	player = spawn("player", dz.x, dz.z, dz.yaw)
 	if not DevArgs.has("nofoes"):
 		ai.map = map
-		for f: Dictionary in map.foes:
-			var u := spawn(int(f.id), f.x, f.z, f.yaw)
+		if DevArgs.has("seed"):
+			seed(int(DevArgs.number("seed")))
+		for f: Dictionary in map.roster():
+			var u := UnitCatalog.make(int(f.id))
+			view.world.add_child(u)
+			var x: float = f.x
+			var z: float = f.z
+			if not f.placed:               # 沒指定位置的小隊：從基準點依序排開（輕型排成方陣，其他排成斜線）
+				var j: int = f.slot
+				if u.data.get("fod", false) or "zdn".contains(u.kind) and u.kind != "":
+					x += (j % 4) * 2.4
+					z += (j >> 2) * 2.4
+				else:
+					x -= j * 7.0
+					z -= j * 5.0
+			var yaw: float = f.yaw
+			if is_nan(yaw):
+				yaw = -PI / 2.0 if u.kind == "a" or u.kind == "g" or u.kind == "k" else 0.0
+			u.place(x, z, yaw)
+			u.stepped.connect(_on_step.bind(u))
 			combat.units.append(u)
 			ai.enlist(u, f)
 
@@ -72,6 +92,16 @@ func _ready() -> void:
 	combat.ai = ai
 	add_child(ai)
 	combat.killed.connect(_on_killed)
+	theater.combat = combat
+	theater.ai = ai
+	theater.rockets = rockets
+	add_child(theater)
+	beach.combat = combat
+	beach.ai = ai
+	beach.shots = shots
+	beach.rockets = rockets
+	beach.fx = fx
+	add_child(beach)
 	pilot.battle = self
 	pilot.unit = player
 	pilot.controls = controls
@@ -114,11 +144,13 @@ func _process(dt: float) -> void:
 		map.ensure_bodies(player.pos.x, player.pos.z)
 	_dev()
 
-## 開發用：--walk[=速度] 自動往前走；--fire 每秒開一砲、--gat 機砲連射；--shot=檔名 跑 --frames 幀後截圖結束
+## 開發用：--walk[=速度] 自動往前走；--fire 每秒開一砲、--gat 機砲連射；--report 當成座標一直被回報（測砲擊）；--shot=檔名 跑 --frames 幀後截圖結束
 func _dev() -> void:
 	_frames += 1
 	if DevArgs.has("fire") and _frames % 50 == 10:
 		pilot._pulse("can")
+	if DevArgs.has("report"):
+		ai.force_report()
 	if DevArgs.has("gat"):
 		controls.force_hold = true
 	if DevArgs.has("shot") and _frames == int(DevArgs.number("frames", 90)):

@@ -12,6 +12,7 @@ class Shot:
 	var he := 0.0                # 高爆彈的爆風傷害（0＝沒有）
 	var big := false
 	var t := 0.0
+	var life := 1.6               # 飛多久沒打到東西就消失
 	var exclude: Array[RID] = []
 
 var combat: Combat
@@ -20,12 +21,12 @@ var world: Node3D                # 用它取得物理空間
 var _shots: Array[Shot] = []
 
 ## 開一槍。spread＝散布（方向上加的亂數幅度）
-func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0) -> void:
+func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 1.6) -> void:
 	var d := (to - from).normalized()
 	d = (d + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))).normalized()
 	fx.muzzle(from, d, big)
 	var s := Shot.new()
-	s.by = by; s.p = from; s.d = d; s.speed = speed; s.pen = pen; s.dmg = dmg; s.big = big; s.he = he
+	s.by = by; s.p = from; s.d = d; s.speed = speed; s.pen = pen; s.dmg = dmg; s.big = big; s.he = he; s.life = life
 	if by:
 		s.exclude = by.hit_rids.duplicate()
 	_shots.append(s)
@@ -40,7 +41,7 @@ func _process(dt: float) -> void:
 		var q := PhysicsRayQueryParameters3D.create(s.p, s.p + s.d * step, Gfx.HIT_UNIT | Gfx.HIT_PROP, s.exclude)
 		var hit := space.intersect_ray(q)
 		s.t += dt
-		var dead := s.t > 1.6
+		var dead := s.t > s.life
 		if not hit.is_empty():
 			dead = true
 			_impact(s, hit)
