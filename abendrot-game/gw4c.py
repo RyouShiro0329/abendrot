@@ -124,7 +124,7 @@ for s in(-1,1):
         if s==1 and k==4:continue          # 一片在樹籬裡扯掉了
         z=2.0-k*.79;tilt=.04*random.uniform(-1,1)
         sheet(lambda u,v,z=z,s=s,t=tilt:(s*(1.7+t*v),1.49-.5*v,z-.76*u),3,1,.04,'c',id=70+k%2)
-        for dz in(.12,.64):reg(box('hk',.07,.12,.07,(s*1.67,1.5,z-dz),b=0),'m')
+        for dz in(.12,.64):reg(box('hk',.18,.12,.07,(s*1.62,1.5,z-dz),b=0),'m')
 # ---------- 砲塔（會轉）----------
 cur[0]='tgc_tur'
 def tring(y,k,zt):                    # 平面六角形（x 左, z 前），k＝寬度縮放、zt＝前緣往後縮
