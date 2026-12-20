@@ -3,7 +3,7 @@ extends Control
 ## 戰場介面：搖桿、開火鍵、鎖定與部位鍵、羅盤、小地圖、耐久與速度、目標資訊、準星、戰場文字、橫幅、作戰失敗畫面。
 ## 全部自己畫（_draw），按鍵範圍交給 input/touch_controls.gd 判斷，這樣多指同時按不會互相干擾。
 ## 版面單位 u＝螢幕短邊的 1/30；字級是 12 的整數倍（像素字型放大才不會糊）。
-## 還沒搬：按鍵配置編輯、右上角的命中特寫畫面、機體受損圖、戰術大地圖、彈種切換鍵、背部武器鍵、撤離鍵。
+## 還沒搬：按鍵配置編輯、右上角的命中特寫畫面、機體受損圖、戰術大地圖、彈種切換鍵、背部武器鍵。
 
 const BG := Color(0.08, 0.07, 0.055, 0.78)
 const LINE := Color(0.73, 0.63, 0.44)
@@ -27,8 +27,10 @@ var combat: Combat
 var rig: CameraRig
 var map: GameMap
 var font: FontFile
+var mission: Mission
 var kills := 0
 var over := false
+var asking_evac := false         # 正在問要不要撤離
 
 var _u := 20.0
 var _fs := 12
@@ -86,7 +88,13 @@ func _layout() -> void:
 		"lock": Rect2(_u * 9.5, s.y - _u * 12.0, _u * 3.4, _u * 3.0),
 		"part": Rect2(_u * 9.5, s.y - _u * 8.6, _u * 3.4, _u * 3.0),
 		"target": Rect2(_u * 9.5, s.y - _u * 5.2, _u * 3.4, _u * 3.0),
+		"evac": Rect2(_u, _u * 9.2, _u * 5.0, _u * 2.4),
 	}
+	if asking_evac:
+		controls.buttons = {
+			"evac_yes": Rect2(s.x / 2.0 - _u * 10.5, s.y / 2.0 + _u * 1.5, _u * 10.0, _u * 3.2),
+			"evac_no": Rect2(s.x / 2.0 + _u * 0.5, s.y / 2.0 + _u * 1.5, _u * 10.0, _u * 3.2),
+		}
 	if over:
 		controls.buttons = {"again": Rect2(s.x / 2.0 - _u * 5.0, s.y / 2.0 + _u * 1.5, _u * 10.0, _u * 3.2)}
 
@@ -95,7 +103,7 @@ func _process(dt: float) -> void:
 		n.age += dt
 	_notes = _notes.filter(func(n: Note): return n.age < 1.6)
 	_banner_t -= dt
-	if over and not controls.buttons.has("again"):
+	if (over and not controls.buttons.has("again")) or (asking_evac != controls.buttons.has("evac_yes") and not over):
 		_layout()
 	queue_redraw()
 
@@ -143,7 +151,15 @@ func _draw() -> void:
 	if over:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 0.45))
 		_text(Vector2(0, s.y / 2.0 - _u), "座機損毀　作戰失敗", RED, _fs * 2, HORIZONTAL_ALIGNMENT_CENTER, s.x)
-		_button("again", "", "重新出擊")
+		_button("again", "", "返回基地")
+		return
+	if asking_evac:
+		draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 0.45))
+		var all_done := mission != null and mission.completed()
+		_text(Vector2(0, s.y / 2.0 - _u * 2.0), "呼叫撤離", YELLOW, _fs * 2, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		_text(Vector2(0, s.y / 2.0), "作戰目標已全部完成，撤離後就是作戰勝利。" if all_done else "作戰目標還沒全部完成，現在撤離會算作戰失敗。", TEXT, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		_button("evac_yes", "", "撤離返回基地")
+		_button("evac_no", "", "取消")
 		return
 	# 準星與目標資訊
 	var foe := pilot.targeting.foe
@@ -180,6 +196,14 @@ func _draw() -> void:
 	_draw_minimap(Rect2(_u, _u, _u * 5.0, _u * 7.5))
 	_text(Vector2(_u * 6.6, _u * 1.9), str(map.info.get("sn", "")), TEXT)
 	_text(Vector2(_u * 6.6, _u * 1.9 + _fs * 1.4), "擊毀 %d" % kills, DIM)
+	if mission:
+		_text(Vector2(_u * 6.6, _u * 1.9 + _fs * 2.8), "作戰目標 %d／%d" % [mission.done_count(), mission.objectives.size()], DIM)
+		var line := 0
+		for ob in mission.objectives:
+			if not ob.done() and line < 3:
+				_text(Vector2(_u * 6.6, _u * 1.9 + _fs * (4.2 + line * 1.3)), "・%s（剩 %d）" % [ob.name, ob.left], DIM)
+				line += 1
+	_button("evac", "", "撤離")
 	# 耐久與速度
 	var hull := player.hull()
 	var hp := maxf(hull.hp, 0.0) / hull.max_hp

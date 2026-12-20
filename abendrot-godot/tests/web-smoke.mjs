@@ -1,4 +1,4 @@
-// 網頁版冒煙測試：載入匯出的網頁版，確認沒有錯誤訊息；拖左邊搖桿走一段、按一下主砲鍵，各截一張圖（要親眼看）。
+// 網頁版冒煙測試：載入匯出的網頁版，從基地選單出擊進戰場，確認沒有錯誤訊息；拖左邊搖桿走一段、按一下主砲鍵，各截一張圖（要親眼看）。
 // 用法：先在 build/web 開一個本機伺服器（python3 -m http.server 8765 -d build/web），再 node tests/web-smoke.mjs [輸出資料夾]
 import {createRequire} from 'node:module';
 const {chromium} = createRequire(import.meta.url)('playwright');
@@ -10,10 +10,17 @@ const errs = [];
 p.on('console', m => { if (m.type() == 'error') errs.push(m.text()); });
 p.on('pageerror', e => errs.push(String(e)));
 await p.goto('http://localhost:8765/index.html');
-await p.waitForTimeout(45000);
-await p.screenshot({path: out + '/web-1.png'});
+await p.waitForTimeout(20000);
 const cdp = await ctx.newCDPSession(p);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type == 'touchEnd' ? [] : [{x, y, id: 1}]});
+const tap = async (x, y) => { await touch('touchStart', x, y); await touch('touchEnd', x, y); };
+// 基地主選單 →「出擊作戰」→「出擊」→ 戰場
+await p.screenshot({path: out + '/web-0.png'});
+await tap(400, 109);
+await p.waitForTimeout(2500);
+await tap(588, 241);
+await p.waitForTimeout(40000);
+await p.screenshot({path: out + '/web-1.png'});
 await touch('touchStart', 60, 250);
 for (let i = 1; i <= 10; i++) await touch('touchMove', 60, 250 - i * 6);
 await p.waitForTimeout(4000);

@@ -6,6 +6,11 @@
 
 | 位置 | 內容 |
 |---|---|
+| `scenes/main.tscn`、`scripts/app.gd` | 最外層：在基地選單與戰場之間切換 |
+| `scripts/game.gd` | 整個遊戲共用的狀態：畫面設定（存在裝置上）、登陸點、上一場的結果 |
+| `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、系統設定、戰地百科、任務結算 |
+| `scripts/ui/ui_theme.gd` | 選單共用的外觀：字型、面板、按鍵 |
+| `scripts/battle/mission.gd` | 作戰目標的追蹤與勝敗判定 |
 | `scenes/battle.tscn`、`scripts/battle/battle.gd` | 戰場：把畫面、地圖、鏡頭、操作、特效、單位、戰鬥規則組起來 |
 | `scripts/battle/part.gd` | 單位的一個部位：耐久、裝甲、種類、對應的模型與材質 |
 | `scripts/battle/combat.gd` | 傷害規則：裝甲與跳彈、擊穿、爆風、部位破壞的後果、殉爆、擊毀、場景物件受擊 |
@@ -55,7 +60,9 @@ godot --headless --path abendrot-godot --import
 godot --headless --path abendrot-godot --export-release Web web/index.html
 ```
 
-需要 Godot 4.7.2 與同版本的匯出範本。本機看畫面：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 -- --shot=輸出.png`（跑 90 幀後存圖結束；可加 `--frames=數字`、`--walk`、`--fx`、`--orbit=`、`--zoom=`、`--debug=`）。
+需要 Godot 4.7.2 與同版本的匯出範本。本機看畫面（直接進戰場）：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 -- --shot=輸出.png`（跑 90 幀後存圖結束；可加 `--frames=數字`、`--walk`、`--fx`、`--orbit=`、`--zoom=`、`--debug=`）。
+
+拍選單畫面：加 `--menu=home`（或 `sortie`、`settings`、`book`、`debrief`）與 `--shot=輸出.png`。拍整個流程：`--battle --evac --flowshot=輸出.png --frames=140`。
 
 檢查全部單位：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 res://scenes/gallery.tscn -- --page=0 --shot=輸出.png`，`--page` 從 0 到 11。
 
