@@ -1,7 +1,8 @@
 class_name PlayerControl
 extends Node
 ## 座機操控：移動（含擋路）、車體與砲塔轉向、瞄準、兩臂武器開火。數值照舊版的預設配備。
-## 還沒搬：鎖定系統與部位選擇（目前是暫用的自動瞄準：瞄向砲口前方最近的敵人）、背部飛彈、彈種切換、改裝與天賦的修正。
+## 鎖定與部位選擇在 battle/targeting.gd。主砲鍵放開時開火，機砲鍵按住連射。
+## 還沒搬：背部飛彈、彈種切換、改裝與天賦的修正、開火鍵拖曳瞄準。
 
 const SPEED := 5.4
 const LOCK_RANGE := 90.0
@@ -30,7 +31,7 @@ var map: GameMap
 var combat: Combat
 var slots: Array[Slot] = []
 var shell := "ap"
-var target: Unit                 # 目前瞄準的敵人（暫用的自動瞄準）
+var targeting := Targeting.new()
 
 func setup() -> void:
 	for d: Dictionary in unit.data.get("slots", []):
@@ -43,7 +44,26 @@ func setup() -> void:
 		s.side = -1.0 if str(d.get("side", "R")) == "R" else 1.0
 		s.ammo = Arsenal.CANNON_AMMO if s.kind == "can" else Arsenal.GATLING_AMMO
 		slots.append(s)
-	controls.tapped.connect(func(_at): _pulse("can"))
+	targeting.combat = combat
+	targeting.ai = battle.ai
+	controls.button_up.connect(_on_button_up)
+	controls.button_down.connect(_on_button_down)
+
+func _on_button_up(name: String, inside: bool) -> void:
+	if name == "cannon" and inside:
+		_pulse("can")
+
+func _on_button_down(name: String) -> void:
+	if unit == null or not unit.alive:
+		return
+	match name:
+		"lock": targeting.toggle_auto(unit, rig.orbit)
+		"part": targeting.next_part()
+		"target": targeting.next_foe(unit, rig.orbit)
+
+## 主砲目前彈種的裝填秒數
+func reload_time() -> float:
+	return float(Arsenal.SHELLS[shell].cd)
 
 func _pulse(kind: String) -> void:
 	for s in slots:
@@ -69,9 +89,9 @@ func _process(dt: float) -> void:
 	for s in slots:
 		s.want = maxf(0.0, s.want - dt)
 		if s.kind == "can":
-			_cannon(s, s.want > 0.0 or Input.is_key_pressed(KEY_J), ready, aim, dt)
+			_cannon(s, s.want > 0.0, ready, aim, dt)
 		elif s.kind == "gat":
-			_gatling(s, controls.holding or Input.is_key_pressed(KEY_K), ready, aim, dt)
+			_gatling(s, controls.is_held("gatling"), ready, aim, dt)
 
 func _move(dt: float) -> void:
 	var inp := controls.move()
@@ -94,26 +114,15 @@ func _move(dt: float) -> void:
 		if p.has("seg"):
 			combat.noted.emit(unit.pos + Vector3(0, 3.5, 0), {"wire": "壓垮鐵絲網", "sand": "推倒沙包牆", "brick": "推倒石牆"}.get(p.kind, "推倒樹籬"), "y")
 
-## 瞄準點：有目標就瞄它的車體（算上砲彈飛行時間的提前量），沒有就瞄砲口前方 40 公尺
+## 瞄準點：有鎖定就瞄選定的部位（算上砲彈飛行時間的提前量），沒有就瞄砲口前方 40 公尺
 func _aim_point() -> Vector3:
 	var a := rig.orbit
-	var fw := Vector3(sin(a), 0, cos(a))
-	target = null
-	var best := 0.35
-	for u: Unit in combat.units:
-		var to := u.pos - unit.pos
-		var d := to.length()
-		if d > LOCK_RANGE or d < 1.0:
-			continue
-		var off := absf(angle_difference(a, atan2(to.x, to.z))) + d * 0.0015
-		if off < best:
-			best = off
-			target = u
-	if target:
-		var hull := target.hull()
-		var c := hull.center() if hull else target.pos + Vector3(0, 1.5, 0)
-		return c + target.vel * (c.distance_to(unit.pos) / float(Arsenal.SHELLS[shell].v))
-	return unit.pos + fw * 40.0 + Vector3(0, 2.4, 0)
+	targeting.update(unit, a)
+	var part := targeting.part()
+	if targeting.foe and part:
+		var c := part.center()
+		return c + targeting.foe.vel * (c.distance_to(unit.pos) / float(Arsenal.SHELLS[shell].v))
+	return unit.pos + Vector3(sin(a), 0, cos(a)) * 40.0 + Vector3(0, 2.4, 0)
 
 func _eject(s: Slot, size: Vector3, color: Color) -> void:
 	if s.muzzle == null:

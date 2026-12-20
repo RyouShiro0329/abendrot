@@ -5,6 +5,8 @@ extends Node
 
 ## 戰場上要跳出的文字（位置、內容、樣式：r 紅、y 黃、g 灰、w 白、o 橘）。介面做好之前先由 battle.gd 印出來
 signal noted(at: Vector3, text: String, style: String)
+## 要用橫幅顯示的重要訊息
+signal announced(text: String)
 ## 有單位被擊毀（ammo＝彈藥殉爆）
 signal killed(unit: Unit, ammo: bool)
 ## 畫面要震一下

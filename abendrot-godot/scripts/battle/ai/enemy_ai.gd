@@ -370,7 +370,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 			b.salvo = int(s.get("salvo", 6))
 			b.salvo_tick = 0.0
 			b.warned = false
-			combat.noted.emit(player.pos + Vector3(0, 4, 0), "火箭齊射來襲", "r")
+			combat.announced.emit("火箭齊射來襲")
 		return
 	if b.cooldown < 1.5 and not b.warned and d < 60.0:
 		b.warned = true

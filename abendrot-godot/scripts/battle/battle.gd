@@ -15,6 +15,7 @@ var rockets := Rockets.new()
 var ai := EnemyAI.new()
 var theater := Theater.new()
 var beach := BeachFire.new()
+var hud := Hud.new()
 var pilot := PlayerControl.new()
 var player: Unit
 var dev_walk := 0.0              # 開發用：自動往鏡頭方向走的速度
@@ -70,7 +71,9 @@ func _ready() -> void:
 	combat.fx = fx
 	combat.map = map
 	combat.player = player
-	combat.noted.connect(func(at: Vector3, text: String, _style: String): print("［戰場］", text, " @ ", at.round()))
+	if DevArgs.has("log"):             # 開發用：把戰場訊息也印到主控台
+		combat.noted.connect(func(at: Vector3, text: String, _style: String): print("［戰場］", text, " @ ", at.round()))
+		combat.announced.connect(func(text: String): print("［橫幅］", text))
 	combat.shaken.connect(func(v: float): rig.shake = maxf(rig.shake, v))
 	add_child(combat)
 	shots.combat = combat
@@ -112,14 +115,21 @@ func _ready() -> void:
 	pilot.combat = combat
 	add_child(pilot)
 	pilot.setup()
+	hud.view = view
+	hud.controls = controls
+	hud.pilot = pilot
+	hud.combat = combat
+	hud.rig = rig
+	hud.map = map
+	add_child(hud)
+	controls.button_up.connect(func(name: String, inside: bool):
+		if name == "again" and inside:
+			get_tree().reload_current_scene())
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
 
-## 座機被擊毀：5 秒後重新開始（結算畫面做好之前的暫時做法）
 func _on_killed(u: Unit, _ammo: bool) -> void:
-	if u == player:
+	if u == player and DevArgs.has("log"):
 		print("［戰場］座機被擊毀")
-		if not DevArgs.has("shot"):
-			get_tree().create_timer(5.0).timeout.connect(func(): get_tree().reload_current_scene())
 
 ## 產生一台單位並放到地圖上。which 是單位序號或檔名
 func spawn(which: Variant, x: float, z: float, facing: float) -> Unit:
@@ -144,7 +154,7 @@ func _process(dt: float) -> void:
 		map.ensure_bodies(player.pos.x, player.pos.z)
 	_dev()
 
-## 開發用：--walk[=速度] 自動往前走；--fire 每秒開一砲、--gat 機砲連射；--report 當成座標一直被回報（測砲擊）；--shot=檔名 跑 --frames 幀後截圖結束
+## 開發用：--walk[=速度] 自動往前走；--fire 每秒開一砲、--gat 機砲連射；--report 當成座標一直被回報（測砲擊）；--log 把戰場訊息印到主控台；--shot=檔名 跑 --frames 幀後截圖結束
 func _dev() -> void:
 	_frames += 1
 	if DevArgs.has("fire") and _frames % 50 == 10:
@@ -152,7 +162,7 @@ func _dev() -> void:
 	if DevArgs.has("report"):
 		ai.force_report()
 	if DevArgs.has("gat"):
-		controls.force_hold = true
+		controls.set_held("gatling", true)
 	if DevArgs.has("shot") and _frames == int(DevArgs.number("frames", 90)):
 		var hp := []
 		for k in player.parts:

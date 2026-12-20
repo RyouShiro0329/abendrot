@@ -1,4 +1,4 @@
-// 網頁版冒煙測試：載入匯出的網頁版，確認沒有錯誤訊息；拖左邊搖桿走一段、輕點右側放一次特效，各截一張圖（要親眼看）。
+// 網頁版冒煙測試：載入匯出的網頁版，確認沒有錯誤訊息；拖左邊搖桿走一段、按一下主砲鍵，各截一張圖（要親眼看）。
 // 用法：先在 build/web 開一個本機伺服器（python3 -m http.server 8765 -d build/web），再 node tests/web-smoke.mjs [輸出資料夾]
 import {createRequire} from 'node:module';
 const {chromium} = createRequire(import.meta.url)('playwright');
@@ -14,14 +14,14 @@ await p.waitForTimeout(45000);
 await p.screenshot({path: out + '/web-1.png'});
 const cdp = await ctx.newCDPSession(p);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type == 'touchEnd' ? [] : [{x, y, id: 1}]});
-await touch('touchStart', 120, 250);
-for (let i = 1; i <= 10; i++) await touch('touchMove', 120, 250 - i * 6);
+await touch('touchStart', 60, 250);
+for (let i = 1; i <= 10; i++) await touch('touchMove', 60, 250 - i * 6);
 await p.waitForTimeout(4000);
 await p.screenshot({path: out + '/web-2.png'});
-await touch('touchEnd', 120, 190);
-// 輕點右側：展示用的砲口焰與爆炸
-await touch('touchStart', 600, 180);
-await touch('touchEnd', 600, 180);
+await touch('touchEnd', 60, 190);
+// 按一下右下角的主砲鍵（放開時開火）
+await touch('touchStart', 739, 295);
+await touch('touchEnd', 739, 295);
 await p.waitForTimeout(350);
 await p.screenshot({path: out + '/web-3.png'});
 await b.close();
