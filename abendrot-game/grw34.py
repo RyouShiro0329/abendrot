@@ -6,6 +6,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import rifled_barrel
 random.seed(34)
 FY=-1.0   # 坑底
 # ================= 坑與地面 =================
@@ -53,7 +54,8 @@ reg(lathe('tt',[(FY+.1,.85),(FY+.16,.85)],(0,0,0),'y',24),'d')
 reg(box('bp',.5,.06,.5,(0,FY+.2,-.25),(0,.785,0),b=.01),'dk')
 TB=(0,FY+.22,-.25);EL=math.radians(60);L=1.14
 MZ=(0,TB[1]+math.sin(EL)*L,TB[2]+math.cos(EL)*L)
-reg(poly('tube',[TB,MZ],.045,n=8),'b');reg(poly('mzl',[(MZ[0],MZ[1]-.02,MZ[2]-.01),MZ],.055,n=8),'dk')
+reg(rifled_barrel('tube',[(0,.048),(L-.05,.045),(L-.02,.056),(L,.055)],(0,0,0),'z',12,r_in=.032,depth=.32,rifled=False),'b')
+bpy.context.view_layer.update();T0=bpy.context.collection.objects[-1];T0.matrix_world=Matrix.Translation(P(*TB))@Matrix.Rotation(-EL,4,'X')@T0.matrix_world
 mid=(0,TB[1]+math.sin(EL)*.75,TB[2]+math.cos(EL)*.75)
 for s in(-1,1):reg(poly('bip',[mid,(s*.35,FY+.17,.55)],.022),'m')
 reg(poly('scr',[mid,(0,FY+.4,.45)],.025),'dk');reg(box('emot',.12,.12,.15,(0,FY+.42,.45),b=.01),'b')        # 高低螺桿換伺服

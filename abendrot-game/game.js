@@ -696,9 +696,11 @@ function whoUI(keep){const W=$('#who'),r1=$('#wf1'),r2=$('#wf2'),I=$('#info'),sv
  if(keep){I.scrollTop=sv[0];r1.scrollLeft=sv[1];r2.scrollLeft=sv[2]}}
 const meshesOf=M=>{const L=[];for(const r of[M.root,M.legsG])r.traverse(o=>{if(o.isMesh)L.push(o)});return L};
 const triN=L=>L.reduce((a,m)=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
-function stage(on,who){app.classList.toggle('cmp',on);app.classList.toggle('hq',!on&&mode=='hq');$('#hq').hidden=on||mode!='hq';$('#back').textContent=mode=='hq'?'回到基地':'回到戰鬥';if(show){for(const M of show.ms)scene.remove(M.root,M.legsG)}if(!on){for(const o of show.hid)o.visible=true;show=null;G.uFlash.value.w=0;resize();return}
- const hid=show?show.hid:scene.children.filter(o=>o.visible&&o.material!==groundMat);for(const o of hid)o.visible=false;setClose(true);
+let stagePad=null;
+function stage(on,who){app.classList.toggle('cmp',on);app.classList.toggle('hq',!on&&mode=='hq');$('#hq').hidden=on||mode!='hq';$('#back').textContent=mode=='hq'?'回到基地':'回到戰鬥';if(show){for(const M of show.ms)scene.remove(M.root,M.legsG)}if(!on){if(stagePad)stagePad.visible=false;if(groundM)groundM.visible=true;for(const o of show.hid)o.visible=true;show=null;G.uFlash.value.w=0;resize();return}
+ const hid=show?show.hid:scene.children.filter(o=>o.visible&&o.material!==groundMat&&o!==stagePad);for(const o of hid)o.visible=false;if(groundM)groundM.visible=false;if(!stagePad){const pg=new T.PlaneGeometry(240,240,1,1);pg.rotateX(-PI/2);const n=pg.attributes.position.count;pg.setAttribute('aCol',new T.BufferAttribute(new Float32Array(n*3),3));pg.setAttribute('aInf',new T.BufferAttribute(new Float32Array(n*2),2));stagePad=new T.Mesh(pg,groundMat);stagePad.raycast=()=>{};scene.add(stagePad)}stagePad.visible=true;setClose(true);
  const ms=[1].map(b=>{const M=WHO[who][2]();if(WHO[who][4]=='x')eyes(M);setup(M,0,0,0);useBlender(M,b);for(const k in M.parts)M.parts[k].m.uniforms.uFlag.value=0;if(M.eyes)M.eyes.material.uniforms.uFlag.value=0;return M});
+ const bb=new T.Box3();for(const m of meshesOf(ms[0]))bb.expandByObject(m);stagePad.position.y=Math.min(0,bb.min.y)-.02;
  show={who,pk:ptOf(who),ms,hid,i:0,a:.6,v:.35,z:1,p:.42,far:false};const keep=wSide==WHO[who][4];wSide=WHO[who][4];whoUI(keep);
  $('#pl').replaceChildren(...PT[show.pk].map(q=>{const b=document.createElement('button');b.textContent=q[1];b.dataset.q=q[0];b.onclick=()=>part(q[0]);return b}));part('all');resize()}
 function part(k){const s=show;s.q=PT[s.pk].find(x=>x[0]==k);s.z=1;for(const b of document.querySelectorAll('#pl button')){const on=b.dataset.q==k;b.setAttribute('aria-pressed',on);if(on)b.scrollIntoView({block:'nearest',inline:'nearest'})}

@@ -5,6 +5,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import rifled_barrel
 random.seed(677)
 X0,X1,Z0,Z1,H=-5.2,5.2,-8.4,5.2,2.6      # 外框、牆頂（屋頂另一件）
 RT=4.4                                     # 屋頂頂面
@@ -127,7 +128,7 @@ reg(poly('sm',[(-.42,1.5,.55),(-.42,1.2,.4)],.03),'dk')
 # ================= 砲身（隨高低轉）：原點＝耳軸 =================
 cur[0]='c677_gun'
 c=(0,0,0)
-reg(lathe('brl',[(-.1,.18),(1.0,.17),(1.5,.14),(1.55,.12),(5.0,.1),(5.6,.095)],c,n=14),'b')
+reg(rifled_barrel('brl',[(-.1,.18),(1.0,.17),(1.5,.14),(1.55,.12),(5.0,.1),(5.6,.095)],c,n=16,r_in=.068,depth=.60,twist=1.0,g_amp=.008),'b')
 mz=lathe('mz',[(5.55,.13),(5.6,.17),(5.95,.17),(6.0,.13)],c,n=12);cut(mz,box('sl',.5,.1,.14,(0,0,5.78),b=0));cut(mz,lathe('bo',[(5.4,.08),(6.2,.08)],c,n=10));reg(mz,'dk',35,2)
 reg(box('cradle',.4,.38,1.7,(0,-.03,.3),b=.03,seg=2),'d')
 reg(box('breech',.38,.4,.6,(0,0,-.65),b=.04,seg=2),'m')

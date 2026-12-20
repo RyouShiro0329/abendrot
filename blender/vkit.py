@@ -149,3 +149,29 @@ def stack(x,z,y0,y1,r=.08,shield=True,key='m'):
     if shield:reg(lathe('sts',[(y0+(y1-y0)*.35,r*1.6),(y0+(y1-y0)*.62,r*1.6)],(x,0,z),'y',12),key)
     reg(box('stc',r*2.6,r*.3,r*2.6,(x,y1+r*.9,z-r*.3),(-.35,0,0),b=.01),'d')          # 防雨帽（斜蓋）
     reg(box('sth',r*.5,r*.9,r*.5,(x,y1+r*.45,z-r*1.2),b=0),'m')                       # 帽鉸鏈
+def rifled_barrel(name,prof,c=(0,0,0),ax='z',n=16,r_in=None,depth=None,twist=1.0,g_amp=None,rifled=True):
+    """空心倒角砲口＋螺旋膛線砲管（rifled=False 為滑膛迫擊砲）。與 lathe() 相同座標慣例。"""
+    if n%2:n+=1
+    t_start=prof[0][0];t_tip,r_tip=prof[-1]
+    if r_in is None:r_in=r_tip*.62
+    if depth is None:depth=min(max(.28,r_tip*4.5),max(.18,(t_tip-t_start)*.65))
+    if g_amp is None:g_amp=r_in*.10 if rifled else 0.0
+    ext=list(prof)+[(t_tip+.008,r_tip*.93)]
+    R=[]
+    def pt(t,a,r):
+        u,v=math.cos(a)*r,math.sin(a)*r
+        return {'z':(c[0]+u,c[1]+v,c[2]+t),'y':(c[0]+u,c[1]+t,c[2]+v),'x':(c[0]+t,c[1]+u,c[2]+v)}[ax]
+    for t,r in ext:
+        R.append([pt(t,2*pi*(j+.5)/n,r) for j in range(n)])
+    steps=6 if rifled else 3
+    for i in range(steps):
+        f=i/max(1,steps-1)
+        t=t_tip-.006-f*depth
+        ang=f*twist if rifled else 0.0
+        ring=[]
+        for j in range(n):
+            a=2*pi*(j+.5)/n+ang
+            gr=(g_amp if j%2 else -g_amp)*(1.0 if i>0 else .4) if rifled else 0.0
+            ring.append(pt(t,a,r_in+gr))
+        R.append(ring)
+    return loft(name,R)

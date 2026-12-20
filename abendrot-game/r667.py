@@ -9,7 +9,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
-from vkit import dome
+from vkit import dome,rifled_barrel
 random.seed(667)
 IX0,IX1,IZ0,IZ1=-1.7,1.7,-1.9,1.4            # 砲室
 X0,X1,Z0,Z1,H=-3.7,3.7,-5.3,3.4,2.2
@@ -117,7 +117,7 @@ for p in((.08,1.85,-.12),(.3,1.78,-.42)):reg(box('lk',.24,.04,.04,p,b=0),'dk',id
 reg(box('cbag',.35,.35,.4,(0,.75,-.75),b=.06,seg=2),'canvas')
 # ================= 砲身（隨高低轉）：原點＝耳軸 =================
 cur[0]='r667_gun'
-reg(lathe('brl',[(-.05,.085),(.6,.075),(.65,.06),(2.0,.05),(2.15,.055)],(0,0,0),n=12),'b')
+reg(rifled_barrel('brl',[(-.05,.085),(.6,.075),(.65,.06),(2.0,.05),(2.15,.055)],(0,0,0),n=16,r_in=.036,depth=.32,twist=.9,g_amp=.004),'b')
 reg(box('mant',.42,.38,.35,(0,0,.3),b=.05,seg=2),'a')
 reg(box('breech',.26,.3,.42,(0,0,-.3),b=.03,seg=2),'m');reg(box('bb',.2,.24,.06,(0,-.02,-.53),b=.01),'dk')
 reg(box('guard',.34,.3,.7,(0,-.05,-.75),b=.02),'dk')                                 # 防後座擋框

@@ -6,7 +6,7 @@ import os, sys, json, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'blender'))
 from blib import *
-from vkit import track, wheel, hatch, hook, lamp, headlamp, jerry, shovel, axe, rivets, cable, dome, dmount, stack
+from vkit import track, wheel, hatch, hook, lamp, headlamp, jerry, shovel, axe, rivets, cable, dome, dmount, stack, rifled_barrel
 
 random.seed(11)
 TX = 1.34   # 履帶中心 X
@@ -170,8 +170,8 @@ dome((0, 0, 0), .24, face=1, up=1, key='b', lens=True)
 cur[0] = 'tm2_gun'
 reg(loft('mant', [sect(z, w, w * .82, -w * .82, n=2.1) for z, w in ((-.16, .52), (.22, .50), (.48, .30))]), 'b', 42)
 reg(box('chin', .82, .14, .38, (0, -.38, .22), b=.04), 'b')
-reg(lathe('brl', [(.42, .105), (1.15, .095), (4.85, .072), (4.92, .088)], (0, 0, 0), 'z', 14), 'm')
-reg(lathe('mb', [(4.88, .10), (4.92, .145), (5.06, .145), (5.08, .11), (5.10, .145), (5.24, .145), (5.28, .10)], (0, 0, 0), 'z', 12), 'dk')
+reg(rifled_barrel('brl', [(.42, .105), (1.15, .095), (4.85, .072), (4.92, .088)], (0, 0, 0), 'z', 16, r_in=.054, depth=.45, twist=1.0, g_amp=.006), 'm')
+mb = lathe('mb', [(4.88, .10), (4.92, .145), (5.06, .145), (5.08, .11), (5.10, .145), (5.24, .145), (5.28, .10)], (0, 0, 0), 'z', 12); cut(mb, lathe('bo', [(4.8, .068), (5.35, .068)], (0, 0, 0), 'z', 12)); reg(mb, 'dk')
 reg(lathe('cmg', [(.32, .035), (.58, .03)], (-.30, -.04, 0), 'z', 6), 'dk')
 reg(box('sgt', .12, .10, .10, (.24, .08, .44), b=.01), 'd')
 

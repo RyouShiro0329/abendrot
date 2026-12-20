@@ -7,6 +7,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import rifled_barrel
 random.seed(58)
 def hole(w,h,d,c):return box('cut',w,h,d,c,b=0)
 # ================= 坑體 =================
@@ -68,7 +69,7 @@ for i in range(8):reg(lathe('mb',[(-.11,.025),(.06,.025),(.1,0)],(-1.35+i*.08,-1
 cur[0]='tb_mo'        # 會轉：轉盤、迫擊砲、12 發彈鼓
 reg(lathe('tt',[(-.62,.34),(-.56,.34)],(0,0,0),'y',18),'m')
 reg(box('cr2',.2,.28,.25,(0,-.45,-.05),b=.02),'d')
-reg(lathe('tube',[(-.25,.035),(.25,.03),(.27,.04),(.3,.04)],(0,0,0),'z',10),'b')    # 先在原點建，再轉成 70° 仰角
+reg(rifled_barrel('tube',[(-.25,.035),(.25,.03),(.27,.04),(.3,.04)],(0,0,0),'z',12,r_in=.025,depth=.22,rifled=False),'b')    # 先在原點建，再轉成 70° 仰角
 bpy.context.view_layer.update();T0=bpy.context.collection.objects[-1];T0.matrix_world=Matrix.Translation(P(0,-.15,.05))@Matrix.Rotation(math.radians(-70),4,'X')@T0.matrix_world
 reg(box('bp',.3,.04,.3,(0,-.43,-.1),b=.01),'dk')
 reg(lathe('drum',[(-.14,.07),(-.12,.2),(.12,.2),(.14,.07)],(-.28,-.3,-.2),'y',14),'m')   # 彈鼓（直立軸）

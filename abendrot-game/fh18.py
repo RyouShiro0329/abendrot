@@ -12,6 +12,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from vkit import rifled_barrel
 random.seed(18)
 def make(p,k,RT,TH,BL,CAL,NCH,shield,crane):
     # k＝整體比例；RT＝架腳尾端半徑（環形軌道）；TH＝耳軸高；BL＝砲身長；CAL＝口徑（公尺）；NCH＝裝藥號數
@@ -122,9 +123,9 @@ def make(p,k,RT,TH,BL,CAL,NCH,shield,crane):
     reg(box('rhd',.16*k,.16*k,.1*k,(-1.0*k,.12*k+CAL*.5,-.7*k),b=.02),'dk')
     # ================= 砲身（原點＝耳軸） =================
     cur[0]=p+'_gun'
-    reg(lathe('brl',[(-.15,CAL*1.0),(.6*k,CAL*.95),(1.0*k,CAL*.8),(BL*.95,CAL*.72),(BL,CAL*.74)],(0,0,0),n=14),'b')
+    reg(rifled_barrel('brl',[(-.15,CAL*1.0),(.6*k,CAL*.95),(1.0*k,CAL*.8),(BL*.95,CAL*.72),(BL,CAL*.74)],(0,0,0),n=16,r_in=CAL*.48,depth=min(.55*k,BL*.45),twist=1.0,g_amp=CAL*.05),'b')
     mz=lathe('mzb',[(BL-.05,CAL*.9),(BL,CAL*1.25),(BL+.38*k,CAL*1.25),(BL+.42*k,CAL*.9)],(0,0,0),n=12)
-    cut(mz,box('slot',2,CAL*.6,.25*k,(0,0,BL+.19*k),b=0));reg(mz,'dk')                  # 雙室砲口制退器
+    cut(mz,lathe('bo',[(BL-.1,CAL*.62),(BL+.48*k,CAL*.62)],(0,0,0),n=12));cut(mz,box('slot',2,CAL*.6,.25*k,(0,0,BL+.19*k),b=0));reg(mz,'dk')                  # 雙室砲口制退器
     reg(box('cr',.42*k,.36*k,1.9*k,(0,-.08*k,.25*k),b=.03,seg=2),'d')
     reg(box('br',.44*k,.46*k,.55*k,(0,0,-.85*k),b=.04,seg=2),'m')
     reg(box('wdg',.58*k,.12*k,.2*k,(.06*k,0,-.95*k),b=.01),'dk')                         # 橫楔砲閂

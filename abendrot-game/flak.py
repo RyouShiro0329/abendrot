@@ -7,7 +7,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
-from vkit import dome,dmount,tire
+from vkit import dome,dmount,tire,rifled_barrel
 random.seed(38)
 # ================= Flakvierling：陣地 =================
 cur[0]='fv_pos'
@@ -29,7 +29,7 @@ for sx in(-1,1):
     for sy in(-1,1):
         x,y=sx*.26,TY+sy*.2
         reg(box('rcv',.12,.16,.7,(x,y,-.1),b=.01),'dk')
-        reg(lathe('br',[(.25,.03),(1.5,.022),(1.55,.032),(1.65,.032)],(x,y,0),'z',8),'b',id=76)
+        reg(rifled_barrel('br',[(.25,.03),(1.5,.022),(1.55,.032),(1.65,.032)],(x,y,0),'z',12,r_in=.020,depth=.22,twist=.8,g_amp=.003),'b',id=76)
         reg(box('mag',.05,.32,.14,(x+sx*.1,y+.0,-.05),b=.005),'m',id=77)      # 插在砲上的彈匣
     # 旋轉換匣器（每側一個，6 個彈匣）＋擺臂＋收匣籃
     cx=sx*.78
@@ -69,7 +69,7 @@ reg(box('hop',.22,.7,.22,(-.35,2.55,-.25),b=.01),'m');[reg(box('clip',.18,.06,.2
 reg(poly('ch',[(-.7,1.4,-.9),(-.5,2.0,-.5),(-.35,2.3,-.25)],.07,n=4),'m')
 reg(lathe('sg',[(-.15,.05),(.15,.05)],(.4,2.45,.25),'z',10),'dk');reg(lathe('ln',[(.15,.045),(.18,.045)],(.4,2.45,.25),'z',10),'red',kind=3)
 cur[0]='op_gun'        # 原點＝耳軸（y 2.1）
-reg(lathe('br',[(-.1,.06),(.5,.05),(2.4,.035),(2.6,.045)],(0,0,0),'z',10),'b')
+reg(rifled_barrel('br',[(-.1,.06),(.5,.05),(2.4,.035),(2.6,.045)],(0,0,0),'z',14,r_in=.028,depth=.30,twist=.9,g_amp=.004),'b')
 reg(box('rcv',.24,.28,.8,(0,0,-.2),b=.02,seg=2),'dk');reg(box('fd',.2,.12,.25,(-.18,.15,-.25),b=.01),'m')
 reg(lathe('rec',[(-.3,.05),(.9,.05)],(0,-.15,0),'z',8),'m')
 bpy.context.view_layer.update()
