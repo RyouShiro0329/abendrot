@@ -1,0 +1,30 @@
+{
+  "entities": {
+    "UserSave": {
+      "title": "UserSave",
+      "description": "Per-user cloud save snapshot for Abendrot (往日餘暉) containing serialized localStorage progress.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID (owner)" },
+        "displayName": { "type": "string", "description": "Google account display name" },
+        "updatedAt": { "type": "number", "description": "Unix epoch milliseconds of last save" },
+        "version": { "type": "string", "description": "Game version string" },
+        "total": { "type": "number", "description": "Total enemy kills" },
+        "xp": { "type": "number", "description": "Total merit XP" },
+        "tp": { "type": "number", "description": "Total earned supply vouchers" },
+        "clearCount": { "type": "number", "description": "Number of cleared missions" },
+        "payload": { "type": "string", "description": "JSON-serialized map of abendrot-* localStorage keys" }
+      },
+      "required": ["uid", "updatedAt", "payload"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSave" },
+      "description": "Private cloud save document owned strictly by userId."
+    }
+  }
+}

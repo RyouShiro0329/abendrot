@@ -14,6 +14,7 @@ import {MODELS} from './vmodels.js';
 import {L1,shoreX as shoreL,xr as xrL,ridgeZ as ridgeZL,regionOf,slowName} from '../renderer/l1ter.js';
 import {goetter,silo,radar,MBASE,zugCar,depot,railAt,railProj,RLEN,DEPOT,spinne,geier,muecke,dreizack,hornisse,dirigent,igel,spaeher,hangar,leitstand,player,enemy,tank,artillery,bunker,destroyer,atgun,quadAA,scenery,bocage,B1,truck,PAL,useBlender,tris,BASE,FORT,ATP,AAP,MINES,eyes} from './models.js';
 import {SK,NODE,SUB,SUBK,KITS,KIT_IDS,RANK_CAP,TREE_V,ico,nationalParts,fitParts,kitOf,kitCost,reqOk,prune,spentOf,migrateTree,rackChance,KIT_RANK,KIT_COST,MK_RANK,MK_COST,MK_SORT} from './prog.js';
+import {initCloudSave} from './cloud.js';
 const $=s=>document.querySelector(s),app=document.querySelector('#app'),PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,m)=>a+clamp(wrap(b-a),-m,m);
 const coarse=matchMedia('(pointer:coarse)').matches;let wide=true;try{wide=localStorage.getItem('abendrot-wide')!=='0'}catch(e){}
@@ -781,11 +782,19 @@ const setDirty=()=>Object.keys(SET_DEF).some(k=>setCur[k]!==setSaved[k]);
 function setApply(S){look.px=S.px;look.shk=S.shk;look.dith=S.dith;look.line=S.line;look.raw=S.raw;if(look.bl!==S.bl){look.bl=S.bl;for(const M of[P,...foes,...wrecks])if(M)useBlender(M,look.bl)}
  alock=!!S.lk;if(!alock&&foe&&!foe.alive)foe=null;mute=!S.snd;if(AC&&AC.out)AC.out.gain.value=S.vol;BGM.setMix(S.mus??1,S.vol,S.snd);brkS=S.brk;cut=S.cut;
  if(wide!==!!S.wide){wide=!!S.wide;if(!wide)try{screen.orientation?.unlock?.()}catch(e){}else if(full())screen.orientation?.lock?.('landscape').catch(()=>{})}applyLook()}
-function setDraw(){const b=$('#setb');let h='';for(const[t,rows]of SETS){h+=`<h3>${t}</h3>`;for(const r of rows){if(r.touch&&!coarse)continue;
+let cloudSt={user:null,cloud:null,busy:false,msg:''};
+const cloudAPI=initCloudSave(st=>{cloudSt=st;if(typeof setOpen=='function'&&setOpen())setDraw()});
+const cloudTime=ms=>{if(!ms)return'尚無';const d=new Date(ms),p=n=>String(n).padStart(2,'0');return`${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`};
+function cloudHTML(){const{user,cloud,busy,msg}=cloudSt;const dis=busy?' disabled':'';
+ if(!user)return`<h3>Google 雲端存檔</h3><div class="sr"><p>尚未登入<small>登入 Google 帳號後，可將裝備、天賦、補給券、功勳與通關進度備份至雲端，跨裝置遊玩。${msg?`<br>${msg}`:''}</small></p><div><button data-a="cl_in"${dis}>Google 登入</button></div></div>`;
+ const sum=cloud?`雲端備份：${cloudTime(cloud.updatedAt)}｜擊毀 ${cloud.total||0}｜功勳 ${cloud.xp||0}｜通關 ${cloud.clearCount||0}`:'雲端尚無存檔';
+ return`<h3>Google 雲端存檔</h3><div class="sr"><p>${user.displayName||user.email||'已登入'}<small>${sum}${msg?`<br>${msg}`:''}</small></p><div><button data-a="cl_up"${dis}>上傳至雲端</button><button data-a="cl_dn"${dis}${cloud?'':' disabled'}>從雲端還原</button><button data-a="cl_out"${dis}>登出</button></div></div>`}
+function setDraw(){const b=$('#setb');let h=cloudHTML();for(const[t,rows]of SETS){h+=`<h3>${t}</h3>`;for(const r of rows){if(r.touch&&!coarse)continue;
   h+=`<div class="sr"><p>${r.n}${r.d?`<small>${r.d}</small>`:''}</p><div>`+(r.act?`<button data-a="${r.k}">${r.k=='fs'?(full()?'離開全螢幕':'進入全螢幕'):'打開百科'}</button>`:r.o.map(([v,n],i)=>`<button data-k="${r.k}" data-i="${i}" aria-pressed="${setCur[r.k]===v}">${n}</button>`).join(''))+'</div></div>'}}
  b.innerHTML=h+'<p class="help">單指拖曳轉鏡頭，雙指縮放，點敵機或右上圖示鎖定部位。調整會馬上套用，按「儲存」才會記住；在戰場打開設定時戰鬥暫停。</p>';
  const d=setDirty();$('#setsv').disabled=!d;$('#setd').textContent=d?'有未儲存的變更':'已儲存';$('#setd').classList.toggle('dirty',d)}
 $('#setb').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.a=='cl_in'){cloudAPI.login();return}if(t.dataset.a=='cl_out'){cloudAPI.logout();return}if(t.dataset.a=='cl_up'){cloudAPI.upload();return}if(t.dataset.a=='cl_dn'){cloudAPI.download();return}
  if(t.dataset.a=='fs'){goFull(!full());return}if(t.dataset.a=='who'){setClose(false,()=>stage(true,'e'));return}
  const r=SETS.flatMap(x=>x[1]).find(r=>r.k==t.dataset.k);setCur[r.k]=r.o[+t.dataset.i][0];setApply(setCur);if(r.k=='brk'){audio();sp=null;playS(brkS,1)}setDraw()});
 const setOpen=()=>!$('#pan').hidden;
@@ -1323,7 +1332,7 @@ $('#mm').onclick=()=>{$('#map').hidden=false;tac=true;mapDraw()};$('#mtg').oncli
 const atBase=()=>mode=='hq';
 function hot(){return foes.some(M=>M.alive&&M.grp.state=='fight'&&M.pos.distanceTo(P.pos)<60)}
 function rest(){if(hot()||over)return;if(MP.client&&MP.field&&hostDown()){mpEv();$('#bp').hidden=true;banner('隊長機已被擊毀，已通知全隊撤離');return}rest0()}
-function rest0(){$('#bp').hidden=true;if(msn.op&&!msn.done&&!msn.fail)msn.fail='沒有完成全部作戰目標就撤離';const win=!!msn.done;const got=msn.done&&msn.tp?msn.tp:0;if(got){tpEarn+=got;skSave()}if(mod.kit&&mod.kit!='none'&&bag.kit[mod.kit]){bag.sort[mod.kit]=(bag.sort[mod.kit]||0)+1;bagSave()}bag.kitOn=1;const x0=xp0;let nu='';if(msn.done&&msn.id!='free'){const was=new Set(clear);xpAdd(msn.xp??msn.tp*20);clear.add(msn.id);try{localStorage.setItem('abendrot-clear',JSON.stringify([...clear]))}catch(e){}nu=MS.filter(m=>m.req==msn.id&&!was.has(msn.id)).map(m=>m.n).join('、')}save();if(win)BGM.playWin();goHQ({h:msn.op?(msn.done?'作戰勝利':'作戰失敗'):msn.done?'任務完成':msn.fail?'任務失敗':'提前撤離',n:msn.n,k:kills,tk:tpEarn-msn.tp0-got,tm:got,xp:xp-x0,nu})}
+function rest0(){$('#bp').hidden=true;if(msn.op&&!msn.done&&!msn.fail)msn.fail='沒有完成全部作戰目標就撤離';const win=!!msn.done;const got=msn.done&&msn.tp?msn.tp:0;if(got){tpEarn+=got;skSave()}if(mod.kit&&mod.kit!='none'&&bag.kit[mod.kit]){bag.sort[mod.kit]=(bag.sort[mod.kit]||0)+1;bagSave()}bag.kitOn=1;const x0=xp0;let nu='';if(msn.done&&msn.id!='free'){const was=new Set(clear);xpAdd(msn.xp??msn.tp*20);clear.add(msn.id);try{localStorage.setItem('abendrot-clear',JSON.stringify([...clear]))}catch(e){}nu=MS.filter(m=>m.req==msn.id&&!was.has(msn.id)).map(m=>m.n).join('、')}save();if(cloudSt.user)cloudAPI.upload(true);if(win)BGM.playWin();goHQ({h:msn.op?(msn.done?'作戰勝利':'作戰失敗'):msn.done?'任務完成':msn.fail?'任務失敗':'提前撤離',n:msn.n,k:kills,tk:tpEarn-msn.tp0-got,tm:got,xp:xp-x0,nu})}
 function save(){try{localStorage.setItem(MAP.fog,btoa(String.fromCharCode(...seen)))}catch(e){}}
 $('#bb').onclick=()=>{if(dropS||over)return;const h=hot();$('#bp').hidden=false;$('#bt').textContent=h?'附近還有交戰中的敵人，回收機無法降落。先脫離接觸（60 公尺內沒有交戰中的敵人）。':msn.done?(msn.tp?`任務目標已達成。撤離後獲得任務獎勵 ${msn.tp} 補給券。`:'撤離後回到基地。'):msn.op?'作戰目標還沒全部完成（剩 '+opLeft().filter(x=>x.n).length+' 項）。現在撤離就是作戰失敗，拿不到作戰獎勵；擊毀取得的補給券會保留。':msn.id=='free'?'自由作戰沒有任務獎勵。撤離後回到基地，擊毀取得的補給券會保留。':'任務目標還沒完成，現在撤離拿不到任務獎勵；擊毀取得的補給券會保留。';$('#rest').disabled=h};$('#rest').onclick=rest;$('#bx').onclick=()=>{$('#bp').hidden=true};
 $('#nt').onclick=toggleLock;if($('#bs'))$('#bs').onclick=()=>useSmoke();addEventListener('keydown',e=>{if(e.code=='KeyE')toggleLock();if(e.code=='Tab'&&mode=='field'){e.preventDefault();nextTarget()}if(e.code=='KeyF'&&mode=='field')useSmoke()});

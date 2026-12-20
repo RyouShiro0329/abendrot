@@ -1,0 +1,85 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection users (ID: Firebase Auth UID) ->
+//     uid: string (required, immutable, == request.auth.uid)
+//     displayName: string (optional, size <= 100)
+//     updatedAt: number (required, >= 0)
+//     version: string (optional, size <= 32)
+//     total: number (optional, >= 0)
+//     xp: number (optional, >= 0)
+//     tp: number (optional, >= 0)
+//     clearCount: number (optional, >= 0)
+//     payload: string (required, JSON-serialized abendrot-* localStorage map, size <= 200000)
+//
+// Access Matrix:
+//   Collection users/{userId} ->
+//     get: owner only (request.auth.uid == userId)
+//     list: denied (private player saves)
+//     create: owner only, valid schema, uid == userId
+//     update: owner only, valid schema, uid unchanged
+//     delete: owner only
+//   All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidNotModified() {
+      return 'uid' in resource.data
+        && 'uid' in request.resource.data
+        && request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNonNegNumber(data, field) {
+      return !(field in data) || ((data[field] is int || data[field] is float) && data[field] >= 0);
+    }
+
+    function isValidUserSave(data) {
+      return hasRequiredFields(['uid', 'updatedAt', 'payload'])
+        && hasOnlyAllowedFields(['uid', 'displayName', 'updatedAt', 'version', 'total', 'xp', 'tp', 'clearCount', 'payload'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && (data.updatedAt is int || data.updatedAt is float) && data.updatedAt >= 0
+        && data.payload is string && data.payload.size() > 0 && data.payload.size() <= 200000
+        && isOptionalString(data, 'displayName', 100)
+        && isOptionalString(data, 'version', 32)
+        && isOptionalNonNegNumber(data, 'total')
+        && isOptionalNonNegNumber(data, 'xp')
+        && isOptionalNonNegNumber(data, 'tp')
+        && isOptionalNonNegNumber(data, 'clearCount');
+    }
+
+    match /users/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && isValidUserSave(request.resource.data);
+      allow update: if isOwner(userId)
+        && uidNotModified()
+        && isValidUserSave(request.resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

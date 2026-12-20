@@ -1,3 +1,7 @@
+往日餘暉 v0.88.0
+時間：2026-12-20（Asia/Taipei）
+新增比照《零號病例》的 Google 帳號登入與 Firestore 雲端存檔功能：一、建立《往日餘暉》專用免費 Google Cloud Starter Tier 專案（`abiding-spanner-xskhn`，區域 `asia-southeast1`），啟用 Firebase Auth Google 登入並授權 GitHub Pages 網域 `ryoushiro0329.github.io`；二、建立獨立的 Firestore Enterprise 資料庫 `abendrot-db` 並部署僅限本人讀寫的嚴格安全規則（`firestore.rules`）；三、在遊戲「系統設定」面板最上方新增「Google 雲端存檔」專區，支援一鍵 Google 登入／登出、手動上傳至雲端、從雲端還原，並於每次任務結算後自動靜默備份，讓手機與電腦跨裝置同步裝備、天賦、補給券、功勳、通關進度與設定。
+
 往日餘暉 v0.87.1
 時間：2026-12-20（Asia/Taipei）
 移除等級一地圖上兩組水平圓盤假彈坑裝飾物：一、`l1n.js` 原本生成的 80 個陸地彈坑（褐色圓扁餅＋周圍 8 塊土塊，斜坡上會一半懸空、一半穿模切入地形）；二、`game.js` `beachDress()` 原本生成的 26 個灘頭積水彈坑（灰色圓扁餅＋周圍 7 塊石塊，潮溝與坡面上會懸空穿模）。這些皆為純裝飾、無碰撞也無功能之物件，移除後畫面更乾淨。
