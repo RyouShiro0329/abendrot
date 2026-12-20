@@ -1,0 +1,137 @@
+class_name PlayerBuilder
+extends RefCounted
+## 依配備組出座機。每個選項各有一份「只改那一項」的座機場景（assets/units/pm_*.scn），
+## 這裡拿它和預設座機比對：多出來的零件接上去，少掉的拆掉，部位與武器資料也跟著換。
+## 這樣不必把上千種配備組合都存成檔案。
+
+const DEFAULT := {"armR": "can", "amR": "std", "armL": "gat", "amL": "std", "back": "msl", "eng": "std", "ad": "none"}
+const SKIP_KEYS := ["parts", "slots", "legs", "root", "body", "tur", "arm", "legsG", "pal", "obj", "flag", "name", "player", "bodyH", "pel", "matH", "barrel"]
+
+static func _scene(file: String) -> Unit:
+	return load("res://assets/units/%s.scn" % file).instantiate()
+
+## 節點的「長相」：上層的長相＋自己的模型與位置。兩份場景裡長相相同的節點視為同一個零件
+static func _signature(n: Node, root: Node, cache: Dictionary) -> String:
+	if n == root:
+		return "/"
+	if cache.has(n):
+		return cache[n]
+	var s := _signature(n.get_parent(), root, cache) + "|" + n.get_class()
+	if n is Node3D:
+		var t: Transform3D = n.transform
+		s += "@%s,%s" % [t.origin.snapped(Vector3.ONE * 0.001), t.basis.get_euler().snapped(Vector3.ONE * 0.001)]
+	if n is MeshInstance3D and n.mesh:
+		s += "#" + (n.mesh.resource_path if n.mesh.resource_path != "" and not n.mesh.resource_path.contains("::") else "inline%d" % n.mesh.get_faces().size())
+		s += "~" + str(n.get_meta("part", ""))
+	cache[n] = s
+	return s
+
+static func _index(root: Node) -> Dictionary:
+	var cache := {}
+	var out := {}
+	for n in root.find_children("*", "", true, false):
+		out[_signature(n, root, cache)] = n
+	return out
+
+## 把資料裡的節點路徑換成節點本身（之後再換回新的路徑）
+static func _to_nodes(v: Variant, root: Node) -> Variant:
+	if v is NodePath:
+		var n := root.get_node_or_null(v)
+		return n if n else v
+	if v is Dictionary:
+		var o := {}
+		for k in v:
+			o[k] = _to_nodes(v[k], root)
+		return o
+	if v is Array:
+		return v.map(func(x): return _to_nodes(x, root))
+	return v
+
+static func _to_paths(v: Variant, root: Node, twin: Dictionary) -> Variant:
+	if v is Node:
+		var n: Node = twin.get(v, v)                 # 這個節點在預設座機裡的對應
+		return root.get_path_to(n) if root.is_ancestor_of(n) else NodePath("")
+	if v is Dictionary:
+		var o := {}
+		for k in v:
+			o[k] = _to_paths(v[k], root, twin)
+		return o
+	if v is Array:
+		return v.map(func(x): return _to_paths(x, root, twin))
+	return v
+
+## 套用一個選項：variant_file 是「只改這一項」的座機
+static func _apply(unit: Unit, pristine: Unit, variant_file: String, dim: String) -> void:
+	var v := _scene(variant_file)
+	var in_base := _index(pristine)
+	var in_var := _index(v)
+	var vdata: Dictionary = _to_nodes(v.data, v)
+	# 拆掉：預設有、這個選項沒有的零件（只拆最上層，底下的跟著走）
+	for sig: String in in_base:
+		var n: Node = in_base[sig]
+		if not in_var.has(sig) and (n.get_parent() == pristine or in_var.has(_signature(n.get_parent(), pristine, {}))):
+			var mine := unit.get_node_or_null(pristine.get_path_to(n))
+			if mine:
+				mine.get_parent().remove_child(mine)
+				mine.free()
+	# 接上：這個選項多出來的零件，接到預設座機裡長相相同的上層
+	var twin := {}                                   # 選項場景的節點 → 預設座機的節點
+	for sig: String in in_var:
+		if in_base.has(sig):
+			var mine := unit.get_node_or_null(pristine.get_path_to(in_base[sig]))
+			if mine:
+				twin[in_var[sig]] = mine
+	twin[v] = unit
+	for sig: String in in_var:
+		var n: Node = in_var[sig]
+		if in_base.has(sig) or not twin.has(n.get_parent()) or twin[n.get_parent()] == n.get_parent():
+			continue                               # 已經在預設座機裡，或它的上層剛整串接過去了
+		var parent: Node = twin[n.get_parent()]
+		n.get_parent().remove_child(n)
+		n.owner = null
+		for c in n.find_children("*", "", true, false):
+			c.owner = null
+		parent.add_child(n, true)
+		twin[n] = n
+		for c in n.find_children("*", "", true, false):
+			twin[c] = c
+	# 資料：部位、武器、其他欄位
+	var parts: Dictionary = unit.data.parts
+	var vparts: Dictionary = vdata.get("parts", {})
+	for k in parts.keys():
+		if not vparts.has(k) and (pristine.data.parts as Dictionary).has(k):
+			parts.erase(k)
+	for k in vparts:
+		var mesh: Variant = (vparts[k] as Dictionary).get("mesh")
+		if not (pristine.data.parts as Dictionary).has(k) or (mesh is Node and twin.get(mesh) == mesh):
+			parts[k] = _to_paths(vparts[k], unit, twin)
+	if dim == "R" or dim == "L":
+		var i := 0 if dim == "R" else 1
+		(unit.data.slots as Array)[i] = _to_paths((vdata.slots as Array)[i], unit, twin)
+	else:
+		for k in unit.data.keys():                   # 預設有、這個選項沒有的欄位（例如換掉飛彈架後的飛彈砲口）
+			if not SKIP_KEYS.has(k) and not vdata.has(k):
+				unit.data.erase(k)
+		for k in vdata:
+			if not SKIP_KEYS.has(k):
+				unit.data[k] = _to_paths(vdata[k], unit, twin)
+	v.free()
+
+## loadout 的欄位見 battle/loadout.gd
+static func build(loadout: Dictionary) -> Unit:
+	var unit := _scene("player")
+	var pristine := _scene("player")
+	var m := DEFAULT.duplicate()
+	m.merge(loadout, true)
+	if m.armR != "can" or m.amR != "std":
+		_apply(unit, pristine, "pm_R_%s_%s" % [m.armR, m.amR], "R")
+	if m.armL != "gat" or m.amL != "std":
+		_apply(unit, pristine, "pm_L_%s_%s" % [m.armL, m.amL], "L")
+	if m.eng != "std":
+		_apply(unit, pristine, "pm_eng_%s" % m.eng, "eng")
+	elif m.back != "msl":
+		_apply(unit, pristine, "pm_back_%s" % m.back, "back")
+	if m.ad != "none":
+		_apply(unit, pristine, "pm_ad_%s" % m.ad, "ad")
+	pristine.free()
+	return unit

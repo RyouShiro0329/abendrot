@@ -24,6 +24,7 @@
 | `scripts/battle/mover.gd` | 擋路判定：邊界、場景物件、其他單位、深水、陡坡 |
 | `scripts/battle/player_control.gd` | 座機操控：移動、轉向、瞄準、兩臂武器開火 |
 | `scripts/battle/arsenal.gd` | 武器數值表 |
+| `scripts/battle/loadout.gd` | 座機配備與由它算出的數值：重量、承載、速度、耐久倍率、載彈（存在裝置上） |
 | `scripts/render/pixel_view.gd` | 像素畫面：顏色與編號兩張低解析度畫面、後製、整數倍放大、畫面設定（像素大小、抖色、描邊） |
 | `scripts/render/gfx.gd` | 畫面共用工具：圖層、物件編號、材質、`Gfx.dress()` |
 | `scripts/world/game_map.gd` | 一張作戰地圖：載入地面、場景物件、草叢與地圖資料；排出每次出擊的敵方編成 |
@@ -36,6 +37,7 @@
 | `scripts/battle/targeting.gd` | 鎖定目標與部位選擇 |
 | `scripts/units/unit.gd` | 單位：材質、部位、命中外形、移動、瞄準、身體姿勢、落腳、殘骸姿態 |
 | `scripts/units/leg.gd` | 一條腿的資料與關節角度計算 |
+| `scripts/units/player_builder.gd` | 依配備組出座機：比對各選項的模型差異，接上或拆掉零件 |
 | `scripts/units/unit_catalog.gd` | 單位清單：用序號或檔名產生單位 |
 | `scripts/fx/particle_field.gd` | 粒子池（會飛的粒子、地面印記） |
 | `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印、焦痕 |
@@ -45,7 +47,7 @@
 | `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記） |
 | `assets/fonts/px.woff2` | 像素字型（Fusion Pixel 12px，和舊版同一套；授權見同資料夾的 px-LICENSE.txt） |
 | `assets/models/*.res` | 419 個模型（由舊版 `bl.js` 轉成 Godot 原生網格，**產生出來的，不手改**） |
-| `assets/units/*.scn`、`catalog.json` | 座機與 68 種單位的場景與清單（**產生出來的，不手改**） |
+| `assets/units/*.scn`、`catalog.json` | 座機、68 種單位的場景與清單；`pm_*.scn` 是座機各配備選項的模型（**產生出來的，不手改**） |
 | `assets/maps/l1n/` | 等級一戰區：地面資料、五個分區的場景物件、草叢、地圖資料（小隊編成、任務、登陸點）（**產生出來的，不手改**） |
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
 | `tools/bake_map.mjs`、`tools/import_map.gd` | 地圖轉檔工具（只在舊版地圖有更新時才跑） |
@@ -81,7 +83,7 @@ cd ../abendrot-godot/tools && node bake_map.mjs
 godot --headless --path abendrot-godot -s tools/import_map.gd
 ```
 
-`bake_map.mjs` 用瀏覽器開舊版測試頁，讀出實際擺出來的戰場，所以包含建圖後才做的調整。開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位、`--fire` 每秒開一砲、`--gat` 機砲連射、`--walk[=速度]` 自動往鏡頭方向走、`--grace=秒數` 開場多久內敵人不會發現座機（預設 3）、`--seed=數字` 固定這次的隨機編成、`--report` 當成座標一直被回報（測砲擊）。加 `--log` 會把戰場訊息（跳彈、擊毀、橫幅）也印到主控台。
+`bake_map.mjs` 用瀏覽器開舊版測試頁，讀出實際擺出來的戰場，所以包含建圖後才做的調整。開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位、`--fire` 每秒開一砲、`--gat` 機砲連射、`--walk[=速度]` 自動往鏡頭方向走、`--grace=秒數` 開場多久內敵人不會發現座機（預設 3）、`--seed=數字` 固定這次的隨機編成、`--report` 當成座標一直被回報（測砲擊）、`--mod=armR:c88,back:how` 指定配備、`--backfire` 定時用背部武器。加 `--log` 會把戰場訊息（跳彈、擊毀、橫幅）也印到主控台。
 
 ## 畫面做法（和舊版不同的地方）
 

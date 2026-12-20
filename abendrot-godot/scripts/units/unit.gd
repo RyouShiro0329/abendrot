@@ -76,7 +76,7 @@ func _ready() -> void:
 		p.main = bool(d.get("main", false))
 		p.info = d
 		parts[k] = p
-	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, true):
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		var pal: Array = mi.get_meta("pal", data.pal)
 		var pk: String = mi.get_meta("part", "")
 		var key := "%s/%d" % [pk, int(pal[0])]

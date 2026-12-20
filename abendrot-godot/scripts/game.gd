@@ -8,6 +8,7 @@ const PIXEL_SIZES := [[320, "細"], [230, "中"], [150, "粗"]]
 const DITHERS := [[1.0, "原本"], [0.4, "弱"], [0.0, "關"]]
 
 static var settings := {"px": 320, "dith": 0.0, "line": true}
+static var loadout: Loadout      # 座機配備（整備畫面改的就是它）
 static var drop_zone := 0
 static var result := {}          # 上一場：{won, reason, kills, time, objectives: [{n, done}]}
 static var _loaded := false
@@ -16,6 +17,7 @@ static func load_settings() -> void:
 	if _loaded:
 		return
 	_loaded = true
+	loadout = Loadout.saved()
 	if FileAccess.file_exists(SETTINGS_PATH):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))
 		if d is Dictionary:

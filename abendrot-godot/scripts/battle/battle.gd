@@ -43,7 +43,12 @@ func _ready() -> void:
 		var xz := DevArgs.text("at").split(",")
 		dz.x = float(xz[0])
 		dz.z = float(xz[1])
-	player = spawn("player", dz.x, dz.z, dz.yaw)
+	Game.load_settings()
+	player = PlayerBuilder.build(Game.loadout.mod)      # 依整備畫面的配備組出座機
+	view.world.add_child(player)
+	Game.loadout.apply_to(player)
+	player.place(dz.x, dz.z, dz.yaw)
+	player.stepped.connect(_on_step.bind(player))
 	if not DevArgs.has("nofoes"):
 		ai.map = map
 		if DevArgs.has("seed"):
@@ -118,6 +123,8 @@ func _ready() -> void:
 	pilot.controls = controls
 	pilot.rig = rig
 	pilot.shots = shots
+	pilot.rockets = rockets
+	pilot.loadout = Game.loadout
 	pilot.fx = fx
 	pilot.map = map
 	pilot.combat = combat
@@ -201,13 +208,17 @@ func _process(dt: float) -> void:
 func _dev() -> void:
 	_frames += 1
 	if DevArgs.has("fire") and _frames % 50 == 10:
-		pilot._pulse("can")
+		for sl in pilot.slots:
+			if sl.kind != "gat":
+				sl.want = 0.4
+	if DevArgs.has("backfire") and _frames % 120 == 30:
+		pilot._back_want = true
 	if DevArgs.has("evac") and _frames == 40:      # 開發用：直接撤離，測結算流程
 		end(mission.completed(), "測試撤離")
 	if DevArgs.has("report"):
 		ai.force_report()
 	if DevArgs.has("gat"):
-		controls.set_held("gatling", true)
+		controls.set_held("armL", true)
 	if DevArgs.has("shot") and _frames == int(DevArgs.number("frames", 90)):
 		var hp := []
 		for k in player.parts:
@@ -217,6 +228,6 @@ func _dev() -> void:
 		for sq in ai.squads:
 			if sq.fighting:
 				fighting += 1
-		print("［戰場］座機位置 ", player.pos.snapped(Vector3.ONE * 0.1), " 主砲彈 ", pilot.slots[0].ammo, " 機砲彈 ", pilot.slots[1].ammo, " 交戰小隊 ", fighting, " 剩餘敵方 ", combat.units.size(), " 座機 ", "存活" if player.alive else "擊毀", " ", ", ".join(hp))
+		print("［戰場］座機位置 ", player.pos.snapped(Vector3.ONE * 0.1), " 右臂彈 ", pilot.slots[0].ammo, " 左臂彈 ", pilot.slots[1].ammo, " 背部 ", pilot.back, pilot.back_ammo, " 交戰小隊 ", fighting, " 剩餘敵方 ", combat.units.size(), " 座機 ", "存活" if player.alive else "擊毀", " ", ", ".join(hp))
 		view.save_shot(DevArgs.text("shot"))
 		get_tree().quit()
