@@ -11,6 +11,8 @@ PIVOTS = {
     'p3_gun': (0.00, 1.58 + 0.33,  0.76),
     'p4_eye': (0.32, 1.64 + 0.89, -0.26),
     'p4_gun': (0.00, 1.64 + 0.37,  0.84),
+    'tg_eye': (0.42, 1.88 + 1.34, -0.28),
+    'tg_gun': (0.00, 1.88 + 0.50,  0.95),
 }
 
 def load_js_dict(path):
@@ -36,7 +38,7 @@ def transform_part(b64, scale=0.5, pivot=(0.0, 0.0, 0.0)):
 def main():
     bl_path = os.path.join(GAME, 'bl.js')
     bl = load_js_dict(bl_path)
-    for fn in ('pz3_bl.js', 'pz4_bl.js'):
+    for fn in ('pz3_bl.js', 'pz4_bl.js', 'tg_bl.js'):
         sub = load_js_dict(os.path.join(GAME, fn))
         for k, v in sub.items():
             piv = PIVOTS.get(k, (0.0, 0.0, 0.0))
