@@ -409,7 +409,7 @@ export const MODELS=[
  ['feed','自動裝填尾艙與雙推彈缸','獨立可破壞弱點：大容量傾斜彈藥艙、防爆洩壓板、雙並排外露液壓推彈缸與黃銅進彈管、後補充艙門。【弱點】打掉後裝填時間 ×2.5。'],
  ['eye','圓頂感測罩','取代原本橫向雙鏡測距儀的獨立可轉向感測罩。'],
  ['gun','7.5 公分 L/48 膛線主砲','空心內凹砲口＋螺旋膛線＋雙室砲口制退器（附深色排氣槽），左下外露黃銅高低伺服馬達。']]}}},
-{id:'pz3',n:'原創三號骨幹戰車（快砲斥候型）',build(root,add,PAL){
+{id:'pz3',n:'Trauerbote 訃報使（原創三號骨幹戰車）',build(root,add,PAL){
  const A=PAL.slate,M={};
  for(const k of['hull','eng','trkL','trkR'])M[k]=add('p3_'+k,A);
  const tu=new T.Group();root.add(tu);M.tur=add('p3_tur',A,tu);M.feed=add('p3_feed',A,tu);
