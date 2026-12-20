@@ -1,3 +1,7 @@
+往日餘暉 v0.89.0
+時間：2026-12-20（Asia/Taipei）
+新增幽靈帳號、綁定 Google 與進入遊戲前完整預載入進度條：一、啟用 Firebase Auth 匿名登入（Anonymous Sign-In），玩家可於標題頁面與「系統設定」一鍵建立「幽靈帳號」立即享受雲端存檔，並可隨時點擊「綁定 Google」（`linkWithPopup`）原地升級成 Google 帳號，完整保留原本的 UID 與所有進度；若該 Google 帳號已有其他存檔則明確提示切換登入；二、標題頁面改為完整預載入流程（`bootPreload`），進入遊戲前依序預熱核心資源與音效、字型、標題場景、等級一地形網格與紋理、雲端帳號狀態，並以進度條與百分比即時顯示，全部載入完成後才解鎖開始按鈕與帳號操作列。
+
 往日餘暉 v0.88.0
 時間：2026-12-20（Asia/Taipei）
 新增比照《零號病例》的 Google 帳號登入與 Firestore 雲端存檔功能：一、建立《往日餘暉》專用免費 Google Cloud Starter Tier 專案（`abiding-spanner-xskhn`，區域 `asia-southeast1`），啟用 Firebase Auth Google 登入並授權 GitHub Pages 網域 `ryoushiro0329.github.io`；二、建立獨立的 Firestore Enterprise 資料庫 `abendrot-db` 並部署僅限本人讀寫的嚴格安全規則（`firestore.rules`）；三、在遊戲「系統設定」面板最上方新增「Google 雲端存檔」專區，支援一鍵 Google 登入／登出、手動上傳至雲端、從雲端還原，並於每次任務結算後自動靜默備份，讓手機與電腦跨裝置同步裝備、天賦、補給券、功勳、通關進度與設定。

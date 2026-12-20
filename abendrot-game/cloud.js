@@ -1,6 +1,15 @@
-// Google 帳號登入與 Firestore 雲端存檔模組（往日餘暉專用 Starter Tier 專案 abiding-spanner-xskhn）
+// Google 帳號登入、幽靈（匿名）帳號與綁定 Google、Firestore 雲端存檔模組
+// 專用免費 Google Cloud Starter Tier 專案：abiding-spanner-xskhn
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInAnonymously,
+  linkWithPopup,
+  signOut,
+  onAuthStateChanged
+} from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -9,7 +18,7 @@ export const auth = getAuth(app);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 const provider = new GoogleAuthProvider();
 const PREFIX = 'abendrot-';
-const SAVE_VERSION = '0.88.0';
+const SAVE_VERSION = '0.89.0';
 const LOCAL_TS_KEY = 'abendrot-cloud-ts';
 
 function handleFirestoreError(error, operationType, path) {
@@ -29,6 +38,10 @@ function handleFirestoreError(error, operationType, path) {
   };
   console.error('Firestore Error:', JSON.stringify(info));
   return info;
+}
+
+export function ghostLabel(user) {
+  return user ? '幽靈帳號 #' + user.uid.slice(0, 4).toUpperCase() : '幽靈帳號';
 }
 
 export function collectLocalSave() {
@@ -75,8 +88,17 @@ export function initCloudSave(onState) {
   let lastCloud = null;
   let busy = false;
   let msg = '';
+  let authReady = false;
+  let readyResolvers = [];
 
-  const emit = () => onState({ user: curUser, cloud: lastCloud, busy, msg });
+  const emit = () => onState({
+    user: curUser,
+    isGhost: !!(curUser && curUser.isAnonymous),
+    cloud: lastCloud,
+    busy,
+    msg,
+    authReady
+  });
 
   async function fetchCloud(user) {
     if (!user) { lastCloud = null; return null; }
@@ -102,28 +124,86 @@ export function initCloudSave(onState) {
       if (cloud) {
         const lts = getLocalTs();
         if (cloud.updatedAt > lts) msg = '雲端有較新存檔，可按「從雲端還原」套用';
-        else msg = '已連線雲端存檔';
+        else msg = curUser.isAnonymous ? '幽靈帳號已連線，建議綁定 Google 以防進度遺失' : '已連線雲端存檔';
       } else {
-        msg = '尚未建立雲端存檔，可按「上傳至雲端」備份目前進度';
+        msg = curUser.isAnonymous
+          ? '已建立幽靈帳號（尚未綁定 Google），可隨時上傳或綁定'
+          : '尚未建立雲端存檔，可按「上傳至雲端」備份目前進度';
       }
     } else {
       lastCloud = null;
     }
+    authReady = true;
+    while (readyResolvers.length) readyResolvers.shift()();
     emit();
   });
 
   return {
+    waitReady(timeoutMs = 2500) {
+      if (authReady) return Promise.resolve();
+      return new Promise(res => {
+        const t = setTimeout(res, timeoutMs);
+        readyResolvers.push(() => { clearTimeout(t); res(); });
+      });
+    },
+    async loginGhost() {
+      if (busy) return false;
+      busy = true; msg = '正在建立幽靈帳號...'; emit();
+      try {
+        await signInAnonymously(auth);
+        msg = '已建立幽靈帳號，可隨時綁定 Google';
+        return true;
+      } catch (e) {
+        msg = '幽靈帳號建立失敗：' + (e?.code || e?.message || '未知錯誤');
+        return false;
+      } finally {
+        busy = false; emit();
+      }
+    },
+    async bindGoogle() {
+      if (busy) return false;
+      if (!curUser || !curUser.isAnonymous) {
+        return this.login();
+      }
+      busy = true; msg = '正在綁定 Google 帳號...'; emit();
+      try {
+        await linkWithPopup(curUser, provider);
+        curUser = auth.currentUser;
+        msg = '已成功綁定 Google 帳號！進度已保留';
+        busy = false; emit();
+        await this.upload(true);
+        return true;
+      } catch (e) {
+        const code = e?.code || '';
+        if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
+          msg = '此 Google 帳號已有其他存檔，請改按「Google 登入」切換';
+        } else if (code === 'auth/popup-blocked') {
+          msg = '登入視窗被瀏覽器攔截，請允許彈出視窗';
+        } else if (code === 'auth/popup-closed-by-user') {
+          msg = '已取消綁定';
+        } else if (code === 'auth/unauthorized-domain') {
+          msg = '此網域尚未授權（請稍候 1 分鐘再試）';
+        } else {
+          msg = '綁定失敗：' + (code || e?.message || '未知錯誤');
+        }
+        return false;
+      } finally {
+        busy = false; emit();
+      }
+    },
     async login() {
-      if (busy) return;
+      if (busy) return false;
       busy = true; msg = '正在開啟 Google 登入...'; emit();
       try {
         await signInWithPopup(auth, provider);
+        return true;
       } catch (e) {
         const code = e?.code || '';
         if (code === 'auth/popup-blocked') msg = '登入視窗被瀏覽器攔截，請允許彈出視窗';
         else if (code === 'auth/popup-closed-by-user') msg = '已取消登入';
         else if (code === 'auth/unauthorized-domain') msg = '此網域尚未授權（請稍候 1 分鐘再試）';
         else msg = '登入失敗：' + (code || e?.message || '未知錯誤');
+        return false;
       } finally {
         busy = false; emit();
       }
@@ -131,7 +211,7 @@ export function initCloudSave(onState) {
     async logout() {
       if (busy) return;
       busy = true; emit();
-      try { await signOut(auth); msg = '已登出 Google 帳號'; }
+      try { await signOut(auth); msg = '已登出帳號'; }
       finally { busy = false; emit(); }
     },
     async upload(silent = false) {
@@ -144,9 +224,10 @@ export function initCloudSave(onState) {
         if (payload.length > 200000) { msg = '存檔資料過大（超過 200KB）'; return false; }
         const now = Date.now();
         const sum = getLocalSummary(data);
+        const name = curUser.isAnonymous ? ghostLabel(curUser) : (curUser.displayName || curUser.email || '指揮官');
         const rec = {
           uid: curUser.uid,
-          displayName: (curUser.displayName || curUser.email || '指揮官').slice(0, 100),
+          displayName: name.slice(0, 100),
           updatedAt: now,
           version: SAVE_VERSION,
           ...sum,

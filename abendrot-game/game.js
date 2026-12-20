@@ -11,10 +11,10 @@ import {emplace,empArmed,EMP} from './emplace.js';
 import {nameOf as nameOfPeer,hostDown,ev as mpEv,MP,initMP,seeded,reg,resetIds,mechs,alivePl,tgt as mpTgt,rndPl,startField,stopField,step as mpStep,tags as mpTags,clientFoes,shot as mpShot,rocket as mpRocket,hurtFoe,splFoe,hitRemote,splRemote,pb as mpPb,kl as mpKl,raid as mpRaid,hostEnd,bye as mpBye,hostGo,slotPos,slotOf,dirty as mpDirty,ui as mpUI,selChanged,modChanged} from './mp.js';
 import {vehicle,MOB} from './mobile.js';
 import {MODELS} from './vmodels.js';
-import {L1,shoreX as shoreL,xr as xrL,ridgeZ as ridgeZL,regionOf,slowName} from '../renderer/l1ter.js';
+import {L1,shoreX as shoreL,xr as xrL,ridgeZ as ridgeZL,regionOf,slowName,initL1,bakeL1} from '../renderer/l1ter.js';
 import {goetter,silo,radar,MBASE,zugCar,depot,railAt,railProj,RLEN,DEPOT,spinne,geier,muecke,dreizack,hornisse,dirigent,igel,spaeher,hangar,leitstand,player,enemy,tank,artillery,bunker,destroyer,atgun,quadAA,scenery,bocage,B1,truck,PAL,useBlender,tris,BASE,FORT,ATP,AAP,MINES,eyes} from './models.js';
 import {SK,NODE,SUB,SUBK,KITS,KIT_IDS,RANK_CAP,TREE_V,ico,nationalParts,fitParts,kitOf,kitCost,reqOk,prune,spentOf,migrateTree,rackChance,KIT_RANK,KIT_COST,MK_RANK,MK_COST,MK_SORT} from './prog.js';
-import {initCloudSave} from './cloud.js';
+import {initCloudSave,ghostLabel} from './cloud.js';
 const $=s=>document.querySelector(s),app=document.querySelector('#app'),PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,m)=>a+clamp(wrap(b-a),-m,m);
 const coarse=matchMedia('(pointer:coarse)').matches;let wide=true;try{wide=localStorage.getItem('abendrot-wide')!=='0'}catch(e){}
@@ -782,18 +782,27 @@ const setDirty=()=>Object.keys(SET_DEF).some(k=>setCur[k]!==setSaved[k]);
 function setApply(S){look.px=S.px;look.shk=S.shk;look.dith=S.dith;look.line=S.line;look.raw=S.raw;if(look.bl!==S.bl){look.bl=S.bl;for(const M of[P,...foes,...wrecks])if(M)useBlender(M,look.bl)}
  alock=!!S.lk;if(!alock&&foe&&!foe.alive)foe=null;mute=!S.snd;if(AC&&AC.out)AC.out.gain.value=S.vol;BGM.setMix(S.mus??1,S.vol,S.snd);brkS=S.brk;cut=S.cut;
  if(wide!==!!S.wide){wide=!!S.wide;if(!wide)try{screen.orientation?.unlock?.()}catch(e){}else if(full())screen.orientation?.lock?.('landscape').catch(()=>{})}applyLook()}
-let cloudSt={user:null,cloud:null,busy:false,msg:''};
-const cloudAPI=initCloudSave(st=>{cloudSt=st;if(typeof setOpen=='function'&&setOpen())setDraw()});
+let cloudSt={user:null,isGhost:false,cloud:null,busy:false,msg:'',authReady:false};
+const cloudAPI=initCloudSave(st=>{cloudSt=st;if(typeof setOpen=='function'&&setOpen())setDraw();titleCloudDraw()});
 const cloudTime=ms=>{if(!ms)return'尚無';const d=new Date(ms),p=n=>String(n).padStart(2,'0');return`${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`};
-function cloudHTML(){const{user,cloud,busy,msg}=cloudSt;const dis=busy?' disabled':'';
- if(!user)return`<h3>Google 雲端存檔</h3><div class="sr"><p>尚未登入<small>登入 Google 帳號後，可將裝備、天賦、補給券、功勳與通關進度備份至雲端，跨裝置遊玩。${msg?`<br>${msg}`:''}</small></p><div><button data-a="cl_in"${dis}>Google 登入</button></div></div>`;
+function titleCloudDraw(){const el=$('#ldAcc');if(!el)return;const{user,isGhost,cloud,busy,msg}=cloudSt,dis=busy?' disabled':'';
+ if(!user){el.innerHTML=`<p>${msg||'雲端存檔（也可直接開始，稍後在設定綁定）'}</p><div class="accb"><button data-a="cl_gh"${dis}>幽靈帳號開始</button><button class="pri" data-a="cl_in"${dis}>Google 登入</button></div>`;return}
+ if(isGhost){el.innerHTML=`<p>${ghostLabel(user)}（尚未綁定）${msg?'　'+msg:''}</p><div class="accb"><button class="pri" data-a="cl_bind"${dis}>綁定 Google</button><button data-a="cl_out"${dis}>切換／登出</button></div>`;return}
+ const nm=user.displayName||user.email||'Google 帳號',sum=cloud?`｜雲端 ${cloudTime(cloud.updatedAt)}`:'';
+ el.innerHTML=`<p>已登入：${nm}${sum}${msg?'<br>'+msg:''}</p><div class="accb">${cloud?`<button data-a="cl_dn"${dis}>從雲端還原</button>`:''}<button data-a="cl_out"${dis}>登出</button></div>`}
+$('#ldAcc')?.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const a=t.dataset.a;
+ if(a=='cl_gh')cloudAPI.loginGhost();else if(a=='cl_in')cloudAPI.login();else if(a=='cl_bind')cloudAPI.bindGoogle();else if(a=='cl_dn')cloudAPI.download();else if(a=='cl_out')cloudAPI.logout()});
+function cloudHTML(){const{user,isGhost,cloud,busy,msg}=cloudSt;const dis=busy?' disabled':'';
+ if(!user)return`<h3>雲端存檔與帳號</h3><div class="sr"><p>尚未登入<small>可先建立「幽靈帳號」立即同步進度，或直接登入 Google 帳號跨裝置遊玩。${msg?`<br>${msg}`:''}</small></p><div><button data-a="cl_gh"${dis}>建立幽靈帳號</button><button data-a="cl_in"${dis}>Google 登入</button></div></div>`;
  const sum=cloud?`雲端備份：${cloudTime(cloud.updatedAt)}｜擊毀 ${cloud.total||0}｜功勳 ${cloud.xp||0}｜通關 ${cloud.clearCount||0}`:'雲端尚無存檔';
- return`<h3>Google 雲端存檔</h3><div class="sr"><p>${user.displayName||user.email||'已登入'}<small>${sum}${msg?`<br>${msg}`:''}</small></p><div><button data-a="cl_up"${dis}>上傳至雲端</button><button data-a="cl_dn"${dis}${cloud?'':' disabled'}>從雲端還原</button><button data-a="cl_out"${dis}>登出</button></div></div>`}
+ if(isGhost)return`<h3>雲端存檔與帳號</h3><div class="sr"><p>${ghostLabel(user)}（未綁定 Google）<small>${sum}<br>建議綁定 Google，換手機或清除瀏覽器資料後仍可保留進度。${msg?`<br>${msg}`:''}</small></p><div><button data-a="cl_bind"${dis}>綁定 Google</button><button data-a="cl_up"${dis}>上傳至雲端</button><button data-a="cl_dn"${dis}${cloud?'':' disabled'}>從雲端還原</button><button data-a="cl_out"${dis}>登出</button></div></div>`;
+ return`<h3>雲端存檔與帳號</h3><div class="sr"><p>${user.displayName||user.email||'已登入'}<small>${sum}${msg?`<br>${msg}`:''}</small></p><div><button data-a="cl_up"${dis}>上傳至雲端</button><button data-a="cl_dn"${dis}${cloud?'':' disabled'}>從雲端還原</button><button data-a="cl_out"${dis}>登出</button></div></div>`}
 function setDraw(){const b=$('#setb');let h=cloudHTML();for(const[t,rows]of SETS){h+=`<h3>${t}</h3>`;for(const r of rows){if(r.touch&&!coarse)continue;
   h+=`<div class="sr"><p>${r.n}${r.d?`<small>${r.d}</small>`:''}</p><div>`+(r.act?`<button data-a="${r.k}">${r.k=='fs'?(full()?'離開全螢幕':'進入全螢幕'):'打開百科'}</button>`:r.o.map(([v,n],i)=>`<button data-k="${r.k}" data-i="${i}" aria-pressed="${setCur[r.k]===v}">${n}</button>`).join(''))+'</div></div>'}}
  b.innerHTML=h+'<p class="help">單指拖曳轉鏡頭，雙指縮放，點敵機或右上圖示鎖定部位。調整會馬上套用，按「儲存」才會記住；在戰場打開設定時戰鬥暫停。</p>';
  const d=setDirty();$('#setsv').disabled=!d;$('#setd').textContent=d?'有未儲存的變更':'已儲存';$('#setd').classList.toggle('dirty',d)}
 $('#setb').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.a=='cl_gh'){cloudAPI.loginGhost();return}if(t.dataset.a=='cl_bind'){cloudAPI.bindGoogle();return}
  if(t.dataset.a=='cl_in'){cloudAPI.login();return}if(t.dataset.a=='cl_out'){cloudAPI.logout();return}if(t.dataset.a=='cl_up'){cloudAPI.upload();return}if(t.dataset.a=='cl_dn'){cloudAPI.download();return}
  if(t.dataset.a=='fs'){goFull(!full());return}if(t.dataset.a=='who'){setClose(false,()=>stage(true,'e'));return}
  const r=SETS.flatMap(x=>x[1]).find(r=>r.k==t.dataset.k);setCur[r.k]=r.o[+t.dataset.i][0];setApply(setCur);if(r.k=='brk'){audio();sp=null;playS(brkS,1)}setDraw()});
@@ -2414,4 +2423,20 @@ let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t
  if(show)stepShow(dt);else if(mode=='hq'){hqStep(dt);pipe.draw(hqS,hqCam,hqT);if(setOpen())pvDraw(dt);return}else if(dropS)dropStep(dt);else if(landS)landStep(dt);else if(gateS){gateStep(dt);step(0)}else started?step(modOpen()||setOpen()?0:dt):(orb+=dt*.12,step(0));watchSupport();pipe.draw(scene,cam,camT);if(mode=='field')mpTags();hitCam(dt);meCam(dt);if(setOpen())pvDraw(dt)}
 if(DEV)window.g={MP,mechs,kill,get spec(){return spec},get over(){return over},rest0,asm:()=>({mod:{...mod},W:wt(),sp:LD.sp,ms:P&&P.ms&&{...P.ms},pack:!!(P&&P.parts.pack),go:$("#go").textContent}),setMod:o=>{Object.assign(mod,o);applyMod();if(P)buildP(P.pos.x,P.pos.z,P.yaw,true);hqUI()},pl:()=>P,pvf:()=>{pv.c.aspect=cv.width/cv.height;pv.c.updateProjectionMatrix();pipe.draw(pv.S,pv.c,v(3003,0,3005))},pvi:()=>pv,pvx:(R,re)=>{watchSupport();pipe.draw(scene,cam,camT);pipe.inset(pv.S,pv.c,...R,false,false,'pv')},pvy:()=>pipe.draw(pv.S,pv.c,v(3000,0,3000)),pvr:()=>[pvRect(),pipe.r.getDrawingBufferSize(v()),pipe.r.getSize(v()),pipe.rt.width,pipe.rt.height],pvd:(n=1,dt=1/30)=>{for(let i=0;i<n;i++){mode=='hq'?pipe.draw(hqS,hqCam,hqT):watchSupport();pipe.draw(scene,cam,camT);pvDraw(dt)}},grps:()=>groups,fxt:(k,a,b,s)=>({blast:gunBlast,boom,launch:(m,t)=>launch(null,m,t,.85,{big:true,mark:t.clone()}),shoot:(m,t)=>shoot(P,m,t,0,220,{big:true,pen:100,dmg:60}),mg:(m,t)=>{for(let i=0;i<6;i++)shoot(P,m,t,.01,260,{pen:20,dmg:4})},msl:(m,t)=>launch(P,m,t,.5)})[k](a,b,s),V:(x,y,z)=>v(x,y,z),cam:()=>cam,fx:()=>fx,camT:()=>camT,step:(n,dt=1/30)=>{for(let i=0;i<n;i++)show?stepShow(dt):mode=='hq'?hqStep(dt):dropS?dropStep(dt):landS?landStep(dt):gateS?(gateStep(dt),step(0)):step(dt)},hq:r=>goHQ(r),sortie:(m,d)=>{msI=m??msI;dzI=d??dzI;sortie()},get mode(){return mode},get dropS(){return dropS},get landS(){return landS},get gateS(){return gateS},get gates(){return gates},get thL(){return thL},set bfOff(x){BF.off=x},beachClearLine,beachGuns,get BF(){return BF},thAlive,thInfo,TH,gateGo,landSkip:()=>landEnd(true),get c3K(){return c3K},G,dropSkip:()=>dropEnd(true),get msn(){return msn},map:k=>{loadMap(k);hqUI()},get SEC(){return SEC},get HALF(){return HALF},get MAP(){return MAP},secStep,get mapK(){return mapK},get MS(){return MS},get DZ(){return DZ},get esc(){return esc},get xp(){return xp},setXp:n=>{xp=n},clear,B1,BOC,height,get props(){return props},get groups(){return groups},rankI,hqDraw:()=>{hqStep(1/30);pipe.draw(hqS,hqCam,hqT);return cv.toDataURL('image/png')},get kills(){return kills},tp:()=>tpAvail(),part,stage,get show(){return show},draw:()=>{watchSupport();pipe.draw(scene,cam,camT);hitCam(1/30);meCam(1/30);return cv.toDataURL('image/png')},get P(){return P},get foe(){return foe},setFree:o=>setFree(o),get pitchO(){return pitchO},get cyaw(){return cyaw},set pitchO(x){pitchO=x},set foe(x){foe=x},lock:()=>toggleLock(),get alock(){return alock},set alock(x){alock=!!x},say:(t,c)=>label(P.pos.clone(),t,c),shout:t=>banner(t),buildP,mod,get foes(){return foes},alert,rest,atBase,inp,brk:k=>breakPart(foe.parts[k],v(0,0,1)),brkM:(M,k)=>breakPart(M.parts[k],v(0,0,1)),brkP:k=>breakPart(P.parts[k],v(0,0,1)),sb:()=>{audio();return Object.entries(SBUF).map(([k,v])=>k+v.length).join(" ")},bgm:()=>BGM.state(),bgmSync,set tgt(k){tgt=k;dia()},orb:(a,z,p)=>{orb=a;zoom=z;pitchO=p||0;orbT=99},look,applyLook,info:()=>pipe.r.info.render,reset,L1s:()=>L1.s,L1:()=>L1,los,REP,DST,DSH,IMP,EMP,get artyMode(){return artyMode},set artyMode(x){artyMode=x;for(const k in ARTY_CD[x])EMP[k].cd=ARTY_CD[x][k]},repOK:()=>repOK(),setCy:a=>{cyaw=a;orb=0},sk:{get TS(){return[...TS]},buy:id=>skBuy(NODE[id]),drop:id=>skDrop(id),reset:()=>skReset(),cap:()=>tpCap(),left:()=>tpLeft(),spent:()=>tpSpent()},bag:()=>({...bag,tp:tpAvail(),spent:tpSpentBuy}),buy:(k,c,r)=>buyItem(k,c,r),upKit,giveTp:n=>{tpEarn+=n;skSave()},ownAll:()=>{for(const k of SUBK)for(const o of SUB[k].o)if(o.id!=SUB[k].none)bag.own[k+':'+o.id]=1;for(const id of KIT_IDS){bag.kit[id]=1;bag.mk[id]=1}bagSave()},useSmoke,kits:()=>KIT_IDS.slice()};
 else requestAnimationFrame(loop);
-if(DEV){$('#load').remove();app.classList.remove('pre')}else {intro=outpost($('#load'),setCur.vol,setCur.snd);audio();$('#load').classList.add('ok')}
+async function bootPreload(){
+ const ld=$('#load'),msg=$('#ldMsg'),bar=$('#ldBar i');
+ const setP=(p,t)=>{if(msg)msg.textContent=`${t} ${p}%`;if(bar)bar.style.width=`${p}%`};
+ const tick=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,40)));
+ setP(15,'載入核心資源…');await tick();
+ intro=outpost(ld,setCur.vol,setCur.snd);audio();
+ setP(40,'初始化標題場景…');await tick();
+ try{await document.fonts?.ready}catch(e){}
+ setP(65,'預熱戰場地形與紋理…');await tick();
+ try{initL1();bakeL1()}catch(e){console.warn('preload L1:',e)}
+ setP(88,'連線雲端帳號狀態…');await tick();
+ try{await cloudAPI.waitReady(2500)}catch(e){}
+ titleCloudDraw();
+ setP(100,'載入完成');await tick();
+ ld.classList.add('ok');
+}
+if(DEV){$('#load').remove();app.classList.remove('pre')}else bootPreload();
