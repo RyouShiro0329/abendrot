@@ -25,7 +25,7 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  const markR=(r,m=0)=>{for(let z=r[1]-m;z<=r[3]+m;z+=CS)for(let X=r[0]-m;X<=r[2]+m;X+=CS){const o=ci(X,z);if(o>=0)occ[o]=1}};
  const free=(X,z)=>{const o=ci(X,z);return o>=0&&!occ[o]};
  for(const r of L1.ROADS)markL(r.q,r.w+5);markL(L1.RAIL,8);markL(L1.SPUR,7);for(const t of L1.TR)markL(t,5);for(const t of L1.DITCH)markL(t,7);
- markR([-484,336,-20,644]);markR([L1.F.yard[0]-6,320,L1.F.yard[2]+16,456]);markR(L1.TOWN,6);markR(L1.ART,6);markR(L1.DEP,6);
+ markR([-484,336,-20,644]);markR([L1.F.yard[0]-6,320,L1.F.yard[2]+16,456]);markR(L1.TOWN,6);markR(L1.ART,6);markR(L1.ART_E,6);markR(L1.ART_W,6);markR(L1.DEP,6);
  for(let z=-740;z<750;z+=4){const X=xr(z);for(let d=-16;d<=16;d+=4){const o=ci(X+d,z);if(o>=0)occ[o]=1}}
  const VIL=L1.VIL;for(const[x,z,r]of VIL)mark(x,z,r);
  // ================= 地物積木 =================
@@ -208,13 +208,18 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
   const[x]=W(cx+24,0);church(x,cz+24,0,true);
   {const[x2]=W(cx,0),b=new B();b.box(2.4,1,2.4,0,.5,0,ST[1],{k:6}).box(1.2,4,1.2,0,3,0,ST[0],{k:6});add(b,x2,cz,{r:1.6,col:ST[0]})}}
  // 聖阿芒嶺：稜線上的觀測塹壕（朝南），嶺後的砲兵陣地：砲坑、彈藥掩體、偽裝網
- // 考據：砲間距 27～46 公尺；西側 4 門 10.5 公分 leFH 18（砲坑直徑 9）、東側 2 門 15 公分 sFH 18（砲坑直徑 12）
- L1.PITS=[[120,664,4.5],[156,668,4.5],[192,664,4.5],[228,668,4.5],[290,664,6],[334,668,6]];
- // 砲坑本身在 leFH／sFH 模型裡（game.js G1「嶺後砲兵陣地」），這裡只架偽裝網
+ // 三座獨立砲兵陣地：每區核心 3 門 15 公分 sFH 18（砲坑直徑 12 公尺，半徑 6），各自架偽裝網、彈藥掩體與外圍鐵絲網
+ L1.PITS=[
+  [186,678,6],[222,684,6],[258,678,6],     // 甲砲兵陣地（聖阿芒嶺後）
+  [468,232,6],[468,262,6],[468,292,6],     // 乙砲兵陣地（河谷東岸高地）
+  [-164,686,6],[-128,692,6],[-92,686,6]];  // 丙砲兵陣地（勒弗雷北嶺）
+ // 砲坑本身在 sFH 模型裡，這裡只架偽裝網
  for(const[X,z,R]of L1.PITS){const[x]=W(X,z),b=new B();
   for(const[dx,dz]of[[-R+.5,-R+.5],[R-.5,-R+.5],[-R+.5,R-.5],[R-.5,R-.5]])b.rod(dx,0,dz,dx,3.4,dz,.06,WOOD,{k:5});b.box(R*2,.08,R*2,0,3.45,0,0x5a6640,{k:0});for(let i=0;i<10;i++)b.box(1.4,.12,1,(rnd()-.5)*R*1.8,3.52,(rnd()-.5)*R*1.8,[0x4d5f34,0x6b6046][i%2],{ry:rnd()*3,k:0});add(b,x,z,{r:0,kind:'flat',flat:1})}
  const bunk=(X,z,ry,w,d)=>{const[x]=W(X,z),b=new B();b.box(w,2.4,d,0,1,0,CON[0],{k:6}).box(w*.5,1.6,.3,0,.8,d/2+.1,0x2a2622,{k:0});for(let i=0;i<8;i++)b.box(w*.4,1.2,d*.4,(rnd()-.5)*w*.7,2.4,(rnd()-.5)*d*.7,EARTH[i%3],{ry:rnd()*3,tx:.5,tz:.5,k:6});return add(b,x,z,{ry:s*ry,r:Math.max(w,d)*.45,col:CON[0]})};
- for(const[X,z]of[[150,702],[230,704],[310,702],[118,640],[338,642]])bunk(X,z,PI,8,6);
+ for(const[X,z,ry]of[[146,698,PI],[222,704,PI],[298,698,PI],[122,642,PI],[322,642,PI],[486,246,-PI/2],[486,278,-PI/2],[-146,710,PI],[-110,710,PI]])bunk(X,z,ry,8,6);
+ wireBelt(Wp([[442,210],[492,210],[492,314],[442,314]]));
+ wireBelt(Wp([[-192,656],[-66,656],[-66,734],[-192,734]]));
  // ================= 鐵路（後方運補線）=================
  const RAILC=0x5c5a56,SLP=0x4a3c2c,BAL=0x7a7268;
  const track=(pl,flat=true)=>{for(const c of chunks(pl,16)){const a=c[0],e=c[c.length-1],cx=(a[0]+e[0])/2,cz=(a[1]+e[1])/2,h0=height(cx,cz),b=new B();

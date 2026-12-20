@@ -139,7 +139,7 @@ export function selChanged() { if (MP.host && MP.net) MP.net.bcast({ t: 'sel', s
 /* ---------- 出擊 ---------- */
 export function hostGo() {   // 隊長按出擊：送出種子與名單，自己也用同一個種子
   MP.seed = (Math.random() * 2 ** 31) | 0;
-  const d = { t: 'go', seed: MP.seed, mir: Math.random() < .5 ? 1 : -1, s: H.getSel(), r: MP.roster.map(x => ({ id: x.id, mod: x.mod, rank:x.rank, ready:!!x.ready })) };
+  const d = { t: 'go', seed: MP.seed, mir: 1, s: H.getSel(), r: MP.roster.map(x => ({ id: x.id, mod: x.mod, rank:x.rank, ready:!!x.ready })) };
   for(const x of d.r)x.ready=false; MP.roster = d.r; MP.net.bcast(d); return d;
 }
 // 隊員間隔 10 公尺：登陸艇寬 5.6 公尺，並排搶灘時船與船之間留 4 公尺（主人 2026-12-19 要幾個人就幾艘登陸艇）

@@ -1890,11 +1890,11 @@ const G1=[
  {n:'崖頂機槍線',fixed:1,r:[[-80,-344]],p:[[-300,-350],[-210,-346],[-80,-344],[84,-350]],t:[EI('fmg'),EI('fmg'),EI('fmg'),EI('fmg')],y:[PI,PI,PI,PI]},
  {n:'崖後迫擊砲',fixed:1,r:[[0,-260]],p:[[-70,-280],[60,-236]],t:[EI('gw34'),EI('gw34')],y:[PI,PI]},
  // 前線防空（涵蓋三條登陸航線，需先推進壓制才能安全空投／轟炸）
- {n:'崖頂防空陣地',fixed:1,r:[[12,-330]],p:[[-140,-330],[12,-330],[152,-332]],t:[EI('opel'),EI('fv38'),EI('fv38')],y:[PI,PI,PI]},
+ {n:'崖頂防空陣地',fixed:1,r:[[12,-330]],p:[[-140,-330],[12,-330],[168,-332]],t:[EI('opel'),EI('fv38'),EI('fv38')],y:[PI,PI,PI]},
  // 中段防空網（涵蓋樹籬區與河谷通道，銜接補給站與機場防空）
  {n:'中段防空網',fixed:1,r:[[-120,40]],p:[[-200,-105],[-120,40],[220,-40],[160,210]],t:[EI('fv38'),EI('opel'),EI('opel'),EI('fv38')],y:[PI,PI,PI,PI]},
  // 瓦勒岬砲台（隆格模型）：4 座 M272 射口朝海，射擊指揮所在崖邊，3 門四聯裝防空
- {n:'瓦勒岬砲台',fixed:1,r:[[-370,-540]],p:[[-430,-532],[-390,-536],[-350,-536],[-310,-532],[-370,-572],[-455,-520],[-300,-542],[-370,-512]],t:[EI('m272'),EI('m272'),EI('m272'),EI('m272'),EI('fcp'),EI('fv38'),EI('fv38'),EI('fv38')],y:[2.36,2.36,2.36,2.36,PI,PI,PI,PI]},
+ {n:'瓦勒岬砲台',fixed:1,r:[[-370,-540]],p:[[-430,-532],[-390,-536],[-350,-536],[-310,-532],[-370,-572],[-455,-520],[-292,-552],[-370,-512]],t:[EI('m272'),EI('m272'),EI('m272'),EI('m272'),EI('fcp'),EI('fv38'),EI('fv38'),EI('fv38')],y:[2.36,2.36,2.36,2.36,PI,PI,PI,PI]},
  {n:'觀測岬',fixed:1,r:[[430,-552]],p:[[430,-560],[450,-540],[410,-548]],t:[EI('ost'),EI('fv38'),EI('tbmg')],y:[-1.75,-1.75,-1.75]},
  // 主人 2026-12-19 嫌灘頭純走路：三段灘頭各有一群（原本三選一）
  {n:'灘頭鬼火群（西）',r:[[-170,-612],[-120,-608],[-80,-614]],t:[MI('ir'),MI('ir'),MI('ir')]},
@@ -1914,26 +1914,31 @@ const G1=[
  {n:'石橋守備',fixed:1,r:[[0,-6]],p:[[XRz(-20)+44,-6],[XRz(-20)+30,-46]],t:[EI('pak43'),EI('tbmg')],y:[-PI/2,-PI/2]},
  // 堤道東頭：一門反戰車砲加機槍碉堡就封得住堤道（考據：La Fière）
  {n:'堤道守備',fixed:1,r:[[XRz(-150)+116,-150]],p:[[XRz(-150)+130,-136],[XRz(-150)+110,-158]],t:[EI('pak40'),EI('tbmg')],y:[-PI/2,-PI/2]},
- {n:'聖阿芒橋守備',fixed:1,r:[[XRz(455)+40,455]],p:[[XRz(455)+40,448]],t:[EI('pak40')],y:[-PI/2]},
+ {n:'聖阿芒橋守備',fixed:1,r:[[XRz(455)+40,440]],p:[[XRz(455)+40,440]],t:[EI('pak40')],y:[-PI/2]},
  // Nebelwerfer 41 一個連（3 具）在河谷東岸高地，射程 920 蓋住河谷與樹籬區東半
  {n:'東岸火箭砲連',fixed:1,r:[[474,-200]],p:[[470,-230],[478,-200],[470,-170]],t:[EI('nw41'),EI('nw41'),EI('nw41')],y:[-PI/2,-PI/2,-PI/2]},
  {n:'河谷東岸驅逐車',r:[[430,-100],[440,0],[430,100]],t:[MI('gf')]},
- {n:'河谷巡邏',r:[[196,-200],[226,-70],[230,100],[200,200]],t:[MI('tm'),MI('fm')]},
+ {n:'河谷巡邏',r:[[-196+392,-200],[226,-70],[230,100],[200,200]],t:[MI('tm'),MI('fm')]},
  {n:'東岸火箭車',r:[[450,60],[460,150],[440,200]],t:[MI('tk'),MI('tk')]},
  {n:'砲兵觀測組',opt:.8,r:[[140,80],[100,-50],[180,-150]],t:[MI('lb')]},
  {n:'河谷鬼火群',opt:.6,r:[[260,40],[230,-20],[200,60]],t:[MI('ir'),MI('ir'),MI('ir'),MI('ir')]},
- {n:'機場設施',fixed:1,goal:1,r:[[-240,606]],p:[[-300,610],[-240,610],[-180,610],[-66,604],[-46,624]],t:[28,28,28,24,24],y:[PI,PI,PI,0,0]},
+ {n:'機場設施',fixed:1,goal:1,r:[[-240,606]],p:[[-300,610],[-240,610],[-180,610],[-66,618],[-46,624]],t:[28,28,28,24,24],y:[PI,PI,PI,0,0]},
  // 考據：輕高砲放在跑道進場兩端、離起降區 30～100 公尺
- {n:'機場防空',fixed:1,r:[[-490,470]],p:[[-496,446],[-496,500],[-8,446],[-8,500],[-400,430],[-120,430]],t:[EI('fv38'),EI('fv38'),EI('fv38'),EI('fv38'),EI('opel'),EI('opel')],y:[PI,PI,PI,PI,PI,PI]},
+ {n:'機場防空',fixed:1,r:[[-488,470]],p:[[-488,446],[-488,500],[-8,446],[-8,500],[-400,430],[-120,430]],t:[EI('fv38'),EI('fv38'),EI('fv38'),EI('fv38'),EI('opel'),EI('opel')],y:[PI,PI,PI,PI,PI,PI]},
  {n:'機場 88 高砲連',fixed:1,r:[[-300,680]],p:[[-300,700],[-320,680],[-300,660],[-280,680]],t:[EI('flak88'),EI('flak88'),EI('flak88'),EI('flak88')],y:[PI,PI,PI,PI]},
  {n:'跑道巡邏',r:[[-440,440],[-260,440],[-100,440],[-260,440]],t:[MI('tm'),MI('kw'),MI('kw')]},
  {n:'機場哭喪婦群',r:[[-240,540],[-180,560],[-300,560]],t:[MI('kw'),MI('kw'),MI('kw'),MI('kw')]},
  {n:'機場渡鴉',opt:.7,r:[[-240,500],[-120,560],[-360,560]],t:[MI('rb')]},
  {n:'林道伏擊組',amb:1,r:[[-250,300]],p:[[-262,306],[-236,310]],t:[EI('pak40'),MI('gh')],y:[PI,PI]},
  {n:'指揮中樞',fixed:1,goal:1,r:[[212,504]],p:[[212,504],[300,ridgeZL(300)+3]],t:[29,26],y:[PI,0]},
- {n:'嶺後砲兵陣地',fixed:1,goal:1,r:[[140,664]],p:[[120,664],[156,668],[192,664],[228,668],[290,664],[334,668]],t:[EI('lefh'),EI('lefh'),EI('lefh'),EI('lefh'),EI('sfh'),EI('sfh')],y:[PI,PI,PI,PI,PI,PI]},
- {n:'砲兵連發電機',fixed:1,r:[[256,690]],p:[[256,692]],t:[EI('battgen')],y:[PI]},
- {n:'砲兵陣地防空',fixed:1,r:[[270,704]],p:[[270,712],[110,700],[200,700]],t:[EI('flak88'),EI('flak88'),EI('fv38')],y:[PI,PI,PI]},
+ // 三座獨立砲兵陣地：每區核心 3 門 15 公分 sFH 18 大口徑重砲，周圍配三層防空（88 高砲＋opel＋四聯裝 fv38）與機槍護衛
+ {n:'甲砲兵陣地',fixed:1,goal:1,r:[[222,684]],p:[[186,678],[222,684],[258,678]],t:[EI('sfh'),EI('sfh'),EI('sfh')],y:[PI,PI,PI]},
+ {n:'砲兵連發電機',fixed:1,r:[[140,666]],p:[[140,666]],t:[EI('battgen')],y:[PI]},
+ {n:'甲砲兵陣地防空',fixed:1,r:[[222,712]],p:[[158,712],[286,712],[222,720],[138,652],[306,652],[222,648]],t:[EI('flak88'),EI('flak88'),EI('opel'),EI('fv38'),EI('fv38'),EI('tbmg')],y:[PI,PI,PI,PI,PI,PI]},
+ {n:'乙砲兵陣地',fixed:1,goal:1,r:[[468,262]],p:[[468,232],[468,262],[468,292]],t:[EI('sfh'),EI('sfh'),EI('sfh')],y:[-PI/2,-PI/2,-PI/2]},
+ {n:'乙砲兵陣地防空',fixed:1,r:[[454,262]],p:[[454,306],[444,244],[444,280],[484,218],[484,306],[446,220]],t:[EI('flak88'),EI('opel'),EI('opel'),EI('fv38'),EI('fv38'),EI('tbmg')],y:[-PI/2,-PI/2,-PI/2,-PI/2,-PI/2,-PI/2]},
+ {n:'丙砲兵陣地',fixed:1,goal:1,r:[[-128,692]],p:[[-164,686],[-128,692],[-92,686]],t:[EI('sfh'),EI('sfh'),EI('sfh')],y:[PI,PI,PI]},
+ {n:'丙砲兵陣地防空',fixed:1,r:[[-128,718]],p:[[-128,722],[-178,668],[-78,668],[-178,718],[-78,718],[-128,662]],t:[EI('flak88'),EI('opel'),EI('opel'),EI('fv38'),EI('fv38'),EI('tbmg')],y:[PI,PI,PI,PI,PI,PI]},
  {n:'鎮口碉堡',fixed:1,r:[[170,392]],p:[[164,384],[232,386],[196,372]],t:[EI('tbmg'),EI('tbmg'),EI('pak40')],y:[PI,PI,PI]},
  {n:'嶺上守備',fixed:1,r:[[190,560]],p:[[198,558],[232,553]],t:[EI('tbmg'),EI('tbmg')],y:[PI,PI]},
  {n:'鎮內裝甲連',r:[[200,440],[240,480],[200,520],[160,480]],t:[MI('tg'),MI('tm'),MI('gw4c')]},
@@ -1952,33 +1957,60 @@ function clearEmp(scene,ps,gs){const E2=[];for(const g of gs)g.t.forEach((ti,j)=
  for(let i=ps.length-1;i>=0;i--){const p=ps[i];let hit=false;for(const[x,z,R]of E2){let d;if(p.seg){const[ax,az,bx,bz]=p.seg,ex=bx-ax,ez=bz-az,t=clamp(((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez||1),0,1);d=Math.hypot(x-ax-ex*t,z-az-ez*t)}else d=Math.hypot(x-p.x,z-p.z)-Math.min(p.r||0,5);if(d<R){hit=true;break}}
   if(hit){scene.remove(p.mesh);ps.splice(i,1)}}}
 // 主人 2026-12-18：這張地圖的任務就是一開始定好的作戰目標，全部完成才算勝利，沒完成就是失敗；說明不寫會隨機的東西
-const L1N_OP={id:'l1nop',n:'布雷瓦勒戰役',th:'高',tp:14,xp:400,dz:0,obj:'作戰目標',
- op:[{n:'灘頭砲廓',g:'灘頭砲廓群'},{n:'海岸砲台',g:'瓦勒岬砲台',e:'m272'},{n:'嶺後砲兵',g:'嶺後砲兵陣地'},{n:'勒弗雷機場',g:'機場設施'},{n:'指揮中樞',g:'指揮中樞'}],
- d:'聯軍坐登陸艇衝上瓦勒灘頭，收復布雷瓦勒戰區。作戰目標一開始就定好，五項全部完成才是作戰勝利；沒有全部完成就撤離，或座機被擊毀，都是作戰失敗。\n'+
- '作戰目標：一、摧毀灘頭 8 座砲廓（灘頭兩端的 PaK 43/41 側射砲廓、三條谷口的 H669 野砲砲廓與 R667 小砲廓）。二、摧毀瓦勒岬 4 座 15 公分海岸砲廓。三、摧毀聖阿芒嶺後的砲兵陣地（4 門 leFH 18、2 門 sFH 18）。四、摧毀勒弗雷機場的 3 座機庫與 2 座油庫。五、摧毀聖阿芒鎮的指揮所與嶺上雷達站。順序自己決定。\n'+
+const L1N_OP={id:'l1nop',n:'布雷瓦勒戰役',th:'高',tp:16,xp:450,dz:0,obj:'作戰目標',
+ op:[{n:'灘頭砲廓',g:'灘頭砲廓群'},{n:'海岸砲台',g:'瓦勒岬砲台',e:'m272'},{n:'甲砲兵陣地',g:'甲砲兵陣地'},{n:'乙砲兵陣地',g:'乙砲兵陣地'},{n:'丙砲兵陣地',g:'丙砲兵陣地'},{n:'勒弗雷機場',g:'機場設施'},{n:'指揮中樞',g:'指揮中樞'}],
+ d:'聯軍坐登陸艇衝上瓦勒灘頭，收復布雷瓦勒戰區。作戰目標一開始就定好，七項全部完成才是作戰勝利；沒有全部完成就撤離，或座機被擊毀，都是作戰失敗。\n'+
+ '作戰目標：一、摧毀灘頭 8 座砲廓（灘頭兩端的 PaK 43/41 側射砲廓、三條谷口的 H669 野砲砲廓與 R667 小砲廓）。二、摧毀瓦勒岬 4 座 15 公分海岸砲廓。三、摧毀甲砲兵陣地（聖阿芒嶺後，3 門 15 公分 sFH 18 重砲，外圍設完整防空網）。四、摧毀乙砲兵陣地（灰柳河東岸高地，3 門 15 公分 sFH 18 重砲）。五、摧毀丙砲兵陣地（勒弗雷北嶺，3 門 15 公分 sFH 18 重砲）。六、摧毀勒弗雷機場的 3 座機庫與 2 座油庫。七、摧毀聖阿芒鎮的指揮所與嶺上雷達站。順序自己決定。\n'+
  '灘頭：退潮後的潮間帶有 137 公尺寬，中間兩道潮溝、四帶反登陸障礙（比利時門、綁地雷的木樁、斜坡障礙、捷克刺蝟）；卵石堤高 2.4 公尺，機甲爬不過，只能從三條谷口前的缺口過去。崖高 30 公尺，車輛只能走三條谷口，或靠河口那條谷口旁的 F-1 陡小徑慢慢爬。谷口有反戰車牆或反戰車壕；崖頂有機槍線，崖後迫擊砲預先標定了谷口。海岸砲廓靠崖邊的射擊指揮所瞄準，打掉指揮所就打不準。這些火砲都是被 AI 接管的無人兵器：打砲身、控制櫃、發電機、觀測鏡各有不同效果。\n'+
- '內陸：灰柳河谷南段被敵人放水淹成沼澤，只有一條堤道過得去，灰柳河只能從橋與淺灘過。嶺後砲兵在時，只要被敵人發現就會挨砲：前沿觀測所看得到你時打得很準，觀測所看不到時只能靠交戰小隊回報，散布大、間隔長；打掉砲兵連發電機碉堡，整個砲兵連停擺。機場在時會有空襲；指揮所與雷達站在時，敵人更準、支援更快。點開地圖看戰術圖。'};
-MAPS.l1n={k:'l1n',sn:'布雷瓦勒戰區',n:'五區一體',thn:'布雷瓦勒戰區',lv:'等級一',ter:'l1',half:750,hx:500,grid:2.6,rank:0,seed:41,fog:'abendrot-fog-l1n',intel:1,uni:1,th:'L1U',mir:1,
+ '內陸：地形固定不翻轉，每次出擊會在戰場上隨機觸發不同戰術事件（敵軍增援車隊、低空空襲警報、突發濃霧、友軍補給空投、砲兵觀測機升空）。灰柳河谷南段被敵人放水淹成沼澤，只有一條堤道過得去。三座砲兵陣地每打掉一座就少 3 門重砲齊射；打掉甲陣地旁的發電機碉堡，可使甲陣地斷電停擺。機場在時會有空襲；指揮所與雷達站在時，敵人更準、支援更快。點開地圖看戰術圖。'};
+MAPS.l1n={k:'l1n',sn:'布雷瓦勒戰區',n:'五區一體',thn:'布雷瓦勒戰區',lv:'等級一',ter:'l1',half:750,hx:500,grid:2.6,rank:0,seed:41,fog:'abendrot-fog-l1n',intel:1,uni:1,th:'L1U',mir:0,
  build:(scene,rnd)=>{const ps=l1Build(scene,rnd),s=L1.s,m=MAPS.l1n;m.patrols=mirG(G1,s);clearEmp(scene,ps,m.patrols);PRE=L1.DR.flatMap(d=>[[s*d.X,-470],[s*d.X,-440]]);// 迫擊砲預先標定：三條谷口口部與反戰車牆缺口
-  const ew=X=>s*X<0?'西':'東';const[LW,LM,LE]=L1.LAND;m.dz=[{n:'灘頭'+ew(LW)+'段（登陸艇）',p:[s*LW,shoreL(LW)+4],land:1},{n:'灘頭中段（登陸艇）',p:[s*LM,shoreL(LM)+4],land:1},{n:'灘頭'+ew(LE)+'段（登陸艇）',p:[s*LE,shoreL(LE)+4],land:1}].sort((a,b)=>a.p[0]-b.p[0]);// 主人 2026-12-18：拿掉空降點，一律從海灘一路打上去；2026-12-19：鏡像後照地圖由西（左）至東（右）排
-  m.labels=[['瓦勒灘頭',0,-640],['瓦勒岬砲台',s*-370,-505],['觀測岬',s*430,-530],['科勒維',s*10,-262],['F-1 小徑',s*195,-470],['灰柳堤道',s*xrL(-150),-140],['聖瓦勒村',s*-222,-10],['勒韋丘',s*-330,90],['勒弗雷森林',s*-260,250],['灰柳河',s*xrL(80)+s*14,80],['石橋',s*xrL(-20),-6],['淺灘',s*xrL(330),342],['勒弗雷機場',s*-260,430],['補給站',s*30,460],['聖阿芒',s*196,540],['聖阿芒嶺',s*330,ridgeZL(330)+14],['砲兵陣地',s*230,730]];
+  const ew=X=>s*X<0?'西':'東';const[LW,LM,LE]=L1.LAND;m.dz=[{n:'灘頭'+ew(LW)+'段（登陸艇）',p:[s*LW,shoreL(LW)+4],land:1},{n:'灘頭中段（登陸艇）',p:[s*LM,shoreL(LM)+4],land:1},{n:'灘頭'+ew(LE)+'段（登陸艇）',p:[s*LE,shoreL(LE)+4],land:1}].sort((a,b)=>a.p[0]-b.p[0]);
+  m.labels=[['瓦勒灘頭',0,-640],['瓦勒岬砲台',s*-370,-505],['觀測岬',s*430,-530],['科勒維',s*10,-262],['F-1 小徑',s*195,-470],['灰柳堤道',s*xrL(-150),-140],['聖瓦勒村',s*-222,-10],['勒韋丘',s*-330,90],['勒弗雷森林',s*-260,250],['灰柳河',s*xrL(80)+s*14,80],['石橋',s*xrL(-20),-6],['淺灘',s*xrL(330),342],['勒弗雷機場',s*-260,430],['補給站',s*30,460],['聖阿芒',s*196,540],['聖阿芒嶺',s*330,ridgeZL(330)+14],['甲砲兵陣地',s*222,728],['乙砲兵陣地',s*468,322],['丙砲兵陣地',s*-128,728]];
   m.boxes=[];return ps},
  patrols:[],ms:[L1N_OP],dz:[{n:'灘頭',p:[0,-600]}],labels:[],boxes:[],shore:x=>shoreL(L1.s*x)};
-TH.L1U={n:'布雷瓦勒戰區',uni:1,src:[{k:'arty',reg:'core',grp:'嶺後砲兵陣地',n:'嶺後砲兵陣地',s:'砲兵'},{k:'air',reg:'air',grp:'機場設施',n:'勒弗雷機場',s:'機場'},{k:'c3',reg:'core',grp:'指揮中樞',n:'聖阿芒指揮中樞',s:'指揮'}]};
-// 合併大地圖的區域連動：來源設施就在同一張圖上，算活著的數量；只要玩家被敵人發現（有小隊在交戰），砲兵就照著打過來
+TH.L1U={n:'布雷瓦勒戰區',uni:1,src:[
+ {k:'artyA',reg:'core',grp:'甲砲兵陣地',n:'甲砲兵陣地',s:'砲兵甲'},
+ {k:'artyB',reg:'val',grp:'乙砲兵陣地',n:'乙砲兵陣地',s:'砲兵乙'},
+ {k:'artyC',reg:'air',grp:'丙砲兵陣地',n:'丙砲兵陣地',s:'砲兵丙'},
+ {k:'air',reg:'air',grp:'機場設施',n:'勒弗雷機場',s:'機場'},
+ {k:'c3',reg:'core',grp:'指揮中樞',n:'聖阿芒指揮中樞',s:'指揮'}]};
+// 合併大地圖的隨機事件（取代舊版地圖東西隨機鏡像）：每場出擊不重複抽 2 個事件，離開海灘後依序觸發
+const EV_POOL=[
+ {k:'reinf',n:'敵軍裝甲增援'},
+ {k:'strafe',n:'低空空襲警報'},
+ {k:'weather',n:'突發濃霧'},
+ {k:'supply',n:'友軍補給空投'},
+ {k:'spotter',n:'砲兵觀測機升空'}];
+function evPick(){const pool=EV_POOL.slice(),out=[];for(let i=0;i<2&&pool.length;i++){const j=rand(pool.length)|0;out.push(pool.splice(j,1)[0])}return out.map((e,i)=>({k:e.k,n:e.n,t:i?rand(165,245):rand(48,96),done:0}))}
+function evTrigger(ev){if(!P.alive||mode!='field')return;
+ if(ev.k=='reinf'){const sx=204,sz=590,g={n:'增援車隊（隨機事件）',r:[[sx,sz],[P.pos.x,P.pos.z]],t:[MI('gw4c'),MI('pz3')]};const gi='EV'+(thL.rn++),GR=mkGroup(g,gi);GR.state='fight';GR.help=1;groups.push(GR);banner('【隨機事件】敵軍裝甲增援從聖阿芒北側出發');tone(520,260,.45,.06,'sawtooth');retarget(true);return}
+ if(ev.k=='strafe'){if(!thL.st.air)return;const o=uSrc({grp:'機場設施'}),dx=o.x-P.pos.x,dz=o.z-P.pos.z,L=Math.hypot(dx,dz)||1,sx=P.pos.x+dx/L*210,sz=P.pos.z+dz/L*210,g={n:'突襲空襲機隊（隨機事件）',raid:1,r:[[sx,sz],[P.pos.x,P.pos.z]],t:[18,15]};const gi='EV'+(thL.rn++),GR=mkGroup(g,gi);GR.state='fight';GR.help=1;groups.push(GR);mpRaid(g,gi);banner('【隨機事件】低空空襲警報：敵機編隊突襲');tone(700,350,.6,.06,'square');retarget(true);return}
+ if(ev.k=='weather'){if(!thL.fog0&&scene.fog){thL.fog0=[scene.fog.near,scene.fog.far]}if(scene.fog){scene.fog.near=24;scene.fog.far=88}thL.fogEnd=G.uTime.value+50;banner('【隨機事件】突發濃霧籠罩戰場　能見度大幅降低');tone(280,180,.5,.05,'sine');return}
+ if(ev.k=='supply'){const a=rand(6.283),r=rand(75,115),x=clamp(P.pos.x+Math.cos(a)*r,-440,440),z=clamp(P.pos.z+Math.sin(a)*r,shoreL(L1.s*x)+45,700),y=height(x,z);const box=v(x,y,z);thL.sup=box;const m=new T.Mesh(new T.BoxGeometry(2.2,1.6,2.2),new T.MeshBasicMaterial({color:0xd8c24a}));m.position.set(x,y+.8,z);scene.add(m);thL.supM=m;banner('【隨機事件】友軍空投補給箱已降落　靠近即可回復耐久與彈藥');tone(440,660,.4,.06,'triangle');label(v(x,y+2.6,z),'補給空投','g');return}
+ if(ev.k=='spotter'){const sx=-120,sz=710,g={n:'砲兵觀測機（隨機事件）',r:[[sx,sz],[P.pos.x,P.pos.z],[120,300]],t:[MI('tv')]};const gi='EV'+(thL.rn++),GR=mkGroup(g,gi);GR.state='fight';groups.push(GR);banner('【隨機事件】敵方砲兵觀測機升空　優先擊落以壓制砲火');tone(600,420,.45,.05,'triangle');return}}
+// 合併大地圖的區域連動：三座獨立砲兵陣地各自計算存活火砲與開砲；同時推進隨機事件
 const uAlive=S=>foes.filter(M=>M.alive&&M.grp&&M.grp.n==S.grp).length;
 const uSrc=S=>{const g=foes.find(M=>M.grp&&M.grp.n==S.grp);return g?g.pos:v(0,0,0)};
 function thStepU(th){const now=G.uTime.value;c3K=1;
- const gen=!groups.some(GR=>GR.n=='砲兵連發電機')||uAlive({grp:'砲兵連發電機'})>0;if(!gen&&!thL.genD){thL.genD=1;banner('砲兵連發電機碉堡已經摧毀　榴彈砲斷電停擺')}
- for(const S of th.src){const n=S.k=='arty'&&!gen?0:uAlive(S),was=thL.st[S.k];thL.st[S.k]=n;if(was>0&&n==0)banner(S.n+'已經摧毀　'+(S.k=='arty'?'不再挨砲擊':S.k=='air'?'不再有空襲':'敵人失去指揮與雷達'));if(n&&S.k=='c3')c3K=.8}
+ const gen=!groups.some(GR=>GR.n=='砲兵連發電機')||uAlive({grp:'砲兵連發電機'})>0;if(!gen&&!thL.genD){thL.genD=1;banner('砲兵連發電機碉堡已經摧毀　甲砲兵陣地斷電停擺')}
+ for(const S of th.src){const n=S.k=='artyA'&&!gen?0:uAlive(S),was=thL.st[S.k];thL.st[S.k]=n;if(was>0&&n==0)banner(S.n+'已經摧毀　'+(S.k.startsWith('arty')?'少 3 門重砲火力':S.k=='air'?'不再有空襲':'敵人失去指揮與雷達'));if(n&&S.k=='c3')c3K=.8}
+ // 濃霧恢復與空投補給拾取
+ if(thL.fogEnd&&now>=thL.fogEnd){thL.fogEnd=0;if(thL.fog0&&scene.fog){scene.fog.near=thL.fog0[0];scene.fog.far=thL.fog0[1]}banner('濃霧逐漸散去　能見度恢復正常')}
+ if(thL.sup&&Math.hypot(P.pos.x-thL.sup.x,P.pos.z-thL.sup.z)<10){for(const k in P.parts){const pt=P.parts[k];if(pt.alive)pt.hp=Math.min(pt.max,pt.hp+pt.max*.35)}for(const sl of P.slots||[])if(sl.am!=null&&sl.mx!=null)sl.am=Math.min(sl.mx,sl.am+Math.ceil(sl.mx*.4));if(thL.supM){scene.remove(thL.supM);thL.supM=null}thL.sup=null;banner('已回收友軍空投補給　耐久與彈藥補充');tone(520,780,.35,.06,'triangle')}
  if(safe()||P.pos.z<shoreL(L1.s*P.pos.x)+20)return;const fast=c3K<1?.8:1,spotted=foes.some(M=>M.alive&&M.grp&&M.grp.state=='fight');
- for(const S of th.src){const n=thL.st[S.k];if(!n)continue;const o=uSrc(S),dist=Math.hypot(o.x-P.pos.x,o.z-P.pos.z);
-  // 觀測所指揮（DESIGN 第三節第 7 項）：前沿觀測所看得到你＝散布 6 公尺；觀測所看不到或全滅，只能靠交戰小隊回報＝散布 15 公尺、間隔 ×1.5
-  if(S.k=='arty'){const ob=obsSees();if(!ob&&!repOK()||dist<180)continue;thL.artyT-=.4;if(thL.artyT>0)continue;thL.artyT=(artyMode?rand(20,28):rand(30,38))*fast*(ob||artyMode==2?1:1.5);thL.mi=(thL.mi||0)+1;banner(S.n+'砲擊　還有 '+n+' 門砲'+(ob?'（觀測所指揮）':'（小隊回報，散布大）'));const R1=ob?6:15,HW=foes.filter(X=>X.alive&&X.grp&&X.grp.n==S.grp).map(X=>X.eid).filter(e=>artyMode||e!='sfh'||thL.mi%2==0),C0=ob||artyMode==2?P.pos.clone():REP.p.clone();// 15 公分 sFH 裝填較慢：隔一輪才一起打
-   for(let i=0;i<n;i++)setTimeout(()=>{if(!P.alive||mode!='field'||!thL)return;const a=rand(6.283),r=rand(R1*.3,R1),t=v(C0.x+Math.cos(a)*r,0,C0.z+Math.sin(a)*r);t.y=height(t.x,t.z);const dx=o.x-t.x,dz=o.z-t.z,L=Math.hypot(dx,dz)||1,f=v(t.x+dx/L*160,60,t.z+dz/L*160);launch(null,f,t,.85,{big:true,mark:t.clone(),...(HW[i]=='sfh'?{sr:14.8,sd:98}:{sr:11,sd:74})});label(t.clone().add(v(0,1,0)),'砲擊落點','r');SND.arty(t,.6)},i*900+rand(0,400))}
-  if(S.k=='air'){if(dist<220||foes.some(M=>M.alive&&M.grp&&M.grp.raid))continue;thL.airT-=.4;if(thL.airT>0)continue;thL.airT=rand(70,95)*fast;
-   const dx=o.x-P.pos.x,dz=o.z-P.pos.z,L=Math.hypot(dx,dz)||1,sx=P.pos.x+dx/L*200,sz=P.pos.z+dz/L*200,g={n:'空襲機隊（'+S.n+'）',raid:1,r:[[sx,sz],[P.pos.x,P.pos.z]],t:n>=3?[18,15]:[18]};
-   const gi='R'+(thL.rn++),GR=mkGroup(g,gi);GR.state='fight';GR.help=1;groups.push(GR);mpRaid(g,gi);banner(S.n+'起飛的空襲機隊來襲');tone(660,330,.6,.06,'square');retarget(true)}}}
+ // 隨機事件計時
+ if(thL.evs){thL.evT=(thL.evT||0)+.4;for(const ev of thL.evs)if(!ev.done&&thL.evT>=ev.t){ev.done=1;evTrigger(ev)}}
+ // 三座砲兵陣地各自計算：至少還有一座活著就依序開砲（每座 3 門 15cm sFH 18）
+ const activeArt=th.src.filter(S=>S.k.startsWith('arty')&&thL.st[S.k]>0);
+ if(activeArt.length){const ob=obsSees();if(ob||repOK()){thL.artyT-=.4;if(thL.artyT<=0){
+  const S=activeArt[(thL.mi=(thL.mi||0)+1)%activeArt.length],n=thL.st[S.k],o=uSrc(S),dist=Math.hypot(o.x-P.pos.x,o.z-P.pos.z);
+  if(dist>=160){const fogP=thL.fogEnd?1.5:1;thL.artyT=(artyMode?rand(18,26):rand(26,34))*fast*(ob||artyMode==2?1:1.5);banner(S.n+'砲擊　還有 '+n+' 門重砲'+(ob?'（觀測所指揮）':'（小隊回報，散布大）'));const R1=(ob?6:15)*fogP,C0=ob||artyMode==2?P.pos.clone():REP.p.clone();
+   for(let i=0;i<n;i++)setTimeout(()=>{if(!P.alive||mode!='field'||!thL)return;const a=rand(6.283),r=rand(R1*.3,R1),t=v(C0.x+Math.cos(a)*r,0,C0.z+Math.sin(a)*r);t.y=height(t.x,t.z);const dx=o.x-t.x,dz=o.z-t.z,L=Math.hypot(dx,dz)||1,f=v(t.x+dx/L*160,60,t.z+dz/L*160);launch(null,f,t,.85,{big:true,mark:t.clone(),sr:14.8,sd:98});label(t.clone().add(v(0,1,0)),'砲擊落點','r');SND.arty(t,.6)},i*900+rand(0,400))}}}}
+ for(const S of th.src){const n=thL.st[S.k];if(!n||S.k!='air')continue;const o=uSrc(S),dist=Math.hypot(o.x-P.pos.x,o.z-P.pos.z);
+  if(dist<220||foes.some(M=>M.alive&&M.grp&&M.grp.raid))continue;thL.airT-=.4;if(thL.airT>0)continue;thL.airT=rand(70,95)*fast;
+  const dx=o.x-P.pos.x,dz=o.z-P.pos.z,L=Math.hypot(dx,dz)||1,sx=P.pos.x+dx/L*200,sz=P.pos.z+dz/L*200,g={n:'空襲機隊（'+S.n+'）',raid:1,r:[[sx,sz],[P.pos.x,P.pos.z]],t:n>=3?[18,15]:[18]};
+  const gi='R'+(thL.rn++),GR=mkGroup(g,gi);GR.state='fight';GR.help=1;groups.push(GR);mpRaid(g,gi);banner(S.n+'起飛的空襲機隊來襲');tone(660,330,.6,.06,'square');retarget(true)}}
 const KN=M=>{const ty=TY[M.grp.t[M.slot]]||[],kd=ty[2],sub=ty[3]&&ty[3].sub;return kd=='e'?EMP[ty[3].id].cat:kd=='m'?MOB[ty[3].id].cat:kd=='g'?'機槍碉堡':kd=='k'?'Pak 88':kd=='q'?'防空砲':kd=='a'?'榴彈砲':kd=='y'?(sub=='H'?'機庫':sub=='L'?'指揮所':'油庫'):kd=='j'?'雷達站':kd=='b'?'轟炸無人機':'zdn'.includes(kd)&&kd?'雜魚':kd=='v'?'攻擊直升機':kd=='c'?'指揮機':'裝甲'};
 function regInfo(k){const c={};for(const M of foes){if(!M.alive||M.grp&&M.grp.raid)continue;if(regionOf(M.pos.x,M.pos.z)!=k)continue;const n=KN(M);c[n]=(c[n]||0)+1}return Object.entries(c).map(([n,x])=>n+' '+x).join('、')||'已肅清'}
 let tacBg=null;
@@ -2065,7 +2097,7 @@ function drawTacU(cv){if(cv.width!=640){cv.width=640;cv.height=420}const x=cv.ge
   x.fillStyle=RC[k];x.fillRect(px,y,9,9);
   x.font=`14px Px,sans-serif`;x.fillStyle=act?'#f0c04c':'#efe6cc';x.fillText(L1.RN[k]+(act?' ◀':''),px+14,y+10);y+=15;
   const S=th.src.filter(S=>S.reg==k);x.font='12px Px,sans-serif';
-  for(const s of S){const n=uAlive(s);x.fillStyle=n?'#ff8f75':'#7d7460';x.fillText(n?(s.k=='arty'?'被發現砲擊':s.k=='air'?'出動空襲':'強化命中與支援')+'（剩 '+n+'）':s.n+'已摧毀',px+14,y+10);y+=14}
+  for(const s of S){const n=uAlive(s);x.fillStyle=n?'#ff8f75':'#7d7460';x.fillText(n?(s.k.startsWith('arty')?s.n+'砲擊':s.k=='air'?'出動空襲':'強化命中與支援')+'（剩 '+n+'）':s.n+'已摧毀',px+14,y+10);y+=14}
   x.fillStyle='#c4baa0';x.font='11px Px,sans-serif';
   for(const l of wrapT(x,regInfo(k),tw-14).slice(0,2)){x.fillText(l,px+14,y+9);y+=13}
   y+=8;
@@ -2250,7 +2282,7 @@ $('#go').onclick=()=>sortie();$('#debok').onclick=()=>{$('#deb').hidden=true};
 function goHQ(r){finishStore(mode==="field"&&P?.alive);clearSupport();if(layouts.active){layouts.cancel();setClose(true)}specOff();beachClear();if(MP.field){if(MP.host)hostEnd(msn);else mpBye();stopField()}mode='hq';if(dropS)dropEnd(true);if(landS)landEnd(true);if(gateS)gateEnd();$('#xs').hidden=true;placeGates();cineClear();if(fpv)setFPV(false);if(free)setFree(false);app.classList.add('hq');app.classList.remove('cine');for(const id of['#bp','#map','#over','#cine','#ban'])$(id).hidden=true;
  $('#mp').hidden=true;$('#hq').hidden=false;hqSync=true;hqStep.l=null;objHUD();hqPage('');hqUI();if(MP.on)modChanged();
  if(r){$('#deb').hidden=false;$('#debh').textContent=r.h;$('#debt').innerHTML=`任務：${r.n}<br>擊毀：${r.k}<br>補給券：+${r.tk+r.tm}（戰場目標 ${10*(msn.opd?.size||0)}、擊毀 ${r.tk-10*(msn.opd?.size||0)}${r.tm?'＋任務獎勵 '+r.tm:''}）<br>目前可用：<b>${tpAvail()}</b><br>功勳：+${r.xp??(xp-xp0)}（目標 ${40*(msn.opd?.size||0)}、偵察 ${msn.reconMerit||0}）　軍階 ${RANKS[rankI(xp)][0]}${r.nu?'<br>解鎖任務：'+r.nu:''}`}else $('#deb').hidden=true;bgmSync()}
-function sortie(){brief.setAttribute('aria-expanded','false');if(MP.client&&!MP.going)return;if(wt().over){if(MP.going){MP.going=false;banner('超重不能出擊，先到整備減重');return}mTab='mod';openMod(true);return}if(MP.host){const d=hostGo();MP.mir=d.mir;MP.going=true}$('#hq').hidden=true;$('#deb').hidden=true;setClose(true);app.classList.remove('hq');mode='field';issueStore();msn={...MS[msI],c:0,got:new Set(),done:false,fail:'',tp0:tpEarn,t0:G.uTime.value};xp0=xp;SEC={};thL=null;if(MAP.mir){const ns=MP.going?MP.mir:Math.random()<.5?1:-1;if(ns!=L1.s){l1Mirror(ns);const k0=mapK;mapK=null;loadMap(k0)}}if(MAP.uni){thL={uni:1,pick:{},st:{},artyT:14,airT:50,rn:0}}else if(MAP.th){const zs=DZ[dzI]&&DZ[dzI].sec;if(zs&&zs!=mapK)loadMap(zs);thNew();for(const k in MAPS)if(MAPS[k].th==MAP.th)SEC[k]=new Set()}if(MAP.link){if(mapK!=(MAP.tab||mapK))loadMap(MAP.tab);for(const k in MAPS)if(MAPS[k].link)SEC[k]=new Set();artyT=12;artyN=-1}reset();beachDress(MP.going?MP.seed^0x5eed:(Math.random()*4294967296)>>>0);if(MP.going){startField(DZ[dzI].p);MP.going=false}placeGates();objHUD();DZ[dzI].land?landStart():dropStart();bgmSync()}
+function sortie(){brief.setAttribute('aria-expanded','false');if(MP.client&&!MP.going)return;if(wt().over){if(MP.going){MP.going=false;banner('超重不能出擊，先到整備減重');return}mTab='mod';openMod(true);return}if(MP.host){const d=hostGo();MP.mir=1;MP.going=true}$('#hq').hidden=true;$('#deb').hidden=true;setClose(true);app.classList.remove('hq');mode='field';issueStore();msn={...MS[msI],c:0,got:new Set(),done:false,fail:'',tp0:tpEarn,t0:G.uTime.value};xp0=xp;SEC={};if(thL&&thL.fog0&&scene.fog){scene.fog.near=thL.fog0[0];scene.fog.far=thL.fog0[1]}if(thL&&thL.supM)scene.remove(thL.supM);thL=null;if(L1.s!=1){l1Mirror(1);const k0=mapK;mapK=null;loadMap(k0)}if(MAP.uni){thL={uni:1,pick:{},st:{},artyT:14,airT:50,rn:0,evs:evPick(),evT:0}}else if(MAP.th){const zs=DZ[dzI]&&DZ[dzI].sec;if(zs&&zs!=mapK)loadMap(zs);thNew();for(const k in MAPS)if(MAPS[k].th==MAP.th)SEC[k]=new Set()}if(MAP.link){if(mapK!=(MAP.tab||mapK))loadMap(MAP.tab);for(const k in MAPS)if(MAPS[k].link)SEC[k]=new Set();artyT=12;artyN=-1}reset();beachDress(MP.going?MP.seed^0x5eed:(Math.random()*4294967296)>>>0);if(MP.going){startField(DZ[dzI].p);MP.going=false}placeGates();objHUD();DZ[dzI].land?landStart():dropStart();bgmSync()}
 // 空投：運輸機飛過投放點，機體出艙、開三具主傘，離地 9 公尺點燃制退火箭著陸
 function cineClear(){for(const o of cineO.splice(0))scene.remove(o.m);if(dropS){scene.remove(dropS.pl);for(const c of dropS.ch)scene.remove(c)}}
 function stepCine(dt){for(let i=cineO.length-1;i>=0;i--){const o=cineO[i];o.t+=dt;o.m.position.addScaledVector(o.v,dt);if(o.k=='ch'){o.v.y=Math.max(o.v.y-dt*1.5,-1.6);o.m.scale.y=Math.max(.12,o.m.scale.y-dt*.3);o.m.rotation.x+=dt*.25}o.m.updateMatrixWorld();if(o.t>o.life){scene.remove(o.m);cineO.splice(i,1)}}}
