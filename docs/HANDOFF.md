@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.93.2，電腦戰場操作：WASD 移動、M 開關戰術地圖，自由瞄準用滑鼠轉向與雙鍵控制手臂武器。
+- 版本：v0.94.0（強化玩家受擊與傷害顯示：獨立玩家傷害冷卻與連射累計、主砲貫穿顯示「部位 -實際傷害」紅字、跳彈補顯示擦傷數值、`splash()` 爆風／砲擊／轟炸範圍傷害補顯示浮字，並讓下方受損剪影 `xrP` 同步閃爍受損部位；含前版 v0.93.1 自由瞄準彈著圈與 v0.93.2 電腦鍵鼠操作。已推送至 `main`，GitHub Pages 自動部署）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
