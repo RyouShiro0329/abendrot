@@ -851,10 +851,14 @@ function roleGoal(M,d,to){const GR=M.grp;if(M.det)return[M.det.x,M.det.z,1,Math.
 /* ---- free aim: drag to turn and to set the range, the guns fire at the screen centre ---- */
 let free=false,aimD=40,frP=-.14;const aimPt=v(),aimRay=new T.Raycaster();
 // 主人 2026-12-18：解除自由瞄準時不要跳成鳥瞰，俯角回到進入前的樣子，鏡頭從自由瞄準的位置平滑過渡回去（約 0.6 秒）
-let frB=0,frPO=0;const frP0=v(),frQ0=new T.Quaternion();
-function setFree(on){const was=free;free=on;$('#fa').textContent=free?'返回':'自由';$('#fa').setAttribute('aria-pressed',free);$('#xh').hidden=!free;if(free&&!was){frPO=pitchO;orb=wrap(cyaw+orb);cyaw=0;pitchO=0}if(!free&&was&&!fpv){pitchO=frPO;frP0.copy(cam.position);frQ0.copy(cam.quaternion);frB=1}}
-function camFree(dt){const a=cyaw+orb,f=v(Math.sin(a),0,Math.cos(a)),port=cam.aspect<1,dir=v(Math.sin(a)*Math.cos(frP),Math.sin(frP),Math.cos(a)*Math.cos(frP));
- const back=(port?15:13)*zoom,up=(port?8:6.5)*zoom;shake*=look.shk===0?0:Math.exp(-dt*8);cam.position.set(P.pos.x-f.x*back,P.pos.y+up,P.pos.z-f.z*back);cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+1.2);camT.copy(P.pos).addScaledVector(f,12);cam.lookAt(cam.position.clone().addScaledVector(dir,60));cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
+let frB=0,frPO=0,shSide=1,shCur=1,skyHide=false;const frP0=v(),frQ0=new T.Quaternion();
+function swapShoulder(){shSide=-shSide;const b=$('#shb');if(b)b.textContent=(shSide>0?'右肩':'左肩')+' ⇄'}
+function setFree(on){const was=free;free=on;$('#fa').textContent=free?'返回':'自由';$('#fa').setAttribute('aria-pressed',free);$('#xh').hidden=!free;const sb=$('#shb');if(sb){sb.hidden=!free||fpv;sb.textContent=(shSide>0?'右肩':'左肩')+' ⇄'}if(free&&!was){frPO=pitchO;orb=wrap(cyaw+orb);cyaw=0;pitchO=0;shCur=shSide}if(!free&&was&&!fpv){pitchO=frPO;frP0.copy(cam.position);frQ0.copy(cam.quaternion);frB=1;if(skyHide){skyHide=false;fpvBody()}}}
+function camFree(dt){const a=cyaw+orb,f=v(Math.sin(a),0,Math.cos(a)),rt=v(-Math.cos(a),0,Math.sin(a)),port=cam.aspect<1,dir=v(Math.sin(a)*Math.cos(frP),Math.sin(frP),Math.cos(a)*Math.cos(frP));
+ shCur+=(shSide-shCur)*Math.min(1,dt*10);const highK=clamp((frP-.2)/.35,0,1),side=shCur*((port?2.6:3.2)+highK*.8)*Math.max(.75,zoom);
+ const back=(port?14:12)*zoom,up=((port?7.8:7.0)-highK*2.2)*zoom;shake*=look.shk===0?0:Math.exp(-dt*8);
+ cam.position.set(P.pos.x-f.x*back+rt.x*side,P.pos.y+up,P.pos.z-f.z*back+rt.z*side);cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+1.2);camT.copy(P.pos).addScaledVector(f,12);cam.lookAt(cam.position.clone().addScaledVector(dir,60));cam.position.x+=rand(-shake,shake);cam.position.y+=rand(-shake,shake);cam.updateMatrixWorld();
+ const needHide=frP>.35&&P.alive;if(needHide!==skyHide){skyHide=needHide;fpvBody()}
  aimRay.set(cam.position,dir);aimRay.far=200;const ms=[...props.filter(p=>p.mesh.visible&&p.kind!='flat').map(p=>p.mesh)];for(const M of[...foes,...wrecks])if(M.root.visible)ms.push(...meshes(M));const h=aimRay.intersectObjects(ms,false)[0];aimPart=h&&h.object.userData.part&&!h.object.userData.part.mech.player?h.object.userData.part:null;
  if(h)aimPt.copy(h.point);else{const o=aimRay.ray.origin,d=aimRay.ray.direction;let t=2;for(;t<200;t+=1.5){const q=o.clone().addScaledVector(d,t);if(q.y<height(q.x,q.z))break}aimPt.copy(o).addScaledVector(d,t)}
  $('#xd').textContent=Math.round(aimPt.distanceTo(P.pos))+' 公尺'+(h&&h.object.userData.part&&!h.object.userData.part.mech.player?'　'+h.object.userData.part.label:'')}
@@ -881,14 +885,14 @@ const WN2={can:'主砲',gat:'機砲',rkt:'火箭'},MSN={how:'曲射砲',msl:'飛
 function ckDash(){if((ckT=(ckT+1)%6))return;const pp=P.parts,cell=(q,n)=>{if(!q)return'';const f=q.alive?clamp(q.hp/q.max,0,1):0,c=!q.alive?'r':q.lame||f<.5?'y':'g';return`<p class="${c}"><b>${n}</b><i><s style="width:${Math.round(f*100)}%"></s></i></p>`};
  const am=P.slots.map(S=>`<span class="${pp[S.key].alive&&S.ammo>0?'':'r'}">${S.side=='R'?'右':'左'}${wn(S,WN2)} ${pp[S.key].alive?(S.w=='can'?AT[P.at].s+' '+S.am[P.at]:S.ammo):'—'}</span>`).join('')+(P.ms?`<span class="${P.ms.ammo>0?'':'r'}">背${MSN[P.ms.type]} ${P.ms.ammo}</span>`:'');
  $('#ckd').innerHTML=`<div class="am">${am}</div><div class="hp">${cell(pp.hull,'車體')}${cell(pp.plF,'前甲')}${cell(pp.cannon,'右臂')}${cell(pp.gat,'左臂')}${cell(pp.plR,'右甲')}${cell(pp.plL,'左甲')}${cell(pp.legR,'右腿')}${cell(pp.legL,'左腿')}</div>`}
-function fpvBody(){if(!P)return;const hide=fpv&&P.alive;for(const k of['hull','plF','podL','podR','how']){const q=P.parts[k];if(q&&q.alive)for(const m of q.meshes)m.visible=!hide}if(P.pel)P.pel.visible=!hide;P.legsG.visible=!hide}
+function fpvBody(){if(!P)return;const hide=(fpv||skyHide)&&P.alive;for(const k of['hull','plF','podL','podR','how']){const q=P.parts[k];if(q&&q.alive)for(const m of q.meshes)m.visible=!hide}if(P.pel)P.pel.visible=!hide;P.legsG.visible=!hide}
 function camFPV(dt){if(assist&&P.alive)assistAim(dt,cam.position);const a=cyaw+orb,c=Math.cos(fpP),d=v(Math.sin(a)*c,Math.sin(fpP),Math.cos(a)*c),b=P.body.getWorldPosition(v());shake*=look.shk===0?0:Math.exp(-dt*8);
  const bob=Math.sin(performance.now()*.009)*.05*Math.min(1,P.vel.length()/5);cam.position.set(b.x+Math.sin(a)*.9,b.y+1.55+bob,b.z+Math.cos(a)*.9);camT.copy(cam.position).addScaledVector(d,30);cam.lookAt(camT);cam.position.x+=rand(-shake,shake)*.3;cam.position.y+=rand(-shake,shake)*.3;cam.updateMatrixWorld();
  aimRay.set(cam.position,d);aimRay.near=1.5;aimRay.far=170;const ms=[...props.filter(p=>p.mesh.visible&&p.kind!='flat').map(p=>p.mesh)];for(const M of[...foes,...wrecks])if(M.root.visible)ms.push(...meshes(M));const h=aimRay.intersectObjects(ms,false)[0];aimRay.near=0;aimPart=h&&h.object.userData.part&&!h.object.userData.part.mech.player?h.object.userData.part:null;
  if(h)aimPt.copy(h.point);else{let t=2;for(;t<170;t+=1.5){const q=cam.position.clone().addScaledVector(d,t);if(q.y<height(q.x,q.z))break}aimPt.copy(cam.position).addScaledVector(d,t)}
  $('#xd').textContent=Math.round(aimPt.distanceTo(P.pos))+' 公尺'+(aimPart?'　'+aimPart.label:'');cockpit(!!aimPart);ckDash();$('#ckh').textContent='方位 '+String(Math.round(((-a*180/PI)%360+360)%360)).padStart(3,'0')+'　俯仰 '+Math.round(fpP*180/PI)+'°'}
 // 第一人稱已依主人要求拿掉（按鈕與 V 鍵停用）
-$('#fa').onclick=()=>{if(fpv)setFPV(false);else setFree(!free)};addEventListener('keydown',e=>{if(e.code=='KeyF')setFree(!free)});
+$('#fa').onclick=()=>{if(fpv)setFPV(false);else setFree(!free)};if($('#shb'))$('#shb').onclick=()=>swapShoulder();addEventListener('keydown',e=>{if(e.code=='KeyF')setFree(!free);if(e.code=='KeyC'&&free&&!fpv)swapShoulder()});
 /* ---- world: patrols, base, exploration ---- */
 // u: route waypoints; t: unit types (index into TY)
 let PATROLS=[];
