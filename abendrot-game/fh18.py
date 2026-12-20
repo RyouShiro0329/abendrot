@@ -56,15 +56,16 @@ def make(p,k,RT,TH,BL,CAL,NCH,shield,crane):
         for j in range(3):reg(box('crt',.35,.25,.8,(x+math.cos(a+pi/2)*(j-1)*.4,.15,z+math.sin(a+pi/2)*(j-1)*.4),(0,-a+pi/2,0),b=.02),'w',kind=6,id=73)
     # ================= 會轉的部分：頂柱、車軸、輪子（離地）、大架腳＋動力滾輪車、上砲架、接收器、彈藥架 =================
     cur[0]=p+'_car'
-    AY=.42*k+.55                                    # 車軸高（輪子離地約 10 公分）
-    WR=AY-.1;TR=.8*k
+    AY=.72*k                                        # 車軸高（頂柱頂起後輪子離地約 16 公分，比例接近實砲）
+    WR=.56*k;TR=.82*k
     reg(lathe('jack',[(.0,.22*k),(.5*k,.2*k),(.55*k,.14*k),(AY,.14*k)],(0,0,0),'y',12),'d')
     piston((0,.2,.0),(0,AY-.05,0),.1*k,'d')
-    reg(box('axl',2*TR,.22*k,.25*k,(0,AY,0),b=.03),'a')
+    reg(box('axl',2*TR,.20*k,.22*k,(0,AY,0),b=.03),'a')
     for s in(-1,1):
-        reg(lathe('whl',[(-.09*k,WR*.98),(-.06*k,WR),(.06*k,WR),(.09*k,WR*.98)],(s*TR,AY,0),'x',20),'dk')
-        reg(lathe('hub',[(-.15*k,WR*.55),(.12*k,WR*.55),(.16*k,.12)],(s*TR,AY,0),'x',12),'m')
-        for i in range(8):a=i*pi/4;reg(box('spk',.06*k,WR*.9,.05*k,(s*(TR+.1*k),AY+math.sin(a)*WR*.45,math.cos(a)*WR*.45),(-a,0,0),b=0),'m',id=74)
+        reg(lathe('whl',[(-.095*k,WR*.72),(-.095*k,WR*.97),(-.06*k,WR),(.06*k,WR),(.095*k,WR*.97),(.095*k,WR*.72)],(s*TR,AY,0),'x',24),'dk')
+        reg(lathe('rim',[(-.08*k,WR*.73),(.08*k,WR*.73)],(s*TR,AY,0),'x',20),'m')
+        reg(lathe('hub',[(-.13*k,WR*.46),(.12*k,WR*.46),(.16*k,.12*k)],(s*TR,AY,0),'x',12),'m')
+        for i in range(8):a=i*pi/4;reg(box('spk',.045*k,WR*.72,.045*k,(s*(TR+.06*k),AY+math.sin(a)*WR*.36,math.cos(a)*WR*.36),(-a,0,0),b=0),'m',id=74)
     TA=.36                                          # 架腳張開角（半角）
     for s in(-1,1):
         ex,ez=s*math.sin(TA)*RT,-math.cos(TA)*RT
@@ -80,9 +81,14 @@ def make(p,k,RT,TH,BL,CAL,NCH,shield,crane):
     # 上砲架與搖架支座
     for s in(-1,1):reg(box('chk',.14*k,(TH-AY)+.25*k,.9*k,(s*.32*k,(TH+AY)/2,-.05*k),b=.02,seg=2),'a')
     reg(box('uc',.8*k,.2*k,1.0*k,(0,AY+.17*k,0),b=.03),'d')
-    if shield:                                                                             # leFH 防盾（中央開槽）
-        for s in(-1,1):sheet(lambda u,v,s=s:(s*(.28+.75*u)*k,AY-.15+1.15*v*k,.55*k+.06*u),4,3,.04,'c')
-        sheet(lambda u,v:((u-.5)*.56*k,AY+.55*k+.45*v*k,.58*k),2,2,.04,'c')
+    if shield:                                                                             # leFH 防盾（置於輪胎前緣前方，零穿模＋微後傾＋下裙板＋固定支架）
+        for s in(-1,1):
+            sheet(lambda u,v,s=s:(s*(.26+.72*u)*k,AY-.24*k+1.16*v*k,(.72-.14*v-.04*u)*k),4,3,.038,'c')
+            reg(box('shbr',.06*k,.08*k,.62*k,(s*.42*k,AY,.36*k),b=.01),'m')                 # 防盾固定支架（鎖在車軸前方）
+            reg(box('shbr2',.06*k,.08*k,.52*k,(s*.42*k,AY+.38*k,.32*k),(.08,0,0),b=.01),'m')
+            reg(box('shsk',.36*k,.18*k,.04*k,(s*.44*k,AY-.32*k,.71*k),(-.08,0,0),b=.01),'c') # 中央下方護裙
+        sheet(lambda u,v:((u-.5)*.54*k,AY+.54*k+.42*v*k,(.63-.06*v)*k),2,2,.038,'c')        # 砲口上方滑動防盾
+        reg(box('shcap',1.96*k,.045*k,.08*k,(0,AY+.92*k,.57*k),b=.01),'dk')                 # 防盾頂部壓條
     # 高低齒弧伺服、方向伺服（頂柱上的大齒輪）
     reg(box('emot',.28*k,.28*k,.34*k,(-.5*k,TH-.2*k,-.25*k),b=.02),'b')
     reg(lathe('tgr',[(-.06,.38*k),(.06,.38*k)],(0,AY-.25*k,0),'y',24),'m')
