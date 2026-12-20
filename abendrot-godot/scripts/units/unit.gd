@@ -170,8 +170,7 @@ func place(x: float, z: float, facing: float) -> void:
 
 func _process(dt: float) -> void:
 	_time += dt
-	if not is_player:              # 座機的移動由 battle/player_control.gd 算（要先做擋路判定）
-		pos += vel * dt
+	# 位置由操控它的程式更新（座機：battle/player_control.gd；敵方：battle/ai/enemy_ai.gd），因為移動完要先做擋路判定
 	_gait(dt)
 	_pose(dt)
 	var flashing := false

@@ -14,6 +14,30 @@ func _init() -> void:
 	DirAccess.copy_absolute("res://data/units/_catalog.json", "res://assets/units/catalog.json")
 	quit()
 
+## 拿掉模型裡展示用的地面（零件編號 70、材質種類 0 的三角形），另存成「鑰匙__ng.res」
+func _no_ground(key: String) -> ArrayMesh:
+	var path := "res://assets/models/%s__ng.res" % key
+	if ResourceLoader.exists(path):
+		return load(path)
+	var src: ArrayMesh = load("res://assets/models/%s.res" % key)
+	var a := src.surface_get_arrays(0)
+	var info: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var keep := PackedInt32Array()
+	for i in range(0, idx.size(), 3):
+		var ground := true
+		for k in 3:
+			var v := idx[i + k]
+			if info[v * 4 + 1] != 70 or info[v * 4 + 2] != 0:
+				ground = false
+		if not ground:
+			keep.append_array([idx[i], idx[i + 1], idx[i + 2]])
+	a[Mesh.ARRAY_INDEX] = keep
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, MeshIO.FMT)
+	ResourceSaver.save(m, path, ResourceSaver.FLAG_COMPRESS)
+	return load(path)
+
 func _models() -> int:
 	var b := FileAccess.get_file_as_bytes("res://data/models.bin")
 	var n := b.decode_u32(4)
@@ -71,7 +95,7 @@ func _unit(name: String) -> void:
 		if d.has("bl") or d.has("geo"):
 			var mi := MeshInstance3D.new()
 			if d.has("bl"):
-				mi.mesh = load("res://assets/models/%s.res" % d.bl)
+				mi.mesh = _no_ground(str(d.bl)) if d.has("ng") else load("res://assets/models/%s.res" % d.bl)
 			else:
 				var g: Array = j.geos[int(d.geo)]
 				mi.mesh = MeshIO.mesh(bin, int(g[0]), true)

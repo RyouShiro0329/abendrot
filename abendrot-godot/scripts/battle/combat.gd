@@ -9,6 +9,8 @@ signal noted(at: Vector3, text: String, style: String)
 signal killed(unit: Unit, ammo: bool)
 ## 畫面要震一下
 signal shaken(amount: float)
+## 有敵方單位中彈（小隊會因此進入交戰）
+signal hit(unit: Unit)
 
 const STATIC_ARMOR := "agkqryoj"     # 這些種類的車體不分正面側面，一律用部位自己的裝甲值
 
@@ -17,6 +19,7 @@ var map: GameMap
 var units: Array[Unit] = []          # 還活著的敵方單位
 var wrecks: Array[Unit] = []
 var player: Unit
+var ai: EnemyAI                      # 接管火砲與載具「還能不能打」要問它（動力壞掉後的存量記在那裡）
 var last_ricochet := false
 var _small_label := 0.0              # 機砲命中的數字不要每發都跳
 
@@ -118,6 +121,8 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			noted.emit(lp, ("致命一擊 " if crit else "") + p.label + " -" + str(roundi(d)), "r")
 	p.hp -= d
 	last_ricochet = ric
+	if not u.is_player and u.alive:
+		hit.emit(u)
 	if u.alive and not p.main and not ric and big:
 		u.hull().hp -= d * 0.12                       # 大口徑打穿外掛部位，震波也傷到車體
 	p.raise_burn((1.0 - maxf(p.hp, 0.0) / p.max_hp) * 0.5)
@@ -343,11 +348,9 @@ func _alive(u: Unit, key: String) -> bool:
 ## 這台單位還有沒有能用的武器（各種類的判斷照舊版）
 func _armed(u: Unit) -> bool:
 	match u.kind:
-		"e", "m":                                    # 接管火砲與載具：舊版另有逐項規則，這裡先看主要武器部位
-			for k in ["gun", "mg", "tur", "how", "rkt"]:
-				if u.parts.has(k) and _alive(u, k):
-					return true
-			return not (u.parts.has("gun") or u.parts.has("mg") or u.parts.has("tur"))
+		"e", "m":                                    # 接管火砲與載具：照規格表判斷（spec.gd）
+			var b := ai.brain(u) if ai else null
+			return Spec.armed(u, b.reserve if b else 0)
 		"r", "y", "o", "j", "i", "b":
 			return true
 		"n", "w":
