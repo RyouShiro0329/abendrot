@@ -87,9 +87,9 @@ def grab(c,L,ax='z',h=.1,r=.018):
 def hook(c,face=1):
     x,y,z=c;reg(box('hkb',.16,.16,.1,(x,y,z),b=.02),'m');reg(poly('hk',[(x,y,z+face*.05),(x,y,z+face*.18),(x,y+.1,z+face*.22),(x,y+.14,z+face*.14)],.035),'m')
 def headlamp(c,r=.11,face=1,lens='red',key='d'):
-    """出廠規格前燈：底座支架＋上方遮光帽簷＋正面兩道橫向護條（取代舊版反插三片鐵片）"""
+    """出廠規格前燈：加粗底座支架＋上方遮光帽簷＋正面兩道橫向護條（避免像素解析度下顯得懸空）"""
     x,y,z=c
-    reg(box('lpb',r*.86,r*.78,r*1.15,(x,y-r*.72,z-face*.02),b=.01),'m',id=22)
+    reg(box('lpb',r*1.25,r*1.25,r*1.45,(x,y-r*.80,z-face*.02),b=.01),'m',id=22)
     reg(lathe('lp',[(-.105*face,r*.82),(0,r),(.085*face,r*.94)],(x,y,z),'z',12),key)
     reg(lathe('lg',[(.075*face,r*.76),(.095*face,r*.62)],(x,y,z),'z',12),lens,kind=3)
     reg(box('lhood',r*1.9,max(.018,r*.22),r*1.05,(x,y+r*.92,z+face*r*.71),(face*.18,0,0),b=.005),'dk')

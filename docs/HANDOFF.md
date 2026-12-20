@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.94.0（強化玩家受擊與傷害顯示：獨立玩家傷害冷卻與連射累計、主砲貫穿顯示「部位 -實際傷害」紅字、跳彈補顯示擦傷數值、`splash()` 爆風／砲擊／轟炸範圍傷害補顯示浮字，並讓下方受損剪影 `xrP` 同步閃爍受損部位；含前版 v0.93.1 自由瞄準彈著圈與 v0.93.2 電腦鍵鼠操作。已推送至 `main`，GitHub Pages 自動部署）
+- 版本：v0.95.0（全專案模型懸空零件體檢與修復：`pz3.py` 前燈壓低加粗底座並以 0.5x 合入 `bl.js` 的 `p3_hull`、`vkit.headlamp()` 加粗底座、`casemate`/`r667`/`grw34` 排氣防雨帽補撐桿、`commander`/`walker` 排氣帽貼合管頂、`fh18` 裝藥軌道補立柱、`ostelle`/`fcp` 無線電鐵塔補頂板、`fieldmg` 接線盒補固定腳。已推送至 `main`，GitHub Pages 自動部署）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`

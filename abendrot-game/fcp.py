@@ -114,6 +114,7 @@ for i in range(5):
     for s in(-1,1):
         reg(box('mhrz',w*2,.03,.03,(MX,y0,MZ+s*w),b=0),'dk',id=73)
         reg(box('mhrz2',.03,.03,w*2,(MX+s*w,y0,MZ),b=0),'dk',id=73)
+reg(box('mtopp',.22,.05,.22,(MX,5.4+H_MAST-.02,MZ),b=.008),'m')
 reg(lathe('mtop',[(5.4+H_MAST-.1,.04),(5.4+H_MAST+.85,.022)],(MX,0,MZ),'y',6),'m')
 for dy,ln in((.2,.98),(.72,.68)):
     reg(box('ax',ln,.03,.03,(MX,5.4+H_MAST+dy,MZ),b=0),'dk',id=73)

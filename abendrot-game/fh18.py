@@ -113,6 +113,7 @@ def make(p,k,RT,TH,BL,CAL,NCH,shield,crane):
         reg(lathe('sh',[(-.35*k,CAL*.5),(.1*k,CAL*.5),(.3*k,CAL*.38),(.42*k,.02)],(x,1.12*k,RZ),'z',10),'d',id=79)   # 彈頭
         reg(lathe('bd',[(-.2*k,CAL*.53),(-.15*k,CAL*.53)],(x,1.12*k,RZ),'z',10),'brass',id=79)
     reg(poly('srl',[(-RW/2,1.38*k,RZ-.45*k),(RW/2,1.38*k,RZ-.45*k)],.03),'m')               # 選擇台車軌道
+    for s in(-1,1):reg(box('srlp',.05,.38*k,.05,(s*(RW/2+.02),1.22*k,RZ-.45*k),b=0),'dk')
     reg(box('selc',.3*k,.25*k,.3*k,(-RW/4,1.38*k,RZ-.45*k),b=.02),'b',id=80)
     reg(poly('chu',[(RW/2-.1,1.25*k,RZ+.3*k),(RW/2+.3,1.2*k,RZ+.9*k),(1.1*k,1.1*k,-1.6*k)],.09*k,n=4),'m')   # 斜槽：選好的彈頭＋藥筒滑到擺出位置的托盤
     reg(tube('pcb',[(0,.2,0),(.1,.5*k,-.8*k),(.2,.65*k,RZ+.5*k)],.03,4),'dk')
