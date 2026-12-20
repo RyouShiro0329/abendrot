@@ -1568,9 +1568,7 @@ function beachDress(seed){beachClear();if(MAP.k!='l1n')return;
  // 擱淺燒毀的登陸艇：3～5 艘，散在低潮線到第一道障礙帶之間
  const n=3+(R()*3|0);for(let i=0;i<n;i++){const X=rr(-195,195),u=rr(-4,40),z=shoreL(X)+u,x=s*X,{g}=lcraft(scene,true);g.position.set(x,Math.max(-.6,height(x,z))-.35,z);g.rotation.set(rr(-.04,.08),rr(-.9,.9),rr(-.12,.12));g.updateMatrixWorld(true);
   const p={mesh:g,m:g.children[0].material,r:3,hp:1e9,kind:'solid',col:0x3a3833,x,z};g.userData.prop=p;g.traverse(c=>{c.userData.prop=p});props.push(p);BD.props.push(p);if(R()<.75)BD.burn.push(v(x,Math.max(0,height(x,z))+1.4,z))}
- // 灘頭彈坑：艦砲與轟炸留下的，潮間帶上淺、積水
- for(let i=0;i<26;i++){const X=rr(-200,200),u=rr(8,150),z=shoreL(X)+u,x=s*X,r=rr(1.2,2.8),b=new B(),wet=u<L1.TIDE;b.cyl(r,r*1.1,.05,0,.04,0,wet?0x6f7470:0x4e4334,{seg:12,k:0});for(let j=0;j<7;j++){const a=j*.9+R();b.box(.8,.25,.5,Math.cos(a)*(r+.3),.08,Math.sin(a)*(r+.3),wet?0x8a8470:0x6b5a44,{ry:a,k:6})}
-  const m=mat(),k=b.mesh(m);k.position.set(x,Math.max(0,height(x,z)),z);k.raycast=()=>{};scene.add(k);k.updateMatrixWorld();const p={mesh:k,m,r:0,hp:1e9,kind:'flat',col:0x4e4334,x,z};k.userData.prop=p;props.push(p);BD.props.push(p)}
+ // （v0.87.1 移除灘頭水平圓盤假彈坑：潮溝與坡面上會懸空穿模）
  // 崖坡草火：4～6 處
  const m2=4+(R()*3|0);for(let i=0;i<m2;i++){const X=rr(-200,200);if(L1.DR.some(d=>Math.abs(X-d.X)<d.w1))continue;const z=L1.cliffF(X)+rr(12,70),x=s*X;BD.smk.push(v(x,height(x,z)+.5,z))}}
 function beachAmb(dt){if(MAP.k!='l1n'||mode!='field'||!P)return;const VP=spec||P,onB=VP.pos.z<L1.cliffF(L1.s*VP.pos.x)+30;

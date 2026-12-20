@@ -130,9 +130,7 @@ export function build(scene,rnd){initL1();l1Tex();const s=L1.s,props=[];MINES.le
  // 隆美爾蘆筍（反空降木樁，考據：內陸開闊地、間距 8～10 公尺）：機場北邊、核心區南邊的田、河谷北段西岸草地
  const asp=(r,step)=>{for(let z=r[1];z<r[3];z+=step)for(let X=r[0];X<r[2];X+=step){const XX=X+(rnd()-.5)*3,zz=z+(rnd()-.5)*3;if(!free(XX,zz)||rnd()<.25)continue;const[x]=W(XX,zz),b=new B();b.rod(0,0,0,.2,3.4,.1,.13,0x6d583a,{k:5});add(b,x,zz,{r:.25,hp:25,kind:'tree',col:0x6d583a})}};
  asp([60,290,200,330],10);asp([-470,650,-260,700],10);asp([300,120,336,190],10);
- // 被炸過的彈坑
- const crater=(x,z,r)=>{const b=new B();b.cyl(r,r*1.1,.06,0,.04,0,0x4e4334,{seg:12,k:0});for(let i=0;i<8;i++){const a=i*.8+rnd();b.box(.9,.3,.6,Math.cos(a)*(r+.3),.1,Math.sin(a)*(r+.3),0x6b5a44,{ry:a,k:6})}add(b,x,z,{r:0,kind:'flat',flat:1})};
- for(let i=0;i<80;i++){const X=-230+rnd()*460,z=-520+rnd()*280;if(!free(X,z)||Math.abs(z-zf(X)-45)<44)continue;const[x]=W(X,z);crater(x,z,1.2+rnd()*1.4)}
+ // （v0.87.1 移除舊版水平圓盤假彈坑：斜坡上會一半懸空、一半穿模）
  // ================= 2. 樹籬區 =================
  // 田塊：北半每 71 公尺一道樹籬、南半 150 公尺的大田，每塊田一個開口（l1ter.js 的 F.hedges）
  const BOCR=L1.REG.boc;
