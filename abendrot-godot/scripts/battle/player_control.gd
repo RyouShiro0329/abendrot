@@ -53,6 +53,8 @@ var _back_tick := 0.0
 var _back_at := Vector3.ZERO
 var _back_home: Part
 var _back_want := false
+var _era := 0
+var _gat_count := 0
 
 func setup() -> void:
 	stats = loadout.derive()
@@ -75,13 +77,15 @@ func setup() -> void:
 			break
 	if unit.data.get("muzP") is Dictionary:
 		back = "msl"
-		back_ammo = 12
+		back_ammo = 18 if Progress.has("s3") else 12
 	elif unit.data.get("muzH") is NodePath:
 		back = "how"
-		back_ammo = 10
+		back_ammo = 14 if Progress.has("s3") else 10
 	elif unit.parts.has("pack"):
 		back = str(loadout.mod.back)
-		back_ammo = 3 if back == "rep" else 2
+		back_ammo = (4 if Progress.has("aY") else 3) if back == "rep" else 2
+	_era = 3 if Progress.has("aX") else 0
+	combat.player_era = _era
 	targeting.combat = combat
 	targeting.ai = battle.ai
 	controls.button_up.connect(_on_button_up)
@@ -137,8 +141,8 @@ func _on_button_down(name: String) -> void:
 ## 主砲目前彈種的裝填秒數
 func reload_time(s: Slot = null) -> float:
 	if s and s.kind == "rkt":
-		return 6.0
-	return float(Arsenal.SHELLS[shell].cd) * (1.15 if s and s.heavy else 1.0)
+		return 4.5 if Progress.has("s2") else 6.0
+	return float(Arsenal.SHELLS[shell].cd) * (1.15 if s and s.heavy else 1.0) * (0.92 if Progress.has("f1") else 1.0)
 
 func _pulse(kind: String) -> void:
 	for s in slots:
@@ -178,7 +182,12 @@ func _move(dt: float) -> void:
 	for k in unit.parts:
 		if (unit.parts[k] as Part).lame:
 			lame += 1
-	var speed := SPEED * (1.0 - lame * float(stats.lame)) * float(stats.speed) * (1.0 - 0.42 * map.terrain_data.slow(unit.pos.x, unit.pos.z))
+	var speed := SPEED * (1.0 - lame * float(stats.lame)) * float(stats.speed) * (1.0 - (0.21 if Progress.has("m1") else 0.42) * map.terrain_data.slow(unit.pos.x, unit.pos.z))
+	var hull := unit.hull()
+	if Progress.has("mX") and hull.hp < hull.max_hp * 0.35:
+		speed *= 1.3                       # 急速脫離
+	if Progress.has("a3") and battle.clock() - combat.player_hit_time > 5.0 and hull.hp < hull.max_hp * 0.6:
+		hull.hp = minf(hull.max_hp * 0.6, hull.hp + 2.0 * dt)   # 戰場損管
 	# 搖桿方向以鏡頭為準：往上推＝往畫面深處走
 	var want := (Vector3(sin(a), 0, cos(a)) * -inp.y + Vector3(-cos(a), 0, sin(a)) * inp.x) * speed
 	if battle.dev_walk > 0.0:
@@ -199,7 +208,10 @@ func _aim_point() -> Vector3:
 	var part := targeting.part()
 	if targeting.foe and part:
 		var c := part.center()
-		return c + targeting.foe.vel * (c.distance_to(unit.pos) / float(Arsenal.SHELLS[shell].v))
+		combat.focus = part
+		var shell_speed := float(Arsenal.SHELLS[shell].v) if Progress.has("f5") else 62.0   # 沒有火控計算機時一律用 62 公尺／秒估前置量
+		return c + targeting.foe.vel * (c.distance_to(unit.pos) / shell_speed)
+	combat.focus = null
 	return unit.pos + Vector3(sin(a), 0, cos(a)) * 40.0 + Vector3(0, 2.4, 0)
 
 func _eject(s: Slot, size: Vector3, color: Color) -> void:
@@ -224,7 +236,11 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	s.shells[shell] = int(s.shells[shell]) - 1
 	var m := s.muzzle.global_position
 	var spread := float(sh.sp) * (0.8 if s.long else 1.0) * (1.6 if s.heavy else 1.0)
-	shots.fire(unit, m, aim, spread, sh.v, sh.pen, sh.dmg, true, sh.he)
+	if Progress.has("f3"): spread *= 0.8
+	if Progress.has("m2") and unit.vel.length() > 1.0: spread *= 0.6
+	if Progress.has("m5") and targeting.foe: spread *= 0.95
+	var boost := Progress.has("f2")
+	shots.fire(unit, m, aim, spread, sh.v, float(sh.pen) + (10.0 if boost else 0.0), float(sh.dmg) * (1.08 if boost else 1.0), true, sh.he, 1.6, 3.9 if Progress.has("fB") else Arsenal.HE_RADIUS)
 	fx.flash(m, 2.8 if s.long else 2.3, 5.5 if s.long else 4.5)
 	fx.smoke(m, 5, 0.6, Color(0.62, 0.58, 0.5), 0.8, 1.0, 1.6, 0.8)
 	fx.dust(Vector3(m.x, Gfx.height(m.x, m.z), m.z), 9, 1.0)
@@ -245,7 +261,9 @@ func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	s.cooldown = g.cd
 	s.ammo = maxi(0, s.ammo - 2)
 	var m := s.muzzle.global_position
-	shots.fire(unit, m, aim, float(g.sp) * (1.6 if s.heavy else 1.0), Arsenal.GATLING_SPEED, g.pen, g.dmg)
+	_gat_count += 1
+	var chain := 20.0 if Progress.has("sY") and _gat_count % 4 == 0 else 0.0   # 穿甲彈鏈
+	shots.fire(unit, m, aim, float(g.sp) * (1.6 if s.heavy else 1.0), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg)
 	fx.flash(m, 0.95, 1.2)
 	rig.shake = maxf(rig.shake, 0.05)
 	_eject(s, Vector3(0.07, 0.07, 0.24), Color(0.95, 0.76, 0.34))
@@ -258,7 +276,7 @@ func _rocket_pod(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> voi
 		s.want = 0.0
 		s.salvo = mini(6, s.ammo)
 		s.salvo_tick = 0.0
-		s.cooldown = 6.0
+		s.cooldown = reload_time(s)
 		s.salvo_at = aim
 	if s.salvo > 0 and alive and s.muzzle:
 		s.salvo_tick -= dt
@@ -281,7 +299,7 @@ func _back(aim: Vector3, dt: float) -> void:
 			back_charge = 0.0
 			return
 		if controls.is_held("back") and back_charge <= 0.0 and back_cooldown <= 0.0:
-			back_charge = 4.0 if back == "rep" else 3.0
+			back_charge = (3.0 if Progress.has("aY") else 4.0) if back == "rep" else 3.0
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "維修中，別移動" if back == "rep" else "補彈中，別移動", "y")
 		if back_charge > 0.0:
 			if unit.vel.length() > 1.2 or not controls.is_held("back"):
@@ -297,7 +315,7 @@ func _back(aim: Vector3, dt: float) -> void:
 					for k in unit.parts:
 						var q: Part = unit.parts[k]
 						if q.alive:
-							q.hp = minf(q.max_hp, q.hp + q.max_hp * 0.3)
+							q.hp = minf(q.max_hp, q.hp + q.max_hp * (0.38 if Progress.has("a5") else 0.3))
 					combat.noted.emit(unit.pos + Vector3(0, 4, 0), "維修完成", "y")
 				else:
 					for s in slots:
@@ -309,11 +327,11 @@ func _back(aim: Vector3, dt: float) -> void:
 		var p: Part = unit.parts.get("how")
 		var muzzle := unit.get_node_or_null(unit.data.muzH) as Node3D
 		if p and p.alive and back_ammo > 0 and want and back_cooldown <= 0.0 and muzzle:
-			back_cooldown = 7.0
+			back_cooldown = 7.0 * (0.85 if Progress.has("fY") else 1.0)
 			back_ammo -= 1
 			var t := aim + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
 			t.y = Gfx.height(t.x, t.z)
-			rockets.launch(unit, muzzle.global_position, t, 0.85, true)
+			rockets.launch(unit, muzzle.global_position, t, 0.85, true, 11.0 * 1.25 if Progress.has("fY") else 0.0)
 			fx.flash(muzzle.global_position, 2.2, 4.0)
 			rig.shake = maxf(rig.shake, 0.25)
 		return
@@ -327,7 +345,7 @@ func _back(aim: Vector3, dt: float) -> void:
 	if not pods.is_empty() and back_ammo > 0 and want and back_cooldown <= 0.0 and _back_salvo == 0:
 		_back_salvo = mini(4, back_ammo)
 		_back_tick = 0.0
-		back_cooldown = 9.0
+		back_cooldown = 9.0 * (0.85 if Progress.has("fY") else 1.0)
 		_back_at = aim
 		_back_home = targeting.part()
 	if _back_salvo > 0 and not pods.is_empty():
@@ -339,5 +357,5 @@ func _back(aim: Vector3, dt: float) -> void:
 			back_ammo -= 1
 			var muzzle := unit.get_node_or_null((unit.data.muzP as Dictionary).get(k, ^"")) as Node3D
 			if muzzle:
-				rockets.launch(unit, muzzle.global_position, _back_at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 0.5, false, 0.0, 0.0, _back_home if _back_home and _back_home.alive else null)
+				rockets.launch(unit, muzzle.global_position, _back_at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 0.5, false, 0.0, 0.0, _back_home if _back_home and _back_home.alive else null) if not Progress.has("fY") else rockets.launch(unit, muzzle.global_position, _back_at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 0.5, false, 4.5 * 1.25, 0.0, _back_home if _back_home and _back_home.alive else null)
 			rig.shake = maxf(rig.shake, 0.1)

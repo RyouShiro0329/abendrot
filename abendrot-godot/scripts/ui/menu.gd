@@ -2,7 +2,7 @@ class_name Menu
 extends Control
 ## 基地的各個選單畫面：主選單、出擊（任務與登陸點）、系統設定、戰地百科、任務結算。
 ## 用 Godot 的版面節點排，螢幕大小改變時整個重排，內容太長可以拖曳捲動。
-## 還沒搬：天賦、細部改裝與各國套件、連線合作、基地的 3D 機庫背景、百科的模型檢視與說明文字。
+## 還沒搬：細部改裝與各國套件、補給券與商店、連線合作、基地的 3D 機庫背景、百科的模型檢視與說明文字。
 
 signal sortie(drop_zone: int)
 
@@ -47,6 +47,7 @@ func show_page(which: String) -> void:
 		"book": _book(col)
 		"debrief": _debrief(col)
 		"loadout": _loadout(col)
+		"talents": _talents(col)
 
 func _title(col: VBoxContainer, text: String, sub := "") -> void:
 	col.add_child(UiTheme.label(text, UiTheme.YELLOW, 2 * UiTheme.font_size(get_viewport_rect().size) / 12))
@@ -58,10 +59,10 @@ func _back(col: VBoxContainer) -> void:
 	col.add_child(UiTheme.button("返回基地", show_page.bind("home")))
 
 func _home(col: VBoxContainer) -> void:
-	_title(col, "往日餘暉", "ABENDROT　Godot 重建版")
+	_title(col, "往日餘暉", "ABENDROT　Godot 重建版　　%s　經驗 %d" % [Progress.rank_name(), Progress.xp])
 	col.add_child(UiTheme.button("出擊作戰", show_page.bind("sortie")))
 	col.add_child(UiTheme.button("整備改裝", show_page.bind("loadout")))
-	col.add_child(UiTheme.button("天賦（尚未搬到新版）", func(): pass, false))
+	col.add_child(UiTheme.button("天賦", show_page.bind("talents")))
 	col.add_child(UiTheme.button("戰地百科", show_page.bind("book")))
 	col.add_child(UiTheme.button("系統設定", show_page.bind("settings")))
 
@@ -158,11 +159,12 @@ func _loadout(col: VBoxContainer) -> void:
 		var row := HFlowContainer.new()
 		for o: Array in g[2]:
 			var on: bool = lo.mod[key] == o[0]
-			row.add_child(UiTheme.button(("● " if on else "○ ") + str(o[1]), func():
+			var open: bool = Progress.unlocked(key, str(o[0]))
+			row.add_child(UiTheme.button(("● " if on else "○ ") + str(o[1]) + ("" if open else "（需天賦）"), func():
 				lo.mod[key] = o[0]
 				lo.fix()
 				lo.save()
-				show_page("")))
+				show_page(""), open))
 		col.add_child(row)
 	col.add_child(UiTheme.label("主砲配彈（合計最多 60 發）", UiTheme.YELLOW))
 	for k in ["ap", "he", "apds"]:
@@ -170,6 +172,8 @@ func _loadout(col: VBoxContainer) -> void:
 		var name := UiTheme.label("%s　%d 發" % [str(Arsenal.SHELLS[k].name), int(lo.mod[k])])
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name)
+		if not Progress.unlocked("shell", k):
+			name.text += "（需天賦）"
 		for step in [-10, 10]:
 			row.add_child(UiTheme.button("%+d" % step, func():
 				var total := int(lo.mod.ap) + int(lo.mod.he) + int(lo.mod.apds)
@@ -179,8 +183,40 @@ func _loadout(col: VBoxContainer) -> void:
 				lo.mod[k] = v
 				lo.fix()
 				lo.save()
-				show_page("")))
+				show_page(""), Progress.unlocked("shell", k)))
 		col.add_child(row)
+	_back(col)
+
+## 天賦：四條路線，每個節點顯示花費與說明；點數上限看軍階，重置免費
+func _talents(col: VBoxContainer) -> void:
+	_title(col, "天賦", "%s　已用 %d／%d 點（升軍階可增加上限）" % [Progress.rank_name(), Progress.spent(), Progress.cap()])
+	_back(col)
+	col.add_child(UiTheme.button("重置全部天賦（免費）", func():
+		Progress.reset()
+		Game.loadout.fix()
+		Game.loadout.save()
+		show_page("")))
+	for b: Dictionary in Progress.tree():
+		col.add_child(HSeparator.new())
+		col.add_child(UiTheme.label("%s　%s" % [str(b.n), str(b.d)], UiTheme.YELLOW))
+		for n: Dictionary in b.nodes:
+			var id := str(n.id)
+			var own := Progress.has(id)
+			var can := Progress.can_buy(id)
+			var need := []
+			for r in n.r:
+				need.append(str(Progress.node(str(r)).get("n", r)))
+			var text := "%s %s（%d 點）　%s" % ["✔" if own else "○", str(n.n), int(n.c), str(n.d)]
+			if not own and not need.is_empty():
+				text += "　前置：" + "、".join(need)
+			var btn := UiTheme.button(text, func():
+				Progress.buy(id)
+				show_page(""), can)
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+			if own:
+				btn.add_theme_color_override("font_disabled_color", UiTheme.YELLOW)
+			col.add_child(btn)
 	_back(col)
 
 ## 百科（基本版）：列出每種單位的名稱與各部位的耐久、裝甲。資料直接從單位檔讀
@@ -206,4 +242,5 @@ func _debrief(col: VBoxContainer) -> void:
 		col.add_child(UiTheme.label(("✔ " if o.done else "✘ ") + str(o.n), UiTheme.TEXT if o.done else UiTheme.DIM))
 	col.add_child(HSeparator.new())
 	col.add_child(UiTheme.label("擊毀 %d　作戰時間 %d 分 %02d 秒" % [int(r.get("kills", 0)), int(r.get("time", 0)) / 60, int(r.get("time", 0)) % 60]))
+	col.add_child(UiTheme.label("獲得經驗 %d　軍階 %s%s" % [int(r.get("xp", 0)), str(r.get("rank", Progress.rank_name())), "（晉升）" if r.get("promoted", false) else ""], UiTheme.YELLOW))
 	_back(col)

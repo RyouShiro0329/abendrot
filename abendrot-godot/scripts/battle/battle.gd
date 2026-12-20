@@ -23,6 +23,7 @@ var mission := Mission.new()
 var _clock := 0.0
 var _mission_tick := 0.0
 var _ended := false
+var _xp := 0                     # 這場得到的經驗
 var pilot := PlayerControl.new()
 var player: Unit
 var dev_walk := 0.0              # 開發用：自動往鏡頭方向走的速度
@@ -143,7 +144,12 @@ func _ready() -> void:
 	controls.button_up.connect(_on_button)
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
 
+func clock() -> float:
+	return combat.clock
+
 func _on_killed(u: Unit, _ammo: bool) -> void:
+	if u != player:
+		_xp += int(Progress.KILL_XP.get(u.kind, 12))
 	if u == player and DevArgs.has("log"):
 		print("［戰場］座機被擊毀")
 
@@ -164,7 +170,11 @@ func end(won: bool, reason: String) -> void:
 	var obs := []
 	for ob in mission.objectives:
 		obs.append({n = ob.name, done = ob.done()})
-	Game.result = {won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs}
+	if won:
+		_xp += int((map.info.get("ms", [{}]) as Array)[0].get("xp", 0))
+	var rank_before := Progress.rank_name()
+	Progress.add_xp(_xp)
+	Game.result = {won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs, xp = _xp, rank = Progress.rank_name(), promoted = Progress.rank_name() != rank_before}
 	finished.emit()
 
 ## 產生一台單位並放到地圖上。which 是單位序號或檔名
