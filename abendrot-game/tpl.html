@@ -129,7 +129,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 #fa{right:22px;bottom:calc(266px + env(safe-area-inset-bottom));width:62px;height:62px;background:#16130fd9;font-size:.85rem;white-space:normal;line-height:1.1}#fa[aria-pressed=true]{background:var(--yl);color:#16130f}
 #shb{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 48px);left:50%;transform:translateX(-50%);z-index:5;min-height:32px;padding:2px 12px;font-size:.85rem;background:#16130fd9;border:1px solid var(--ol);color:var(--yl);white-space:nowrap}
 .pre #shb,.cmp #shb{display:none!important}
-#xh{position:fixed;left:50%;top:50%;pointer-events:none}#xh i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border:2px solid #ff5a44;border-radius:50%;box-shadow:0 0 0 1px #16130f}#xh i::after{content:"";position:absolute;left:11px;top:11px;width:2px;height:2px;background:#ff5a44}#xh span{position:absolute;left:18px;top:6px;white-space:nowrap;background:#16130fc0;padding:0 4px;font-size:.9rem}
+#xh{--spread-radius:3px;position:fixed;left:50%;top:50%;pointer-events:none}#xh i{position:absolute;transform:translate(-50%,-50%);width:calc(2 * var(--spread-radius));height:calc(2 * var(--spread-radius));box-sizing:border-box;border:1px solid #ff5a44;border-radius:50%;box-shadow:0 0 0 1px #16130f}#xh span{position:absolute;left:calc(var(--spread-radius) + 4px);top:6px;white-space:nowrap;background:#16130fc0;padding:0 4px;font-size:.9rem}
 .pre #fa,.cmp #fa,.cmp #xh{display:none!important}
 /* compact HUD for phones held sideways (short screens): nothing big in the middle */
 #ban{font-size:1.3rem;top:18%;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;padding:4px 12px;background:#16130fb0}

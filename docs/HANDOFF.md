@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.93.0（修復 `fh18.py` 的 `leFH 18`／`sFH 18` 輪胎比例與穿模問題，防盾整體前移至輪胎前緣前方並補固定支架與護裙；全面重做 `fcp.py` 瓦勒岬砲台射擊指揮所 `Leitstand Batterie`，對齊 `ostelle.py` 品質升級為大西洋長城雙層階梯式海防碉堡、四柱桁架無線電塔與雙側長基線測距耳莢大圓頂感測罩。已推送至 `main`，GitHub Pages 自動部署）
+- 版本：v0.93.1，玩家機體自由瞄準改用中空散布圈。
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`

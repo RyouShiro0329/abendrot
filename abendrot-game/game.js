@@ -856,6 +856,25 @@ let free=false,aimD=40,frP=-.14;const aimPt=v(),aimRay=new T.Raycaster();
 let frB=0,frPO=0,shSide=1,shCur=1,skyHide=false;const frP0=v(),frQ0=new T.Quaternion();
 function swapShoulder(){shSide=-shSide;const b=$('#shb');if(b)b.textContent=(shSide>0?'右肩':'左肩')+' ⇄'}
 function setFree(on){const was=free;free=on;$('#fa').textContent=free?'返回':'自由';$('#fa').setAttribute('aria-pressed',free);$('#xh').hidden=!free;const sb=$('#shb');if(sb){sb.hidden=!free||fpv;sb.textContent=(shSide>0?'右肩':'左肩')+' ⇄'}if(free&&!was){frPO=pitchO;orb=wrap(cyaw+orb);cyaw=0;pitchO=0;shCur=shSide}if(!free&&was&&!fpv){pitchO=frPO;frP0.copy(cam.position);frQ0.copy(cam.quaternion);frB=1;if(skyHide){skyHide=false;fpvBody()}}}
+const armRocketSpread=1.3;
+const spreadMuzzle=v();
+function updateSpreadRing(){
+ const slots=P.slots, left=$('#bg').classList.contains('on')||keys.KeyK||keys.ShiftLeft||inp.gat||slots[1].want>0;
+ const usable=S=>P.parts[S.key].alive&&(S.w=='can'?S.am[P.at]:S.ammo)>0;
+ const preferred=slots[left?1:0], S=usable(preferred)?preferred:slots.find(usable);
+ const ring=$('#xh i');
+ ring.hidden=!S||!P.alive;
+ if(ring.hidden)return;
+ const depth=Math.max(cam.near,cam.position.distanceTo(aimPt));
+ let radius;
+ if(S.w=='rkt')radius=Math.SQRT2*armRocketSpread;
+ else{
+  const spread=S.w=='can'?canStat(S).sp:LD.gat.sp*LD.gatSp[S.side];
+  radius=Math.sqrt(3)*spread*S.muz.getWorldPosition(spreadMuzzle).distanceTo(aimPt);
+ }
+ const pixels=radius*VH()*cam.projectionMatrix.elements[5]/(2*depth);
+ $('#xh').style.setProperty('--spread-radius',Math.max(3,pixels).toFixed(2)+'px');
+}
 function camFree(dt){const a=cyaw+orb,f=v(Math.sin(a),0,Math.cos(a)),rt=v(-Math.cos(a),0,Math.sin(a)),port=cam.aspect<1,dir=v(Math.sin(a)*Math.cos(frP),Math.sin(frP),Math.cos(a)*Math.cos(frP));
  shCur+=(shSide-shCur)*Math.min(1,dt*10);const highK=clamp((frP-.2)/.35,0,1),side=shCur*((port?2.6:3.2)+highK*.8)*Math.max(.75,zoom);
  const back=(port?14:12)*zoom,up=((port?7.8:7.0)-highK*2.2)*zoom;shake*=look.shk===0?0:Math.exp(-dt*8);
@@ -863,6 +882,7 @@ function camFree(dt){const a=cyaw+orb,f=v(Math.sin(a),0,Math.cos(a)),rt=v(-Math.
  const needHide=frP>.35&&P.alive;if(needHide!==skyHide){skyHide=needHide;fpvBody()}
  aimRay.set(cam.position,dir);aimRay.far=200;const ms=[...props.filter(p=>p.mesh.visible&&p.kind!='flat').map(p=>p.mesh)];for(const M of[...foes,...wrecks])if(M.root.visible)ms.push(...meshes(M));const h=aimRay.intersectObjects(ms,false)[0];aimPart=h&&h.object.userData.part&&!h.object.userData.part.mech.player?h.object.userData.part:null;
  if(h)aimPt.copy(h.point);else{const o=aimRay.ray.origin,d=aimRay.ray.direction;let t=2;for(;t<200;t+=1.5){const q=o.clone().addScaledVector(d,t);if(q.y<height(q.x,q.z))break}aimPt.copy(o).addScaledVector(d,t)}
+ updateSpreadRing();
  $('#xd').textContent=Math.round(aimPt.distanceTo(P.pos))+' 公尺'+(h&&h.object.userData.part&&!h.object.userData.part.mech.player?'　'+h.object.userData.part.label:'')}
 // first-person: eye on the cab roof, looks where the camera yaw points; guns aim at the centre of the screen
 let fpv=false,fpP=0,assist=false;const ck=$('#ck'),ckx=ck.getContext('2d');
@@ -1411,7 +1431,7 @@ function fireSlot(S,on,ok,t,dt,el){const p=P.parts[S.key],live=p.alive&&(S.w=='c
  else if(S.w=='gat'){const C=LD.gat,g=live&&on;el.style.setProperty('--r',0);S.spin+=((g?1:0)-S.spin)*Math.min(1,dt*5);if(p.alive)S.rot.rotation.z+=S.spin*dt*26;
   if(g&&S.spin>.5&&S.cd<=0&&ok){S.cd=C.cd;S.ammo=Math.max(0,S.ammo-2);P.gatN=(P.gatN||0)+1;P.noise=Math.max(P.noise,1.5);if(Math.random()<.2)dia();const m=S.muz.getWorldPosition(v());shoot(P,m,t,C.sp*LD.gatSp[S.side],75,{pen:C.pen+(has('sY')&&P.gatN%4==0?20:0),dmg:C.dmg});flash(m,.95,1.2);SND.gat(1);shake=Math.max(shake,.05);ej(v(.07,.07,.24),[.95,.76,.34],1)}}
  else{const RC=(has('s2')?4.5:6)*(has('fY')?.85:1)*(kf().rel||1);el.style.setProperty('--r',clamp(S.cd/RC,0,1));if(live&&on&&S.cd<=0&&ok&&!S.salvo){S.want=0;S.salvo=Math.min(6,S.ammo);S.st=0;S.cd=RC;S.tg=t.clone()}
-  if(S.salvo&&p.alive){S.st-=dt;if(S.st<=0){S.st=.1;S.salvo--;S.ammo--;P.noise=3;dia();const tt=S.tg.clone();tt.x+=rand(-1.3,1.3);tt.z+=rand(-1.3,1.3);launch(P,S.muz.getWorldPosition(v()),tt,.1);S.recoil=.5;shake=Math.max(shake,.12)}}}}
+  if(S.salvo&&p.alive){S.st-=dt;if(S.st<=0){S.st=.1;S.salvo--;S.ammo--;P.noise=3;dia();const tt=S.tg.clone();tt.x+=rand(-armRocketSpread,armRocketSpread);tt.z+=rand(-armRocketSpread,armRocketSpread);launch(P,S.muz.getWorldPosition(v()),tt,.1);S.recoil=.5;shake=Math.max(shake,.12)}}}}
 function howAI(M,tp,d,dt){const p=M.parts.how;if(!p||!p.alive||safe())return;if(M.hcd==null)M.hcd=rand(4,8);M.hcd-=dt;if(M.hcd>0||d<16||d>(M.hrng||999))return;
  M.hcd=rand(11,14)*Math.sqrt(nFight)*(spotted()?.85:1);const sc=3*(1+d/90)*(spotted()?.65:1),t=tp.clone().addScaledVector(P.vel,rand(.4,1.4));t.x+=rand(-sc,sc);t.z+=rand(-sc,sc);t.y=height(t.x,t.z);const m=M.muzH.getWorldPosition(v());
  launch(M,m,t,.85,{big:true,mark:t.clone()});gunBlast(m,t,.85);M.recoil=.8;SND.arty(m,1.1);label(t.clone().add(v(0,1,0)),'砲擊落點','r')}
