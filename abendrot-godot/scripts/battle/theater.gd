@@ -59,14 +59,14 @@ func _process(dt: float) -> void:
 	var gen := not _has_squad(GENERATOR) or _count(GENERATOR) > 0
 	if not gen and not _gen_down:
 		_gen_down = true
-		combat.noted.emit(player.pos + Vector3(0, 5, 0), "砲兵連發電機碉堡已經摧毀　甲砲兵陣地斷電停擺", "y")
+		combat.announced.emit("砲兵連發電機碉堡已經摧毀　甲砲兵陣地斷電停擺")
 	ai.command = 1.0
 	for s: Dictionary in SOURCES:
 		var n := 0 if (s.k == "artyA" and not gen) else _count(s.grp)
 		var was: int = alive.get(s.k, -1)
 		alive[s.k] = n
 		if was > 0 and n == 0:
-			combat.noted.emit(player.pos + Vector3(0, 5, 0), "%s已經摧毀　%s" % [s.n, "少 3 門重砲火力" if str(s.k).begins_with("arty") else ("不再有空襲" if s.k == "air" else "敵人失去指揮與雷達")], "y")
+			combat.announced.emit("%s已經摧毀　%s" % [s.n, "少 3 門重砲火力" if str(s.k).begins_with("arty") else ("不再有空襲" if s.k == "air" else "敵人失去指揮與雷達")])
 		if n > 0 and s.k == "c3":
 			ai.command = 0.8
 	if ai.is_safe() or player.pos.z < _shore(player.pos.x) + 20.0:
@@ -90,7 +90,7 @@ func _process(dt: float) -> void:
 		return                         # 太近了，重砲打不到自己腳邊
 	_arty = randf_range(18.0, 26.0) * ai.command * (1.0 if observed else 1.5)
 	var n := int(alive[src.k])
-	combat.noted.emit(player.pos + Vector3(0, 5, 0), "%s砲擊　還有 %d 門重砲%s" % [src.n, n, "（觀測所指揮）" if observed else "（小隊回報，散布大）"], "r")
+	combat.announced.emit("%s砲擊　還有 %d 門重砲%s" % [src.n, n, "（觀測所指揮）" if observed else "（小隊回報，散布大）"])
 	var radius := 6.0 if observed else 15.0
 	var center := player.pos if observed else ai.report_pos
 	for i in n:

@@ -1,59 +1,78 @@
 class_name TouchControls
 extends Node
-## 觸控與鍵鼠輸入：螢幕左側拖曳是搖桿，其餘地方拖曳是轉鏡頭、輕點、按住不動；
-## 電腦用方向鍵移動、按住滑鼠左鍵拖曳轉鏡頭、空白鍵等於輕點。
+## 觸控與鍵鼠輸入。多指同時操作：每根手指按下時決定它是「某個按鍵」、「搖桿」還是「轉鏡頭」，之後一路歸它。
+## 按鍵的位置由介面（ui/hud.gd）告訴這裡：buttons＝名稱 → 螢幕上的範圍。
+## 電腦：方向鍵或 WASD 移動，按住滑鼠拖曳轉鏡頭（滑鼠會被當成一根手指），J 主砲、K 機砲、Tab 換目標、R 換部位、L 鎖定開關。
 
 signal looked(delta: Vector2)
-## 輕點一下（沒有拖曳）
-signal tapped(at: Vector2)
+## 按鍵被按下、放開（放開時 inside＝手指還在按鍵上，沒有滑出去）
+signal button_down(name: String)
+signal button_up(name: String, inside: bool)
 
-var _stick := Vector2.ZERO
-var _stick_id := -1
-var _stick_from := Vector2.ZERO
-var _look_id := -1
-var _look_moved := 0.0
-var _look_since := 0.0
-## 右側手指按住不動超過 0.25 秒（機砲連射用）
-var holding := false
-var force_hold := false          # 開發測試用：當成一直按住
+var buttons := {}                # 名稱 → Rect2
+var stick_origin := Vector2.ZERO # 搖桿中心（介面畫搖桿用）
+var stick := Vector2.ZERO        # 搖桿輸入（長度 0～1；y 負的是往前）
+var stick_radius := 60.0
 
-func _process(dt: float) -> void:
-	if _look_id >= 0:
-		_look_since += dt
-	holding = force_hold or (_look_id >= 0 and _look_since > 0.25 and _look_moved < 12.0)
+var _owner := {}                 # 手指編號 → "stick"、"look" 或按鍵名稱
+var _held := {}                  # 按鍵名稱 → 是否按著（觸控或鍵盤）
 
-## 目前的移動輸入（長度 0～1；y 負的是往前）
+const KEYS := {KEY_J: "cannon", KEY_SPACE: "cannon", KEY_K: "gatling", KEY_TAB: "target", KEY_R: "part", KEY_L: "lock"}
+
 func move() -> Vector2:
-	if _stick.length() > 0.05:
-		return _stick
-	return Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	if stick.length() > 0.05:
+		return stick
+	var k := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
+	if Input.is_key_pressed(KEY_A): k.x -= 1.0
+	if Input.is_key_pressed(KEY_D): k.x += 1.0
+	if Input.is_key_pressed(KEY_W): k.y -= 1.0
+	if Input.is_key_pressed(KEY_S): k.y += 1.0
+	return k.limit_length(1.0)
+
+func is_held(name: String) -> bool:
+	return _held.get(name, false)
+
+## 開發測試用
+func set_held(name: String, on: bool) -> void:
+	_held[name] = on
+
+func _button_at(p: Vector2) -> String:
+	for name: String in buttons:
+		if (buttons[name] as Rect2).has_point(p):
+			return name
+	return ""
 
 func _unhandled_input(ev: InputEvent) -> void:
-	var w := float(get_tree().root.size.x)
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
-			if ev.position.x < w * 0.4 and _stick_id < 0:
-				_stick_id = ev.index
-				_stick_from = ev.position
-			elif _look_id < 0:
-				_look_id = ev.index
-				_look_moved = 0.0
-				_look_since = 0.0
-		else:
-			if ev.index == _stick_id:
-				_stick_id = -1
-				_stick = Vector2.ZERO
-			if ev.index == _look_id:
-				_look_id = -1
-				if _look_moved < 12.0 and _look_since <= 0.25:
-					tapped.emit(ev.position)
-	elif ev is InputEventScreenDrag:
-		if ev.index == _stick_id:
-			_stick = ((ev.position - _stick_from) / (w * 0.07)).limit_length(1.0)
-		elif ev.index == _look_id:
-			_look_moved += ev.relative.length()
+			var b := _button_at(ev.position)
+			if b != "":
+				_owner[ev.index] = b
+				_held[b] = true
+				button_down.emit(b)
+			elif ev.position.x < get_viewport().get_visible_rect().size.x * 0.4 and not _owner.values().has("stick"):
+				_owner[ev.index] = "stick"
+				stick_origin = ev.position
+			else:
+				_owner[ev.index] = "look"
+		elif _owner.has(ev.index):
+			var who: String = _owner[ev.index]
+			_owner.erase(ev.index)
+			if who == "stick":
+				stick = Vector2.ZERO
+			elif who != "look":
+				_held[who] = false
+				button_up.emit(who, buttons.has(who) and (buttons[who] as Rect2).grow(12.0).has_point(ev.position))
+	elif ev is InputEventScreenDrag and _owner.has(ev.index):
+		var who: String = _owner[ev.index]
+		if who == "stick":
+			stick = ((ev.position - stick_origin) / stick_radius).limit_length(1.0)
+		elif who == "look":
 			looked.emit(ev.relative)
-	elif ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		looked.emit(ev.relative)
-	elif ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_SPACE:
-		tapped.emit(Vector2.ZERO)
+	elif ev is InputEventKey and not ev.echo and KEYS.has(ev.keycode):
+		var b: String = KEYS[ev.keycode]
+		_held[b] = ev.pressed
+		if ev.pressed:
+			button_down.emit(b)
+		else:
+			button_up.emit(b, true)

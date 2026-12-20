@@ -115,6 +115,13 @@ func _process(_dt: float) -> void:
 	_ident_cam.far = camera.far
 	_post.set_shader_parameter("far", camera.far)
 
+## 世界座標 → 螢幕座標（介面用）
+func to_screen(world_pos: Vector3) -> Vector2:
+	return camera.unproject_position(world_pos) * (_screen.size / Vector2(_view.size))
+
+func is_in_front(world_pos: Vector3) -> bool:
+	return not camera.is_position_behind(world_pos)
+
 ## 存一張螢幕截圖（開發用）
 func save_shot(path: String) -> void:
 	get_tree().root.get_texture().get_image().save_png(path)

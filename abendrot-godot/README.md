@@ -26,7 +26,9 @@
 | `scripts/world/terrain.gd` | 把地面畫出來（切成一塊塊，看不到的不畫） |
 | `scripts/world/grass.gd`、`grass_data.gd` | 跟著座機走的草地 |
 | `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
-| `scripts/input/touch_controls.gd` | 觸控搖桿、拖曳轉鏡頭、輕點；電腦鍵鼠 |
+| `scripts/input/touch_controls.gd` | 多點觸控：每根手指歸屬搖桿、轉鏡頭或某個按鍵；電腦鍵鼠 |
+| `scripts/ui/hud.gd` | 戰場介面：搖桿、開火鍵、鎖定與部位鍵、羅盤、小地圖、耐久與速度、目標資訊、準星、戰場文字、橫幅、作戰失敗畫面 |
+| `scripts/battle/targeting.gd` | 鎖定目標與部位選擇 |
 | `scripts/units/unit.gd` | 單位：材質、部位、命中外形、移動、瞄準、身體姿勢、落腳、殘骸姿態 |
 | `scripts/units/leg.gd` | 一條腿的資料與關節角度計算 |
 | `scripts/units/unit_catalog.gd` | 單位清單：用序號或檔名產生單位 |
@@ -36,6 +38,7 @@
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
 | `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記） |
+| `assets/fonts/px.woff2` | 像素字型（Fusion Pixel 12px，和舊版同一套；授權見同資料夾的 px-LICENSE.txt） |
 | `assets/models/*.res` | 419 個模型（由舊版 `bl.js` 轉成 Godot 原生網格，**產生出來的，不手改**） |
 | `assets/units/*.scn`、`catalog.json` | 座機與 68 種單位的場景與清單（**產生出來的，不手改**） |
 | `assets/maps/l1n/` | 等級一戰區：地面資料、五個分區的場景物件、草叢、地圖資料（小隊編成、任務、登陸點）（**產生出來的，不手改**） |
@@ -71,7 +74,7 @@ cd ../abendrot-godot/tools && node bake_map.mjs
 godot --headless --path abendrot-godot -s tools/import_map.gd
 ```
 
-`bake_map.mjs` 用瀏覽器開舊版測試頁，讀出實際擺出來的戰場，所以包含建圖後才做的調整。開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位、`--fire` 每秒開一砲、`--gat` 機砲連射、`--walk[=速度]` 自動往鏡頭方向走、`--grace=秒數` 開場多久內敵人不會發現座機（預設 3）、`--seed=數字` 固定這次的隨機編成、`--report` 當成座標一直被回報（測砲擊）。戰場訊息（跳彈、擊毀等）在介面做好之前先印在主控台。
+`bake_map.mjs` 用瀏覽器開舊版測試頁，讀出實際擺出來的戰場，所以包含建圖後才做的調整。開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位、`--fire` 每秒開一砲、`--gat` 機砲連射、`--walk[=速度]` 自動往鏡頭方向走、`--grace=秒數` 開場多久內敵人不會發現座機（預設 3）、`--seed=數字` 固定這次的隨機編成、`--report` 當成座標一直被回報（測砲擊）。加 `--log` 會把戰場訊息（跳彈、擊毀、橫幅）也印到主控台。
 
 ## 畫面做法（和舊版不同的地方）
 

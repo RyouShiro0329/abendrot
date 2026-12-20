@@ -56,7 +56,7 @@ func _process(dt: float) -> void:
 		_mortar = randf_range(2.0, 3.5)
 		for m in _sources(MACHINE_GUNS + MORTARS + ["c677", "r667"], 300.0):
 			ai.alert(m)
-		combat.noted.emit(player.pos + Vector3(0, 5, 0), "潮間帶在預先標定的火網裡：快衝到卵石堤後面", "r")
+		combat.announced.emit("潮間帶在預先標定的火網裡：快衝到卵石堤後面")
 	var cover := u > TIDE + 2.0
 	_mg -= dt
 	if _mg <= 0.0 and not cover:
