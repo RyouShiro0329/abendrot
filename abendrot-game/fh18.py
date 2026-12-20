@@ -22,9 +22,21 @@ def make(p,k,RT,TH,BL,CAL,NCH,shield,crane):
     R=[]
     N=44
     for i in range(N):
-        a=2*pi*i/N;c,s=math.cos(a),math.sin(a);h=.0 if s>.6 else 1.0*k   # 前方土堤壓低（射界）
-        R.append([(c*RP,-.02,s*RP),(c*(RP+.4),.25+h,s*(RP+.4)),(c*(RP+1.4),.15+h*.8,s*(RP+1.4)),(c*(RP+2.6),-.02,s*(RP+2.6))])
-    reg(loft('berm',[[R[i][j] for i in range(N)] for j in range(4)],cap=False),'w',25,kind=0)
+        a=2*pi*i/N;c,s=math.cos(a),math.sin(a);h=.32*k if s>.55 else 1.05*k   # 前方射界壓低成混凝土門檻
+        R.append([
+            (c*RP,-.05,s*RP),
+            (c*RP,h-.08,s*RP),
+            (c*(RP+.10),h,s*(RP+.10)),
+            (c*(RP+.78),h,s*(RP+.78)),
+            (c*(RP+.88),h-.08,s*(RP+.88)),
+            (c*(RP+.90),-.05,s*(RP+.90)),
+        ])
+    reg(loft('berm',[[R[i][j] for i in range(N)] for j in range(6)],cap=False),'a',25)
+    # 頂緣混凝土壓邊環（分段貼合兩側與後方胸牆）
+    for i in range(N):
+        a=2*pi*(i+.5)/N;c,s=math.cos(a),math.sin(a)
+        if s>.55:continue
+        reg(box('cap',.92,.09,(2*pi*(RP+.45)/N)*.96,(c*(RP+.44),1.05*k+.035,s*(RP+.44)),(0,-a+pi/2,0),b=.015),'c',25)
     reg(poly('rail',[(math.cos(i*pi/32)*RT,.07,math.sin(i*pi/32)*RT) for i in range(64)],.06,cyc=True),'dk')
     for i in range(48):a=i*pi/24;reg(box('tie',.18,.07,.8,(math.cos(a)*RT,.03,math.sin(a)*RT),(0,-a+pi/2,0),b=0),'w',kind=6,id=71)
     reg(lathe('base',[(0,.55*k),(.12,.5*k),(.16,.3*k)],(0,0,0),'y',18),'m')               # 頂柱底座＋滑環
@@ -33,7 +45,8 @@ def make(p,k,RT,TH,BL,CAL,NCH,shield,crane):
     for i in range(4):reg(box('lmp',.06,.06,.03,(cx+.1*i-.15,1.05,cz+.26),(0,-.8,0),b=0),'red',kind=3,id=72)
     tx,tz=cx+1.1,cz-.3
     reg(box('tel',.5,.4,.35,(tx,.5,tz),(0,-.8,0),b=.02),'dk');reg(box('tst',.1,.3,.1,(tx,.15,tz),b=0),'m')   # 野戰電話／無線電箱
-    reg(poly('ant',[(tx+.15,.7,tz),(tx+.15,3.2*k,tz)],.015),'m')
+    reg(lathe('antb',[(.68,.065),(.82,.045)],(tx+.15,0,tz),'y',8),'m')
+    reg(poly('ant',[(tx+.15,.7,tz),(tx+.15,3.2*k,tz)],.030),'m')
     reg(tube('cc',[(cx,.1,cz),(cx*.5,.03,cz*.5),(0,.04,0)],.045,4),'dk')                 # 電纜：控制櫃→頂柱滑環
     reg(tube('ln',[(cx,.05,cz),(cx-1.5,.03,cz-1.2),(cx-RP*.4,-.15,cz-RP*.5)],.035,4),'dk')   # 地下電纜往發電機碉堡
     for s in(-1,1):                                                                         # 土堤裡的彈藥龕

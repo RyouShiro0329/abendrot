@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.84.0（戰術地圖新增 1×～3.5× 放大縮小與拖曳／雙指捏合，並補齊金色菱形任務目標、防空準星與核心設施圖示。已推送至 `main`，GitHub Pages 自動部署；試玩作品待有發布工具的環境補發）
+- 版本：v0.91.0（全單位模型大體檢：新版 `headlamp` 前燈護罩、`vkit.tire()` 立體輪圈修復、鬼火 `ir` 整台重做、多處寫反防盾／擋泥板／翼牆壓頂修正、固定工事遊戲內移除 `_earth` 覆土、`fv38` 沙包牆與 `sfh`/`lefh` 天線修復、`lefh`/`sfh`/`pak43` 改建鋼筋混凝土環形胸牆、補齊多項獨立可破壞部位、更新 `docs/DESIGN.md`。已推送至 `main`，GitHub Pages 自動部署）
 - 連線版：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`

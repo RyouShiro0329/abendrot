@@ -11,11 +11,22 @@ RR=3.7
 cur[0]='p43_pos'
 reg(box('gd',24,.1,24,(0,-.05,0),b=0),'d',kind=0,id=70)
 R=[]
-for k in range(40):
-    a=2*pi*k/40;c,s=math.cos(a),math.sin(a)
-    R.append([(c*5.2,-.02,s*5.2),(c*5.6,.9,s*5.6),(c*6.6,.7,s*6.6),(c*7.6,-.02,s*7.6)])
-P=[[R[k][j] for k in range(40)] for j in range(4)]
-reg(loft('berm',P,cap=False),'w',25,kind=0)
+N=40
+for k in range(N):
+    a=2*pi*k/N;c,s=math.cos(a),math.sin(a)
+    R.append([
+        (c*5.35,-.05,s*5.35),
+        (c*5.35,.78,s*5.35),
+        (c*5.45,.86,s*5.45),
+        (c*6.05,.86,s*6.05),
+        (c*6.15,.78,s*6.15),
+        (c*6.18,-.05,s*6.18),
+    ])
+P=[[R[k][j] for k in range(N)] for j in range(6)]
+reg(loft('berm',P,cap=False),'a',25)
+for k in range(N):
+    a=2*pi*(k+.5)/N;c,s=math.cos(a),math.sin(a)
+    reg(box('cap',.88,.08,(2*pi*5.75/N)*.96,(c*5.75,.89,s*5.75),(0,-a+pi/2,0),b=.015),'c',25)
 for r0 in(RR-.35,RR+.35):reg(poly('rail',[(math.cos(i*pi/24)*r0,.06,math.sin(i*pi/24)*r0) for i in range(48)],.05,cyc=True),'dk')
 for i in range(48):a=i*pi/24;reg(box('tie',.15,.06,1.0,(math.cos(a)*RR,.02,math.sin(a)*RR),(0,-a+pi/2,0),b=0),'w',kind=6,id=71)
 reg(lathe('slip',[(0,.5),(.1,.48),(.12,.3)],(0,0,0),'y',18),'m')                       # 中央滑環座
@@ -29,7 +40,7 @@ for a in(0,pi/2,pi,3*pi/2):
     reg(box('pad',.5,.06,.5,(c*2.6,.03,s*2.6),b=.01),'dk')
 reg(lathe('top',[(.3,.75),(.45,.7),(.55,.5)],(0,0,0),'y',20),'d')
 for s in(-1,1):reg(box('ck',.12,.7,1.3,(s*.38,.95,.0),b=.02),'a')
-sheet(lambda u,v:((u-.5)*2.4,.45+1.1*v,1.0+.35*v+.1*(2*u-1)**2),6,3,.05,'c')          # 低矮斜防盾
+sheet(lambda u,v:((u-.5)*2.4,.45+1.1*v,1.0-.35*v+.1*(2*u-1)**2),6,3,.05,'c')          # 低矮後傾避彈防盾
 reg(box('tmot',.3,.3,.35,(-.6,.7,.4),b=.02),'b');reg(box('emot',.25,.25,.3,(.62,1.05,-.2),b=.02),'b')
 # 彈盤與液壓推彈器（砲閂右後方）
 sheet(lambda u,v:(.15+.25*u,1.05,-1.5+.7*v),3,2,.03,'m')

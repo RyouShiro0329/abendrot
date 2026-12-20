@@ -7,7 +7,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
-from vkit import dome,dmount
+from vkit import dome,dmount,tire
 random.seed(38)
 # ================= Flakvierling：陣地 =================
 cur[0]='fv_pos'
@@ -16,7 +16,7 @@ for l in range(3):
     for k in range(22):
         a=2*pi*(k+(l%2)*.5)/22
         if abs(math.atan2(math.sin(a),math.cos(a))+pi/2)<.35:continue
-        reg(box('sb',.62,.24,.36,(math.cos(a)*3.6,.12+l*.22,math.sin(a)*3.6),(0,-a+pi/2,0),b=.06,seg=1),'canvas',id=75)
+        reg(box('sb',1.08,.26,.42,(math.cos(a)*3.6,.12+l*.22,math.sin(a)*3.6),(0,-a+pi/2,0),b=.06,seg=1),'canvas',id=75)
 for a in(pi/2,pi/2+2*pi/3,pi/2+4*pi/3):reg(poly('leg',[(0,.3,0),(math.cos(a)*1.6,.06,math.sin(a)*1.6)],.07),'a');reg(box('jk',.3,.12,.3,(math.cos(a)*1.6,.06,math.sin(a)*1.6),b=.02),'dk')
 reg(lathe('base',[(.1,.45),(.45,.4),(.5,.5)],(0,0,0),'y',18),'d')
 reg(box('cbx',.35,.4,.3,(1.5,.2,-1.2),b=.02),'a');reg(tube('cb',[(1.5,.05,-1.35),(2.5,.03,-2.2),(3.2,.03,-3.5),(4.5,.03,-5.5)],.035,4),'dk')
@@ -43,7 +43,7 @@ dome(dmount((0,TY+.4,-.2),.18,h=.06,motor=False),.18)
 cur[0]='op_truck'
 reg(box('gd',14,.1,15,(0,-.05,1.2),b=0),'d',kind=0,id=70)
 for z in(0,3.6):
-    for s in(-1,1):reg(lathe('tire',[(-.12,.35),(-.15,.46),(.15,.46),(.12,.35)],(s*.9,.46,z),'x',16),'dk');reg(lathe('hub',[(-.16,.2),(.16,.2)],(s*.9,.46,z),'x',10),'m')
+    for s in(-1,1):tire(s*.9,.46,z,.46,.28,side=s,tread=16,key='a')
 reg(box('frame',1.0,.18,5.6,(0,.75,1.6),b=.02),'dk')
 reg(box('bed',2.2,.12,3.0,(0,1.1,-.1),b=.02),'a')
 for s in(-1,1):reg(box('side',.06,.4,3.0,(s*1.08,1.35,-.1),b=.01),'a',id=79)
@@ -63,7 +63,7 @@ for i in range(4):reg(box('amm',.45,.35,.6,(-.7+(i%2)*.0,1.35+(i//2)*.36,-.9+(i%
 cur[0]='op_car'        # 會轉：砲座、防盾、彈夾漏斗（原點＝車斗砲座中心，y 1.2）
 reg(lathe('ped',[(1.16,.5),(1.3,.42),(1.7,.25),(1.8,.3)],(0,0,0),'y',16),'d')
 for s in(-1,1):reg(box('ck',.1,.5,.7,(s*.25,2.0,0),b=.02),'a')
-sheet(lambda u,v:((u-.5)*1.5,1.75+.7*v,.5+.15*v),4,2,.04,'c')
+sheet(lambda u,v:((u-.5)*1.5,1.75+.7*v,.5-.15*v),4,2,.04,'c')
 reg(box('tmot',.25,.25,.3,(.35,1.45,-.4),b=.02),'b')
 reg(box('hop',.22,.7,.22,(-.35,2.55,-.25),b=.01),'m');[reg(box('clip',.18,.06,.2,(-.35,2.3+i*.08,-.25),b=0),'brass',id=83) for i in range(6)]
 reg(poly('ch',[(-.7,1.4,-.9),(-.5,2.0,-.5),(-.35,2.3,-.25)],.07,n=4),'m')

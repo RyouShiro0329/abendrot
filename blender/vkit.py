@@ -63,13 +63,13 @@ def wheel(x,y,z,R,W,key='m',spokes=0,bolts_n=6,dish=.55,id=None,side=1):
     for i in range(bolts_n):
         a=2*pi*i/bolts_n;ico((x+side*W*.24,y+math.cos(a)*R*.3,z+math.sin(a)*R*.3),max(.02,R*.05),'dk',1,9)
 def tire(x,y,z,R,W,side=1,tread=18,key='b'):
-    """卡車輪胎：圓胖胎身＋交錯胎紋塊＋輪圈＋螺帽。side＝外側方向。"""
+    """卡車輪胎：圓胖胎身＋交錯胎紋塊＋外露立體輪圈＋中心輪轂＋6 顆螺帽。side＝外側方向。"""
     reg(lathe('tire',[(-W*.45,R*.62),(-W*.5,R*.85),(-W*.42,R*.97),(W*.42,R*.97),(W*.5,R*.85),(W*.45,R*.62)],(x,y,z),'x',24),'dk')
     for i in range(tread):
         a=2*pi*(i+.5)/tread
         reg(box('tr',W*.4,.05,.1,(x+((i%2)-.5)*W*.4,y+math.sin(a)*R*.98,z+math.cos(a)*R*.98),(pi/2-a,0,0),b=0),'dk',id=22)
-    reg(lathe('rim',[(side*-.02,R*.62),(side*W*.25,R*.5),(side*W*.3,R*.25),(side*W*.38,R*.15)],(x,y,z),'x',16),key)
-    for i in range(6):a=2*pi*i/6;ico((x+side*W*.34,y+math.cos(a)*R*.22,z+math.sin(a)*R*.22),.03,'m',1,9)
+    reg(lathe('rim',[(side*W*.44,R*.62),(side*W*.51,R*.56),(side*W*.50,R*.42),(side*W*.46,R*.34),(side*W*.53,R*.24),(side*W*.56,R*.14),(side*W*.56,0)],(x,y,z),'x',16),key)
+    for i in range(6):a=2*pi*i/6;ico((x+side*W*.53,y+math.cos(a)*R*.29,z+math.sin(a)*R*.29),max(.022,R*.065),'m',1,9)
 def hatch(c,w,d,key='b',rot=(0,0,0),hinge='z'):
     """艙蓋：圓角板＋兩個鉸鏈＋把手。c＝中心（頂面高度），w×d。"""
     reg(box('hatch',w,.06,d,(c[0],c[1]+.03,c[2]),rot,b=.02),key)
@@ -86,11 +86,20 @@ def grab(c,L,ax='z',h=.1,r=.018):
     reg(poly('grab',pts,r),'m')
 def hook(c,face=1):
     x,y,z=c;reg(box('hkb',.16,.16,.1,(x,y,z),b=.02),'m');reg(poly('hk',[(x,y,z+face*.05),(x,y,z+face*.18),(x,y+.1,z+face*.22),(x,y+.14,z+face*.14)],.035),'m')
+def headlamp(c,r=.11,face=1,lens='red',key='d'):
+    """出廠規格前燈：底座支架＋上方遮光帽簷＋正面兩道橫向護條（取代舊版反插三片鐵片）"""
+    x,y,z=c
+    reg(box('lpb',r*.86,r*.78,r*1.15,(x,y-r*.72,z-face*.02),b=.01),'m',id=22)
+    reg(lathe('lp',[(-.105*face,r*.82),(0,r),(.085*face,r*.94)],(x,y,z),'z',12),key)
+    reg(lathe('lg',[(.075*face,r*.76),(.095*face,r*.62)],(x,y,z),'z',12),lens,kind=3)
+    reg(box('lhood',r*1.9,max(.018,r*.22),r*1.05,(x,y+r*.92,z+face*r*.71),(face*.18,0,0),b=.005),'dk')
+    for dy in(r*.22,-r*.29):
+        reg(box('lbar',r*1.55,max(.013,r*.15),max(.016,r*.22),(x,y+dy,z+face*r*.98),b=0),'dk')
 def lamp(c,r=.13,face=1,lens='red',guard=True,key='d'):
+    if guard:
+        headlamp(c,r,face,lens,key);return
     x,y,z=c;reg(lathe('lp',[(-.1*face,r*.8),(0,r),(.08*face,r*.92)],(x,y,z),'z',12),key)
     reg(lathe('lg',[(.07*face,r*.75),(.09*face,r*.6)],(x,y,z),'z',12),lens,kind=3)
-    if guard:
-        for k in(-1,0,1):reg(poly('gd',[(x+k*r*.5,y-r,z+face*.02),(x+k*r*.5,y+r*1.05,z+face*(.16)),(x+k*r*.5,y+r*1.05,z+face*.02)],.012),'m')
 def jerry(c,rot=0,key='w'):
     x,y,z=c;reg(box('jc',.16,.46,.34,(x,y,z),(0,rot,0),b=.03),key);reg(box('jh',.06,.06,.2,(x,y+.25,z),(0,rot,0),b=.01),'m')
 def shovel(c,L=1.1,ax='z'):

@@ -69,7 +69,7 @@ export function emplace(scene,C,name,id,yaw=0){const S=EMP[id],md=MODELS.find(m=
  const sc=new T.Group();sc.scale.setScalar(2);M.body.add(sc);// 模型以 1/2 比例烘焙
  // 側射砲廓的翼牆在模型的 -x（朝海那面）；砲口朝東打的那座翼牆會跑到陸側，整座左右鏡像，讓翼牆一定朝海（海在 -z）
  const mir=!!S.wing&&Math.sin(yaw)>0;M.mir=mir;
- const ms={},add=(k,c,par=sc)=>{const m=new T.Mesh(mir?mirGeo(noGround(k,c)):noGround(k,c),mat(M.obj,M.flag));m.layers.enable(1);par.add(m);ms[k]=m;return m};
+ const ms={},add=(k,c,par=sc)=>{const m=new T.Mesh(mir?mirGeo(noGround(k,c)):noGround(k,c),mat(M.obj,M.flag));if(k.endsWith('_earth'))return m;m.layers.enable(1);par.add(m);ms[k]=m;return m};
  const r=md.build(sc,add,PAL),RM=r.M;
  if(mir)sc.traverse(o=>{if(o===sc)return;o.position.x*=-1;o.rotation.y*=-1;o.rotation.z*=-1});
  const mk=(key,label,hp,ar,role,list)=>{const p={key,label,hp,max:hp,ar,mesh:list[0],meshes:list,m:list[0].material,alive:true,mech:M,role,nobl:1};for(const m of list){m.material=p.m;m.userData.part=p}M.parts[key]=p;return p};

@@ -33,7 +33,7 @@ reg(box('bump',2.15,.22,.24,(0,.72,3.44),b=.04),'m')
 for s in(-1,1):hook((s*.6,.58,3.48))
 for s in(-1,1):
     reg(box('lbr',.12,.18,.08,(s*.78,1.2,3.0),b=.01),'m')
-    lamp((s*.78,1.4,3.08),.19,1,'red',True)
+    headlamp((s*.78,1.4,3.08),.19,1,'red')
 def fender(z0,x0,x1,arc=pi-.3):
     sheet(lambda u,v:(x0+(x1-x0)*v,WR+math.sin(.15+u*arc)*(WR+.17),z0+math.cos(.15+u*arc)*(WR+.2)),12,1,.045,'b')
 for s in(-1,1):

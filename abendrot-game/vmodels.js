@@ -264,7 +264,7 @@ export const MODELS=[
 {id:'gs',n:'墓碑 Grabstein（破籬重戰車）',build(root,add,PAL){
  const C=PAL.slate,M={};for(const k of['hull','trk','rad'])M[k]=add('gs_'+k,C);
  const pl=new T.Group();pl.position.set(0,.4,1.34);root.add(pl);const plow=add('gs_plow',C,pl);plow.position.set(0,-.4,-1.34);M.plow=plow;
- const tu=new T.Group();tu.position.set(0,1.01,.15);root.add(tu);M.tur=add('gs_tur',C,tu);
+ const tu=new T.Group();tu.position.set(0,1.01,.15);root.add(tu);M.tur=add('gs_tur',C,tu);M.eye=add('gs_eye',C,tu);
  const gn=new T.Group();gn.position.set(0,.19,.225);tu.add(gn);M.tgun=add('gs_tgun',C,gn);
  return {M,tgt:[0,1,0],dist:22,inside:[],
   anim:t=>{pl.rotation.x=-.16*Math.max(0,Math.sin(t*.8));tu.rotation.y=Math.sin(t*.45)*.9;gn.rotation.x=-.08*Math.sin(t*.7)},
@@ -272,6 +272,7 @@ export const MODELS=[
   ['plow','液壓破籬耙','車頭一整排鋼齒，兩支液壓缸抬放。墓碑不走樹籬缺口：它放下耙子直接撞穿土堤，開出新的缺口衝進你這塊田。「每塊田只有一個開口」的判斷在它面前不成立。【弱點】液壓缸：打斷後耙子垂地，撞不穿樹籬，速度變慢。'],
   ['rad','左側散熱格柵','這台最大的弱點，也是史實的弱點：1940 年德軍砲手專打 B1 左側這片散熱格柵。正面打不穿，但只要繞到它左邊，這片格柵一打就穿，引擎起火。'],
   ['trk','履帶與裙板','履帶繞著整個車體一圈，上半段被厚裙板蓋住，裙板上有三個排泥槽。底下一排小路輪。【弱點】小路輪露在裙板下，打斷履帶它就原地打轉。'],
+  ['eye','紅鏡潛望鏡','車長塔頂獨立的紅鏡觀測頭。【弱點】打掉後散布變大。'],
   ['tur','單人砲塔','原本只坐一個車長兼砲手兼裝填手。AI 拆掉人，換成旋轉伺服和一支紅鏡潛望鏡；指揮塔還在。'],
   ['tgun','砲塔 4.7 公分砲','反戰車用的小砲，加一挺同軸機槍。車體大砲打陣地與步兵，砲塔小砲打裝甲。']]}}},
 {id:'fm',n:'擺渡人 Fährmann（水陸迫擊砲車）',build(root,add,PAL){
@@ -286,19 +287,22 @@ export const MODELS=[
   ['prop','雙螺旋槳與舵','車尾兩具導流罩螺旋槳、兩片舵，中間一支液壓缸打舵。【弱點】打掉螺旋槳或舵，它在水裡就動不了，只能順著水流漂走，漂到淺灘才擱淺。'],
   ['trk','履帶','船底兩側的履帶，上岸、爬堤道時用。']]}}},
 {id:'ir',n:'鬼火 Irrlicht（水陸小車，雜魚）',build(root,add,PAL){
- const C=PAL.slate,M={};M.body=add('ir_body',C);
+ const C=PAL.slate,M={};M.body=add('ir_body',C);M.eng=add('ir_eng',C);M.eye=add('ir_eye',C);
  const pg=new T.Group();pg.position.set(0,.375,-.925);root.add(pg);M.prop=add('ir_prop',C,pg);pg.rotation.x=-.55;
- const mg=new T.Group();mg.position.set(-.175,.56,.475);root.add(mg);M.mg=add('ir_mg',C,mg);
- return {M,tgt:[0,.6,0],dist:12,inside:[],
-  anim:t=>{const c=t%10,dn=c<5?1:0;pg.rotation.x+=((dn?-.55:1.2)-pg.rotation.x)*.05;mg.rotation.y=Math.sin(t*1.7)*.9},
-  INFO:[['body','浴缸車體與後置引擎','底子是德軍的水陸兩用小車：浴缸形的密閉車體、四個大輪子、車尾氣冷引擎（引擎蓋上一排格柵，右後方排氣管與消音器）。座位全拆了，擋風玻璃換成鋼板、中間一顆紅眼，車頭蓋上還是那顆備胎，船槳也還掛在車邊。整台只有幾公釐鐵皮，機砲一掃就爛。'],
-  ['mg','伺服 MG 34','車頭擋風鋼板前面立一根柱子（原本的擋風玻璃機槍架位置），上面一具伺服座架著 MG 34 和 75 發雙彈鼓，前面一塊小防盾。成群在淹水區繞著你轉圈掃射，一台不痛，五六台一起就很煩：這就是機砲該上場的時候。'],
-  ['prop','可放下的螺旋槳','車尾一支鉸鏈臂，下水時放下、由引擎直接帶動，上岸時往上翻收好（按「動起來」看）。在淹水區它比你快得多。【弱點】螺旋槳臂。']]}}},
+ const mg=new T.Group();mg.position.set(0,.41,.08);root.add(mg);M.mg=add('ir_mg',C,mg);
+ return {M,tgt:[0,.55,0],dist:12,inside:[],
+  anim:t=>{const c=t%10,dn=c<5?1:0;pg.rotation.x+=((dn?-.55:1.2)-pg.rotation.x)*.05;mg.rotation.y=Math.sin(t*1.7)*.85},
+  INFO:[['body','開放式浴缸船體','全新重做的水陸兩用小車（VW 166 構型）：真正的凹陷開放式座艙（兩側厚船舷＋防撞護邊）、流線前鼻蓋、獨立斜架備胎（不穿模、不擋前燈）、對稱新版前燈護罩、立體輪框與船槳。'],
+  ['eye','擋風框紅眼','擋風鋼框右上方獨立的紅眼感測器。【弱點】打掉後散布變大。'],
+  ['eng','後置氣冷引擎與涉水排氣','封閉後置引擎蓋、散熱百葉與加高涉水直立排氣煙囪。【弱點】打掉後起火趴窩。'],
+  ['mg','座艙中央伺服 MG 34','立柱從開放座艙地板強化座圈穩穩升起，架著 MG 34、75 發雙彈鼓與前防盾，避開備胎與擋風板。'],
+  ['prop','可放下的螺旋槳','車尾鉸鏈法蘭座＋護環保護的三葉黃銅螺旋槳，下水放下、上岸翻收。【弱點】螺旋槳臂。']]}}},
 {id:'kw',n:'哭喪婦 Klageweib（半履帶機車，雜魚）',build(root,add,PAL){
- const C=PAL.slate,M={};M.body=add('kw_body',C);M.trk=add('kw_trk',C);
+ const C=PAL.slate,M={};M.body=add('kw_body',C);M.eye=add('kw_eye',C);M.trk=add('kw_trk',C);
  const mg=new T.Group();mg.position.set(0,.5,-.3);root.add(mg);M.mg=add('kw_mg',C,mg);
  return {M,tgt:[0,.5,0],dist:10,inside:[],anim:t=>{mg.rotation.y=Math.sin(t*1.4)*1.3},
-  INFO:[['body','車體與引擎','底子是德軍的半履帶機車：前面一個機車前輪、後面一對履帶，史實在機場拿它拖飛機，數量非常多。騎士和後座都拆了；龍頭換成轉向伺服，中間一顆紅眼。車身中段的引擎兩側有散熱格柵，排氣管在左後。車尾一支鞭狀天線：它們用無線電以摩斯密碼（AI 陣營的語言）互相呼叫，一整群同時發報時，你的無線電會塞滿嗶嗶聲，像一群人在哭喪，這也是它名字的由來。【弱點】引擎、前輪。'],
+  INFO:[['body','車體與引擎','底子是德軍的半履帶機車：前面一個機車前輪、後面一對履帶，史實在機場拿它拖飛機，數量非常多。騎士和後座都拆了；龍頭換成轉向伺服。車身中段的引擎兩側有散熱格柵，排氣管在左後。車尾一支鞭狀天線：它們用無線電以摩斯密碼互相呼叫。【弱點】引擎、前輪。'],
+  ['eye','龍頭紅眼','車頭龍頭處獨立的紅眼感測器。【弱點】打掉後散布變大。'],
   ['mg','伺服 MG 42','原本後座的位置，一具伺服座架著 MG 42 和彈帶箱，可以整圈轉。一群從機場跑道或森林林道衝出來，邊跑邊掃。'],
   ['trk','履帶','兩條小履帶、交錯路輪。輕，履帶一斷就趴窩。']]}}},
 {id:'tz',n:'送葬列車 Trauerzug（鐵道裝甲軌道車）',build(root,add,PAL){
@@ -331,10 +335,12 @@ export const MODELS=[
   ['bog','前後轉向架','兩組多軸轉向架承重。它只能在鐵軌上前後移動：炸斷鐵路，它就被困在原地。'],
   ['rail','鐵軌（場景）','後方鐵路補給線。可以用「拿掉」鍵隱藏。']]}}},
 {id:'gh',n:'墳丘 Grabhügel（突擊砲）',build(root,add,PAL){
- const C=PAL.slate,M={};for(const k of['hull','skirt','trk'])M[k]=add('gh_'+k,C);
+ const C=PAL.slate,M={};for(const k of['hull','eng','eye','skirt','trk'])M[k]=add('gh_'+k,C);
  const gn=new T.Group();gn.position.set(0,.84,.775);root.add(gn);M.gun=add('gh_gun',C,gn);
  return {M,tgt:[0,.6,0],dist:18,inside:[],anim:t=>{gn.rotation.y=Math.sin(t*.5)*.18;const k=(t*.35)%1;gn.position.z=.775-.1*Math.max(0,1-k*10)},
-  INFO:[['hull','低矮車身與偽裝','接管的三號突擊砲：沒有砲塔，整台只比樹籬土堤高一點。戰鬥室後面捲著一捲偽裝網，停在樹籬角落伏擊時放下蓋住車身，一動也不動，等你走進田中間才開火。車長塔換成紅鏡觀測頭，裝填手位置改成有防盾的遙控機槍，駕駛觀察窗也換紅鏡。車尾引擎甲板兩片格柵艙蓋、側面進氣口，後面橫著消音器和兩支排氣管；甲板上放備用路輪和油桶。'],
+  INFO:[['hull','低矮車身與偽裝','接管的三號突擊砲：沒有砲塔，整台只比樹籬土堤高一點。戰鬥室後面捲著一捲偽裝網，停在樹籬角落伏擊時放下蓋住車身，一動也不動，等你走進田中間才開火。裝填手位置改成有防盾的遙控機槍，駕駛觀察窗也換紅鏡。甲板上放備用路輪和油桶。'],
+  ['eye','紅鏡觀測頭','車長塔頂獨立的紅鏡觀測頭。【弱點】打掉後散布變大。'],
+  ['eng','車尾引擎甲板與煙囪','車尾兩片格柵艙蓋、側面進氣口、橫向消音器與兩支直立排氣煙囪。【弱點】打掉後起火趴窩。'],
   ['gun','7.5 公分 L/48 與豬頭防盾','圓滾滾的鑄造「豬頭」防盾，砲左右只能轉一點點。中型主力反戰車火力，正面裝甲 80 公釐。'],
   ['skirt','側裙板','掛在車側的薄鋼板，擋反戰車步槍和火箭。【弱點】裙板被打掉後側面就很好打。'],
   ['trk','履帶','每邊六對雙輪路輪、三個托帶輪，前面是驅動輪。打斷履帶它就只能原地轉砲（但它的砲本來就轉不動）。']]}}},
@@ -351,23 +357,26 @@ export const MODELS=[
   ['eng','車尾引擎甲板','雙圓形散熱風扇格柵、後進氣百葉與雙直立防雨帽排氣煙囪。【弱點】後面裝甲最薄。'],
   ['trk','交錯路輪','每邊八個大路輪、四排交錯，跑得快、轉向靈活。']]}}},
 {id:'sh',n:'火葬堆 Scheiterhaufen（噴火戰車）',build(root,add,PAL){
- const C=PAL.slate,M={};for(const k of['hull','trk'])M[k]=add('sh_'+k,C);
- const tu=new T.Group();tu.position.set(0,.875,0);root.add(tu);M.tur=add('sh_tur',C,tu);
+ const C=PAL.slate,M={};for(const k of['hull','eng','trk'])M[k]=add('sh_'+k,C);
+ const tu=new T.Group();tu.position.set(0,.875,0);root.add(tu);M.tur=add('sh_tur',C,tu);M.eye=add('sh_eye',C,tu);
  const fl=new T.Group();fl.position.set(0,.2,.4);tu.add(fl);M.fl=add('sh_fl',C,fl);
  const tr=new T.Group();tr.position.set(0,.45,-1.375);root.add(tr);M.trl=add('sh_trl',C,tr);
  return {M,tgt:[0,.8,-.8],dist:24,inside:[],anim:t=>{tu.rotation.y=Math.sin(t*.6)*.9;fl.rotation.x=-.15-.1*Math.sin(t*.9);tr.rotation.y=-Math.sin(t*.6)*.08},
   INFO:[['fl','火焰噴射管','主砲換成粗噴射管，管口一支點火器（紅點）。射程只有 30 公尺左右，但能越過樹籬土堤往下噴：躲在樹籬後面沒用。被噴到會持續燒傷，座機溫度上升。'],
   ['trl','裝甲燃料拖車（最大弱點）','原本車內的燃料只夠噴幾次，AI 在後面拖了一台斜面裝甲燃料車，車上自帶小柴油泵浦機（有自己的排氣管和散熱格柵），軟管接到戰車車尾的進油口，再經車內旋轉接頭送上砲塔。所以它噴得很久，但也拖著一顆炸彈。【弱點】打穿拖車，整台連同拖車一起燒起來。'],
-  ['tur','砲塔與泵浦','原本三號戰車的砲塔，後方置物箱位置改成燃料泵浦艙（壓力錶），車長塔換紅眼，兩側艙門和觀察口保留。'],
-  ['hull','車體與動力','三號戰車車體：車尾引擎甲板兩片格柵艙蓋、側面進氣口、橫向消音器與排氣管；拖鉤旁是黃銅進油口。車體機槍改遙控，駕駛觀察窗換紅鏡。'],
+  ['tur','砲塔與泵浦','原本三號戰車的砲塔，後方置物箱位置改成燃料泵浦艙（壓力錶），兩側艙門和觀察口保留。'],
+  ['eye','紅鏡觀測頭','車長塔頂獨立的紅鏡觀測頭。【弱點】打掉後散布變大。'],
+  ['eng','車尾引擎甲板與煙囪','車尾引擎甲板兩片格柵艙蓋、側面進氣口、橫向消音器與兩支直立排氣煙囪。【弱點】打掉後起火趴窩。'],
+  ['hull','車體與進油口','三號戰車車體；拖鉤旁是黃銅進油口。車體機槍改遙控，駕駛觀察窗換紅鏡。'],
   ['trk','履帶','每邊六對雙輪路輪、三個托帶輪。']]}}},
 {id:'tk',n:'輓歌 Totenklage（半履帶重型火箭車）',build(root,add,PAL){
- const C=PAL.slate,M={};for(const k of['hull','trk'])M[k]=add('tk_'+k,C);
+ const C=PAL.slate,M={};for(const k of['hull','eye','trk'])M[k]=add('tk_'+k,C);
  const rk=new T.Group();root.add(rk);M.rk=rk;const fr=[];
  for(const s of[-1,1])for(const z of[-1.15,-.625,-.1]){const g=new T.Group();g.position.set(s*.7,.61,z);rk.add(g);add('tk_rk',C,g);fr.push(g)}
  return {M,tgt:[0,.8,0],dist:18,inside:[],anim:t=>{const a=.15+.5*(.5+.5*Math.sin(t*.4));for(const g of fr)g.rotation.x=-a},
   INFO:[['rk','六具重型火箭發射框','車身兩側各三具鋼框夾著木製包裝箱，箱子直接當發射架，裡面是 28／32 公分重型火箭（彈頭粗大露在箱外、尾巴細）。原本要人一具一具調角度，AI 在每具的樞軸裝了仰角伺服，六具一起抬起來、幾秒內六發全部射出，一輪就能把一整塊田翻過來。射擊時煙跡很長，位置會曝光。打完要開回補給站重裝。【弱點】發射框裡還沒射出的火箭：打中會殉爆。'],
-  ['hull','半履帶車體','接管的 251/1 D 型半履帶裝甲車：多稜角的車身、開頂車廂、後面雙開門。車頭引擎蓋兩側有散熱百葉、前面裝甲散熱口，消音器和排氣管在左側。駕駛觀察窗焊死換紅眼。車廂裡一個電擊發箱（大腦），電纜沿車廂上緣接到每一具發射框的接線盒，旁邊是收報機和天線（座標從觀測所或報喪人來）。【弱點】電擊發箱、車頭引擎；裝甲很薄，機砲就打得穿。'],
+  ['eye','紅鏡感測罩','駕駛艙上方獨立的紅眼感測罩。【弱點】打掉後散布變大。'],
+  ['hull','半履帶車體','接管的 251/1 D 型半履帶裝甲車：多稜角的車身、開頂車廂、後面雙開門。車頭引擎蓋兩側有散熱百葉、前面裝甲散熱口，消音器和排氣管在左側。車廂裡一個電擊發箱（大腦），電纜沿車廂上緣接到每一具發射框的接線盒，旁邊是收報機和天線（座標從觀測所或報喪人來）。【弱點】電擊發箱、車頭引擎；裝甲很薄，機砲就打得穿。'],
   ['trk','履帶與前輪','前輪轉向（板簧前軸），後段交錯路輪履帶驅動。']]}}},
 {id:'tv',n:'報死鳥 Totenvogel（觀測機）',build(root,add,PAL){
  const C=PAL.slate,M={};M.body=add('tv_body',C);M.wing=add('tv_wing',C);

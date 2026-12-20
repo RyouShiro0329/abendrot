@@ -6,7 +6,7 @@ import os, sys, json, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'blender'))
 from blib import *
-from vkit import track, wheel, hatch, hook, lamp, jerry, shovel, axe, rivets, cable, dome, dmount, stack
+from vkit import track, wheel, hatch, hook, lamp, headlamp, jerry, shovel, axe, rivets, cable, dome, dmount, stack
 
 random.seed(11)
 TX = 1.34   # 履帶中心 X
@@ -64,9 +64,9 @@ reg(lathe('dpg', [(.03, .05), (.06, .045)], (.58, DY + .05, 1.10), 'z', 10), 're
 for s in (-1, 1):
     hatch((s * .58, DY, .72), .52, .50)
     hook((s * .72, .72, 3.04))
-    lamp((s * 1.28, 1.30, 2.46), .10, 1, 'red', True)
+    headlamp((s * 1.28, 1.30, 2.46), .10, 1, 'red')
     # 前擋泥板＋分段式傾斜裝甲側裙板（4 段，更有層次與戰損感）
-    reg(box('fend', .68, .04, .42, (s * TX, 1.16, 2.74), (-.24, 0, 0), b=.01), 'b')
+    reg(box('fend', .68, .04, .42, (s * TX, 1.16, 2.74), (.24, 0, 0), b=.01), 'b')
     for i, zc in enumerate((-1.92, -.72, .48, 1.62)):
         reg(box('sk', .05, .44, 1.12, (s * 1.72, .98, zc), (0, 0, -s * .05), b=.012), 'b' if i % 2 else 'c', id=162 + i)
         reg(box('skb', .09, .09, .06, (s * 1.68, 1.18, zc - .35), b=0), 'm', id=166)
