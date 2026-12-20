@@ -35,6 +35,7 @@ class Brain:
 	var hull_mg := 0.0
 	var hull_mg_tick := 0.0
 	var mark := 0.0              # 觀測車連續看到座機多久
+	var suppressed_until := 0.0  # 被機砲壓制到什麼時候（散布變 2.5 倍）
 
 var combat: Combat
 var shots: Shots
@@ -172,7 +173,7 @@ func _process(dt: float) -> void:
 		var d := to_p.length()
 		var bearing := atan2(to_p.x, to_p.z)
 		var see := float(b.spec.get("see", 0))
-		if not b.squad.fighting and see > 0.0 and d < see * (0.8 if map.terrain_data.slow(player.pos.x, player.pos.z) > 0.5 else 1.0) and not _safe():
+		if not b.squad.fighting and see > 0.0 and d < see * (0.8 if map.terrain_data.slow(player.pos.x, player.pos.z) > 0.5 else 1.0) * (0.8 if Progress.has("m4") else 1.0) and not _safe():
 			alert(u)
 		# 直接看得到座機的交戰單位，會把座標回報給砲兵
 		if report and b.squad.fighting and d < see and b.muzzle and line_of_sight(b.muzzle.global_position, aim_center):
@@ -209,7 +210,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 		return
 	var live := b.squad.fighting
 	var turn := float(s.get("tr", 0)) if Spec.role_ok(u, "tur") else 0.0
-	var eye := Spec.role_ok(u, "eye")
+	var eye := Spec.role_ok(u, "eye") and combat.clock >= b.suppressed_until   # 被壓制時和觀測鏡壞掉一樣打不準
 	var feed := 1.0 if Spec.role_ok(u, "feed") else 2.5
 	var rng := float(s.get("rng", 0))
 	var mode := str(s.get("mode", ""))
@@ -400,6 +401,10 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 ## 落點：看得到座機就抓提前量，再加上散布
 func _fall_point(base: Vector3, exact: bool, scatter: float) -> Vector3:
 	var t := base + (combat.player.vel * randf_range(0.4, 1.4) if exact else Vector3.ZERO)
+	if Progress.has("mY"):               # 電子反制網：落點偏移 3～5 公尺
+		var ea := randf() * TAU
+		var er := randf_range(3.0, 5.0)
+		t += Vector3(cos(ea) * er, 0, sin(ea) * er)
 	var r := randf_range(0.0, scatter)
 	var q := randf() * TAU
 	t.x += cos(q) * r

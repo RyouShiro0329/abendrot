@@ -23,9 +23,14 @@ var wrecks: Array[Unit] = []
 var player: Unit
 var ai: EnemyAI                      # 接管火砲與載具「還能不能打」要問它（動力壞掉後的存量記在那裡）
 var last_ricochet := false
+var focus: Part                      # 座機目前鎖定的部位（天賦「弱點分析」用）
+var player_era := 0                  # 座機還剩幾塊反應裝甲
+var player_hit_time := -1e9          # 座機上次中彈的時間
+var clock := 0.0
 var _small_label := 0.0              # 機砲命中的數字不要每發都跳
 
 func _process(dt: float) -> void:
+	clock += dt
 	_small_label -= dt
 	var burning: Array[Unit] = wrecks.duplicate()
 	if player and not player.alive:
@@ -74,6 +79,12 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	var ca := clampf(-n.dot(dir), 0.12, 1.0)          # 入射角越斜，等效裝甲越厚
 	var ric := pen < _armor(p, n) / maxf(ca, 0.3)
 	var d := dmg * randf_range(0.85, 1.15)
+	var from_player := _by != null and _by.is_player
+	if from_player and not u.is_player:
+		if p == focus and Progress.has("f6"):
+			d *= 1.1                                  # 弱點分析
+		if not big and Progress.has("sX") and ai and ai.brain(u):
+			ai.brain(u).suppressed_until = clock + 3.0   # 壓制射擊
 	var crit := not ric and big and randf() < 0.12
 	p.set_hit(1.0 if big else 0.55)
 	if ric:
@@ -112,6 +123,12 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			noted.emit(at, "-" + str(roundi(d * 3.0)), "w")
 			_small_label = 0.3
 	if u.is_player:
+		player_hit_time = clock
+		if not ric and big and player_era > 0 and (p.main or p.kind == "plate"):
+			d *= 0.2
+			player_era -= 1
+			noted.emit(at, "反應裝甲作動（剩 %d）" % player_era, "y")
+			fx.flash(at, 1.8, 3.0)
 		if not ric and big and p.main and randf() < 0.08:
 			d += 28.0
 			noted.emit(at, "彈架誘爆", "r")
@@ -123,6 +140,9 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			noted.emit(lp, ("致命一擊 " if crit else "") + p.label + " -" + str(roundi(d)), "r")
 	p.hp -= d
 	last_ricochet = ric
+	if from_player and big and not ric and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < 0.15:
+		p.hp = 0.0                                    # 彈藥架獵手
+		noted.emit(at + Vector3(0, 1.5, 0), "彈藥架命中", "r")
 	if not u.is_player and u.alive:
 		hit.emit(u)
 	if u.alive and not p.main and not ric and big:
@@ -313,7 +333,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			_detach(p, m, vel.call())
 		if not quiet:
 			noted.emit(c, p.label + " 摧毀", "r")
-		if u.alive and randf() < 0.55:
+		if u.alive and not (u.is_player and Progress.has("a4")) and randf() < 0.55:
 			fx.boom(c, 0.8)
 			u.hull().hp -= 70.0
 			_later(0.25, func(): noted.emit(c, "火箭殉爆", "r"))

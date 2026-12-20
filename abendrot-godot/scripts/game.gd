@@ -17,6 +17,7 @@ static func load_settings() -> void:
 	if _loaded:
 		return
 	_loaded = true
+	Progress.load_all()
 	loadout = Loadout.saved()
 	if FileAccess.file_exists(SETTINGS_PATH):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))

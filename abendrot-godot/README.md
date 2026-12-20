@@ -8,7 +8,8 @@
 |---|---|
 | `scenes/main.tscn`、`scripts/app.gd` | 最外層：在基地選單與戰場之間切換 |
 | `scripts/game.gd` | 整個遊戲共用的狀態：畫面設定（存在裝置上）、登陸點、上一場的結果 |
-| `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、系統設定、戰地百科、任務結算 |
+| `scripts/progress.gd` | 成長：經驗、軍階、天賦（存在裝置上） |
+| `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、整備改裝、天賦、系統設定、戰地百科、任務結算 |
 | `scripts/ui/ui_theme.gd` | 選單共用的外觀：字型、面板、按鍵 |
 | `scripts/battle/mission.gd` | 作戰目標的追蹤與勝敗判定 |
 | `scenes/battle.tscn`、`scripts/battle/battle.gd` | 戰場：把畫面、地圖、鏡頭、操作、特效、單位、戰鬥規則組起來 |
@@ -45,6 +46,7 @@
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
 | `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記） |
+| `assets/data/talents.json` | 天賦資料（由舊版 `prog.js` 匯出，**產生出來的，不手改**） |
 | `assets/fonts/px.woff2` | 像素字型（Fusion Pixel 12px，和舊版同一套；授權見同資料夾的 px-LICENSE.txt） |
 | `assets/models/*.res` | 419 個模型（由舊版 `bl.js` 轉成 Godot 原生網格，**產生出來的，不手改**） |
 | `assets/units/*.scn`、`catalog.json` | 座機、68 種單位的場景與清單；`pm_*.scn` 是座機各配備選項的模型（**產生出來的，不手改**） |
@@ -64,7 +66,7 @@ godot --headless --path abendrot-godot --export-release Web web/index.html
 
 需要 Godot 4.7.2 與同版本的匯出範本。本機看畫面（直接進戰場）：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 -- --shot=輸出.png`（跑 90 幀後存圖結束；可加 `--frames=數字`、`--walk`、`--fx`、`--orbit=`、`--zoom=`、`--debug=`）。
 
-拍選單畫面：加 `--menu=home`（或 `sortie`、`settings`、`book`、`debrief`）與 `--shot=輸出.png`。拍整個流程：`--battle --evac --flowshot=輸出.png --frames=140`。
+拍選單畫面：加 `--menu=home`（或 `sortie`、`loadout`、`talents`、`settings`、`book`、`debrief`）與 `--shot=輸出.png`。拍整個流程：`--battle --evac --flowshot=輸出.png --frames=140`。
 
 檢查全部單位：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 res://scenes/gallery.tscn -- --page=0 --shot=輸出.png`，`--page` 從 0 到 11。
 

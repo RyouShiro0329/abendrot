@@ -13,6 +13,7 @@ class Shot:
 	var big := false
 	var t := 0.0
 	var life := 1.6               # 飛多久沒打到東西就消失
+	var he_radius := 3.0
 	var exclude: Array[RID] = []
 
 var combat: Combat
@@ -21,12 +22,12 @@ var world: Node3D                # 用它取得物理空間
 var _shots: Array[Shot] = []
 
 ## 開一槍。spread＝散布（方向上加的亂數幅度）
-func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 1.6) -> void:
+func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 1.6, he_radius := 3.0) -> void:
 	var d := (to - from).normalized()
 	d = (d + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))).normalized()
 	fx.muzzle(from, d, big)
 	var s := Shot.new()
-	s.by = by; s.p = from; s.d = d; s.speed = speed; s.pen = pen; s.dmg = dmg; s.big = big; s.he = he; s.life = life
+	s.by = by; s.p = from; s.d = d; s.speed = speed; s.pen = pen; s.dmg = dmg; s.big = big; s.he = he; s.life = life; s.he_radius = he_radius
 	if by:
 		s.exclude = by.hit_rids.duplicate()
 	_shots.append(s)
@@ -66,7 +67,7 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 		fx.dot(at, Vector3.ZERO, 1.3 if s.big else 0.5, Color(1, 0.75, 0.35), 0.07, 1).fade = false
 		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.by)
 		if s.he > 0.0:
-			combat.splash(part.unit, at, Arsenal.HE_RADIUS, s.he, part)
+			combat.splash(part.unit, at, s.he_radius, s.he, part)
 			fx.boom(at, 0.6)
 	elif body.has_meta("prop"):
 		combat.hit_prop(int(body.get_meta("prop")), at, s.dmg, s.big)

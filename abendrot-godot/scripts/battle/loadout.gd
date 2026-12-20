@@ -3,7 +3,8 @@ extends RefCounted
 ## 座機的配備與由它算出來的數值（照舊版的 WT、CAP、calcLD）。
 ## 規則：總重不能超過腿部承載＋引擎加成，超重不能出擊；武器超過手臂承重 25% 以內還能出擊但後座大
 ## （散布 ×1.6、裝填 ×1.15），超過 25% 扛不動；速度看功重比，上限受腿限制；大型引擎佔掉背部。
-## 還沒搬：細部改裝、各國套件、天賦對數值的修正。
+## 天賦的修正也在這裡與 battle/player_control.gd 套用（Progress.has）。
+## 還沒搬：細部改裝、各國套件。
 
 const PATH := "user://loadout.json"
 const DEFAULT := {"armR": "can", "amR": "std", "armL": "gat", "amL": "std", "back": "msl", "eng": "std", "ad": "none",
@@ -64,6 +65,12 @@ func fix() -> void:
 		mod.back = "none"
 	for k in ["ap", "he", "apds"]:
 		mod[k] = int(mod[k])
+	for g in ["gat", "arm", "leg"]:               # 天賦重置後，還沒解鎖的選項退回標準
+		if not Progress.unlocked(g, str(mod[g])):
+			mod[g] = "std"
+	for k in ["he", "apds"]:
+		if not Progress.unlocked("shell", k):
+			mod[k] = 0
 	if int(mod.ap) + int(mod.he) + int(mod.apds) <= 0:
 		mod.ap = AMMO.can
 
@@ -96,7 +103,7 @@ func derive() -> Dictionary:
 	var w := weights()
 	var h: Array = HULL[mod.arm]
 	var l: Array = LEG[mod.leg]
-	return {"hull": h[0], "plate": h[1], "armor_add": h[2], "leg_hp": l[0], "speed": float(h[3]) * float(l[1]) * float(w.speed), "step": l[2], "lame": l[3],
+	return {"hull": float(h[0]) * (1.1 if Progress.has("a1") else 1.0), "plate": h[1], "armor_add": float(h[2]) + (8.0 if Progress.has("a2") else 0.0), "leg_hp": l[0], "speed": float(h[3]) * float(l[1]) * float(w.speed), "step": l[2], "lame": l[3],
 		"turn": minf(ARM_TURN[mod.amR], ARM_TURN[mod.amL]), "arm_hp": {"R": ARM_HP[mod.amR], "L": ARM_HP[mod.amL]},
 		"arm_heavy": {"R": w.arms.R.heavy, "L": w.arms.L.heavy}, "gatling": Arsenal.GATLINGS[mod.gat]}
 
@@ -124,12 +131,18 @@ func apply_to(u: Unit) -> void:
 ## 這隻手臂武器的載彈
 func ammo_for(weapon: String, long_barrel: bool) -> Dictionary:
 	if weapon != "can":
-		return {"n": AMMO[weapon]}
+		return {"n": 2000 if weapon == "gat" and Progress.has("s1") else AMMO[weapon]}
 	var mix := {"ap": int(mod.ap), "he": int(mod.he), "apds": int(mod.apds)}
 	if not long_barrel:
+		if Progress.has("f4"):          # 擴充彈艙：多帶 6 發，加在帶最多的那種
+			var most := "ap"
+			for k in mix:
+				if mix[k] > mix[most]:
+					most = k
+			mix[most] += 6
 		return mix
 	var n := maxi(1, mix.ap + mix.he + mix.apds)     # 88 長砲管依同樣比例換算成 20 發
-	var c := roundi(AMMO.c88 * minf(1.0, float(n) / AMMO.can))
+	var c := roundi((24 if Progress.has("f4") else AMMO.c88) * minf(1.0, float(n) / AMMO.can))
 	var out := {}
 	var t := 0
 	for k in mix:
