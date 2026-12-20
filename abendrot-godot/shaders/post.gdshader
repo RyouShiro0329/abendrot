@@ -60,6 +60,7 @@ void fragment() {
 	}
 	if (quant > .5) c = floor(clamp(c, 0., 1.) * 20. + .5 + (bayer(FRAGCOORD.xy) - .5) * .5 * px_dither) / 20.;
 	if (debug == 1) c = vec3(i.r / 63., fract(i.g * .37), i.b * .5);
-	// 不吃光的材質在這個算繪器裡是原值寫進畫面，不做色彩空間轉換（已實測）
-	ALBEDO = clamp(c, 0., 1.);
+	if (debug == 4) c = texture(screen_tex, uv).rgb;
+	if (debug == 3) c = vec3(floor(uv.x * 64.) / 255., floor(uv.x * 256.) / 255., texture(screen_tex, uv).r);
+	ALBEDO = to_unshaded(clamp(c, 0., 1.));
 }

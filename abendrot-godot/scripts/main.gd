@@ -1,7 +1,9 @@
 extends Node
 ## 戰場場景：低解析度的 3D 畫面（顏色＋編號兩張）、後製、鏡頭、操作。
 
-const BASE_PX := 230.0            # 畫布短邊（直向）；橫向乘 1.25
+## 主人 2026-12-20 指定的畫面設定：細像素、抖色關、描邊開、像素後製開。
+## 舊版設定的對應值：像素大小 細＝320、中＝230、粗＝150；抖色 原本＝1、弱＝0.4、關＝0（px_dither，在專案設定的著色器全域變數）
+const BASE_PX := 320.0            # 畫布短邊（直向）；橫向乘 1.25
 const UNITS := ["totengraeber_a", "totengraeber_b", "bestatter", "grabwaechter", "totenglocke", "mg_bunker"]
 
 var view: SubViewport            # 顏色畫面
@@ -54,8 +56,8 @@ func _ready() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 90.0
-	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 0.4
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 1.0
 	sun.light_cull_mask = Gfx.LAYER_COLOR
 	world.add_child(sun)
 	sun.look_at_from_position(Gfx.SUN * 50.0, Vector3.ZERO)
@@ -95,9 +97,13 @@ func _ready() -> void:
 	var a := 0.0
 	for i in UNITS.size():
 		a = TAU * i / UNITS.size() + 0.5
-		_spawn(UNITS[i], sin(a) * 16.0, cos(a) * 16.0 + 6.0, a + PI)
+		_spawn(UNITS[i], sin(a) * 22.0, cos(a) * 22.0 + 14.0, a + PI)
 
-	for arg in OS.get_cmdline_user_args():
+	var args := OS.get_cmdline_user_args()
+	if OS.has_feature("web"):   # 網頁版用網址參數，例如 ?debug=1&orbit=0.5
+		for kv in str(JavaScriptBridge.eval("location.search.slice(1)")).split("&", false):
+			args.append("--" + kv)
+	for arg in args:
 		if arg.begins_with("--shot="):
 			_shot = arg.trim_prefix("--shot=")
 		elif arg.begins_with("--debug="):
@@ -115,7 +121,7 @@ func _spawn(kind: String, x: float, z: float, facing: float) -> Unit:
 	u.place(x, z, facing)
 	return u
 
-## 畫布大小：短邊約 230 像素（橫向乘 1.25），整數倍放大到螢幕，不做平滑
+## 畫布大小：短邊約 BASE_PX 像素（橫向乘 1.25），整數倍放大到螢幕，不做平滑
 func _resize() -> void:
 	var win := Vector2(get_tree().root.size)
 	var land := win.x > win.y
@@ -138,18 +144,26 @@ func _process(dt: float) -> void:
 	if dir.length() > 0.1:
 		player.yaw = rotate_toward(player.yaw, atan2(dir.x, dir.z), dt * 2.2)
 	player.aim_yaw = orbit
-	_camera()
+	_camera(dt)
 	if _shot != "":
 		_frames += 1
 		if _frames == 90:
 			get_tree().root.get_texture().get_image().save_png(_shot)
 			get_tree().quit()
 
-## 主鏡頭：距離 19、俯角 0.8＋修正，注視座機上方 1.1 公尺（照舊版定案的取景）
-func _camera() -> void:
+## 主鏡頭（照舊版定案的取景）：注視座機前方約 12 公尺、高 1.1 公尺的點；
+## 距離是 19＋取景深度 30×0.85＝44.5 公尺（直向 17＋30×0.78），俯角 0.8＋修正。
+const CAM_DEPTH := 30.0
+var _cam_target := Vector3.INF
+
+func _camera(dt: float) -> void:
 	var land := view.size.x > view.size.y
-	var target := player.pos + Vector3(0, 1.1, 0)
-	var dist := (19.0 if land else 17.0) * zoom
+	var fw := Vector3(sin(orbit), 0, cos(orbit))
+	var lead := (0.5 if land else 0.59) * minf(1.0, 24.0 / CAM_DEPTH) * clampf((zoom - 0.42) / 0.5, 0.0, 1.0)
+	var mid := player.pos + fw * CAM_DEPTH * lead + Vector3(0, 1.1 + clampf(1.0 - zoom, 0.0, 0.5) * 2.0, 0)
+	_cam_target = mid if _cam_target == Vector3.INF else _cam_target.lerp(mid, minf(1.0, dt * 3.0))
+	var target := _cam_target
+	var dist := ((19.0 + CAM_DEPTH * 0.85) if land else (17.0 + CAM_DEPTH * 0.78)) * zoom
 	var pt := clampf((0.8 if land else 0.9) + pitch_off, 0.06, 1.4)
 	var low := clampf((0.55 - pt) / 0.45, 0.0, 1.0)
 	var p := target + Vector3(-sin(orbit) * cos(pt) * dist - cos(orbit) * low * 5.5 * zoom, sin(pt) * dist + low * 3.0, -cos(orbit) * cos(pt) * dist + sin(orbit) * low * 5.5 * zoom)

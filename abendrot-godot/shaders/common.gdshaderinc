@@ -11,8 +11,20 @@ float ns(vec3 x) {
 const float BAYER[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
 float bayer(vec2 fc) { ivec2 p = ivec2(fc) & ivec2(3); return (BAYER[p.y * 4 + p.x] + .5) / 16.; }
 
-// 畫面顏色一律在 sRGB 數值上計算，輸出前才轉成引擎要的線性值
-vec3 to_linear(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+// 畫面顏色一律用螢幕上要看到的數值（sRGB）計算，輸出前才換成引擎要的值。
+// 這個算繪器寫進畫面前會做 輸出＝max(1.055×值^(1/2.4)−0.055, 0)，所以吃光的材質先做反函數：
+vec3 to_linear(vec3 c) { return pow((c + .055) / 1.055, vec3(2.4)); }
+// 不吃光的材質還會先被做一次近似的「sRGB→線性」（值×(值×(值×0.3053+0.6822)+0.0125)），暗部會被壓掉（已實測）。
+// 這裡用牛頓法把它反解回來，畫面上才會是原本要的數值。
+vec3 to_unshaded(vec3 c) {
+	vec3 l = to_linear(c), x = pow(l, vec3(1. / 2.2));
+	for (int i = 0; i < 4; i++) {
+		vec3 f = x * (x * (x * .305306011 + .682171111) + .012522878) - l;
+		vec3 d = x * (x * .915918033 + 1.364342222) + .012522878;
+		x = clamp(x - f / d, 0., 1.);
+	}
+	return x;
+}
 
 // 光影分階：底 0.27、朝上加 0.13、直射光 0.6；6 階加 4×4 網點；暗部偏冷紫、亮部偏暖黃
 vec3 px_shade(vec3 b, float n_up, float n_dot_sun, float shadow, vec3 n, vec3 w, vec2 fc) {
