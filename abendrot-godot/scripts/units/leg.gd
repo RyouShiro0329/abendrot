@@ -18,6 +18,7 @@ var to: Vector3                  # 這一步的終點
 var t := 1.0                     # 這一步的進度（1＝踩在地上）
 var yaw := 0.0                   # 腳掌朝向
 var off := 0.0                   # 離該踩的位置多遠
+var part: Part                   # 這條腿對應的部位（斷了就不再動）
 
 static func from_data(owner: Node, d: Dictionary) -> Leg:
 	var l := Leg.new()

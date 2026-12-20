@@ -6,6 +6,9 @@ const LAYER_COLOR := 1   # 顏色畫面（主鏡頭）
 const LAYER_IDENT := 2   # 編號畫面（後製找邊線用）
 const LAYER_POST := 4    # 後製用的全畫面片
 const SUN := Vector3(0.55, 0.95, 0.42)
+## 命中外形的碰撞層：單位、場景物件
+const HIT_UNIT := 1
+const HIT_PROP := 2
 
 const UNIT_SHADER := preload("res://shaders/unit.gdshader")
 const IDENT_SHADER := preload("res://shaders/ident.gdshader")
@@ -32,6 +35,8 @@ static func surface_material(pal: Array) -> ShaderMaterial:
 	for c in pal:
 		p.append(hex(int(c)))
 	m.set_shader_parameter("pal", p)
+	m.set_shader_parameter("hit", 0.0)
+	m.set_shader_parameter("burn", 0.0)
 	return m
 
 static func ident_material(obj: int, flag: float) -> ShaderMaterial:

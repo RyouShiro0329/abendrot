@@ -1,7 +1,7 @@
 class_name GameMap
 extends Node3D
 ## 一張作戰地圖：地面、場景物件、草叢，以及敵方單位的開場位置。資料在 assets/maps/<代號>/，由 tools/import_map.gd 產生。
-## 目前只負責「擺出來」；物件的碰撞與破壞、小隊行為、任務在之後的階段接上。
+## 也負責場景物件的查詢：附近有哪些物件（擋路用）、命中外形（砲彈用）、移除被打壞的物件。小隊行為、任務在之後的階段接上。
 
 var key := ""
 var info := {}                   # map.json：地圖名稱、登陸點 dz、任務 ms、標示 labels、小隊 patrols…
@@ -9,7 +9,12 @@ var foes: Array = []             # foes.json：開場時每台敵方單位的 {i
 var terrain_data: TerrainData
 var terrain := Terrain.new()
 var grass: Grass
-var props: Array[Node3D] = []    # 每個場景物件的根節點；資料在它的 meta "prop"（kind 種類、r 半徑、hp 耐久、col 碎屑顏色、seg 線段）
+var props: Array[Node3D] = []    # 每個場景物件的根節點（被打壞的會變成 null）
+var prop_info: Array = []        # 和 props 同序：{kind 種類, r 半徑, hp 耐久（沒有＝打不壞）, col 碎屑顏色, x, z, seg 線段 [ax, az, bx, bz]}
+
+const CELL := 18.0               # 查詢用的格子大小
+var _grid := {}                  # 格子 → 這一格裡的物件序號
+var _has_body := PackedByteArray()
 
 func build(map_key: String) -> void:
 	key = map_key
@@ -33,11 +38,73 @@ func build(map_key: String) -> void:
 				Gfx.dress(p, surface, ident)
 			for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
 				Gfx.dress(mi, surface, ident)
+			var info: Dictionary = p.get_meta("prop")
+			_grid_add(props.size(), info)
 			props.append(p)
+			prop_info.append(info)
+	_has_body.resize(props.size())
 	if ResourceLoader.exists(dir + "grass.res"):
 		grass = Grass.new()
 		add_child(grass)
 		grass.build(load(dir + "grass.res"), terrain_data)
+
+func _cell(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / CELL), floori(z / CELL))
+
+func _grid_add(i: int, info: Dictionary) -> void:
+	var c := _cell(info.x, info.z)
+	if not _grid.has(c):
+		_grid[c] = PackedInt32Array()
+	_grid[c].append(i)
+
+## 附近的物件序號（所在格子與周圍 radius 格）
+func props_near(x: float, z: float, radius := 1) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var c := _cell(x, z)
+	for dj in range(-radius, radius + 1):
+		for di in range(-radius, radius + 1):
+			var k := Vector2i(c.x + di, c.y + dj)
+			if _grid.has(k):
+				out.append_array(_grid[k])
+	return out
+
+## 幫附近的物件建好命中外形（砲彈才打得到）。一次最多建 budget 個，免得卡一下；持續呼叫就會陸續建完
+func ensure_bodies(x: float, z: float, budget := 24) -> void:
+	for i in props_near(x, z, 7):
+		if _has_body[i] != 0 or props[i] == null:
+			continue
+		_has_body[i] = 1
+		var p := props[i]
+		var meshes: Array = p.find_children("*", "MeshInstance3D", true, false)
+		if p is MeshInstance3D:
+			meshes.append(p)
+		for mi: MeshInstance3D in meshes:
+			if mi.name == "Ident" or mi.mesh == null:
+				continue
+			var body := StaticBody3D.new()
+			body.collision_layer = Gfx.HIT_PROP
+			body.collision_mask = 0
+			body.set_meta("prop", i)
+			var cs := CollisionShape3D.new()
+			cs.shape = mi.mesh.create_trimesh_shape()
+			body.add_child(cs)
+			mi.add_child(body)
+		budget -= 1
+		if budget <= 0:
+			return
+
+## 拿掉一個物件（被打壞）。回傳它的節點，呼叫的人決定要刪掉還是當成飛出去的殘骸
+func take_prop(i: int) -> Node3D:
+	var p := props[i]
+	props[i] = null
+	var c := _cell(prop_info[i].x, prop_info[i].z)
+	if _grid.has(c):
+		var a: PackedInt32Array = _grid[c]
+		var at := a.find(i)
+		if at >= 0:
+			a.remove_at(at)
+			_grid[c] = a
+	return p
 
 ## 登陸點（第幾個）的位置與面向（面向地圖中心）
 func drop_zone(i: int) -> Dictionary:
