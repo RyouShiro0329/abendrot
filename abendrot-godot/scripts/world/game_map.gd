@@ -1,11 +1,10 @@
 class_name GameMap
 extends Node3D
-## 一張作戰地圖：地面、場景物件、草叢，以及敵方單位的開場位置。資料在 assets/maps/<代號>/，由 tools/import_map.gd 產生。
+## 一張作戰地圖：地面、場景物件、草叢，以及敵方的小隊編成。資料在 assets/maps/<代號>/，由 tools/import_map.gd 產生。
 ## 也負責場景物件的查詢：附近有哪些物件（擋路用）、命中外形（砲彈用）、移除被打壞的物件。小隊行為、任務在之後的階段接上。
 
 var key := ""
 var info := {}                   # map.json：地圖名稱、登陸點 dz、任務 ms、標示 labels、小隊 patrols…
-var foes: Array = []             # foes.json：開場時每台敵方單位的 {id 單位序號, x, y, z, yaw, grp 小隊名}
 var terrain_data: TerrainData
 var terrain := Terrain.new()
 var grass: Grass
@@ -20,7 +19,6 @@ func build(map_key: String) -> void:
 	key = map_key
 	var dir := "res://assets/maps/%s/" % key
 	info = JSON.parse_string(FileAccess.get_file_as_string(dir + "map.json"))
-	foes = JSON.parse_string(FileAccess.get_file_as_string(dir + "foes.json"))
 	terrain_data = load(dir + "terrain.res")
 	add_child(terrain)
 	terrain.build(terrain_data)
@@ -105,6 +103,27 @@ func take_prop(i: int) -> Node3D:
 			a.remove_at(at)
 			_grid[c] = a
 	return p
+
+## 這次出擊的敵方編成：照地圖的小隊資料（patrols）排出每台單位，可選的小隊（opt）照機率決定出不出場。
+## 回傳每台 {id 單位序號, gi 小隊序號, grp 小隊名, slot 隊內序號, x, z（隊伍基準點或指定位置）, placed 是否為指定位置, yaw（沒指定是 NAN）}
+func roster() -> Array:
+	var out := []
+	var patrols: Array = info.get("patrols", [])
+	for gi in patrols.size():
+		var g: Dictionary = patrols[gi]
+		if g.has("opt") and randf() >= float(g.opt):
+			continue
+		var ids: Array = g.get("t", [])
+		for j in ids.size():
+			var e := {id = int(ids[j]), gi = gi, grp = str(g.get("n", "")), slot = j, yaw = NAN}
+			if g.has("p"):
+				e.x = float(g.p[j][0]); e.z = float(g.p[j][1]); e.placed = true
+			else:
+				e.x = float(g.r[0][0]); e.z = float(g.r[0][1]); e.placed = false
+			if g.has("y"):
+				e.yaw = float(g.y[j])
+			out.append(e)
+	return out
 
 ## 登陸點（第幾個）的位置與面向（面向地圖中心）
 func drop_zone(i: int) -> Dictionary:

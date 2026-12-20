@@ -3,8 +3,9 @@ extends Node
 ## 敵方行為（等級一戰區用到的兩種）：接管火砲與工事、機動載具。照各單位的規格表行動（見 spec.gd）。
 ## 規則照舊版：小隊發現座機才交戰，交戰的小隊會叫附近的小隊；曲射火力要真的有人看到座機才打
 ## （自己看到、觀測所看到，或別的部隊把座標回報上來——回報的是當時的位置，座機走開了就打空）。
-## 還沒搬：戰區連動（重砲連、空襲、隨機事件）、灘頭預先標定火力、飛行單位、列車、噴火、巡邏路線、
-##         誘敵與埋伏的特殊走位、卡住時的繞路，以及等級一以外單位（掘墓者、送葬者等）的行為。
+## 戰區連動在 battle/theater.gd、灘頭預先標定火力在 beach_fire.gd。
+## 還沒搬：飛行單位、列車、誘敵與埋伏的特殊走位、側翼包抄、卡住時的繞路、交戰後回復警戒，
+##         以及等級一以外單位（掘墓者、送葬者等）的行為。
 
 ## 每台單位的行為狀態
 class Brain:
@@ -45,6 +46,7 @@ var squads: Array[Squad] = []
 var report_time := -1e9          # 最近一次有人把座機座標回報給砲兵的時間
 var report_pos := Vector3.ZERO
 var grace := 0.0                 # 開場保護時間（秒）：這段期間敵人不會發現座機
+var command := 1.0               # 指揮中樞還在時是 0.8：支援來得更快、叫得更遠
 
 var _brains := {}                # Unit → Brain
 var _time := 0.0
@@ -101,8 +103,8 @@ func alert(u: Unit) -> void:
 		var nearest := INF
 		for m in o.alive_members():
 			nearest = minf(nearest, m.pos.distance_to(u.pos))
-		if nearest < 60.0:
-			get_tree().create_timer(1.2 + nearest * 0.04).timeout.connect(func():
+		if nearest < 60.0 / command:
+			get_tree().create_timer((1.2 + nearest * 0.04) * command).timeout.connect(func():
 				if not o.fighting and combat.player.alive:
 					o.fighting = true
 					o.helping = true
@@ -111,6 +113,21 @@ func alert(u: Unit) -> void:
 
 func _safe() -> bool:
 	return _time < grace
+
+func is_safe() -> bool:
+	return _safe()
+
+## 最近 10 秒內有沒有人把座機座標回報給砲兵
+func reported() -> bool:
+	return _time - report_time < 10.0
+
+## 開發測試用：當成剛剛有人回報了座機座標
+func force_report() -> void:
+	report_time = _time
+	report_pos = combat.player.pos
+
+func observer_sees(eid: String, radius: float) -> bool:
+	return _observer_sees(eid, radius)
 
 ## 兩點之間有沒有被地形或大型物件擋住
 func line_of_sight(a: Vector3, b: Vector3) -> bool:
@@ -411,6 +428,62 @@ func _observer_sees(eid: String, radius: float) -> bool:
 			return true
 	return false
 
+## 巡邏：照小隊路線一個點一個點走，隊員依序號排開；領隊到點就換下一點。回傳想要的速度
+func _patrol(u: Unit, b: Brain, dt: float) -> Vector3:
+	var route: Array = b.squad.info.get("r", [])
+	if route.size() < 2:
+		return Vector3.ZERO            # 只有一個點＝原地待命
+	var w: Array = route[b.squad.waypoint % route.size()]
+	var slot := b.squad.members.find(u)
+	var light: bool = u.data.get("fod", false)
+	var tx := float(w[0]) + ((slot % 4) * 2.2 if light else slot * -6.0)
+	var tz := float(w[1]) + ((slot >> 2) * 2.2 if light else slot * -4.0)
+	var dx := tx - u.pos.x
+	var dz := tz - u.pos.z
+	var d := maxf(Vector2(dx, dz).length(), 0.001)
+	var lead := b.squad.alive_members()
+	if not lead.is_empty() and lead[0] == u and d < 4.0:
+		b.squad.waypoint += 1
+	var sp := 0.8 if u.lost > 0 else 1.5
+	var want := Vector3(dx / d * sp, 0, dz / d * sp) if d >= 2.0 else Vector3.ZERO
+	if u.data.get("trk", false):       # 履帶車要先轉向才走
+		var heading := atan2(dx, dz)
+		u.yaw = rotate_toward(u.yaw, heading, 0.5 * dt)
+		var f := 0.0 if d < 2.0 else sp * 1.5 * maxf(0.0, cos(angle_difference(u.yaw, heading)))
+		want = Vector3(sin(u.yaw), 0, cos(u.yaw)) * f
+	elif u.vel.length() > 0.3:
+		u.yaw = rotate_toward(u.yaw, atan2(u.vel.x, u.vel.z), 0.6 * dt)
+	u.aim_yaw = rotate_toward(u.aim_yaw, u.yaw, 0.8 * dt)
+	u.pitch *= exp(-dt)
+	return want
+
+## 噴火載具：30 公尺內往座機噴，一次噴 2.5 秒、停 2 秒（泵浦補壓）
+func _flame(u: Unit, b: Brain, dt: float, d: float) -> void:
+	if not Spec.armed(u, b.reserve) or _safe() or not b.squad.fighting:
+		return
+	var tp := combat.player.hull().center()
+	var off := u.aim_at(tp, float(b.spec.get("tr", 0)) if Spec.role_ok(u, "tur") else 0.0, dt)
+	u.pitch = maxf(u.pitch, 0.05)
+	b.burst -= dt
+	if b.burst < -2.0:
+		b.burst = 2.5
+	if d < float(b.spec.get("rng", 30)) and off < 0.25 and b.burst > 0.0:
+		var m := _muzzle(u, b)
+		var line := tp - m
+		for i in 3:
+			var q := m + line * randf()
+			q.y += sin(PI * (q.distance_to(m) / maxf(line.length(), 0.01))) * 1.2
+			fx.fire(q, 0.9)
+		b.tick -= dt
+		if b.tick <= 0.0:
+			b.tick = 0.22
+			shots.fire(u, m, tp, 0.05, 32.0, 60.0, 3.0)
+			if not b.warned:
+				b.warned = true
+				combat.noted.emit(m, "噴火", "r")
+	else:
+		b.warned = false
+
 ## 交戰時想保持的距離［近, 遠］
 func _range_band(u: Unit) -> Array:
 	var rr: Variant = u.data.get("rr")
@@ -453,6 +526,9 @@ func _vehicle(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
 			speed = absf(f)
 			if speed > 1.0 and randf() < dt * 6.0:
 				fx.dust(u.pos - Vector3(sin(u.yaw), 0, cos(u.yaw)) * 1.5, 2, 0.8)
+	elif u.mobile and engine_ok and not b.squad.fighting and mode != "obs":
+		want = _patrol(u, b, dt)       # 平時沿小隊的路線巡邏
+		speed = want.length()
 	if not u.data.get("amph", false):
 		want *= 1.0 - 0.4 * map.terrain_data.slow(u.pos.x, u.pos.z)
 	u.vel = u.vel.lerp(want, minf(1.0, dt * 2.0))
@@ -478,7 +554,8 @@ func _vehicle(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
 				b.warned = false
 		return
 	if mode == "flame":
-		return                         # 噴火還沒搬
+		_flame(u, b, dt, d)
+		return
 	_emplacement(u, b, dt, d, bearing)
 	# 車體機槍：28 公尺內另外掃射
 	var mg: Part = u.parts.get("mg")

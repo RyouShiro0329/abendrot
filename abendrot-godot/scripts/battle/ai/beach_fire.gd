@@ -1,0 +1,119 @@
+class_name BeachFire
+extends Node
+## 灘頭預先標定火力（照舊版，主人 2026-12-19：登陸要有搶灘的感覺）：
+## 座機在低潮線到卵石堤後之間時，灘頭還能打的機槍朝座機周圍掃射、迫擊砲朝座機周圍落彈，不必先看到座機。
+## 卵石堤背面是死角：機槍打不到，只剩曲射。打掉一座就少一份火力。
+## 簡化：舊版每挺機槍有固定射線與遮蔽檢查，這裡用「在射界內且視線沒被擋住」代替。
+
+const MACHINE_GUNS := ["tbmg", "fmg"]
+const MORTARS := ["tbmo", "gw34"]
+const TIDE := 137.0              # 潮間帶寬
+const SHINGLE := 14.0            # 卵石堤寬
+
+class Round:
+	var by: Unit
+	var at: Vector3
+	var wait: float
+	var damage: float
+
+var combat: Combat
+var ai: EnemyAI
+var shots: Shots
+var rockets: Rockets
+var fx: Fx
+var _on := false
+var _mg := 2.0
+var _mortar := 4.0
+var _queue: Array[Round] = []
+
+func _shore(x: float) -> float:
+	return -665.0 + 7.0 * sin(x * 0.021 + 0.4) + 75.0 * smoothstep(215.0, 330.0, absf(x))
+
+## 灘頭上還能打、離座機 radius 公尺內的指定工事
+func _sources(ids: Array, radius: float) -> Array[Unit]:
+	var out: Array[Unit] = []
+	var p := combat.player.pos
+	for u in combat.units:
+		var b := ai.brain(u)
+		if u.alive and u.kind == "e" and ids.has(str(u.data.get("eid", ""))) and b and Spec.armed(u, b.reserve) and u.pos.z < -200.0 and Vector2(u.pos.x - p.x, u.pos.z - p.z).length() < radius:
+			out.append(u)
+	return out
+
+func _process(dt: float) -> void:
+	var player := combat.player
+	if player == null or not player.alive:
+		_queue.clear()
+		return
+	_fire_queue(dt)
+	var u := player.pos.z - _shore(player.pos.x)
+	if u < -6.0 or u > TIDE + SHINGLE + 4.0:
+		_on = false
+		return
+	var safe := ai.is_safe()
+	if not _on and not safe:
+		_on = true
+		_mg = randf_range(0.6, 1.4)
+		_mortar = randf_range(2.0, 3.5)
+		for m in _sources(MACHINE_GUNS + MORTARS + ["c677", "r667"], 300.0):
+			ai.alert(m)
+		combat.noted.emit(player.pos + Vector3(0, 5, 0), "潮間帶在預先標定的火網裡：快衝到卵石堤後面", "r")
+	var cover := u > TIDE + 2.0
+	_mg -= dt
+	if _mg <= 0.0 and not cover:
+		var guns: Array[Unit] = []
+		var eye := player.pos + Vector3(0, 1.6, 0)
+		for m in _sources(MACHINE_GUNS, 300.0):
+			var b := ai.brain(m)
+			if (not b.spec.has("lift") or b.lift >= 1.0) and b.muzzle and ai.line_of_sight(b.muzzle.global_position, eye):
+				guns.append(m)
+		_mg = randf_range(1.4, 2.6) / sqrt(float(guns.size())) if not guns.is_empty() else 3.0
+		if not guns.is_empty():
+			_burst(guns[randi() % guns.size()], player.pos, 14.0 if safe else 8.0, 9.0, 0.0 if safe else 2.4)
+	_mortar -= dt
+	if _mortar <= 0.0 and not safe:
+		var tubes := _sources(MORTARS, 340.0)
+		_mortar = randf_range(3.5, 6.0) / sqrt(float(tubes.size())) if not tubes.is_empty() else 5.0
+		if not tubes.is_empty():
+			var m := tubes[randi() % tubes.size()]
+			var b := ai.brain(m)
+			var a := randf() * TAU
+			var r := randf_range(5.0, 28.0)
+			var t := Vector3(player.pos.x + cos(a) * r, 0, player.pos.z + sin(a) * r + player.vel.z * randf_range(0.5, 1.5))
+			t.y = maxf(0.0, Gfx.height(t.x, t.z))
+			var he: Array = b.spec.get("he", [7.1, 48.0])
+			var muzzle := b.muzzle.global_position if b.muzzle else m.pos + Vector3(0, 2, 0)
+			rockets.launch(m, muzzle, t, 1.15, true, float(he[0]), float(he[1]))
+			fx.flash(muzzle, 1.2, 2.0)
+
+## 一串機槍彈：打向 center 周圍、橫掃 width 公尺
+func _burst(by: Unit, center: Vector3, spread: float, width: float, damage: float) -> void:
+	by.aim_yaw = atan2(center.x - by.pos.x, center.z - by.pos.z)
+	by.wake()
+	var a := randf() * TAU
+	var r := randf_range(0.0, spread)
+	var sweep := 1.0 if randf() < 0.5 else -1.0
+	var n := 8 + randi() % 6
+	for i in n:
+		var k := float(i) / (n - 1) - 0.5
+		var q := Round.new()
+		q.by = by
+		q.at = Vector3(center.x + cos(a) * r + sweep * k * width, 0, center.z + sin(a) * r + k * 3.0)
+		q.at.y = maxf(0.0, Gfx.height(q.at.x, q.at.z)) + randf_range(0.5, 2.4)
+		q.wait = i * 0.055
+		q.damage = damage
+		_queue.append(q)
+
+func _fire_queue(dt: float) -> void:
+	var keep: Array[Round] = []
+	for q in _queue:
+		q.wait -= dt
+		if q.wait > 0.0:
+			keep.append(q)
+			continue
+		var b := ai.brain(q.by)
+		if not is_instance_valid(q.by) or not q.by.alive or b == null or b.muzzle == null:
+			continue
+		var m := b.muzzle.global_position
+		shots.fire(q.by, m, q.at, 0.003, 180.0, 15.0, q.damage, false, 0.0, 3.5)
+		fx.flash(m, 0.6, 0.9)
+	_queue = keep

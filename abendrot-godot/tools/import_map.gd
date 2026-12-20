@@ -2,7 +2,7 @@
 #   terrain.res        地面資料（高度格點、底圖、通行資料）
 #   props_<分區>.scn   場景物件，依分區分檔（單一檔案太大）
 #   grass.res          草叢
-#   foes.json、map.json  敵方單位開場位置與地圖其他資料（原樣複製）
+#   map.json           地圖資料：小隊編成、任務、登陸點、標示（原樣複製）
 # 用法：godot --headless --path abendrot-godot -s tools/import_map.gd
 extends SceneTree
 
@@ -18,8 +18,7 @@ func _init() -> void:
 	_terrain()
 	_props()
 	_grass()
-	for f in ["foes.json", "map.json"]:
-		DirAccess.copy_absolute(_src + f, _dst + f)
+	DirAccess.copy_absolute(_src + "map.json", _dst + "map.json")
 	quit()
 
 func _terrain() -> void:
