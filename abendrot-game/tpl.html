@@ -140,7 +140,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 .low #bc{width:74px;height:74px;font-size:1.5rem;bottom:12px;right:12px}.low #bg{width:60px;height:60px;right:92px;bottom:10px}
 .low #next,.low #nt{width:50px;height:50px;font-size:.85rem;bottom:96px}.low #next{right:12px}.low #nt{right:68px}.low #fa{width:50px;height:50px;right:124px;bottom:96px;font-size:.75rem}
 .low #lab b{font-size:.9rem}.low #bm{width:54px;height:54px;right:160px;bottom:10px;font-size:.85rem}.low #ban{top:auto;bottom:calc(20px + env(safe-area-inset-bottom));font-size:1.1rem}
-#keys{display:none}@media(hover:hover) and (min-width:700px){#keys{display:block;position:fixed;left:160px;bottom:20px;margin:0;background:#16130fb3;padding:4px 8px}}
+#keys{display:none}@media(hover:hover) and (min-width:700px){#keys{pointer-events:none;display:block;position:fixed;left:160px;bottom:20px;margin:0;background:#16130fb3;padding:4px 8px}}
 
 /* minimap on the left edge, vertically centred: clear of the stick and of the view ahead */
 #mm{left:max(8px,env(safe-area-inset-left));top:50%;transform:translateY(-50%)}
@@ -715,7 +715,7 @@ button:focus-visible{outline:2px solid var(--yl)}button[aria-pressed=true]{backg
 <div id="map" hidden><canvas id="mbig" width="512" height="512"></canvas><div id="mapBar"><div id="orders" hidden><button data-order="supply"></button><button data-order="recon"></button><button data-order="bomb"></button><button id="dispatch" hidden>確認派機</button> <span id="orderStatus"></span></div><div id="mapZ" hidden><button id="zOut" type="button">縮小－</button><button id="zReset" type="button">1×</button><button id="zIn" type="button">放大＋</button></div></div><p id="mtx">黃色菱形是觀測點，紅點是看得到的敵機，暗處是還沒去過的地方。點一下關閉。</p><button id="mtg" hidden>看本區地圖</button></div>
 <button id="useStore" hidden>任務物資</button><button id="flightView" hidden>按住看支援機</button><p id="ban" hidden></p>
 <div id="st"><div id="nub"></div></div><button class="fb" id="next" aria-label="換部位">部位</button><button class="fb" id="nt">換目標</button><button class="fb" id="fa" aria-pressed="false" aria-label="自由瞄準">自由</button><button class="fb" id="fp" aria-pressed="false" hidden>第一人稱</button><button class="fb" id="aa" hidden>穿甲彈</button><div id="xh" hidden><i></i><span id="xd"></span></div><button id="shb" hidden aria-label="切換左右肩">右肩 ⇄</button><button class="fb" id="bg">機砲</button><button class="fb" id="bm" hidden>飛彈</button><button class="fb" id="bs" hidden>煙幕</button><button class="fb" id="bc">開火</button>
-<p id="keys">WASD 移動　空白鍵 主砲　K 機砲　Q 換部位　E 換目標　M 整備</p>
+<p id="keys">WASD 移動　M 戰術地圖　F 自由瞄準<br>左鍵 右臂　右鍵 左臂　Esc 放開游標</p>
 <div id="spec" hidden><span id="spect"></span><button id="specn">換人</button><button id="specx">返回基地</button></div><div id="over" hidden><h1>座機損毀　作戰失敗</h1><div class="row"><button id="again">返回基地</button></div></div>
 <div id="wf"><div class="r" id="wf1"></div><div class="r" id="wf2"></div></div><button id="back">回到戰鬥</button><div id="pl"></div><section id="info"><div class="bt"><span id="who" style="display:contents"></span><button id="far">遠看</button><button id="txt" aria-pressed="false">說明</button></div><div class="tx"><h2 id="qt"></h2><p id="q0"></p><p id="dt"></p></div></section>
 <div id="hq" hidden><div id="hqh"><h1>往日餘暉</h1><p id="hqs"></p></div>
