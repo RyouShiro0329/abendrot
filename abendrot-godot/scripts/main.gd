@@ -97,7 +97,7 @@ func _ready() -> void:
 	var a := 0.0
 	for i in UNITS.size():
 		a = TAU * i / UNITS.size() + 0.5
-		_spawn(UNITS[i], sin(a) * 16.0, cos(a) * 16.0 + 6.0, a + PI)
+		_spawn(UNITS[i], sin(a) * 22.0, cos(a) * 22.0 + 14.0, a + PI)
 
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
@@ -140,18 +140,26 @@ func _process(dt: float) -> void:
 	if dir.length() > 0.1:
 		player.yaw = rotate_toward(player.yaw, atan2(dir.x, dir.z), dt * 2.2)
 	player.aim_yaw = orbit
-	_camera()
+	_camera(dt)
 	if _shot != "":
 		_frames += 1
 		if _frames == 90:
 			get_tree().root.get_texture().get_image().save_png(_shot)
 			get_tree().quit()
 
-## 主鏡頭：距離 19、俯角 0.8＋修正，注視座機上方 1.1 公尺（照舊版定案的取景）
-func _camera() -> void:
+## 主鏡頭（照舊版定案的取景）：注視座機前方約 12 公尺、高 1.1 公尺的點；
+## 距離是 19＋取景深度 30×0.85＝44.5 公尺（直向 17＋30×0.78），俯角 0.8＋修正。
+const CAM_DEPTH := 30.0
+var _cam_target := Vector3.INF
+
+func _camera(dt: float) -> void:
 	var land := view.size.x > view.size.y
-	var target := player.pos + Vector3(0, 1.1, 0)
-	var dist := (19.0 if land else 17.0) * zoom
+	var fw := Vector3(sin(orbit), 0, cos(orbit))
+	var lead := (0.5 if land else 0.59) * minf(1.0, 24.0 / CAM_DEPTH) * clampf((zoom - 0.42) / 0.5, 0.0, 1.0)
+	var mid := player.pos + fw * CAM_DEPTH * lead + Vector3(0, 1.1 + clampf(1.0 - zoom, 0.0, 0.5) * 2.0, 0)
+	_cam_target = mid if _cam_target == Vector3.INF else _cam_target.lerp(mid, minf(1.0, dt * 3.0))
+	var target := _cam_target
+	var dist := ((19.0 + CAM_DEPTH * 0.85) if land else (17.0 + CAM_DEPTH * 0.78)) * zoom
 	var pt := clampf((0.8 if land else 0.9) + pitch_off, 0.06, 1.4)
 	var low := clampf((0.55 - pt) / 0.45, 0.0, 1.0)
 	var p := target + Vector3(-sin(orbit) * cos(pt) * dist - cos(orbit) * low * 5.5 * zoom, sin(pt) * dist + low * 3.0, -cos(orbit) * cos(pt) * dist + sin(orbit) * low * 5.5 * zoom)
