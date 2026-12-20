@@ -1,13 +1,14 @@
 extends Node
-## 戰場：把畫面、地形、鏡頭、操作、特效、單位組起來。各部分的做法在各自的檔案裡。
-## 目前是展示用的場地（臨時地形，周圍擺幾台敵機）；正式地圖在階段 3 換上。
+## 戰場：把畫面、地圖、鏡頭、操作、特效、單位組起來。各部分的做法在各自的檔案裡。
+## 目前能做的：在等級一戰區走動、看敵方單位的開場佈置。碰撞、戰鬥、敵人行為在之後的階段。
 
-const DEMO_FOES := [0, 1, 2, 3, 4, 5]     # 單位序號，見 assets/units/catalog.json
+const MAP := "l1n"
 
 var view := PixelView.new()
 var rig := CameraRig.new()
 var controls := TouchControls.new()
 var fx := Fx.new()
+var map := GameMap.new()
 var player: Unit
 var _frames := 0
 
@@ -15,20 +16,23 @@ func _ready() -> void:
 	add_child(view)
 	add_child(controls)
 	view.add_sun()
-	var terrain := Terrain.new()
-	view.world.add_child(terrain)
-	terrain.build(140.0, 7)
-	Gfx.terrain = terrain
+	view.world.add_child(map)
+	map.build(MAP)
 	view.world.add_child(fx)
 
-	player = spawn("player", 0.0, 0.0, 0.0)
-	for i in DEMO_FOES.size():
-		var a := TAU * i / DEMO_FOES.size() + 0.5
-		spawn(DEMO_FOES[i], sin(a) * 22.0, cos(a) * 22.0 + 14.0, a + PI)
+	var dz := map.drop_zone(int(DevArgs.number("dz", 0)))
+	if DevArgs.has("at"):              # 開發用：--at=x,z 直接從指定位置出發
+		var xz := DevArgs.text("at").split(",")
+		dz.x = float(xz[0])
+		dz.z = float(xz[1])
+	player = spawn("player", dz.x, dz.z, dz.yaw)
+	if not DevArgs.has("nofoes"):
+		for f: Dictionary in map.foes:
+			spawn(int(f.id), f.x, f.z, f.yaw)
 
 	rig.view = view
 	rig.target = player
-	rig.orbit = DevArgs.number("orbit", 0.0)
+	rig.orbit = DevArgs.number("orbit", dz.yaw)
 	rig.zoom = DevArgs.number("zoom", 1.0)
 	add_child(rig)
 	controls.looked.connect(rig.look)
@@ -62,13 +66,15 @@ func _process(dt: float) -> void:
 	if dir.length() > 0.1:
 		player.yaw = rotate_toward(player.yaw, atan2(dir.x, dir.z), dt * 2.2)
 	player.aim_yaw = rig.orbit
+	if map.grass:
+		map.grass.follow(player.pos)
 	_dev(dt)
 
 ## 開發用：--fx 每隔一陣子在座機前方放一次特效；--walk 自動往前走；--shot=檔名 跑一段時間後截圖結束
 func _dev(_dt: float) -> void:
 	_frames += 1
 	if DevArgs.has("walk"):
-		player.vel = Vector3(0, 0, 5.5)
+		player.vel = Vector3(sin(rig.orbit), 0, cos(rig.orbit)) * DevArgs.number("walk", 5.5)
 	if DevArgs.has("fx") and _frames % 45 == 20:
 		var p := player.pos + Vector3(-9, 0, 12)
 		fx.boom(p + Vector3(0, 0.3, 0), 1.0)

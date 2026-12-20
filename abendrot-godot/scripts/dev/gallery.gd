@@ -12,7 +12,7 @@ func _ready() -> void:
 	view.add_sun()
 	var terrain := Terrain.new()
 	view.world.add_child(terrain)
-	terrain.build(140.0, 0, 0.0)
+	terrain.build(TerrainData.noise(140.0, 0, 0.0))
 	Gfx.terrain = terrain
 	var list := UnitCatalog.all()
 	var page := int(DevArgs.number("page", 0))

@@ -10,6 +10,7 @@ signal stepped(at: Vector3, foot_yaw: float)
 
 var obj := 0
 var is_player := false
+var is_static := false           # 固定不動的工事、火砲陣地
 var pos := Vector3.ZERO          # 腳下的位置
 var vel := Vector3.ZERO          # 水平速度（公尺／秒）
 var yaw := 0.0                   # 車體朝向（0＝朝 +Z）
@@ -50,6 +51,9 @@ func _ready() -> void:
 	_arm = get_node_or_null(data.get("arm", ^""))
 	for d: Dictionary in data.get("legs", []):
 		_legs.append(Leg.from_data(self, d))
+	# 混凝土工事與火砲陣地不會晃（主人 2026-12-19）：擺好之後就不必每幀更新
+	var sp: Dictionary = data.get("sp", {}) if data.get("sp") is Dictionary else {}
+	is_static = data.get("kind", "") == "e" or sp.get("stat", false)
 
 ## 把單位放到地圖上，腳直接站在各自的落腳點
 func place(x: float, z: float, facing: float) -> void:
@@ -61,6 +65,7 @@ func place(x: float, z: float, facing: float) -> void:
 		l.yaw = yaw
 		l.t = 1.0
 	_pose(0.0)
+	set_process(not is_static)
 
 func _process(dt: float) -> void:
 	_time += dt
@@ -123,7 +128,9 @@ func _pose(dt: float) -> void:
 	_root.position = pos
 	_root.rotation.y = yaw
 	if _body:
-		_body.position.y = float(data.get("bodyH", 0.0)) + _bob + sin(stride * PI) * 0.09 + sin(_time * 2.0) * 0.015 + sin(_time * 31.0) * 0.006
+		_body.position.y = float(data.get("bodyH", 0.0))
+		if not is_static:
+			_body.position.y += _bob + sin(stride * PI) * 0.09 + sin(_time * 2.0) * 0.015 + sin(_time * 31.0) * 0.006
 		var fwd := vel.x * sin(yaw) + vel.z * cos(yaw)
 		_lean = lerpf(_lean, fwd * 0.018, minf(1.0, dt * 4.0))
 		_body.rotation = Vector3(_lean, 0.0, 0.0)

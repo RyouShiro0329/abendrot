@@ -1,0 +1,85 @@
+class_name TerrainData
+extends Resource
+## 一張地圖的地面資料：高度格點、地面底圖、通行資料。由 tools/import_map.gd 產生。
+
+@export var nx := 0                       # 高度格點的行數（x 方向）
+@export var nz := 0                       # 高度格點的列數（z 方向）
+@export var origin := Vector2.ZERO        # 第一個格點的位置（x, z）
+@export var cell := Vector2.ONE           # 格距（x, z）
+@export var heights := PackedFloat32Array()
+@export var ground: Image                 # 地面底圖：RGB＝顏色，A＝地表種類（0～11）；每 2 公尺一格
+@export var ground_origin := Vector2.ZERO # 底圖左上角對應的世界座標（x, z）
+@export var ground_size := Vector2.ONE    # 底圖涵蓋的範圍（公尺）
+@export var masks := PackedByteArray()    # 通行資料，和底圖同一組格子，每格 3 個位元組：減速×100、旗標（1 深水、2 陡坡）、減速原因序號
+@export var slow_names := PackedStringArray()
+
+## 沒有地圖時用的起伏地面（單位陳列場用）
+static func noise(half: float, seed_value: int, relief: float) -> TerrainData:
+	var d := TerrainData.new()
+	var step := 2.0
+	d.nx = int(half * 2.0 / step) + 1
+	d.nz = d.nx
+	d.origin = Vector2(-half, -half)
+	d.cell = Vector2(step, step)
+	var n := FastNoiseLite.new()
+	n.seed = seed_value
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.012
+	n.fractal_octaves = 3
+	d.heights.resize(d.nx * d.nz)
+	for j in d.nz:
+		for i in d.nx:
+			d.heights[j * d.nx + i] = n.get_noise_2d(-half + i * step, -half + j * step) * relief
+	return d
+
+## 地面高度：和畫出來的地面用同一套三角形內插，腳才會剛好踩在地面上
+func height(x: float, z: float) -> float:
+	var fx := clampf((x - origin.x) / cell.x, 0.0, nx - 1.001)
+	var fz := clampf((z - origin.y) / cell.y, 0.0, nz - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var u := fx - i
+	var v := fz - j
+	var a := heights[j * nx + i]
+	var b := heights[j * nx + i + 1]
+	var c := heights[(j + 1) * nx + i]
+	var d := heights[(j + 1) * nx + i + 1]
+	if u + v <= 1.0:
+		return a + (b - a) * u + (c - a) * v
+	return d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
+
+func _cell_index(x: float, z: float) -> int:
+	if ground == null:
+		return -1
+	var w := ground.get_width()
+	var h := ground.get_height()
+	var i := int(floor((x - ground_origin.x) / ground_size.x * w))
+	var j := int(floor((z - ground_origin.y) / ground_size.y * h))
+	return -1 if i < 0 or j < 0 or i >= w or j >= h else j * w + i
+
+## 地表種類（0～11；地圖外回傳 -1）。0、1、11 是會長草的地
+func surface(x: float, z: float) -> int:
+	var k := _cell_index(x, z)
+	if k < 0:
+		return -1
+	var w := ground.get_width()
+	return int(round(ground.get_pixel(k % w, k / w).a * 255.0))
+
+## 減速權重（0＝正常；舊版的速度是 ×(1−0.42×權重)）
+func slow(x: float, z: float) -> float:
+	var k := _cell_index(x, z)
+	return 0.0 if k < 0 or masks.is_empty() else masks[k * 3] / 100.0
+
+func slow_reason(x: float, z: float) -> String:
+	var k := _cell_index(x, z)
+	return "" if k < 0 or masks.is_empty() else slow_names[masks[k * 3 + 2]]
+
+## 深水（過不去）
+func deep(x: float, z: float) -> bool:
+	var k := _cell_index(x, z)
+	return k >= 0 and not masks.is_empty() and masks[k * 3 + 1] & 1 != 0
+
+## 爬不上去的陡坡（只擋往上走）
+func steep(x: float, z: float) -> bool:
+	var k := _cell_index(x, z)
+	return k >= 0 and not masks.is_empty() and masks[k * 3 + 1] & 2 != 0

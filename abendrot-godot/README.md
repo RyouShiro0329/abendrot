@@ -6,10 +6,13 @@
 
 | 位置 | 內容 |
 |---|---|
-| `scenes/battle.tscn`、`scripts/battle/battle.gd` | 戰場：把畫面、地形、鏡頭、操作、特效、單位組起來（目前是展示場地） |
+| `scenes/battle.tscn`、`scripts/battle/battle.gd` | 戰場：把畫面、地圖、鏡頭、操作、特效、單位組起來 |
 | `scripts/render/pixel_view.gd` | 像素畫面：顏色與編號兩張低解析度畫面、後製、整數倍放大、畫面設定（像素大小、抖色、描邊） |
 | `scripts/render/gfx.gd` | 畫面共用工具：圖層、物件編號、材質、`Gfx.dress()` |
-| `scripts/world/terrain.gd` | 地面與高度查詢（目前是臨時地形） |
+| `scripts/world/game_map.gd` | 一張作戰地圖：載入地面、場景物件、草叢、敵方開場位置與地圖資料 |
+| `scripts/world/terrain_data.gd` | 地面資料與查詢：高度、地表種類、減速、深水、陡坡 |
+| `scripts/world/terrain.gd` | 把地面畫出來（切成一塊塊，看不到的不畫） |
+| `scripts/world/grass.gd`、`grass_data.gd` | 跟著座機走的草地 |
 | `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
 | `scripts/input/touch_controls.gd` | 觸控搖桿、拖曳轉鏡頭、輕點；電腦鍵鼠 |
 | `scripts/units/unit.gd` | 單位：材質、移動、身體姿勢、落腳 |
@@ -19,10 +22,13 @@
 | `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印 |
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
-| `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位表面）、`ground`（地面）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記） |
+| `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記） |
 | `assets/models/*.res` | 419 個模型（由舊版 `bl.js` 轉成 Godot 原生網格，**產生出來的，不手改**） |
 | `assets/units/*.scn`、`catalog.json` | 座機與 68 種單位的場景與清單（**產生出來的，不手改**） |
+| `assets/maps/l1n/` | 等級一戰區：地面資料、五個分區的場景物件、草叢、敵方開場位置、地圖資料（**產生出來的，不手改**） |
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
+| `tools/bake_map.mjs`、`tools/import_map.gd` | 地圖轉檔工具（只在舊版地圖有更新時才跑） |
+| `tools/mesh_io.gd` | 兩支匯入工具共用的模型讀取 |
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |
 | `tests/web-smoke.mjs` | 網頁版冒煙測試 |
 
@@ -43,6 +49,16 @@ godot --headless --path abendrot-godot --export-release Web web/index.html
 cd abendrot-godot/tools && node bake.mjs          # 需要 abendrot-game 的 node_modules
 godot --headless --path abendrot-godot -s tools/import_models.gd
 ```
+
+## 舊版地圖有更新時重新轉檔
+
+```sh
+cd abendrot-game && python3 build.py && git checkout index.html px.woff2 viewer.html   # 只需要 dev.html，其餘產生檔還原
+cd ../abendrot-godot/tools && node bake_map.mjs
+godot --headless --path abendrot-godot -s tools/import_map.gd
+```
+
+`bake_map.mjs` 用瀏覽器開舊版測試頁，讀出實際擺出來的戰場，所以包含建圖後才做的調整。開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位。
 
 ## 畫面做法（和舊版不同的地方）
 

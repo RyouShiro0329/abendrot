@@ -10,7 +10,7 @@ const errs = [];
 p.on('console', m => { if (m.type() == 'error') errs.push(m.text()); });
 p.on('pageerror', e => errs.push(String(e)));
 await p.goto('http://localhost:8765/index.html');
-await p.waitForTimeout(15000);
+await p.waitForTimeout(45000);
 await p.screenshot({path: out + '/web-1.png'});
 const cdp = await ctx.newCDPSession(p);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type == 'touchEnd' ? [] : [{x, y, id: 1}]});
