@@ -1,7 +1,7 @@
 class_name Unit
 extends Node3D
 ## 一台單位（座機、敵機、火砲、工事、載具）。節點樹與 data 由 tools/import_models.gd 從模型資料產生；
-## 這裡負責材質、移動、身體姿勢與落腳。戰鬥相關（耐久、武器、行為）之後另外加，不寫在這個檔案。
+## 這裡負責材質、部位、命中外形、移動、身體姿勢與落腳。傷害規則在 battle/combat.gd，武器在 battle/ 底下，不寫在這個檔案。
 
 ## 腳踩到地上時發出（位置、腳掌朝向）
 signal stepped(at: Vector3, foot_yaw: float)
@@ -18,7 +18,18 @@ var aim_yaw := 0.0               # 砲塔朝向
 var pitch := 0.0                 # 火砲俯仰
 var step_time := 0.36            # 一步要花的秒數
 var step_lift := 0.75            # 抬腳高度
-var materials := {}              # 「部位鑰匙」→ 表面材質（中彈閃白、燒焦是整個部位一起）
+var materials := {}              # 「部位鑰匙/色票」→ 表面材質（中彈閃白、燒焦是整個部位一起）
+var parts := {}                  # 部位鑰匙 → Part
+var kind := ""                   # 種類代號（見 tools/bake.mjs 的說明）
+var alive := true
+var mobile := true               # 還能不能移動
+var lost := 0                    # 斷了幾條腿／幾個風扇
+var burn := 0.0                  # 殘骸還要燒多久
+var recoil := 0.0                # 開砲後座（車體後仰）
+var drop_target := 0.0           # 擊毀後車體要沉下去多少
+var tilt_target := Vector3.ZERO  # 擊毀或斷腿後車體要歪多少
+var hit_rids: Array[RID] = []    # 這台單位所有命中外形（開火時排除自己）
+var last_pos := Vector3.INF      # 上一幀的位置（擋路判定用）
 
 var _root: Node3D
 var _body: Node3D
@@ -28,6 +39,13 @@ var _legs: Array[Leg] = []
 var _bob := 0.0
 var _lean := 0.0
 var _time := 0.0
+var _drop := 0.0
+var _drop_vel := 0.0
+var _tilt := Vector3.ZERO
+var _ident: ShaderMaterial
+var _burn_tick := 0.0
+
+static var _shapes := {}         # 模型 → 命中外形（同一種模型共用一份）
 
 func _ready() -> void:
 	obj = Gfx.next_obj()
@@ -38,22 +56,104 @@ func _ready() -> void:
 	else:
 		step_time = data.get("stepT", 0.36)
 		step_lift = data.get("lift", 0.75)
-	var ident := Gfx.ident_material(obj, float(data.get("flag", 0)))
+	kind = str(data.get("kind", ""))
+	# 每台單位自己一份編號材質（擊毀後要拿掉敵人紅框）
+	_ident = ShaderMaterial.new()
+	_ident.shader = Gfx.IDENT_SHADER
+	_ident.set_shader_parameter("obj", float(obj))
+	_ident.set_shader_parameter("flag", float(data.get("flag", 0)))
+	var pdata: Dictionary = data.get("parts", {})
+	for k: String in pdata:
+		var d: Dictionary = pdata[k]
+		var p := Part.new()
+		p.unit = self
+		p.key = k
+		p.label = str(d.get("label", k))
+		p.max_hp = float(d.get("max", d.get("hp", 1)))
+		p.hp = float(d.get("hp", p.max_hp))
+		p.armor = float(d.get("ar", 0))
+		p.kind = str(d.get("kind", ""))
+		p.main = bool(d.get("main", false))
+		p.info = d
+		parts[k] = p
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, true):
 		var pal: Array = mi.get_meta("pal", data.pal)
-		var key := "%s/%d" % [mi.get_meta("part", ""), int(pal[0])]
+		var pk: String = mi.get_meta("part", "")
+		var key := "%s/%d" % [pk, int(pal[0])]
 		if not materials.has(key):
 			materials[key] = Gfx.surface_material(pal)
-		Gfx.dress(mi, materials[key], ident)
+			if parts.has(pk):
+				(parts[pk] as Part).materials.append(materials[key])
+		Gfx.dress(mi, materials[key], _ident)
+		if parts.has(pk):
+			(parts[pk] as Part).meshes.append(mi)
+			_add_hit_body(mi, parts[pk])
 	_root = get_node(data.root)
 	_body = get_node_or_null(data.get("body", ^""))
 	_tur = get_node_or_null(data.get("tur", ^""))
 	_arm = get_node_or_null(data.get("arm", ^""))
 	for d: Dictionary in data.get("legs", []):
-		_legs.append(Leg.from_data(self, d))
+		var l := Leg.from_data(self, d)
+		_legs.append(l)
+		var lk := str((d.get("part", {}) as Dictionary).get("key", ""))
+		if parts.has(lk):
+			l.part = parts[lk]
+			(parts[lk] as Part).leg = l
 	# 混凝土工事與火砲陣地不會晃（主人 2026-12-19）：擺好之後就不必每幀更新
 	var sp: Dictionary = data.get("sp", {}) if data.get("sp") is Dictionary else {}
 	is_static = data.get("kind", "") == "e" or sp.get("stat", false)
+
+## 命中外形：跟著模型動的靜態碰撞體。有簡化外形就用簡化的，沒有就用模型本身的三角形。
+func _add_hit_body(mi: MeshInstance3D, part: Part) -> void:
+	var shape: Shape3D = mi.get_meta("hit_shape") if mi.has_meta("hit_shape") else null
+	if shape == null:
+		if not _shapes.has(mi.mesh):
+			_shapes[mi.mesh] = mi.mesh.create_trimesh_shape()
+		shape = _shapes[mi.mesh]
+	if shape == null:
+		return
+	var body := StaticBody3D.new()
+	body.name = "Hit"
+	body.collision_layer = Gfx.HIT_UNIT
+	body.collision_mask = 0
+	body.set_meta("part", part)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	mi.add_child(body)
+	hit_rids.append(body.get_rid())
+
+## 拿掉敵人紅框（擊毀後）
+func clear_flag() -> void:
+	_ident.set_shader_parameter("flag", 0.0)
+
+func hull() -> Part:
+	return parts.get("hull")
+
+## 砲塔往目標轉、火砲調俯仰（rate＝每秒最多轉幾弧度）。回傳砲塔和目標方向還差多少弧度
+func aim_at(target: Vector3, rate: float, dt: float) -> float:
+	var from := (_arm if _arm else _root).global_position
+	var dx := target.x - from.x
+	var dz := target.z - from.z
+	var want := atan2(dx, dz)
+	aim_yaw = rotate_toward(aim_yaw, want, rate * dt)
+	var want_pitch := clampf(atan2(target.y - from.y, Vector2(dx, dz).length()), -0.45, 0.95 if is_player else 0.5)
+	pitch += clampf(want_pitch - pitch, -dt, dt)
+	return absf(angle_difference(aim_yaw, want))
+
+## 擊毀後的樣子：沉下去、歪掉、燒焦冒煙。ammo＝彈藥殉爆
+func wreck(ammo: bool) -> void:
+	alive = false
+	mobile = false
+	clear_flag()
+	for k in parts:
+		(parts[k] as Part).set_burn(0.8 if ammo else 0.35)
+	var body_h := float(data.get("bodyH", 0.0))
+	drop_target = 1.15 if is_player else (body_h - 0.3 if data.get("air", false) else (2.4 if data.get("biped", false) else (1.25 if not _legs.is_empty() else 0.04)))
+	tilt_target = Vector3(randf_range(-0.14, 0.14), 0, randf_range(-0.14, 0.14))
+	burn = 30.0 if ammo else 12.0
+	vel = Vector3.ZERO
+	set_process(true)
 
 ## 把單位放到地圖上，腳直接站在各自的落腳點
 func place(x: float, z: float, facing: float) -> void:
@@ -64,14 +164,41 @@ func place(x: float, z: float, facing: float) -> void:
 		l.foot = _home(l)
 		l.yaw = yaw
 		l.t = 1.0
+	last_pos = pos
 	_pose(0.0)
 	set_process(not is_static)
 
 func _process(dt: float) -> void:
 	_time += dt
-	pos += vel * dt
+	if not is_player:              # 座機的移動由 battle/player_control.gd 算（要先做擋路判定）
+		pos += vel * dt
 	_gait(dt)
 	_pose(dt)
+	var flashing := false
+	for k in parts:                # 中彈閃白很快退掉
+		var p: Part = parts[k]
+		for m in p.materials:
+			var h: float = m.get_shader_parameter("hit")
+			if h > 0.0:
+				flashing = true
+				m.set_shader_parameter("hit", maxf(0.0, h - dt * 9.0))
+	if is_static and not flashing and burn <= 0.0 and absf(_drop - drop_target) < 0.01:
+		set_process(false)         # 固定工事沒事做就不必每幀更新；被打到時 wake() 會叫醒
+
+## 固定工事平常不更新，中彈或被擊毀時叫醒它
+func wake() -> void:
+	set_process(true)
+
+## 殘骸悶燒時每 0.12 秒要冒一次煙；回傳這一幀該不該冒
+func burn_tick(dt: float) -> bool:
+	if burn <= 0.0:
+		return false
+	_burn_tick += dt
+	if _burn_tick < 0.12:
+		return false
+	_burn_tick = 0.0
+	burn -= 0.12
+	return true
 
 ## 這條腿在車體目前位置下該踩的地方
 func _home(l: Leg) -> Vector3:
@@ -83,6 +210,8 @@ func _home(l: Leg) -> Vector3:
 func _gait(dt: float) -> void:
 	var moving_grp := -1
 	for l in _legs:
+		if l.part and not l.part.alive:
+			continue
 		if l.t >= 1.0:
 			continue
 		moving_grp = l.grp
@@ -101,8 +230,10 @@ func _gait(dt: float) -> void:
 	if vel.length() > 0.3:
 		threshold = 0.55 if is_player else 0.7
 	var best: Leg = null
+	if not mobile:
+		return
 	for l in _legs:
-		if l.t < 1.0:
+		if l.t < 1.0 or (l.part and not l.part.alive):
 			continue
 		var h := _home(l)
 		l.off = Vector2(h.x - l.foot.x, h.z - l.foot.z).length() + absf(angle_difference(yaw, l.yaw)) * 0.5
@@ -121,6 +252,11 @@ func _pose(dt: float) -> void:
 	if dt > 0.0:
 		pos.y = lerpf(pos.y, Gfx.height(pos.x, pos.z), minf(1.0, dt * 6.0))
 	_bob *= exp(-dt * 7.0)
+	recoil *= exp(-dt * 6.0)
+	if _drop < drop_target:        # 擊毀後車體往下掉
+		_drop_vel += 9.0 * dt
+		_drop = minf(drop_target, _drop + _drop_vel * dt)
+	_tilt = _tilt.lerp(tilt_target, minf(1.0, dt * 5.0))
 	var stride := 0.0
 	for l in _legs:
 		if l.t < 1.0:
@@ -130,14 +266,19 @@ func _pose(dt: float) -> void:
 	if _body:
 		_body.position.y = float(data.get("bodyH", 0.0))
 		if not is_static:
-			_body.position.y += _bob + sin(stride * PI) * 0.09 + sin(_time * 2.0) * 0.015 + sin(_time * 31.0) * 0.006
+			_body.position.y += -_drop + _bob + sin(stride * PI) * 0.09
+			if alive:
+				_body.position.y += sin(_time * 2.0) * 0.015 + sin(_time * 31.0) * 0.006
 		var fwd := vel.x * sin(yaw) + vel.z * cos(yaw)
 		_lean = lerpf(_lean, fwd * 0.018, minf(1.0, dt * 4.0))
-		_body.rotation = Vector3(_lean, 0.0, 0.0)
+		var kick := angle_difference(yaw, aim_yaw)
+		_body.rotation = Vector3.ZERO if is_static else Vector3(_tilt.x + _lean - recoil * 0.07 * cos(kick), 0.0, _tilt.z + recoil * 0.07 * sin(kick))
 	if _tur:
 		_tur.rotation.y = angle_difference(yaw, aim_yaw)
 	if _arm:
 		_arm.rotation.x = -pitch
 	for l in _legs:
+		if l.part and not l.part.alive:
+			continue
 		var lift := sin(l.t * PI) if l.t < 1.0 else 0.0
 		l.solve((_body if _body else _root).global_transform * l.hip, yaw, is_player, lift * 0.5 if is_player else 0.0)

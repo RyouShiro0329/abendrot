@@ -1,6 +1,6 @@
 extends Node
-## 戰場：把畫面、地圖、鏡頭、操作、特效、單位組起來。各部分的做法在各自的檔案裡。
-## 目前能做的：在等級一戰區走動、看敵方單位的開場佈置。碰撞、戰鬥、敵人行為在之後的階段。
+## 戰場：把畫面、地圖、鏡頭、操作、特效、單位、戰鬥規則組起來。各部分的做法在各自的檔案裡。
+## 目前能做的：在等級一戰區走動（有擋路）、用主砲和機砲打敵方單位與場景物件。敵人還不會動、不會還手（階段 5）。
 
 const MAP := "l1n"
 
@@ -9,8 +9,13 @@ var rig := CameraRig.new()
 var controls := TouchControls.new()
 var fx := Fx.new()
 var map := GameMap.new()
+var combat := Combat.new()
+var shots := Shots.new()
+var pilot := PlayerControl.new()
 var player: Unit
+var dev_walk := 0.0              # 開發用：自動往鏡頭方向走的速度
 var _frames := 0
+var _body_tick := 0.0
 
 func _ready() -> void:
 	add_child(view)
@@ -28,7 +33,7 @@ func _ready() -> void:
 	player = spawn("player", dz.x, dz.z, dz.yaw)
 	if not DevArgs.has("nofoes"):
 		for f: Dictionary in map.foes:
-			spawn(int(f.id), f.x, f.z, f.yaw)
+			combat.units.append(spawn(int(f.id), f.x, f.z, f.yaw))
 
 	rig.view = view
 	rig.target = player
@@ -36,7 +41,28 @@ func _ready() -> void:
 	rig.zoom = DevArgs.number("zoom", 1.0)
 	add_child(rig)
 	controls.looked.connect(rig.look)
-	controls.tapped.connect(_demo_fire)
+
+	combat.fx = fx
+	combat.map = map
+	combat.player = player
+	combat.noted.connect(func(at: Vector3, text: String, _style: String): print("［戰場］", text, " @ ", at.round()))
+	combat.shaken.connect(func(v: float): rig.shake = maxf(rig.shake, v))
+	add_child(combat)
+	shots.combat = combat
+	shots.fx = fx
+	shots.world = view.world
+	add_child(shots)
+	pilot.battle = self
+	pilot.unit = player
+	pilot.controls = controls
+	pilot.rig = rig
+	pilot.shots = shots
+	pilot.fx = fx
+	pilot.map = map
+	pilot.combat = combat
+	add_child(pilot)
+	pilot.setup()
+	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
 
 ## 產生一台單位並放到地圖上。which 是單位序號或檔名
 func spawn(which: Variant, x: float, z: float, facing: float) -> Unit:
@@ -49,40 +75,26 @@ func spawn(which: Variant, x: float, z: float, facing: float) -> Unit:
 func _on_step(at: Vector3, foot_yaw: float, u: Unit) -> void:
 	fx.dust(at, 4 if u.is_player else 6, 0.55 if u.is_player else 0.8)
 	fx.footprint(at, foot_yaw, u.is_player)
-
-## 展示用（還沒有武器系統）：輕點畫面右側或按空白鍵，主砲口冒砲口焰，前方 20 公尺炸一發
-func _demo_fire(_at: Vector2) -> void:
-	var dir := Vector3(sin(player.aim_yaw), 0, cos(player.aim_yaw))
-	fx.muzzle(player.pos + Vector3(0, 3.2, 0) + dir * 3.5, dir, true)
-	var hit := player.pos + dir * 20.0
-	fx.boom(Vector3(hit.x, Gfx.height(hit.x, hit.z) + 0.3, hit.z), 1.0)
+	if u.is_player:
+		rig.shake = maxf(rig.shake, 0.035)
 
 func _process(dt: float) -> void:
-	var inp := controls.move()
-	var a := rig.orbit
-	# 搖桿方向以鏡頭為準：往上推＝往畫面深處走
-	var dir := Vector3(sin(a), 0, cos(a)) * -inp.y + Vector3(-cos(a), 0, sin(a)) * inp.x
-	player.vel = player.vel.lerp(dir * 5.5, minf(1.0, dt * 4.0))
-	if dir.length() > 0.1:
-		player.yaw = rotate_toward(player.yaw, atan2(dir.x, dir.z), dt * 2.2)
-	player.aim_yaw = rig.orbit
 	if map.grass:
 		map.grass.follow(player.pos)
-	_dev(dt)
+	_body_tick -= dt
+	if _body_tick <= 0.0:              # 陸續幫座機附近的場景物件建好命中外形
+		_body_tick = 0.1
+		map.ensure_bodies(player.pos.x, player.pos.z)
+	_dev()
 
-## 開發用：--fx 每隔一陣子在座機前方放一次特效；--walk 自動往前走；--shot=檔名 跑一段時間後截圖結束
-func _dev(_dt: float) -> void:
+## 開發用：--walk[=速度] 自動往前走；--fire 每秒開一砲、--gat 機砲連射；--shot=檔名 跑 --frames 幀後截圖結束
+func _dev() -> void:
 	_frames += 1
-	if DevArgs.has("walk"):
-		player.vel = Vector3(sin(rig.orbit), 0, cos(rig.orbit)) * DevArgs.number("walk", 5.5)
-	if DevArgs.has("fx") and _frames % 45 == 20:
-		var p := player.pos + Vector3(-9, 0, 12)
-		fx.boom(p + Vector3(0, 0.3, 0), 1.0)
-		fx.muzzle(player.pos + Vector3(3, 3, 3), Vector3(0, 0, 1), true)
-		fx.sparks(player.pos + Vector3(8, 2, 10), 14, Vector3(0, 1, 0))
-		fx.smoke(player.pos + Vector3(12, 1, 16), 6, 1.2)
-		for i in 6:
-			fx.fire(player.pos + Vector3(5, 0.3, 16), 0.9)
+	if DevArgs.has("fire") and _frames % 50 == 10:
+		pilot._pulse("can")
+	if DevArgs.has("gat"):
+		controls.force_hold = true
 	if DevArgs.has("shot") and _frames == int(DevArgs.number("frames", 90)):
+		print("［戰場］座機位置 ", player.pos.snapped(Vector3.ONE * 0.1), " 主砲彈 ", pilot.slots[0].ammo, " 機砲彈 ", pilot.slots[1].ammo)
 		view.save_shot(DevArgs.text("shot"))
 		get_tree().quit()

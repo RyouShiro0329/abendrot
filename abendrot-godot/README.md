@@ -6,7 +6,13 @@
 
 | 位置 | 內容 |
 |---|---|
-| `scenes/battle.tscn`、`scripts/battle/battle.gd` | 戰場：把畫面、地圖、鏡頭、操作、特效、單位組起來 |
+| `scenes/battle.tscn`、`scripts/battle/battle.gd` | 戰場：把畫面、地圖、鏡頭、操作、特效、單位、戰鬥規則組起來 |
+| `scripts/battle/part.gd` | 單位的一個部位：耐久、裝甲、種類、對應的模型與材質 |
+| `scripts/battle/combat.gd` | 傷害規則：裝甲與跳彈、擊穿、爆風、部位破壞的後果、殉爆、擊毀、場景物件受擊 |
+| `scripts/battle/shots.gd` | 直射彈的飛行與命中（用物理射線） |
+| `scripts/battle/mover.gd` | 擋路判定：邊界、場景物件、其他單位、深水、陡坡 |
+| `scripts/battle/player_control.gd` | 座機操控：移動、轉向、瞄準、兩臂武器開火 |
+| `scripts/battle/arsenal.gd` | 武器數值表 |
 | `scripts/render/pixel_view.gd` | 像素畫面：顏色與編號兩張低解析度畫面、後製、整數倍放大、畫面設定（像素大小、抖色、描邊） |
 | `scripts/render/gfx.gd` | 畫面共用工具：圖層、物件編號、材質、`Gfx.dress()` |
 | `scripts/world/game_map.gd` | 一張作戰地圖：載入地面、場景物件、草叢、敵方開場位置與地圖資料 |
@@ -15,11 +21,12 @@
 | `scripts/world/grass.gd`、`grass_data.gd` | 跟著座機走的草地 |
 | `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
 | `scripts/input/touch_controls.gd` | 觸控搖桿、拖曳轉鏡頭、輕點；電腦鍵鼠 |
-| `scripts/units/unit.gd` | 單位：材質、移動、身體姿勢、落腳 |
+| `scripts/units/unit.gd` | 單位：材質、部位、命中外形、移動、瞄準、身體姿勢、落腳、殘骸姿態 |
 | `scripts/units/leg.gd` | 一條腿的資料與關節角度計算 |
 | `scripts/units/unit_catalog.gd` | 單位清單：用序號或檔名產生單位 |
 | `scripts/fx/particle_field.gd` | 粒子池（會飛的粒子、地面印記） |
-| `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印 |
+| `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印、焦痕 |
+| `scripts/fx/chips.gd`、`debris.gd` | 飛散的碎塊；被打飛的零件 |
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
 | `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記） |
@@ -58,7 +65,7 @@ cd ../abendrot-godot/tools && node bake_map.mjs
 godot --headless --path abendrot-godot -s tools/import_map.gd
 ```
 
-`bake_map.mjs` 用瀏覽器開舊版測試頁，讀出實際擺出來的戰場，所以包含建圖後才做的調整。開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位。
+`bake_map.mjs` 用瀏覽器開舊版測試頁，讀出實際擺出來的戰場，所以包含建圖後才做的調整。開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位、`--fire` 每秒開一砲、`--gat` 機砲連射、`--walk[=速度]` 自動往鏡頭方向走。戰場訊息（跳彈、擊毀等）在介面做好之前先印在主控台。
 
 ## 畫面做法（和舊版不同的地方）
 

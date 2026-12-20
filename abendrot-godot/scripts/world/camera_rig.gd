@@ -10,6 +10,7 @@ var target: Unit
 var orbit := 0.0                 # 鏡頭繞座機的角度（0＝從 -Z 往 +Z 看）
 var pitch_off := -0.3            # 俯角修正（定案值）
 var zoom := 1.0
+var shake := 0.0                 # 畫面震動幅度（開砲、中彈時設定，會自己退掉）
 var _focus := Vector3.INF
 
 func _init() -> void:
@@ -29,6 +30,8 @@ func _process(dt: float) -> void:
 	var p := _focus + Vector3(-sin(orbit) * cos(pt) * dist - cos(orbit) * low * 5.5 * zoom, sin(pt) * dist + low * 3.0, -cos(orbit) * cos(pt) * dist + sin(orbit) * low * 5.5 * zoom)
 	p.y = maxf(p.y, Gfx.height(p.x, p.z) + 1.2)
 	view.camera.look_at_from_position(p, _focus)
+	shake *= exp(-dt * 8.0)
+	view.camera.position += Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0.0)
 
 ## 拖曳畫面：左右轉、上下改俯角
 func look(delta: Vector2) -> void:

@@ -1,0 +1,455 @@
+class_name Combat
+extends Node
+## 傷害規則（照舊版）：裝甲與跳彈、擊穿與致命一擊、爆風、部位破壞的後果、殉爆、擊毀、場景物件受擊。
+## 還沒搬：連線同步、天賦與各國套件的修正、座機的反應裝甲與側裙網、反應爐熔毀（諸神黃昏）、油罐車。
+
+## 戰場上要跳出的文字（位置、內容、樣式：r 紅、y 黃、g 灰、w 白、o 橘）。介面做好之前先由 battle.gd 印出來
+signal noted(at: Vector3, text: String, style: String)
+## 有單位被擊毀（ammo＝彈藥殉爆）
+signal killed(unit: Unit, ammo: bool)
+## 畫面要震一下
+signal shaken(amount: float)
+
+const STATIC_ARMOR := "agkqryoj"     # 這些種類的車體不分正面側面，一律用部位自己的裝甲值
+
+var fx: Fx
+var map: GameMap
+var units: Array[Unit] = []          # 還活著的敵方單位
+var wrecks: Array[Unit] = []
+var player: Unit
+var last_ricochet := false
+var _small_label := 0.0              # 機砲命中的數字不要每發都跳
+
+func _process(dt: float) -> void:
+	_small_label -= dt
+	var burning: Array[Unit] = wrecks.duplicate()
+	if player and not player.alive:
+		burning.append(player)
+	for w in burning:
+		if is_instance_valid(w) and w.burn_tick(dt):
+			var hull := w.hull()
+			var c := (hull.center() if hull else w.pos + Vector3(0, 1, 0)) + Vector3(randf_range(-0.6, 0.6), 0.3, randf_range(-0.8, 0.8))
+			fx.smoke(c, 1, 1.3 * minf(1.0, w.burn / 8.0 + 0.3), Fx.SMOKE, 2.8)
+			if w.burn > 4.0 and randf() < 0.5:
+				fx.fire(c, 0.6)
+
+func _later(sec: float, f: Callable) -> void:
+	get_tree().create_timer(sec).timeout.connect(f)
+
+func _tone(u: Unit) -> Color:
+	var v := Gfx.hex(int(u.data.pal[1]))
+	return Color(v.x, v.y, v.z)
+
+## 車體依中彈方向決定裝甲：正面最厚、背面最薄、頂部和底部也薄
+func _armor(p: Part, n: Vector3) -> float:
+	var u := p.unit
+	if not p.main or u.is_player or (u.kind != "" and STATIC_ARMOR.contains(u.kind)):
+		return p.armor
+	var ln := (u.get_node(u.data.root) as Node3D).global_transform.basis.inverse() * n
+	var tank := u.kind == "t"
+	if u.kind == "i":
+		return 170.0 if ln.z > 0.5 else (60.0 if ln.z < -0.5 else (50.0 if absf(ln.y) > 0.6 else 100.0))
+	var a := 0.0
+	if ln.z > 0.5:
+		a = 165.0 if u.data.get("cas", false) else (120.0 if tank else 75.0)
+	elif ln.z < -0.5:
+		a = 35.0 if tank else 25.0
+	elif absf(ln.y) > 0.6:
+		a = 30.0
+	else:
+		a = 60.0 if tank else 45.0
+	return a * (0.75 if u.data.get("hover", false) else 1.0)
+
+## 一發直射彈命中某個部位。pen 穿深、dmg 傷害、n 命中面的法線、dir 彈道方向、at 命中點、big＝主砲等級的大口徑
+func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, _by: Unit = null) -> void:
+	var u := p.unit
+	if not p.alive and u.alive and not u.is_player:
+		p = u.hull()
+	u.wake()
+	var ca := clampf(-n.dot(dir), 0.12, 1.0)          # 入射角越斜，等效裝甲越厚
+	var ric := pen < _armor(p, n) / maxf(ca, 0.3)
+	var d := dmg * randf_range(0.85, 1.15)
+	var crit := not ric and big and randf() < 0.12
+	p.set_hit(1.0 if big else 0.55)
+	if ric:
+		d *= 0.5 if p.kind == "plate" else 0.25
+		var r := dir - n * 2.0 * dir.dot(n)
+		fx.sparks(at, 20 if big else 4, r, 13.0)
+		if big:
+			fx.flash(at, 1.1, 1.8)
+			var a := fx.dot(at, r * 20.0 + Vector3(0, 2, 0), 0.12, Color(1, 0.85, 0.5), 0.3, 2)
+			a.stretch = 7.0
+			fx.smoke(at, 2, 0.45, Color(0.7, 0.68, 0.64), 0.8)
+			var b := fx.dot(at, r * 26.0 + Vector3(0, 3, 0), 0.16, Color(1, 0.7, 0.3), 0.4, 2)
+			b.stretch = 9.0
+		if not u.is_player and (big or _small_label <= 0.0):
+			noted.emit(at, "跳彈", "g")
+			_small_label = 0.3
+	else:
+		if crit:
+			d *= 1.7
+		fx.sparks(at, 26 if big else 4, n)
+		if big:
+			fx.flash(at, 1.9, 3.0)
+			fx.dot(at, Vector3.ZERO, 1.5, Color(1, 0.9, 0.6), 0.06, 1).fade = false
+			for j in 10:
+				var q := ((Vector3(randf_range(-1, 1), randf_range(-0.2, 1.2), randf_range(-1, 1)).normalized() + n * 1.2).normalized()) * randf_range(6, 14)
+				var s := fx.dot(at, q, 0.1, Color(1, 0.55, 0.2), randf_range(0.4, 0.9), 2)
+				s.stretch = 5.0; s.gravity = -14.0; s.drag = 0.4
+			for j in 3:
+				var f := fx.dot(at, n * 1.2 + Vector3(0, 0.4, 0), randf_range(0.3, 0.5), Color(1, 0.5, 0.12), randf_range(0.15, 0.3), 3)
+				f.grow = 0.6; f.drag = 3.0
+			fx.smoke(at, 4, 0.75, Color(0.22, 0.21, 0.2), 1.8)
+			fx.splinter(at, 6, _tone(u), 4.5, 0.13)
+			if not u.is_player:
+				noted.emit(at, ("致命一擊 -" if crit else "-") + str(roundi(d)), "r" if crit else "w")
+		elif not u.is_player and _small_label <= 0.0:
+			noted.emit(at, "-" + str(roundi(d * 3.0)), "w")
+			_small_label = 0.3
+	if u.is_player:
+		if not ric and big and p.main and randf() < 0.08:
+			d += 28.0
+			noted.emit(at, "彈架誘爆", "r")
+		var lp := at + Vector3(0, 1.35, 0)
+		if ric:
+			if big:
+				noted.emit(lp, "跳彈 -" + str(roundi(d)), "g")
+		elif big:
+			noted.emit(lp, ("致命一擊 " if crit else "") + p.label + " -" + str(roundi(d)), "r")
+	p.hp -= d
+	last_ricochet = ric
+	if u.alive and not p.main and not ric and big:
+		u.hull().hp -= d * 0.12                       # 大口徑打穿外掛部位，震波也傷到車體
+	p.raise_burn((1.0 - maxf(p.hp, 0.0) / p.max_hp) * 0.5)
+	if u.alive:
+		if p.hp <= 0.0 and p.alive:
+			break_part(p, dir)
+		if u.alive and u.hull().hp <= 0.0:
+			break_part(u.hull(), dir)
+	elif p.hp <= 0.0 and p.kind != "":
+		break_part(p, dir, true)
+	if u.is_player:
+		shaken.emit(0.45 if big else 0.06)
+
+## 爆風：半徑 radius 內還活著的部位都分到傷害，越近越重，裝甲會抵掉一部分
+func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null) -> void:
+	if t == null or not is_instance_valid(t):
+		return
+	var any := false
+	var total := 0.0
+	var top: Part = null
+	var top_x := 0.0
+	for k in t.parts:
+		var p: Part = t.parts[k]
+		if not p.alive or p == skip:
+			continue
+		var d := p.center().distance_to(at)
+		if d > radius:
+			continue
+		var x := dmg * (1.0 - d / radius) * 60.0 / (60.0 + p.armor) * randf_range(0.85, 1.15)
+		p.hp -= x
+		any = true
+		total += x
+		if x > top_x:
+			top_x = x
+			top = p
+		p.set_hit(0.6)
+		p.raise_burn((1.0 - maxf(p.hp, 0.0) / p.max_hp) * 0.5)
+		if not p.main and t.alive:
+			t.hull().hp -= x * 0.12
+		if p.hp <= 0.0 and t.alive:
+			var o := p.center() - t.pos
+			o.y = 0.4
+			break_part(p, o.normalized())
+	if not any:
+		return
+	t.wake()
+	if t.is_player and top and total >= 1.0:
+		noted.emit(t.pos + Vector3(0, 2.8, 0), "爆風 %s -%d" % [top.label, roundi(total)], "r" if total >= 25.0 else "o")
+	if t.alive and t.hull().hp <= 0.0:
+		break_part(t.hull(), Vector3.UP)
+	if t.is_player:
+		shaken.emit(0.4)
+
+func _detach(p: Part, mi: MeshInstance3D, vel: Vector3) -> void:
+	if not is_instance_valid(mi) or not mi.is_inside_tree():
+		return
+	for c in mi.get_children():
+		if c is StaticBody3D:
+			p.unit.hit_rids.erase(c.get_rid())
+			c.queue_free()
+		elif c.name == "Ident" and c is MeshInstance3D:
+			c.material_override = Gfx.ident_material(p.unit.obj, 0.0)
+	fx.debris.throw(mi, vel)
+
+## 部位被打掉。依部位種類決定後果：腿斷裂、風扇墜落、履帶斷、彈藥殉爆、裝甲板脫落、砲塔癱瘓或殉爆、火箭莢艙殉爆、引擎起火…
+func break_part(p: Part, dir: Vector3, quiet := false) -> void:
+	if not p.alive:
+		return
+	p.alive = false
+	p.hp = 0.0
+	var u := p.unit
+	u.wake()
+	var c := p.center()
+	var out := c - u.pos
+	out.y = 0.0
+	out = out.normalized() if out.length() > 0.01 else Vector3(dir.x, 0, dir.z).normalized()
+	var vel := func() -> Vector3: return out * randf_range(2, 5) + Vector3(randf_range(-1, 1), randf_range(4, 7), randf_range(-1, 1))
+	fx.splinter(c, 8, _tone(u), 5.0)
+	fx.sparks(c, 14, out)
+	fx.smoke(c, 3, 0.7)
+	if u.is_player and (p.key == "cannon" or p.key == "gat"):      # 手臂武器壞了，同側的肩甲也跟著掉
+		var q: Part = u.parts.get("plR" if p.key == "cannon" else "plL")
+		if q and q.alive:
+			q.alive = false
+			q.hp = 0.0
+			for m in q.meshes.duplicate():
+				_detach(q, m, vel.call())
+	if p.kind == "leg":
+		if u.is_player:                              # 座機的腿不會斷，只會跛（走得慢）
+			p.alive = true
+			p.hp = 1.0
+			p.lame = true
+			p.set_burn(0.5)
+			if not quiet:
+				noted.emit(c, p.label + " 受損", "r")
+			return
+		var shield: Part = u.parts.get("sh" + p.key.substr(3))
+		if shield and shield.alive:
+			shield.alive = false
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		u.lost += 1
+		if p.leg:
+			u.tilt_target.x += 0.1 if p.leg.home.z > 0.0 else -0.1
+			u.tilt_target.z += -0.1 if float(p.info.get("side", p.leg.home.x)) > 0.0 else 0.1
+		var biped: bool = u.data.get("biped", false)
+		u.drop_target = 2.4 if biped else (1.35 if u.lost > 1 else 0.2)
+		if u.lost > 1 or biped:
+			u.mobile = false
+			u.tilt_target *= 0.8
+			if not quiet:
+				_later(0.35, func(): if is_instance_valid(u) and u.alive: noted.emit(u.hull().center(), "失去行動能力", "r"))
+		shaken.emit(0.4)
+		if not quiet:
+			noted.emit(c, p.label + " 斷裂", "r")
+	elif p.kind == "fan":
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		u.lost += 1
+		u.tilt_target.x += 0.12 if float(p.info.get("z", 0)) > 0.0 else -0.12
+		u.tilt_target.z += -0.12 if float(p.info.get("side", 0)) > 0.0 else 0.12
+		shaken.emit(0.35)
+		if not quiet:
+			noted.emit(c, p.label + " 摧毀", "r")
+		if u.lost > 1 or p.flag("crash"):
+			u.mobile = false
+			u.drop_target = float(u.data.get("bodyH", 1.0)) - (0.3 if p.flag("crash") else 0.7)
+			if not quiet:
+				_later(0.35, func(): if is_instance_valid(u) and u.alive: noted.emit(u.hull().center(), "墜落　失去行動能力", "r"))
+	elif p.kind == "track":
+		p.set_burn(0.7)
+		u.mobile = false
+		u.lost = 2
+		shaken.emit(0.3)
+		if not quiet:
+			noted.emit(c, p.label + " 斷裂　無法移動", "r")
+	elif p.flag("ammo"):
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		fx.boom(c, 1.3)
+		if u.alive:
+			noted.emit(c, "彈藥殉爆", "r")
+			kill(u, true)
+			return
+	elif p.kind == "plate":
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		if not quiet:
+			noted.emit(c, p.label + " 脫落", "y")
+	elif p.main:
+		kill(u, true)
+	elif p.flag("core"):
+		p.set_burn(0.95)
+		u.burn = 99.0
+		if u.alive:                                   # 舊版是反應爐熔毀的過場，這裡先直接殉爆
+			noted.emit(c, p.label + " 摧毀", "r")
+			_later(1.5, func(): if is_instance_valid(u) and u.alive: kill(u, true))
+	elif p.flag("cap") or p.flag("rad"):
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		fx.boom(c, 1.1 if p.flag("cap") else 0.6)
+		fx.sparks(c, 30, out, 16.0)
+		if not quiet:
+			noted.emit(c, p.label + " 摧毀", "r")
+		if p.flag("cap") and u.alive:
+			u.hull().hp -= 80.0
+			_later(0.3, func(): if is_instance_valid(u) and u.alive: noted.emit(c, "電容放電", "y"))
+	elif p.key == "tur":
+		# 砲塔被打穿＝戰鬥室和待發彈：車輛多半殉爆，砲位要打到彈藥才會
+		var vehicle := not u.is_player and "utm".contains(u.kind if u.kind != "" else "u")
+		var amm: Part = u.parts.get("amm")
+		if u.alive and not u.is_player and (randf() < 0.75 if vehicle else (amm != null and amm.alive and randf() < 0.45)):
+			if amm and amm.alive:
+				amm.alive = false
+			noted.emit(c, "彈藥殉爆", "r")
+			_later(randf_range(0.15, 0.45), func(): if is_instance_valid(u) and u.alive: kill(u, true))
+			p.set_burn(0.8)
+			u.burn = maxf(u.burn, 10.0)
+		else:
+			if u.alive:
+				noted.emit(c, "砲塔 癱瘓", "r")
+			p.set_burn(0.7)
+			u.burn = maxf(u.burn, 6.0)
+	elif p.flag("pod"):
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		if not quiet:
+			noted.emit(c, p.label + " 摧毀", "r")
+		if u.alive and randf() < 0.55:
+			fx.boom(c, 0.8)
+			u.hull().hp -= 70.0
+			_later(0.25, func(): noted.emit(c, "火箭殉爆", "r"))
+			if u.hull().hp <= 0.0:
+				kill(u, true)
+				return
+	elif p.key == "eng":
+		p.set_burn(0.85)
+		fx.boom(c, 0.7)
+		u.burn = 99.0
+		if not quiet:
+			noted.emit(c, "引擎 摧毀", "r")
+		if not u.is_player and randf() < 0.45:
+			_later(randf_range(1.8, 3.6), func():
+				if is_instance_valid(u) and u.alive:
+					noted.emit(u.hull().center(), "油料起火　殉爆", "r")
+					kill(u, true))
+	else:
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		if not quiet:
+			noted.emit(c, p.label + " 摧毀", "r")
+	if not u.is_player and u.alive and not _armed(u):
+		var mg: Part = u.parts.get("mg")
+		if not (mg and mg.alive) or not u.mobile:
+			kill(u, false)                            # 武器全壞：喪失戰鬥能力
+	if u.is_player and u.alive and not _alive(u, "cannon") and not _alive(u, "gat"):
+		kill(u, false)
+
+func _alive(u: Unit, key: String) -> bool:
+	var p: Part = u.parts.get(key)
+	return p != null and p.alive
+
+## 這台單位還有沒有能用的武器（各種類的判斷照舊版）
+func _armed(u: Unit) -> bool:
+	match u.kind:
+		"e", "m":                                    # 接管火砲與載具：舊版另有逐項規則，這裡先看主要武器部位
+			for k in ["gun", "mg", "tur", "how", "rkt"]:
+				if u.parts.has(k) and _alive(u, k):
+					return true
+			return not (u.parts.has("gun") or u.parts.has("mg") or u.parts.has("tur"))
+		"r", "y", "o", "j", "i", "b":
+			return true
+		"n", "w":
+			return _alive(u, "tur") and _alive(u, "gun")
+		"d":
+			return _alive(u, "gun")
+		"v":
+			return _alive(u, "gun") or _alive(u, "podL") or _alive(u, "podR")
+		"c":
+			return _alive(u, "gun") or _alive(u, "ant")
+		"z":
+			return _alive(u, "whl")
+		"s":
+			return _alive(u, "gun") or (_alive(u, "opt") and u.mobile)
+		"g":
+			return _alive(u, "mg")
+		"u":
+			return _alive(u, "tur") and (_alive(u, "podL") or _alive(u, "podR"))
+	return _alive(u, "tur") and (_alive(u, "gun") or _alive(u, "podL") or _alive(u, "podR") or _alive(u, "how"))
+
+## 擊毀。ammo＝彈藥殉爆（大爆炸、砲塔炸飛），否則是失去戰力（小爆炸，稍後再爆一次）
+func kill(u: Unit, ammo: bool) -> void:
+	if not u.alive:
+		return
+	var hull := u.hull()
+	var c := hull.center() if hull else u.pos + Vector3(0, 1.5, 0)
+	u.wreck(ammo)
+	if not ammo and not u.is_player:
+		fx.boom(c, 1.15)
+		fx.splinter(c, 14, _tone(u), 6.0, 0.3)
+		fx.smoke(c, 6, 1.0, Fx.SMOKE, 2.5)
+		shaken.emit(0.2)
+		_later(randf_range(0.7, 1.5), func():
+			if is_instance_valid(u):
+				var q := u.hull().center()
+				fx.boom(q, 0.8)
+				fx.sparks(q, 18, Vector3.UP))
+	if ammo:
+		fx.boom(c, 2.2)
+		fx.smoke(c, 10, 1.4, Fx.SMOKE, 3.0)
+		fx.splinter(c, 24, _tone(u), 8.0, 0.3)
+		var t: Part = u.parts.get("tur")
+		if t and t.alive:                             # 砲塔連同上面的東西一起炸飛
+			t.alive = false
+			t.set_burn(0.75)
+			var tur := u.get_node_or_null(u.data.get("tur", ^"")) as Node3D
+			if tur:
+				for b in tur.find_children("*", "StaticBody3D", true, false):
+					u.hit_rids.erase(b.get_rid())
+					b.queue_free()
+				fx.debris.throw(tur, Vector3(randf_range(-3, 3), 13, randf_range(-3, 3)))
+		elif u.is_player:
+			for k in ["cannon", "gat"]:
+				if _alive(u, k):
+					break_part(u.parts[k], Vector3.UP, true)
+	if not u.is_player:
+		noted.emit(c + Vector3(0, 2.5, 0), "擊毀" if ammo else "喪失戰鬥能力", "r")
+		units.erase(u)
+		wrecks.append(u)
+	killed.emit(u, ammo)
+
+## 場景物件中彈或被撞。i＝物件序號
+func hit_prop(i: int, at: Vector3, dmg: float, big: bool) -> void:
+	if i < 0 or i >= map.props.size() or map.props[i] == null:
+		return
+	var p: Dictionary = map.prop_info[i]
+	if p.kind == "hedge" and big:
+		dmg *= 2.2                                    # 主砲轟樹籬特別有效
+	var v := Gfx.hex(int(p.col))
+	var col := Color(v.x, v.y, v.z)
+	fx.dust(at, 6 if big else 1, 0.9 if big else 0.4, Color(col.r * 0.95, col.g * 0.95, col.b * 0.95))
+	if big:
+		fx.splinter(at, 5, col, 4.0, 0.2)
+	if not p.has("hp"):
+		return                                        # 打不壞的（房屋、碉堡）
+	p.hp -= dmg
+	if p.hp > 0.0:
+		return
+	var o := Vector3(p.x, Gfx.height(p.x, p.z) + 0.7, p.z)
+	var node := map.take_prop(i)
+	for b in node.find_children("*", "StaticBody3D", true, false):
+		b.queue_free()
+	if p.kind == "tree":
+		fx.debris.throw(node, Vector3(randf_range(-1, 1), 2, randf_range(-1, 1)))
+	else:
+		node.queue_free()
+	if p.kind == "drum":                              # 油桶：爆炸，炸傷附近的腿，連帶引爆旁邊的東西
+		fx.boom(o, 1.1)
+		fx.splinter(o, 8, col, 7.0, 0.25)
+		for u: Unit in [player] + units:
+			if u == null or not u.alive:
+				continue
+			var d := u.pos.distance_to(o)
+			if d < 4.5:
+				for k in u.parts:
+					var q: Part = u.parts[k]
+					if q.kind == "leg" and q.alive:
+						hurt(q, 200.0, 45.0 * (1.0 - d / 6.0), Vector3.UP, Vector3.DOWN, q.center(), true)
+		for j in map.props_near(p.x, p.z):
+			var z: Dictionary = map.prop_info[j]
+			if map.props[j] != null and z.kind != "solid" and Vector2(z.x - p.x, z.z - p.z).length() < 2.5:
+				hit_prop(j, Vector3(z.x, 0.6, z.z), 60.0, true)
+	else:
+		fx.splinter(o, 30 if p.kind == "brick" else 16, col, 4.5, 0.36 if p.kind == "brick" else 0.28)
+		fx.dust(o, 12, 1.3, col)

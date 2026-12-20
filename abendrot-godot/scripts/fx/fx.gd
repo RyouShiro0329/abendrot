@@ -1,18 +1,21 @@
 class_name Fx
 extends Node3D
-## 戰場特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印。數值照舊版。
-## 還沒搬的：飛散的碎塊（之後做部位破壞時一起加）。
+## 戰場特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印、碎塊、飛脫的零件、焦痕。數值照舊版。
 
 const SMOKE := Color(0.17, 0.15, 0.13)
 const DUST := Color(0.72, 0.62, 0.44)
 
 var particles := ParticleField.new(1600, false)
 var decals := ParticleField.new(260, true)
+var chips := Chips.new()
+var debris := Debris.new()
 var _flash := Vector4.ZERO
 
 func _init() -> void:
 	add_child(decals)
 	add_child(particles)
+	add_child(chips)
+	add_child(debris)
 
 func _process(dt: float) -> void:
 	_flash.w *= exp(-dt * 22.0)      # 閃光照亮周圍，很快熄掉
@@ -139,6 +142,26 @@ func muzzle(p: Vector3, dir: Vector3, big: bool) -> void:
 		var d := _dot(p + dir * randf_range(0.6, 2.2), dir * randf_range(1, 3), randf_range(0.6, 1.0), Color(1, 0.55, 0.15), 1.0, randf_range(0.08, 0.16))
 		d.kind = 3; d.grow = 0.8; d.drag = 4.0
 		particles.add(d)
+
+## 往四周噴的碎塊
+func splinter(p: Vector3, count: int, color: Color, power := 5.0, size := 0.16) -> void:
+	for i in count:
+		var f := randf_range(0.7, 1.15)
+		chips.add(p, Vector3(randf_range(-1, 1) * power, randf_range(0.5, 1.4) * power, randf_range(-1, 1) * power),
+			Vector3(randf_range(0.4, 1.4), randf_range(0.3, 0.8), randf_range(0.6, 1.9)) * size, Color(color.r * f, color.g * f, color.b * f))
+
+## 一顆自訂的粒子（曳光、火舌等零星效果用）
+func dot(p: Vector3, v: Vector3, size: float, color: Color, life: float, kind := 0) -> ParticleField.Dot:
+	var d := _dot(p, v, size, color, color.a, life)
+	d.kind = kind
+	particles.add(d)
+	return d
+
+## 地面焦痕
+func scorch(p: Vector3, size: float) -> void:
+	var d := _dot(Vector3(p.x, Gfx.height(p.x, p.z) + 0.05, p.z), Vector3.ZERO, size, Color(0.16, 0.14, 0.12), 0.8, 1.0)
+	d.kind = 1
+	decals.stamp(d)
 
 ## 腳印。座機是長方形，敵機是一攤壓痕
 func footprint(p: Vector3, foot_yaw: float, is_player: bool) -> void:
