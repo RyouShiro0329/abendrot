@@ -1,6 +1,6 @@
 extends Node
 ## 戰場：把畫面、地圖、鏡頭、操作、特效、單位、戰鬥規則組起來。各部分的做法在各自的檔案裡。
-## 目前能做的：在等級一戰區走動（有擋路）、用主砲和機砲打敵方單位與場景物件。敵人還不會動、不會還手（階段 5）。
+## 目前能做的：在等級一戰區走動（有擋路）、用主砲和機砲打敵方單位與場景物件；敵方的工事與載具會發現座機、開火、移動。
 
 const MAP := "l1n"
 
@@ -11,6 +11,8 @@ var fx := Fx.new()
 var map := GameMap.new()
 var combat := Combat.new()
 var shots := Shots.new()
+var rockets := Rockets.new()
+var ai := EnemyAI.new()
 var pilot := PlayerControl.new()
 var player: Unit
 var dev_walk := 0.0              # 開發用：自動往鏡頭方向走的速度
@@ -32,8 +34,11 @@ func _ready() -> void:
 		dz.z = float(xz[1])
 	player = spawn("player", dz.x, dz.z, dz.yaw)
 	if not DevArgs.has("nofoes"):
+		ai.map = map
 		for f: Dictionary in map.foes:
-			combat.units.append(spawn(int(f.id), f.x, f.z, f.yaw))
+			var u := spawn(int(f.id), f.x, f.z, f.yaw)
+			combat.units.append(u)
+			ai.enlist(u, f)
 
 	rig.view = view
 	rig.target = player
@@ -52,6 +57,21 @@ func _ready() -> void:
 	shots.fx = fx
 	shots.world = view.world
 	add_child(shots)
+	rockets.combat = combat
+	rockets.fx = fx
+	rockets.world = view.world
+	add_child(rockets)
+	ai.combat = combat
+	ai.shots = shots
+	ai.rockets = rockets
+	ai.fx = fx
+	ai.map = map
+	ai.world = view.world
+	ai.grace = DevArgs.number("grace", 3.0)
+	ai.process_priority = -10          # 先決定行動，單位再更新姿勢
+	combat.ai = ai
+	add_child(ai)
+	combat.killed.connect(_on_killed)
 	pilot.battle = self
 	pilot.unit = player
 	pilot.controls = controls
@@ -63,6 +83,13 @@ func _ready() -> void:
 	add_child(pilot)
 	pilot.setup()
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
+
+## 座機被擊毀：5 秒後重新開始（結算畫面做好之前的暫時做法）
+func _on_killed(u: Unit, _ammo: bool) -> void:
+	if u == player:
+		print("［戰場］座機被擊毀")
+		if not DevArgs.has("shot"):
+			get_tree().create_timer(5.0).timeout.connect(func(): get_tree().reload_current_scene())
 
 ## 產生一台單位並放到地圖上。which 是單位序號或檔名
 func spawn(which: Variant, x: float, z: float, facing: float) -> Unit:
@@ -95,6 +122,14 @@ func _dev() -> void:
 	if DevArgs.has("gat"):
 		controls.force_hold = true
 	if DevArgs.has("shot") and _frames == int(DevArgs.number("frames", 90)):
-		print("［戰場］座機位置 ", player.pos.snapped(Vector3.ONE * 0.1), " 主砲彈 ", pilot.slots[0].ammo, " 機砲彈 ", pilot.slots[1].ammo)
+		var hp := []
+		for k in player.parts:
+			var pt: Part = player.parts[k]
+			hp.append("%s %d/%d" % [k, roundi(pt.hp), roundi(pt.max_hp)])
+		var fighting := 0
+		for sq in ai.squads:
+			if sq.fighting:
+				fighting += 1
+		print("［戰場］座機位置 ", player.pos.snapped(Vector3.ONE * 0.1), " 主砲彈 ", pilot.slots[0].ammo, " 機砲彈 ", pilot.slots[1].ammo, " 交戰小隊 ", fighting, " 剩餘敵方 ", combat.units.size(), " 座機 ", "存活" if player.alive else "擊毀", " ", ", ".join(hp))
 		view.save_shot(DevArgs.text("shot"))
 		get_tree().quit()

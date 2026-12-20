@@ -10,6 +10,10 @@
 | `scripts/battle/part.gd` | 單位的一個部位：耐久、裝甲、種類、對應的模型與材質 |
 | `scripts/battle/combat.gd` | 傷害規則：裝甲與跳彈、擊穿、爆風、部位破壞的後果、殉爆、擊毀、場景物件受擊 |
 | `scripts/battle/shots.gd` | 直射彈的飛行與命中（用物理射線） |
+| `scripts/battle/rockets.gd` | 曲射彈（迫擊砲、火箭砲、海岸砲）的飛行、落地爆炸與爆風 |
+| `scripts/battle/ai/enemy_ai.gd` | 敵方行為：發現與警戒、工事開火、載具移動與開火、砲兵觀測與座標回報 |
+| `scripts/battle/ai/spec.gd` | 工事與載具的規格判斷：零件作用、還能不能打 |
+| `scripts/battle/ai/squad.gd` | 小隊 |
 | `scripts/battle/mover.gd` | 擋路判定：邊界、場景物件、其他單位、深水、陡坡 |
 | `scripts/battle/player_control.gd` | 座機操控：移動、轉向、瞄準、兩臂武器開火 |
 | `scripts/battle/arsenal.gd` | 武器數值表 |
@@ -65,7 +69,7 @@ cd ../abendrot-godot/tools && node bake_map.mjs
 godot --headless --path abendrot-godot -s tools/import_map.gd
 ```
 
-`bake_map.mjs` 用瀏覽器開舊版測試頁，讀出實際擺出來的戰場，所以包含建圖後才做的調整。開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位、`--fire` 每秒開一砲、`--gat` 機砲連射、`--walk[=速度]` 自動往鏡頭方向走。戰場訊息（跳彈、擊毀等）在介面做好之前先印在主控台。
+`bake_map.mjs` 用瀏覽器開舊版測試頁，讀出實際擺出來的戰場，所以包含建圖後才做的調整。開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位、`--fire` 每秒開一砲、`--gat` 機砲連射、`--walk[=速度]` 自動往鏡頭方向走、`--grace=秒數` 開場多久內敵人不會發現座機（預設 3）。戰場訊息（跳彈、擊毀等）在介面做好之前先印在主控台。
 
 ## 畫面做法（和舊版不同的地方）
 

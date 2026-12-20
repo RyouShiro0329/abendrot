@@ -1,0 +1,495 @@
+class_name EnemyAI
+extends Node
+## 敵方行為（等級一戰區用到的兩種）：接管火砲與工事、機動載具。照各單位的規格表行動（見 spec.gd）。
+## 規則照舊版：小隊發現座機才交戰，交戰的小隊會叫附近的小隊；曲射火力要真的有人看到座機才打
+## （自己看到、觀測所看到，或別的部隊把座標回報上來——回報的是當時的位置，座機走開了就打空）。
+## 還沒搬：戰區連動（重砲連、空襲、隨機事件）、灘頭預先標定火力、飛行單位、列車、噴火、巡邏路線、
+##         誘敵與埋伏的特殊走位、卡住時的繞路，以及等級一以外單位（掘墓者、送葬者等）的行為。
+
+## 每台單位的行為狀態
+class Brain:
+	var squad: Squad
+	var spec := {}
+	var muzzle: Node3D
+	var muzzle2: Node3D
+	var turret: Node3D
+	var turret_home := Vector3.ZERO
+	var reserve := 0             # 動力壞掉後還能打幾發
+	var cooldown := 2.0
+	var burst := 0.0             # 機槍：正的時候在掃射，負的是停火
+	var tick := 0.0              # 連發武器兩發之間的間隔
+	var clip := -1               # 機關砲彈夾剩幾發
+	var salvo := 0               # 火箭齊射還剩幾發
+	var salvo_tick := 0.0
+	var warned := false
+	var lift := 0.0              # 升降柱升到哪（0～1）
+	var shots := 0
+	var shift_to := NAN          # 換陣地的目標偏移
+	var shift_at := 0.0
+	var sight_tick := 0.0
+	var sees := false
+	var aim_part := "hull"
+	var weave := 1.0             # 載具迂迴的方向
+	var weave_tick := 0.0
+	var hull_mg := 0.0
+	var hull_mg_tick := 0.0
+	var mark := 0.0              # 觀測車連續看到座機多久
+
+var combat: Combat
+var shots: Shots
+var rockets: Rockets
+var fx: Fx
+var map: GameMap
+var world: Node3D
+var squads: Array[Squad] = []
+var report_time := -1e9          # 最近一次有人把座機座標回報給砲兵的時間
+var report_pos := Vector3.ZERO
+var grace := 0.0                 # 開場保護時間（秒）：這段期間敵人不會發現座機
+
+var _brains := {}                # Unit → Brain
+var _time := 0.0
+var _fighting_near := 1
+var _report_tick := 0.0
+
+## 把一台敵方單位交給行為系統。entry 是 foes.json 的一筆
+func enlist(u: Unit, entry: Dictionary) -> void:
+	var gi := int(entry.get("gi", -1)) if not entry.get("gi") is String else -1
+	var squad: Squad = null
+	for s in squads:
+		if s.index == gi and gi >= 0:
+			squad = s
+	if squad == null:
+		squad = Squad.new()
+		squad.index = gi
+		squad.name = str(entry.get("grp", ""))
+		var patrols: Array = map.info.get("patrols", [])
+		if gi >= 0 and gi < patrols.size():
+			squad.info = patrols[gi]
+		squads.append(squad)
+	squad.members.append(u)
+	var b := Brain.new()
+	b.squad = squad
+	b.spec = Spec.of(u)
+	b.muzzle = u.get_node_or_null(u.data.get("muz", ^"")) if u.data.get("muz") is NodePath else null
+	b.muzzle2 = u.get_node_or_null(u.data.get("muz2", ^"")) if u.data.get("muz2") is NodePath else null
+	b.turret = u.get_node_or_null(u.data.get("tur", ^"")) if u.data.get("tur") is NodePath else null
+	if b.turret:
+		b.turret_home = b.turret.position
+	b.reserve = int(u.data.get("res", 0))
+	b.cooldown = randf_range(1.5, 4.0)
+	b.hull_mg = randf_range(2.5, 4.5)
+	_brains[u] = b
+
+func brain(u: Unit) -> Brain:
+	return _brains.get(u)
+
+func _ready() -> void:
+	combat.hit.connect(func(u: Unit): alert(u))
+
+## 小隊進入交戰，並叫附近 60 公尺內的其他小隊（越近越快趕到）
+func alert(u: Unit) -> void:
+	var b := brain(u)
+	if b == null or b.squad.fighting:
+		return
+	var squad := b.squad
+	squad.fighting = true
+	for m in squad.alive_members():
+		combat.noted.emit(m.pos + Vector3(0, 3, 0), "伏擊" if squad.info.get("amb", false) else "發現目標", "r")
+	for o in squads:
+		if o == squad or o.fighting or o.info.get("fixed", false) or o.info.get("amb", false):
+			continue
+		var nearest := INF
+		for m in o.alive_members():
+			nearest = minf(nearest, m.pos.distance_to(u.pos))
+		if nearest < 60.0:
+			get_tree().create_timer(1.2 + nearest * 0.04).timeout.connect(func():
+				if not o.fighting and combat.player.alive:
+					o.fighting = true
+					o.helping = true
+					for m in o.alive_members():
+						combat.noted.emit(m.pos + Vector3(0, 3, 0), "趕來支援", "y"))
+
+func _safe() -> bool:
+	return _time < grace
+
+## 兩點之間有沒有被地形或大型物件擋住
+func line_of_sight(a: Vector3, b: Vector3) -> bool:
+	var d := b - a
+	var length := d.length()
+	var s := 2.0
+	while s < length - 2.0:
+		var q := a + d * (s / length)
+		if q.y < Gfx.height(q.x, q.z) + 0.2:
+			return false
+		s += 2.0
+	if length <= 2.5:
+		return true
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, a + d * ((length - 2.0) / length), Gfx.HIT_PROP))
+	if hit.is_empty():
+		return true
+	var p: Dictionary = map.prop_info[int(hit.collider.get_meta("prop"))]
+	return p.kind == "flat" or float(p.r) <= 0.5
+
+func _process(dt: float) -> void:
+	_time += dt
+	var player := combat.player
+	if player == null or not player.alive:
+		return
+	_fighting_near = 0
+	for u in combat.units:
+		var b := brain(u)
+		if b and b.squad.fighting and u.pos.distance_to(player.pos) < 75.0:
+			_fighting_near += 1
+	_fighting_near = maxi(1, _fighting_near)
+	_report_tick -= dt
+	var report := _report_tick <= 0.0
+	if report:
+		_report_tick = 0.5
+	var aim_center := player.hull().center()
+	var list: Array[Unit] = combat.units.duplicate()
+	for u in list:
+		var b := brain(u)
+		if b == null or b.spec.is_empty() or not u.alive:
+			continue
+		var to_p := player.pos - u.pos
+		var d := to_p.length()
+		var bearing := atan2(to_p.x, to_p.z)
+		var see := float(b.spec.get("see", 0))
+		if not b.squad.fighting and see > 0.0 and d < see * (0.8 if map.terrain_data.slow(player.pos.x, player.pos.z) > 0.5 else 1.0) and not _safe():
+			alert(u)
+		# 直接看得到座機的交戰單位，會把座標回報給砲兵
+		if report and b.squad.fighting and d < see and b.muzzle and line_of_sight(b.muzzle.global_position, aim_center):
+			report_time = _time
+			report_pos = player.pos
+		if u.kind == "e" or b.spec.get("stat", false):
+			_emplacement(u, b, dt, d, bearing)
+		else:
+			_vehicle(u, b, dt, d, bearing)
+
+func _clamp_arc(u: Unit, b: Brain) -> void:
+	if b.spec.get("arc") != null:
+		var arc := float(b.spec.arc)
+		u.aim_yaw = u.yaw + clampf(angle_difference(u.yaw, u.aim_yaw), -arc, arc)
+
+func _in_arc(u: Unit, b: Brain, bearing: float) -> bool:
+	return b.spec.get("arc") == null or absf(angle_difference(u.yaw, bearing)) < float(b.spec.arc) + 0.05
+
+## 打一發之後：動力壞了就扣存量，扣完就失去戰力
+func _used(u: Unit, b: Brain) -> void:
+	if not Spec.role_ok(u, "pow"):
+		b.reserve -= 1
+		if not Spec.armed(u, b.reserve):
+			combat.kill(u, false)
+
+func _muzzle(u: Unit, b: Brain) -> Vector3:
+	return b.muzzle.global_position if b.muzzle else u.pos + Vector3(0, 2, 0)
+
+## 接管火砲與工事
+func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
+	var s := b.spec
+	var player := combat.player
+	if not Spec.armed(u, b.reserve) or _safe():
+		return
+	var live := b.squad.fighting
+	var turn := float(s.get("tr", 0)) if Spec.role_ok(u, "tur") else 0.0
+	var eye := Spec.role_ok(u, "eye")
+	var feed := 1.0 if Spec.role_ok(u, "feed") else 2.5
+	var rng := float(s.get("rng", 0))
+	var mode := str(s.get("mode", ""))
+	var part: Part = player.parts.get(b.aim_part)
+	var tp := part.center() if part and part.alive else player.hull().center()
+	var crowd := sqrt(float(_fighting_near))      # 同時交戰的越多，每台打得越慢
+	if live and d < maxf(rng, float(s.get("see", 0))) + 40.0:
+		u.wake()
+	# 托布魯克坑：武器裝在升降柱上，交戰時才升出坑口，升到頂才能射擊
+	if s.has("lift") and b.turret:
+		var up := live and d < rng + 20.0
+		b.lift = clampf(b.lift + (0.7 if up else -0.4) * dt, 0.0, 1.0)
+		b.turret.position.y = b.turret_home.y + b.lift * float(s.lift) / 2.0
+		if b.lift > 0.0 and b.lift < 1.0:
+			u.wake()
+		if up and b.lift < 1.0:
+			return
+	# PaK 40：每打兩發往旁邊挪幾公尺，移動中不能開火
+	if s.has("shift") and not is_nan(b.shift_to) and b.turret:
+		var step := signf(b.shift_to - b.shift_at) * minf(absf(b.shift_to - b.shift_at), 1.2 * dt)
+		b.shift_at += step
+		b.turret.position.x = b.turret_home.x + b.shift_at / 2.0
+		if absf(b.shift_to - b.shift_at) < 0.05:
+			b.shift_to = NAN
+		if live and turn > 0.0:
+			u.aim_at(tp, turn * 0.5, dt)
+		return
+	if mode == "obs":
+		if live and d < float(s.get("see", 0)) and turn > 0.0:
+			u.aim_at(tp, turn, dt)
+		return
+	if mode == "how":                 # 重砲：只把砲口轉過來，開火由戰區連動決定（還沒搬）
+		if _time - report_time < 10.0 and turn > 0.0:
+			u.aim_yaw = rotate_toward(u.aim_yaw, bearing, turn * dt)
+		return
+	if mode == "gun" or mode == "auto":
+		if not live or d > rng + 15.0 or not _in_arc(u, b, bearing):
+			return
+		var big: bool = s.get("big", false)
+		var t := tp + player.vel * (d / float(s.spd)) * randf_range(0.3, 0.9)
+		u.aim_at(t, turn, dt)
+		_clamp_arc(u, b)
+		if big or mode == "auto":
+			u.pitch = maxf(u.pitch, -0.15)
+		var off := absf(angle_difference(u.aim_yaw, atan2(t.x - u.pos.x, t.z - u.pos.z)))
+		b.cooldown -= dt
+		if d > rng:
+			return
+		if b.cooldown < 1.3 and not b.warned and off < 0.4:
+			b.warned = true
+			combat.noted.emit(_muzzle(u, b), "反戰車砲瞄準" if big else "瞄準中", "r" if big else "y")
+		var m := _muzzle(u, b)
+		if mode == "auto":
+			if b.cooldown > 0.0 or off > 0.12:
+				return
+			b.tick -= dt
+			if b.tick > 0.0:
+				return
+			b.tick = float(s.get("mt", 0.15))
+			if b.clip < 0:
+				b.clip = int(s.get("clip", 6))
+			b.clip -= 1
+			shots.fire(u, m, t, float(s.sp) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg))
+			fx.flash(m, 1.4, 2.2)
+			if b.clip <= 0:
+				b.clip = int(s.get("clip", 6))
+				b.cooldown = float(s.cd) * feed * crowd
+				b.warned = false
+				_used(u, b)
+			return
+		if b.cooldown <= 0.0 and off < (0.06 if big else 0.1):
+			if d > 60.0 and not line_of_sight(m, tp):
+				b.cooldown = 0.8
+				return
+			b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.15) * crowd
+			b.warned = false
+			b.aim_part = ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"][randi() % 8]
+			shots.fire(u, m, t, float(s.sp) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true)
+			fx.flash(m, 3.6 if big else 2.6, 7.0 if big else 5.0)
+			fx.smoke(m, 10 if big else 6, 1.1 if big else 0.75, Color(0.64, 0.6, 0.52), 1.2, 1.0, 1.6, 0.85)
+			fx.dust(Vector3(m.x, Gfx.height(m.x, m.z), m.z), 18 if big else 10, 1.5 if big else 1.1)
+			if float(s.get("har", 0)) < 100.0:
+				u.recoil = 1.5 if big else 1.1
+			if s.has("shift"):
+				b.shots += 1
+				if b.shots % 2 == 0:
+					b.shift_to = clampf(b.shift_at + (-1.0 if randf() < 0.5 else 1.0) * randf_range(3.0, float(s.shift)), -float(s.shift), float(s.shift))
+					combat.noted.emit(m + Vector3(0, 1.5, 0), "換陣地", "y")
+			if d < 50.0:
+				combat.shaken.emit(0.1)
+			_used(u, b)
+		return
+	if mode == "mg":
+		if not live or d > rng or not _in_arc(u, b, bearing):
+			return
+		u.aim_at(tp, turn, dt)
+		_clamp_arc(u, b)
+		var off := absf(angle_difference(u.aim_yaw, bearing))
+		b.burst -= dt
+		if b.burst < -1.3:
+			b.burst = randf_range(1.2, 2.0)
+		if b.burst > 0.0 and off < 0.2:
+			b.tick -= dt
+			if b.tick <= 0.0:
+				b.tick = float(s.get("mt", 0.1))
+				var m := _muzzle(u, b)
+				shots.fire(u, m, tp, float(s.sp) * (1.0 if eye else 2.0), 70.0, float(s.pen), float(s.dmg))
+				fx.flash(m, 0.6, 0.9)
+				b.shots += 1
+				if b.shots % 40 == 0:
+					_used(u, b)
+		return
+	# 曲射：迫擊砲、火箭砲、海岸砲
+	if d > rng or d < float(s.get("min", 0)):
+		return
+	if mode == "coast" and not _in_arc(u, b, bearing):
+		return
+	var see := float(s.get("see", 0))
+	if live and d < see:
+		b.sight_tick -= dt
+		if b.sight_tick <= 0.0:
+			b.sight_tick = 0.5
+			b.sees = line_of_sight(_muzzle(u, b), tp)
+	else:
+		b.sees = false
+	var exact := b.sees or _observer_sees("fcp", 420.0) and mode == "coast" or _observer_sees("ost", 150.0)
+	var reported := _time - report_time < 10.0
+	if not exact and not reported:
+		return
+	var base := tp if exact else Vector3(report_pos.x, Gfx.height(report_pos.x, report_pos.z) + 1.0, report_pos.z)
+	if turn > 0.0:
+		u.aim_yaw = rotate_toward(u.aim_yaw, bearing, turn * dt)
+		_clamp_arc(u, b)
+	u.pitch = 0.7 if mode == "rock" else (0.25 if mode == "coast" else 0.0)
+	u.wake()
+	b.cooldown -= dt
+	var he: Array = s.get("he", [5.0, 40.0])
+	var scatter := float(s.get("sc", 8))
+	var aimed := absf(angle_difference(u.aim_yaw, bearing)) < 0.15
+	if mode == "rock":
+		if b.salvo > 0:
+			b.salvo_tick -= dt
+			if b.salvo_tick > 0.0:
+				return
+			b.salvo_tick = float(s.get("st", 0.3))
+			b.salvo -= 1
+			var m := _muzzle(u, b)
+			rockets.launch(u, m, _fall_point(base, exact, scatter * (1.0 if eye else 2.0)), 0.7, false, float(he[0]), float(he[1]))
+			fx.smoke(m, 8, 1.4, Color(0.8, 0.78, 0.72), 3.0, 1.0, 1.6, 0.9)
+			if b.salvo == 0:
+				b.cooldown = float(s.cd) * crowd if Spec.role_ok(u, "feed") else 1e9
+				_used(u, b)
+			return
+		if b.cooldown < 4.0 and not b.warned and d < 60.0:
+			b.warned = true
+			combat.noted.emit(_muzzle(u, b) + Vector3(0, 2, 0), "火箭砲裝填完成", "r")
+		if b.cooldown <= 0.0 and aimed:
+			b.salvo = int(s.get("salvo", 6))
+			b.salvo_tick = 0.0
+			b.warned = false
+			combat.noted.emit(player.pos + Vector3(0, 4, 0), "火箭齊射來襲", "r")
+		return
+	if b.cooldown < 1.5 and not b.warned and d < 60.0:
+		b.warned = true
+		combat.noted.emit(_muzzle(u, b) + Vector3(0, 1.5, 0), "海岸砲裝填" if mode == "coast" else "迫擊砲裝填", "y")
+	if b.cooldown > 0.0 or not aimed:
+		return
+	b.warned = false
+	var m := _muzzle(u, b)
+	if mode == "mort":
+		var t := _fall_point(base, exact, scatter * (1.0 if eye else 2.0))
+		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.2) * crowd
+		rockets.launch(u, m, t, 1.15, true, float(he[0]), float(he[1]))
+		fx.flash(m, 1.2, 2.0)
+		fx.smoke(m, 4, 0.6)
+		combat.noted.emit(t + Vector3(0, 1, 0), "迫擊砲落點", "r")
+		_used(u, b)
+	elif mode == "coast":
+		var control := _observer_alive("fcp")     # 射擊指揮所還在，海岸砲才打得準
+		var t := _fall_point(base, exact, scatter * (1.0 if control else 3.0) * (1.0 + d / 400.0))
+		b.cooldown = float(s.cd) * feed * randf_range(0.95, 1.25) * 1.3
+		rockets.launch(u, m, t, 0.32, true, float(he[0]), float(he[1]))
+		fx.flash(m, 3.6, 7.0)
+		fx.smoke(m, 10, 1.2, Color(0.64, 0.6, 0.52), 1.4)
+		combat.noted.emit(t + Vector3(0, 1, 0), "海岸砲落點", "r")
+		_used(u, b)
+
+## 落點：看得到座機就抓提前量，再加上散布
+func _fall_point(base: Vector3, exact: bool, scatter: float) -> Vector3:
+	var t := base + (combat.player.vel * randf_range(0.4, 1.4) if exact else Vector3.ZERO)
+	var r := randf_range(0.0, scatter)
+	var q := randf() * TAU
+	t.x += cos(q) * r
+	t.z += sin(q) * r
+	t.y = Gfx.height(t.x, t.z)
+	return t
+
+func _observer_alive(eid: String) -> bool:
+	for u in combat.units:
+		var b := brain(u)
+		if u.alive and str(u.data.get("eid", "")) == eid and b and Spec.armed(u, b.reserve):
+			return true
+	return false
+
+## 觀測所（ost）或射擊指揮所（fcp）有沒有看到座機
+func _observer_sees(eid: String, radius: float) -> bool:
+	var tp := combat.player.hull().center()
+	for u in combat.units:
+		var b := brain(u)
+		if not u.alive or str(u.data.get("eid", "")) != eid or b == null or not Spec.armed(u, b.reserve):
+			continue
+		if u.pos.distance_to(combat.player.pos) > radius:
+			continue
+		var eye: Part = u.parts.get("sch" if eid == "ost" else "rf")
+		if eye and line_of_sight(eye.center(), tp):
+			return true
+	return false
+
+## 交戰時想保持的距離［近, 遠］
+func _range_band(u: Unit) -> Array:
+	var rr: Variant = u.data.get("rr")
+	if rr is Array and rr.size() >= 2:
+		return rr
+	return [10.0, 17.0]
+
+## 機動載具：保持距離、邊走邊打
+func _vehicle(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
+	var s := b.spec
+	var player := combat.player
+	if u.data.get("air", false) or str(s.get("mv", "")) == "rail":
+		return                         # 飛行單位與列車還沒搬
+	var engine_ok := not u.parts.has("eng") or (u.parts["eng"] as Part).alive
+	var mode := str(s.get("mode", ""))
+	var go := u.mobile and engine_ok and b.squad.fighting and mode != "obs"
+	var want := Vector3.ZERO
+	var speed := 0.0
+	b.weave_tick -= dt
+	if b.weave_tick < 0.0:
+		b.weave_tick = randf_range(3.0, 7.0)
+		b.weave = -1.0 if randf() < 0.5 else 1.0
+	if go:
+		var band := _range_band(u)
+		var k := 1.0 if d > float(band[1]) else (-1.0 if d < float(band[0]) else 0.0)
+		var v := float(s.get("v", 3.0))
+		if u.data.get("fod", false):   # 輕型：邊繞邊接近
+			speed = v
+			want = Vector3((player.pos.x - u.pos.x) / d * k + (player.pos.z - u.pos.z) / d * b.weave * 0.7, 0, (player.pos.z - u.pos.z) / d * k - (player.pos.x - u.pos.x) / d * b.weave * 0.7).normalized() * speed
+			if u.vel.length() > 0.5:
+				u.yaw = rotate_toward(u.yaw, atan2(u.vel.x, u.vel.z), 2.4 * dt)
+		else:                          # 車體要先轉向目標才走得快；太近就倒車
+			var support := "fs cm sn sc".contains(str(u.data.get("role", "x"))) and k < 0.0
+			var kk := (-0.9 if support else -0.6) if k < 0.0 else k
+			var f := kk * v * maxf(0.0, cos(angle_difference(u.yaw, bearing)))
+			var old_yaw := u.yaw
+			u.yaw = rotate_toward(u.yaw, bearing, (0.5 if u.data.get("trk", false) else 0.7) * dt)
+			u.aim_yaw += u.yaw - old_yaw
+			want = Vector3(sin(u.yaw), 0, cos(u.yaw)) * f
+			speed = absf(f)
+			if speed > 1.0 and randf() < dt * 6.0:
+				fx.dust(u.pos - Vector3(sin(u.yaw), 0, cos(u.yaw)) * 1.5, 2, 0.8)
+	if not u.data.get("amph", false):
+		want *= 1.0 - 0.4 * map.terrain_data.slow(u.pos.x, u.pos.z)
+	u.vel = u.vel.lerp(want, minf(1.0, dt * 2.0))
+	u.pos.x += u.vel.x * dt
+	u.pos.z += u.vel.z * dt
+	if speed > 0.0 or u.vel.length() > 0.2:
+		var all: Array = [player] + combat.units + combat.wrecks
+		for i in Mover.block(u, 0.9 if u.data.get("fod", false) else 2.6, map, all, dt):
+			var p: Dictionary = map.prop_info[i]
+			combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"))
+	if mode == "obs":                  # 觀測車：連續看到座機 2.5 秒，就持續回報座標
+		if b.squad.fighting and d < float(s.get("see", 0)) and Spec.role_ok(u, "key") and line_of_sight(u.pos + Vector3(0, 6, 0), player.hull().center()):
+			b.mark += dt
+			if b.mark > 2.5:
+				report_time = _time
+				report_pos = player.pos
+				if not b.warned:
+					b.warned = true
+					combat.noted.emit(u.pos + Vector3(0, 7, 0), "座標標定完成", "r")
+		else:
+			b.mark = maxf(0.0, b.mark - dt * 2.0)
+			if b.mark <= 0.0:
+				b.warned = false
+		return
+	if mode == "flame":
+		return                         # 噴火還沒搬
+	_emplacement(u, b, dt, d, bearing)
+	# 車體機槍：28 公尺內另外掃射
+	var mg: Part = u.parts.get("mg")
+	if mg and mg.alive and mode != "mg" and b.squad.fighting and d < 28.0 and b.muzzle2:
+		b.hull_mg -= dt
+		if b.hull_mg < 0.0 and absf(angle_difference(u.yaw, bearing)) < 0.6:
+			b.hull_mg_tick -= dt
+			if b.hull_mg_tick <= 0.0:
+				b.hull_mg_tick = 0.11
+				var m := b.muzzle2.global_position
+				shots.fire(u, m, player.hull().center(), 0.045, 60.0, 26.0, 1.8)
+				fx.flash(m, 0.6, 0.7)
+			if b.hull_mg < -1.0:
+				b.hull_mg = randf_range(2.5, 4.5)

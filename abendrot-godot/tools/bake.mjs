@@ -72,7 +72,7 @@ const KEYS8 = ['a', 'b', 'c', 'd', 'm', 'dk', 'x', 'w'], FIX = [0xb08a3e, 0xe760
 for (const k in BL) {
   const b = Uint8Array.from(atob(BL[k]), c => c.charCodeAt(0)).buffer, [nv] = new Uint32Array(b, 0, 2);
   const p = new Int16Array(b, 8, Math.min(nv * 3, 36)), q = new Uint8Array(b, 8 + nv * 9, nv * 4);
-  RAW[k] = {nv, q};
+  RAW[k] = {nv, q, ni: new Uint32Array(b, 0, 2)[1]};
   const sig = nv + ':' + Array.from(p).join(',');
   if (!SIG.has(sig)) SIG.set(sig, k);
 }
@@ -85,8 +85,10 @@ function identify(g, unitC) {
   const q = RAW[k].q, A = g.attributes.aCol.array;
   const fits = C => { for (let i = 0; i < nv; i += Math.max(1, nv >> 6)) { const key = q[i * 4], h = key < 8 ? C[KEYS8[key]] : FIX[key - 8], ao = q[i * 4 + 2] == 3 ? 1 : .42 + .58 * q[i * 4 + 3] / 255;
     for (let j = 0; j < 3; j++) if (Math.abs(A[i * 3 + j] - (h >> (16 - 8 * j) & 255) / 255 * ao) > .004) return false; } return true; };
-  if (fits(unitC)) return {key: k};
-  for (const n in MD.PAL) if (fits(MD.PAL[n])) return {key: k, pal: palOf(MD.PAL[n])};
+  // 模型檔裡附一塊展示用的地面（零件編號 70）；舊版在遊戲裡會把那些三角形拿掉，索引數因此變少
+  const ng = g.index.count < RAW[k].ni;
+  if (fits(unitC)) return {key: k, ng};
+  for (const n in MD.PAL) if (fits(MD.PAL[n])) return {key: k, ng, pal: palOf(MD.PAL[n])};
   return null;   // 顏色對不上任何色票：照原樣把顏色存進去
 }
 const r5 = x => Math.round(x * 1e5) / 1e5;
@@ -111,7 +113,7 @@ function dumpUnit(file, make) {
       const k = blKey.get(o);
       const id = k ? null : identify(o.geometry, M.C);
       if (k) { n.bl = k; if (o.userData.box) n.hit = geo(o.userData.box); }
-      else if (id) { n.bl = id.key; if (id.pal) n.pal = id.pal; }
+      else if (id) { n.bl = id.key; if (id.pal) n.pal = id.pal; if (id.ng) n.ng = 1; }
       else n.geo = geo(o.geometry);
       const u = o.material.uniforms;
       if (u && u.uObj) { n.obj = u.uObj.value; n.flag = u.uFlag.value; } else odd('不是標準材質', file);
