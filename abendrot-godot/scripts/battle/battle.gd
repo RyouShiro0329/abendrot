@@ -333,6 +333,8 @@ func _process(dt: float) -> void:
 ## 開發用：--walk[=速度] 自動往前走；--fire 每秒開一砲、--gat 機砲連射；--report 當成座標一直被回報（測砲擊）；--log 把戰場訊息印到主控台；--shot=檔名 跑 --frames 幀後截圖結束
 func _dev() -> void:
 	_frames += 1
+	if DevArgs.has("nohud"):              # 開發用（畫面比對）：不畫介面，免得訊息條出現的時機影響比對
+		hud.visible = false
 	if _frames == 5:                       # 開發用：--free 自由瞄準（--pitch= 俯仰）、--tacmap 開戰術地圖、--brief 展開作戰目標
 		if DevArgs.has("free"):
 			rig.set_free(true)

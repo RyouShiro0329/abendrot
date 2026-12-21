@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "rust-blender-mcp",
+      "args": ["--factory-startup"],
+      "env": { "BLENDER_PATH": "/opt/blender/blender" }
+    }
+  }
+}

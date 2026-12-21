@@ -1,6 +1,6 @@
 #!/bin/sh
 # Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3
-# 一、規則與資料檢查   二、戰場模擬（不開畫面，看戰場訊息）   選單操作   三、網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）
+# 一、規則與資料檢查   二、戰場模擬（不開畫面，看戰場訊息）   選單操作   三、網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
 # 不包含 web-cloud.mjs（會讀寫正式的 Firebase 專案，只在主人同意時另外跑）。
 cd "$(dirname "$0")/.." || exit 1
 FAIL=0
@@ -80,6 +80,12 @@ SHOTS=${SHOTS:-/tmp}
 for t in web-smoke web-portrait; do OUT=$(timeout 600 node tests/$t.mjs "$SHOTS" 2>&1); need "沒有錯誤訊息" "$t（截圖在 $SHOTS，要親眼看）"; done
 OUT=$(timeout 300 node tests/web-import.mjs 2>&1); need "^通過" "web-import 匯入舊版進度"
 kill $SRV
+
+say "四、畫面比對（只提醒，不算失敗）"
+OUT=$(sh tests/visual.sh 2>&1); echo "$OUT" | grep "^失敗\|^不同"
+echo "$OUT" | grep -q "^失敗" && FAIL=1
+N=$(echo "$OUT" | grep -c "^不同")
+if [ "$N" = 0 ]; then echo "$(echo "$OUT" | grep -c "^一致") 個鏡位都和基準圖一致"; else echo "提醒：有 $N 個鏡位和基準圖不同，去看 data/visual/ 的差異圖，確認是不是這次本來就要改的"; fi
 echo
 [ $FAIL = 0 ] && echo "全部通過" || echo "有測試失敗"
 exit $FAIL
