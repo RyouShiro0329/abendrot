@@ -32,6 +32,8 @@ sim --at=-200,-200 --orbit=0 --frames=1100 --grace=0 --seed=3 --report
 need "砲擊落點" "座標被回報時重砲陣地會砲擊"
 sim --at=-47,-372 --orbit=0 --frames=400 --grace=99 --seed=3 --fire --backfire --mod=armR:c88,amR:heavy,armL:rkt,back:how,ad:both
 need "右臂彈 1[0-9] " "88 長砲管有開火（20 發裡用掉幾發）"
+sim --at=-47,-372 --orbit=0 --frames=300 --grace=99 --seed=3 --free --fire
+need "右臂彈 5[0-9] " "自由瞄準時主砲能開火"
 
 say "三、網頁版"
 godot --headless --path . --export-release Web web/index.html 2>&1 | grep -E "^ERROR"; rm -f web/*.import

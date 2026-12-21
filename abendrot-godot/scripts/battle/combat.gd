@@ -13,6 +13,8 @@ signal killed(unit: Unit, ammo: bool)
 signal shaken(amount: float)
 ## 有敵方單位中彈（小隊會因此進入交戰）
 signal hit(unit: Unit)
+## 座機最近一次打中敵人：{unit, text, style, at}（右上角受損圖用，顯示 2.5 秒）
+var last_hit := {}
 
 const STATIC_ARMOR := "agkqryoj"     # 這些種類的車體不分正面側面，一律用部位自己的裝甲值
 
@@ -99,6 +101,8 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			fx.smoke(at, 2, 0.45, Color(0.7, 0.68, 0.64), 0.8)
 			var b := fx.dot(at, r * 26.0 + Vector3(0, 3, 0), 0.16, Color(1, 0.7, 0.3), 0.4, 2)
 			b.stretch = 9.0
+		if not u.is_player and big:
+			last_hit = {unit = u, text = "跳彈", style = "g", at = clock}
 		if not u.is_player and (big or _small_label <= 0.0):
 			noted.emit(at, "跳彈", "g")
 			_small_label = 0.3
@@ -121,8 +125,10 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			Sound.i.hit(at)
 			if not u.is_player:
 				noted.emit(at, ("致命一擊 -" if crit else "-") + str(roundi(d)), "r" if crit else "w")
+				last_hit = {unit = u, text = "擊穿 -%d" % roundi(d), style = "y", at = clock}
 		elif not u.is_player and _small_label <= 0.0:
 			noted.emit(at, "-" + str(roundi(d * 3.0)), "w")
+			last_hit = {unit = u, text = "擊穿 -%d" % roundi(d * 3.0), style = "y", at = clock}
 			_small_label = 0.3
 	if u.is_player:
 		player_hit_time = clock
