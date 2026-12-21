@@ -12,6 +12,8 @@
 | `scripts/cloud_save.gd` | 雲端存檔（只有網頁版）：登入、上傳、下載；只改雲端存檔裡的 `abendrot-godot` 這一項 |
 | `scripts/old_save.gd` | 匯入舊版存在瀏覽器裡的進度（只有網頁版） |
 | `scripts/progress.gd` | 成長：經驗、軍階、天賦（存在裝置上） |
+| `scripts/supply.gd` | 補給券與買來的東西：細部改裝、國籍件、野戰套件、任務物資的購買規則與存檔 |
+| `scripts/battle/fittings.gd` | 細部改裝、國籍件、野戰套件的資料與倍率（資料檔 `assets/data/fittings.json`） |
 | `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、整備改裝、天賦、系統設定、戰地百科、任務結算 |
 | `scripts/ui/ui_theme.gd` | 選單共用的外觀：字型、面板、按鍵 |
 | `scripts/battle/mission.gd` | 作戰目標的追蹤與勝敗判定 |
@@ -58,6 +60,7 @@
 | `assets/maps/l1n/` | 等級一戰區：地面資料、五個分區的場景物件、草叢、地圖資料（小隊編成、任務、登陸點）（**產生出來的，不手改**） |
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
 | `tools/bake_map.mjs`、`tools/import_map.gd` | 地圖轉檔工具（只在舊版地圖有更新時才跑） |
+| `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
 | `tools/mesh_io.gd` | 兩支匯入工具共用的模型讀取 |
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |
 | `tests/run_all.sh` | 整套回歸測試（說明在 `tests/README.md`） |

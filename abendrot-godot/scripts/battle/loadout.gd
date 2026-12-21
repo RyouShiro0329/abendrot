@@ -4,11 +4,12 @@ extends RefCounted
 ## 規則：總重不能超過腿部承載＋引擎加成，超重不能出擊；武器超過手臂承重 25% 以內還能出擊但後座大
 ## （散布 ×1.6、裝填 ×1.15），超過 25% 扛不動；速度看功重比，上限受腿限制；大型引擎佔掉背部。
 ## 天賦的修正也在這裡與 battle/player_control.gd 套用（Progress.has）。
-## 還沒搬：細部改裝、各國套件。
+## 細部改裝、國籍件、野戰套件的資料與倍率在 battle/fittings.gd，這裡把它們算進重量、承載與各項數值。
 
 const PATH := "user://loadout.json"
 const DEFAULT := {"armR": "can", "amR": "std", "armL": "gat", "amL": "std", "back": "msl", "eng": "std", "ad": "none",
-	"gat": "std", "arm": "std", "leg": "std", "ap": 60, "he": 0, "apds": 0}
+	"gat": "std", "arm": "std", "leg": "std", "ap": 60, "he": 0, "apds": 0,
+	"muz": "none", "breech": "none", "skirt": "none", "hyd": "none", "sup": "none", "fc": "none", "kit": "none"}
 
 ## 選項（照舊版整備畫面的順序）：欄位、名稱、［代號, 顯示名稱］…
 const GROUPS := [
@@ -33,7 +34,7 @@ const LEG_CAPACITY := {"std": 46.0, "hyd": 54.0, "servo": 40.0}
 const ARM_CAPACITY := {"std": 5.0, "heavy": 7.5, "lite": 4.0}
 const ARM_TURN := {"std": 1.0, "heavy": 0.85, "lite": 1.1}
 const ARM_HP := {"std": 1.0, "heavy": 1.3, "lite": 0.8}
-const ENGINE := {"std": {"hp": 600.0, "cap": 0.0}, "turbo": {"hp": 780.0, "cap": 5.0}, "heavy": {"hp": 960.0, "cap": 9.0}}
+const ENGINE := {"std": {"hp": 600.0, "cap": 0.0, "loud": 1.0}, "turbo": {"hp": 780.0, "cap": 5.0, "loud": 1.1}, "heavy": {"hp": 960.0, "cap": 9.0, "loud": 1.25}}
 const POWER_BASE := 15.2
 const AMMO := {"can": 60, "c88": 20, "gat": 1500, "rkt": 24}
 ## 車體裝甲：［車體耐久倍率, 裝甲板耐久倍率, 裝甲加值, 速度倍率］
@@ -71,11 +72,35 @@ func fix() -> void:
 	for k in ["he", "apds"]:
 		if not Progress.unlocked("shell", k):
 			mod[k] = 0
+	for sl in Fittings.SLOTS:                     # 還沒買、軍階不夠、資料裡沒有的細部改裝退回不裝
+		if Fittings.option(sl, str(mod[sl])).is_empty() or Supply.blocked(sl, str(mod[sl])) != "":
+			mod[sl] = "none"
+	if Supply.kit_mark(str(mod.kit)) <= 0:
+		mod.kit = "none"
+	var room := capacity("can")                   # 配彈總數不能超過一門短砲的載彈量
+	for k in ["apds", "he", "ap"]:
+		var over := int(mod.ap) + int(mod.he) + int(mod.apds) - room
+		if over > 0:
+			mod[k] = maxi(0, int(mod[k]) - over)
 	if int(mod.ap) + int(mod.he) + int(mod.apds) <= 0:
-		mod.ap = AMMO.can
+		mod.ap = room
+
+## 國籍件與套件的倍率
+func factors() -> Dictionary:
+	return Fittings.factors(mod, Supply.kit_on)
+
+## 一件武器的載彈量（照舊版 AM）：擴充彈艙、備用主砲彈架、電動推彈器、備用彈鏈箱、套件都會改
+func capacity(weapon: String) -> int:
+	var k := factors()
+	var extra := {"reserve": [8, 4], "ram": [-4, -2]}.get(mod.breech, [0, 0]) as Array
+	match weapon:
+		"can": return maxi(8, roundi(((66 if Progress.has("f4") else 60) + int(extra[0])) * float(k.ammo)))
+		"c88": return maxi(6, roundi(((24 if Progress.has("f4") else 20) + int(extra[1])) * float(k.ammo)))
+		"gat": return roundi((2000 if Progress.has("s1") else 1500) * float(k.gat) * float(k.ammo)) + (300 if mod.sup == "belt" else 0)
+	return int(AMMO.get(weapon, 0))
 
 func _ammo_weight(w: String) -> float:
-	return AMMO.can * 0.02 if w == "can" else (AMMO.c88 * 0.03 if w == "c88" else (AMMO.gat * 0.0003 if w == "gat" else 24 * 0.035))
+	return capacity("can") * 0.02 if w == "can" else (capacity("c88") * 0.03 if w == "c88" else (capacity("gat") * 0.0003 if w == "gat" else 24 * 0.035))
 
 func _arm(side: String) -> Dictionary:
 	var w: float = WEIGHT.w[mod["arm" + side]]
@@ -86,26 +111,39 @@ func _arm(side: String) -> Dictionary:
 func weights() -> Dictionary:
 	var list := [["車體", WEIGHT.arm[mod.arm]], ["右臂", WEIGHT.am[mod.amR]], ["左臂", WEIGHT.am[mod.amL]], ["加掛裝甲", WEIGHT.ad[mod.ad]],
 		["腿部", WEIGHT.leg[mod.leg]], ["引擎", WEIGHT.eng[mod.eng]], ["右臂武器", WEIGHT.w[mod.armR]], ["左臂武器", WEIGHT.w[mod.armL]],
-		["背部", WEIGHT.back[mod.back]], ["彈藥", _ammo_weight(mod.armR) + _ammo_weight(mod.armL)]]
+		["背部", WEIGHT.back[mod.back]], ["彈藥", _ammo_weight(mod.armR) + _ammo_weight(mod.armL)], ["細部改裝", Fittings.weight(mod)]]
 	var total := 0.0
 	for x in list:
 		total += float(x[1])
 	var e: Dictionary = ENGINE[mod.eng]
-	var cap: float = LEG_CAPACITY[mod.leg] + e.cap
+	var cap: float = LEG_CAPACITY[mod.leg] + e.cap + float(factors().cap)
 	var arms := {"R": _arm("R"), "L": _arm("L")}
 	var no_arm: bool = arms.R.no or arms.L.no
 	var over := total > cap + 1e-6
 	return {"list": list, "total": total, "cap": cap, "arms": arms, "no_arm": no_arm, "over": over, "blocked": over or no_arm,
 		"power": e.hp / maxf(total, 1.0), "speed": minf(1.08, pow(e.hp / maxf(total, 1.0) / POWER_BASE, 0.7))}
 
-## 算出來的數值
+## 算出來的數值（照舊版 calcLD）
 func derive() -> Dictionary:
 	var w := weights()
 	var h: Array = HULL[mod.arm]
 	var l: Array = LEG[mod.leg]
-	return {"hull": float(h[0]) * (1.1 if Progress.has("a1") else 1.0), "plate": h[1], "armor_add": float(h[2]) + (8.0 if Progress.has("a2") else 0.0), "leg_hp": l[0], "speed": float(h[3]) * float(l[1]) * float(w.speed), "step": l[2], "lame": l[3],
-		"turn": minf(ARM_TURN[mod.amR], ARM_TURN[mod.amL]), "arm_hp": {"R": ARM_HP[mod.amR], "L": ARM_HP[mod.amL]},
-		"arm_heavy": {"R": w.arms.R.heavy, "L": w.arms.L.heavy}, "gatling": Arsenal.GATLINGS[mod.gat]}
+	var k := factors()
+	var su := float(k.hp) if k.su else 1.0         # 蘇系套件的耐久加成連腿和裝甲板一起算
+	var g: Dictionary = (Arsenal.GATLINGS[mod.gat] as Dictionary).duplicate()
+	g.cd = float(g.cd) * float(k.gatCd)
+	return {"k": k,
+		"hull": float(h[0]) * (1.1 if Progress.has("a1") else 1.0) * float(k.hp),
+		"plate": float(h[1]) * su * float(k.plate),
+		"armor_add": float(h[2]) + (8.0 if Progress.has("a2") else 0.0) + float(k.ar),
+		"leg_hp": float(l[0]) * su * float(k.leg) * (1.2 if mod.skirt == "boots" else 1.0),
+		"speed": float(h[3]) * float(l[1]) * float(w.speed) * float(k.spd) * (0.97 if mod.hyd == "seal" else 1.0),
+		"step": l[2],
+		"lame": float(l[3]) * (0.5 if mod.hyd == "seal" else 1.0) * float(k.lame),
+		"turn": minf(ARM_TURN[mod.amR], ARM_TURN[mod.amL]) * (1.12 if mod.hyd == "hi" else 1.0) * (0.92 if mod.hyd == "quiet" else 1.0) * float(k.turn),
+		"loud": float(ENGINE[mod.eng].loud) * (0.88 if mod.hyd == "quiet" else 1.0) * (1.08 if mod.hyd == "hi" else 1.0) * (1.1 if mod.fc == "ir" else 1.0) * (1.1 if mod.muz == "brake" else 1.0) * float(k.loud),
+		"arm_hp": {"R": ARM_HP[mod.amR], "L": ARM_HP[mod.amL]},
+		"arm_heavy": {"R": w.arms.R.heavy, "L": w.arms.L.heavy}, "gatling": g}
 
 ## 把耐久與裝甲的倍率套到座機的部位上
 func apply_to(u: Unit) -> void:
@@ -118,6 +156,7 @@ func apply_to(u: Unit) -> void:
 		elif p.main: f = d.hull
 		elif k == "cannon": f = d.arm_hp.R
 		elif k == "gat": f = d.arm_hp.L
+		elif mod.skirt == "cover" and ["podL", "podR", "how", "pack", "msl"].has(k): f = 1.4   # 背部掛載護罩
 		p.max_hp *= f
 		p.hp = p.max_hp
 		if p.kind == "plate" or p.main:
@@ -128,21 +167,15 @@ func apply_to(u: Unit) -> void:
 			p.armor += 25.0 if k == "plF" else 20.0
 	u.step_time = float(d.step)
 
-## 這隻手臂武器的載彈
+## 這隻手臂武器的載彈。主砲照整備畫面配的彈種比例；88 長砲管載彈少，照同樣比例換算
 func ammo_for(weapon: String, long_barrel: bool) -> Dictionary:
 	if weapon != "can":
-		return {"n": 2000 if weapon == "gat" and Progress.has("s1") else AMMO[weapon]}
+		return {"n": capacity(weapon)}
 	var mix := {"ap": int(mod.ap), "he": int(mod.he), "apds": int(mod.apds)}
 	if not long_barrel:
-		if Progress.has("f4"):          # 擴充彈艙：多帶 6 發，加在帶最多的那種
-			var most := "ap"
-			for k in mix:
-				if mix[k] > mix[most]:
-					most = k
-			mix[most] += 6
 		return mix
-	var n := maxi(1, mix.ap + mix.he + mix.apds)     # 88 長砲管依同樣比例換算成 20 發
-	var c := roundi((24 if Progress.has("f4") else AMMO.c88) * minf(1.0, float(n) / AMMO.can))
+	var n := maxi(1, mix.ap + mix.he + mix.apds)
+	var c := roundi(capacity("c88") * minf(1.0, float(n) / capacity("can")))
 	var out := {}
 	var t := 0
 	for k in mix:

@@ -124,6 +124,10 @@ func _layout() -> void:
 		"map": Rect2(_u, _u, _u * 5.0, _u * 7.5),
 		"brief": Rect2(_u * 6.4, _u * 0.6, _u * 14.0, _fs * 3.2),
 	}
+	if pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until:
+		controls.buttons["smoke"] = Rect2(s.x - _u * 25.0, s.y - r * 2.5 - _u * 3.6, _u * 5.0, _u * 2.8)
+	if pilot.carried != "":
+		controls.buttons["store"] = Rect2(_u, s.y * 0.44, _u * 7.6, _u * 2.6)
 	if rig.free:
 		controls.buttons["shoulder"] = Rect2(s.x / 2.0 - _u * 3.5, _u * 7.4, _u * 7.0, _u * 2.4)
 	if map_open:
@@ -143,7 +147,8 @@ func _process(dt: float) -> void:
 	_banner_t -= dt
 	var plain := not over and not asking_evac
 	if (over and not controls.buttons.has("again")) or (asking_evac != controls.buttons.has("evac_yes") and not over) \
-			or (plain and (map_open != controls.buttons.has("map_close") or (rig.free and not map_open) != controls.buttons.has("shoulder"))):
+			or (plain and (map_open != controls.buttons.has("map_close") or (rig.free and not map_open) != controls.buttons.has("shoulder")
+			or (pilot.carried != "" and not map_open) != controls.buttons.has("store") or (pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until) and not map_open != controls.buttons.has("smoke"))):
 		_layout()
 	_pick_foe_view()
 	queue_redraw()
@@ -289,6 +294,15 @@ func _draw() -> void:
 		if pilot.back_charge > 0.0:
 			state = "進行中 %.1f" % pilot.back_charge
 		_button("back", "", "%s　%s" % [back_names.get(pilot.back, pilot.back), state])
+	if controls.buttons.has("smoke"):
+		_button("smoke", "", "煙幕 %d" % pilot.smoke_left)
+	if controls.buttons.has("store"):
+		var name := "搶修腿部" if pilot.carried == "repair" else ("左手補彈" if pilot.carried == "L" else "右手補彈")
+		if pilot.store_charge > 0.0:
+			name = "作業中 %.1f" % (3.0 - pilot.store_charge)
+		elif pilot.store_target() == null:
+			name = "物資待命"
+		_button("store", "", name)
 	_draw_brief()
 
 ## 展開的作戰目標清單（最後畫，蓋在按鍵上面）

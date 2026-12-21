@@ -20,6 +20,19 @@ func _ready() -> void:
 	_holder.add_child(_stage)
 	get_tree().root.size_changed.connect(_fit)
 	_fit()
+	if DevArgs.has("ownall"):                       # 開發用：當成上尉、細部改裝與套件全部買了（只在這次執行，不存檔）、--carry=repair|L|R 帶任務物資
+		Supply.load_all()
+		Supply.frozen = true
+		Progress.load_all()
+		Progress.xp = 3000
+		for sl: Dictionary in Fittings.data().slots:
+			for o: Dictionary in sl.o:
+				Supply.own["%s:%s" % [sl.k, o.id]] = 1
+		for kt: Dictionary in Fittings.data().kits:
+			Supply.kits[kt.id] = 1
+		Supply.stock.repair = 1
+		Supply.stock.ammo = 1
+		Supply.stock.selected = DevArgs.text("carry")
 	if DevArgs.has("mod"):                          # 開發用：--mod=armR:c88,back:how 指定配備
 		for kv in DevArgs.text("mod").split(",", false):
 			var p := kv.split(":")

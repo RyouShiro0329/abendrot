@@ -109,7 +109,7 @@ static func call_js(action: String) -> void:
 
 ## 這份進度要存到雲端的內容
 static func snapshot() -> String:
-	return JSON.stringify({"v": 1, "at": Time.get_unix_time_from_system(), "xp": Progress.xp, "talents": Progress.talents, "loadout": Game.loadout.mod})
+	return JSON.stringify({"v": 1, "at": Time.get_unix_time_from_system(), "xp": Progress.xp, "talents": Progress.talents, "loadout": Game.loadout.mod, "supply": Supply.snapshot()})
 
 static func upload() -> void:
 	start()
@@ -128,6 +128,9 @@ static func apply_downloaded() -> bool:
 			ids.append(str(id))
 	Progress.talents = ids
 	Progress.save()
+	if d.get("supply") is Dictionary:      # 補給券與買過的東西（要在配備之前，配備會檢查有沒有買）
+		Supply.restore(d.supply)
+		Supply.save()
 	var lo: Variant = d.get("loadout")
 	if lo is Dictionary:
 		for k in Game.loadout.mod:

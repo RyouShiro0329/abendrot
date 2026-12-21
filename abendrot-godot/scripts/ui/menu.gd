@@ -2,7 +2,8 @@ class_name Menu
 extends Control
 ## 基地的各個選單畫面：主選單、出擊（任務與登陸點）、系統設定、戰地百科、任務結算。
 ## 用 Godot 的版面節點排，螢幕大小改變時整個重排，內容太長可以拖曳捲動。
-## 還沒搬：細部改裝與各國套件、補給券與商店、連線合作、基地的 3D 機庫背景、百科的模型檢視與說明文字。
+## 整備分三頁：改裝與配彈（loadout）、細部改裝與野戰套件（fittings，要花補給券）、任務物資（stores）。
+## 還沒搬：連線合作、基地的 3D 機庫背景、百科的模型檢視與說明文字。
 
 signal sortie(drop_zone: int)
 
@@ -50,6 +51,8 @@ func show_page(which: String) -> void:
 		"loadout": _loadout(col)
 		"talents": _talents(col)
 		"cloud": _cloud(col)
+		"fittings": _fittings(col)
+		"stores": _stores(col)
 
 func _title(col: VBoxContainer, text: String, sub := "") -> void:
 	col.add_child(UiTheme.label(text, UiTheme.YELLOW, 2 * UiTheme.font_size(get_viewport_rect().size) / 12))
@@ -61,7 +64,7 @@ func _back(col: VBoxContainer) -> void:
 	col.add_child(UiTheme.button("返回基地", show_page.bind("home")))
 
 func _home(col: VBoxContainer) -> void:
-	_title(col, "往日餘暉", "ABENDROT　Godot 重建版　　%s　經驗 %d" % [Progress.rank_name(), Progress.xp])
+	_title(col, "往日餘暉", "ABENDROT　Godot 重建版　　%s　功勳 %d　補給券 %d" % [Progress.rank_name(), Progress.xp, Supply.available()])
 	col.add_child(UiTheme.button("出擊作戰", show_page.bind("sortie")))
 	col.add_child(UiTheme.button("整備改裝", show_page.bind("loadout")))
 	col.add_child(UiTheme.button("天賦", show_page.bind("talents")))
@@ -177,6 +180,8 @@ func _loadout(col: VBoxContainer) -> void:
 		if w.arms[side].heavy:
 			col.add_child(UiTheme.label("%s臂吃力：武器超過手臂承重，散布 ×1.6、裝填 ×1.15" % ("右" if side == "R" else "左"), UiTheme.YELLOW))
 	_back(col)
+	col.add_child(UiTheme.button("細部改裝與野戰套件", show_page.bind("fittings")))
+	col.add_child(UiTheme.button("任務物資", show_page.bind("stores")))
 	for g: Array in Loadout.GROUPS:
 		var key: String = g[0]
 		col.add_child(UiTheme.label(str(g[1]), UiTheme.YELLOW))
@@ -193,7 +198,8 @@ func _loadout(col: VBoxContainer) -> void:
 				lo.save()
 				show_page(""), open))
 		col.add_child(row)
-	col.add_child(UiTheme.label("主砲配彈（合計最多 60 發）", UiTheme.YELLOW))
+	var room := lo.capacity("can")
+	col.add_child(UiTheme.label("主砲配彈（一門短砲最多 %d 發；88 長砲管照比例換算成 %d 發）" % [room, lo.capacity("c88")], UiTheme.YELLOW))
 	for k in ["ap", "he", "apds"]:
 		var row := HBoxContainer.new()
 		var name := UiTheme.label("%s　%d 發" % [str(Arsenal.SHELLS[k].name), int(lo.mod[k])])
@@ -201,18 +207,107 @@ func _loadout(col: VBoxContainer) -> void:
 		row.add_child(name)
 		if not Progress.unlocked("shell", k):
 			name.text += "（需天賦）"
-		for step in [-10, 10]:
+		for step in [-5, -1, 1, 5]:
 			row.add_child(UiTheme.button("%+d" % step, func():
 				var total := int(lo.mod.ap) + int(lo.mod.he) + int(lo.mod.apds)
-				var v := clampi(int(lo.mod[k]) + step, 0, 60)
-				if step > 0:
-					v = mini(v, int(lo.mod[k]) + 60 - total)
-				lo.mod[k] = v
+				lo.mod[k] = clampi(int(lo.mod[k]) + step, 0, int(lo.mod[k]) + room - total)
 				lo.fix()
 				lo.save()
 				show_page(""), Progress.unlocked("shell", k)))
 		col.add_child(row)
 	_back(col)
+
+func _wrap(text: String, color := UiTheme.DIM) -> Label:
+	var l := UiTheme.label(text, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	return l
+
+## 細部改裝（六個欄位）與各國野戰套件：沒買的按下去就是買（軍階與補給券要夠），買了就裝上
+func _fittings(col: VBoxContainer) -> void:
+	var lo := Game.loadout
+	var w := lo.weights()
+	_title(col, "細部改裝與野戰套件", "補給券 %d　%s　總重 %.1f／承載 %.1f 噸" % [Supply.available(), Progress.rank_name(), w.total, w.cap])
+	if w.blocked:
+		col.add_child(UiTheme.label("超重或手臂承重不足，無法出擊", UiTheme.RED))
+	col.add_child(UiTheme.button("返回整備", show_page.bind("loadout")))
+	for sk in Fittings.SLOTS:
+		var slot := Fittings.slot(sk)
+		col.add_child(HSeparator.new())
+		col.add_child(UiTheme.label(str(slot.n), UiTheme.YELLOW))
+		for o: Dictionary in slot.o:
+			var id := str(o.id)
+			var on: bool = lo.mod[sk] == id
+			var why := Supply.blocked(sk, id)
+			var can_buy := why.ends_with("補給券") and Supply.available() >= int(o.cost)
+			var grade2 := int(Supply.grades.get(id, 1)) == 2
+			var text := ("● " if on else "○ ") + str(o.n) + ("　二型" if grade2 else ("　一型" if id.begins_with("field_") else ""))
+			if why != "":
+				text += "（%s）" % why
+			col.add_child(UiTheme.button(text, func():
+				if why == "" or Supply.buy(sk, id):
+					lo.mod[sk] = id
+					lo.fix()
+					lo.save()
+				show_page(""), why == "" or can_buy))
+			col.add_child(_wrap(str(o.d)))
+			if on and id.begins_with("field_") and not grade2:
+				col.add_child(UiTheme.button("改造為二型（%d 補給券）：第一項效果再強 25%%" % Supply.GRADE_COST, func():
+					Supply.grade(id)
+					show_page(""), Supply.can_grade(id)))
+	col.add_child(HSeparator.new())
+	col.add_child(UiTheme.label("野戰套件（%s可買；帶著它撤離夠多場，升級半價）" % str(Progress.RANKS[Fittings.kit_rank()][0]), UiTheme.YELLOW))
+	col.add_child(UiTheme.button(("● " if lo.mod.kit == "none" else "○ ") + "不裝野戰套件", func():
+		lo.mod.kit = "none"
+		lo.save()
+		show_page("")))
+	for k: Dictionary in Fittings.data().kits:
+		var id := str(k.id)
+		var mark := Supply.kit_mark(id)
+		var on: bool = lo.mod.kit == id
+		var text := ("● " if on else "○ ") + str(k.n)
+		var ok := true
+		if mark > 0:
+			text += "　%s型　出擊熟練 %d 場" % [["一", "二", "三"][mark - 1], int(Supply.sorties.get(id, 0))]
+		else:
+			text += "（%d 補給券）" % int(k.cost)
+			ok = Progress.rank() >= Fittings.kit_rank() and Supply.available() >= int(k.cost)
+		col.add_child(UiTheme.button(text, func():
+			if mark > 0 or Supply.buy_kit(id):
+				lo.mod.kit = id
+				lo.fix()
+				lo.save()
+			show_page(""), ok))
+		col.add_child(_wrap("%s　重 %s 噸" % [str(k.d[maxi(mark, 1) - 1]), str(k.w[maxi(mark, 1) - 1])]))
+		var cost := Supply.upgrade_cost(id)
+		if mark > 0 and cost >= 0:
+			var need_rank := int(Fittings.data().mk_rank[mark + 1])
+			col.add_child(UiTheme.button("升級到%s型（%d 補給券，%s可升）" % [["一", "二", "三"][mark], cost, str(Progress.RANKS[need_rank][0])], func():
+				Supply.upgrade_kit(id)
+				show_page(""), Progress.rank() >= need_rank and Supply.available() >= cost))
+	col.add_child(UiTheme.button("返回整備", show_page.bind("loadout")))
+
+## 任務物資：用補給券兌換放進庫存，每次出擊帶一件
+func _stores(col: VBoxContainer) -> void:
+	_title(col, "任務物資", "補給券 %d　每次出擊可帶一件。移動會中斷作業；撤離可帶回未使用的物資。" % Supply.available())
+	col.add_child(UiTheme.button("返回整備", show_page.bind("loadout")))
+	for key: String in Supply.STORES:
+		var st: Dictionary = Supply.STORES[key]
+		col.add_child(UiTheme.label("%s　庫存 %d" % [str(st.n), int(Supply.stock[key])], UiTheme.YELLOW))
+		col.add_child(_wrap(str(st.d)))
+		col.add_child(UiTheme.button("兌換一件（%d 補給券）" % int(st.cost), func():
+			Supply.exchange(key)
+			show_page(""), Supply.available() >= int(st.cost)))
+	col.add_child(HSeparator.new())
+	col.add_child(UiTheme.label("這次出擊攜帶", UiTheme.YELLOW))
+	var row := HFlowContainer.new()
+	for c: Array in Supply.CARRY:
+		var on: bool = str(Supply.stock.selected) == c[0]
+		row.add_child(UiTheme.button(("● " if on else "○ ") + str(c[1]), func():
+			Supply.stock.selected = c[0]
+			Supply.save()
+			show_page(""), Supply.can_carry(str(c[0]))))
+	col.add_child(row)
+	col.add_child(UiTheme.button("返回整備", show_page.bind("loadout")))
 
 ## 天賦：四條路線，每個節點顯示花費與說明；點數上限看軍階，重置免費
 func _talents(col: VBoxContainer) -> void:
@@ -235,10 +330,17 @@ func _talents(col: VBoxContainer) -> void:
 				need.append(str(Progress.node(str(r)).get("n", r)))
 			var text := "%s %s（%d 點）　%s" % ["✔" if own else "○", str(n.n), int(n.c), str(n.d)]
 			if not own and not need.is_empty():
-				text += "　前置：" + "、".join(need)
+				text += "　前置：" + ("擇一 " if int(n.get("any", 0)) == 1 else "") + "、".join(need)
+			if own:
+				text += "　（點一下退還）"
 			var btn := UiTheme.button(text, func():
-				Progress.buy(id)
-				show_page(""), can)
+				if own:
+					Progress.refund(id)
+					Game.loadout.fix()
+					Game.loadout.save()
+				else:
+					Progress.buy(id)
+				show_page(""), can or own)
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 			if own:
@@ -313,5 +415,9 @@ func _debrief(col: VBoxContainer) -> void:
 		col.add_child(UiTheme.label(("✔ " if o.done else "✘ ") + str(o.n), UiTheme.TEXT if o.done else UiTheme.DIM))
 	col.add_child(HSeparator.new())
 	col.add_child(UiTheme.label("擊毀 %d　作戰時間 %d 分 %02d 秒" % [int(r.get("kills", 0)), int(r.get("time", 0)) / 60, int(r.get("time", 0)) % 60]))
-	col.add_child(UiTheme.label("獲得經驗 %d　軍階 %s%s" % [int(r.get("xp", 0)), str(r.get("rank", Progress.rank_name())), "（晉升）" if r.get("promoted", false) else ""], UiTheme.YELLOW))
+	col.add_child(UiTheme.label("獲得功勳 %d　軍階 %s%s" % [int(r.get("xp", 0)), str(r.get("rank", Progress.rank_name())), "（晉升）" if r.get("promoted", false) else ""], UiTheme.YELLOW))
+	var tp: Dictionary = r.get("vouchers", {})
+	col.add_child(UiTheme.label("補給券 +%d（作戰目標 %d、擊毀 %d、任務獎勵 %d）　目前可用 %d" % [int(tp.get("goal", 0)) + int(tp.get("kill", 0)) + int(tp.get("mission", 0)), int(tp.get("goal", 0)), int(tp.get("kill", 0)), int(tp.get("mission", 0)), Supply.available()], UiTheme.YELLOW))
+	if not won:
+		col.add_child(UiTheme.label("沒完成任務：已經拿到的擊毀與目標補給券保留，拿不到任務獎勵。", UiTheme.DIM))
 	_back(col)

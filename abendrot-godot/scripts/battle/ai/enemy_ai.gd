@@ -127,6 +127,10 @@ func force_report() -> void:
 	report_time = _time
 	report_pos = combat.player.pos
 
+## 座機放煙幕時，28 公尺內的射手散布變 1.8 倍
+func _smoke(u: Unit) -> float:
+	return 1.8 if combat.clock < combat.player_smoke_until and u.pos.distance_to(combat.player.pos) < 28.0 else 1.0
+
 func observer_sees(eid: String, radius: float) -> bool:
 	return _observer_sees(eid, radius)
 
@@ -173,7 +177,10 @@ func _process(dt: float) -> void:
 		var d := to_p.length()
 		var bearing := atan2(to_p.x, to_p.z)
 		var see := float(b.spec.get("see", 0))
-		if not b.squad.fighting and see > 0.0 and d < see * (0.8 if map.terrain_data.slow(player.pos.x, player.pos.z) > 0.5 else 1.0) * (0.8 if Progress.has("m4") else 1.0) and not _safe():
+		if not b.squad.fighting and see > 0.0 and d < see * (0.8 if map.terrain_data.slow(player.pos.x, player.pos.z) > 0.5 else 1.0) * (0.8 if Progress.has("m4") else 1.0) * combat.player_loud and not _safe():
+			alert(u)
+		# 座機開火的聲響：70 公尺內的敵人會被驚動（埋伏的小隊要 35 公尺內才動）
+		if not b.squad.fighting and combat.player_noise > 0.0 and d < (35.0 if b.squad.info.get("amb", false) else 70.0) and not _safe():
 			alert(u)
 		# 直接看得到座機的交戰單位，會把座標回報給砲兵
 		if report and b.squad.fighting and d < see and b.muzzle and line_of_sight(b.muzzle.global_position, aim_center):
@@ -273,7 +280,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 			if b.clip < 0:
 				b.clip = int(s.get("clip", 6))
 			b.clip -= 1
-			shots.fire(u, m, t, float(s.sp) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg))
+			shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg))
 			Sound.i.cannon(m, 0.6)
 			fx.flash(m, 1.4, 2.2)
 			if b.clip <= 0:
@@ -289,7 +296,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 			b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.15) * crowd
 			b.warned = false
 			b.aim_part = ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"][randi() % 8]
-			shots.fire(u, m, t, float(s.sp) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true)
+			shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true)
 			Sound.i.cannon(m, 1.3 if big else 1.0)
 			fx.flash(m, 3.6 if big else 2.6, 7.0 if big else 5.0)
 			fx.smoke(m, 10 if big else 6, 1.1 if big else 0.75, Color(0.64, 0.6, 0.52), 1.2, 1.0, 1.6, 0.85)
@@ -319,7 +326,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 			if b.tick <= 0.0:
 				b.tick = float(s.get("mt", 0.1))
 				var m := _muzzle(u, b)
-				shots.fire(u, m, tp, float(s.sp) * (1.0 if eye else 2.0), 70.0, float(s.pen), float(s.dmg))
+				shots.fire(u, m, tp, float(s.sp) * _smoke(u) * (1.0 if eye else 2.0), 70.0, float(s.pen), float(s.dmg))
 				Sound.i.gatling(m, false)
 				fx.flash(m, 0.6, 0.9)
 				b.shots += 1
