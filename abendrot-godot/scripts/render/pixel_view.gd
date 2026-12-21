@@ -71,7 +71,7 @@ func _init() -> void:
 func _ready() -> void:
 	if DevArgs.has("debug"):
 		_post.set_shader_parameter("debug", int(DevArgs.number("debug")))
-	get_tree().root.size_changed.connect(resize)
+	get_viewport().size_changed.connect(resize)
 	resize()
 
 ## 加一盞太陽（平行光，硬邊陰影）
@@ -98,7 +98,7 @@ func is_landscape() -> bool:
 
 ## 畫布大小：短邊約 pixel_size 像素（橫向乘 1.25），整數倍放大到螢幕，不做平滑
 func resize() -> void:
-	var win := Vector2(get_tree().root.size)
+	var win := get_viewport().get_visible_rect().size   # 所在的畫面（直拿時是轉過 90 度的舞台），不是整個視窗
 	var land := win.x > win.y
 	var k := maxf(1.0, roundf(minf(win.x, win.y) / (pixel_size * (1.25 if land else 1.0))))
 	var size := Vector2i(ceili(win.x / k), ceili(win.y / k))
@@ -124,4 +124,6 @@ func is_in_front(world_pos: Vector3) -> bool:
 
 ## 存一張螢幕截圖（開發用）
 func save_shot(path: String) -> void:
-	get_tree().root.get_texture().get_image().save_png(path)
+	var img := get_tree().root.get_texture().get_image()
+	if img:                          # 不開畫面執行時（測試）拿不到影像，略過
+		img.save_png(path)

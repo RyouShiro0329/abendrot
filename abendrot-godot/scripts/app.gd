@@ -1,14 +1,25 @@
 extends Node
 ## 遊戲的最外層：在「基地選單」和「戰場」之間切換。
+## 所有畫面都放在一個「舞台」裡。手機直拿時把舞台轉 90 度，遊戲一律以橫向呈現（主人定的規則：介面以橫拿為主，直拿時整頁轉 90 度）；
+## 觸控位置由舞台的容器自動換算。
 ## 選單用 Godot 的版面節點（要把觸控當成滑鼠點擊）；戰場自己處理多點觸控（不能當成滑鼠），所以切換時一併切換這個設定。
 
 const BATTLE := preload("res://scenes/battle.tscn")
 
 var _current: Node
+var _holder := SubViewportContainer.new()
+var _stage := SubViewport.new()
 
 func _ready() -> void:
 	Game.load_settings()
 	add_child(Sound.new())
+	_holder.stretch = true
+	add_child(_holder)
+	_stage.handle_input_locally = false
+	_stage.audio_listener_enable_2d = false
+	_holder.add_child(_stage)
+	get_tree().root.size_changed.connect(_fit)
+	_fit()
 	if DevArgs.has("mod"):                          # 開發用：--mod=armR:c88,back:how 指定配備
 		for kv in DevArgs.text("mod").split(",", false):
 			var p := kv.split(":")
@@ -27,6 +38,18 @@ func _ready() -> void:
 
 var _frames := 0
 
+## 舞台填滿視窗；視窗是直的就轉 90 度
+func _fit() -> void:
+	var win := Vector2(get_tree().root.size)
+	if win.y > win.x and not DevArgs.has("norotate"):
+		_holder.size = Vector2(win.y, win.x)
+		_holder.rotation = PI / 2.0
+		_holder.position = Vector2(win.x, 0)
+	else:
+		_holder.size = win
+		_holder.rotation = 0.0
+		_holder.position = Vector2.ZERO
+
 func _process(_dt: float) -> void:
 	_frames += 1
 	if DevArgs.has("flowshot") and _frames == int(DevArgs.number("frames", 200)):   # 開發用：拍整個流程跑到這一幀的畫面
@@ -40,7 +63,7 @@ func _swap(n: Node) -> void:
 	if _current:
 		_current.queue_free()
 	_current = n
-	add_child(n)
+	_stage.add_child(n)
 
 func _menu(page: String) -> void:
 	Input.emulate_mouse_from_touch = true
