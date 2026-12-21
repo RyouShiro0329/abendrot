@@ -208,7 +208,7 @@ func _ready() -> void:
 		else:
 			print("［比對］找不到 ", key)
 		player.visible = false
-		rig.orbit = 0.0
+		rig.orbit = DevArgs.number("orbit", 0.0)     # 可以加 --orbit= 繞到側面或背面看
 		_ended = true                  # 敵人都拿掉了，不要被當成作戰目標全部完成
 		if target and DevArgs.has("probe"):   # 命中外形有沒有跟著模型（鏡像後也要對）：從上往下打幾條射線，印出各點高度
 			await get_tree().physics_frame

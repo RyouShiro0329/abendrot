@@ -76,3 +76,36 @@ SITES = [
     dict(n='水塔・機務段', p=(10, 790)), dict(n='嶺上墓園小教堂', p=(480, 800)), dict(n='勒韋農莊', p=(-470, 100)), dict(n='橋頭農莊', p=(230, 120)), dict(n='河東農莊', p=(600, 420)),
 ]
 LANDINGS = [('灘頭西段（登陸艇）', -200), ('灘頭中段（登陸艇）', -30), ('灘頭東段（登陸艇）', 140)]
+
+# ================= 灘頭段的工事 =================
+# 位置用「海岸相對」寫：x、哪一條線（band）、離那條線往內陸幾公尺（off）。產生工具會換成實際座標，海岸線改了工事會跟著走。
+#   band：'bank' 堤線（潮間帶的上緣）、'foot' 崖腳、'top' 崖頂；'abs' 表示 p 直接寫座標（岬上的砲台）
+# 朝向 dir＝砲口朝哪裡（東西, 南北），(0,-1) 是正對海。u＝單位檔名（assets/units/）。
+SEA = (0, -1)
+BEACH_GROUPS = [
+    dict(n='灘頭砲廓群', goal=1, units=[
+        dict(u='emp_c677', x=-282, band='bank', off=12, dir=(1, -.22)),      # 西端側射砲廓：貼著瓦勒岬崖腳，沿灘往東打
+        dict(u='emp_c677', x=224, band='bank', off=16, dir=(-1, -.2)),       # 東端側射砲廓：河口沙丘後，沿灘往西打
+        dict(u='emp_h669', x=-240, band='top', off=2, dir=(.62, -.78)),      # 崖上野砲砲廓：斜著打谷口前方
+        dict(u='emp_r667', x=-164, band='foot', off=5, dir=(-.5, -.87)),
+        dict(u='emp_h669', x=-78, band='top', off=2, dir=(.55, -.83)),
+        dict(u='emp_r667', x=18, band='foot', off=5, dir=(-.6, -.8)),
+        dict(u='emp_h669', x=104, band='top', off=2, dir=(.5, -.87)),
+        dict(u='emp_r667', x=190, band='foot', off=5, dir=(-.6, -.8))]),
+    dict(n='西谷口據點', units=[dict(u='emp_tbmg', x=-224, band='foot', off=-6, dir=SEA), dict(u='emp_tbmo', x=-180, band='foot', off=34, dir=SEA), dict(u='emp_fmg', x=-172, band='top', off=14, dir=(-.4, -.9))]),
+    dict(n='中谷口據點', units=[dict(u='emp_tbmg', x=-72, band='foot', off=-6, dir=SEA), dict(u='emp_tbmo', x=-52, band='foot', off=40, dir=SEA), dict(u='emp_tbr35', x=-14, band='foot', off=2, dir=SEA),
+                              dict(u='emp_fmg', x=10, band='top', off=18, dir=(-.3, -.95)), dict(u='emp_ost', x=-70, band='top', off=24, dir=SEA)]),
+    dict(n='東谷口據點', units=[dict(u='emp_tbmg', x=122, band='foot', off=-6, dir=SEA), dict(u='emp_tbmo', x=166, band='foot', off=30, dir=SEA), dict(u='emp_fmg', x=176, band='top', off=14, dir=(-.4, -.9))]),
+    dict(n='崖頂機槍線', units=[dict(u='emp_fmg', x=x, band='top', off=10, dir=SEA) for x in (-262, -118, 58, 212)]),
+    dict(n='崖後迫擊砲', units=[dict(u='emp_gw34', x=-104, band='top', off=84, dir=SEA), dict(u='emp_gw34', x=62, band='top', off=92, dir=SEA)]),
+    dict(n='崖頂防空陣地', units=[dict(u='emp_opel', x=-150, band='top', off=46, dir=SEA), dict(u='emp_fv38', x=-6, band='top', off=52, dir=SEA), dict(u='emp_fv38', x=124, band='top', off=44, dir=SEA)]),
+    dict(n='瓦勒岬砲台', units=[dict(u='emp_m272', band='abs', p=(-570, -770), dir=(.3, -.95)), dict(u='emp_m272', band='abs', p=(-510, -752), dir=(.34, -.94)),
+                              dict(u='emp_m272', band='abs', p=(-448, -740), dir=(.4, -.92)), dict(u='emp_m272', band='abs', p=(-386, -724), dir=(.46, -.89)),
+                              dict(u='emp_fcp', band='abs', p=(-336, -800), dir=(.5, -.87)), dict(u='emp_fv38', band='abs', p=(-520, -690), dir=SEA), dict(u='emp_fv38', band='abs', p=(-400, -670), dir=SEA),
+                              dict(u='emp_tbmg', band='abs', p=(-350, -700), dir=(.8, -.6))]),
+]
+# 每個都是獨立的小隊，有六成機率出場（照舊版）
+BEACH_OPTIONAL = [dict(n='卵石堤機槍坑', u='emp_tbmg', band='bank', off=11, xs=(-252, -138, -58, 44, 112)),
+                  dict(n='崖坡機槍', u='emp_fmg', band='foot', off=22, xs=(-270, -128, -96, 34, 92, 206), flag='bluff')]
+# 谷口的障礙：中谷口是反戰車壕（挖在地形上），西、東谷口的反戰車牆與雷區是場景物件（之後做）
+AT_DITCH = dict(x=-30, band='foot', off=16, half=40)

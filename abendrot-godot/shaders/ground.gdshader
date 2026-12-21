@@ -9,6 +9,7 @@ uniform vec4 ground_rect = vec4(-500., -750., 1000., 1500.);   // 底圖左上�
 uniform bool use_feat = false;                                 // 有地面細圖（每格 1 公尺）與距離圖：道路、河岸用距離畫，邊緣才會順
 uniform sampler2D feat_tex : filter_linear, repeat_disable;     // 距離圖（線性取樣：距離是連續的）
 uniform sampler2D feat_near : filter_nearest, repeat_disable;   // 同一張圖（最近點取樣：讀線的種類）
+uniform sampler2D shore_tex : filter_nearest, repeat_disable;   // 低潮線：每公尺（東西向）一個南北座標，浪花與濕沙照它畫
 uniform float mirror = 1.0;                                    // 東西鏡像（世界 x＝mirror × 底圖 X）
 varying vec3 v_wp;
 varying vec3 v_wn;
@@ -28,7 +29,7 @@ void fragment() {
 		float m = floor(gt.a * 255. + .5);
 		c = gt.rgb;
 		if (m == 3.) {            // 海：往岸邊推的浪花
-			float u = P.y - (-665. + 7. * sin(P.x * .021 + .4));
+			float u = P.y - texture(shore_tex, vec2((P.x - ground_rect.x) / ground_rect.z, .5)).r;
 			float fo = fract((u * .16 + TIME * .18) + (s - .5) * .25);
 			c = mix(c, vec3(.80, .82, .78), step(.86, fo) * smoothstep(-26., -2., u) * .8);
 			c = mix(c, c * 1.12, step(.8, t) * .6);
@@ -64,7 +65,7 @@ void fragment() {
 					float edge = min(min(fc.x, 1. - fc.x), min(fc.y, 1. - fc.y)) * 40.;
 					if (edge < 1.3 + (s - .5) * 1.4) c = mix(vec3(.42, .50, .29), vec3(.36, .43, .25), step(.5, t));
 				} else if (m == 2.) {      // 沙：平行岸線的波紋、近水的濕沙、零星卵石
-					float u = P.y - (-665. + 7. * sin(P.x * .021 + .4));
+					float u = P.y - texture(shore_tex, vec2((P.x - ground_rect.x) / ground_rect.z, .5)).r;
 					float rip = fract(P.y * .38 + ns(vec3(P * .09, 3.)) * 3. + (s - .5) * .25);
 					c *= (rip < .1 && big > .4) ? .92 : 1.;                                  // 波紋只在一塊一塊的地方出現，不要整片都是
 					c *= .96 + .09 * step(.55, big);

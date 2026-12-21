@@ -127,6 +127,80 @@ air_h = float((h * air_k).sum() / air_k.sum())
 h = h * (1 - air_k) + air_h * air_k
 h = np.clip(h, -1.6, None)
 
+# ================= 工事：算出位置，並把地形做成它的地基 =================
+CAT = {u['file']: int(u['id']) for u in json.load(open(os.path.join(OUT, '..', '..', '..', 'assets', 'units', 'catalog.json')))}
+def band_z(x, band, off):
+    i = int(np.clip(x - GX0, 0, GW - 1)); row = GH // 2
+    b = {'bank': tide[row, i], 'foot': foot[row, i], 'top': foot[row, i] + RUN}[band]
+    return float(zw[row, i] + b + off)
+
+# 地基的種類：casemate 砲廓、pit 火砲與機槍坑（整平，外圈一道胸牆，前方留射口、背後留出入口）、flush 托布魯克坑（和地面齊平）
+# 砲廓（主人 2026-12-21：不能單純圍起來，碉堡背後有門和通道，要留路）：整平地坪 → 兩側與背後堆土堤 → 砲口前方清出射界 →
+#   背後挖出一塊和地坪同高的「後院」（門、擋爆牆都在裡面），再從後院挖一條轉一個彎的交通壕穿過土堤接回原本的地面（轉彎是為了擋破片）。
+# 數字是實際尺寸（模型在遊戲裡放大 2 倍）：半寬、前緣、後緣、高度
+BASE = {'emp_c677': ('casemate', 5.8, 9.6, -10.8, 6.2), 'emp_h669': ('casemate', 6.6, 7.6, -8.4, 5.2), 'emp_r667': ('casemate', 4.8, 4.0, -12.0, 5.0), 'emp_m272': ('casemate', 6.6, 6.8, -9.8, 5.6),
+        'emp_fcp': ('casemate', 5.6, 4.2, -7.4, 4.0), 'emp_ost': ('casemate', 4.0, 3.2, -6.6, 3.0),
+        'emp_tbmg': ('flush', 4.5), 'emp_tbmo': ('flush', 4.5), 'emp_tbr35': ('flush', 4.5),
+        'emp_fmg': ('pit', 7.2), 'emp_gw34': ('pit', 6.4), 'emp_fv38': ('pit', 8.4), 'emp_opel': ('pit', 8.0)}
+
+def stamp(h, x, z, yaw, spec):
+    R = 34; i0, j0 = int(x - GX0), int(z - GZ0)
+    sl = (slice(max(0, j0 - R), min(GH, j0 + R)), slice(max(0, i0 - R), min(GW, i0 + R)))
+    dx, dz_ = X[sl] - x, Z[sl] - z; fx, fz = math.sin(yaw), math.cos(yaw)
+    lz = dx * fx + dz_ * fz; lx = dx * fz - dz_ * fx; hh = h[sl]
+    h0 = float(h[j0, i0])
+    nat = hh.copy()                                                                                      # 動工前的地面
+    if spec[0] == 'casemate':
+        _, hw, zf, zb, hc = spec
+        d = np.hypot(np.maximum(np.abs(lx) - hw, 0), np.maximum(np.maximum(lz - zf, zb - lz), 0))       # 離外牆多遠
+        rear = sm(zf - 1.5, zf - 6, lz)                                                                   # 1＝側面與背後，0＝正面
+        hh = hh * (1 - sm(2.5, 0, d)) + h0 * sm(2.5, 0, d)                                               # 地坪
+        hh = np.maximum(hh, h0 + hc * .74 * sm(10, 1, d) * rear * (d > 0))                               # 土堤：堆到牆高的七成多，往外緩降
+        fan = (lz > zf - 1) & (np.abs(lx) < hw + (lz - zf) * .75)                                         # 砲口前方的射界
+        hh = np.where(fan, np.minimum(hh, h0 + .25 + np.maximum(lz - zf, 0) * .03), hh)
+        yard = sm(1.6, 0, np.hypot(np.maximum(np.abs(lx) - hw - .6, 0), np.maximum(np.maximum(lz - zb - .5, zb - 5.5 - lz), 0)))   # 後院
+        hh = hh * (1 - yard) + np.minimum(hh, h0) * yard
+        sd = 1.0 if math.sin(x * 12.9898 + z * 78.233) > 0 else -1.0                                      # 交通壕往哪一側拐（每座不同）
+        pts = [(sd * hw * .4, zb - 4.5), (sd * (hw + 5.5), zb - 10.5), (sd * (hw + 5.5), zb - 24)]
+        dT = np.full(lx.shape, 99.); tT = np.zeros(lx.shape)
+        for k in range(2):
+            (ax, az), (bx, bz) = pts[k], pts[k + 1]; ex, ez = bx - ax, bz - az; L2 = ex * ex + ez * ez
+            t = np.clip(((lx - ax) * ex + (lz - az) * ez) / L2, 0, 1); dd = np.hypot(lx - ax - ex * t, lz - az - ez * t)
+            tT = np.where(dd < dT, t if k else 0 * t, tT); dT = np.minimum(dT, dd)
+        floor = h0 + sm(.15, 1, tT) * (nat - h0)                                                          # 壕底：從地坪高度慢慢接回原本的地面
+        k = sm(3.0, 1.5, dT)
+        hh = hh * (1 - k) + np.minimum(hh, floor) * k
+    elif spec[0] == 'pit':
+        r = spec[1]; d = np.hypot(lx, lz)
+        hh = hh * (1 - sm(r + 2, r - 1, d)) + h0 * sm(r + 2, r - 1, d)
+        front = sm(.55, .8, lz / np.maximum(d, .1))                                                       # 正前方留射口
+        back = sm(.72, .9, -lz / np.maximum(d, .1))                                                       # 正後方留出入口
+        hh = hh + .7 * np.exp(-((d - r - .6) / 1.1) ** 2) * (1 - front * .8) * (1 - back)
+    else:
+        r = spec[1]; d = np.hypot(lx, lz); hh = hh * (1 - sm(r + 2, r - 1, d)) + h0 * sm(r + 2, r - 1, d)
+    h[sl] = hh
+
+h_before = h.copy()                                # 動工前的地面：之後用來判斷哪裡被堆高、哪裡被挖開
+site_xy = []
+patrols = []
+def place(g, units, **extra):
+    ps, ts, ys = [], [], []
+    for e in units:
+        x, z = e['p'] if e['band'] == 'abs' else (e['x'], band_z(e['x'], e['band'], e['off']))
+        yaw = math.atan2(e['dir'][0], e['dir'][1])
+        if e['u'] in BASE: stamp(h, x, z, yaw, BASE[e['u']])
+        ps.append([x, round(z, 2)]); ts.append(CAT[e['u']]); ys.append(round(yaw, 4)); site_xy.append((x, z))
+    patrols.append(dict(n=g, fixed=1, r=[ps[0]], p=ps, t=ts, y=ys, **extra))
+for g in P.BEACH_GROUPS: place(g['n'], g['units'], **({'goal': 1} if g.get('goal') else {}))
+for o in P.BEACH_OPTIONAL:
+    for k, x in enumerate(o['xs']):
+        place('%s %d' % (o['n'], k + 1), [dict(u=o['u'], x=x, band=o['band'], off=o['off'], dir=P.SEA)], opt=.6, **({o['flag']: True} if o.get('flag') else {}))
+# 中谷口的反戰車壕：橫切谷口，深 1.6 公尺，邊坡不陡（走得過去，但會慢）
+ad = P.AT_DITCH; az = band_z(ad['x'], ad['band'], ad['off'])
+d_at = np.hypot(np.maximum(np.abs(X - ad['x']) - ad['half'], 0), Z - az)
+h = h - 1.6 * sm(4.2, 1.2, d_at)
+at_ditch = d_at < 4.2
+
 # ================= 地表種類與顏色 =================
 # 種類編號照舊：0 草、1 田、2 沙、3 海、4 河與淺水、5 路、6 鐵道、7 混凝土、8 小徑與壕、9 鎮上鋪石、10 卵石、11 林地
 T = np.zeros((GH, GW), np.uint8)
@@ -179,6 +253,17 @@ cliff = (bay_k < .5) & (u > -2) & (u < 12) & (d_riv > 40); C[cliff] = (196, 190,
 # 沼澤與河、海
 T[(marsh > .55) & on_land] = 4; C[(marsh > .55) & on_land] = (92, 114, 110)
 C[(marsh > .2) & (marsh <= .55) & on_land] = (108, 122, 80)
+# 動過土的地方不會還是田（主人 2026-12-21）：堆高的土堤是草皮，挖開的後院、交通壕、壕溝是裸土，工事周圍一圈與陡坡上的田改成草地
+gy_, gx_s = np.gradient(h)
+near_site = np.zeros((GH, GW), bool)
+for sx_, sz_ in site_xy: near_site |= np.hypot(X - sx_, Z - sz_) < 22
+to_grass = (T == 1) & (near_site | (np.hypot(gx_s, gy_) > .3) | ((bay_k > .5) & (u < foot + RUN + 30)))
+C[to_grass] = (118, 134, 80); T[to_grass] = 0
+dh = ndimage.gaussian_filter(h - h_before, 1.0)
+land_ok = (T != 3) & (T != 4) & (T != 2) & (T != 10) & (T != 7)
+turf = (dh > .3) & land_ok; C[turf] = (106, 122, 72); T[turf] = 0
+dug = (dh < -.3) & land_ok; C[dug] = (116, 100, 74); T[dug] = 8
+C[at_ditch] = (104, 86, 64); T[at_ditch] = 8
 T[creek | pond] = 4; C[creek] = (96, 118, 116); C[pond] = (84, 108, 112)
 riv = (d_riv < wr) & on_land
 ford = np.zeros_like(riv)
@@ -220,6 +305,7 @@ open(os.path.join(OUT, 'terrain.bin'), 'wb').write(struct.pack('<IIffff', nx, nz
 def rgba(c, t): return np.concatenate([np.round(c).astype(np.uint8), t[..., None]], -1)
 paint = rgba(crop(C), crop(T))
 open(os.path.join(OUT, 'paint.bin'), 'wb').write(struct.pack('<II', PW, PH) + paint.tobytes())
+open(os.path.join(OUT, 'shore.bin'), 'wb').write(zw[GH // 2, M:-M].astype('<f4').tobytes())          # 低潮線：每公尺一個 z
 open(os.path.join(OUT, 'feat.bin'), 'wb').write(struct.pack('<II', PW, PH) + crop(feat).tobytes())
 g2 = rgba(crop(CG), crop(TG))[1::2, 1::2]
 open(os.path.join(OUT, 'ground.bin'), 'wb').write(struct.pack('<II', PW // 2, PH // 2) + np.ascontiguousarray(g2).tobytes())
@@ -227,19 +313,20 @@ open(os.path.join(OUT, 'ground.bin'), 'wb').write(struct.pack('<II', PW // 2, PH
 gy, gxx = np.gradient(h)
 steep = np.hypot(gx_ := gxx, gy) > .75                                              # 坡度超過約 37 度
 deep = ((T == 3) & (u < -18)) | (riv & ~ford)
-names = ['', '涉水', '沼澤', '鬆沙']
+names = ['', '涉水', '沼澤', '鬆沙', '反戰車壕']
 slow = np.zeros((GH, GW)); why = np.zeros((GH, GW), np.uint8)
 m_ = (T == 3) | riv; slow[m_] = 1.; why[m_] = 1
 m_ = (marsh > .2) & on_land & ~riv; slow[m_] = np.maximum(slow, marsh)[m_]; why[m_] = 2
 m_ = dune; slow[m_] = .5; why[m_] = 3
 m_ = creek | pond; slow[m_] = .8; why[m_] = 1
+m_ = at_ditch | (d_dit < 3.6); slow[m_] = .7; why[m_] = 4
 mk = np.stack([np.clip(slow * 100, 0, 255).astype(np.uint8), (deep * 1 + steep * 2).astype(np.uint8), why], -1)
 open(os.path.join(OUT, 'masks.bin'), 'wb').write(struct.pack('<II', PW // 2, PH // 2) + np.ascontiguousarray(crop(mk)[1::2, 1::2]).tobytes())
 json.dump({'slow_names': names}, open(os.path.join(OUT, 'masks.json'), 'w'), ensure_ascii=False)
 json.dump([], open(os.path.join(OUT, 'props.json'), 'w')); open(os.path.join(OUT, 'props.bin'), 'wb').write(b'')
 labels = [[t['n'], t['p'][0], t['p'][1]] for t in P.TOWNS] + [[s['n'], s['p'][0], s['p'][1]] for s in P.SITES]
 dz = [{'n': n, 'p': [x, float(zw[0, int(x - GX0)]) + 4], 'land': 1} for n, x in P.LANDINGS]
-json.dump({'k': P.KEY, 'n': '布雷瓦勒戰區', 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': [], 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [], 'd': '（新地圖製作中：目前只有地形）'}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
+json.dump({'k': P.KEY, 'n': '布雷瓦勒戰區', 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [{'n': '灘頭砲廓', 'g': '灘頭砲廓群'}, {'n': '海岸砲台', 'g': '瓦勒岬砲台', 'e': 'm272'}], 'd': '（新地圖製作中：目前只有地形與灘頭段的工事）'}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
 # 俯視預覽：顏色加陰影（光從西北來），北在上
 shade = np.clip(.78 + (gxx - gy) * .55, .45, 1.25)[..., None]
 pv = np.clip(CG * shade, 0, 255).astype(np.uint8)
