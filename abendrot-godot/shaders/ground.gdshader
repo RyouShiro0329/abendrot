@@ -9,6 +9,9 @@ uniform vec4 ground_rect = vec4(-500., -750., 1000., 1500.);   // 底圖左上�
 uniform bool use_feat = false;                                 // 有地面細圖（每格 1 公尺）與距離圖：道路、河岸用距離畫，邊緣才會順
 uniform sampler2D feat_tex : filter_linear, repeat_disable;     // 距離圖（線性取樣：距離是連續的）
 uniform sampler2D feat_near : filter_nearest, repeat_disable;   // 同一張圖（最近點取樣：讀線的種類）
+uniform bool use_field = false;                                // 有田的資料：田界與犁溝方向照資料畫
+uniform sampler2D field_tex : filter_linear, repeat_disable;    // R＝離田界多遠（×25.5 公尺）
+uniform sampler2D field_near : filter_nearest, repeat_disable;  // G＝犁溝方向（×π）
 uniform sampler2D shore_tex : filter_nearest, repeat_disable;   // 低潮線：每公尺（東西向）一個南北座標，浪花與濕沙照它畫
 uniform float mirror = 1.0;                                    // 東西鏡像（世界 x＝mirror × 底圖 X）
 varying vec3 v_wp;
@@ -57,12 +60,20 @@ void fragment() {
 			if (m != 3. && m != 4.) {
 				c *= .9 + .18 * a;
 				if (m == 1.) {             // 田：一塊田一個方向的犁溝，深淺兩色；田邊留一圈雜草
-					bool alongx = fract(sin(dot(floor(P / 40.), vec2(12.9, 78.2))) * 437.5) > .5;
-					float fur = fract((alongx ? P.x : P.y) * .8 + (s - .5) * .18);
+					float fcoord, edge;
+					if (use_field) {
+						vec2 fuv = (P - ground_rect.xy) / ground_rect.zw;
+						float fa = texture(field_near, fuv).g * 3.14159265;
+						fcoord = P.x * cos(fa + 1.5708) + P.y * sin(fa + 1.5708);                  // 犁溝順著田塊的長邊
+						edge = texture(field_tex, fuv).r * 25.5;
+					} else {
+						fcoord = fract(sin(dot(floor(P / 40.), vec2(12.9, 78.2))) * 437.5) > .5 ? P.x : P.y;
+						vec2 fc = fract(vec2(P.x + 4. * sin(P.y * .045), P.y + 4. * sin(P.x * .05)) / 40.);
+						edge = min(min(fc.x, 1. - fc.x), min(fc.y, 1. - fc.y)) * 40.;
+					}
+					float fur = fract(fcoord * .8 + (s - .5) * .18);
 					c *= fur < .34 ? .84 : (fur > .72 ? 1.08 : .97);
 					c = mix(c, c * 1.16 + .02, step(.86, dab) * .7);                        // 殘株
-					vec2 fc = fract(vec2(P.x + 4. * sin(P.y * .045), P.y + 4. * sin(P.x * .05)) / 40.);
-					float edge = min(min(fc.x, 1. - fc.x), min(fc.y, 1. - fc.y)) * 40.;
 					if (edge < 1.3 + (s - .5) * 1.4) c = mix(vec3(.42, .50, .29), vec3(.36, .43, .25), step(.5, t));
 				} else if (m == 2.) {      // 沙：平行岸線的波紋、近水的濕沙、零星卵石
 					float u = P.y - texture(shore_tex, vec2((P.x - ground_rect.x) / ground_rect.z, .5)).r;

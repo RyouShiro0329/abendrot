@@ -164,7 +164,9 @@ def band_z(x, band, off):
 BASE = {'emp_c677': ('casemate', 5.8, 9.6, -10.8, 6.2), 'emp_h669': ('casemate', 6.6, 7.6, -8.4, 5.2), 'emp_r667': ('casemate', 4.8, 4.0, -12.0, 5.0), 'emp_m272': ('casemate', 6.6, 6.8, -9.8, 5.6),
         'emp_fcp': ('casemate', 5.6, 4.2, -7.4, 4.0), 'emp_ost': ('casemate', 4.0, 3.2, -6.6, 3.0),
         'emp_tbmg': ('flush', 4.5), 'emp_tbmo': ('flush', 4.5), 'emp_tbr35': ('flush', 4.5),
-        'emp_fmg': ('pit', 7.2), 'emp_gw34': ('pit', 6.4), 'emp_fv38': ('pit', 8.4), 'emp_opel': ('pit', 8.0)}
+        'emp_fmg': ('pit', 7.2), 'emp_gw34': ('pit', 6.4), 'emp_fv38': ('pit', 8.4), 'emp_opel': ('pit', 8.0),
+        'emp_pak40': ('pit', 8.0), 'emp_pak43': ('pit', 10.5), 'emp_flak88': ('pit', 11.5), 'emp_sfh': ('pit', 10.0), 'emp_nw41': ('pit', 9.0),
+        'emp_battgen': ('flush', 9.0), 'flugzeughalle': ('flush', 26.0), 'treibstofflager': ('flush', 10.0), 'gefechtsstand': ('flush', 18.0), 'radarstation': ('flush', 8.0), 'mob_ms': ('flush', 0.1)}   # flush＝整平成地坪
 
 def stamp(h, x, z, yaw, spec):
     R = 34; i0, j0 = int(x - GX0), int(z - GZ0)
@@ -205,7 +207,7 @@ def stamp(h, x, z, yaw, spec):
     h[sl] = hh
 
 h_before = h.copy()                                # 動工前的地面：之後用來判斷哪裡被堆高、哪裡被挖開
-site_xy = []
+site_xy = []; site_r = []                           # 每座工事的位置與要淨空的半徑（機庫這類大的要留大一點，樹和房子才不會長進去）
 ID2FILE_EARLY = {v: k for k, v in CAT.items()}
 patrols = []
 def place(g, units, **extra):
@@ -214,12 +216,14 @@ def place(g, units, **extra):
         x, z = e['p'] if e['band'] == 'abs' else (e['x'], band_z(e['x'], e['band'], e['off']))
         yaw = math.atan2(e['dir'][0], e['dir'][1])
         if e['u'] in BASE: stamp(h, x, z, yaw, BASE[e['u']])
-        ps.append([x, round(z, 2)]); ts.append(CAT[e['u']]); ys.append(round(yaw, 4)); site_xy.append((x, z))
+        ps.append([x, round(z, 2)]); ts.append(CAT[e['u']]); ys.append(round(yaw, 4)); site_xy.append((x, z)); site_r.append(max(16.0, float(BASE.get(e['u'], ('', 6.0))[1]) + 8.0))
     patrols.append(dict(n=g, fixed=1, r=[ps[0]], p=ps, t=ts, y=ys, **extra))
-for g in P.BEACH_GROUPS: place(g['n'], g['units'], **({'goal': 1} if g.get('goal') else {}))
+for g in P.BEACH_GROUPS + P.INLAND_GROUPS: place(g['n'], g['units'], **{k: g[k] for k in ('goal', 'hit') if g.get(k)})
 for o in P.BEACH_OPTIONAL:
     for k, x in enumerate(o['xs']):
         place('%s %d' % (o['n'], k + 1), [dict(u=o['u'], x=x, band=o['band'], off=o['off'], dir=P.SEA)], opt=.6, **({o['flag']: True} if o.get('flag') else {}))
+for g in P.MOBILE_GROUPS:                             # 機動部隊：只記編成與巡邏路線
+    patrols.append(dict(n=g['n'], t=[CAT[u_] for u_ in g['u']], r=[list(q_) for q_ in g['r']], **{k: g[k] for k in ('opt', 'amb', 'lure', 'hit') if g.get(k)}))
 # 中谷口的反戰車壕：橫切谷口，深 1.6 公尺，邊坡不陡（走得過去，但會慢）
 ad = P.AT_DITCH; az = band_z(ad['x'], ad['band'], ad['off'])
 d_at = np.hypot(np.maximum(np.abs(X - ad['x']) - ad['half'], 0), Z - az)
@@ -239,10 +243,16 @@ for gz in range(P.Z0 - 40, P.Z1 + 40, 20):
         if (gx // 20) % (sp // 20) == 0 and (gz // 20) % (sp // 20) == 0:
             seeds.append((gx + rng.uniform(-.38, .38) * sp, gz + rng.uniform(-.38, .38) * sp))
 seeds = np.array(seeds)
-warp = np.stack([X + 9 * noise(45, 11), Z + 9 * noise(45, 12)], -1).reshape(-1, 2)   # 邊界稍微彎一點，不要全是直線
+warp = np.stack([X, Z], -1).reshape(-1, 2)                                        # 田是直邊的多邊形（現實的田界也是直的）；樹籬沿同一組邊種，兩者才會完全對上
 dd, lab = cKDTree(seeds).query(warp, k=2)
 parcel = lab[:, 0].reshape(GH, GW); edge = (dd[:, 1] - dd[:, 0]).reshape(GH, GW) * .5   # edge＝離田界多遠
 ph = (np.sin(parcel * 12.9898) * 43758.5453) % 1.0
+# 每塊田的犁溝方向：順著田塊最長的方向（用田塊內所有格子的分布算主軸）
+cnt = np.bincount(parcel.ravel(), minlength=len(seeds)).astype(float) + 1e-9
+mx_p = np.bincount(parcel.ravel(), X.ravel(), len(seeds)) / cnt; mz_p = np.bincount(parcel.ravel(), Z.ravel(), len(seeds)) / cnt
+dxp, dzp = X - mx_p[parcel], Z - mz_p[parcel]
+sxx = np.bincount(parcel.ravel(), (dxp * dxp).ravel(), len(seeds)) / cnt; szz = np.bincount(parcel.ravel(), (dzp * dzp).ravel(), len(seeds)) / cnt; sxz = np.bincount(parcel.ravel(), (dxp * dzp).ravel(), len(seeds)) / cnt
+furrow = (.5 * np.arctan2(2 * sxz, sxx - szz)) % math.pi                              # 0～π
 bocage = (X < -60) & (Z > -430) & (Z < 30)
 C[ph < .5] = (136, 152, 92); C[(ph >= .5)] = (118, 138, 82)
 fld = (ph < (.34 if True else 0)) | (bocage & (ph < .42))
@@ -375,7 +385,7 @@ n_obst = len(props)
 
 # ================= 內陸的景：民房、農莊、地標、樹籬、森林、果園、行道樹 =================
 taken = []                                             # 已經佔用的位置（x, z, 半徑），新東西不能疊上去
-for sx_, sz_ in site_xy: taken.append((sx_, sz_, 16))
+for (sx_, sz_), sr_ in zip(site_xy, site_r): taken.append((sx_, sz_, sr_))
 def free(x, z, r):
     if not (P.X0 + 6 < x < P.X1 - 6 and P.Z0 + 6 < z < P.Z1 - 6): return False
     if cell(T, x, z) in (3, 4) or cell(steep, x, z) or way_hit(x, z, r): return False       # 不能在水裡、陡坡上，也不能壓到道路與鐵道
@@ -426,8 +436,7 @@ while x < P.SEAWALL[1] - 8:
 # 樹籬：樹籬區沿田界種滿（每塊田留缺口），其他農地只有三成的田界有；路、鐵道、工事附近不種
 from scipy.spatial import Voronoi
 vor = Voronoi(seeds)
-wx_n, wz_n = 9 * noise(45, 11), 9 * noise(45, 12)
-def unwarp(px, pz): return px - float(cell(wx_n, px, pz)), pz - float(cell(wz_n, px, pz))
+def unwarp(px, pz): return px, pz
 n_hedge = 0
 for (a_, b_), (p1, p2) in zip(vor.ridge_vertices, vor.ridge_points):
     if a_ < 0 or b_ < 0: continue
@@ -444,6 +453,7 @@ for (a_, b_), (p1, p2) in zip(vor.ridge_vertices, vor.ridge_points):
         hx_, hz_ = (s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2
         if not (P.X0 + 4 < hx_ < P.X1 - 4 and P.Z0 + 4 < hz_ < P.Z1 - 4): continue
         if cell(T, hx_, hz_) not in (0, 1) or cell(d_road, hx_, hz_) < 7 or cell(d_rail, hx_, hz_) < 7 or cell(d_riv, hx_, hz_) < 16 or cell(u, hx_, hz_) < cell(foot, hx_, hz_) + RUN + 25: continue
+        if cell(d_str, hx_, hz_) < 7 or any(cell(T, px2, pz2) in (3, 4) for px2, pz2 in (s0, s1)) or any(cell(pond, px2, pz2) for px2, pz2 in (s0, s1, (hx_, hz_))): continue   # 不跨溪、不進池塘
         if cell(air_k, hx_, hz_) > .2 or cell(d_dit, hx_, hz_) < 10 or not all(math.hypot(hx_ - a2, hz_ - b2) > c2 + 4 for a2, b2, c2 in taken): continue
         props.append(dict(kind='hedge', x=round(hx_, 2), z=round(hz_, 2), r=1.2, hp=520, col=HEDGE_C, seg=[round(s0[0], 2), round(s0[1], 2), round(s1[0], 2), round(s1[1], 2)])); n_hedge += 1
 # 森林：每 13 公尺左右一叢（四棵一個模型）；林緣疏一點
@@ -516,10 +526,12 @@ for e in props:
     elif str(nm).startswith('houses/') and e.get('kind') == 'solid' and t_ == FIELD: odd.append(('房子蓋在田上', nm, round(e['x']), round(e['z'])))
     elif (str(nm).startswith('flora/') or e.get('kind') == 'hedge') and t_ == CONC: odd.append(('樹長在跑道或混凝土上', nm, round(e['x']), round(e['z'])))
     elif e.get('kind') == 'solid' and str(nm).startswith('houses/') and bool(cell(steep, e['x'], e['z'])): odd.append(('房子在陡坡上', nm, round(e['x']), round(e['z'])))
+for e in props:
+    if e.get('kind') == 'hedge' and float(cell(edge, e['x'], e['z'])) > 2.5: odd.append(('樹籬不在田界上', '樹籬', round(e['x']), round(e['z'])))
 for mx_, mz_ in mines:
     if way_hit(mx_, mz_, 0) and not any(abs(mx_ - d['x']) < d['w'] + 8 for d in P.DRAWS): odd.append(('地雷埋在路上', '地雷', mx_, mz_))
 for g in patrols:
-    for (x, z) in g['p']:
+    for (x, z) in g.get('p', []):
         if int(cell(TG, x, z)) in (3, 4, FIELD): odd.append(('工事在水裡或田上', g['n'], round(x), round(z)))
 print('不合邏輯的擺放：', len(odd), '處', odd[:12])
 
@@ -537,7 +549,9 @@ for e in props:
         hit = road_hit(e['x'], e['z'], 1.4)
         if hit: blocked.append((hit, '樹籬', round(e['x']), round(e['z'])))
 for g in patrols:
+    if not g.get('fixed'): continue
     for (x, z), uid in zip(g['p'], g['t']):
+        if ID2FILE_EARLY[uid] == 'mob_ms': continue      # 列車砲本來就在鐵道上
         hit = road_hit(x, z, {'casemate': 7.0, 'pit': 6.0, 'flush': 2.0}.get(BASE.get(ID2FILE_EARLY[uid], ('', 0))[0], 4.0))
         if hit: blocked.append((hit, g['n'], round(x), round(z)))
 print('擋到道路或鐵道的物件：', len(blocked), '個', blocked[:12])
@@ -562,6 +576,8 @@ open(os.path.join(OUT, 'terrain.bin'), 'wb').write(struct.pack('<IIffff', nx, nz
 def rgba(c, t): return np.concatenate([np.round(c).astype(np.uint8), t[..., None]], -1)
 paint = rgba(crop(C), crop(T))
 open(os.path.join(OUT, 'paint.bin'), 'wb').write(struct.pack('<II', PW, PH) + paint.tobytes())
+fld_img = np.stack([np.clip(edge * 10, 0, 255).astype(np.uint8), np.round(furrow[parcel] / math.pi * 255).astype(np.uint8)], -1)   # 田：離田界多遠（0.1 公尺一格）、犁溝方向
+open(os.path.join(OUT, 'field.bin'), 'wb').write(struct.pack('<II', PW, PH) + np.ascontiguousarray(crop(fld_img)).tobytes())
 open(os.path.join(OUT, 'shore.bin'), 'wb').write(zw[GH // 2, M:-M].astype('<f4').tobytes())          # 低潮線：每公尺一個 z
 open(os.path.join(OUT, 'feat.bin'), 'wb').write(struct.pack('<II', PW, PH) + crop(feat).tobytes())
 g2 = rgba(crop(CG), crop(TG))[1::2, 1::2]
@@ -581,7 +597,7 @@ json.dump({'slow_names': names}, open(os.path.join(OUT, 'masks.json'), 'w'), ens
 json.dump(props, open(os.path.join(OUT, 'props.json'), 'w')); open(os.path.join(OUT, 'props.bin'), 'wb').write(b'')
 labels = [[t['n'], t['p'][0], t['p'][1]] for t in P.TOWNS] + [[s['n'], s['p'][0], s['p'][1]] for s in P.SITES]
 dz = [{'n': n, 'p': [x, float(zw[0, int(x - GX0)]) + 4], 'land': 1} for n, x in P.LANDINGS]
-json.dump({'k': P.KEY, 'n': '布雷瓦勒戰區', 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [{'n': '灘頭砲廓', 'g': '灘頭砲廓群'}, {'n': '海岸砲台', 'g': '瓦勒岬砲台', 'e': 'm272'}], 'd': '（新地圖製作中：目前只有地形與灘頭段的工事）'}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0, 'mines': mines}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
+json.dump({'k': P.KEY, 'n': '布雷瓦勒戰區', 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [dict({'n': n_, 'g': g_}, **({'e': e_} if e_ else {})) for n_, g_, e_ in P.OBJECTIVES], 'd': '（新地圖製作中）'}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0, 'mines': mines}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
 # 俯視預覽：顏色加陰影（光從西北來），北在上
 shade = np.clip(.78 + (gxx - gy) * .55, .45, 1.25)[..., None]
 pv = np.clip(CG * shade, 0, 255).astype(np.uint8)
@@ -606,6 +622,7 @@ def hat(x, z):
 ID2FILE = {v: k for k, v in CAT.items()}
 cover = np.zeros((GH, GW), np.uint8); report = []; bad = 0
 for g in patrols:
+    if not g.get('fixed'): continue
     for (x, z), uid, yaw in zip(g['p'], g['t'], g['y']):
         sp, fp = spec_of(ID2FILE[uid])
         if sp.get('mode') not in ('gun', 'mg', 'coast', 'flak', 'auto') or not sp.get('rng'): continue
@@ -639,6 +656,7 @@ print('\n'.join(report)); print('射界被擋的陣地：', bad, '座')
 # 灘頭各帶被幾座直射火砲涵蓋：每 6 公尺取一個點，對每座在射程與射界內的砲各拉一條視線（不用上面的放射線結果：遠距離時放射線之間的空隙太大，會少算）
 guns = []
 for g in patrols:
+    if not g.get('fixed'): continue
     for (x, z), uid, yaw in zip(g['p'], g['t'], g['y']):
         sp, fp = spec_of(ID2FILE[uid])
         if sp.get('mode') in ('gun', 'mg', 'coast', 'flak', 'auto') and sp.get('rng'):

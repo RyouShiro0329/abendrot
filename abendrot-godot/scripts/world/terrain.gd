@@ -22,6 +22,10 @@ func build(terrain_data: TerrainData) -> void:
 		mat.set_shader_parameter("feat_tex", ImageTexture.create_from_image(data.feat))
 		mat.set_shader_parameter("feat_near", ImageTexture.create_from_image(data.feat))
 		mat.set_shader_parameter("use_feat", true)
+	if data.field:                       # 田界與犁溝方向照地圖資料畫（舊圖沒有這份資料，用舊的格子算法）
+		mat.set_shader_parameter("field_tex", ImageTexture.create_from_image(data.field))
+		mat.set_shader_parameter("field_near", ImageTexture.create_from_image(data.field))
+		mat.set_shader_parameter("use_field", true)
 	var ident := Gfx.ident_material(0, 0.0)
 	for cj in range(0, data.nz - 1, CHUNK):
 		for ci in range(0, data.nx - 1, CHUNK):
