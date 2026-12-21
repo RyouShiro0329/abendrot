@@ -135,6 +135,11 @@ func cannon_stat(s: Slot) -> Dictionary:
 	var sp := float(sh.sp) * (0.8 if Progress.has("f3") else 1.0) * (0.6 if moving and Progress.has("m2") else 1.0) * (0.8 if s.long else 1.0) * (1.6 if s.heavy else 1.0)
 	sp *= (1.05 if mod.muz == "flash" else 1.0) * (0.9 if mod.fc == "stereo" and not moving else 1.0) * float(kf.sp) * (float(kf.mvSp) if moving else 1.0)
 	sp *= (0.95 if Progress.has("m5") and targeting.foe else 1.0) * (1.0 + recoil * (0.03 if mod.muz == "brake" else 0.04) * float(kf.rcl)) * (1.15 if combat.clock < combat.player_smoke_until else 1.0)
+	if float(kf.slope) > 0.0:          # 站在斜坡上散布變大（舊版只有瑞系套件會算這一項，套件把它減輕）
+		var p := unit.pos
+		var tilt := absf(Gfx.height(p.x + 2.0, p.z) - Gfx.height(p.x - 2.0, p.z)) + absf(Gfx.height(p.x, p.z + 2.0) - Gfx.height(p.x, p.z - 2.0))
+		if tilt > 0.35:
+			sp *= 1.0 + (tilt - 0.35) * float(kf.slope)
 	var he := float(sh.he) > 0.0
 	return {"sp": sp,
 		"cd": float(sh.cd) * (0.92 if Progress.has("f1") else 1.0) * (1.35 if s.long else 1.0) * (1.15 if s.heavy else 1.0) * (0.9 if mod.breech == "ram" else 1.0) * (1.05 if mod.breech == "rack" else 1.0) * float(kf.cd),

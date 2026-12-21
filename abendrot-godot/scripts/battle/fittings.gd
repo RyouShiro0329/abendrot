@@ -8,7 +8,7 @@ extends RefCounted
 const SLOTS := ["muz", "breech", "skirt", "hyd", "sup", "fc"]
 ## 倍率的預設值。pen、ar、cap 是加的（預設 0），其餘是乘的（預設 1）
 const BASE := {"sp": 1.0, "cd": 1.0, "pen": 0.0, "dmg": 1.0, "heD": 1.0, "heR": 1.0, "mvSp": 1.0, "rcl": 1.0, "hp": 1.0, "spd": 1.0, "turn": 1.0, "lame": 1.0,
-	"loud": 1.0, "plate": 1.0, "ar": 0.0, "leg": 1.0, "gatCd": 1.0, "ammo": 1.0, "gat": 1.0, "cap": 0.0, "rel": 1.0, "rg": 1.0, "mine": 1.0, "rkt": 1.0, "kitHp": 0.0}
+	"loud": 1.0, "plate": 1.0, "ar": 0.0, "leg": 1.0, "gatCd": 1.0, "ammo": 1.0, "gat": 1.0, "cap": 0.0, "rel": 1.0, "rg": 1.0, "mine": 1.0, "rkt": 1.0, "kitHp": 0.0, "slope": 0.0}
 
 static var _data := {}
 

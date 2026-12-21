@@ -27,6 +27,7 @@
 | `scripts/battle/events.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機） |
 | `scripts/battle/support.gd` | 友軍支援：空投、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
 | `scripts/battle/landing.gd` | 開場的登陸艇搶灘過場 |
+| `scripts/battle/mines.gd` | 灘頭的地雷 |
 | `scripts/battle/beach_ambience.gd` | 灘頭氣氛：落彈、燃燒殘骸、後續波次的登陸艇 |
 | `scripts/world/landing_craft.gd` | 登陸艇模型（積木拼成，跳板可以放下） |
 | `scripts/render/model_kit.gd` | 用模型檔直接組出不是單位的東西（支援飛機、補給箱） |
@@ -49,6 +50,8 @@
 | `scripts/ui/hud.gd` | 戰場介面：搖桿、開火鍵、自由瞄準與鎖定鍵、羅盤、小地圖、戰術地圖、作戰目標、耐久與速度、準星、戰場文字、橫幅、四周壓暗、作戰失敗畫面 |
 | `scripts/ui/damage_view.gd` | 受損圖的小畫面（右上角敵機、下方座機）：只畫一台單位，各部位依耐久上色 |
 | `scripts/ui/title_screen.gd` | 開始畫面：封面、雨、閃電、標題與按鈕淡入 |
+| `scripts/ui/tac_map.gd` | 戰術地圖本體：底圖、格線、分區、敵我標記，可以縮放拖曳、點格子 |
+| `scripts/ui/zone_map.gd` | 出擊頁的地點小地圖 |
 | `scripts/ui/hangar_view.gd` | 主選單後面的 3D 機庫與座機 |
 | `scripts/ui/model_preview.gd` | 選單裡可以轉的模型檢視（百科、整備） |
 | `scripts/battle/targeting.gd` | 鎖定目標與部位選擇 |

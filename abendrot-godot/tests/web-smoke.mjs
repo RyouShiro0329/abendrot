@@ -20,7 +20,7 @@ await tap(168, 238);                 // 開始畫面的「開始」
 await p.waitForTimeout(2500);
 await tap(160, 128);
 await p.waitForTimeout(2500);
-await tap(588, 241);
+await tap(588, 109);
 await p.waitForTimeout(40000);
 await p.screenshot({path: out + '/web-1.png'});
 await touch('touchStart', 60, 250);
@@ -33,5 +33,13 @@ await touch('touchStart', 739, 295);
 await touch('touchEnd', 739, 295);
 await p.waitForTimeout(350);
 await p.screenshot({path: out + '/web-3.png'});
+// 點小地圖開戰術地圖 → 選「偵察」→ 點地圖上的一格（截圖裡「確認派機」那顆鍵要出現「偵察 → 某一格」）
+await tap(42, 57);
+await p.waitForTimeout(600);
+await tap(426, 213);
+await p.waitForTimeout(300);
+await tap(170, 150);
+await p.waitForTimeout(500);
+await p.screenshot({path: out + '/web-4.png'});
 await b.close();
 console.log(errs.length ? '錯誤訊息：\n' + errs.join('\n') : '沒有錯誤訊息');
