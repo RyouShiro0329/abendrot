@@ -2,7 +2,7 @@ class_name Targeting
 extends RefCounted
 ## 鎖定目標與部位選擇（照舊版）：自動鎖定預設開啟，可以解除；鎖定後可以換目標、換要打的部位。
 ## 目標被擊毀或跑出 140 公尺就重新找；候選是 100 公尺內、正在交戰或 70 公尺內的敵人，優先選砲口方向上最近的。
-## 還沒搬：自由瞄準、第一人稱。
+## 自由瞄準在 player_control.gd 與 world/camera_rig.gd；第一人稱舊版已拿掉，不搬。
 
 var combat: Combat
 var ai: EnemyAI
@@ -22,7 +22,8 @@ func _candidates(player: Unit, facing: float) -> Array[Unit]:
 
 func _score(u: Unit, player: Unit, facing: float) -> float:
 	var to := u.pos - player.pos
-	return to.length() + absf(angle_difference(facing, atan2(to.x, to.z))) * 40.0
+	var off := absf(angle_difference(facing, atan2(to.x, to.z)))
+	return off * 90.0 + to.length() * 0.35 + (400.0 if off > 0.75 else 0.0)   # 舊版 aimScore：優先鏡頭正前方
 
 ## 每幀呼叫。force＝一定重新找
 func update(player: Unit, facing: float, force := false) -> void:

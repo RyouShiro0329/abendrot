@@ -42,6 +42,16 @@ func refresh(units: Array[Unit], ai: EnemyAI, first := false) -> void:
 		if first:
 			ob.total = n
 
+## 某項目標剩下的單位的平均位置（戰術地圖上的標記）；沒有剩下的回傳 INF
+func where(ob: Objective, units: Array[Unit], ai: EnemyAI) -> Vector3:
+	var sum := Vector3.ZERO
+	var n := 0
+	for u in units:
+		if u.alive and _counts(u, ob, ai):
+			sum += u.pos
+			n += 1
+	return sum / n if n > 0 else Vector3.INF
+
 func completed() -> bool:
 	for ob in objectives:
 		if not ob.done():

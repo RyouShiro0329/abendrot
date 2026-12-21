@@ -1,9 +1,10 @@
 class_name PlayerControl
 extends Node
 ## 座機操控：移動（含擋路）、車體與砲塔轉向、瞄準、兩臂武器開火。數值照舊版的預設配備。
-## 鎖定與部位選擇在 battle/targeting.gd。主砲鍵放開時開火，機砲鍵按住連射。
+## 鎖定與部位選擇在 battle/targeting.gd。主砲鍵放開時開火（最多等 1 秒讓砲塔對準），機砲鍵按住連射；按住開火鍵可以拖曳轉鏡頭，拖回原位放開＝取消。
+## 自由瞄準：不管鎖定，兩臂都打畫面中心對到的那一點（free_point），飛彈追準星對到的部位（free_part）。
 ## 配備與數值來自 battle/loadout.gd：兩臂武器（主砲、88 長砲、機砲、火箭莢艙）、背部（飛彈、曲射砲、維修與彈藥背包）、彈種切換。
-## 還沒搬：細部改裝、天賦與各國套件的修正、開火鍵拖曳瞄準。
+## 還沒搬：細部改裝、天賦與各國套件的修正。
 
 const SPEED := 5.4
 const LOCK_RANGE := 90.0
@@ -55,6 +56,8 @@ var _back_home: Part
 var _back_want := false
 var _era := 0
 var _gat_count := 0
+var free_point := Vector3.ZERO   # 自由瞄準：畫面中心對到的點
+var free_part: Part              # 自由瞄準：準星對到的敵方部位
 
 func setup() -> void:
 	stats = loadout.derive()
@@ -90,6 +93,7 @@ func setup() -> void:
 	targeting.ai = battle.ai
 	controls.button_up.connect(_on_button_up)
 	controls.button_down.connect(_on_button_down)
+	controls.aimed.connect(func(d: Vector2): rig.aim_drag(d, targeting.foe != null))
 
 func _fill(s: Slot) -> void:
 	var a := loadout.ammo_for(s.kind, s.long)
@@ -121,11 +125,21 @@ func button_of(s: Slot) -> String:
 	return "armR" if s.arm == "R" else "armL"
 
 func _on_button_up(name: String, inside: bool) -> void:
+	if unit == null or not unit.alive:
+		return
+	for s in slots:
+		if name != button_of(s) or s.part == null or not s.part.alive:
+			continue
+		if not inside:
+			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "取消射擊", "g")
+		elif s.kind == "gat":
+			s.want = 0.0 if s.spin > 0.5 else 0.21     # 短按：補一小段射擊；按住夠久就放開即停
+		elif s.cooldown > 0.0 or s.salvo > 0:
+			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "裝填中", "g")   # 不排隊，這次命令直接作廢
+		else:
+			s.want = 1.0
 	if not inside:
 		return
-	for s in slots:                   # 主砲與火箭莢艙：放開時開火
-		if name == button_of(s) and s.kind != "gat":
-			s.want = 0.4
 	if name == "back" and (back == "msl" or back == "how"):
 		_back_want = true
 
@@ -137,6 +151,10 @@ func _on_button_down(name: String) -> void:
 		"part": targeting.next_part()
 		"target": targeting.next_foe(unit, rig.orbit)
 		"shell": cycle_shell()
+		"free": rig.set_free(not rig.free)
+		"shoulder":
+			if rig.free:
+				rig.shoulder = -rig.shoulder
 
 ## 主砲目前彈種的裝填秒數
 func reload_time(s: Slot = null) -> float:
@@ -170,7 +188,7 @@ func _process(dt: float) -> void:
 		if s.kind == "can":
 			_cannon(s, s.want > 0.0, ready, aim, dt)
 		elif s.kind == "gat":
-			_gatling(s, controls.is_held(button_of(s)), ready, aim, dt)
+			_gatling(s, controls.is_held(button_of(s)) or s.want > 0.0, ready, aim, dt)
 		elif s.kind == "rkt":
 			_rocket_pod(s, s.want > 0.0, ready, aim, dt)
 	_back(aim, dt)
@@ -206,6 +224,10 @@ func _aim_point() -> Vector3:
 	var a := rig.orbit
 	targeting.update(unit, a)
 	var part := targeting.part()
+	if rig.free:
+		_free_ray()
+		combat.focus = free_part
+		return free_point
 	if targeting.foe and part:
 		var c := part.center()
 		combat.focus = part
@@ -213,6 +235,41 @@ func _aim_point() -> Vector3:
 		return c + targeting.foe.vel * (c.distance_to(unit.pos) / shell_speed)
 	combat.focus = null
 	return unit.pos + Vector3(sin(a), 0, cos(a)) * 40.0 + Vector3(0, 2.4, 0)
+
+## 自由瞄準：從鏡頭沿畫面中心打一條 200 公尺的射線，打到單位、場景物件或地面的那一點就是瞄準點
+func _free_ray() -> void:
+	var from := rig.view.camera.global_position
+	var d := rig.aim_dir
+	free_part = null
+	var hit := unit.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + d * 200.0, Gfx.HIT_UNIT | Gfx.HIT_PROP, unit.hit_rids))
+	var far := 200.0
+	if not hit.is_empty():
+		far = from.distance_to(hit.position)
+		if (hit.collider as Object).has_meta("part"):
+			free_part = (hit.collider as Object).get_meta("part")
+	var t := 1.5
+	while t < far:                     # 地面比物件近就用地面
+		var q := from + d * t
+		if q.y < Gfx.height(q.x, q.z):
+			far = t
+			free_part = null
+			break
+		t += 1.5
+	free_point = from + d * far
+
+## 給介面畫散布圈：目前會用的那隻手臂的散布半徑（公尺，在瞄準點上）
+func spread_radius() -> float:
+	var use: Slot = null
+	for s in slots:
+		if s.part and s.part.alive and (use == null or controls.is_held(button_of(s))):
+			if use == null or controls.is_held(button_of(s)):
+				use = s
+	if use == null or use.muzzle == null:
+		return 0.0
+	if use.kind == "rkt":
+		return sqrt(2.0) * 1.3
+	var sp := float(stats.gatling.sp) if use.kind == "gat" else float(Arsenal.SHELLS[shell].sp) * (0.8 if use.long else 1.0)
+	return sqrt(3.0) * sp * (1.6 if use.heavy else 1.0) * use.muzzle.global_position.distance_to(free_point)
 
 func _eject(s: Slot, size: Vector3, color: Color) -> void:
 	if s.muzzle == null:
@@ -350,7 +407,7 @@ func _back(aim: Vector3, dt: float) -> void:
 		_back_tick = 0.0
 		back_cooldown = 9.0 * (0.85 if Progress.has("fY") else 1.0)
 		_back_at = aim
-		_back_home = targeting.part()
+		_back_home = free_part if rig.free else targeting.part()
 	if _back_salvo > 0 and not pods.is_empty():
 		_back_tick -= dt
 		if _back_tick <= 0.0:
