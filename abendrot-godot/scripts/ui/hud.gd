@@ -18,7 +18,12 @@ const YELLOW := Color(0.95, 0.78, 0.35)
 const ZONES := [[-250, -750, 250, -250, Color(0.85, 0.76, 0.29)], [-500, -250, 0, 250, Color(0.62, 0.75, 0.42)], [0, -250, 500, 250, Color(0.5, 0.69, 0.75)],
 	[-500, 250, 0, 750, Color(0.78, 0.72, 0.63)], [0, 250, 500, 750, Color(0.88, 0.54, 0.42)]]
 ## 按鍵配置的預設組（照舊版 layouts.js）：三指把左臂鍵移到左上、小地圖與撤離鍵下移；四指再把右臂鍵移到右上、敵機受損圖縮小左移；左撇子左右對調
-const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"]]
+const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"], [4, "自訂"]]
+## 自訂配置可以搬動的項目（搖桿是按哪裡就出現在哪裡，不用搬）
+const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖",
+	"foe_view": "敵機受損圖", "self_view": "座機受損圖"}
+## 編輯完成（存檔或取消），要回設定頁
+signal edit_done
 const STYLES := {"r": RED, "y": YELLOW, "g": Color(0.72, 0.72, 0.7), "w": Color(1, 1, 1), "o": Color(0.95, 0.6, 0.3)}
 
 ## 一段浮在戰場上的文字
@@ -54,6 +59,16 @@ var cine := "":                  # 過場中（字幕）：只畫上下黑邊、
 		cine = v
 		if is_inside_tree():
 			_layout()
+var editing := false:            # 正在編輯自訂按鍵配置
+	set(v):
+		editing = v
+		if v:
+			_work = (Game.settings.get("custom", {}) as Dictionary).duplicate(true)
+			controls.set_process_unhandled_input(false)      # 編輯時按鍵不作用，觸控由這裡接
+			_layout()
+var _work := {}                  # 編輯中的配置：名稱 → {x, y, k}（中心在螢幕的比例位置、大小倍率）
+var _picked := ""
+var _bar := {}                   # 編輯工具列：名稱 → 範圍
 var map_open := false            # 戰術地圖開著
 var brief_open := false          # 作戰目標展開
 var _foe_view := DamageView.new()
@@ -112,6 +127,74 @@ func _on_button(name: String, inside: bool) -> void:
 func fade_in() -> void:
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 1.2)
+
+# ---- 編輯自訂按鍵配置 ----
+
+func _edit_rect(name: String) -> Rect2:
+	return _foe_rect if name == "foe_view" else (_self_rect if name == "self_view" else controls.buttons.get(name, Rect2()))
+
+## 某一項現在的設定；還沒搬過的，用它目前的位置當起點
+func _entry(name: String) -> Dictionary:
+	if not _work.has(name):
+		var s := get_viewport_rect().size
+		var c := _edit_rect(name).get_center() / s
+		_work[name] = {"x": c.x, "y": c.y, "k": 1.0}
+	return _work[name]
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if not editing:
+		return
+	var s := get_viewport_rect().size
+	if ev is InputEventScreenTouch and ev.pressed:
+		for b: String in _bar:
+			if (_bar[b] as Rect2).has_point(ev.position):
+				_edit_action(b)
+				return
+		_picked = ""
+		for name: String in EDITABLE:
+			if _edit_rect(name).has_point(ev.position):
+				_picked = name
+				_entry(name)
+	elif ev is InputEventScreenDrag and _picked != "":
+		var e := _entry(_picked)
+		e.x = snappedf(clampf(ev.position.x / s.x, 0.03, 0.97), 0.0125)     # 吸附到格線
+		e.y = snappedf(clampf(ev.position.y / s.y, 0.05, 0.95), 0.025)
+		_layout()
+
+func _edit_action(what: String) -> void:
+	match what:
+		"smaller", "bigger":
+			if _picked != "":
+				var e := _entry(_picked)
+				e.k = clampf(float(e.k) + (0.1 if what == "bigger" else -0.1), 0.5, 2.0)
+		"reset":
+			_work.clear()
+			_picked = ""
+		"save":
+			Game.settings.custom = _work
+			Game.settings.layout = 4
+			Game.save_settings()
+			edit_done.emit()
+		"cancel":
+			edit_done.emit()
+	_layout()
+
+func _draw_editor(s: Vector2) -> void:
+	for name: String in EDITABLE:
+		var r := _edit_rect(name)
+		if r.size.x > 0.0:
+			draw_rect(r, YELLOW if name == _picked else Color(LINE, 0.5), false, maxf(2.0, _u * 0.12) if name == _picked else 1.0)
+	var w := _u * 6.4
+	var x := s.x / 2.0 - w * 2.5 - _u * 0.6
+	var names := [["smaller", "縮小"], ["bigger", "放大"], ["reset", "重設"], ["save", "儲存並套用"], ["cancel", "取消"]]
+	_bar.clear()
+	for i in names.size():
+		var r := Rect2(x + i * (w + _u * 0.3), s.y * 0.3, w, _u * 2.6)
+		_bar[names[i][0]] = r
+		_panel(r)
+		_text(r.position + Vector2(0, r.size.y * 0.5 + _fs * 0.4), str(names[i][1]), TEXT, _fs, HORIZONTAL_ALIGNMENT_CENTER, w)
+	var tip := "拖曳按鍵來搬動；選一顆再按縮小、放大" if _picked == "" else "選取：%s　大小 %d%%" % [str(EDITABLE[_picked]), roundi(float(_entry(_picked).k) * 100.0)]
+	_text(Vector2(0, s.y * 0.3 - _fs * 0.8), "編輯自訂按鍵配置　" + tip, YELLOW, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 
 ## 60 公尺內還有交戰中的敵人就不能撤離（照舊版）
 func evac_blocked() -> bool:
@@ -205,7 +288,21 @@ func _apply_layout(s: Vector2) -> void:
 		_move("armR", s, 0.922, 0.145)
 		var size := _foe_rect.size * 0.8
 		_foe_rect = Rect2(Vector2(0.718, 0.19) * s - size / 2.0, size)
-	if which == 3:
+	if which == 4 or editing:
+		var custom: Dictionary = _work if editing else Game.settings.get("custom", {})
+		for name: String in custom:
+			var c: Dictionary = custom[name]
+			if name == "foe_view" or name == "self_view":
+				var r: Rect2 = _foe_rect if name == "foe_view" else _self_rect
+				var size := r.size * float(c.k)
+				r = Rect2(Vector2(float(c.x), float(c.y)) * s - size / 2.0, size)
+				if name == "foe_view":
+					_foe_rect = r
+				else:
+					_self_rect = r
+			elif controls.buttons.has(name):
+				_move(name, s, float(c.x), float(c.y), float(c.k))
+	if which == 3 and not editing:
 		for name in ["armR", "armL", "back", "shell", "free", "lock", "part", "target"]:
 			var r: Rect2 = controls.buttons[name]
 			controls.buttons[name] = Rect2(Vector2(s.x - r.end.x, r.position.y), r.size)
@@ -391,6 +488,8 @@ func _draw() -> void:
 			name = "物資待命"
 		_button("store", "", name)
 	_draw_brief()
+	if editing:
+		_draw_editor(s)
 
 ## 展開的作戰目標清單（最後畫，蓋在按鍵上面）
 func _draw_brief() -> void:
