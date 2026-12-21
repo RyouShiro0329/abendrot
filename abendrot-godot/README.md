@@ -83,6 +83,8 @@
 | `assets/maps/l1n/` | 等級一戰區：地面資料、五個分區的場景物件、草叢、地圖資料（小隊編成、任務、登陸點）（**產生出來的，不手改**） |
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
 | `tools/bake_map.mjs`、`tools/import_map.gd` | 地圖轉檔工具（只在舊版地圖有更新時才跑） |
+| `tools/bake_ground.mjs` | 地面細圖與距離圖（每格 1 公尺；道路、河岸的平順邊緣靠它） |
+| `tools/blender/flora.py`、`tools/import_flora.gd` | 植被模型（Blender 腳本）與轉檔，成品在 `assets/flora/` |
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
 | `tools/bake_book.mjs` | 把舊版百科的說明文字轉成 `assets/data/book.json` |
 | `tools/bake_mods.mjs` | 把舊版整備改裝的選項說明轉成 `assets/data/mods.json`（**產生出來的，不手改**） |
@@ -130,6 +132,8 @@ godot --headless --path abendrot-godot -s tools/import_models.gd
 ```sh
 cd abendrot-game && python3 build.py && git checkout index.html px.woff2 viewer.html   # 只需要 dev.html，其餘產生檔還原
 cd ../abendrot-godot/tools && node bake_map.mjs
+node bake_ground.mjs                                              # 地面細圖（不必開瀏覽器）
+blender --background --python blender/flora.py && godot --headless --path .. -s tools/import_flora.gd   # 植被模型有改才需要
 godot --headless --path abendrot-godot -s tools/import_map.gd
 ```
 
