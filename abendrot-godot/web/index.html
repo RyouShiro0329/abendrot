@@ -8,7 +8,7 @@
 // 二、每次打開先抓一次 version.json（不走快取）；版本跟這頁不同，就帶著新版本編號重新載入一次。
 // 存檔放在瀏覽器的 IndexedDB／localStorage，跟網址參數無關，更新不會動到。
 (function () {
-	var BUILD = '01fc1d76240f';
+	var BUILD = 'baf46f6c1c71';
 	if (BUILD.indexOf('__') === 0) return;          // 沒經過匯出腳本（本機直接開）就不做
 	var raw = window.fetch;
 	window.fetch = function (u, o) {
@@ -137,7 +137,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":35172572,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":35176172,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

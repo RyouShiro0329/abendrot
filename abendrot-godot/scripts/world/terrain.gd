@@ -15,6 +15,8 @@ func build(terrain_data: TerrainData) -> void:
 		mat.set_shader_parameter("ground_tex", tex)
 		mat.set_shader_parameter("ground_rect", Vector4(data.ground_origin.x, data.ground_origin.y, data.ground_size.x, data.ground_size.y))
 		mat.set_shader_parameter("use_map", true)
+		if data.shore.size() > 0:
+			mat.set_shader_parameter("shore_tex", ImageTexture.create_from_image(Image.create_from_data(data.shore.size(), 1, false, Image.FORMAT_RF, data.shore.to_byte_array())))
 	if data.paint and data.feat:         # 有細圖就用細圖畫（每格 1 公尺，道路與河岸有平順的邊緣）
 		mat.set_shader_parameter("ground_tex", ImageTexture.create_from_image(data.paint))
 		mat.set_shader_parameter("feat_tex", ImageTexture.create_from_image(data.feat))

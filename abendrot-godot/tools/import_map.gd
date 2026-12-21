@@ -43,8 +43,15 @@ func _terrain() -> void:
 	var w := g.decode_u32(0)
 	var h := g.decode_u32(4)
 	d.ground = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, g.slice(8))
-	d.ground_origin = Vector2(-500, -750)
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_src + "map.json"))
+	d.ground_origin = Vector2(-float(info.get("hx", 500)), -float(info.get("half", 750)))     # 底圖左上角＝地圖的西南角
 	d.ground_size = Vector2(w * 2.0, h * 2.0)
+	if FileAccess.file_exists(_src + "shore.bin"):       # 低潮線（tools/map/build_map.py）
+		d.shore = FileAccess.get_file_as_bytes(_src + "shore.bin").to_float32_array()
+	else:                                                # 舊圖沒有這個檔：照舊版的公式算
+		d.shore.resize(int(d.ground_size.x))
+		for i in d.shore.size():
+			d.shore[i] = -665.0 + 7.0 * sin((d.ground_origin.x + i + 0.5) * 0.021 + 0.4)
 	d.masks = FileAccess.get_file_as_bytes(_src + "masks.bin").slice(8)
 	if FileAccess.file_exists(_src + "paint.bin"):       # 地面細圖（tools/bake_ground.mjs）
 		var pb := FileAccess.get_file_as_bytes(_src + "paint.bin")

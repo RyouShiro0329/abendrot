@@ -12,6 +12,7 @@ extends Resource
 @export var ground_size := Vector2.ONE    # 底圖涵蓋的範圍（公尺）
 @export var paint: Image                  # 地面細圖（只給畫面用）：RGB＝顏色，A＝地表種類；每 1 公尺一格，不含道路（道路由 feat 畫）。沒有就用 ground 畫
 @export var feat: Image                   # 線狀地物與河岸的距離圖（tools/bake_ground.mjs）：R＝到線中心的距離÷半寬，G＝線的種類，B＝到河心的距離
+@export var shore := PackedFloat32Array()  # 低潮線：從 ground_origin.x 起每公尺一個 z（畫浪花與濕沙用）
 @export var masks := PackedByteArray()    # 通行資料，和底圖同一組格子，每格 3 個位元組：減速×100、旗標（1 深水、2 陡坡）、減速原因序號
 @export var slow_names := PackedStringArray()
 
