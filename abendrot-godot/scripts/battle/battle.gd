@@ -35,6 +35,7 @@ var pilot := PlayerControl.new()
 var player: Unit
 var dev_walk := 0.0              # 開發用：自動往鏡頭方向走的速度
 var _frames := 0
+var _spin_t := 0
 var _body_tick := 0.0
 
 func _ready() -> void:
@@ -354,6 +355,14 @@ func _dev() -> void:
 		end(mission.completed(), "測試撤離")
 	if DevArgs.has("report"):
 		ai.force_report()
+	if DevArgs.has("spin"):                # 開發用：--spin[=每幀弧度] 鏡頭一直轉，每 10 幀印出畫面負擔，單幀超過 0.25 秒印出［卡頓］（找轉鏡頭卡頓用，可配 --nopreheat 比對）
+		rig.orbit += DevArgs.number("spin", 0.03)
+		var now := Time.get_ticks_usec()
+		if _spin_t > 0 and now - _spin_t > 250000:
+			print("［卡頓］幀 %d 方位 %.2f 這一幀 %d ms" % [_frames, fposmod(rig.orbit, TAU), (now - _spin_t) / 1000])
+		_spin_t = now
+		if _frames % 10 == 0:
+			print("［負擔］幀 %d 方位 %.2f 繪製 %d 物件 %d 頂點 %d" % [_frames, fposmod(rig.orbit, TAU), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	if DevArgs.has("gat"):
 		controls.set_held("armL", true)
 	if DevArgs.has("supshot") and support.nearest(player.pos + Vector3(0, 0, 25)) < 12.0:   # 開發用：支援機飛到座機前方時就截圖

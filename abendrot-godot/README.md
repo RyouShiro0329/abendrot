@@ -42,6 +42,7 @@
 | `scripts/battle/arsenal.gd` | 武器數值表 |
 | `scripts/battle/loadout.gd` | 座機配備與由它算出的數值：重量、承載、速度、耐久倍率、載彈（存在裝置上） |
 | `scripts/render/pixel_view.gd` | 像素畫面：顏色與編號兩張低解析度畫面、後製、整數倍放大、畫面設定（像素大小、抖色、描邊） |
+| `scripts/render/preheat.gd` | 開遊戲時的預熱：在開始畫面後面把每種著色器偷偷畫一次，免得戰場裡第一次轉鏡頭、第一次開砲時才編譯而卡住；新增著色器時要在這裡也擺一個 |
 | `scripts/render/gfx.gd` | 畫面共用工具：圖層、物件編號、材質、`Gfx.dress()` |
 | `scripts/world/game_map.gd` | 一張作戰地圖：載入地面、場景物件、草叢與地圖資料；排出每次出擊的敵方編成 |
 | `scripts/world/terrain_data.gd` | 地面資料與查詢：高度、地表種類、減速、深水、陡坡 |

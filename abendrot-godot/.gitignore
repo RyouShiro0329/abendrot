@@ -1,4 +1,4 @@
 .godot/
-data/
+/data/
 web/*.import
 *.import

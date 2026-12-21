@@ -20,6 +20,8 @@ func _ready() -> void:
 	_holder.add_child(_stage)
 	get_tree().root.size_changed.connect(_fit)
 	_fit()
+	if not DevArgs.has("nopreheat"):                # 開發用：--nopreheat 不預熱（比對卡頓用）
+		add_child(Preheat.new())                    # 在開始畫面後面先把每種著色器畫一次（見 render/preheat.gd）
 	if DevArgs.has("ownall"):                       # 開發用：當成上尉、細部改裝與套件全部買了（只在這次執行，不存檔）、--carry=repair|L|R 帶任務物資
 		Supply.load_all()
 		Supply.frozen = true

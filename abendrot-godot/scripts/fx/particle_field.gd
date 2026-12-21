@@ -31,6 +31,7 @@ var _dots: Array[Dot] = []
 var _mm := MultiMesh.new()
 var _buf := PackedFloat32Array()
 var _written := 0
+var _warming := false
 
 func _init(max_count: int, is_flat: bool) -> void:
 	capacity = max_count
@@ -57,6 +58,14 @@ func _add_layer(shader: Shader, layer: int) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0)   # 位置由著色器決定，不讓引擎用假的範圍把它剔掉
 	add_child(mi)
+
+## 預熱（見 render/preheat.gd）：池子是空的也至少畫一顆，讓顯示卡先把這種粒子的著色器編好
+func warm(on: bool) -> void:
+	_warming = on
+	_mm.visible_instance_count = maxi(_mm.visible_instance_count, 1) if on else _shown()
+
+func _shown() -> int:
+	return mini(_written, capacity) if flat else _dots.size()
 
 ## 加一顆會動的粒子；滿了就擠掉最舊的
 func add(d: Dot) -> void:
@@ -117,6 +126,6 @@ func _process(dt: float) -> void:
 	_dots = keep
 	for i in _dots.size():
 		_put(i, _dots[i])
-	_mm.visible_instance_count = _dots.size()
+	_mm.visible_instance_count = maxi(_dots.size(), 1 if _warming else 0)
 	if not _dots.is_empty():
 		RenderingServer.multimesh_set_buffer(_mm.get_rid(), _buf)
