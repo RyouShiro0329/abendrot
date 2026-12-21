@@ -1,6 +1,6 @@
 #!/bin/sh
 # Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3
-# 一、規則與資料檢查   二、戰場模擬（不開畫面，看戰場訊息）   三、網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）
+# 一、規則與資料檢查   二、戰場模擬（不開畫面，看戰場訊息）   選單操作   三、網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）
 # 不包含 web-cloud.mjs（會讀寫正式的 Firebase 專案，只在主人同意時另外跑）。
 cd "$(dirname "$0")/.." || exit 1
 FAIL=0
@@ -64,6 +64,11 @@ need "［點選］.*成功" "點一下畫面上的敵人會換成鎖定它"
 need "俯角修正 -1.6" "往上拖畫面可以把鏡頭壓到最低、再抬頭（照舊版 -1.6）"
 sim --editlayout --frames=60
 need "座機位置" "按鍵配置的編輯模式能啟動（沒有程式錯誤）"
+
+say "選單操作（要 xvfb-run，有畫面才收得到觸控）"
+drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate "$1" 2>&1 | grep "^結果"; }
+[ "$(drag --back)" = "結果 選單" ] && echo "通過 拖動捲動設定清單，放開不會按到手指下的鍵" || { echo "失敗 拖動捲動設定清單會按到手指下的鍵"; FAIL=1; }
+[ "$(drag --tap)" = "結果 戰場" ] && echo "通過 點一下按鍵仍然有效" || { echo "失敗 點一下按鍵沒有反應"; FAIL=1; }
 
 say "三、網頁版"
 sh tools/export_web.sh

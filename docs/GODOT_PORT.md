@@ -7,7 +7,7 @@
 - 直接開始搬，不先做小型驗證。
 - **不帶到正式版的內容**：早期的小地圖（灰燼平原，一對一那張）、大雜燴合併圖（`merge`）、各種舊測試地圖。
 - 正式版要帶的地圖是等級一戰區。
-- 畫面預設：細像素（短邊 320）、抖色關、描邊開、像素後製開。設定介面做出來之前先固定這一組。
+- 畫面預設：照舊版（中像素 230、抖色原本、描邊開）。v0.98.0 以前誤設成細像素 320、抖色關，畫面比舊版平滑、少了網點質感；v0.99.0 改回，舊存檔裡沒動過的那組預設也會換掉（設定檔多一個 `look` 記號，有記號的就是自己選過的，不動）。
 
 ## 分類：哪些搬、哪些重建
 
@@ -90,6 +90,13 @@
   - 受損圖：原本是沒有光影、沒有描邊的單色小畫面，看起來糊成一團。改照舊版 `xr.js`／`pipe.inset`：表面紋路與 6 階光影、每個部位一個物件編號，後製（`shaders/damage_post.gdshader`）畫外輪廓與部位分界線；敵機的是深藍格線底，打掉的部位畫成網點青灰殘影，命中點有閃光球與擴散圈；像素粗細和戰場一致。機名、命中結果加深色底，瞄準部位依耐久變綠、黃、紅。
   - 開發用參數：`--tapfoe`（點最近的另一台敵人）、`--look=dx,dy`（模擬拖曳畫面），`tests/run_all.sh` 已加檢查。
 
+- **2026-12-21 和舊版並排比對（v0.99.0，主人：「確實跟網頁版本有差距……詳細調查一下」）**：同一個畫面大小（2340×1080）把兩版的開始畫面、基地各頁、出擊頁、登陸過場、戰場並排截圖比對。修正：
+  - 畫面預設改回舊版（見上方「畫面預設」）：這是差最多的一項，整個畫面的網點與像素感都回來了。
+  - 登陸艇：先前用單色材質，舊版的船殼是帆布條紋（積木材質種類 6）。改用單位的表面著色器，頂點帶材質種類（`scripts/world/landing_craft.gd`）。
+  - APK 的中文斷行：APK 沒有帶 ICU 斷行資料，只能在空白處斷行，所以說明文字遇到英文或數字前面才斷、還會被截掉。`project.godot` 打開 `internationalization/locale/include_text_server_data`（APK 多約 4.8 MB）。網頁版本來就正常。
+  - 小地圖與出擊頁的地點地圖：照舊版 `buildMbg` 畫上樹籬（深綠線）與大型物件（深色方塊），由 `tools/bake_minimap.gd` 預先做成 `assets/maps/l1n/minimap.png`（`scripts/world/map_art.gd`）。戰術地圖照舊版只畫地表。
+  - 選單清單用手指拖動捲動時，放開不再按到手指下的鍵（設定頁會被「編輯自訂」送進戰場）；`tests/menu-drag.gd` 加進 `run_all.sh`。
+  - 還沒處理的差距：戰場裡沒有舊版的「設定」鍵（舊版在擊毀數旁邊，可以在戰場裡開設定）；機庫的鏡頭位置與天空顏色和舊版略有不同；開始畫面的火光、滴水等動畫（上面已列）。
 - **2026-12-21 Android 雲端存檔與 Google 登入（v0.98.0，主人在 Firebase 與 Google Cloud 登記好 Android 的套件名稱 `org.abendrot.game`、正式金鑰 SHA-1 與 OAuth 用戶端後要求接上）**：
   - 和網頁版用同一份 Firestore 文件（`users/{uid}`）與同一個項目 `abendrot-godot`，上傳規則相同（先讀回雲端、只改這一項、舊版欄位原樣保留、雲端內容無法辨識就不上傳）。所以網頁版和 APK 用同一個 Google 帳號登入，進度互通。幽靈帳號各自獨立（APK 解除安裝或清除資料就找不回來）。
   - APK 沒有 Firebase 的 JS 程式庫，`scripts/cloud_android.gd` 直接打 REST：`accounts:signUp`（幽靈帳號）、`accounts:signInWithIdp`（Google）、`securetoken` 換權杖、Firestore 的 GET／PATCH（不帶 updateMask＝整份取代，同網頁版的 setDoc）。請求帶 `X-Android-Package` 與 `X-Android-Cert`，API 金鑰之後加上 Android 限制也能用。登入狀態（refresh token）存在 `user://cloud_session.json`。

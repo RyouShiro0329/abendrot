@@ -1,3 +1,7 @@
+往日餘暉 v0.99.0（Godot 版）
+時間：2026-12-21（Asia/Taipei）
+Godot 版對照舊網頁版修正：一、畫面預設改回舊版的中像素與抖色（先前誤設成細像素、抖色關，畫面太平滑），沒自己調過的存檔也會換成新預設；二、登陸艇船殼補上舊版的帆布條紋；三、APK 帶上中文斷行資料，出擊頁等說明文字不再在英文數字前亂斷行或被截掉；四、小地圖與出擊頁地點地圖照舊版畫上樹籬與建築（`tools/bake_minimap.gd`）；五、手指拖動捲動選單清單時，放開不會按到手指下的鍵（設定頁不會再被送進戰場），新增 `tests/menu-drag.gd`。
+
 往日餘暉 v0.98.0（Godot 版）
 時間：2026-12-21（Asia/Taipei）
 Godot Android 版接上雲端存檔與 Google 登入：一、`scripts/cloud_android.gd` 直接打 Firebase REST（幽靈帳號、Google 登入換 Firebase 帳號、權杖更新、Firestore 讀寫），和網頁版共用同一份雲端存檔與同一個項目 `abendrot-godot`，同一個 Google 帳號網頁版與 APK 進度互通；二、`android-plugin/` 新增 Google 登入外掛（Credential Manager），APK 改用 Gradle 打包（`tools/android_template.sh`、Actions 同步修改並檢查外掛有裝進 APK）；三、開始畫面的 APK 更新提醒列移到右上角版本號下面，不再重疊；四、新增 `tests/android-cloud.gd`（桌面加 `--cloud-android` 對正式專案實測，測完刪除測試帳號）。

@@ -3,7 +3,7 @@ extends RefCounted
 ## 整個遊戲共用的狀態：畫面設定、這次出擊選的登陸點、上一場的結果。設定存在裝置上（user://settings.json）。
 
 ## 版本號（主人 2026-12-21：Godot 版也要 v 開頭的版本號，接續舊網頁版 v0.96.1）。每次發布改這裡，並在 docs/VERSIONS.md 記一筆
-const VERSION := "v0.98.0"
+const VERSION := "v0.99.0"
 const SETTINGS_PATH := "user://settings.json"
 ## 畫面設定的選項（數值照舊版）。預設是主人 2026-12-20 指定的：細像素、抖色關、描邊開
 const PIXEL_SIZES := [[320, "細"], [230, "中"], [150, "粗"]]

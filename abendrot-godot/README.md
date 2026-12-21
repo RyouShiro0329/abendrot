@@ -10,6 +10,7 @@
 | `scripts/game.gd` | 整個遊戲共用的狀態：畫面設定（存在裝置上）、登陸點、上一場的結果 |
 | `scripts/audio/sound.gd` | 音效與音樂：音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
 | `scripts/cloud_save.gd` | 雲端存檔（網頁版與 Android 版）：登入、上傳、下載；只改雲端存檔裡的 `abendrot-godot` 這一項。網頁版走 Firebase 的 JS 程式庫 |
+| `scripts/world/map_art.gd` | 小地圖與出擊頁地點地圖的底圖（讀 minimap.png，沒有就用地表顏色） |
 | `scripts/cloud_android.gd` | Android 版的雲端存檔：Firebase REST API（登入、權杖更新、Firestore 讀寫），Google 登入交給外掛；登入狀態存在 `user://cloud_session.json` |
 | `android-plugin/` | Google 登入的 Android 外掛原始碼（Java，Credential Manager）。`tools/android_template.sh` 會編譯成 `addons/google_signin/bin/` 的 AAR（不進倉庫） |
 | `addons/google_signin/` | 匯出 Android 時把外掛 AAR 與相依套件放進 Gradle 打包的編輯器外掛 |
@@ -85,6 +86,7 @@
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
 | `tools/bake_book.mjs` | 把舊版百科的說明文字轉成 `assets/data/book.json` |
 | `tools/bake_mods.mjs` | 把舊版整備改裝的選項說明轉成 `assets/data/mods.json`（**產生出來的，不手改**） |
+| `tools/bake_minimap.gd` | 照舊版做小地圖底圖 `assets/maps/<圖>/minimap.png`（樹籬、大型物件；**產生出來的，不手改**，地圖或場景物件更新時重跑） |
 | `tools/bake_font.py` | 收集程式與資料裡用到的字，做成介面明體字型子集 |
 | `tools/android_template.sh` | 裝 Android 的 Gradle 打包範本到 `android/`（不進倉庫）並編譯 Google 登入外掛；匯出 APK 前要先跑 |
 | `tools/bake_hq.mjs`、`tools/import_hq.gd` | 把舊版基地機庫場景轉成 `assets/maps/hq.scn` |
@@ -96,6 +98,7 @@
 | `tests/web-portrait.mjs` | 直拿時畫面轉 90 度的測試 |
 | `tests/web-import.mjs` | 舊版進度匯入測試 |
 | `tests/web-cloud.mjs` | 雲端存檔實測（會用匿名測試帳號讀寫正式的 Firebase 專案，測完自己刪掉；只在主人同意時跑） |
+| `tests/menu-drag.gd` | 拖動捲動選單清單時放開不會按到鍵、點一下仍有效（要 xvfb-run，`run_all.sh` 會跑） |
 | `tests/android-cloud.gd` | Android 版雲端存檔（REST）實測，在桌面跑：`godot --headless --path abendrot-godot -s tests/android-cloud.gd -- --cloud-android`（同樣讀寫正式專案、測完刪掉；Google 登入要實機才測得到） |
 
 ## 建置
