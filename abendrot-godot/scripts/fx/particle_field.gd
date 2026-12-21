@@ -59,7 +59,7 @@ func _add_layer(shader: Shader, layer: int) -> void:
 	mi.custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0)   # 位置由著色器決定，不讓引擎用假的範圍把它剔掉
 	add_child(mi)
 
-## 暖機（見 render/warm_up.gd）：池子是空的也至少畫一顆，讓顯示卡先把這種粒子的著色器編好
+## 預熱（見 render/preheat.gd）：池子是空的也至少畫一顆，讓顯示卡先把這種粒子的著色器編好
 func warm(on: bool) -> void:
 	_warming = on
 	_mm.visible_instance_count = maxi(_mm.visible_instance_count, 1) if on else _shown()

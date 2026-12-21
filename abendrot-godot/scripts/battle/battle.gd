@@ -189,7 +189,6 @@ func _ready() -> void:
 		finished.emit())
 	if not DevArgs.has("at") and not DevArgs.has("nocine") and not Game.edit_layout and (map.info.dz[Game.drop_zone] as Dictionary).get("land", 0):
 		landing.start(dz.x, str(map.info.dz[Game.drop_zone].n))
-	_warm_up()
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
 	if DevArgs.has("near"):            # 開發用（新舊畫面比對）：--near=單位代號或名稱，只留那一台不動地擺著，座機隱形站在它南邊 6 公尺
 		var key := DevArgs.text("near")
@@ -331,20 +330,6 @@ func _process(dt: float) -> void:
 		map.ensure_bodies(player.pos.x, player.pos.z)
 	_dev()
 
-## 開戰前暖機（見 render/warm_up.gd）：畫面遮住約 10 幀，把整張地圖與特效先畫一次；登陸過場等暖機做完才開始播
-func _warm_up() -> void:
-	if DevArgs.has("nowarm"):          # 開發用：--nowarm 不暖機（比對卡頓用）
-		return
-	var w := WarmUp.new()
-	w.view = view
-	w.pivot = player.pos
-	var t := map.terrain_data
-	w.bounds = Rect2(t.origin, Vector2(t.nx - 1, t.nz - 1) * t.cell)
-	w.fields = [fx.particles, fx.decals]
-	landing.set_process(false)
-	w.done.connect(func(): landing.set_process(true))
-	add_child(w)
-
 ## 開發用：--walk[=速度] 自動往前走；--fire 每秒開一砲、--gat 機砲連射；--report 當成座標一直被回報（測砲擊）；--log 把戰場訊息印到主控台；--shot=檔名 跑 --frames 幀後截圖結束
 func _dev() -> void:
 	_frames += 1
@@ -370,7 +355,7 @@ func _dev() -> void:
 		end(mission.completed(), "測試撤離")
 	if DevArgs.has("report"):
 		ai.force_report()
-	if DevArgs.has("spin"):                # 開發用：--spin[=每幀弧度] 鏡頭一直轉，每 10 幀印出畫面負擔，單幀超過 0.25 秒印出［卡頓］（找轉鏡頭卡頓用，可配 --nowarm 比對）
+	if DevArgs.has("spin"):                # 開發用：--spin[=每幀弧度] 鏡頭一直轉，每 10 幀印出畫面負擔，單幀超過 0.25 秒印出［卡頓］（找轉鏡頭卡頓用，可配 --nopreheat 比對）
 		rig.orbit += DevArgs.number("spin", 0.03)
 		var now := Time.get_ticks_usec()
 		if _spin_t > 0 and now - _spin_t > 250000:

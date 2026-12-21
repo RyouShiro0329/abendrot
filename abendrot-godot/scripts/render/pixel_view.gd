@@ -105,7 +105,7 @@ func set_raw(on: bool) -> void:
 func set_fog(near: float, far_at: float) -> void:
 	_post.set_shader_parameter("fog_range", Vector2(near, far_at))
 
-## 遮住畫面（開戰前暖機時用）：3D 照樣在畫，只是不顯示
+## 遮住畫面（開遊戲預熱時用，見 render/preheat.gd）：3D 照樣在畫，只是不顯示
 func set_covered(on: bool) -> void:
 	_screen.visible = not on
 
@@ -130,8 +130,6 @@ func resize() -> void:
 
 func _process(_dt: float) -> void:
 	_ident_cam.global_transform = camera.global_transform
-	_ident_cam.projection = camera.projection
-	_ident_cam.size = camera.size
 	_ident_cam.fov = camera.fov
 	_ident_cam.near = camera.near
 	_ident_cam.far = camera.far
