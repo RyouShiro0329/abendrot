@@ -19,8 +19,12 @@ var stick_right := false         # 左撇子：搖桿在右半邊
 
 func measure(s: Vector2) -> void:
 	var short := minf(s.x, s.y)
-	u = short / 30.0
+	u = minf(short / 30.0, maxf(s.x, s.y) / 66.7)      # 比 800:360 方的畫面（平板）改以寬為準
 	fs = 12 * maxi(1, roundi(short / 400.0))
+
+## 舊版 800×360 畫面上的 v 個 CSS 像素（u 是短邊的 1/30＝舊版 12 像素）
+func p(v: float) -> float:
+	return v * u / 12.0
 
 ## 某一項的範圍（按鍵或受損圖）
 func rect_of(name: String) -> Rect2:
@@ -43,23 +47,24 @@ func move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
 ## keep_hidden＝被隱藏的項目也留著（編輯模式要看得到才能改回來）
 func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidden := false) -> void:
 	measure(s)
-	var r := u * 3.6                               # 圓形開火鍵的半徑
+	var r := p(42)                                 # 圓形開火鍵的半徑（舊版 84 像素寬）
 	var z := minf(s.x * 0.23, s.y * 0.405)
 	foe_rect = Rect2(s.x - z - s.x * 0.012, s.y * 0.035, z, roundf(z * 0.62))
 	z = roundf(minf(s.x * 0.135, s.y * 0.255))
 	self_rect = Rect2(s.x / 2.0 - z / 2.0, s.y - z - s.y * 0.01, z, z)
 	buttons = {
-		"armR": Rect2(s.x - r * 2.4, s.y - r * 2.5, r * 2.0, r * 2.0),
-		"armL": Rect2(s.x - r * 4.7, s.y - r * 2.2, r * 2.0, r * 2.0),
-		"back": Rect2(s.x - u * 14.0, s.y - r * 2.5 - u * 3.6, u * 8.0, u * 2.8),
-		"shell": Rect2(s.x - u * 19.5, s.y - r * 2.5 - u * 3.6, u * 5.0, u * 2.8),
-		"free": Rect2(u * 9.5, s.y - u * 15.4, u * 3.4, u * 3.0),
-		"lock": Rect2(u * 9.5, s.y - u * 12.0, u * 3.4, u * 3.0),
-		"part": Rect2(u * 9.5, s.y - u * 8.6, u * 3.4, u * 3.0),
-		"target": Rect2(u * 9.5, s.y - u * 5.2, u * 3.4, u * 3.0),
-		"evac": Rect2(u, u * 9.2, u * 5.0, u * 2.4),
-		"map": Rect2(u, u, u * 5.0, u * 7.5),
-		"brief": Rect2(u * 6.4, u * 0.6, u * 14.0, fs * 3.2),
+		"armR": Rect2(s.x - p(108), s.y - p(106), r * 2.0, r * 2.0),
+		"armL": Rect2(s.x - p(205), s.y - p(106), r * 2.0, r * 2.0),
+		# 以下照舊版 800×360 畫面上的位置（p() 是舊版的 CSS 像素）
+		"back": Rect2(s.x - p(135), s.y - p(161), p(111), p(44)),
+		"shell": Rect2(s.x - p(205), s.y - p(161), p(63), p(44)),
+		"target": Rect2(p(152), s.y - p(219), p(48), p(46)),
+		"lock": Rect2(p(152), s.y - p(167), p(48), p(46)),
+		"part": Rect2(p(152), s.y - p(115), p(48), p(46)),
+		"free": Rect2(p(152), s.y - p(64), p(48), p(46)),
+		"evac": Rect2(p(16), p(110), p(88), p(36)),
+		"map": Rect2(p(16), p(13), p(88), p(88)),
+		"brief": Rect2(p(120), p(11), p(168), p(50)),
 	}
 	stick_right = which == 3
 	if which == 1 or which == 2:
@@ -82,7 +87,7 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 					_put(name, Rect2())
 					buttons.erase(name)
 	if extra.has("smoke"):
-		buttons["smoke"] = Rect2(s.x - u * 25.0, s.y - r * 2.5 - u * 3.6, u * 5.0, u * 2.8)
+		buttons["smoke"] = Rect2(s.x - p(275), s.y - p(161), p(63), p(44))
 	if extra.has("store"):
 		buttons["store"] = Rect2(u, s.y * 0.44, u * 7.6, u * 2.6)
 	if extra.has("shoulder"):

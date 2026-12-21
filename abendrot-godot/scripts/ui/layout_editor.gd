@@ -92,5 +92,5 @@ func _draw() -> void:
 		draw_rect(r, Hud.LINE, false, maxf(1.0, u * 0.08))
 		draw_string(font, r.position + Vector2(0, r.size.y * 0.5 + fs * 0.4), str(names[i][1]), HORIZONTAL_ALIGNMENT_CENTER, w, fs, Hud.TEXT)
 	var tip := "拖曳按鍵來搬動；選一顆再按縮小、放大" if _picked == "" else "選取：%s　大小 %d%%" % [str(HudLayout.EDITABLE[_picked]), roundi(float(_entry(_picked).k) * 100.0)]
-	draw_string_outline(font, Vector2(0, size.y * 0.3 - fs * 0.8), "編輯%s　" % str(HudLayout.LAYOUTS[4 + Game.edit_slot][1]) + tip, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, 4, Color(0.05, 0.04, 0.03, 0.85))
+	draw_string_outline(font, Vector2(0, size.y * 0.3 - fs * 0.8), "編輯%s　" % str(HudLayout.LAYOUTS[4 + Game.edit_slot][1]) + tip, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, maxi(2, fs / 6), Color(0.05, 0.04, 0.03, 0.85))
 	draw_string(font, Vector2(0, size.y * 0.3 - fs * 0.8), "編輯%s　" % str(HudLayout.LAYOUTS[4 + Game.edit_slot][1]) + tip, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, Hud.YELLOW)
