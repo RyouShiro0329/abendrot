@@ -189,6 +189,37 @@ func _ready() -> void:
 	if not DevArgs.has("at") and not DevArgs.has("nocine") and not Game.edit_layout and (map.info.dz[Game.drop_zone] as Dictionary).get("land", 0):
 		landing.start(dz.x, str(map.info.dz[Game.drop_zone].n))
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
+	if DevArgs.has("near"):            # 開發用（新舊畫面比對）：--near=單位代號或名稱，只留那一台不動地擺著，座機隱形站在它南邊 6 公尺
+		var key := DevArgs.text("near")
+		var target: Unit = null
+		for u in combat.units:
+			if target == null and (str(u.data.get("eid", "")) == key or str(u.data.get("name", "")) == key):
+				target = u
+		for u in combat.units:
+			if u != target:
+				u.queue_free()
+		combat.units.clear()
+		if target:
+			if target.data.get("air", false):
+				target.fly_height = 0.0
+			player.place(target.pos.x, target.pos.z - 6.0, 0.0)
+			print("［比對］", key, " 在 ", target.pos.snapped(Vector3.ONE * 0.1), " 朝向 ", snappedf(target.yaw, 0.01))
+		else:
+			print("［比對］找不到 ", key)
+		player.visible = false
+		rig.orbit = 0.0
+		_ended = true                  # 敵人都拿掉了，不要被當成作戰目標全部完成
+		if target and DevArgs.has("probe"):   # 命中外形有沒有跟著模型（鏡像後也要對）：從上往下打幾條射線，印出各點高度
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+			for z in range(10, -11, -2):       # 一列一列印成小圖：# 是打得到外形的地方（上面是前方，左邊是模型的 -x）
+				var row := ""
+				for x in range(-12, 13):
+					var at := target.pos + Vector3(x, 0.0, z).rotated(Vector3.UP, target.yaw)
+					var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 30, 0), at - Vector3(0, 5, 0), Gfx.HIT_UNIT)
+					row += "#" if space.intersect_ray(q) else "."
+				print("［外形］", row)
 
 func clock() -> float:
 	return combat.clock
