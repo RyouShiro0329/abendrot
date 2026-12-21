@@ -1,0 +1,108 @@
+class_name HudLayout
+extends RefCounted
+## 戰場介面的版面：算出每顆按鍵與兩個受損圖在螢幕上的範圍。介面（ui/hud.gd）只管畫，按鍵擺哪裡都問這裡。
+## 版面單位 u＝螢幕短邊的 1/30；字級 fs 是 12 的整數倍（像素字型放大才不會糊）。
+## 按鍵配置（系統設定選）：雙指是原位；三指把左臂鍵移到左上、小地圖與撤離鍵下移；四指再把右臂鍵移到右上、敵機受損圖縮小左移；
+## 左撇子左右對調；自訂是玩家在編輯模式（ui/layout_editor.gd）自己擺的。
+
+const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"], [4, "自訂"]]
+## 自訂配置可以搬動的項目（搖桿是按哪裡就出現在哪裡，不用搬）
+const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖",
+	"foe_view": "敵機受損圖", "self_view": "座機受損圖"}
+
+var u := 20.0
+var fs := 12
+var buttons := {}                # 名稱 → Rect2
+var foe_rect := Rect2()
+var self_rect := Rect2()
+var stick_right := false         # 左撇子：搖桿在右半邊
+
+func measure(s: Vector2) -> void:
+	var short := minf(s.x, s.y)
+	u = short / 30.0
+	fs = 12 * maxi(1, roundi(short / 400.0))
+
+## 某一項的範圍（按鍵或受損圖）
+func rect_of(name: String) -> Rect2:
+	return foe_rect if name == "foe_view" else (self_rect if name == "self_view" else buttons.get(name, Rect2()))
+
+func _put(name: String, r: Rect2) -> void:
+	if name == "foe_view":
+		foe_rect = r
+	elif name == "self_view":
+		self_rect = r
+	else:
+		buttons[name] = r
+
+## 把某一項的中心移到螢幕比例 (x, y)，大小乘 scale
+func move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
+	var size := rect_of(name).size * scale
+	_put(name, Rect2(Vector2(x, y) * s - size / 2.0, size))
+
+## 戰鬥中的版面。extra＝這一刻才有的鍵（smoke、store、shoulder）；which＝按鍵配置；custom＝自訂配置的內容
+func battle(s: Vector2, extra: Array, which: int, custom: Dictionary) -> void:
+	measure(s)
+	var r := u * 3.6                               # 圓形開火鍵的半徑
+	var z := minf(s.x * 0.23, s.y * 0.405)
+	foe_rect = Rect2(s.x - z - s.x * 0.012, s.y * 0.035, z, roundf(z * 0.62))
+	z = roundf(minf(s.x * 0.135, s.y * 0.255))
+	self_rect = Rect2(s.x / 2.0 - z / 2.0, s.y - z - s.y * 0.01, z, z)
+	buttons = {
+		"armR": Rect2(s.x - r * 2.4, s.y - r * 2.5, r * 2.0, r * 2.0),
+		"armL": Rect2(s.x - r * 4.7, s.y - r * 2.2, r * 2.0, r * 2.0),
+		"back": Rect2(s.x - u * 14.0, s.y - r * 2.5 - u * 3.6, u * 8.0, u * 2.8),
+		"shell": Rect2(s.x - u * 19.5, s.y - r * 2.5 - u * 3.6, u * 5.0, u * 2.8),
+		"free": Rect2(u * 9.5, s.y - u * 15.4, u * 3.4, u * 3.0),
+		"lock": Rect2(u * 9.5, s.y - u * 12.0, u * 3.4, u * 3.0),
+		"part": Rect2(u * 9.5, s.y - u * 8.6, u * 3.4, u * 3.0),
+		"target": Rect2(u * 9.5, s.y - u * 5.2, u * 3.4, u * 3.0),
+		"evac": Rect2(u, u * 9.2, u * 5.0, u * 2.4),
+		"map": Rect2(u, u, u * 5.0, u * 7.5),
+		"brief": Rect2(u * 6.4, u * 0.6, u * 14.0, fs * 3.2),
+	}
+	stick_right = which == 3
+	if which == 1 or which == 2:
+		move("armL", s, 0.075, 0.145)
+		move("map", s, 0.074, 0.46, 0.85)
+		move("evac", s, 0.225, 0.305)
+	if which == 2:
+		move("armR", s, 0.922, 0.145)
+		move("foe_view", s, 0.718, 0.19, 0.8)
+	if which == 3:
+		for name in ["armR", "armL", "back", "shell", "free", "lock", "part", "target"]:
+			var b: Rect2 = buttons[name]
+			buttons[name] = Rect2(Vector2(s.x - b.end.x, b.position.y), b.size)
+	if which == 4:
+		for name: String in custom:
+			if EDITABLE.has(name):
+				var c: Dictionary = custom[name]
+				move(name, s, float(c.x), float(c.y), float(c.k))
+	if extra.has("smoke"):
+		buttons["smoke"] = Rect2(s.x - u * 25.0, s.y - r * 2.5 - u * 3.6, u * 5.0, u * 2.8)
+	if extra.has("store"):
+		buttons["store"] = Rect2(u, s.y * 0.44, u * 7.6, u * 2.6)
+	if extra.has("shoulder"):
+		buttons["shoulder"] = Rect2(s.x / 2.0 - u * 3.5, u * 7.4, u * 7.0, u * 2.4)
+
+## 戰術地圖本體的範圍（aspect＝地圖的寬除以高）
+func tac_rect(s: Vector2, aspect: float) -> Rect2:
+	var h := s.y * 0.86
+	return Rect2(s.x * 0.08, s.y * 0.07, h * aspect, h)
+
+## 戰術地圖開著時的按鍵（地圖本體右邊的一欄）
+func tac(s: Vector2, aspect: float) -> void:
+	var tr := tac_rect(s, aspect)
+	var px := tr.end.x + u * 2.0
+	var bw := u * 7.0
+	buttons = {"tac_in": Rect2(px + (bw + u * 0.5) * 2.0, tr.end.y - u * 2.8, u * 3.2, u * 2.8), "tac_out": Rect2(px + (bw + u * 0.5) * 2.0 + u * 3.6, tr.end.y - u * 2.8, u * 3.2, u * 2.8),
+		"sup_drop": Rect2(px, tr.end.y - u * 11.4, bw, u * 2.6), "sup_recon": Rect2(px + bw + u * 0.5, tr.end.y - u * 11.4, bw, u * 2.6), "sup_bomb": Rect2(px + (bw + u * 0.5) * 2.0, tr.end.y - u * 11.4, bw, u * 2.6),
+		"sup_go": Rect2(px, tr.end.y - u * 8.2, bw * 2.0 + u * 0.5, u * 2.8), "map_close": Rect2(px, tr.end.y - u * 2.8, bw * 2.0 + u * 0.5, u * 2.8)}
+
+func evac(s: Vector2) -> void:
+	buttons = {"evac_yes": Rect2(s.x / 2.0 - u * 10.5, s.y / 2.0 + u * 1.5, u * 10.0, u * 3.2), "evac_no": Rect2(s.x / 2.0 + u * 0.5, s.y / 2.0 + u * 1.5, u * 10.0, u * 3.2)}
+
+func cine(s: Vector2) -> void:
+	buttons = {"skip": Rect2(s.x - u * 8.0, s.y * 0.89 - u * 3.2, u * 7.0, u * 2.6)}
+
+func over(s: Vector2) -> void:
+	buttons = {"again": Rect2(s.x / 2.0 - u * 5.0, s.y / 2.0 + u * 1.5, u * 10.0, u * 3.2)}

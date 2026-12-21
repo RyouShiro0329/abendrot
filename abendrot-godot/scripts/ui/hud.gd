@@ -1,6 +1,7 @@
 class_name Hud
 extends Control
 ## 戰場介面：搖桿、開火鍵、鎖定與部位鍵、羅盤、小地圖、耐久與速度、目標資訊、準星、戰場文字、橫幅、作戰失敗畫面。
+## 按鍵擺哪裡由 ui/hud_layout.gd 算（含按鍵配置的預設組與自訂），自訂配置的編輯模式在 ui/layout_editor.gd。
 ## 全部自己畫（_draw），按鍵範圍交給 input/touch_controls.gd 判斷，這樣多指同時按不會互相干擾。
 ## 版面單位 u＝螢幕短邊的 1/30；字級是 12 的整數倍（像素字型放大才不會糊）。
 ## 右上角是敵機受損圖（剛打中的那台顯示 2.5 秒，否則是鎖定的目標），下方中央是座機受損圖，兩個都是 ui/damage_view.gd 的小畫面。
@@ -15,13 +16,6 @@ const TEXT := Color(0.91, 0.86, 0.75)
 const DIM := Color(0.62, 0.57, 0.48)
 const RED := Color(0.88, 0.29, 0.23)
 const YELLOW := Color(0.95, 0.78, 0.35)
-## 按鍵配置的預設組（照舊版 layouts.js）：三指把左臂鍵移到左上、小地圖與撤離鍵下移；四指再把右臂鍵移到右上、敵機受損圖縮小左移；左撇子左右對調
-const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"], [4, "自訂"]]
-## 自訂配置可以搬動的項目（搖桿是按哪裡就出現在哪裡，不用搬）
-const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖",
-	"foe_view": "敵機受損圖", "self_view": "座機受損圖"}
-## 編輯完成（存檔或取消），要回設定頁
-signal edit_done
 const STYLES := {"r": RED, "y": YELLOW, "g": Color(0.72, 0.72, 0.7), "w": Color(1, 1, 1), "o": Color(0.95, 0.6, 0.3)}
 
 ## 一段浮在戰場上的文字
@@ -57,16 +51,22 @@ var cine := "":                  # 過場中（字幕）：只畫上下黑邊、
 		cine = v
 		if is_inside_tree():
 			_layout()
-var editing := false:            # 正在編輯自訂按鍵配置
+## 編輯完成（存檔或取消），要回設定頁
+signal edit_done
+var layout := HudLayout.new()
+var editor: LayoutEditor         # 正在編輯自訂按鍵配置時才有
+var editing := false:
 	set(v):
 		editing = v
-		if v:
-			_work = (Game.settings.get("custom", {}) as Dictionary).duplicate(true)
-			controls.set_process_unhandled_input(false)      # 編輯時按鍵不作用，觸控由這裡接
+		if v and editor == null:
+			editor = LayoutEditor.new()
+			editor.layout = layout
+			editor.font = font
+			editor.changed.connect(_layout)
+			editor.done.connect(func(): edit_done.emit())
+			add_child(editor)
+			controls.set_process_unhandled_input(false)      # 編輯時按鍵不作用
 			_layout()
-var _work := {}                  # 編輯中的配置：名稱 → {x, y, k}（中心在螢幕的比例位置、大小倍率）
-var _picked := ""
-var _bar := {}                   # 編輯工具列：名稱 → 範圍
 var map_open := false            # 戰術地圖開著
 var brief_open := false          # 作戰目標展開
 var _tac := TacMap.new()
@@ -137,74 +137,6 @@ func fade_in() -> void:
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 1.2)
 
-# ---- 編輯自訂按鍵配置 ----
-
-func _edit_rect(name: String) -> Rect2:
-	return _foe_rect if name == "foe_view" else (_self_rect if name == "self_view" else controls.buttons.get(name, Rect2()))
-
-## 某一項現在的設定；還沒搬過的，用它目前的位置當起點
-func _entry(name: String) -> Dictionary:
-	if not _work.has(name):
-		var s := get_viewport_rect().size
-		var c := _edit_rect(name).get_center() / s
-		_work[name] = {"x": c.x, "y": c.y, "k": 1.0}
-	return _work[name]
-
-func _unhandled_input(ev: InputEvent) -> void:
-	if not editing:
-		return
-	var s := get_viewport_rect().size
-	if ev is InputEventScreenTouch and ev.pressed:
-		for b: String in _bar:
-			if (_bar[b] as Rect2).has_point(ev.position):
-				_edit_action(b)
-				return
-		_picked = ""
-		for name: String in EDITABLE:
-			if _edit_rect(name).has_point(ev.position):
-				_picked = name
-				_entry(name)
-	elif ev is InputEventScreenDrag and _picked != "":
-		var e := _entry(_picked)
-		e.x = snappedf(clampf(ev.position.x / s.x, 0.03, 0.97), 0.0125)     # 吸附到格線
-		e.y = snappedf(clampf(ev.position.y / s.y, 0.05, 0.95), 0.025)
-		_layout()
-
-func _edit_action(what: String) -> void:
-	match what:
-		"smaller", "bigger":
-			if _picked != "":
-				var e := _entry(_picked)
-				e.k = clampf(float(e.k) + (0.1 if what == "bigger" else -0.1), 0.5, 2.0)
-		"reset":
-			_work.clear()
-			_picked = ""
-		"save":
-			Game.settings.custom = _work
-			Game.settings.layout = 4
-			Game.save_settings()
-			edit_done.emit()
-		"cancel":
-			edit_done.emit()
-	_layout()
-
-func _draw_editor(s: Vector2) -> void:
-	for name: String in EDITABLE:
-		var r := _edit_rect(name)
-		if r.size.x > 0.0:
-			draw_rect(r, YELLOW if name == _picked else Color(LINE, 0.5), false, maxf(2.0, _u * 0.12) if name == _picked else 1.0)
-	var w := _u * 6.4
-	var x := s.x / 2.0 - w * 2.5 - _u * 0.6
-	var names := [["smaller", "縮小"], ["bigger", "放大"], ["reset", "重設"], ["save", "儲存並套用"], ["cancel", "取消"]]
-	_bar.clear()
-	for i in names.size():
-		var r := Rect2(x + i * (w + _u * 0.3), s.y * 0.3, w, _u * 2.6)
-		_bar[names[i][0]] = r
-		_panel(r)
-		_text(r.position + Vector2(0, r.size.y * 0.5 + _fs * 0.4), str(names[i][1]), TEXT, _fs, HORIZONTAL_ALIGNMENT_CENTER, w)
-	var tip := "拖曳按鍵來搬動；選一顆再按縮小、放大" if _picked == "" else "選取：%s　大小 %d%%" % [str(EDITABLE[_picked]), roundi(float(_entry(_picked).k) * 100.0)]
-	_text(Vector2(0, s.y * 0.3 - _fs * 0.8), "編輯自訂按鍵配置　" + tip, YELLOW, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
-
 ## 60 公尺內還有交戰中的敵人就不能撤離（照舊版）
 func evac_blocked() -> bool:
 	for u in combat.units:
@@ -229,94 +161,37 @@ func banner(text: String) -> void:
 
 func _layout() -> void:
 	var s := get_viewport_rect().size
-	var short := minf(s.x, s.y)
-	_u = short / 30.0
-	_fs = 12 * maxi(1, roundi(short / 400.0))
-	var r := _u * 3.6                              # 圓形開火鍵的半徑
+	var extra := []
+	if pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until:
+		extra.append("smoke")
+	if pilot.carried != "":
+		extra.append("store")
+	if rig.free:
+		extra.append("shoulder")
+	layout.battle(s, extra, 4 if editing else int(Game.settings.get("layout", 0)), editor.work if editing else Game.settings.get("custom", {}))
+	_u = layout.u
+	_fs = layout.fs
+	_foe_rect = layout.foe_rect
+	_self_rect = layout.self_rect
 	controls.stick_radius = _u * 3.2
 	controls.cancel_radius = _u * 2.0
+	controls.stick_right = layout.stick_right
 	# 受損圖的小畫面：用和戰場一樣粗細的像素畫，再放大貼上去
-	var k := float(view.pixel_size) / short
-	var z := minf(s.x * 0.23, s.y * 0.405)
-	_foe_rect = Rect2(s.x - z - s.x * 0.012, s.y * 0.035, z, roundf(z * 0.62))
-	_foe_view.size = Vector2i(maxi(8, roundi(z * k)), maxi(8, roundi(z * 0.62 * k)))
-	z = roundf(minf(s.x * 0.135, s.y * 0.255))
-	_self_rect = Rect2(s.x / 2.0 - z / 2.0, s.y - z - s.y * 0.01, z, z)
-	_self_view.size = Vector2i(maxi(8, roundi(z * k)), maxi(8, roundi(z * k)))
-	controls.buttons = {
-		"armR": Rect2(s.x - r * 2.4, s.y - r * 2.5, r * 2.0, r * 2.0),
-		"armL": Rect2(s.x - r * 4.7, s.y - r * 2.2, r * 2.0, r * 2.0),
-		"back": Rect2(s.x - _u * 14.0, s.y - r * 2.5 - _u * 3.6, _u * 8.0, _u * 2.8),
-		"shell": Rect2(s.x - _u * 19.5, s.y - r * 2.5 - _u * 3.6, _u * 5.0, _u * 2.8),
-		"free": Rect2(_u * 9.5, s.y - _u * 15.4, _u * 3.4, _u * 3.0),
-		"lock": Rect2(_u * 9.5, s.y - _u * 12.0, _u * 3.4, _u * 3.0),
-		"part": Rect2(_u * 9.5, s.y - _u * 8.6, _u * 3.4, _u * 3.0),
-		"target": Rect2(_u * 9.5, s.y - _u * 5.2, _u * 3.4, _u * 3.0),
-		"evac": Rect2(_u, _u * 9.2, _u * 5.0, _u * 2.4),
-		"map": Rect2(_u, _u, _u * 5.0, _u * 7.5),
-		"brief": Rect2(_u * 6.4, _u * 0.6, _u * 14.0, _fs * 3.2),
-	}
-	_apply_layout(s)
-	if pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until:
-		controls.buttons["smoke"] = Rect2(s.x - _u * 25.0, s.y - r * 2.5 - _u * 3.6, _u * 5.0, _u * 2.8)
-	if pilot.carried != "":
-		controls.buttons["store"] = Rect2(_u, s.y * 0.44, _u * 7.6, _u * 2.6)
-	if rig.free:
-		controls.buttons["shoulder"] = Rect2(s.x / 2.0 - _u * 3.5, _u * 7.4, _u * 7.0, _u * 2.4)
+	var k := float(view.pixel_size) / minf(s.x, s.y)
+	_foe_view.size = Vector2i(maxi(8, roundi(_foe_rect.size.x * k)), maxi(8, roundi(_foe_rect.size.y * k)))
+	_self_view.size = Vector2i(maxi(8, roundi(_self_rect.size.x * k)), maxi(8, roundi(_self_rect.size.y * k)))
 	if map_open:
 		var tr := _tac_rect(s)
-		var px := tr.end.x + _u * 2.0
-		var bw := _u * 7.0
 		_tac.position = tr.position
 		_tac.size = tr.size
-		controls.buttons = {"tac_in": Rect2(px + (bw + _u * 0.5) * 2.0, tr.end.y - _u * 2.8, _u * 3.2, _u * 2.8), "tac_out": Rect2(px + (bw + _u * 0.5) * 2.0 + _u * 3.6, tr.end.y - _u * 2.8, _u * 3.2, _u * 2.8),
-			"sup_drop": Rect2(px, tr.end.y - _u * 11.4, bw, _u * 2.6), "sup_recon": Rect2(px + bw + _u * 0.5, tr.end.y - _u * 11.4, bw, _u * 2.6), "sup_bomb": Rect2(px + (bw + _u * 0.5) * 2.0, tr.end.y - _u * 11.4, bw, _u * 2.6),
-			"sup_go": Rect2(px, tr.end.y - _u * 8.2, bw * 2.0 + _u * 0.5, _u * 2.8), "map_close": Rect2(px, tr.end.y - _u * 2.8, bw * 2.0 + _u * 0.5, _u * 2.8)}
+		layout.tac(s, tr.size.x / tr.size.y)
 	if asking_evac:
-		controls.buttons = {
-			"evac_yes": Rect2(s.x / 2.0 - _u * 10.5, s.y / 2.0 + _u * 1.5, _u * 10.0, _u * 3.2),
-			"evac_no": Rect2(s.x / 2.0 + _u * 0.5, s.y / 2.0 + _u * 1.5, _u * 10.0, _u * 3.2),
-		}
+		layout.evac(s)
 	if cine != "":
-		controls.buttons = {"skip": Rect2(s.x - _u * 8.0, s.y * 0.89 - _u * 3.2, _u * 7.0, _u * 2.6)}
+		layout.cine(s)
 	if over:
-		controls.buttons = {"again": Rect2(s.x / 2.0 - _u * 5.0, s.y / 2.0 + _u * 1.5, _u * 10.0, _u * 3.2)}
-
-## 把某顆鍵的中心移到螢幕比例 (x, y)，大小乘 scale
-func _move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
-	var r: Rect2 = controls.buttons[name]
-	var size := r.size * scale
-	controls.buttons[name] = Rect2(Vector2(x, y) * s - size / 2.0, size)
-
-func _apply_layout(s: Vector2) -> void:
-	var which := int(Game.settings.get("layout", 0))
-	controls.stick_right = which == 3
-	if which == 1 or which == 2:
-		_move("armL", s, 0.075, 0.145)
-		_move("map", s, 0.074, 0.46, 0.85)
-		_move("evac", s, 0.225, 0.305)
-	if which == 2:
-		_move("armR", s, 0.922, 0.145)
-		var size := _foe_rect.size * 0.8
-		_foe_rect = Rect2(Vector2(0.718, 0.19) * s - size / 2.0, size)
-	if which == 4 or editing:
-		var custom: Dictionary = _work if editing else Game.settings.get("custom", {})
-		for name: String in custom:
-			var c: Dictionary = custom[name]
-			if name == "foe_view" or name == "self_view":
-				var r: Rect2 = _foe_rect if name == "foe_view" else _self_rect
-				var size := r.size * float(c.k)
-				r = Rect2(Vector2(float(c.x), float(c.y)) * s - size / 2.0, size)
-				if name == "foe_view":
-					_foe_rect = r
-				else:
-					_self_rect = r
-			elif controls.buttons.has(name):
-				_move(name, s, float(c.x), float(c.y), float(c.k))
-	if which == 3 and not editing:
-		for name in ["armR", "armL", "back", "shell", "free", "lock", "part", "target"]:
-			var r: Rect2 = controls.buttons[name]
-			controls.buttons[name] = Rect2(Vector2(s.x - r.end.x, r.position.y), r.size)
+		layout.over(s)
+	controls.buttons = layout.buttons
 
 func _process(dt: float) -> void:
 	for n in _notes:
@@ -502,8 +377,6 @@ func _draw() -> void:
 			name = "物資待命"
 		_button("store", "", name)
 	_draw_brief()
-	if editing:
-		_draw_editor(s)
 
 ## 展開的作戰目標清單（最後畫，蓋在按鍵上面）
 func _draw_brief() -> void:
@@ -610,8 +483,7 @@ func _vignette(s: Vector2) -> void:
 
 func _tac_rect(s: Vector2) -> Rect2:
 	var t := map.terrain_data
-	var h := s.y * 0.86
-	return Rect2(s.x * 0.08, s.y * 0.07, h * t.ground_size.x / t.ground_size.y, h)
+	return layout.tac_rect(s, t.ground_size.x / t.ground_size.y)
 
 ## 戰術地圖：整張戰區放大，每 100 公尺一格；紅點是還活著的敵人，金色菱形是還沒完成的作戰目標，黃色箭頭是座機
 func _draw_tac_map(s: Vector2) -> void:

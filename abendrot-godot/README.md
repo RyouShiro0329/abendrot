@@ -22,7 +22,9 @@
 | `scripts/battle/combat.gd` | 傷害規則：裝甲與跳彈、擊穿、爆風、部位破壞的後果、殉爆、擊毀、場景物件受擊 |
 | `scripts/battle/shots.gd` | 直射彈的飛行與命中（用物理射線） |
 | `scripts/battle/rockets.gd` | 曲射彈（迫擊砲、火箭砲、海岸砲）的飛行、落地爆炸與爆風 |
-| `scripts/battle/ai/enemy_ai.gd` | 敵方行為：發現與警戒、工事開火、載具移動與開火、砲兵觀測與座標回報 |
+| `scripts/battle/ai/enemy_ai.gd` | 敵方行為的總管：每台單位的狀態、小隊（發現座機、叫支援、回復警戒、收到座標）、視線與觀測回報；每幀把單位交給下面幾個檔處理 |
+| `scripts/battle/ai/gunnery.gd` | 敵方的射擊：各種火砲、工事、載具武器怎麼瞄準、裝填、開火 |
+| `scripts/battle/ai/driving.gd` | 敵方地面單位的移動：保持距離、巡邏、誘敵、包抄、繞路、卡車換位置、列車沿鐵軌走 |
 | `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
 | `scripts/battle/events.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機） |
 | `scripts/battle/support.gd` | 友軍支援：空投、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
@@ -46,8 +48,10 @@
 | `scripts/world/terrain.gd` | 把地面畫出來（切成一塊塊，看不到的不畫） |
 | `scripts/world/grass.gd`、`grass_data.gd` | 跟著座機走的草地 |
 | `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
-| `scripts/input/touch_controls.gd` | 多點觸控：每根手指歸屬搖桿、轉鏡頭或某個按鍵；電腦鍵鼠 |
+| `scripts/input/touch_controls.gd` | 觸控與鍵鼠輸入：多指各管各的（按鍵、搖桿、轉鏡頭）、開火鍵拖曳與取消；鍵盤用引擎的按鍵對應（InputMap）登記 |
 | `scripts/ui/hud.gd` | 戰場介面：搖桿、開火鍵、自由瞄準與鎖定鍵、羅盤、小地圖、戰術地圖、作戰目標、耐久與速度、準星、戰場文字、橫幅、四周壓暗、作戰失敗畫面 |
+| `scripts/ui/hud_layout.gd` | 戰場介面的版面：每顆按鍵與受損圖的位置、按鍵配置的預設組與自訂 |
+| `scripts/ui/layout_editor.gd` | 自訂按鍵配置的編輯模式 |
 | `scripts/ui/damage_view.gd` | 受損圖的小畫面（右上角敵機、下方座機）：只畫一台單位，各部位依耐久上色 |
 | `scripts/ui/title_screen.gd` | 開始畫面：封面、雨、閃電、標題與按鈕淡入 |
 | `scripts/ui/tac_map.gd` | 戰術地圖本體：底圖、格線、分區、敵我標記，可以縮放拖曳、點格子 |
