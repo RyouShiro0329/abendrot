@@ -7,6 +7,7 @@ extends Node
 
 const MACHINE_GUNS := ["tbmg", "fmg"]
 const MORTARS := ["tbmo", "gw34"]
+var _tipped := false
 const TIDE := 137.0              # 潮間帶寬
 const SHINGLE := 14.0            # 卵石堤寬
 
@@ -56,7 +57,9 @@ func _process(dt: float) -> void:
 		_mortar = randf_range(2.0, 3.5)
 		for m in _sources(MACHINE_GUNS + MORTARS + ["c677", "r667"], 300.0):
 			ai.alert(m)
-		combat.announced.emit("潮間帶在預先標定的火網裡：快衝到卵石堤後面")
+		if not _tipped:                    # 提示每次出擊只出一次
+			_tipped = true
+			combat.announced.emit("潮間帶在預先標定的火網裡：快衝到卵石堤後面")
 	var cover := u > TIDE + 2.0
 	_mg -= dt
 	if _mg <= 0.0 and not cover:

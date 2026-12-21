@@ -51,6 +51,12 @@ need "海岸砲正在打登陸艇" "登陸過場：海岸砲會打登陸艇"
 need "布雷瓦勒戰役　開始" "登陸過場演完會交出操作"
 sim --at=-40,-600 --orbit=0 --frames=900 --grace=99 --nofoes --support=bomb
 need "轟炸已完成" "友軍轟炸機會飛到目標格投彈"
+sim --at=-260,270 --orbit=0 --frames=900 --grace=0 --seed=3 --calm
+need "中了埋伏！林道伏擊組開火" "走進埋伏會被伏擊"
+sim --at=-130,-150 --orbit=0 --frames=900 --grace=0 --seed=3 --calm
+need "後撤" "誘餌小隊交戰後先後撤"
+sim --at=-440,470 --orbit=0 --frames=1500 --grace=0 --seed=3 --calm
+need "換位置" "Opel 卡車打完一個彈夾會換位置"
 
 say "三、網頁版"
 godot --headless --path . --export-release Web web/index.html 2>&1 | grep -E "^ERROR"; rm -f web/*.import
