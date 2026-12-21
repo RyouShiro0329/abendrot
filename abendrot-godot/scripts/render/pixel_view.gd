@@ -93,6 +93,12 @@ func set_dither(strength: float) -> void:
 func set_outline(on: bool) -> void:
 	_post.set_shader_parameter("lines", 1.0 if on else 0.0)
 
+## 原始 3D（測試用）：關掉描邊與顏色分階，看後製之前的畫面
+func set_raw(on: bool) -> void:
+	_post.set_shader_parameter("quant", 0.0 if on else 1.0)
+	if on:
+		_post.set_shader_parameter("lines", 0.0)
+
 ## 濃霧：霧從 near 公尺開始、到 far 公尺全白；near 給負的就恢復平常
 func set_fog(near: float, far_at: float) -> void:
 	_post.set_shader_parameter("fog_range", Vector2(near, far_at))

@@ -600,6 +600,13 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 				b.cooldown = float(s.cd) * crowd if Spec.role_ok(u, "feed") else 1e9
 				_used(u, b)
 			return
+		if u.data.get("rkF") is Array:     # 火箭框：快要齊射與齊射中抬起來，打完放下
+			var raise := b.cooldown < 4.0 or b.salvo > 0
+			b.lift = clampf(b.lift + (0.5 if raise else -0.4) * dt, 0.0, 1.0)
+			for path: NodePath in u.data.rkF:
+				var frame := u.get_node_or_null(path) as Node3D
+				if frame:
+					frame.rotation.x = -(0.15 + 0.5 * b.lift)
 		if b.cooldown < 4.0 and not b.warned and d < 60.0:
 			b.warned = true
 			combat.noted.emit(_muzzle(u, b) + Vector3(0, 2, 0), "火箭砲裝填完成", "r")

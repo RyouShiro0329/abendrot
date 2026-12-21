@@ -5,8 +5,9 @@ extends Control
 ## 版面單位 u＝螢幕短邊的 1/30；字級是 12 的整數倍（像素字型放大才不會糊）。
 ## 右上角是敵機受損圖（剛打中的那台顯示 2.5 秒，否則是鎖定的目標），下方中央是座機受損圖，兩個都是 ui/damage_view.gd 的小畫面。
 ## 點小地圖或按 M 開戰術地圖（點任何地方關閉）；點左上的任務名稱展開、收起作戰目標。
+## 戰術地圖的本體是另一個節點（ui/tac_map.gd，可以縮放拖曳），這裡只畫旁邊的資訊欄與按鍵。
 ## 戰術地圖上可以呼叫友軍支援：先選空投／偵察／轟炸，點一個格子，再按確認派機（battle/support.gd）。
-## 還沒搬：按鍵配置編輯、戰術地圖的縮放與拖曳。
+
 
 const BG := Color(0.08, 0.07, 0.055, 0.78)
 const LINE := Color(0.73, 0.63, 0.44)
@@ -14,9 +15,6 @@ const TEXT := Color(0.91, 0.86, 0.75)
 const DIM := Color(0.62, 0.57, 0.48)
 const RED := Color(0.88, 0.29, 0.23)
 const YELLOW := Color(0.95, 0.78, 0.35)
-## 戰術地圖上的五個分區（舊版 L1.REG）：［西, 南, 東, 北, 顏色］
-const ZONES := [[-250, -750, 250, -250, Color(0.85, 0.76, 0.29)], [-500, -250, 0, 250, Color(0.62, 0.75, 0.42)], [0, -250, 500, 250, Color(0.5, 0.69, 0.75)],
-	[-500, 250, 0, 750, Color(0.78, 0.72, 0.63)], [0, 250, 500, 750, Color(0.88, 0.54, 0.42)]]
 ## 按鍵配置的預設組（照舊版 layouts.js）：三指把左臂鍵移到左上、小地圖與撤離鍵下移；四指再把右臂鍵移到右上、敵機受損圖縮小左移；左撇子左右對調
 const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"], [4, "自訂"]]
 ## 自訂配置可以搬動的項目（搖桿是按哪裡就出現在哪裡，不用搬）
@@ -71,6 +69,7 @@ var _picked := ""
 var _bar := {}                   # 編輯工具列：名稱 → 範圍
 var map_open := false            # 戰術地圖開著
 var brief_open := false          # 作戰目標展開
+var _tac := TacMap.new()
 var _foe_view := DamageView.new()
 var _self_view := DamageView.new()
 var _foe_rect := Rect2()
@@ -96,6 +95,16 @@ func _ready() -> void:
 		else:
 			kills += 1)
 	_self_view.self_view = true
+	_tac.map = map
+	_tac.combat = combat
+	_tac.support = support
+	_tac.mission = mission
+	_tac.rig = rig
+	_tac.font = font
+	_tac.texture = _map_tex
+	_tac.visible = false
+	_tac.cell_picked.connect(func(c: Vector2i): order_cell = c)
+	add_child(_tac)
 	add_child(_foe_view)
 	add_child(_self_view)
 	controls.button_up.connect(_on_button)
@@ -106,17 +115,17 @@ func _on_button(name: String, inside: bool) -> void:
 	if not inside:
 		return
 	match name:
-		"map": map_open = not map_open
+		"map":
+			map_open = not map_open
+			_tac.open()
+		"tac_in": _tac.zoom_by(1.4)
+		"tac_out": _tac.zoom_by(1.0 / 1.4)
 		"map_close":
 			map_open = false
 			order = ""
 			order_cell = Vector2i(-1, -1)
 		"sup_drop", "sup_recon", "sup_bomb":
 			order = name.substr(4)
-		"map_cell":
-			var r := _tac_rect(get_viewport_rect().size)
-			var q := (controls.last_pos - r.position) / r.size
-			order_cell = Vector2i(clampi(int(q.x * 10.0), 0, 9), clampi(int(q.y * 15.0), 0, 14))
 		"sup_go":
 			if order != "" and order_cell.x >= 0 and support.send(order, order_cell.x, order_cell.y):
 				order = ""
@@ -258,7 +267,9 @@ func _layout() -> void:
 		var tr := _tac_rect(s)
 		var px := tr.end.x + _u * 2.0
 		var bw := _u * 7.0
-		controls.buttons = {"map_cell": tr,
+		_tac.position = tr.position
+		_tac.size = tr.size
+		controls.buttons = {"tac_in": Rect2(px + (bw + _u * 0.5) * 2.0, tr.end.y - _u * 2.8, _u * 3.2, _u * 2.8), "tac_out": Rect2(px + (bw + _u * 0.5) * 2.0 + _u * 3.6, tr.end.y - _u * 2.8, _u * 3.2, _u * 2.8),
 			"sup_drop": Rect2(px, tr.end.y - _u * 11.4, bw, _u * 2.6), "sup_recon": Rect2(px + bw + _u * 0.5, tr.end.y - _u * 11.4, bw, _u * 2.6), "sup_bomb": Rect2(px + (bw + _u * 0.5) * 2.0, tr.end.y - _u * 11.4, bw, _u * 2.6),
 			"sup_go": Rect2(px, tr.end.y - _u * 8.2, bw * 2.0 + _u * 0.5, _u * 2.8), "map_close": Rect2(px, tr.end.y - _u * 2.8, bw * 2.0 + _u * 0.5, _u * 2.8)}
 	if asking_evac:
@@ -316,9 +327,12 @@ func _process(dt: float) -> void:
 		_layout()
 	var plain := not over and not asking_evac and cine == ""
 	if (over and not controls.buttons.has("again")) or (asking_evac != controls.buttons.has("evac_yes") and not over) \
-			or (plain and (map_open != controls.buttons.has("map_cell") or (rig.free and not map_open) != controls.buttons.has("shoulder")
+			or (plain and (map_open != controls.buttons.has("tac_in") or (rig.free and not map_open) != controls.buttons.has("shoulder")
 			or (pilot.carried != "" and not map_open) != controls.buttons.has("store") or (pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until) and not map_open != controls.buttons.has("smoke"))):
 		_layout()
+	_tac.visible = map_open and plain
+	_tac.order_cell = order_cell
+	_tac.mission = mission
 	_pick_foe_view()
 	queue_redraw()
 
@@ -602,52 +616,8 @@ func _tac_rect(s: Vector2) -> Rect2:
 ## 戰術地圖：整張戰區放大，每 100 公尺一格；紅點是還活著的敵人，金色菱形是還沒完成的作戰目標，黃色箭頭是座機
 func _draw_tac_map(s: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, s), Color(0.04, 0.04, 0.035, 0.95))
-	var t := map.terrain_data
 	var r := _tac_rect(s)
-	if _map_tex:
-		draw_texture_rect(_map_tex, r, false, Color(0.8, 0.8, 0.8))
-	var to_map := func(x: float, z: float) -> Vector2:
-		return r.position + Vector2((x - t.ground_origin.x) / t.ground_size.x, 1.0 - (z - t.ground_origin.y) / t.ground_size.y) * r.size
-	var grid := Color(0.94, 0.9, 0.8, 0.18)
 	var small := maxi(12, _fs / 2)
-	for i in int(t.ground_size.x / 100.0) + 1:
-		var x := r.position.x + i * 100.0 / t.ground_size.x * r.size.x
-		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), grid, 1.0)
-		if i * 100.0 < t.ground_size.x:
-			_text(Vector2(x, r.position.y - small * 0.3), Support.COLUMNS[i], DIM, small, HORIZONTAL_ALIGNMENT_CENTER, 100.0 / t.ground_size.x * r.size.x)
-	for i in int(t.ground_size.y / 100.0) + 1:
-		var y := r.position.y + i * 100.0 / t.ground_size.y * r.size.y
-		draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), grid, 1.0)
-		if i * 100.0 < t.ground_size.y:
-			_text(Vector2(r.position.x - small * 2.2, y + small * 1.2), str(i + 1), DIM, small, HORIZONTAL_ALIGNMENT_RIGHT, small * 2.0)
-	draw_rect(r, LINE, false, maxf(1.0, _u * 0.08))
-	var here := combat.player.pos
-	for z: Array in ZONES:                 # 分區框：座機所在的那一區加粗、淡淡填色
-		var a: Vector2 = to_map.call(float(z[0]), float(z[3]))
-		var b: Vector2 = to_map.call(float(z[2]), float(z[1]))
-		var zr := Rect2(a, b - a).intersection(r)
-		var inside := here.x >= float(z[0]) and here.x < float(z[2]) and here.z >= float(z[1]) and here.z < float(z[3])
-		if inside:
-			draw_rect(zr, Color(z[4], 0.12))
-		draw_rect(zr, Color(z[4], 0.9 if inside else 0.55), false, maxf(2.0, _u * 0.12) if inside else 1.0)
-	for u in combat.units:                 # 敵方防空的射程圈：支援機飛進去會被打
-		var eid := str(u.data.get("eid", ""))
-		if u.alive and Support.FLAK.has(eid):
-			var c: Vector2 = to_map.call(u.pos.x, u.pos.z)
-			var rad := float(Support.FLAK[eid][0]) / t.ground_size.x * r.size.x
-			draw_circle(c, rad, Color(0.88, 0.2, 0.15, 0.07 if eid == "flak88" else 0.045))
-	for l: Array in map.info.get("labels", []):
-		var lp: Vector2 = to_map.call(float(l[1]), float(l[2]))
-		_text(lp - Vector2(_u * 5.0, 0), str(l[0]), Color(0.94, 0.9, 0.8, 0.8), small, HORIZONTAL_ALIGNMENT_CENTER, _u * 10.0)
-	for u in combat.units:
-		if u.alive:
-			var q: Vector2 = to_map.call(u.pos.x, u.pos.z)
-			draw_rect(Rect2(q - Vector2.ONE * _u * 0.12, Vector2.ONE * _u * 0.24), Color(1, 0.62, 0.2) if support.marked.has(u) else Color(1, 0.35, 0.27))
-	var cell := r.size / Vector2(10, 15)
-	for c: Vector3 in support.recon_cells:     # 偵察過的範圍：3×3 格
-		draw_rect(Rect2(to_map.call(c.x - 150.0, c.z + 150.0), cell * 3.0), Color(1, 0.62, 0.2, 0.8), false, maxf(1.0, _u * 0.08))
-	if order_cell.x >= 0:
-		draw_rect(Rect2(r.position + Vector2(order_cell) * cell, cell), YELLOW, false, maxf(2.0, _u * 0.14))
 	var px := r.end.x + _u * 2.0
 	var line := 0
 	if mission:
@@ -656,23 +626,13 @@ func _draw_tac_map(s: Vector2) -> void:
 		for ob in mission.objectives:
 			_text(Vector2(px, r.position.y + _fs * (4.8 + line * 1.2)), "%s %s" % ["◆" if not ob.done() else "－", ob.name] + ("　已完成" if ob.done() else "　剩 %d" % ob.left), DIM if ob.done() else TEXT)
 			line += 1
-			var w := mission.where(ob, combat.units, combat.ai)
-			if w != Vector3.INF:
-				var q: Vector2 = to_map.call(w.x, w.z)
-				var k := _u * 0.5
-				draw_colored_polygon([q + Vector2(0, -k), q + Vector2(k, 0), q + Vector2(0, k), q + Vector2(-k, 0)], Color(0.94, 0.75, 0.3))
-				draw_circle(q, k * 0.3, Color(1, 0.96, 0.76))
-	var player := combat.player
-	var p: Vector2 = to_map.call(player.pos.x, player.pos.z)
-	var f := Vector2(sin(rig.orbit), -cos(rig.orbit))
-	var side := Vector2(-f.y, f.x)
-	var k2 := _u * 0.7
-	draw_colored_polygon([p + f * k2, p - f * k2 * 0.7 + side * k2 * 0.6, p - f * k2 * 0.7 - side * k2 * 0.6], Color(1, 0.88, 0.41))
 	_text(Vector2(px, r.end.y - _u * 11.8), "友軍支援：選一種、點地圖上的格子、確認派機", DIM, small)
 	for key in ["drop", "recon", "bomb"]:
 		var kd: Dictionary = Support.KINDS[key]
 		_button("sup_" + key, "", "%s%s %d/%d" % ["● " if order == key else "", str(kd.n), int(support.left[key]), int(kd.quota)])
 	var ready := order != "" and order_cell.x >= 0
 	_button("sup_go", "", "確認派機　%s → %s" % [str(Support.KINDS[order].n), Support.cell_name(order_cell.x, order_cell.y)] if ready else "確認派機（先選支援與格子）")
-	_text(Vector2(px, r.end.y - _u * 4.2), "紅點 敵方　橘點 偵察到的敵方　◆ 作戰目標　▲ 座機", DIM, small)
+	_text(Vector2(px, r.end.y - _u * 4.2), "紅點 敵方　橘點 偵察到的敵方　◆ 作戰目標　▲ 座機　可拖曳、兩指縮放", DIM, small)
 	_button("map_close", "", "關閉地圖")
+	_button("tac_in", "", "＋")
+	_button("tac_out", "", "－")

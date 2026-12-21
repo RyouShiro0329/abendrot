@@ -21,6 +21,7 @@ var events := BattleEvents.new()
 var support := Support.new()
 var landing := Landing.new()
 var ambience := BeachAmbience.new()
+var mines := Mines.new()
 var beach := BeachFire.new()
 var hud := Hud.new()
 var mission := Mission.new()
@@ -175,6 +176,11 @@ func _ready() -> void:
 	ambience.world = view.world
 	if not (DevArgs.has("nofoes") or Game.edit_layout):
 		add_child(ambience)
+		mines.combat = combat
+		mines.fx = fx
+		mines.map = map
+		mines.factor = float(pilot.kf.mine)
+		add_child(mines)
 	# 從登陸點出擊：先演登陸艇搶灘。開發用的 --at（指定位置）與 --nocine 不演
 	hud.editing = Game.edit_layout
 	hud.edit_done.connect(func():
@@ -300,6 +306,8 @@ func _dev() -> void:
 			rig.set_free(true)
 			rig.free_pitch = DevArgs.number("pitch", rig.free_pitch)
 		hud.map_open = DevArgs.has("tacmap")
+		if DevArgs.has("taczoom"):         # 開發用：戰術地圖放大兩級
+			hud._tac.zoom_by(1.96)
 		hud.brief_open = DevArgs.has("brief")
 		if DevArgs.has("support"):         # 開發用：--support=drop|recon|bomb 往座機所在的格子派機
 			support.send(DevArgs.text("support"), int(floor((player.pos.x + 500.0) / 100.0)), int(floor((750.0 - player.pos.z) / 100.0)))

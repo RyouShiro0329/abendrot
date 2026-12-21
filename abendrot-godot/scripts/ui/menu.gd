@@ -114,14 +114,27 @@ func _sortie(col: VBoxContainer) -> void:
 	for o: Dictionary in ms.get("op", []):
 		left.add_child(UiTheme.label("%d. %s" % [i, str(o.get("n", ""))]))
 		i += 1
-	right.add_child(UiTheme.label("登陸地點", UiTheme.YELLOW))
+	var w := Game.loadout.weights()
+	var blocked: bool = w.blocked
+	var why := "出擊"
+	for side in ["R", "L"]:
+		if w.arms[side].no:
+			why = "%s臂扛不動 %.1f 噸的武器，先到整備換重型臂" % ["右" if side == "R" else "左", float(w.arms[side].w)]
+	if w.over:
+		why = "超重 %.1f／%.1f 噸，先到整備減重" % [float(w.total), float(w.cap)]
+	right.add_child(UiTheme.button(why, func(): sortie.emit(Game.drop_zone), not blocked))
+	right.add_child(UiTheme.label("登陸地點（點地圖上的圈或下面的按鈕）", UiTheme.YELLOW))
 	var dz: Array = _map.get("dz", [])
+	var zmap := ZoneMap.new(str(_map.get("k", "l1n")), dz, Game.drop_zone)
+	zmap.custom_minimum_size = Vector2(0, minf(screen.x, screen.y) * 0.5)
+	zmap.picked.connect(func(k: int):
+		Game.drop_zone = k
+		show_page(""))
+	right.add_child(zmap)
 	for k in dz.size():
-		right.add_child(UiTheme.button(("▶ " if k == Game.drop_zone else "　 ") + str(dz[k].n), func():
+		right.add_child(UiTheme.button(("▶ " if k == Game.drop_zone else "　 ") + str(dz[k].n).get_slice("（", 0), func():
 			Game.drop_zone = k
 			show_page("")))
-	var blocked: bool = Game.loadout.weights().blocked
-	right.add_child(UiTheme.button("超重或手臂扛不動，請先整備" if blocked else "出擊", func(): sortie.emit(Game.drop_zone), not blocked))
 	right.add_child(UiTheme.button("返回基地", show_page.bind("home")))
 	col.add_child(HSeparator.new())
 	col.add_child(UiTheme.label("任務說明", UiTheme.YELLOW))
@@ -162,6 +175,7 @@ func _settings(col: VBoxContainer) -> void:
 	_choice(col, "像素大小", "畫面切成多大的像素。細＝格子小、比較清楚，也比較吃效能。", Game.PIXEL_SIZES, "px")
 	_choice(col, "抖色（網點）", "用交錯的小點模擬漸層、煙霧和火光的淡出。弱＝點比較少；關＝改成平滑色階。", Game.DITHERS, "dith")
 	_switch(col, "描邊", "機體和物件外圍的深色輪廓線。", "line")
+	_switch(col, "原始 3D", "關掉描邊與顏色分階，看後製之前的 3D 畫面（測試用）。", "raw")
 	_switch(col, "畫面震動", "中彈、爆炸、開砲時鏡頭晃動。", "shk")
 	_switch(col, "音效", "", "snd")
 	_choice(col, "音量", "音效與音樂一起放大或縮小。", Game.VOLUMES, "vol")
@@ -334,44 +348,83 @@ func _stores(col: VBoxContainer) -> void:
 	col.add_child(row)
 	col.add_child(UiTheme.button("返回整備", show_page.bind("loadout")))
 
-## 天賦：四條路線，每個節點顯示花費與說明；點數上限看軍階，重置免費
+## 天賦：四條路線各一塊，節點照層級由上往下排成格子（同一層並排），點一個節點在下面看說明，再按投入或退還。
+## 點數上限看軍階，重置免費。
+var _talent_pick := ""
+
 func _talents(col: VBoxContainer) -> void:
 	_title(col, "天賦", "%s　已用 %d／%d 點（升軍階可增加上限）" % [Progress.rank_name(), Progress.spent(), Progress.cap()])
 	_back(col)
+	var screen := get_viewport_rect().size
+	var grid := GridContainer.new()
+	grid.columns = 4 if screen.x > screen.y else 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for b: Dictionary in Progress.tree():
+		var block := VBoxContainer.new()
+		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var spent := 0
+		for n: Dictionary in b.nodes:
+			if Progress.has(str(n.id)):
+				spent += 1
+		block.add_child(UiTheme.label("%s　%d／%d" % [str(b.n), spent, (b.nodes as Array).size()], UiTheme.YELLOW))
+		var tiers := {}
+		for n: Dictionary in b.nodes:
+			if not tiers.has(int(n.tier)):
+				tiers[int(n.tier)] = []
+			(tiers[int(n.tier)] as Array).append(n)
+		var keys := tiers.keys()
+		keys.sort()
+		for t in keys:
+			var row := HBoxContainer.new()
+			for n: Dictionary in tiers[t]:
+				var id := str(n.id)
+				var own := Progress.has(id)
+				var mark := "✔" if own else ("○" if Progress.can_buy(id) else "・")
+				var btn := UiTheme.button("%s %s%s" % [mark, str(n.n), "★" if int(n.get("core", 0)) == 1 else ""], func():
+					_talent_pick = id
+					show_page(""))
+				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				btn.clip_text = true
+				if own:
+					btn.add_theme_color_override("font_color", UiTheme.YELLOW)
+				if id == _talent_pick:
+					btn.add_theme_color_override("font_color", Color.WHITE)
+				row.add_child(btn)
+			block.add_child(row)
+		grid.add_child(block)
+	col.add_child(grid)
+	col.add_child(HSeparator.new())
+	var n := Progress.node(_talent_pick)
+	if n.is_empty():
+		col.add_child(UiTheme.label("✔ 已投入　○ 可以投入　・ 還不能投入　★ 核心天賦。點一個節點看說明。", UiTheme.DIM))
+	else:
+		var id := str(n.id)
+		var own := Progress.has(id)
+		col.add_child(UiTheme.label("%s（%d 點）%s" % [str(n.n), int(n.c), "　核心天賦" if int(n.get("core", 0)) == 1 else ""], UiTheme.YELLOW))
+		col.add_child(_wrap(str(n.d), UiTheme.TEXT))
+		var need := []
+		for r in n.r:
+			need.append(str(Progress.node(str(r)).get("n", r)))
+		if not need.is_empty():
+			col.add_child(UiTheme.label("前置：" + ("擇一 " if int(n.get("any", 0)) == 1 else "") + "、".join(need), UiTheme.DIM))
+		if str(n.ex) != "":
+			col.add_child(UiTheme.label("二選一：和「%s」只能選一個" % str(Progress.node(str(n.ex)).get("n", n.ex)), UiTheme.DIM))
+		if own:
+			col.add_child(UiTheme.button("退還（靠它當前置的也會一起退）", func():
+				Progress.refund(id)
+				Game.loadout.fix()
+				Game.loadout.save()
+				show_page("")))
+		else:
+			col.add_child(UiTheme.button("投入 %d 點" % int(n.c), func():
+				Progress.buy(id)
+				Sound.i.tone(660, 990, 0.12, 0.06, "square")
+				show_page(""), Progress.can_buy(id)))
 	col.add_child(UiTheme.button("重置全部天賦（免費）", func():
 		Progress.reset()
 		Game.loadout.fix()
 		Game.loadout.save()
 		show_page("")))
-	for b: Dictionary in Progress.tree():
-		col.add_child(HSeparator.new())
-		col.add_child(UiTheme.label("%s　%s" % [str(b.n), str(b.d)], UiTheme.YELLOW))
-		for n: Dictionary in b.nodes:
-			var id := str(n.id)
-			var own := Progress.has(id)
-			var can := Progress.can_buy(id)
-			var need := []
-			for r in n.r:
-				need.append(str(Progress.node(str(r)).get("n", r)))
-			var text := "%s %s（%d 點）　%s" % ["✔" if own else "○", str(n.n), int(n.c), str(n.d)]
-			if not own and not need.is_empty():
-				text += "　前置：" + ("擇一 " if int(n.get("any", 0)) == 1 else "") + "、".join(need)
-			if own:
-				text += "　（點一下退還）"
-			var btn := UiTheme.button(text, func():
-				if own:
-					Progress.refund(id)
-					Game.loadout.fix()
-					Game.loadout.save()
-				else:
-					Progress.buy(id)
-					Sound.i.tone(660, 990, 0.12, 0.06, "square")
-				show_page(""), can or own)
-			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			btn.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-			if own:
-				btn.add_theme_color_override("font_disabled_color", UiTheme.YELLOW)
-			col.add_child(btn)
 	_back(col)
 
 ## 雲端存檔：登入、上傳、下載。狀態每半秒向瀏覽器問一次，有變化才重排
