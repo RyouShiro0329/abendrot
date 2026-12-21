@@ -95,7 +95,7 @@ func _hash(i: int, k: int) -> float:
 
 func _plant(name: String, at: Vector3, yaw: float, scale: Vector3) -> MeshInstance3D:
 	if not _flora.has(name):
-		_flora[name] = load("res://assets/flora/%s.res" % name)
+		_flora[name] = load("res://assets/%s.res" % (name if name.contains("/") else "flora/" + name))
 	var mi := MeshInstance3D.new()
 	mi.mesh = _flora[name]
 	mi.position = at
@@ -108,6 +108,12 @@ func _flora_node(e: Dictionary, bin: PackedByteArray, i: int) -> Node3D:
 	var kind := str(e.kind)
 	var col := int(e.col)
 	var h0 := _terrain_data.height(e.x, e.z)
+	if e.has("model"):                                # 新圖的物件：直接指定模型（assets/ 底下的路徑，不含副檔名），位置貼地
+		var m := _plant(str(e.model), Vector3(e.x, h0 + float(e.get("dy", 0.0)), e.z), float(e.get("yaw", 0.0)), Vector3.ONE * float(e.get("s", 1.0)))
+		if e.has("tilt"):                             # 順著地面的坡度傾斜（木樁、刺蝟這類插在地上的東西）
+			var n := Vector3(_terrain_data.height(e.x - 1.0, e.z) - _terrain_data.height(e.x + 1.0, e.z), 2.0, _terrain_data.height(e.x, e.z - 1.0) - _terrain_data.height(e.x, e.z + 1.0)).normalized()
+			m.quaternion = Quaternion(Vector3.UP, n) * Quaternion(Vector3.UP, float(e.get("yaw", 0.0)))
+		return m
 	if kind == "hedge":
 		var a := Vector2(e.seg[0], e.seg[1])
 		var b := Vector2(e.seg[2], e.seg[3])

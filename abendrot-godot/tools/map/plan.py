@@ -84,14 +84,15 @@ LANDINGS = [('灘頭西段（登陸艇）', -200), ('灘頭中段（登陸艇）
 SEA = (0, -1)
 BEACH_GROUPS = [
     dict(n='灘頭砲廓群', goal=1, units=[
-        dict(u='emp_c677', x=-282, band='bank', off=12, dir=(1, -.22)),      # 西端側射砲廓：貼著瓦勒岬崖腳，沿灘往東打
+        dict(u='emp_c677', x=-262, band='bank', off=14, dir=(1, -.3)),      # 西端側射砲廓：貼著瓦勒岬崖腳，沿灘往東打
         dict(u='emp_c677', x=224, band='bank', off=16, dir=(-1, -.2)),       # 東端側射砲廓：河口沙丘後，沿灘往西打
-        dict(u='emp_h669', x=-240, band='top', off=2, dir=(.62, -.78)),      # 崖上野砲砲廓：斜著打谷口前方
-        dict(u='emp_r667', x=-164, band='foot', off=5, dir=(-.5, -.87)),
-        dict(u='emp_h669', x=-78, band='top', off=2, dir=(.55, -.83)),
-        dict(u='emp_r667', x=18, band='foot', off=5, dir=(-.6, -.8)),
-        dict(u='emp_h669', x=104, band='top', off=2, dir=(.5, -.87)),
-        dict(u='emp_r667', x=190, band='foot', off=5, dir=(-.6, -.8))]),
+        dict(u='emp_h669', x=-240, band='foot', off=24, dir=(.62, -.78)),    # 崖坡上的野砲砲廓（不放崖頂：崖頂打不到崖下的死角）：斜著打谷口前方
+        # 小砲廓射程只有 65 公尺，放崖腳打不到沙灘（射界檢查抓到的），所以放在堤線後方，斜著打潮間帶
+        dict(u='emp_r667', x=-164, band='bank', off=10, dir=(.55, -.84)),
+        dict(u='emp_h669', x=-78, band='foot', off=24, dir=(.55, -.83)),
+        dict(u='emp_r667', x=18, band='bank', off=10, dir=(-.55, -.84)),
+        dict(u='emp_h669', x=104, band='foot', off=24, dir=(.5, -.87)),
+        dict(u='emp_r667', x=160, band='bank', off=10, dir=(-.62, -.78))]),
     dict(n='西谷口據點', units=[dict(u='emp_tbmg', x=-224, band='foot', off=-6, dir=SEA), dict(u='emp_tbmo', x=-180, band='foot', off=34, dir=SEA), dict(u='emp_fmg', x=-172, band='top', off=14, dir=(-.4, -.9))]),
     dict(n='中谷口據點', units=[dict(u='emp_tbmg', x=-72, band='foot', off=-6, dir=SEA), dict(u='emp_tbmo', x=-52, band='foot', off=40, dir=SEA), dict(u='emp_tbr35', x=-14, band='foot', off=2, dir=SEA),
                               dict(u='emp_fmg', x=10, band='top', off=18, dir=(-.3, -.95)), dict(u='emp_ost', x=-70, band='top', off=24, dir=SEA)]),
@@ -99,13 +100,14 @@ BEACH_GROUPS = [
     dict(n='崖頂機槍線', units=[dict(u='emp_fmg', x=x, band='top', off=10, dir=SEA) for x in (-262, -118, 58, 212)]),
     dict(n='崖後迫擊砲', units=[dict(u='emp_gw34', x=-104, band='top', off=84, dir=SEA), dict(u='emp_gw34', x=62, band='top', off=92, dir=SEA)]),
     dict(n='崖頂防空陣地', units=[dict(u='emp_opel', x=-150, band='top', off=46, dir=SEA), dict(u='emp_fv38', x=-6, band='top', off=52, dir=SEA), dict(u='emp_fv38', x=124, band='top', off=44, dir=SEA)]),
+    # 海岸砲台：西邊兩座朝海；東邊兩座放在岬的東緣俯瞰海灣（放在岬中間會被岬本身的地面擋住，看不到灘頭；潮間帶中段只有它們和兩端的側射砲廓打得到）
     dict(n='瓦勒岬砲台', units=[dict(u='emp_m272', band='abs', p=(-570, -770), dir=(.3, -.95)), dict(u='emp_m272', band='abs', p=(-510, -752), dir=(.34, -.94)),
-                              dict(u='emp_m272', band='abs', p=(-448, -740), dir=(.4, -.92)), dict(u='emp_m272', band='abs', p=(-386, -724), dir=(.46, -.89)),
-                              dict(u='emp_fcp', band='abs', p=(-336, -800), dir=(.5, -.87)), dict(u='emp_fv38', band='abs', p=(-520, -690), dir=SEA), dict(u='emp_fv38', band='abs', p=(-400, -670), dir=SEA),
-                              dict(u='emp_tbmg', band='abs', p=(-350, -700), dir=(.8, -.6))]),
+                              dict(u='emp_m272', band='abs', p=(-340, -748), dir=(.95, -.3)), dict(u='emp_m272', band='abs', p=(-348, -692), dir=(.97, -.24)),
+                              dict(u='emp_fcp', band='abs', p=(-352, -806), dir=(.5, -.87)), dict(u='emp_fv38', band='abs', p=(-520, -690), dir=SEA), dict(u='emp_fv38', band='abs', p=(-420, -690), dir=SEA),
+                              dict(u='emp_tbmg', band='abs', p=(-380, -640), dir=(.8, -.6))]),
 ]
 # 每個都是獨立的小隊，有六成機率出場（照舊版）
 BEACH_OPTIONAL = [dict(n='卵石堤機槍坑', u='emp_tbmg', band='bank', off=11, xs=(-252, -138, -58, 44, 112)),
-                  dict(n='崖坡機槍', u='emp_fmg', band='foot', off=22, xs=(-270, -128, -96, 34, 92, 206), flag='bluff')]
+                  dict(n='崖坡機槍', u='emp_fmg', band='foot', off=22, xs=(-270, -128, -112, 34, 78, 206), flag='bluff')]
 # 谷口的障礙：中谷口是反戰車壕（挖在地形上），西、東谷口的反戰車牆與雷區是場景物件（之後做）
 AT_DITCH = dict(x=-30, band='foot', off=16, half=40)

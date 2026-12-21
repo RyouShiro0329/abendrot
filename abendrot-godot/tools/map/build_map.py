@@ -155,7 +155,8 @@ def stamp(h, x, z, yaw, spec):
         d = np.hypot(np.maximum(np.abs(lx) - hw, 0), np.maximum(np.maximum(lz - zf, zb - lz), 0))       # 離外牆多遠
         rear = sm(zf - 1.5, zf - 6, lz)                                                                   # 1＝側面與背後，0＝正面
         hh = hh * (1 - sm(2.5, 0, d)) + h0 * sm(2.5, 0, d)                                               # 地坪
-        hh = np.maximum(hh, h0 + hc * .74 * sm(10, 1, d) * rear * (d > 0))                               # 土堤：堆到牆高的七成多，往外緩降
+        bh = hc * .74 * sm(10, 1, d) * rear * (d > 0)                                                    # 土堤：堆到牆高的七成多，往外緩降
+        hh = np.where(bh > .05, np.maximum(hh, h0 + bh), hh)                                              # 只在有土堤的地方墊高（不能把周圍比地坪低的地面全部墊平：那會在砲口前面墊出一個平台，把射界擋住）
         fan = (lz > zf - 1) & (np.abs(lx) < hw + (lz - zf) * .75)                                         # 砲口前方的射界
         hh = np.where(fan, np.minimum(hh, h0 + .25 + np.maximum(lz - zf, 0) * .03), hh)
         yard = sm(1.6, 0, np.hypot(np.maximum(np.abs(lx) - hw - .6, 0), np.maximum(np.maximum(lz - zb - .5, zb - 5.5 - lz), 0)))   # 後院
@@ -293,6 +294,61 @@ for lines, w, kind, typ, col in [([r['q'] for r in roads if not r['pv'] and r['w
     k = sm(w + 5, w, d) * (~water) * (kind != 5)
     h = h * (1 - k) + hs * k
 
+# ================= 灘頭的障礙物 =================
+# 四帶反登陸障礙（由海往岸：比利時門 → 木樁，三根有一根綁地雷 → 斜坡障礙，頂端掛地雷 → 捷克刺蝟），對著谷口的地方密、其他地方疏，避開潮溝。
+# 朝向 yaw＝0 是正對海。地雷的位置另外記在 map.json 的 mines。
+props = []; mines = []
+orng = np.random.default_rng(11)
+row = GH // 2
+def at_x(a, x): return float(a[row, int(np.clip(x - GX0, 0, GW - 1))])
+def cell(a, x, z): return a[int(np.clip(z - GZ0, 0, GH - 1)), int(np.clip(x - GX0, 0, GW - 1))]
+def draw_w(x): return max(math.exp(-((x - d['x']) / 55.0) ** 2) for d in P.DRAWS)
+STEEL_C, WOOD_C, CON_C = 0x4b4a46, 0x6b5540, 0x9d9785
+BELTS = [('gate', .16, .23, 10, 4, .15), ('stake', .39, .50, 5, 4, .18), ('ramp', .54, .63, 9, 5, .25), ('hog', .79, .93, 4.5, 3, .2)]
+for kind, f0, f1, sp0, spj, skip in BELTS:
+    x = b0 + 14.0
+    while x < b1 - 14:
+        k = 1.45 - .75 * draw_w(x)
+        x += (sp0 + orng.random() * spj) * k
+        if orng.random() < skip: continue
+        z = at_x(zw, x) + at_x(tide, x) * (f0 + orng.random() * (f1 - f0))
+        if cell(bay_k, x, z) < .9 or cell(T, x, z) == 4: continue
+        j = float(orng.random())
+        if kind == 'gate': props.append(dict(model='obstacles/belgian_gate', x=x, z=z, yaw=(j - .5) * .2, kind='brick', r=1.6, hp=160, col=STEEL_C))
+        elif kind == 'stake':
+            mine = j < .33
+            props.append(dict(model='obstacles/stake_mine' if mine else 'obstacles/stake', x=x, z=z, yaw=(j - .5) * .3, kind='tree', r=.3, hp=30, col=WOOD_C))
+            if mine: mines.append([round(x, 1), round(z - 1.2, 1)])
+        elif kind == 'ramp':
+            props.append(dict(model='obstacles/ramp', x=x, z=z, yaw=(j - .5) * .3, kind='tree', r=.5, hp=40, col=WOOD_C)); mines.append([round(x, 1), round(z, 1)])
+        else: props.append(dict(model='obstacles/hedgehog_a' if j < .5 else 'obstacles/hedgehog_b', x=x, z=z, yaw=j * 6.28, kind='brick', r=.9, hp=90, col=STEEL_C, tilt=1))
+# 谷口：西谷口一道反戰車牆（路口留缺口，用比利時門與刺蝟堵住，打掉就能過）；東谷口兩排龍牙加雷區；堤後拉鐵絲網（谷口前不拉）
+dW, dC, dE = P.DRAWS
+def zband(x, band, off): return band_z(x, band, off)
+x = dW['x'] - dW['w'] - 8.0; zwall = zband(dW['x'], 'foot', 10)
+while x < dW['x'] + dW['w'] + 8:
+    if abs(x + 2 - dW['x']) < 4.5:                                         # 路口的缺口
+        props.append(dict(model='obstacles/belgian_gate', x=x + 2, z=zwall - .5, yaw=0, kind='brick', r=1.6, hp=160, col=STEEL_C))
+        for dx_ in (-1.6, 1.8): props.append(dict(model='obstacles/hedgehog_a', x=x + 2 + dx_, z=zwall - 3.2, yaw=dx_, kind='brick', r=.9, hp=90, col=STEEL_C, tilt=1))
+        x += 8.0; continue
+    props.append(dict(model='obstacles/at_wall_a' if int(x) % 2 else 'obstacles/at_wall_b', x=x + 2, z=zwall, yaw=0, kind='brick', r=2.0, hp=700, col=CON_C, seg=[x, zwall, x + 4, zwall]))
+    x += 4.0
+for r_, zoff in enumerate((6.0, 9.4)):
+    zt = zband(dE['x'], 'foot', zoff); x = dE['x'] - dE['w'] - 6.0 + r_ * 1.3
+    while x < dE['x'] + dE['w'] + 6:
+        if abs(x - dE['x']) > 3.6: props.append(dict(model='obstacles/dragon_tooth', x=x, z=zt, yaw=float(orng.random()) * .4, kind='solid', r=.8, col=CON_C))
+        x += 2.6
+zt = zband(dE['x'], 'foot', 7.7)
+for dx_, dz2 in ((-1.8, -1.5), (1.6, .2), (-.6, 2.4), (1.9, 4.6), (-2.1, 6.2), (.4, 9.0)): mines.append([round(dE['x'] + dx_, 1), round(zt + dz2, 1)])
+for sx_ in (-1, 1): props.append(dict(model='obstacles/mine_sign', x=dE['x'] + sx_ * 5.2, z=zt + 14, yaw=3.14, kind='tree', r=.2, hp=10, col=WOOD_C))
+x = b0 + 20.0
+while x < b1 - 20:
+    if all(abs(x + 3 - d['x']) > d['w'] + 9 for d in P.DRAWS) and cell(bay_k, x + 3, zband(x + 3, 'bank', 9)) > .9:
+        za, zb_ = zband(x, 'bank', 9), zband(x + 6, 'bank', 9)
+        props.append(dict(model='obstacles/wire_a' if int(x) % 12 < 6 else 'obstacles/wire_b', x=x + 3, z=(za + zb_) / 2, yaw=math.atan2(zb_ - za, 6.0) * -1, kind='wire', r=0, hp=35, col=0x5d5a52, seg=[x, za, x + 6, zb_]))
+    x += 6.0
+print('障礙物', len(props), '個　地雷', len(mines), '顆')
+
 # ================= 輸出 =================
 def crop(a): return a[M:-M, M:-M]
 PW, PH = P.X1 - P.X0, P.Z1 - P.Z0
@@ -323,10 +379,10 @@ m_ = at_ditch | (d_dit < 3.6); slow[m_] = .7; why[m_] = 4
 mk = np.stack([np.clip(slow * 100, 0, 255).astype(np.uint8), (deep * 1 + steep * 2).astype(np.uint8), why], -1)
 open(os.path.join(OUT, 'masks.bin'), 'wb').write(struct.pack('<II', PW // 2, PH // 2) + np.ascontiguousarray(crop(mk)[1::2, 1::2]).tobytes())
 json.dump({'slow_names': names}, open(os.path.join(OUT, 'masks.json'), 'w'), ensure_ascii=False)
-json.dump([], open(os.path.join(OUT, 'props.json'), 'w')); open(os.path.join(OUT, 'props.bin'), 'wb').write(b'')
+json.dump(props, open(os.path.join(OUT, 'props.json'), 'w')); open(os.path.join(OUT, 'props.bin'), 'wb').write(b'')
 labels = [[t['n'], t['p'][0], t['p'][1]] for t in P.TOWNS] + [[s['n'], s['p'][0], s['p'][1]] for s in P.SITES]
 dz = [{'n': n, 'p': [x, float(zw[0, int(x - GX0)]) + 4], 'land': 1} for n, x in P.LANDINGS]
-json.dump({'k': P.KEY, 'n': '布雷瓦勒戰區', 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [{'n': '灘頭砲廓', 'g': '灘頭砲廓群'}, {'n': '海岸砲台', 'g': '瓦勒岬砲台', 'e': 'm272'}], 'd': '（新地圖製作中：目前只有地形與灘頭段的工事）'}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
+json.dump({'k': P.KEY, 'n': '布雷瓦勒戰區', 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [{'n': '灘頭砲廓', 'g': '灘頭砲廓群'}, {'n': '海岸砲台', 'g': '瓦勒岬砲台', 'e': 'm272'}], 'd': '（新地圖製作中：目前只有地形與灘頭段的工事）'}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0, 'mines': mines}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
 # 俯視預覽：顏色加陰影（光從西北來），北在上
 shade = np.clip(.78 + (gxx - gy) * .55, .45, 1.25)[..., None]
 pv = np.clip(CG * shade, 0, 255).astype(np.uint8)
@@ -338,3 +394,74 @@ for s in P.SITES:
     dr.ellipse([x - 5, z - 5, x + 5, z + 5], fill=c, outline=(20, 16, 12))
 im.save(os.path.join(OUT, 'preview.png'))
 print('高度格點', nx, '×', nz, ' 高度', round(float(h.min()), 1), '～', round(float(h.max()), 1), ' 機場高度', round(air_h, 1), ' 田塊', len(seeds))
+
+# ================= 射界檢查（主人 2026-12-21：要確定打得到，以前很多陣地被地形擋住） =================
+# 每座直射火砲從砲口高度，往射界內每個方向、每隔幾公尺拉一條視線到「座機軀幹的高度」，照遊戲的規則判斷（每 2 公尺取樣，視線低於地面 0.2 公尺就算被擋）。
+# 報告每座砲在自己射界與射程內「看得到的比例」，以及灘頭上每個位置有幾座砲打得到（fire.png）。比例太低的會標出來，要回頭調位置或地基。
+def spec_of(file):
+    f = os.path.join(OUT, '..', '..', 'units', file + '.json')
+    d = json.load(open(f))['data']
+    return d.get('sp') or {}, (d.get('fireP') or [0, 1.5, 0])
+def hat(x, z):
+    return ndimage.map_coordinates(h, [np.atleast_1d(np.asarray(z, float)) - GZ0 - .5, np.atleast_1d(np.asarray(x, float)) - GX0 - .5], order=1, mode='nearest')
+ID2FILE = {v: k for k, v in CAT.items()}
+cover = np.zeros((GH, GW), np.uint8); report = []; bad = 0
+for g in patrols:
+    for (x, z), uid, yaw in zip(g['p'], g['t'], g['y']):
+        sp, fp = spec_of(ID2FILE[uid])
+        if sp.get('mode') not in ('gun', 'mg', 'coast', 'flak', 'auto') or not sp.get('rng'): continue
+        arc = float(sp.get('arc') or math.pi); rng_ = float(sp['rng'])
+        mz = float(hat(x, z)[0]) + max(1.0, float(fp[1]) * 2.0)
+        seen = tot = 0
+        for a in np.linspace(-arc, arc, max(9, int(arc * 2 / .035))):
+            dx_, dz2 = math.sin(yaw + a), math.cos(yaw + a)
+            ds = np.arange(14.0, rng_, 4.0)
+            tx, tz = x + dx_ * ds, z + dz2 * ds
+            inside = (tx > P.X0) & (tx < P.X1) & (tz > P.Z0) & (tz < P.Z1)
+            tgt = hat(tx, tz) + 2.2
+            ok = np.ones(len(ds), bool)
+            for k, d_ in enumerate(ds):                                  # 每個目標點各拉一條視線
+                ss = np.arange(2.0, d_ - 2.0, 2.0)
+                if len(ss) == 0: continue
+                ry = mz + (tgt[k] - mz) * ss / d_
+                ok[k] = bool(np.all(ry >= hat(x + dx_ * ss, z + dz2 * ss) + .2))
+            land = inside & (hat(tx, tz) > -.3)                          # 只算陸地與淺水（海面上的不算）
+            tot += int(land.sum()); seen += int((ok & land).sum())
+            ii = (tx[ok & land] - GX0).astype(int); jj = (tz[ok & land] - GZ0).astype(int)
+            np.add.at(cover, (jj, ii), 1)
+        if os.environ.get('DEBUG_FIRE') and 'H669' in sp.get('n', ''):
+            ds2 = np.arange(0, 90, 6.0); print('  砲口高', round(mz, 1), 'fireP', fp, ' 沿正前方的地面高度：', [round(float(v), 1) for v in hat(x + math.sin(yaw) * ds2, z + math.cos(yaw) * ds2)])
+        pct = 100.0 * seen / max(tot, 1)
+        need = 40 if rng_ > 300 else 55                                  # 遠程砲的射界掃過大片內陸，本來就有一半看不到，門檻放低
+        flag = '' if pct >= need else '  ← 射界被擋'
+        bad += pct < need
+        report.append('%-10s %-22s (%5.0f,%5.0f) 射界±%2.0f° 射程%3.0f  看得到 %3.0f%%%s' % (g['n'][:10], sp.get('n', '')[:22], x, z, math.degrees(arc), rng_, pct, flag))
+print('\n'.join(report)); print('射界被擋的陣地：', bad, '座')
+# 灘頭各帶被幾座直射火砲涵蓋：每 6 公尺取一個點，對每座在射程與射界內的砲各拉一條視線（不用上面的放射線結果：遠距離時放射線之間的空隙太大，會少算）
+guns = []
+for g in patrols:
+    for (x, z), uid, yaw in zip(g['p'], g['t'], g['y']):
+        sp, fp = spec_of(ID2FILE[uid])
+        if sp.get('mode') in ('gun', 'mg', 'coast', 'flak', 'auto') and sp.get('rng'):
+            guns.append((x, z, yaw, float(sp.get('arc') or math.pi), float(sp['rng']), float(hat(x, z)[0]) + max(1.0, float(fp[1]) * 2.0)))
+def n_guns(px, pz):
+    n = 0; tg = float(hat(px, pz)[0]) + 2.2
+    for x, z, yaw, arc, rg, mz in guns:
+        d_ = math.hypot(px - x, pz - z)
+        if d_ > rg or d_ < 6: continue
+        if abs((math.atan2(px - x, pz - z) - yaw + math.pi) % (2 * math.pi) - math.pi) > arc: continue
+        ss = np.arange(2.0, d_ - 2.0, 2.0)
+        if len(ss) == 0 or np.all(mz + (tg - mz) * ss / d_ >= hat(x + (px - x) * ss / d_, z + (pz - z) * ss / d_) + .2): n += 1
+    return n
+count = np.zeros((GH, GW), np.uint8); sampled = np.zeros((GH, GW), bool)
+for jz in range(0, GH, 6):
+    for ix in range(0, GW, 6):
+        if inbay[jz, ix] and 0 <= u[jz, ix] < foot[jz, ix] + RUN:
+            count[jz, ix] = n_guns(float(X[jz, ix]), float(Z[jz, ix])); sampled[jz, ix] = True
+for nm, msk in (('潮間帶（低潮線到堤）', (u >= 0) & (u < tide)), ('堤後到崖腳', (u >= tide) & (u < foot)), ('崖坡', (u >= foot) & (u < foot + RUN))):
+    v = count[sampled & msk]
+    print('  %s：至少 1 座打得到 %2.0f%%，至少 2 座 %2.0f%%，平均 %.1f 座' % (nm, 100 * (v >= 1).mean(), 100 * (v >= 2).mean(), v.mean()))
+cover = ndimage.maximum_filter(count, 7)
+cv = np.clip(cover, 0, 6)[..., None] / 6.0
+fi = (np.clip(CG * shade, 0, 255) * (1 - .55 * (cv > 0)) + np.array((255, 60, 30)) * cv * .55 * 1.6).clip(0, 255).astype(np.uint8)
+Image.fromarray(fi[::-1]).crop((0, GH - 620, GW, GH)).save(os.path.join(OUT, 'fire.png'))
