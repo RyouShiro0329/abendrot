@@ -110,6 +110,7 @@ func _choice(col: VBoxContainer, name: String, hint: String, options: Array, key
 		var b := UiTheme.button(("● " if on else "○ ") + str(o[1]), func():
 			Game.settings[key] = o[0]
 			Game.save_settings()
+			Sound.i.apply_settings()
 			show_page(""))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
@@ -129,9 +130,23 @@ func _settings(col: VBoxContainer) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
 	col.add_child(row)
+	_choice(col, "音量", "全部聲音的大小。", Game.VOLUMES, "vol")
+	_choice(col, "音樂", "背景音樂的大小。", Game.MUSIC_LEVELS, "mus")
+	col.add_child(UiTheme.label("音效", UiTheme.YELLOW))
+	var row2 := HBoxContainer.new()
+	for o in [[true, "開"], [false, "關"]]:
+		var b2 := UiTheme.button(("● " if Game.settings.snd == o[0] else "○ ") + str(o[1]), func():
+			Game.settings.snd = o[0]
+			Game.save_settings()
+			Sound.i.apply_settings()
+			show_page(""))
+		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row2.add_child(b2)
+	col.add_child(row2)
 	col.add_child(HSeparator.new())
 	col.add_child(UiTheme.button("還原預設", func():
-		Game.settings = {"px": 320, "dith": 0.0, "line": true}
+		Game.settings = {"px": 320, "dith": 0.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true}
+		Sound.i.apply_settings()
 		Game.save_settings()
 		show_page("")))
 	_back(col)

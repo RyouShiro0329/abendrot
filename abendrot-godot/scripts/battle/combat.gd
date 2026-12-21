@@ -91,6 +91,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 		d *= 0.5 if p.kind == "plate" else 0.25
 		var r := dir - n * 2.0 * dir.dot(n)
 		fx.sparks(at, 20 if big else 4, r, 13.0)
+		Sound.i.ricochet(at)
 		if big:
 			fx.flash(at, 1.1, 1.8)
 			var a := fx.dot(at, r * 20.0 + Vector3(0, 2, 0), 0.12, Color(1, 0.85, 0.5), 0.3, 2)
@@ -117,6 +118,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 				f.grow = 0.6; f.drag = 3.0
 			fx.smoke(at, 4, 0.75, Color(0.22, 0.21, 0.2), 1.8)
 			fx.splinter(at, 6, _tone(u), 4.5, 0.13)
+			Sound.i.hit(at)
 			if not u.is_player:
 				noted.emit(at, ("致命一擊 -" if crit else "-") + str(roundi(d)), "r" if crit else "w")
 		elif not u.is_player and _small_label <= 0.0:
@@ -223,6 +225,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 	out = out.normalized() if out.length() > 0.01 else Vector3(dir.x, 0, dir.z).normalized()
 	var vel := func() -> Vector3: return out * randf_range(2, 5) + Vector3(randf_range(-1, 1), randf_range(4, 7), randf_range(-1, 1))
 	fx.splinter(c, 8, _tone(u), 5.0)
+	Sound.i.tear(c)
 	fx.sparks(c, 14, out)
 	fx.smoke(c, 3, 0.7)
 	if u.is_player and (p.key == "cannon" or p.key == "gat"):      # 手臂武器壞了，同側的肩甲也跟著掉

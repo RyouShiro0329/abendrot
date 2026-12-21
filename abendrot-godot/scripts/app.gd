@@ -8,6 +8,7 @@ var _current: Node
 
 func _ready() -> void:
 	Game.load_settings()
+	add_child(Sound.new())
 	if DevArgs.has("mod"):                          # 開發用：--mod=armR:c88,back:how 指定配備
 		for kv in DevArgs.text("mod").split(",", false):
 			var p := kv.split(":")
@@ -41,6 +42,11 @@ func _swap(n: Node) -> void:
 
 func _menu(page: String) -> void:
 	Input.emulate_mouse_from_touch = true
+	Sound.i.listener = Vector3.INF
+	if page == "debrief" and Game.result.get("won", false):
+		Sound.i.victory()
+	else:
+		Sound.i.music("base")
 	if DevArgs.has("log"):
 		print("［流程］選單 ", page, " ", Game.result)
 	var m := Menu.new()
@@ -50,6 +56,7 @@ func _menu(page: String) -> void:
 
 func _battle(drop_zone: int) -> void:
 	Input.emulate_mouse_from_touch = false
+	Sound.i.music("combat")
 	Game.drop_zone = drop_zone
 	var b := BATTLE.instantiate()
 	b.finished.connect(func(): _menu.call_deferred("debrief"))

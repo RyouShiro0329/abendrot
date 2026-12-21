@@ -1,0 +1,171 @@
+class_name Sound
+extends Node
+## 音效與音樂。用 Godot 的音訊匯流排：「音效」「音樂」各一條，音量照系統設定。
+## 音效：依離鏡頭的距離衰減（照舊版的式子，170 公尺外聽不到），每次播放音高略有變化；同一處的機槍聲會節流。
+## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
+## 取樣檔在 assets/sfx/（由舊版 snd.js 匯出，CC0）；音樂在 assets/music/（出處見 CREDITS.txt）。
+## 還沒搬：部位破壞音的四選一設定（固定用 pd_6）、開始畫面的雨聲、列車與飛機的引擎聲。
+
+const SAMPLES := {
+	"rf": 2, "mg": 2, "hit": 3, "xboom": 4, "whistle": 3, "step": 2,
+	"plane": 1, "pd_6": 1, "mgP": 1, "mgE": 1, "brk": 1, "msl": 1, "shell": 1, "servo": 1, "click": 1,
+}
+const FADE := 1.35
+
+static var i: Sound                  # 目前的音效系統（整個遊戲只有一個）
+
+var listener := Vector3.INF          # 鏡頭位置；INF＝不做距離衰減（選單）
+var _streams := {}                   # 名稱 → [AudioStream…]
+var _pool: Array[AudioStreamPlayer] = []
+var _next := 0
+var _music := {}                     # 名稱 → AudioStreamPlayer
+var _music_gain := {}                # 名稱 → 目前音量（0～1）
+var _music_want := ""
+var _gat_time := {}                  # 位置格 → 上次播機槍聲的時間
+var _clock := 0.0
+var played := {}                     # 開發用：各取樣播了幾次
+
+func _init() -> void:
+	i = self
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+func _ready() -> void:
+	for bus in ["Sfx", "Music"]:
+		if AudioServer.get_bus_index(bus) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	for k: String in SAMPLES:
+		var list := []
+		var n: int = SAMPLES[k]
+		for j in n:
+			list.append(load("res://assets/sfx/%s.ogg" % (k if n == 1 else "%s_%d" % [k, j])))
+		_streams[k] = list
+	_streams["thump"] = [load("res://assets/sfx/tone_thump.wav")]
+	_streams["ping"] = [load("res://assets/sfx/tone_ping.wav")]
+	for j in 24:
+		var p := AudioStreamPlayer.new()
+		p.bus = "Sfx"
+		add_child(p)
+		_pool.append(p)
+	for k in ["base", "combat", "win"]:
+		var p := AudioStreamPlayer.new()
+		p.bus = "Music"
+		var s: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % {"base": "base-home", "combat": "combat", "win": "victory-return"}[k])
+		s.loop = k != "win"
+		p.stream = s
+		p.volume_db = -80.0
+		add_child(p)
+		_music[k] = p
+		_music_gain[k] = 0.0
+	apply_settings()
+
+## 照系統設定調整音量（總音量、音樂音量、音效開關）
+func apply_settings() -> void:
+	var vol := float(Game.settings.get("vol", 1.0))
+	var mus := float(Game.settings.get("mus", 1.0))
+	var sfx: bool = Game.settings.get("snd", true)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Sfx"), linear_to_db(maxf(vol, 0.0001)))
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Sfx"), not sfx or vol <= 0.0)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), linear_to_db(maxf(vol * mus, 0.0001)))
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), vol * mus <= 0.0)
+
+## 距離衰減：0（聽不到）～1
+func _att(at: Vector3) -> float:
+	if at == Vector3.INF or listener == Vector3.INF:
+		return 1.0
+	return pow(clampf(1.12 - at.distance_to(listener) / 170.0, 0.0, 1.0), 1.5)
+
+## 播一個取樣。at＝發聲位置（INF＝不衰減）；delay＝幾秒後才響
+func play(key: String, volume := 1.0, rate := 1.0, at := Vector3.INF, delay := 0.0) -> void:
+	var list: Array = _streams.get(key, [])
+	var g := volume * _att(at)
+	if list.is_empty() or g < 0.02:
+		return
+	if delay > 0.0:
+		get_tree().create_timer(delay).timeout.connect(_start.bind(list, g, rate))
+	else:
+		_start(list, g, rate)
+
+func _start(list: Array, gain: float, rate: float) -> void:
+	var p := _pool[_next % _pool.size()]
+	var name := str((list[0] as AudioStream).resource_path.get_file().get_basename())
+	played[name] = int(played.get(name, 0)) + 1
+	_next += 1
+	p.stream = list[randi() % list.size()]
+	p.volume_db = linear_to_db(minf(gain, 2.0))
+	p.pitch_scale = maxf(0.05, rate * randf_range(0.94, 1.06))
+	p.play()
+
+# ---- 各種事件的聲音（音量、音高照舊版）----
+
+func boom(at: Vector3, k := 1.0) -> void:
+	play("xboom", 0.85 * minf(1.5, 0.6 + k * 0.5), 1.12 / sqrt(maxf(0.6, k)), at)
+	play("thump", 0.35, 0.5 / maxf(0.5 * k, 0.1), at)
+
+func cannon(at: Vector3, k := 1.0, own := false) -> void:
+	play("rf", 0.9 * minf(1.3, k), 0.95 / sqrt(k), at)
+	play("thump", 0.3, 0.5 / maxf(0.35 * k, 0.1), at)
+	if own:
+		play("shell", 0.25, 1.0, at, 0.45)      # 彈殼落地
+
+## 機槍、機砲：同一處 0.28 秒（敵方 0.38 秒）內不重複播
+func gatling(at: Vector3, own: bool) -> void:
+	var key := Vector2i(roundi(at.x / 3.0), roundi(at.z / 3.0))
+	if _clock - float(_gat_time.get(key, -9.0)) < (0.28 if own else 0.38):
+		return
+	_gat_time[key] = _clock
+	play("mgP" if own else "mgE", 0.6 if own else 0.65, 1.0, at)
+
+func missile(at: Vector3) -> void:
+	play("msl", 0.7, 1.0, at)
+
+## 遠處的砲聲：傳得遠、晚到（聲速 343 公尺／秒）、越遠越悶
+func artillery(at: Vector3, k := 1.0) -> void:
+	var d := 0.0 if listener == Vector3.INF else at.distance_to(listener)
+	var g := clampf(1.15 - d / 420.0, 0.18, 1.0) * k
+	play("rf", 0.9 * g, 0.62 - minf(0.12, d / 2500.0), Vector3.INF, d / 343.0)
+	play("xboom", 0.55 * g, 0.7, Vector3.INF, d / 343.0)
+	play("thump", 0.45 * g, 0.5, Vector3.INF, d / 343.0)
+
+func whistle() -> void:
+	play("whistle", 0.9)
+
+func ricochet(at: Vector3) -> void:
+	play("ping", 0.4, randf_range(0.8, 1.2), at)
+
+func hit(at: Vector3) -> void:
+	play("hit", 0.75, 1.0, at)
+
+func step(at: Vector3, k := 1.0) -> void:
+	play("step", 0.42 * k, 0.85 / sqrt(k), at)
+
+func tear(at: Vector3) -> void:
+	play("pd_6", 1.0, 1.0, at)
+
+func click() -> void:
+	play("click", 0.5)
+
+# ---- 音樂 ----
+
+## 換曲：base 基地、combat 戰場、空字串＝淡出
+func music(which: String) -> void:
+	_music_want = which
+	if which != "" and not (_music[which] as AudioStreamPlayer).playing:
+		(_music[which] as AudioStreamPlayer).play()
+
+func victory() -> void:
+	_music_want = ""
+	_music_gain["win"] = 1.0
+	(_music["win"] as AudioStreamPlayer).volume_db = 0.0
+	(_music["win"] as AudioStreamPlayer).play()
+
+func _process(dt: float) -> void:
+	_clock += dt
+	for k in ["base", "combat"]:
+		var p: AudioStreamPlayer = _music[k]
+		var target := 1.0 if k == _music_want else 0.0
+		var g: float = move_toward(float(_music_gain[k]), target, dt / FADE)
+		_music_gain[k] = g
+		p.volume_db = linear_to_db(maxf(g, 0.0001))
+		if g <= 0.0 and target <= 0.0 and p.playing:
+			p.stop()
