@@ -79,9 +79,9 @@ func add_sun() -> DirectionalLight3D:
 	var sun := DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 110.0
-	sun.shadow_bias = 0.1
-	sun.shadow_normal_bias = 2.0
+	sun.directional_shadow_max_distance = 60.0
+	sun.shadow_bias = 0.03
+	sun.shadow_normal_bias = 0.6
 	sun.light_cull_mask = Gfx.LAYER_COLOR
 	world.add_child(sun)
 	sun.look_at_from_position(Gfx.SUN * 50.0, Vector3.ZERO)

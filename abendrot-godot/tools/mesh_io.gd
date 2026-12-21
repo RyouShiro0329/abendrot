@@ -4,7 +4,17 @@ extends RefCounted
 ## 資料排法：頂點數、索引數、位置 float32×3、法線 float32×3、資訊 uint8×4（色鍵、零件編號、材質種類、環境遮蔽）、
 ##           （有顏色時）顏色 float32×4、索引 int32。
 
-const FMT := Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+## 資訊那四個數值在網格裡存成四個小數（0～1）。不能存成四個位元組：相容性算繪器讀位元組格式的自訂屬性時只讀得到第一個，
+## 零件編號、材質種類、環境遮蔽都會變成 0（已用最小測試確認；半精度小數也有同樣問題）。
+const FMT := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+
+## 四個位元組一組的資訊 → 四個小數一組
+static func info(bytes: PackedByteArray) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(bytes.size())
+	for i in bytes.size():
+		out[i] = bytes[i] / 255.0
+	return out
 
 static func mesh(b: PackedByteArray, off: int, with_color: bool) -> ArrayMesh:
 	var nv := b.decode_u32(off)
@@ -16,7 +26,7 @@ static func mesh(b: PackedByteArray, off: int, with_color: bool) -> ArrayMesh:
 	p += nv * 12
 	a[Mesh.ARRAY_NORMAL] = b.slice(p, p + nv * 12).to_vector3_array()
 	p += nv * 12
-	a[Mesh.ARRAY_CUSTOM0] = b.slice(p, p + nv * 4)
+	a[Mesh.ARRAY_CUSTOM0] = info(b.slice(p, p + nv * 4))
 	p += nv * 4
 	if with_color:
 		a[Mesh.ARRAY_COLOR] = b.slice(p, p + nv * 16).to_color_array()

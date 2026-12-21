@@ -20,6 +20,7 @@ func build(terrain_data: TerrainData) -> void:
 		for ci in range(0, data.nx - 1, CHUNK):
 			var mi := MeshInstance3D.new()
 			mi.mesh = _chunk(ci, cj, mini(CHUNK, data.nx - 1 - ci), mini(CHUNK, data.nz - 1 - cj))
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # 地面只接收陰影、不投影（照舊版），這樣陰影的偏移可以設小，零件之間的細部陰影才出得來
 			add_child(mi)
 			Gfx.dress(mi, mat, ident)
 
