@@ -5,6 +5,8 @@ extends Node
 
 ## 主人 2026-12-20 指定的畫面設定：細像素、抖色關、描邊開、像素後製開。
 ## 舊版設定的對應值：像素大小 細＝320、中＝230、粗＝150；抖色 原本＝1、弱＝0.4、關＝0。
+const FAR := 170.0               # 主鏡頭看多遠（公尺）
+
 var pixel_size := 320.0          # 畫布短邊（直向）；橫向乘 1.25
 var world: Node3D
 var camera: Camera3D
@@ -47,7 +49,7 @@ func _init() -> void:
 	camera = Camera3D.new()
 	camera.environment = env
 	camera.near = 2.0
-	camera.far = 170.0
+	camera.far = FAR
 	camera.cull_mask = Gfx.LAYER_COLOR | Gfx.LAYER_POST
 	_view.add_child(camera)
 	_ident_cam = Camera3D.new()
@@ -103,6 +105,10 @@ func set_raw(on: bool) -> void:
 func set_fog(near: float, far_at: float) -> void:
 	_post.set_shader_parameter("fog_range", Vector2(near, far_at))
 
+## 遮住畫面（開戰前暖機時用）：3D 照樣在畫，只是不顯示
+func set_covered(on: bool) -> void:
+	_screen.visible = not on
+
 ## 當背景用（選單後面的機庫）：畫在其他介面的下面
 func send_back() -> void:
 	_screen.z_index = -10
@@ -124,6 +130,8 @@ func resize() -> void:
 
 func _process(_dt: float) -> void:
 	_ident_cam.global_transform = camera.global_transform
+	_ident_cam.projection = camera.projection
+	_ident_cam.size = camera.size
 	_ident_cam.fov = camera.fov
 	_ident_cam.near = camera.near
 	_ident_cam.far = camera.far
