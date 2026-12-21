@@ -482,6 +482,47 @@ for _ in range(700):
     n_tree += 1
 print('民房', sum(t.get('houses', 0) for t in P.TOWNS), [(t['n'], t.get('houses')) for t in P.TOWNS], '　樹籬段', n_hedge, '　森林樹叢', n_grove, '　單棵樹與灌木', n_tree, '　物件總數', len(props))
 
+# ================= 地面跟著上面的東西走（主人 2026-12-21：院子旁可以有田，但房子不能直接蓋在田上，要合邏輯） =================
+# 房子：腳下與周圍一圈是院子（踩實的草地），門前到路邊是泥土地。農莊：石牆圍的範圍是土院子。果園：樹下是草。田只能在這些範圍外面。
+def repaint(mask, col, typ=0):
+    m_ = mask & (T != 3) & (T != 4)
+    C[m_] = col; T[m_] = typ
+    g_ = m_ & (TG != 5) & (TG != 6)                    # 遊戲規則用的底圖一起改；路面不蓋掉
+    CG[g_] = col; TG[g_] = typ
+yard_n = noise(9, 31)
+for e in props:
+    if e.get('kind') != 'solid' or not str(e.get('model', '')).startswith('houses/'): continue
+    R_ = int(e['r'] + 14); i0, j0 = int(e['x'] - GX0), int(e['z'] - GZ0)
+    sl = (slice(max(0, j0 - R_), min(GH, j0 + R_)), slice(max(0, i0 - R_), min(GW, i0 + R_)))
+    dd_ = np.hypot(X[sl] - e['x'], Z[sl] - e['z']) + 1.6 * yard_n[sl]
+    full = np.zeros((GH, GW), bool); full[sl] = dd_ < e['r'] + 4.5
+    repaint(full, (126, 136, 86))
+    fx2, fz2 = -math.sin(e['yaw']), -math.cos(e['yaw'])                                   # 門的方向（模型的 -z）
+    front = np.zeros((GH, GW), bool)
+    front[sl] = (np.abs((X[sl] - e['x']) * fz2 - (Z[sl] - e['z']) * fx2) < 2.2 + .8 * yard_n[sl]) & (((X[sl] - e['x']) * fx2 + (Z[sl] - e['z']) * fz2) > 0) & (dd_ < e['r'] + 9) & (d_road[sl] < w_road[sl] + 11)
+    repaint(front, (140, 122, 92))
+for st_ in P.SITES:
+    if '農莊' in st_['n'] or '酒莊' in st_['n'] or '醫院' in st_['n']:
+        fx_, fz_ = st_['p']; repaint((np.abs(X - fx_ + 1) < 18.5 + yard_n) & (np.abs(Z - fz_ - 1) < 17.5 + yard_n), (148, 132, 100))
+repaint((np.abs(X - ox_) < 50 + 3 * yard_n) & (Z > oz_ + 16) & (Z < oz_ + 88 + 3 * yard_n) & (T == 1), (120, 138, 84))
+
+# ================= 邏輯檢查：東西有沒有擺在不該擺的地面上 =================
+odd = []
+FIELD, ROADT, RAILT, CONC = 1, 5, 6, 7
+for e in props:
+    t_ = int(cell(TG, e['x'], e['z'])); nm = e.get('model', e['kind'])
+    if e.get('block'): continue
+    if t_ in (3, 4) and not str(nm).startswith('obstacles/'): odd.append(('在水裡', nm, round(e['x']), round(e['z'])))
+    elif str(nm).startswith('houses/') and e.get('kind') == 'solid' and t_ == FIELD: odd.append(('房子蓋在田上', nm, round(e['x']), round(e['z'])))
+    elif (str(nm).startswith('flora/') or e.get('kind') == 'hedge') and t_ == CONC: odd.append(('樹長在跑道或混凝土上', nm, round(e['x']), round(e['z'])))
+    elif e.get('kind') == 'solid' and str(nm).startswith('houses/') and bool(cell(steep, e['x'], e['z'])): odd.append(('房子在陡坡上', nm, round(e['x']), round(e['z'])))
+for mx_, mz_ in mines:
+    if way_hit(mx_, mz_, 0) and not any(abs(mx_ - d['x']) < d['w'] + 8 for d in P.DRAWS): odd.append(('地雷埋在路上', '地雷', mx_, mz_))
+for g in patrols:
+    for (x, z) in g['p']:
+        if int(cell(TG, x, z)) in (3, 4, FIELD): odd.append(('工事在水裡或田上', g['n'], round(x), round(z)))
+print('不合邏輯的擺放：', len(odd), '處', odd[:12])
+
 # ================= 道路檢查（主人 2026-12-21：擺放要合邏輯，道路不能被擋住，要事先規劃好） =================
 # 每個有體積的物件與每座固定工事，離道路中心線的距離要大於「路的半寬＋自己的半徑」；鐵道同理。故意擋路的（谷口的門、龍牙、反戰車牆）標 block，不算錯。
 # 另外列出道路、鐵道跨過河與溪的位置：那些地方要有橋（還沒蓋的會列出來）。
