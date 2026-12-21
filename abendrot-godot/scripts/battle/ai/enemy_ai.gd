@@ -4,8 +4,8 @@ extends Node
 ## 規則照舊版：小隊發現座機才交戰，交戰的小隊會叫附近的小隊；曲射火力要真的有人看到座機才打
 ## （自己看到、觀測所看到，或別的部隊把座標回報上來——回報的是當時的位置，座機走開了就打空）。
 ## 戰區連動在 battle/theater.gd、灘頭預先標定火力在 beach_fire.gd。
-## 還沒搬：飛行單位、列車、誘敵與埋伏的特殊走位、側翼包抄、卡住時的繞路、交戰後回復警戒，
-##         以及等級一以外單位（掘墓者、送葬者等）的行為。
+## 飛行單位在 air.gd；送葬列車沿鐵軌走（_rail）。
+## 還沒搬：誘敵與埋伏的特殊走位、側翼包抄、卡住時的繞路，以及等級一以外單位（掘墓者、送葬者等）的行為。
 
 ## 每台單位的行為狀態
 class Brain:
@@ -36,6 +36,7 @@ class Brain:
 	var hull_mg_tick := 0.0
 	var mark := 0.0              # 觀測車連續看到座機多久
 	var suppressed_until := 0.0  # 被機砲壓制到什麼時候（散布變 2.5 倍）
+	var mem := {}                # 飛行單位與列車自己的狀態（air.gd、_rail 用）
 
 var combat: Combat
 var shots: Shots
@@ -48,6 +49,11 @@ var report_time := -1e9          # 最近一次有人把座機座標回報給砲
 var report_pos := Vector3.ZERO
 var grace := 0.0                 # 開場保護時間（秒）：這段期間敵人不會發現座機
 var command := 1.0               # 指揮中樞還在時是 0.8：支援來得更快、叫得更遠
+
+var spotter_time := -1e9         # 最近一次有會飛或升高的觀測單位（報死鳥、報喪人）看到座機的時間
+var air := AirAI.new()
+## 送葬列車走的鐵軌（舊版 l1ter.js 的 F.rail）
+const RAIL := [[-15, 760], [-15, 650], [-8, 560], [10, 470], [18, 400], [22, 330], [40, 250], [86, 130], [124, 10], [140, -110], [136, -200], [118, -262], [104, -300]]
 
 var _brains := {}                # Unit → Brain
 var _time := 0.0
@@ -69,6 +75,19 @@ func enlist(u: Unit, entry: Dictionary) -> void:
 		if gi >= 0 and gi < patrols.size():
 			squad.info = patrols[gi]
 		squads.append(squad)
+	join(u, squad)
+
+## 戰場上臨時出現的小隊（空襲、增援）
+func new_squad(name: String, info := {}) -> Squad:
+	var squad := Squad.new()
+	squad.index = -1
+	squad.name = name
+	squad.info = info
+	squads.append(squad)
+	return squad
+
+## 把一台單位編進某個小隊
+func join(u: Unit, squad: Squad) -> void:
 	squad.members.append(u)
 	var b := Brain.new()
 	b.squad = squad
@@ -87,7 +106,15 @@ func brain(u: Unit) -> Brain:
 	return _brains.get(u)
 
 func _ready() -> void:
+	air.ai = self
 	combat.hit.connect(func(u: Unit): alert(u))
+
+func now() -> float:
+	return _time
+
+## 座機 75 公尺內有幾台交戰中的敵人（越多，每台開火的間隔越長）
+func fighting_near() -> int:
+	return _fighting_near
 
 ## 小隊進入交戰，並叫附近 60 公尺內的其他小隊（越近越快趕到）
 func alert(u: Unit) -> void:
@@ -169,13 +196,18 @@ func _process(dt: float) -> void:
 		_report_tick = 0.5
 	var aim_center := player.hull().center()
 	var list: Array[Unit] = combat.units.duplicate()
+	air.tick()
 	for u in list:
 		var b := brain(u)
-		if b == null or b.spec.is_empty() or not u.alive:
+		if b == null or not u.alive:
 			continue
 		var to_p := player.pos - u.pos
 		var d := to_p.length()
 		var bearing := atan2(to_p.x, to_p.z)
+		if b.spec.is_empty():
+			if u.data.get("air", false):   # 空襲的禿鷲、大黃蜂沒有規格表
+				air.step(u, b, dt, d, bearing)
+			continue
 		var see := float(b.spec.get("see", 0))
 		if not b.squad.fighting and see > 0.0 and d < see * (0.8 if map.terrain_data.slow(player.pos.x, player.pos.z) > 0.5 else 1.0) * (0.8 if Progress.has("m4") else 1.0) * combat.player_loud and not _safe():
 			alert(u)
@@ -186,8 +218,16 @@ func _process(dt: float) -> void:
 		if report and b.squad.fighting and d < see and b.muzzle and line_of_sight(b.muzzle.global_position, aim_center):
 			report_time = _time
 			report_pos = player.pos
-		if u.kind == "e" or b.spec.get("stat", false):
+		if u.data.get("air", false):
+			if u.mobile and not Spec.role_ok(u, "rot"):    # 螺旋槳或旋翼被打掉：墜落
+				u.mobile = false
+				u.drop_target = u.body_height() - 0.3
+				combat.noted.emit(u.pos + Vector3(0, u.body_height(), 0), "墜落", "r")
+			air.step(u, b, dt, d, bearing)
+		elif u.kind == "e" or b.spec.get("stat", false):
 			_emplacement(u, b, dt, d, bearing)
+		elif str(b.spec.get("mv", "")) == "rail":
+			_rail(u, b, dt, d, bearing)
 		else:
 			_vehicle(u, b, dt, d, bearing)
 
@@ -385,7 +425,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 		return
 	if b.cooldown < 1.5 and not b.warned and d < 60.0:
 		b.warned = true
-		combat.noted.emit(_muzzle(u, b) + Vector3(0, 1.5, 0), "海岸砲裝填" if mode == "coast" else "迫擊砲裝填", "y")
+		combat.noted.emit(_muzzle(u, b) + Vector3(0, 1.5, 0), "海岸砲裝填" if mode == "coast" else str(s.get("wl", "迫擊砲裝填")), "y")
 	if b.cooldown > 0.0 or not aimed:
 		return
 	b.warned = false
@@ -393,11 +433,15 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 	if mode == "mort":
 		var t := _fall_point(base, exact, scatter * (1.0 if eye else 2.0))
 		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.2) * crowd
-		rockets.launch(u, m, t, 1.15, true, float(he[0]), float(he[1]))
-		Sound.i.cannon(m, 0.7)
-		fx.flash(m, 1.2, 2.0)
-		fx.smoke(m, 4, 0.6)
-		combat.noted.emit(t + Vector3(0, 1, 0), "迫擊砲落點", "r")
+		var heavy: bool = s.get("blast", false)           # 陵寢列車砲
+		rockets.launch(u, m, t, 0.9 if heavy else 1.15, true, float(he[0]), float(he[1]))
+		Sound.i.artillery(m, 1.8) if heavy else Sound.i.cannon(m, 0.7)
+		fx.flash(m, 4.0 if heavy else 1.2, 8.0 if heavy else 2.0)
+		fx.smoke(m, 12 if heavy else 4, 1.4 if heavy else 0.6)
+		combat.noted.emit(t + Vector3(0, 1, 0), str(s.get("lbl", "迫擊砲落點")), "r")
+		if heavy:
+			combat.shaken.emit(0.1)
+			combat.announced.emit("陵寢列車砲開火：注意紅色落點")
 		_used(u, b)
 	elif mode == "coast":
 		var control := _observer_alive("fcp")     # 射擊指揮所還在，海岸砲才打得準
@@ -433,6 +477,8 @@ func _observer_alive(eid: String) -> bool:
 
 ## 觀測所（ost）或射擊指揮所（fcp）有沒有看到座機
 func _observer_sees(eid: String, radius: float) -> bool:
+	if eid == "ost" and _time - spotter_time < 0.7:
+		return true                    # 報死鳥、報喪人看到也算
 	var tp := combat.player.hull().center()
 	for u in combat.units:
 		var b := brain(u)
@@ -474,6 +520,70 @@ func _patrol(u: Unit, b: Brain, dt: float) -> Vector3:
 	u.pitch *= exp(-dt)
 	return want
 
+## 鐵軌上離某一點最近的位置（回傳沿著鐵軌的距離）、某個距離的座標與方向
+func _rail_near(x: float, z: float) -> float:
+	var best := 0.0
+	var best_d := INF
+	var run := 0.0
+	for i in RAIL.size() - 1:
+		var a := Vector2(RAIL[i][0], RAIL[i][1])
+		var c := Vector2(RAIL[i + 1][0], RAIL[i + 1][1])
+		var t := clampf((Vector2(x, z) - a).dot(c - a) / (c - a).length_squared(), 0.0, 1.0)
+		var dd := (a + (c - a) * t).distance_to(Vector2(x, z))
+		if dd < best_d:
+			best_d = dd
+			best = run + (c - a).length() * t
+		run += (c - a).length()
+	return best
+
+func _rail_at(dist: float) -> Array:
+	var run := 0.0
+	for i in RAIL.size() - 1:
+		var a := Vector2(RAIL[i][0], RAIL[i][1])
+		var c := Vector2(RAIL[i + 1][0], RAIL[i + 1][1])
+		var l := (c - a).length()
+		if dist <= run + l or i == RAIL.size() - 2:
+			var q := a + (c - a) * clampf((dist - run) / l, 0.0, 1.0)
+			return [q, atan2(c.x - a.x, c.y - a.y)]
+		run += l
+	return [Vector2.ZERO, 0.0]
+
+func _rail_length() -> float:
+	var run := 0.0
+	for i in RAIL.size() - 1:
+		run += Vector2(RAIL[i][0], RAIL[i][1]).distance_to(Vector2(RAIL[i + 1][0], RAIL[i + 1][1]))
+	return run
+
+## 送葬列車：沿鐵軌走。平時來回巡 50 公尺；交戰時開到離座機最近的那一段，太遠就靠過去，進射程就停車開火。車輪被打掉就停
+func _rail(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
+	var m := b.mem
+	var total := _rail_length()
+	if m.is_empty():
+		m.at = _rail_near(u.pos.x, u.pos.z)
+		m.home = m.at
+		m.dir = 1.0
+	var wheels: Part = u.parts.get("whl")
+	var speed := 0.0
+	if (wheels == null or wheels.alive) and u.mobile:
+		if b.squad.fighting:
+			var goal := clampf(_rail_near(combat.player.pos.x, combat.player.pos.z), 20.0, total - 20.0)
+			if d > float(b.spec.get("rng", 110.0)) * 0.8 and absf(goal - float(m.at)) > 1.0:
+				speed = 5.0 * signf(goal - float(m.at))
+		else:
+			if absf(float(m.at) - float(m.home)) > 50.0 or float(m.at) <= 20.0 or float(m.at) >= total - 20.0:
+				m.dir = -signf(float(m.at) - float(m.home)) if absf(float(m.at) - float(m.home)) > 1.0 else -float(m.dir)
+			speed = 3.0 * float(m.dir)
+	m.at = clampf(float(m.at) + speed * dt, 0.0, total)
+	var q: Array = _rail_at(float(m.at))
+	var old_yaw := u.yaw
+	u.vel = Vector3((q[0].x - u.pos.x) / maxf(dt, 0.001), 0, (q[0].y - u.pos.z) / maxf(dt, 0.001)).limit_length(6.0)
+	u.pos.x = q[0].x
+	u.pos.z = q[0].y
+	u.yaw = float(q[1])
+	u.aim_yaw += u.yaw - old_yaw
+	if absf(speed) < 0.1:
+		_emplacement(u, b, dt, d, bearing)
+
 ## 噴火載具：30 公尺內往座機噴，一次噴 2.5 秒、停 2 秒（泵浦補壓）
 func _flame(u: Unit, b: Brain, dt: float, d: float) -> void:
 	if not Spec.armed(u, b.reserve) or _safe() or not b.squad.fighting:
@@ -512,8 +622,6 @@ func _range_band(u: Unit) -> Array:
 func _vehicle(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
 	var s := b.spec
 	var player := combat.player
-	if u.data.get("air", false) or str(s.get("mv", "")) == "rail":
-		return                         # 飛行單位與列車還沒搬
 	var engine_ok := not u.parts.has("eng") or (u.parts["eng"] as Part).alive
 	var mode := str(s.get("mode", ""))
 	var go := u.mobile and engine_ok and b.squad.fighting and mode != "obs"
@@ -559,6 +667,7 @@ func _vehicle(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
 	if mode == "obs":                  # 觀測車：連續看到座機 2.5 秒，就持續回報座標
 		if b.squad.fighting and d < float(s.get("see", 0)) and Spec.role_ok(u, "key") and line_of_sight(u.pos + Vector3(0, 6, 0), player.hull().center()):
 			b.mark += dt
+			spotter_time = _time           # 看得到的時候，它就是一座觀測所
 			if b.mark > 2.5:
 				report_time = _time
 				report_pos = player.pos

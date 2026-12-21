@@ -2,7 +2,7 @@ class_name Theater
 extends Node
 ## 戰區連動（等級一五區一體，照舊版）：三座重砲陣地輪流往座機位置砲擊；指揮中樞還在時，敵方反應比較快。
 ## 砲擊同樣要有人看到座機：觀測所指揮時落點準（半徑 6 公尺），只有小隊回報時散布大（15 公尺）、間隔也長。
-## 還沒搬：機場起飛的空襲、隨機事件（增援、濃霧等）、友軍空投補給。
+## 機場空襲與隨機事件在 battle/events.gd，友軍支援在 battle/support.gd。
 
 ## 來源：k 代號、grp 小隊名、n 顯示名稱
 const SOURCES := [
@@ -17,6 +17,7 @@ const GENERATOR := "砲兵連發電機"   # 這個小隊全滅，甲砲兵陣地
 var combat: Combat
 var ai: EnemyAI
 var rockets: Rockets
+var events: BattleEvents           # 濃霧時砲擊散布 ×1.5
 var alive := {}                  # 代號 → 還有幾台
 var _tick := 0.0
 var _arty := 12.0
@@ -37,7 +38,7 @@ func _has_squad(grp: String) -> bool:
 			return true
 	return false
 
-func _where(grp: String) -> Vector3:
+func where(grp: String) -> Vector3:
 	for u in combat.units:
 		var b := ai.brain(u)
 		if b and b.squad.name == grp:
@@ -45,7 +46,7 @@ func _where(grp: String) -> Vector3:
 	return Vector3.ZERO
 
 ## 低潮線（和舊版地形同一條式子）；座機還在海灘上時不砲擊
-func _shore(x: float) -> float:
+func shore(x: float) -> float:
 	return -665.0 + 7.0 * sin(x * 0.021 + 0.4) + 75.0 * smoothstep(215.0, 330.0, absf(x))
 
 func _process(dt: float) -> void:
@@ -69,7 +70,7 @@ func _process(dt: float) -> void:
 			combat.announced.emit("%s已經摧毀　%s" % [s.n, "少 3 門重砲火力" if str(s.k).begins_with("arty") else ("不再有空襲" if s.k == "air" else "敵人失去指揮與雷達")])
 		if n > 0 and s.k == "c3":
 			ai.command = 0.8
-	if ai.is_safe() or player.pos.z < _shore(player.pos.x) + 20.0:
+	if ai.is_safe() or player.pos.z < shore(player.pos.x) + 20.0:
 		return
 	var active := []
 	for s: Dictionary in SOURCES:
@@ -85,13 +86,13 @@ func _process(dt: float) -> void:
 		return
 	_turn += 1
 	var src: Dictionary = active[_turn % active.size()]
-	var origin := _where(src.grp)
+	var origin := where(src.grp)
 	if Vector2(origin.x - player.pos.x, origin.z - player.pos.z).length() < 160.0:
 		return                         # 太近了，重砲打不到自己腳邊
 	_arty = randf_range(18.0, 26.0) * ai.command * (1.0 if observed else 1.5)
 	var n := int(alive[src.k])
 	combat.announced.emit("%s砲擊　還有 %d 門重砲%s" % [src.n, n, "（觀測所指揮）" if observed else "（小隊回報，散布大）"])
-	var radius := 6.0 if observed else 15.0
+	var radius := (6.0 if observed else 15.0) * (1.5 if events and events.fog else 1.0)
 	var center := player.pos if observed else ai.report_pos
 	for i in n:
 		get_tree().create_timer(i * 0.9 + randf_range(0.0, 0.4)).timeout.connect(func():

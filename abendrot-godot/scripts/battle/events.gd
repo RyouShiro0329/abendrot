@@ -1,0 +1,141 @@
+class_name BattleEvents
+extends Node
+## 戰場上會發生的事（等級一戰區，照舊版 game.js）：
+## 機場空襲：機場設施還在時，每隔一陣子從機場方向飛來禿鷲轟炸無人機與大黃蜂攻擊直升機（機場快被打光時只剩禿鷲）。
+## 隨機事件：每次出擊從五種裡抽兩種，離開海灘後第 48～96 秒、第 165～245 秒各發生一件：
+##   敵軍裝甲增援、低空空襲、濃霧（50 秒，砲兵落點散布 ×1.5）、友軍空投補給箱、敵方砲兵觀測機。
+## 計時只在離開海灘、不在開場保護時間內才走。
+
+const SHORE_MARGIN := 20.0
+
+var battle: Node                 # battle.gd（生成單位用）
+var combat: Combat
+var ai: EnemyAI
+var theater: Theater
+var view: PixelView
+var world: Node3D
+var fog := false                 # 濃霧中（theater.gd 的砲擊散布會看）
+var _tick := 0.0
+var _raid := 50.0
+var _clock := 0.0                # 離開海灘後累計的時間
+var _plan: Array = []            # [[時間, 事件代號], …]
+var _fog_left := 0.0
+var _crate: Node3D
+var _raid_squad: Squad
+
+func _ready() -> void:
+	var kinds := ["reinf", "strafe", "weather", "supply", "spotter"]
+	kinds.shuffle()
+	_plan = [[randf_range(48.0, 96.0), kinds[0]], [randf_range(165.0, 245.0), kinds[1]]]
+	if DevArgs.has("event"):           # 開發用：--event=代號 開場 3 秒後直接發生；--raid 立刻空襲
+		_plan = [[3.0, DevArgs.text("event")]]
+	if DevArgs.has("raid"):
+		_raid = 3.0
+
+func _process(dt: float) -> void:
+	var player := combat.player
+	if player == null or not player.alive:
+		return
+	if _crate and player.pos.distance_to(_crate.position) < 10.0:
+		_take_crate()
+	_tick += dt
+	if _tick < 0.4:
+		return
+	_tick = 0.0
+	if fog:
+		_fog_left -= 0.4
+		if _fog_left <= 0.0:
+			fog = false
+			view.set_fog(-1.0, -1.0)
+			combat.announced.emit("濃霧逐漸散去　能見度恢復正常")
+	if ai.is_safe() or player.pos.z < theater.shore(player.pos.x) + SHORE_MARGIN:
+		return
+	_clock += 0.4
+	while not _plan.is_empty() and _clock >= float(_plan[0][0]):
+		_run(str(_plan.pop_front()[1]))
+	_raid_step()
+
+func _airfield_left() -> int:
+	return int(theater.alive.get("air", 0))
+
+func _raid_alive() -> bool:
+	return _raid_squad != null and not _raid_squad.alive_members().is_empty()
+
+## 機場空襲的倒數：機場離座機 220 公尺以內時暫停（太近，飛機來不及編隊）；場上還有空襲機時不派下一批
+func _raid_step() -> void:
+	if _airfield_left() <= 0 or _raid_alive():
+		return
+	var field := theater.where("機場設施")
+	if Vector2(field.x - combat.player.pos.x, field.z - combat.player.pos.z).length() < 220.0:
+		return
+	_raid -= 0.4
+	if _raid > 0.0:
+		return
+	_raid = randf_range(70.0, 95.0) * ai.command
+	_send_raid([18, 15] if _airfield_left() >= 3 else [18], 200.0)
+	combat.announced.emit("勒弗雷機場起飛的空襲機隊來襲")
+
+## 從座機往機場方向 dist 公尺的地方生出空襲機，直接交戰
+func _send_raid(ids: Array, dist: float) -> void:
+	var player := combat.player
+	var field := theater.where("機場設施")
+	var dir := Vector2(field.x - player.pos.x, field.z - player.pos.z).normalized()
+	_raid_squad = ai.new_squad("空襲機隊", {"raid": true, "r": [[player.pos.x, player.pos.z]]})
+	_raid_squad.fighting = true
+	_raid_squad.helping = true
+	for i in ids.size():
+		var u: Unit = battle.spawn(int(ids[i]), player.pos.x + dir.x * dist + i * 14.0, player.pos.z + dir.y * dist, atan2(-dir.x, -dir.y))
+		combat.units.append(u)
+		ai.join(u, _raid_squad)
+
+func _run(kind: String) -> void:
+	var player := combat.player
+	match kind:
+		"reinf":
+			var squad := ai.new_squad("裝甲增援", {"r": [[204, 590], [player.pos.x, player.pos.z]]})
+			squad.fighting = true
+			squad.helping = true
+			var names := ["mob_gw4c", "mob_pz3"]
+			for i in names.size():
+				var u: Unit = battle.spawn(names[i], 204.0 - i * 7.0, 590.0 - i * 5.0, PI)
+				combat.units.append(u)
+				ai.join(u, squad)
+			combat.announced.emit("【隨機事件】敵軍裝甲增援從聖阿芒北側出發")
+		"strafe":
+			if _airfield_left() > 0:
+				_send_raid([18, 15], 210.0)
+				combat.announced.emit("【隨機事件】低空空襲警報：敵機編隊突襲")
+		"weather":
+			fog = true
+			_fog_left = 50.0
+			view.set_fog(24.0, 88.0)
+			combat.announced.emit("【隨機事件】突發濃霧籠罩戰場　能見度大幅降低")
+		"supply":
+			var a := randf() * TAU
+			var r := randf_range(75.0, 115.0)
+			var x := clampf(player.pos.x + cos(a) * r, -440.0, 440.0)
+			var z := clampf(player.pos.z + sin(a) * r, theater.shore(x) + 45.0, 700.0)
+			_crate = ModelKit.part("xc_crate")
+			_crate.scale = Vector3.ONE * 2.0
+			_crate.position = Vector3(x, Gfx.height(x, z), z)
+			world.add_child(_crate)
+			combat.noted.emit(_crate.position + Vector3(0, 3, 0), "補給空投", "y")
+			combat.announced.emit("【隨機事件】友軍空投補給箱已降落　靠近即可回復耐久與彈藥")
+		"spotter":
+			var squad := ai.new_squad("砲兵觀測機（增派）", {"r": [[-120, 710], [player.pos.x, player.pos.z], [120, 300]]})
+			squad.fighting = true
+			var u: Unit = battle.spawn("mob_tv", -120.0, 710.0, PI)
+			combat.units.append(u)
+			ai.join(u, squad)
+			combat.announced.emit("【隨機事件】敵方砲兵觀測機升空　優先擊落以壓制砲火")
+
+## 撿到隨機事件的補給箱：每個還在的部位回復 35% 耐久，各武器補 40% 彈藥
+func _take_crate() -> void:
+	_crate.queue_free()
+	_crate = null
+	for k in combat.player.parts:
+		var p: Part = combat.player.parts[k]
+		if p.alive:
+			p.hp = minf(p.max_hp, p.hp + p.max_hp * 0.35)
+	battle.pilot.resupply(0.4)
+	combat.announced.emit("已回收友軍空投補給　耐久與彈藥補充")

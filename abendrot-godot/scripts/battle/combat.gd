@@ -318,7 +318,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			noted.emit(c, p.label + " 摧毀", "r")
 		if u.lost > 1 or p.flag("crash"):
 			u.mobile = false
-			u.drop_target = float(u.data.get("bodyH", 1.0)) - (0.3 if p.flag("crash") else 0.7)
+			u.drop_target = (u.body_height() if u.data.get("air", false) else float(u.data.get("bodyH", 1.0))) - (0.3 if p.flag("crash") else 0.7)
 			if not quiet:
 				_later(0.35, func(): if is_instance_valid(u) and u.alive: noted.emit(u.hull().center(), "墜落　失去行動能力", "r"))
 	elif p.kind == "track":

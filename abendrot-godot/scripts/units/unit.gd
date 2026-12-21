@@ -28,6 +28,7 @@ var burn := 0.0                  # 殘骸還要燒多久
 var recoil := 0.0                # 開砲後座（車體後仰）
 var drop_target := 0.0           # 擊毀後車體要沉下去多少
 var tilt_target := Vector3.ZERO  # 擊毀或斷腿後車體要歪多少
+var fly_height := -1.0           # 飛行單位現在離地多高（-1＝用資料裡的 bodyH；由 battle/ai/air.gd 控制）
 var hit_rids: Array[RID] = []    # 這台單位所有命中外形（開火時排除自己）
 var last_pos := Vector3.INF      # 上一幀的位置（擋路判定用）
 
@@ -148,12 +149,20 @@ func wreck(ammo: bool) -> void:
 	clear_flag()
 	for k in parts:
 		(parts[k] as Part).set_burn(0.8 if ammo else 0.35)
-	var body_h := float(data.get("bodyH", 0.0))
+	var body_h := body_height()
 	drop_target = 1.15 if is_player else (body_h - 0.3 if data.get("air", false) else (2.4 if data.get("biped", false) else (1.25 if not _legs.is_empty() else 0.04)))
 	tilt_target = Vector3(randf_range(-0.14, 0.14), 0, randf_range(-0.14, 0.14))
 	burn = 30.0 if ammo else 12.0
 	vel = Vector3.ZERO
 	set_process(true)
+
+## 車體離地的高度
+func body_height() -> float:
+	return fly_height if fly_height >= 0.0 else float(data.get("bodyH", 0.0))
+
+## 擊毀或墜落後，車體掉到底了沒
+func grounded() -> bool:
+	return _drop >= drop_target - 0.05
 
 ## 把單位放到地圖上，腳直接站在各自的落腳點
 func place(x: float, z: float, facing: float) -> void:
@@ -263,7 +272,7 @@ func _pose(dt: float) -> void:
 	_root.position = pos
 	_root.rotation.y = yaw
 	if _body:
-		_body.position.y = float(data.get("bodyH", 0.0))
+		_body.position.y = body_height()
 		if not is_static:
 			_body.position.y += -_drop + _bob + sin(stride * PI) * 0.09
 			if alive:

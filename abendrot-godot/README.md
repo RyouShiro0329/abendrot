@@ -23,6 +23,9 @@
 | `scripts/battle/shots.gd` | 直射彈的飛行與命中（用物理射線） |
 | `scripts/battle/rockets.gd` | 曲射彈（迫擊砲、火箭砲、海岸砲）的飛行、落地爆炸與爆風 |
 | `scripts/battle/ai/enemy_ai.gd` | 敵方行為：發現與警戒、工事開火、載具移動與開火、砲兵觀測與座標回報 |
+| `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
+| `scripts/battle/events.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機） |
+| `scripts/render/model_kit.gd` | 用模型檔直接組出不是單位的東西（支援飛機、補給箱） |
 | `scripts/battle/ai/beach_fire.gd` | 灘頭預先標定火力：登陸時的機槍掃射與迫擊砲落彈 |
 | `scripts/battle/theater.gd` | 戰區連動：三座重砲陣地的砲擊、指揮中樞的加成 |
 | `scripts/battle/ai/spec.gd` | 工事與載具的規格判斷：零件作用、還能不能打 |
