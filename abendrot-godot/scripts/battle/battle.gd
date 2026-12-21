@@ -18,6 +18,9 @@ var rockets := Rockets.new()
 var ai := EnemyAI.new()
 var theater := Theater.new()
 var events := BattleEvents.new()
+var support := Support.new()
+var landing := Landing.new()
+var ambience := BeachAmbience.new()
 var beach := BeachFire.new()
 var hud := Hud.new()
 var mission := Mission.new()
@@ -144,6 +147,12 @@ func _ready() -> void:
 	add_child(pilot)
 	pilot.setup()
 	pilot.carried = Supply.issue()     # 從庫存拿出這次要帶的任務物資
+	support.battle = self
+	support.combat = combat
+	support.fx = fx
+	support.world = view.world
+	add_child(support)
+	hud.support = support
 	hud.view = view
 	hud.controls = controls
 	hud.pilot = pilot
@@ -155,6 +164,20 @@ func _ready() -> void:
 	mission.setup((map.info.get("ms", [{}]) as Array)[0])
 	mission.refresh(combat.units, ai, true)
 	controls.button_up.connect(_on_button)
+	landing.battle = self
+	landing.player = player
+	add_child(landing)
+	ambience.battle = self
+	ambience.combat = combat
+	ambience.ai = ai
+	ambience.fx = fx
+	ambience.theater = theater
+	ambience.world = view.world
+	if not DevArgs.has("nofoes"):
+		add_child(ambience)
+	# 從登陸點出擊：先演登陸艇搶灘。開發用的 --at（指定位置）與 --nocine 不演
+	if not DevArgs.has("at") and not DevArgs.has("nocine") and (map.info.dz[Game.drop_zone] as Dictionary).get("land", 0):
+		landing.start(dz.x, str(map.info.dz[Game.drop_zone].n))
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
 
 func clock() -> float:
@@ -181,10 +204,15 @@ func _on_button(name: String, inside: bool) -> void:
 	if not inside:
 		return
 	match name:
+		"skip": landing.skip()
 		"again": end(false, "座機被擊毀")
 		"evac": hud.asking_evac = true
 		"evac_no": hud.asking_evac = false
 		"evac_yes": end(mission.completed(), "已撤離" if mission.completed() else "作戰目標沒有全部完成就撤離")
+
+## 額外的功勳（偵察有發現）
+func add_xp(n: int) -> void:
+	_xp += n
 
 ## 結束這場作戰，回基地看結算
 func end(won: bool, reason: String) -> void:
@@ -263,6 +291,8 @@ func _dev() -> void:
 			rig.free_pitch = DevArgs.number("pitch", rig.free_pitch)
 		hud.map_open = DevArgs.has("tacmap")
 		hud.brief_open = DevArgs.has("brief")
+		if DevArgs.has("support"):         # 開發用：--support=drop|recon|bomb 往座機所在的格子派機
+			support.send(DevArgs.text("support"), int(floor((player.pos.x + 500.0) / 100.0)), int(floor((750.0 - player.pos.z) / 100.0)))
 	if DevArgs.has("fire") and _frames % 50 == 10:
 		for sl in pilot.slots:
 			if sl.kind != "gat":
@@ -277,6 +307,8 @@ func _dev() -> void:
 		ai.force_report()
 	if DevArgs.has("gat"):
 		controls.set_held("armL", true)
+	if DevArgs.has("supshot") and support.nearest(player.pos + Vector3(0, 0, 25)) < 12.0:   # 開發用：支援機飛到座機前方時就截圖
+		_frames = int(DevArgs.number("frames", 90))
 	if DevArgs.has("shot") and _frames == int(DevArgs.number("frames", 90)):
 		var hp := []
 		for k in player.parts:
