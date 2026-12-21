@@ -84,7 +84,9 @@
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
 | `tools/bake_map.mjs`、`tools/import_map.gd` | 地圖轉檔工具（只在舊版地圖有更新時才跑） |
 | `tools/bake_ground.mjs` | 地面細圖與距離圖（每格 1 公尺；道路、河岸的平順邊緣靠它） |
-| `tools/blender/flora.py`、`tools/import_flora.gd` | 植被模型（Blender 腳本）與轉檔，成品在 `assets/flora/` |
+| `tools/blender/kit.py` | Blender 建模共用工具（收集三角形、算法線與環境遮蔽、匯出） |
+| `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`tools/import_flora.gd` | 植被、障礙物、房屋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/` |
+| `tools/map/plan.py`、`tools/map/build_map.py` | 新地圖（代號 brv）的正本與產生工具：地形、工事地基、射界檢查、障礙物、民房與植被的擺放 |
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
 | `tools/bake_book.mjs` | 把舊版百科的說明文字轉成 `assets/data/book.json` |
 | `tools/bake_mods.mjs` | 把舊版整備改裝的選項說明轉成 `assets/data/mods.json`（**產生出來的，不手改**） |

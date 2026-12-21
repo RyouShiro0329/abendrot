@@ -35,11 +35,11 @@ class Model:
             base = len(P)
             if smooth:
                 for v, n, c in zip(verts, vn, cols): self._vert(P, N, I, C, v, n.normalized() if n.length > 1e-9 else V((0, 0, 1)), c, kind, gid, tree, dirs, tot)
-                for f in faces: F += [base + i for i in f]
+                for f in faces: F += [base + f[0], base + f[2], base + f[1]]          # Godot 的正面是順時針：三角形的頂點順序要反過來（法線照原本朝外的方向算）
             else:
                 for f, n in zip(faces, fn):
                     n = n.normalized() if n.length > 1e-9 else V((0, 0, 1))
-                    for i in f:
+                    for i in (f[0], f[2], f[1]):
                         F.append(len(P)); self._vert(P, N, I, C, verts[i], n, cols[i], kind, gid, tree, dirs, tot)
         return P, N, I, C, F
 

@@ -99,8 +99,21 @@ def hedge(name, seed, with_oak=False, gap=False, L=10.0):
         clump(m, c + V((.2, 0, 6.9 * q)), 1.7 * q, LEAF, rnd, sub=2, sc=(1, 1, .8))
     return m
 
+def grove(name, seed):
+    """森林用的樹叢：四棵樹做成一個模型、葉團用粗的（森林有上千叢，每叢都用細模手機吃不消）。佔地約 9 公尺見方。"""
+    rnd = random.Random(seed); m = Model(name)
+    for k in range(4):
+        cx, cy = (rnd.random() - .5) * 8.4, (rnd.random() - .5) * 8.4; q = .85 + rnd.random() * .4; h = 4.2 * q
+        tube(m, [(cx, cy, -.2), (cx + .1, cy, h * .6), (cx + .2, cy + .1, h * 1.15)], [.34 * q, .26 * q, .13 * q], BARK, n=5)
+        top = V((cx + .2, cy + .1, h * 1.3))
+        for i in range(3):
+            a = i * 2.1 + rnd.random(); clump(m, top + V((math.cos(a) * 1.5 * q, math.sin(a) * 1.5 * q, (rnd.random() - .4) * q)), (1.7 + rnd.random() * .5) * q, LEAF, rnd, sub=1, sc=(1, 1, .8))
+        clump(m, top + V((0, 0, .9 * q)), 2.1 * q, LEAF, rnd, sub=1, sc=(1.05, 1.05, .8))
+    return m
+
 MODELS = [oak('oak_a', 11), oak('oak_b', 23, 1.15), oak('oak_c', 37, .88), apple('apple_a', 5), apple('apple_b', 9),
           poplar('poplar_a', 3), poplar('poplar_b', 8), bush('bush_a', 2), bush('bush_b', 6),
           hedge('hedge_a', 1), hedge('hedge_b', 4), hedge('hedge_c', 7, gap=True), hedge('hedge_oak', 12, with_oak=True),
-          hedge('hedge_s_a', 21, L=3.0), hedge('hedge_s_b', 25, L=3.0), hedge('hedge_s_c', 29, L=3.0)]
+          hedge('hedge_s_a', 21, L=3.0), hedge('hedge_s_b', 25, L=3.0), hedge('hedge_s_c', 29, L=3.0),
+          grove('grove_a', 3), grove('grove_b', 14), grove('grove_c', 27)]
 export(MODELS, 'flora')

@@ -48,6 +48,22 @@ def dist_to(lines):
 def ellipse(cx, cz, rx, rz):
     return np.hypot((X - cx) / rx, (Z - cz) / rz)
 
+# ================= 道路與鐵道（先算好：後面的橋、擺放、檢查都要用） =================
+roads = [dict(r, q=smooth_line(r['p'])) for r in P.ROADS]
+rail = smooth_line(P.RAIL); spur = smooth_line(P.SPUR)
+d_road = np.full((GH, GW), 999.); w_road = np.full((GH, GW), 2.4)
+for rd in roads:
+    d_ = dist_to([rd['q']]); nearer = d_ < d_road
+    w_road = np.where(nearer, rd['w'], w_road); d_road = np.minimum(d_road, d_)
+d_rail = dist_to([rail, spur])
+on_way = (d_road < w_road + 1.6) | (d_rail < 3.4)                                  # 路面與路基（含路肩）
+def cell(a, x, z): return a[int(np.clip(z - GZ0, 0, GH - 1)), int(np.clip(x - GX0, 0, GW - 1))]
+def way_hit(x, z, r):
+    """這個位置（半徑 r）有沒有壓到道路或鐵道。回傳壓到的是哪一種，沒壓到回傳空字串。"""
+    if float(cell(d_road, x, z)) < float(cell(w_road, x, z)) + r + .6: return '道路'
+    if float(cell(d_rail, x, z)) < 2.6 + r: return '鐵道'
+    return ''
+
 # ================= 海岸 =================
 b0, b1 = P.BAY
 XB = X + 16 * np.sin(Z * .021 + 1.3) + 22 * noise(55, 21)                           # 海灣兩端的邊界不要是直線：隨南北位置左右擺動
@@ -104,13 +120,20 @@ marsh = sm(1.15, .75, ellipse(mx, mz, mrx, mrz) + .18 * noise(30, 9))           
 valley = wl + 1.4 * sm(0, 3.5, d_riv - wr) + 15 * sm(4, 150, d_riv - wr) ** 1.6
 valley = np.where(d_riv < wr, wl - 1.25, valley)
 on_land = (u > -4)
+h_dry = h.copy()
 h = np.where(on_land, np.minimum(h, valley), h)
 h = np.where(on_land, h * (1 - marsh) + np.minimum(h, wl + .15 + .25 * noise(8, 10)) * marsh, h)
+# 橋與堤道：道路、鐵道跨過河和沼澤的地方，路基不挖掉——橋面比水面高 1.8 公尺（沼澤上的堤道高 0.9），兩頭順著接回岸上
+deck = np.minimum(h_dry, wl + np.where(d_riv < wr + 7, 1.8, .9))
+bridge = on_way & on_land & ((d_riv < wr + 7) | (marsh > .15))
+ramp_k = ndimage.gaussian_filter((on_way & on_land & ((d_riv < wr + 16) | (marsh > .05))).astype(float), 2.0)
+h = np.where(on_way & on_land, np.maximum(h, deck * np.clip(ramp_k * 1.6, 0, 1) + h * (1 - np.clip(ramp_k * 1.6, 0, 1))), h)
+h = np.where(bridge, np.maximum(h, deck), h)
 # 小溪：窄而淺，走得過去但會慢
 stream = smooth_line(P.STREAM)
 d_str = dist_to([stream])
-h = np.where(on_land & (d_riv > wr + 2), np.minimum(h, h - 1.1 * sm(5.5, 1.2, d_str) - 1.6 * sm(60, 0, d_str) ** 2), h)
-creek = (d_str < 2.2 + .6 * noise(20, 15)) & on_land & (d_riv > wr)
+h = np.where(on_land & (d_riv > wr + 2) & ~on_way, np.minimum(h, h - 1.1 * sm(5.5, 1.2, d_str) - 1.6 * sm(60, 0, d_str) ** 2), h)      # 路基不挖：溪從路下的涵洞過
+creek = (d_str < 2.2 + .6 * noise(20, 15)) & on_land & (d_riv > wr) & ~on_way
 # 池塘
 pond = np.zeros((GH, GW), bool)
 for px, pz, prx, prz in P.PONDS:
@@ -183,6 +206,7 @@ def stamp(h, x, z, yaw, spec):
 
 h_before = h.copy()                                # 動工前的地面：之後用來判斷哪裡被堆高、哪裡被挖開
 site_xy = []
+ID2FILE_EARLY = {v: k for k, v in CAT.items()}
 patrols = []
 def place(g, units, **extra):
     ps, ts, ys = [], [], []
@@ -248,11 +272,11 @@ wall = inbay & (u > tide - 1.2) & (u < tide + 9) & (w_wall > .5); C[wall] = (150
 sand = inbay & (u >= 0) & (u < tide) & ~sh
 tt = np.clip(u / tide, 0, 1)[..., None]
 C[sand] = (np.array((150, 140, 110)) + np.array((34, 28, 14)) * tt)[sand]; T[sand] = 2
-gully = sand & (flat < .15 + 2.75 * np.clip(u / tide, 0, 1) - .3); C[gully] = (118, 132, 124); T[gully] = 4
+gully = sand & (flat < .15 + 2.75 * np.clip(u / tide, 0, 1) - .3) & ~on_way; C[gully] = (118, 132, 124); T[gully] = 4
 # 岬的崖壁：白堊
 cliff = (bay_k < .5) & (u > -2) & (u < 12) & (d_riv > 40); C[cliff] = (196, 190, 172)
 # 沼澤與河、海
-T[(marsh > .55) & on_land] = 4; C[(marsh > .55) & on_land] = (92, 114, 110)
+T[(marsh > .55) & on_land & ~bridge] = 4; C[(marsh > .55) & on_land & ~bridge] = (92, 114, 110)
 C[(marsh > .2) & (marsh <= .55) & on_land] = (108, 122, 80)
 # 動過土的地方不會還是田（主人 2026-12-21）：堆高的土堤是草皮，挖開的後院、交通壕、壕溝是裸土，工事周圍一圈與陡坡上的田改成草地
 gy_, gx_s = np.gradient(h)
@@ -266,7 +290,7 @@ turf = (dh > .3) & land_ok; C[turf] = (106, 122, 72); T[turf] = 0
 dug = (dh < -.3) & land_ok; C[dug] = (116, 100, 74); T[dug] = 8
 C[at_ditch] = (104, 86, 64); T[at_ditch] = 8
 T[creek | pond] = 4; C[creek] = (96, 118, 116); C[pond] = (84, 108, 112)
-riv = (d_riv < wr) & on_land
+riv = (d_riv < wr) & on_land & ~bridge
 ford = np.zeros_like(riv)
 for fz in P.FORDS: ford |= riv & (np.abs(Z - fz) < 9)
 T[riv] = 4; C[riv] = (86, 112, 124); C[ford] = (112, 122, 110)
@@ -275,8 +299,6 @@ T[seam] = 3; C[seam & (u > -2.5)] = (200, 206, 196); C[seam & (u <= -2.5) & (u >
 C = np.clip(C, 0, 255)
 
 # ================= 線狀地物 =================
-roads = [dict(r, q=smooth_line(r['p'])) for r in P.ROADS]
-rail = smooth_line(P.RAIL); spur = smooth_line(P.SPUR)
 feat = np.full((GH, GW, 3), 255, np.uint8); feat[..., 1] = 0
 feat[..., 2] = np.where(on_land, np.clip(d_riv * 10, 0, 250), 255).astype(np.uint8)
 TG = T.copy(); CG = C.copy()                                                         # 給遊戲規則用的底圖：道路也畫上去
@@ -294,6 +316,8 @@ for lines, w, kind, typ, col in [([r['q'] for r in roads if not r['pv'] and r['w
     k = sm(w + 5, w, d) * (~water) * (kind != 5)
     h = h * (1 - k) + hs * k
 
+gy, gxx = np.gradient(h)
+steep = np.hypot(gxx, gy) > .75                                                     # 坡度超過約 37 度
 # ================= 灘頭的障礙物 =================
 # 四帶反登陸障礙（由海往岸：比利時門 → 木樁，三根有一根綁地雷 → 斜坡障礙，頂端掛地雷 → 捷克刺蝟），對著谷口的地方密、其他地方疏，避開潮溝。
 # 朝向 yaw＝0 是正對海。地雷的位置另外記在 map.json 的 mines。
@@ -301,7 +325,6 @@ props = []; mines = []
 orng = np.random.default_rng(11)
 row = GH // 2
 def at_x(a, x): return float(a[row, int(np.clip(x - GX0, 0, GW - 1))])
-def cell(a, x, z): return a[int(np.clip(z - GZ0, 0, GH - 1)), int(np.clip(x - GX0, 0, GW - 1))]
 def draw_w(x): return max(math.exp(-((x - d['x']) / 55.0) ** 2) for d in P.DRAWS)
 STEEL_C, WOOD_C, CON_C = 0x4b4a46, 0x6b5540, 0x9d9785
 BELTS = [('gate', .16, .23, 10, 4, .15), ('stake', .39, .50, 5, 4, .18), ('ramp', .54, .63, 9, 5, .25), ('hog', .79, .93, 4.5, 3, .2)]
@@ -312,7 +335,7 @@ for kind, f0, f1, sp0, spj, skip in BELTS:
         x += (sp0 + orng.random() * spj) * k
         if orng.random() < skip: continue
         z = at_x(zw, x) + at_x(tide, x) * (f0 + orng.random() * (f1 - f0))
-        if cell(bay_k, x, z) < .9 or cell(T, x, z) == 4: continue
+        if cell(bay_k, x, z) < .9 or cell(T, x, z) == 4 or way_hit(x, z, 1.2): continue     # 不擺在潮溝裡，也不擺在通往灘頭的路上
         j = float(orng.random())
         if kind == 'gate': props.append(dict(model='obstacles/belgian_gate', x=x, z=z, yaw=(j - .5) * .2, kind='brick', r=1.6, hp=160, col=STEEL_C))
         elif kind == 'stake':
@@ -328,15 +351,15 @@ def zband(x, band, off): return band_z(x, band, off)
 x = dW['x'] - dW['w'] - 8.0; zwall = zband(dW['x'], 'foot', 10)
 while x < dW['x'] + dW['w'] + 8:
     if abs(x + 2 - dW['x']) < 4.5:                                         # 路口的缺口
-        props.append(dict(model='obstacles/belgian_gate', x=x + 2, z=zwall - .5, yaw=0, kind='brick', r=1.6, hp=160, col=STEEL_C))
-        for dx_ in (-1.6, 1.8): props.append(dict(model='obstacles/hedgehog_a', x=x + 2 + dx_, z=zwall - 3.2, yaw=dx_, kind='brick', r=.9, hp=90, col=STEEL_C, tilt=1))
+        props.append(dict(model='obstacles/belgian_gate', x=x + 2, z=zwall - .5, yaw=0, kind='brick', r=1.6, hp=160, col=STEEL_C, block=1))
+        for dx_ in (-1.6, 1.8): props.append(dict(model='obstacles/hedgehog_a', x=x + 2 + dx_, z=zwall - 3.2, yaw=dx_, kind='brick', r=.9, hp=90, col=STEEL_C, tilt=1, block=1))
         x += 8.0; continue
-    props.append(dict(model='obstacles/at_wall_a' if int(x) % 2 else 'obstacles/at_wall_b', x=x + 2, z=zwall, yaw=0, kind='brick', r=2.0, hp=700, col=CON_C, seg=[x, zwall, x + 4, zwall]))
+    props.append(dict(model='obstacles/at_wall_a' if int(x) % 2 else 'obstacles/at_wall_b', x=x + 2, z=zwall, yaw=0, kind='brick', r=2.0, hp=700, col=CON_C, seg=[x, zwall, x + 4, zwall], block=1))
     x += 4.0
 for r_, zoff in enumerate((6.0, 9.4)):
     zt = zband(dE['x'], 'foot', zoff); x = dE['x'] - dE['w'] - 6.0 + r_ * 1.3
     while x < dE['x'] + dE['w'] + 6:
-        if abs(x - dE['x']) > 3.6: props.append(dict(model='obstacles/dragon_tooth', x=x, z=zt, yaw=float(orng.random()) * .4, kind='solid', r=.8, col=CON_C))
+        if abs(x - dE['x']) > 3.6: props.append(dict(model='obstacles/dragon_tooth', x=x, z=zt, yaw=float(orng.random()) * .4, kind='solid', r=.8, col=CON_C, block=1))
         x += 2.6
 zt = zband(dE['x'], 'foot', 7.7)
 for dx_, dz2 in ((-1.8, -1.5), (1.6, .2), (-.6, 2.4), (1.9, 4.6), (-2.1, 6.2), (.4, 9.0)): mines.append([round(dE['x'] + dx_, 1), round(zt + dz2, 1)])
@@ -348,6 +371,143 @@ while x < b1 - 20:
         props.append(dict(model='obstacles/wire_a' if int(x) % 12 < 6 else 'obstacles/wire_b', x=x + 3, z=(za + zb_) / 2, yaw=math.atan2(zb_ - za, 6.0) * -1, kind='wire', r=0, hp=35, col=0x5d5a52, seg=[x, za, x + 6, zb_]))
     x += 6.0
 print('障礙物', len(props), '個　地雷', len(mines), '顆')
+n_obst = len(props)
+
+# ================= 內陸的景：民房、農莊、地標、樹籬、森林、果園、行道樹 =================
+taken = []                                             # 已經佔用的位置（x, z, 半徑），新東西不能疊上去
+for sx_, sz_ in site_xy: taken.append((sx_, sz_, 16))
+def free(x, z, r):
+    if not (P.X0 + 6 < x < P.X1 - 6 and P.Z0 + 6 < z < P.Z1 - 6): return False
+    if cell(T, x, z) in (3, 4) or cell(steep, x, z) or way_hit(x, z, r): return False       # 不能在水裡、陡坡上，也不能壓到道路與鐵道
+    return all(math.hypot(x - a, z - b_) > r + c for a, b_, c in taken)
+HOUSES = [('houses/cottage_a', 5.2), ('houses/cottage_b', 5.6), ('houses/house_a', 6.4), ('houses/house_b', 6.6), ('houses/longhouse', 8.2)]
+STONE_C, LEAF_C, HEDGE_C = 0xb8ae98, 0x55693a, 0x4d5f34
+def building(model, x, z, yaw, r, **kw):
+    props.append(dict(model=model, x=round(x, 2), z=round(z, 2), yaw=round(yaw, 3), kind='solid', r=r, col=STONE_C, **kw)); taken.append((x, z, r))
+# 地標建築放在正本指定的位置
+LANDMARK = {'教堂鐘樓（觀測所）': ('houses/church', 10, 3.14), '河東村教堂（觀測所）': ('houses/church', 10, -1.57), '風車（觀測所）': ('houses/windmill', 4.5, 0), '嶺上墓園小教堂': ('houses/church', 10, 0)}
+for st_ in P.SITES:
+    if st_['n'] in LANDMARK:
+        mdl, r_, yw = LANDMARK[st_['n']]; building(mdl, st_['p'][0], st_['p'][1], yw, r_, op=st_.get('op', ''), name=st_['n'])
+# 聚落：沿著穿過聚落的道路兩側排房子，門朝路
+for tw in P.TOWNS:
+    cx_, cz_ = tw['p']; n_h = 0
+    for rd in roads:
+        q = rd['q']
+        for i in range(0, len(q) - 1, 3):
+            x, z = q[i]
+            if math.hypot(x - cx_, z - cz_) > tw['r']: continue
+            tx_, tz_ = q[i + 1][0] - x, q[i + 1][1] - z; L_ = math.hypot(tx_, tz_) or 1; nx_, nz_ = -tz_ / L_, tx_ / L_
+            for sd in (-1, 1):
+                if orng.random() < .25: continue
+                mdl, r_ = HOUSES[int(orng.integers(len(HOUSES)))]
+                off_ = rd['w'] + r_ + 1.5 + orng.random() * 3
+                hx_, hz_ = x + nx_ * off_ * sd, z + nz_ * off_ * sd
+                if not free(hx_, hz_, r_ + 1.0): continue
+                building(mdl, hx_, hz_, math.atan2(nx_ * sd, nz_ * sd), r_); n_h += 1     # 門（模型的 -z）朝路
+    tw['houses'] = n_h
+# 農莊：主屋、穀倉、石牆圍出的院子（石牆打得壞）
+for st_ in P.SITES:
+    if '農莊' in st_['n'] or '酒莊' in st_['n'] or '醫院' in st_['n']:
+        fx_, fz_ = st_['p']; a0 = float(orng.random()) * 6.28
+        for mdl_, bx2, bz2, yw2, r2 in (('houses/longhouse', fx_, fz_ - 11, 0, 8.2), ('houses/barn', fx_ + 14, fz_ + 4, 1.57, 8.0)):
+            if not way_hit(bx2, bz2, r2): building(mdl_, bx2, bz2, yw2, r2)
+        for k_ in range(-4, 5):
+            for wx, wz, wy in ((fx_ + k_ * 4, fz_ + 16, 0.0), (fx_ - 18, fz_ + k_ * 4 - 2, 1.57)):
+                if (abs(k_) <= 0 and wy == 0) or way_hit(wx, wz, 2.2) or cell(T, wx, wz) in (3, 4): continue   # 院門；有路穿過的地方也不砌牆
+                props.append(dict(model='houses/stone_wall_a' if k_ % 2 else 'houses/stone_wall_b', x=wx, z=wz, yaw=wy, kind='brick', r=2.0, hp=260, col=STONE_C))
+        taken.append((fx_, fz_, 24))
+# 海濱別墅廢墟：中段海堤後面
+x = P.SEAWALL[0] + 12.0
+while x < P.SEAWALL[1] - 8:
+    zv = band_z(x, 'bank', 26)
+    if free(x, zv, 7) and all(abs(x - d['x']) > d['w'] + 10 for d in P.DRAWS): building('houses/ruin_a' if int(x) % 2 else 'houses/ruin_b', x, zv, 0, 6.0)
+    x += 24 + orng.random() * 8
+# 樹籬：樹籬區沿田界種滿（每塊田留缺口），其他農地只有三成的田界有；路、鐵道、工事附近不種
+from scipy.spatial import Voronoi
+vor = Voronoi(seeds)
+wx_n, wz_n = 9 * noise(45, 11), 9 * noise(45, 12)
+def unwarp(px, pz): return px - float(cell(wx_n, px, pz)), pz - float(cell(wz_n, px, pz))
+n_hedge = 0
+for (a_, b_), (p1, p2) in zip(vor.ridge_vertices, vor.ridge_points):
+    if a_ < 0 or b_ < 0: continue
+    (ax_, az_), (bx_, bz_) = vor.vertices[a_], vor.vertices[b_]
+    mx_, mz_ = (ax_ + bx_) / 2, (az_ + bz_) / 2
+    if not (P.X0 + 10 < mx_ < P.X1 - 10 and P.Z0 + 10 < mz_ < P.Z1 - 10): continue
+    boc_ = bool(cell(bocage, mx_, mz_))
+    if not boc_ and orng.random() > .3: continue
+    L_ = math.hypot(bx_ - ax_, bz_ - az_); n_ = max(1, int(round(L_ / 10)))
+    gap = int(orng.integers(n_)) if n_ > 2 else -1                                              # 每條田界留一段缺口
+    for k_ in range(n_):
+        if k_ == gap: continue
+        s0 = unwarp(ax_ + (bx_ - ax_) * k_ / n_, az_ + (bz_ - az_) * k_ / n_); s1 = unwarp(ax_ + (bx_ - ax_) * (k_ + 1) / n_, az_ + (bz_ - az_) * (k_ + 1) / n_)
+        hx_, hz_ = (s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2
+        if not (P.X0 + 4 < hx_ < P.X1 - 4 and P.Z0 + 4 < hz_ < P.Z1 - 4): continue
+        if cell(T, hx_, hz_) not in (0, 1) or cell(d_road, hx_, hz_) < 7 or cell(d_rail, hx_, hz_) < 7 or cell(d_riv, hx_, hz_) < 16 or cell(u, hx_, hz_) < cell(foot, hx_, hz_) + RUN + 25: continue
+        if cell(air_k, hx_, hz_) > .2 or cell(d_dit, hx_, hz_) < 10 or not all(math.hypot(hx_ - a2, hz_ - b2) > c2 + 4 for a2, b2, c2 in taken): continue
+        props.append(dict(kind='hedge', x=round(hx_, 2), z=round(hz_, 2), r=1.2, hp=520, col=HEDGE_C, seg=[round(s0[0], 2), round(s0[1], 2), round(s1[0], 2), round(s1[1], 2)])); n_hedge += 1
+# 森林：每 13 公尺左右一叢（四棵一個模型）；林緣疏一點
+n_grove = 0
+for gz_ in np.arange(P.Z0 + 8, P.Z1 - 8, 13.0):
+    for gx_ in np.arange(P.X0 + 8, P.X1 - 8, 13.0):
+        x, z = gx_ + (orng.random() - .5) * 8, gz_ + (orng.random() - .5) * 8
+        if not cell(forest, x, z) or cell(d_road, x, z) < 9 or cell(d_rail, x, z) < 9 or not free(x, z, 5): continue
+        props.append(dict(model='flora/grove_' + 'abc'[int(orng.integers(3))], x=round(x, 2), z=round(z, 2), yaw=round(float(orng.random()) * 6.28, 2), s=round(.9 + float(orng.random()) * .3, 2), kind='solid', r=3.2, hp=300, col=LEAF_C)); n_grove += 1
+# 單棵的樹：果園（蘋果樹，9 公尺一棵）、河邊的白楊、公路的行道樹、零星的橡樹與灌木
+def tree(model, x, z, r=.5, hp=60):
+    props.append(dict(model='flora/' + model, x=round(x, 2), z=round(z, 2), yaw=round(float(orng.random()) * 6.28, 2), s=round(.9 + float(orng.random()) * .25, 2), kind='tree', r=r, hp=hp, col=LEAF_C)); taken.append((x, z, 1.5))
+n_tree = 0
+ox_, oz_ = [s_['p'] for s_ in P.SITES if '蘋果園' in s_['n']][0]
+for az2 in np.arange(oz_ + 22, oz_ + 82, 9.0):
+    for ax2 in np.arange(ox_ - 45, ox_ + 45, 9.0):
+        x, z = ax2 + (orng.random() - .5) * 2, az2 + (orng.random() - .5) * 2
+        if free(x, z, 2) and cell(T, x, z) in (0, 1) and cell(d_road, x, z) > 5: tree('apple_a' if orng.random() < .5 else 'apple_b', x, z); n_tree += 1
+for i in range(0, len(river) - 1, 5):
+    x, z = river[i]; tx_, tz_ = river[i + 1][0] - x, river[i + 1][1] - z; L_ = math.hypot(tx_, tz_) or 1
+    for sd in (-1, 1):
+        if orng.random() < .5: continue
+        o_ = float(cell(wr, x, z)) + 7 + orng.random() * 6; px_, pz_ = x - tz_ / L_ * o_ * sd, z + tx_ / L_ * o_ * sd
+        if free(px_, pz_, 2) and cell(marsh, px_, pz_) < .2 and cell(d_road, px_, pz_) > 6: tree('poplar_a' if orng.random() < .5 else 'poplar_b', px_, pz_); n_tree += 1
+q = roads[0]['q']
+for i in range(0, len(q) - 1, 5):
+    x, z = q[i]; tx_, tz_ = q[i + 1][0] - x, q[i + 1][1] - z; L_ = math.hypot(tx_, tz_) or 1
+    for sd in (-1, 1):
+        px_, pz_ = x - tz_ / L_ * 7.5 * sd, z + tx_ / L_ * 7.5 * sd
+        if z > band_z(x, 'top', 120) and free(px_, pz_, 2.5) and cell(d_rail, px_, pz_) > 6 and orng.random() < .7: tree('oak_' + 'abc'[int(orng.integers(3))], px_, pz_); n_tree += 1
+for _ in range(700):
+    x, z = P.X0 + orng.random() * (P.X1 - P.X0), P.Z0 + orng.random() * (P.Z1 - P.Z0)
+    if cell(T, x, z) != 0 or not free(x, z, 3) or cell(d_road, x, z) < 6 or cell(d_rail, x, z) < 6 or cell(air_k, x, z) > .1 or cell(u, x, z) < cell(foot, x, z): continue
+    if orng.random() < .45: tree('oak_' + 'abc'[int(orng.integers(3))], x, z)
+    else: props.append(dict(model='flora/bush_a' if orng.random() < .5 else 'flora/bush_b', x=round(x, 2), z=round(z, 2), yaw=round(float(orng.random()) * 6.28, 2), s=round(.9 + float(orng.random()) * .5, 2), kind='tree', r=.8, hp=40, col=HEDGE_C))
+    n_tree += 1
+print('民房', sum(t.get('houses', 0) for t in P.TOWNS), [(t['n'], t.get('houses')) for t in P.TOWNS], '　樹籬段', n_hedge, '　森林樹叢', n_grove, '　單棵樹與灌木', n_tree, '　物件總數', len(props))
+
+# ================= 道路檢查（主人 2026-12-21：擺放要合邏輯，道路不能被擋住，要事先規劃好） =================
+# 每個有體積的物件與每座固定工事，離道路中心線的距離要大於「路的半寬＋自己的半徑」；鐵道同理。故意擋路的（谷口的門、龍牙、反戰車牆）標 block，不算錯。
+# 另外列出道路、鐵道跨過河與溪的位置：那些地方要有橋（還沒蓋的會列出來）。
+blocked = []
+def road_hit(x, z, r): return way_hit(x, z, max(r - 1.0, 0))            # 檢查時放寬 1 公尺（擺放時已經多留了）
+for e in props:
+    if e.get('block') or e.get('kind') in ('hedge', 'wire') or not e.get('r'): continue
+    hit = road_hit(e['x'], e['z'], min(float(e['r']), 9))
+    if hit: blocked.append((hit, e.get('model', e['kind']), round(e['x']), round(e['z'])))
+for e in props:
+    if e.get('kind') == 'hedge':
+        hit = road_hit(e['x'], e['z'], 1.4)
+        if hit: blocked.append((hit, '樹籬', round(e['x']), round(e['z'])))
+for g in patrols:
+    for (x, z), uid in zip(g['p'], g['t']):
+        hit = road_hit(x, z, {'casemate': 7.0, 'pit': 6.0, 'flush': 2.0}.get(BASE.get(ID2FILE_EARLY[uid], ('', 0))[0], 4.0))
+        if hit: blocked.append((hit, g['n'], round(x), round(z)))
+print('擋到道路或鐵道的物件：', len(blocked), '個', blocked[:12])
+need_bridge = []
+for nm, ln in [('道路', rd['q']) for rd in roads] + [('鐵道', rail), ('鐵道', spur)]:
+    prev = False
+    for x, z in ln:
+        wet = (P.X0 < x < P.X1 and P.Z0 < z < P.Z1) and (cell(T, x, z) == 4)
+        if wet and not prev: need_bridge.append((nm, round(float(x)), round(float(z)), '河' if cell(d_riv, x, z) < cell(wr, x, z) + 2 else ('沼澤' if cell(marsh, x, z) > .5 else '溪')))
+        prev = wet
+print('道路、鐵道跨水的位置（要有橋或堤道）：', need_bridge)
 
 # ================= 輸出 =================
 def crop(a): return a[M:-M, M:-M]
@@ -366,8 +526,6 @@ open(os.path.join(OUT, 'feat.bin'), 'wb').write(struct.pack('<II', PW, PH) + cro
 g2 = rgba(crop(CG), crop(TG))[1::2, 1::2]
 open(os.path.join(OUT, 'ground.bin'), 'wb').write(struct.pack('<II', PW // 2, PH // 2) + np.ascontiguousarray(g2).tobytes())
 # 通行資料（每 2 公尺一格）：減速×100、旗標（1 深水、2 爬不上去的陡坡）、減速原因
-gy, gxx = np.gradient(h)
-steep = np.hypot(gx_ := gxx, gy) > .75                                              # 坡度超過約 37 度
 deep = ((T == 3) & (u < -18)) | (riv & ~ford)
 names = ['', '涉水', '沼澤', '鬆沙', '反戰車壕']
 slow = np.zeros((GH, GW)); why = np.zeros((GH, GW), np.uint8)

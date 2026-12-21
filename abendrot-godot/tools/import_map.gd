@@ -18,6 +18,7 @@ var _flora := {}                 # 植被模型（assets/flora/，由 tools/impo
 # 舊版的樹與樹籬是用二十面體球拼的；這裡換成 Blender 做的模型。舊版沒有記樹種，用顏色、耐久與原本模型的高度分。
 const LEAF_COL := 0x55693a
 const BUSH_COL := 0x4d5f34
+const STONE_COLS := [0xb8ae98, 0xa99f88, 0xc2b8a0, 0xb0a48a]
 
 func _init() -> void:
 	if OS.get_cmdline_user_args().size() > 0:
@@ -108,12 +109,6 @@ func _flora_node(e: Dictionary, bin: PackedByteArray, i: int) -> Node3D:
 	var kind := str(e.kind)
 	var col := int(e.col)
 	var h0 := _terrain_data.height(e.x, e.z)
-	if e.has("model"):                                # 新圖的物件：直接指定模型（assets/ 底下的路徑，不含副檔名），位置貼地
-		var m := _plant(str(e.model), Vector3(e.x, h0 + float(e.get("dy", 0.0)), e.z), float(e.get("yaw", 0.0)), Vector3.ONE * float(e.get("s", 1.0)))
-		if e.has("tilt"):                             # 順著地面的坡度傾斜（木樁、刺蝟這類插在地上的東西）
-			var n := Vector3(_terrain_data.height(e.x - 1.0, e.z) - _terrain_data.height(e.x + 1.0, e.z), 2.0, _terrain_data.height(e.x, e.z - 1.0) - _terrain_data.height(e.x, e.z + 1.0)).normalized()
-			m.quaternion = Quaternion(Vector3.UP, n) * Quaternion(Vector3.UP, float(e.get("yaw", 0.0)))
-		return m
 	if kind == "hedge":
 		var a := Vector2(e.seg[0], e.seg[1])
 		var b := Vector2(e.seg[2], e.seg[3])
@@ -122,10 +117,16 @@ func _flora_node(e: Dictionary, bin: PackedByteArray, i: int) -> Node3D:
 		var hb := _terrain_data.height(b.x, b.y)
 		var long := length > 6.0                     # 長段用 10 公尺的模型，短段（2～3 公尺）用 3 公尺的，只微調長度，灌木才不會被壓扁
 		var name: String = ("hedge_oak" if _hash(i, 1) < 0.2 else ["hedge_a", "hedge_b", "hedge_c", "hedge_a", "hedge_b"][int(_hash(i, 2) * 5.0)]) if long else ["hedge_s_a", "hedge_s_b", "hedge_s_c"][int(_hash(i, 2) * 3.0)]
-		var mi := _plant(name, Vector3(e.t[0], (ha + hb) * 0.5, e.t[2]), atan2(b.x - a.x, b.y - a.y), Vector3(1.0, 1.0, length / (10.0 if long else 3.0)))
+		var mi := _plant(name, Vector3(e.x, (ha + hb) * 0.5, e.z), atan2(b.x - a.x, b.y - a.y), Vector3(1.0, 1.0, length / (10.0 if long else 3.0)))
 		mi.rotation.x = -atan2(hb - ha, length)       # 順著坡
 		mi.rotation_order = EULER_ORDER_YXZ
 		return mi
+	if e.has("model"):                                # 新圖的物件：直接指定模型（assets/ 底下的路徑，不含副檔名），位置貼地
+		var m := _plant(str(e.model), Vector3(e.x, h0 + float(e.get("dy", 0.0)), e.z), float(e.get("yaw", 0.0)), Vector3.ONE * float(e.get("s", 1.0)))
+		if e.has("tilt"):                             # 順著地面的坡度傾斜（木樁、刺蝟這類插在地上的東西）
+			var n := Vector3(_terrain_data.height(e.x - 1.0, e.z) - _terrain_data.height(e.x + 1.0, e.z), 2.0, _terrain_data.height(e.x, e.z - 1.0) - _terrain_data.height(e.x, e.z + 1.0)).normalized()
+			m.quaternion = Quaternion(Vector3.UP, n) * Quaternion(Vector3.UP, float(e.get("yaw", 0.0)))
+		return m
 	if kind == "tree" and col == BUSH_COL:
 		return _plant("bush_a" if _hash(i, 3) < 0.5 else "bush_b", Vector3(e.x, h0, e.z), _hash(i, 4) * TAU, Vector3.ONE * (0.9 + 0.4 * _hash(i, 5)))
 	if kind == "tree" and col == LEAF_COL:
@@ -133,6 +134,14 @@ func _flora_node(e: Dictionary, bin: PackedByteArray, i: int) -> Node3D:
 		var s := 0.92 + 0.2 * _hash(i, 5)
 		var name: String = ("poplar_a" if _hash(i, 3) < 0.5 else "poplar_b") if top > 9.0 else ("apple_a" if _hash(i, 3) < 0.5 else "apple_b") if top < 4.8 else ["oak_a", "oak_b", "oak_c"][int(_hash(i, 3) * 3.0)]
 		return _plant(name, Vector3(e.x, h0, e.z), _hash(i, 4) * TAU, Vector3(s, 0.94 + 0.16 * _hash(i, 6), s))
+	if kind == "solid" and not e.has("hp") and col in STONE_COLS and float(e.r) >= 3.6 and e.has("geo"):   # 舊圖的房子（方塊拼的，主人 2026-12-21：屋頂和破洞很怪）換成新的房屋模型
+		var box: AABB = MeshIO.mesh(bin, int(e.geo[0]), true).get_aabb()         # 舊模型的方向已經算進頂點裡，所以用外框的長寬判斷朝向
+		var wide := box.size.x >= box.size.z
+		var long_side := maxf(box.size.x, box.size.z)
+		var name: String = "houses/longhouse" if long_side > 13.0 else (["houses/house_a", "houses/house_b"][int(_hash(i, 3) * 2.0)] if box.size.y > 7.5 else ["houses/cottage_a", "houses/cottage_b"][int(_hash(i, 3) * 2.0)])
+		var deep := name == "houses/house_a"                                      # 這一款是深度比寬度長
+		var yaw := (0.0 if wide != deep else PI * 0.5) + (PI if _hash(i, 4) < 0.5 else 0.0)
+		return _plant(name, Vector3(e.x, h0, e.z), yaw, Vector3.ONE * clampf(long_side / (15.0 if name == "houses/longhouse" else 9.0), 0.9, 1.25))
 	if kind == "solid" and col == LEAF_COL and e.has("hp"):          # 一叢四棵的橡樹（森林、林帶）
 		var n := Node3D.new()
 		n.position = Vector3(e.x, h0, e.z)
