@@ -69,6 +69,8 @@ say "選單操作（要 xvfb-run，有畫面才收得到觸控）"
 drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate "$1" 2>&1 | grep "^結果"; }
 [ "$(drag --back)" = "結果 選單" ] && echo "通過 拖動捲動設定清單，放開不會按到手指下的鍵" || { echo "失敗 拖動捲動設定清單會按到手指下的鍵"; FAIL=1; }
 [ "$(drag --tap)" = "結果 戰場" ] && echo "通過 點一下按鍵仍然有效" || { echo "失敗 點一下按鍵沒有反應"; FAIL=1; }
+K=$(timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate --keep 2>&1 | grep "^捲動")
+echo "$K" | awk '{exit !($2 == $4 && $2 > 0)}' && echo "通過 在設定頁點選項，清單停在原處（$K）" || { echo "失敗 在設定頁點選項，清單跳走了（$K）"; FAIL=1; }
 
 say "三、網頁版"
 sh tools/export_web.sh

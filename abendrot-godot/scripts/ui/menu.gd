@@ -70,6 +70,11 @@ func show_page(which: String) -> void:
 	_s = get_viewport_rect().size
 	position = Vector2.ZERO          # 上層不是版面節點，要自己把大小設成整個螢幕
 	size = _s
+	# 同一頁重排（例如在設定頁點了一個選項）時，清單要停在原本捲到的位置，不要跳回最上面（主人 2026-12-21 回報的老問題）
+	var keep: Array = []
+	if _ui and which == "":
+		for sc: ScrollContainer in _ui.find_children("*", "ScrollContainer", true, false):
+			keep.append(sc.scroll_vertical)
 	if _ui:
 		_ui.queue_free()
 		_ui = null
@@ -112,6 +117,16 @@ func show_page(which: String) -> void:
 		"settings": _settings()
 		"book": _book()
 		"unit": _unit()
+	if not keep.is_empty():
+		_restore_scroll.call_deferred(_ui, keep)
+
+## 把各個清單捲回重排前的位置（內容要排好一幀才知道高度，所以延後做）
+func _restore_scroll(ui: Control, keep: Array) -> void:
+	if not is_instance_valid(ui):
+		return
+	var list := ui.find_children("*", "ScrollContainer", true, false)
+	for i in mini(list.size(), keep.size()):
+		(list[i] as ScrollContainer).scroll_vertical = int(keep[i])
 
 # ───────────── 共用的小工具 ─────────────
 
@@ -871,8 +886,7 @@ func _settings() -> void:
 	_put(edit, w - P(120), P(8), P(108), P(38), head)
 	# 左：畫面預覽
 	var pv_w := (w - P(24)) * 0.42
-	var pv := ModelPreview.new()
-	pv.ready.connect(func(): pv.show_unit(PlayerBuilder.build(Game.loadout.mod)))
+	var pv := SettingsPreview.new()
 	_put(pv, P(12), P(96), pv_w, pv_w * 0.46)
 	pv.position += frame.position
 	var tag := _txt("預覽：切換畫面選項會即時改變", 13.2, Color8(201, 192, 162))
