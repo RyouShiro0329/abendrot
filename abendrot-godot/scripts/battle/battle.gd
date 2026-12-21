@@ -17,6 +17,7 @@ var shots := Shots.new()
 var rockets := Rockets.new()
 var ai := EnemyAI.new()
 var theater := Theater.new()
+var events := BattleEvents.new()
 var beach := BeachFire.new()
 var hud := Hud.new()
 var mission := Mission.new()
@@ -115,6 +116,15 @@ func _ready() -> void:
 	theater.ai = ai
 	theater.rockets = rockets
 	add_child(theater)
+	events.battle = self
+	events.combat = combat
+	events.ai = ai
+	events.theater = theater
+	events.view = view
+	events.world = view.world
+	theater.events = events
+	if not DevArgs.has("nofoes"):
+		add_child(events)
 	beach.combat = combat
 	beach.ai = ai
 	beach.shots = shots

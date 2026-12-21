@@ -93,6 +93,10 @@ func set_dither(strength: float) -> void:
 func set_outline(on: bool) -> void:
 	_post.set_shader_parameter("lines", 1.0 if on else 0.0)
 
+## 濃霧：霧從 near 公尺開始、到 far 公尺全白；near 給負的就恢復平常
+func set_fog(near: float, far_at: float) -> void:
+	_post.set_shader_parameter("fog_range", Vector2(near, far_at))
+
 func is_landscape() -> bool:
 	return _view.size.x > _view.size.y
 

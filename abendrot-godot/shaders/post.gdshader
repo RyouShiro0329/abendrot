@@ -8,6 +8,7 @@ uniform sampler2D id_tex : filter_nearest, repeat_disable;
 uniform float lines = 1.0;      // 邊線開關
 uniform float quant = 1.0;      // 顏色分階開關
 uniform float far = 170.0;
+uniform vec2 fog_range = vec2(-1.0);   // 霧從多遠開始、到多遠全白（公尺）；負的＝照平常（鏡頭最遠距離的 55%～97%）
 uniform int debug = 0;
 
 void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
@@ -55,7 +56,7 @@ void fragment() {
 		c = mix(vec3(.93, .62, .36), vec3(.42, .33, .40), smoothstep(.35, 1., y01));
 		c = mix(c, vec3(.98, .78, .48), smoothstep(.3, 0., y01) * .6);
 	} else {                       // 遠景霧，分 5 階
-		float f = smoothstep(far * .55, far * .97, z);
+		float f = fog_range.x < 0. ? smoothstep(far * .55, far * .97, z) : smoothstep(fog_range.x, fog_range.y, z);
 		c = mix(c, vec3(.80, .56, .38), floor(f * 5. + mix(.5, bayer(FRAGCOORD.xy), px_dither) * .999) / 5.);
 	}
 	if (quant > .5) c = floor(clamp(c, 0., 1.) * 20. + .5 + (bayer(FRAGCOORD.xy) - .5) * .5 * px_dither) / 20.;

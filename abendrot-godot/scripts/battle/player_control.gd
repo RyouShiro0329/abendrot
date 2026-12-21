@@ -266,6 +266,23 @@ func _store(dt: float) -> void:
 		combat.announced.emit("指定武器已補彈")
 	carried = ""
 
+## 補給：每件武器補回載彈量的 share（1＝補滿）。背部的飛彈與曲射砲也補
+func resupply(share: float) -> void:
+	for s in slots:
+		if s.part == null or not s.part.alive:
+			continue
+		var full := loadout.ammo_for(s.kind, s.long)
+		if s.kind == "can":
+			for kind: String in full:
+				var add := mini(ceili(int(full[kind]) * share), int(full[kind]) - int(s.shells.get(kind, 0)))
+				if add > 0:
+					s.shells[kind] = int(s.shells.get(kind, 0)) + add
+					s.ammo += add
+		else:
+			s.ammo = mini(int(full.n), s.ammo + ceili(int(full.n) * share))
+	if back == "msl" or back == "how":
+		back_ammo = mini(_back_max, back_ammo + ceili(_back_max * share))
+
 ## 靠近殘骸 6 公尺內回收彈藥，每具一次：主砲補 3 發（88 長砲 2 發；野戰補給再多 1 發）、機砲 150 發、火箭 6 發、背部 3～4
 func _salvage() -> void:
 	for w in combat.wrecks:

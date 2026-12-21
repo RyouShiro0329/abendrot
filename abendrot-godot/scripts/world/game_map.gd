@@ -111,7 +111,7 @@ func roster() -> Array:
 	var patrols: Array = info.get("patrols", [])
 	for gi in patrols.size():
 		var g: Dictionary = patrols[gi]
-		if g.has("opt") and randf() >= float(g.opt):
+		if g.has("opt") and randf() >= float(g.opt) and not DevArgs.has("allopt"):   # 開發用：--allopt 機率出場的小隊全部出場
 			continue
 		var ids: Array = g.get("t", [])
 		for j in ids.size():

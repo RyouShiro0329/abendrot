@@ -39,6 +39,13 @@ need "煙幕　剩 1" "煙霧彈可以放，剩 1 次"
 need "被發現倍率 0.968" "砲口制退器與低噪音液壓泵改變被發現距離（1.1×0.88）"
 need "legR 224/224" "腿耐久算進捷系套件（160×1.25×1.12）"
 need "物資 L" "任務物資帶上戰場"
+sim --at=-47,-372 --orbit=0 --frames=900 --grace=0 --seed=3 --raid
+need "空襲機隊來襲" "機場空襲會來"
+need "俯衝轟炸" "禿鷲會俯衝投彈"
+sim --at=120,-60 --orbit=0 --frames=1200 --grace=0 --seed=3 --allopt
+need "報死鳥在頭上盤旋" "觀測機看到座機會報座標"
+sim --at=-47,-372 --orbit=0 --frames=300 --grace=0 --seed=3 --event=supply
+need "友軍空投補給箱已降落" "隨機事件會發生（補給空投）"
 
 say "三、網頁版"
 godot --headless --path . --export-release Web web/index.html 2>&1 | grep -E "^ERROR"; rm -f web/*.import
