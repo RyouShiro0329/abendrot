@@ -16,6 +16,7 @@ func _init() -> void:
 	_catalog()
 	_terrain()
 	_mission()
+	_supply()
 	print("全部通過" if _fail == 0 else "有 %d 項失敗" % _fail)
 	quit(1 if _fail else 0)
 
@@ -140,3 +141,64 @@ func _mission() -> void:
 	m.setup((info.ms as Array)[0])
 	ok("等級一戰區有 7 項作戰目標、3 個登陸點、69 個小隊", m.objectives.size() == 7 and (info.dz as Array).size() == 3 and (info.patrols as Array).size() == 69)
 	ok("第一項目標是灘頭砲廓群、第二項只算海岸砲廓", m.objectives[0].squad == "灘頭砲廓群" and m.objectives[1].eid == "m272")
+
+## 補給券、細部改裝、國籍件、野戰套件、任務物資（數值照舊版 prog.js 與 game.js）
+func _supply() -> void:
+	var xp := Progress.xp
+	var talents := Progress.talents.duplicate()
+	var keep := Supply.snapshot().duplicate(true)
+	Supply.restore({})
+	Progress.talents = []
+	Progress.xp = 0
+	ok("細部改裝六個欄位、國籍件 9 個、套件 9 個", Fittings.data().slots.size() == 6 and Fittings.data().kits.size() == 9 and Fittings.slot("hyd").o.size() == 8)
+	ok("沒有補給券時買不了砲口制退器", not Supply.buy("muz", "brake"))
+	Supply.earned = 100
+	ok("二等兵買不了一等兵才能買的砲口制退器", not Supply.buy("muz", "brake") and Supply.blocked("muz", "brake") == "一等兵可買")
+	Progress.xp = 500
+	ok("中士買砲口制退器：花 12 張，剩 88", Supply.buy("muz", "brake") and Supply.available() == 88)
+	ok("免費的腿部護套不用買", Supply.blocked("skirt", "boots") == "")
+	var l := Loadout.new()
+	l.mod.muz = "brake"
+	l.mod.skirt = "boots"
+	l.mod.breech = "reserve"
+	l.fix()
+	ok("還沒買的備用主砲彈架會被退回不裝", l.mod.breech == "none" and l.mod.muz == "brake")
+	ok("細部改裝算進總重：40.15 + 0.3 + 0.8", absf(float(l.weights().total) - 41.25) < 0.01, str(l.weights().total))
+	ok("腿部護套：腿耐久倍率 1.25 × 1.2", absf(float(l.derive().leg_hp) - 1.5) < 0.001)
+	ok("砲口制退器：被發現距離 ×1.1", absf(float(l.derive().loud) - 1.1) < 0.001)
+	Supply.buy("breech", "reserve")
+	l.mod.breech = "reserve"
+	ok("備用主砲彈架：短砲 68 發、長砲 24 發", l.capacity("can") == 68 and l.capacity("c88") == 24)
+	Supply.buy("breech", "ram")
+	l.mod.breech = "ram"
+	l.fix()
+	ok("電動推彈器：短砲 56 發，配彈跟著減到 56", l.capacity("can") == 56 and int(l.mod.ap) == 56)
+	ok("買國籍件 14 張、改二型 10 張", Supply.buy("fc", "field_de") and Supply.grade("field_de") and Supply.available() == 88 - 12 - 14 - 14 - 10)
+	l.mod.fc = "field_de"
+	ok("德系校準鏡座二型：主砲散布 ×0.90、轉向 ×0.96", absf(float(l.factors().sp) - 0.9) < 0.0001 and absf(float(l.factors().turn) - 0.96) < 0.0001)
+	Supply.earned = 200
+	ok("買捷系套件 44 張", Supply.buy_kit("cz") and Supply.kit_mark("cz") == 1)
+	l.mod.kit = "cz"
+	ok("捷系套件一型：承載 +3 噸、腿耐久 ×1.12", is_equal_approx(float(l.weights().cap), 49.0) and absf(float(l.factors().leg) - 1.12) < 0.0001)
+	ok("套件升二型原價 20 張", Supply.upgrade_cost("cz") == 20)
+	Supply.sorties["cz"] = 2
+	ok("帶著撤離 2 場後升二型半價 10 張", Supply.upgrade_cost("cz") == 10 and Supply.upgrade_kit("cz") and Supply.kit_mark("cz") == 2)
+	ok("升三型要三等士官長", not Supply.upgrade_kit("cz"))
+	var before := Supply.available()
+	ok("兌換搶修備件 10 張，放進庫存", Supply.exchange("repair") and Supply.available() == before - 10 and int(Supply.stock.repair) == 1)
+	Supply.stock.selected = "repair"
+	ok("出擊帶走一件，庫存變 0；帶回來變 1", Supply.issue() == "repair" and int(Supply.stock.repair) == 0)
+	Supply.give_back("repair")
+	ok("沒用掉的帶回庫存", int(Supply.stock.repair) == 1)
+	Progress.talents = ["f1", "f2", "fA", "f3", "f5", "f6", "fX"]
+	ok("彈藥架獵手機率封頂 24%", is_equal_approx(Progress.rack_chance(), 0.24))
+	Progress.talents = ["s1", "s2"]
+	ok("曳光指示的前置是二選一（只有火箭快速裝填也能點）", Progress.can_buy("s4"))
+	Progress.talents = ["a1", "a3", "a5", "aY"]
+	Progress.refund("a3")
+	ok("退還戰場損管，靠它的野戰補給與損管長一起退", Progress.talents == ["a1"])
+	Progress.talents = talents
+	Progress.xp = xp
+	Supply.restore(keep)
+	Progress.save()                    # 檢查過程會存檔，最後把原本的內容存回去
+	Supply.save()

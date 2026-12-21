@@ -34,6 +34,11 @@ sim --at=-47,-372 --orbit=0 --frames=400 --grace=99 --seed=3 --fire --backfire -
 need "右臂彈 1[0-9] " "88 長砲管有開火（20 發裡用掉幾發）"
 sim --at=-47,-372 --orbit=0 --frames=300 --grace=99 --seed=3 --free --fire
 need "右臂彈 5[0-9] " "自由瞄準時主砲能開火"
+sim --at=-47,-372 --orbit=0 --frames=300 --grace=99 --seed=3 --ownall --carry=L --smoke --mod=sup:smoke,muz:brake,skirt:mesh,kit:cz,hyd:quiet
+need "煙幕　剩 1" "煙霧彈可以放，剩 1 次"
+need "被發現倍率 0.968" "砲口制退器與低噪音液壓泵改變被發現距離（1.1×0.88）"
+need "legR 224/224" "腿耐久算進捷系套件（160×1.25×1.12）"
+need "物資 L" "任務物資帶上戰場"
 
 say "三、網頁版"
 godot --headless --path . --export-release Web web/index.html 2>&1 | grep -E "^ERROR"; rm -f web/*.import

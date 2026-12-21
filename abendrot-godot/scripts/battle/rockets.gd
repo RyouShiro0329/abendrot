@@ -92,6 +92,8 @@ func _explode(s: Shell, at: Vector3, from_player: bool) -> void:
 	fx.boom(at, 1.7 if s.radius > 0.0 else (2.6 if s.big else 0.85))
 	fx.scorch(at, 2.4 if s.big else 1.6)
 	var radius := s.radius if s.radius > 0.0 else (11.0 if s.big else (4.5 if from_player else 5.0))
+	if from_player and Progress.has("fY"):
+		radius *= 1.25                     # 彈幕支援：座機所有曲射彈、火箭、飛彈的爆風半徑
 	var damage := s.damage if s.damage > 0.0 else (75.0 if s.big else (55.0 if from_player else 40.0))
 	var targets: Array[Unit] = combat.units.duplicate() if from_player else ([combat.player] as Array[Unit])
 	for u in targets:

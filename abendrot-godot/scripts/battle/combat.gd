@@ -28,6 +28,16 @@ var last_ricochet := false
 var focus: Part                      # 座機目前鎖定的部位（天賦「弱點分析」用）
 var player_era := 0                  # 座機還剩幾塊反應裝甲
 var player_hit_time := -1e9          # 座機上次中彈的時間
+# 下面幾項由 battle/player_control.gd 在出擊時設定、戰鬥中更新
+var player_loud := 1.0               # 被發現距離的倍率（引擎、液壓、套件）
+var player_noise := 0.0              # 開火的聲響還剩幾秒（期間附近的敵人會被驚動）
+var player_smoke_until := -1e9       # 座機的煙幕放到什麼時候
+var player_mesh := 0.0               # 側裙鐵絲網還剩多少耐久（0＝沒裝或破了）
+var player_kit_hp := 0.0             # 英系套件還剩多少耐久（0＝沒裝或被打掉）
+var player_rack := 0.08              # 座機被打穿車體時彈架誘爆的機率（濕式彈架 3%）
+var player_rkt := 1.0                # 座機的爆風打在敵方腿與履帶上的倍率（英系套件）
+## 側裙網破了、英系套件被打掉
+signal fitting_lost(what: String)
 var clock := 0.0
 var _small_label := 0.0              # 機砲命中的數字不要每發都跳
 
@@ -137,9 +147,15 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			player_era -= 1
 			noted.emit(at, "反應裝甲作動（剩 %d）" % player_era, "y")
 			fx.flash(at, 1.8, 3.0)
-		if not ric and big and p.main and randf() < 0.08:
+		if not ric and big and p.main and randf() < player_rack:
 			d += 28.0
 			noted.emit(at, "彈架誘爆", "r")
+		if player_mesh > 0.0 and (p.key == "plL" or p.key == "plR"):    # 側裙鐵絲網：側面中彈就耗損，小口徑傷害打七折
+			player_mesh -= 6.0 if big else 10.0
+			if not big:
+				d *= 0.7
+			_mesh_check()
+		_kit_wear(d)
 		var lp := at + Vector3(0, 1.35, 0)
 		if ric:
 			if big:
@@ -148,7 +164,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			noted.emit(lp, ("致命一擊 " if crit else "") + p.label + " -" + str(roundi(d)), "r")
 	p.hp -= d
 	last_ricochet = ric
-	if from_player and big and not ric and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < 0.15:
+	if from_player and big and not ric and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < Progress.rack_chance():
 		p.hp = 0.0                                    # 彈藥架獵手
 		noted.emit(at + Vector3(0, 1.5, 0), "彈藥架命中", "r")
 	if not u.is_player and u.alive:
@@ -166,6 +182,22 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	if u.is_player:
 		shaken.emit(0.45 if big else 0.06)
 
+func _mesh_check() -> void:
+	if player_mesh <= 0.0:
+		player_mesh = 0.0
+		noted.emit(player.pos + Vector3(0, 3.5, 0), "側裙鐵絲網被打斷", "r")
+		fitting_lost.emit("mesh")
+
+## 英系套件會被打掉：每次受傷扣傷害的 35%
+func _kit_wear(d: float) -> void:
+	if player_kit_hp <= 0.0:
+		return
+	player_kit_hp -= d * 0.35
+	if player_kit_hp <= 0.0:
+		player_kit_hp = 0.0
+		noted.emit(player.pos + Vector3(0, 3.5, 0), "野戰套件被打掉", "r")
+		fitting_lost.emit("kit")
+
 ## 爆風：半徑 radius 內還活著的部位都分到傷害，越近越重，裝甲會抵掉一部分
 func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null) -> void:
 	if t == null or not is_instance_valid(t):
@@ -182,6 +214,10 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null) 
 		if d > radius:
 			continue
 		var x := dmg * (1.0 - d / radius) * 60.0 / (60.0 + p.armor) * randf_range(0.85, 1.15)
+		if t.is_player and player_mesh > 0.0:
+			x *= 0.7                              # 側裙鐵絲網讓爆風提前引爆
+		elif not t.is_player and (p.kind == "leg" or p.kind == "track"):
+			x *= player_rkt
 		p.hp -= x
 		any = true
 		total += x
@@ -199,6 +235,8 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null) 
 	if not any:
 		return
 	t.wake()
+	if t.is_player:
+		_kit_wear(total)
 	if t.is_player and top and total >= 1.0:
 		noted.emit(t.pos + Vector3(0, 2.8, 0), "爆風 %s -%d" % [top.label, roundi(total)], "r" if total >= 25.0 else "o")
 	if t.alive and t.hull().hp <= 0.0:

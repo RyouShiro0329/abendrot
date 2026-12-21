@@ -24,6 +24,8 @@ var _clock := 0.0
 var _mission_tick := 0.0
 var _ended := false
 var _xp := 0                     # 這場得到的經驗
+var _tp := {"kill": 0, "goal": 0, "mission": 0}   # 這場得到的補給券（當下就入帳，這裡只是給結算畫面看明細）
+var _small_kills := {"dn": 0, "z": 0}             # 無人機與自走蜘蛛每 3 台、自爆車每 4 台才給 1 張
 var pilot := PlayerControl.new()
 var player: Unit
 var dev_walk := 0.0              # 開發用：自動往鏡頭方向走的速度
@@ -131,6 +133,7 @@ func _ready() -> void:
 	pilot.combat = combat
 	add_child(pilot)
 	pilot.setup()
+	pilot.carried = Supply.issue()     # 從庫存拿出這次要帶的任務物資
 	hud.view = view
 	hud.controls = controls
 	hud.pilot = pilot
@@ -152,6 +155,15 @@ func _on_killed(u: Unit, _ammo: bool) -> void:
 		Sound.i.music("")                 # 座機被擊毀：音樂淡出
 	if u != player:
 		_xp += int(Progress.KILL_XP.get(u.kind, 12))
+		var n := int(Supply.KILL.get(u.kind, 1))
+		if u.kind == "d" or u.kind == "n" or u.kind == "z":
+			var key := "z" if u.kind == "z" else "dn"
+			_small_kills[key] = int(_small_kills[key]) + 1
+			n = 1 if int(_small_kills[key]) % (4 if key == "z" else 3) == 0 else 0
+		n = mini(n, Supply.KILL_CAP - int(_tp.kill))       # 一場作戰任務的擊毀券有上限
+		if n > 0:
+			_tp.kill = int(_tp.kill) + n
+			Supply.earn(n)
 	if u == player and DevArgs.has("log"):
 		print("［戰場］座機被擊毀")
 
@@ -172,11 +184,21 @@ func end(won: bool, reason: String) -> void:
 	var obs := []
 	for ob in mission.objectives:
 		obs.append({n = ob.name, done = ob.done()})
+	var ms: Dictionary = (map.info.get("ms", [{}]) as Array)[0]
 	if won:
-		_xp += int((map.info.get("ms", [{}]) as Array)[0].get("xp", 0))
+		_xp += int(ms.get("xp", 0))
+		_tp.mission = int(ms.get("tp", 0))
+		Supply.earn(int(_tp.mission))
+	if player.alive:                   # 活著回基地：沒用掉的任務物資帶回去；套件多一場熟練，被打掉的英系套件修好
+		Supply.give_back(pilot.carried)
+		var kit := str(Game.loadout.mod.kit)
+		if kit != "none":
+			Supply.sorties[kit] = int(Supply.sorties.get(kit, 0)) + 1
+		Supply.kit_on = true
+		Supply.save()
 	var rank_before := Progress.rank_name()
 	Progress.add_xp(_xp)
-	Game.result = {won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs, xp = _xp, rank = Progress.rank_name(), promoted = Progress.rank_name() != rank_before}
+	Game.result = {won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs, xp = _xp, vouchers = _tp, rank = Progress.rank_name(), promoted = Progress.rank_name() != rank_before}
 	finished.emit()
 
 ## 產生一台單位並放到地圖上。which 是單位序號或檔名
@@ -203,6 +225,10 @@ func _process(dt: float) -> void:
 		var before := mission.done_count()
 		mission.refresh(combat.units, ai)
 		if mission.done_count() > before:
+			var got := mission.done_count() - before   # 每完成一項：10 張補給券、40 功勳
+			_tp.goal = int(_tp.goal) + Supply.OBJECTIVE * got
+			Supply.earn(Supply.OBJECTIVE * got)
+			_xp += 40 * got
 			combat.announced.emit("作戰目標完成　%d／%d" % [mission.done_count(), mission.objectives.size()])
 		if mission.completed() and player.alive:
 			combat.announced.emit("全部作戰目標完成　作戰勝利")
@@ -231,6 +257,8 @@ func _dev() -> void:
 		for sl in pilot.slots:
 			if sl.kind != "gat":
 				sl.want = 0.4
+	if DevArgs.has("smoke") and _frames == 60:      # 開發用：--smoke 放一次煙幕
+		pilot._smoke()
 	if DevArgs.has("backfire") and _frames % 120 == 30:
 		pilot._back_want = true
 	if DevArgs.has("evac") and _frames == 40:      # 開發用：直接撤離，測結算流程
@@ -249,6 +277,6 @@ func _dev() -> void:
 		for sq in ai.squads:
 			if sq.fighting:
 				fighting += 1
-		print("［戰場］座機位置 ", player.pos.snapped(Vector3.ONE * 0.1), " 右臂彈 ", pilot.slots[0].ammo, " 左臂彈 ", pilot.slots[1].ammo, " 背部 ", pilot.back, pilot.back_ammo, " 交戰小隊 ", fighting, " 剩餘敵方 ", combat.units.size(), " 座機 ", "存活" if player.alive else "擊毀", " ", ", ".join(hp))
+		print("［戰場］座機位置 ", player.pos.snapped(Vector3.ONE * 0.1), " 右臂彈 ", pilot.slots[0].ammo, " 左臂彈 ", pilot.slots[1].ammo, " 背部 ", pilot.back, pilot.back_ammo, " 交戰小隊 ", fighting, " 剩餘敵方 ", combat.units.size(), " 補給券 ", _tp, " 煙幕剩 ", pilot.smoke_left, " 物資 ", pilot.carried, " 被發現倍率 ", snappedf(combat.player_loud, 0.001), " 座機 ", "存活" if player.alive else "擊毀", " ", ", ".join(hp))
 		view.save_shot(DevArgs.text("shot"))
 		get_tree().quit()
