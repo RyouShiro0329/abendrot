@@ -1,3 +1,7 @@
+往日餘暉 v0.98.0（Godot 版）
+時間：2026-12-21（Asia/Taipei）
+Godot Android 版接上雲端存檔與 Google 登入：一、`scripts/cloud_android.gd` 直接打 Firebase REST（幽靈帳號、Google 登入換 Firebase 帳號、權杖更新、Firestore 讀寫），和網頁版共用同一份雲端存檔與同一個項目 `abendrot-godot`，同一個 Google 帳號網頁版與 APK 進度互通；二、`android-plugin/` 新增 Google 登入外掛（Credential Manager），APK 改用 Gradle 打包（`tools/android_template.sh`、Actions 同步修改並檢查外掛有裝進 APK）；三、開始畫面的 APK 更新提醒列移到右上角版本號下面，不再重疊；四、新增 `tests/android-cloud.gd`（桌面加 `--cloud-android` 對正式專案實測，測完刪除測試帳號）。
+
 往日餘暉 v0.96.1
 時間：2026-12-21（Asia/Taipei）
 修復武裝導彈列車（`train.py`／`models.js`／`game.js`）多處懸空問題並升級 `tests/check-floating.py` 分件獨立檢查：一、`train.py` 原把所有車廂與設施疊在原點 `(0,0,0)`，互相遮蔽間隙；已升級 `tests/check-floating.py` 改為針對多單位腳本逐件獨立檢查；二、`r_loco` 與 `r_deck` 轉向架補齊鋼製枕樑 `bolster` 並加高彈簧 `spring`，徹底消除底盤與轉向架間 4.5～5 公分空隙；三、導彈車豎起架 `r_ers` 樞軸降低（`M.ersG` `1.55 → 1.44`）、補樞軸座 `pivbr` 並加高托架 `cradle` 貼合導彈 `r_rkt`；四、防空車 `r_ftur` 補齊中央立柱 `ped` 承托雙聯 20mm 機砲 `r_fgun`；五、`game.js` 的 `trainStep()` 補齊 `c.pos.y = height(x, z) + 0.26`，確保車輪緊貼鋼軌頂面。

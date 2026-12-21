@@ -5,3 +5,9 @@ abendrot-game/dev.html
 *.blend1
 tests/out/
 tests/package-lock.json
+
+# Godot Android：Gradle 打包範本（打包時用 --install-android-build-template 裝）、Google 登入外掛的建置產物
+abendrot-godot/android/
+abendrot-godot/addons/google_signin/bin/
+abendrot-godot/android-plugin/build/
+abendrot-godot/android-plugin/.gradle/

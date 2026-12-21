@@ -60,7 +60,7 @@
 - 選單：用版面節點排；戰術地圖、出擊地圖、模型檢視、受損圖、機庫各是一個獨立節點，縮放、裁切、觸控交給引擎。
 - 輸入：鍵盤用引擎的按鍵對應（InputMap）登記，觸控多指各自歸屬。
 - 音效：匯流排、播放器池；提示音現場合成成波形。
-- 存檔：使用者資料夾裡的 JSON；雲端存檔只在網頁版接瀏覽器。
+- 存檔：使用者資料夾裡的 JSON；雲端存檔網頁版接瀏覽器的 Firebase 程式庫，Android 版直接打 Firebase REST API（v0.98.0）。
 - 資料：模型、地圖、機庫、百科文字、天賦與改裝表都由 `tools/` 的工具從舊版轉成資料檔，遊戲只讀資料。
 - 敵方行為：拆成總管（`enemy_ai.gd`）、射擊（`gunnery.gd`）、移動（`driving.gd`）、飛行（`air.gd`）四個檔。
 
@@ -90,6 +90,12 @@
   - 受損圖：原本是沒有光影、沒有描邊的單色小畫面，看起來糊成一團。改照舊版 `xr.js`／`pipe.inset`：表面紋路與 6 階光影、每個部位一個物件編號，後製（`shaders/damage_post.gdshader`）畫外輪廓與部位分界線；敵機的是深藍格線底，打掉的部位畫成網點青灰殘影，命中點有閃光球與擴散圈；像素粗細和戰場一致。機名、命中結果加深色底，瞄準部位依耐久變綠、黃、紅。
   - 開發用參數：`--tapfoe`（點最近的另一台敵人）、`--look=dx,dy`（模擬拖曳畫面），`tests/run_all.sh` 已加檢查。
 
+- **2026-12-21 Android 雲端存檔與 Google 登入（v0.98.0，主人在 Firebase 與 Google Cloud 登記好 Android 的套件名稱 `org.abendrot.game`、正式金鑰 SHA-1 與 OAuth 用戶端後要求接上）**：
+  - 和網頁版用同一份 Firestore 文件（`users/{uid}`）與同一個項目 `abendrot-godot`，上傳規則相同（先讀回雲端、只改這一項、舊版欄位原樣保留、雲端內容無法辨識就不上傳）。所以網頁版和 APK 用同一個 Google 帳號登入，進度互通。幽靈帳號各自獨立（APK 解除安裝或清除資料就找不回來）。
+  - APK 沒有 Firebase 的 JS 程式庫，`scripts/cloud_android.gd` 直接打 REST：`accounts:signUp`（幽靈帳號）、`accounts:signInWithIdp`（Google）、`securetoken` 換權杖、Firestore 的 GET／PATCH（不帶 updateMask＝整份取代，同網頁版的 setDoc）。請求帶 `X-Android-Package` 與 `X-Android-Cert`，API 金鑰之後加上 Android 限制也能用。登入狀態（refresh token）存在 `user://cloud_session.json`。
+  - Google 登入：`android-plugin/` 是 Godot Android 外掛（v2，單例 `GoogleSignIn`），用 Android 的 Credential Manager（`GetSignInWithGoogleOption`，serverClientId＝Web 用戶端 ID）拿 Google 的 ID token，再交給 Firebase。外掛要 Gradle 打包才裝得進 APK，所以 Android 匯出改成 `gradle_build/use_gradle_build=true`，打包前要先跑 `tools/android_template.sh`（Actions 已加這一步，並檢查 APK 裡有外掛）。手機要有 Google Play 服務。
+  - 已測：桌面加 `--cloud-android` 走同一套 REST，`tests/android-cloud.gd` 對正式專案實測幽靈帳號登入、權杖過期自動換新、上傳保留舊版項目與欄位、下載、重開後仍登入、雲端內容壞掉不覆蓋、測完刪帳號，全部通過；本機用 Gradle 實際打出 APK，確認外掛類別與 manifest 都在。**Google 登入本身只能在實機上驗證**（要正式金鑰簽章的 APK 與 Google Play 服務），待主人實測。
+  - 同時：開始畫面的 APK 更新提醒列移到右上角版本號下面（主人回報橫拿時兩者重疊）。
 - **2026-12-21 修正轉動畫面卡頓（主人回報「轉動螢幕的時候超級卡頓」）**：網頁版（WebGL）與手機顯示卡要到某種著色器組合「第一次被畫到」時才編譯，所以第一次把鏡頭轉向沒看過的方向會卡 0.5～0.7 秒，第一次開砲卡約 1.1 秒（雲端瀏覽器實測；同一個方向轉第二次就順）。編好的著色器整個遊戲期間都留著，所以依主人的建議改在開遊戲時預熱：`scripts/render/preheat.gd` 在開始畫面後面另開一個看不見的像素畫面，擺一小塊地面、草、座機、一台敵機、登陸艇、粒子、地面印記、碎塊、受損圖，照戰場設定畫 4 幀後刪掉。實測只靠這個，戰場裡轉鏡頭與第一次開砲都不再卡，進戰場不用另外遮畫面（第一版曾在戰場裡遮 10 幀把整張地圖畫一次，比對後確認不需要，已拿掉）。新增會畫出來的著色器或新的畫法（例如新的粒子池）時，要記得在 `preheat.gd` 裡也擺一個。開發用參數：`--spin[=每幀弧度]` 讓鏡頭一直轉並印出［卡頓］與［負擔］，`--nopreheat` 關掉預熱比對。
 - 同一次發現 `.gitignore` 的 `data/` 把 `assets/data/`（天賦、細部改裝、百科資料）也擋掉了，倉庫裡一直沒有這三個檔，乾淨取出的倉庫跑不起來；改成只擋 `abendrot-godot/data/`，三個檔用 `tools/bake_data.mjs`、`tools/bake_book.mjs` 重新產生後放進倉庫。
 
@@ -108,7 +114,7 @@
   - 測試補齊時抓到並修掉：同時換背部／引擎與加掛裝甲時，座機的背部武器判斷錯誤（`scripts/units/player_builder.gd`）。
   - 天賦節點是 36 個（先前文件誤寫 39）。
 - 階段 9 的注意事項：
-  - 雲端存檔只有網頁版；Android APK 版沒有（Google 登入要另外處理）。
+  - ~~雲端存檔只有網頁版~~：v0.98.0 起 Android APK 也有，見下方「Android 雲端存檔」。
   - 上傳只改 `abendrot-godot` 這一項，其餘項目與欄位原樣保留（已用匿名測試帳號對正式專案實測，測完刪除）。Google 帳號登入要按彈出視窗，沒辦法自動測，待主人實機確認。
   - 舊版的上傳是「用那台裝置的存檔整份蓋過雲端」。在另一台沒下載過的裝置用舊版上傳，雲端裡 Godot 版的這一項會被蓋掉。同一台裝置不會，因為 Godot 版也把這一項寫進瀏覽器的存檔。
   - 雲端存的是經驗、天賦、配備；畫面與聲音設定是各裝置自己的，不上傳。

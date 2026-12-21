@@ -9,7 +9,10 @@
 | `scenes/main.tscn`、`scripts/app.gd` | 最外層：在基地選單與戰場之間切換 |
 | `scripts/game.gd` | 整個遊戲共用的狀態：畫面設定（存在裝置上）、登陸點、上一場的結果 |
 | `scripts/audio/sound.gd` | 音效與音樂：音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
-| `scripts/cloud_save.gd` | 雲端存檔（只有網頁版）：登入、上傳、下載；只改雲端存檔裡的 `abendrot-godot` 這一項 |
+| `scripts/cloud_save.gd` | 雲端存檔（網頁版與 Android 版）：登入、上傳、下載；只改雲端存檔裡的 `abendrot-godot` 這一項。網頁版走 Firebase 的 JS 程式庫 |
+| `scripts/cloud_android.gd` | Android 版的雲端存檔：Firebase REST API（登入、權杖更新、Firestore 讀寫），Google 登入交給外掛；登入狀態存在 `user://cloud_session.json` |
+| `android-plugin/` | Google 登入的 Android 外掛原始碼（Java，Credential Manager）。`tools/android_template.sh` 會編譯成 `addons/google_signin/bin/` 的 AAR（不進倉庫） |
+| `addons/google_signin/` | 匯出 Android 時把外掛 AAR 與相依套件放進 Gradle 打包的編輯器外掛 |
 | `scripts/old_save.gd` | 匯入舊版存在瀏覽器裡的進度（只有網頁版） |
 | `scripts/progress.gd` | 成長：經驗、軍階、天賦（存在裝置上） |
 | `scripts/supply.gd` | 補給券與買來的東西：細部改裝、國籍件、野戰套件、任務物資的購買規則與存檔 |
@@ -83,6 +86,7 @@
 | `tools/bake_book.mjs` | 把舊版百科的說明文字轉成 `assets/data/book.json` |
 | `tools/bake_mods.mjs` | 把舊版整備改裝的選項說明轉成 `assets/data/mods.json`（**產生出來的，不手改**） |
 | `tools/bake_font.py` | 收集程式與資料裡用到的字，做成介面明體字型子集 |
+| `tools/android_template.sh` | 裝 Android 的 Gradle 打包範本到 `android/`（不進倉庫）並編譯 Google 登入外掛；匯出 APK 前要先跑 |
 | `tools/bake_hq.mjs`、`tools/import_hq.gd` | 把舊版基地機庫場景轉成 `assets/maps/hq.scn` |
 | `tools/mesh_io.gd` | 兩支匯入工具共用的模型讀取 |
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |
@@ -92,6 +96,7 @@
 | `tests/web-portrait.mjs` | 直拿時畫面轉 90 度的測試 |
 | `tests/web-import.mjs` | 舊版進度匯入測試 |
 | `tests/web-cloud.mjs` | 雲端存檔實測（會用匿名測試帳號讀寫正式的 Firebase 專案，測完自己刪掉；只在主人同意時跑） |
+| `tests/android-cloud.gd` | Android 版雲端存檔（REST）實測，在桌面跑：`godot --headless --path abendrot-godot -s tests/android-cloud.gd -- --cloud-android`（同樣讀寫正式專案、測完刪掉；Google 登入要實機才測得到） |
 
 ## 建置
 
@@ -102,7 +107,7 @@ godot --headless --path abendrot-godot --export-release Web web/index.html
 
 需要 Godot 4.7.2 與同版本的匯出範本。改完要跑 `sh abendrot-godot/tests/run_all.sh`（見 `tests/README.md`）。
 
-Android APK：`godot --headless --path abendrot-godot --export-debug Android data/abendrot.apk`（輸出在不進倉庫的 `data/`）。需要 Android SDK（build-tools、platform）、JDK，並在 Godot 編輯器設定裡填好 SDK 與 JDK 路徑、除錯用簽章金鑰。只出 arm64 一種、用除錯金鑰簽章；**換一把金鑰簽出來的 APK 不能直接蓋過舊的，要先解除安裝**（存檔會跟著消失）。APK 沒有雲端存檔與匯入舊版進度（那兩項靠瀏覽器）。
+Android APK：正式版由 GitHub Actions 打包（`.github/workflows/android-apk.yml`，固定金鑰）。本機要試打包：先 `sh abendrot-godot/tools/android_template.sh`（裝 Gradle 打包範本並編譯 Google 登入外掛；要 JDK 17 以上與 `ANDROID_HOME`），再 `godot --headless --path abendrot-godot --export-debug Android data/abendrot.apk`（輸出在不進倉庫的 `data/`）。Godot 編輯器設定裡要填好 SDK 與 JDK 路徑、除錯用簽章金鑰。只出 arm64 一種；**換一把金鑰簽出來的 APK 不能直接蓋過舊的，要先解除安裝**（存檔會跟著消失），而且 Google 登入只認登記過的正式金鑰（除錯金鑰的 APK 只能用幽靈帳號）。APK 有雲端存檔（v0.98.0 起），沒有匯入舊版進度（那項靠瀏覽器）。
 
 本機看畫面（直接進戰場）：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 -- --shot=輸出.png`（跑 90 幀後存圖結束；可加 `--frames=數字`、`--walk`、`--fx`、`--orbit=`、`--zoom=`、`--debug=`）。
 

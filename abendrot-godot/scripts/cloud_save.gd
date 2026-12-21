@@ -1,11 +1,13 @@
 class_name CloudSave
 extends RefCounted
-## 雲端存檔（只有網頁版）。主人 2026-12-21 決定：放進舊版那份雲端存檔裡，佔一個獨立項目 abendrot-godot，其餘項目原樣保留。
+## 雲端存檔（網頁版與 Android APK 版）。主人 2026-12-21 決定：放進舊版那份雲端存檔裡，佔一個獨立項目 abendrot-godot，其餘項目原樣保留。
 ## 雲端每人一份文件（Firestore users/{uid}），payload 是「存檔項目 → 字串」的 JSON。
 ## 上傳一律先讀回雲端最新內容，只改 abendrot-godot 這一項再寫回去，不動舊版的項目；
 ## 同時把這一項也寫進這台裝置瀏覽器的存檔，這樣舊版在同一台裝置上傳時會一起帶著。
 ## 注意：舊版的上傳是「用那台裝置的存檔整份蓋過雲端」。如果在另一台沒下載過的裝置用舊版上傳，雲端裡 Godot 版的這一項會被蓋掉。
-## 登入用 Firebase 的網頁版程式庫（Google 帳號彈出視窗，或不必帳號的幽靈帳號）；Android APK 版還沒有雲端存檔。
+## 網頁版登入用 Firebase 的網頁版程式庫（Google 帳號彈出視窗，或不必帳號的幽靈帳號）。
+## Android APK 版改走 CloudAndroid（Firebase REST API ＋ Google 登入外掛），文件與規則相同。
+## 開發用：桌面版加 -- --cloud-android 也會走 CloudAndroid（沒有 Google 登入，只能用幽靈帳號），給 tests/android-cloud.gd 測 REST。
 
 const ITEM := "abendrot-godot"
 ## Firebase 的網頁端設定（公開資訊，和舊版 firebase-applet-config.json 相同）
@@ -85,12 +87,19 @@ window.abCloud = {
 static var _started := false
 
 static func available() -> bool:
-	return OS.has_feature("web")
+	return OS.has_feature("web") or _android()
+
+## 走 Android 那一套（REST）：Android 版，或開發時加 --cloud-android
+static func _android() -> bool:
+	return not OS.has_feature("web") and (OS.has_feature("android") or DevArgs.has("cloud-android"))
 
 static func start() -> void:
 	if _started or not available():
 		return
 	_started = true
+	if _android():
+		CloudAndroid.get_instance()
+		return
 	var js := "const SDK=%s, CONFIG=%s, DATABASE=%s, ITEM=%s;\n" % [JSON.stringify(SDK), JSON.stringify(CONFIG), JSON.stringify(DATABASE), JSON.stringify(ITEM)]
 	JavaScriptBridge.eval("(function(){" + js + GLUE + "})();", true)
 	JavaScriptBridge.eval("abCloud.init()", true)
@@ -100,11 +109,17 @@ static func state() -> Dictionary:
 	if not available():
 		return {}
 	start()
+	if _android():
+		return CloudAndroid.get_instance().state()
 	var s: Variant = JSON.parse_string(str(JavaScriptBridge.eval("window.abCloud ? abCloud.state() : '{}'", true)))
 	return s if s is Dictionary else {}
 
+## 登入、登出、下載（google／ghost／logout／download）
 static func call_js(action: String) -> void:
 	start()
+	if _android():
+		CloudAndroid.get_instance().act(action)
+		return
 	JavaScriptBridge.eval("abCloud.%s()" % action, true)
 
 ## 這份進度要存到雲端的內容
@@ -113,11 +128,20 @@ static func snapshot() -> String:
 
 static func upload() -> void:
 	start()
+	if _android():
+		CloudAndroid.get_instance().act("upload", snapshot())
+		return
 	JavaScriptBridge.eval("abCloud.upload(%s)" % JSON.stringify(snapshot()), true)
+
+## 取走剛下載到的內容（沒有就是空字串）
+static func _take() -> String:
+	if _android():
+		return CloudAndroid.get_instance().take()
+	return str(JavaScriptBridge.eval("abCloud.take()", true))
 
 ## 下載完成後呼叫：有新內容就套用並回傳 true
 static func apply_downloaded() -> bool:
-	var text := str(JavaScriptBridge.eval("abCloud.take()", true))
+	var text := _take()
 	var d: Variant = JSON.parse_string(text) if text != "" else null
 	if not (d is Dictionary):
 		return false

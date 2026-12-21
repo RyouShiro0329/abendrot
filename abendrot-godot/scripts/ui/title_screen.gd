@@ -127,7 +127,7 @@ func _place() -> void:
 	bar.position = Vector2(x + P(115), P(234) + P(12))
 	bar.size = Vector2(maxf(1.0, P(0.7)), P(20))
 	_buttons.add_child(bar)
-	# 雲端存檔（只有網頁版）
+	# 雲端存檔（網頁版與 Android 版）
 	if CloudSave.available():
 		var line := ColorRect.new()
 		line.color = Color8(218, 184, 120, 102)
@@ -174,7 +174,8 @@ func _place() -> void:
 		var bar_size := _update_bar.get_combined_minimum_size()
 		_update_bar.size = bar_size
 		var margin := maxf(12.0, minf(size.x, size.y) * 0.03)
-		_update_bar.position = Vector2(size.x - bar_size.x - margin, margin)
+		# 放在右上角版本號（基線 size.y*0.024+P(12)）下面，橫拿時才不會疊在一起
+		_update_bar.position = Vector2(size.x - bar_size.x - margin, maxf(margin, size.y * 0.024 + P(30)))
 
 func _plain_button(on_press: Callable) -> Button:
 	var b := Button.new()
