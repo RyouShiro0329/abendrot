@@ -183,12 +183,24 @@ func _settings(col: VBoxContainer) -> void:
 	_choice(col, "部位破壞音", "打掉敵機部位時的聲音，點一下可試聽。", Game.BREAK_SOUNDS, "brk")
 	_switch(col, "自動鎖定", "開＝一定範圍內的敵人自動鎖定、目標被擊毀自動換下一個；隨時可按「解鎖」關掉，再按「鎖定」打開。關＝出擊時預設不鎖定，要自己按。", "lk")
 	_choice(col, "按鍵配置", "戰場按鍵的擺法。三指：左臂鍵移到左上、小地圖下移；四指：再把右臂鍵移到右上；左撇子：左右對調。", HudLayout.LAYOUTS, "layout")
-	col.add_child(UiTheme.button("編輯自訂配置（進空的戰場，拖曳每顆鍵、調大小，存好後回到這裡）", func():
-		Game.edit_layout = true
-		sortie.emit(Game.drop_zone)))
+	col.add_child(_wrap("編輯自訂配置：進一個沒有敵人的戰場，拖曳每顆鍵與受損圖、調大小、隱藏不用的，存好後回到這裡。"))
+	var edit_row := HBoxContainer.new()
+	for slot in 3:
+		var eb := UiTheme.button("編輯" + str(HudLayout.LAYOUTS[4 + slot][1]), func():
+			Game.edit_slot = slot
+			Game.edit_layout = true
+			sortie.emit(Game.drop_zone))
+		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		edit_row.add_child(eb)
+	col.add_child(edit_row)
+	col.add_child(UiTheme.label("全螢幕", UiTheme.YELLOW))
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	col.add_child(UiTheme.button("離開全螢幕" if full else "進入全螢幕", func():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		show_page.call_deferred("")))
 	col.add_child(HSeparator.new())
 	col.add_child(UiTheme.button("還原預設", func():
-		Game.settings = Game.DEFAULTS.duplicate()
+		Game.settings = Game.DEFAULTS.duplicate(true)
 		Sound.i.apply_settings()
 		Game.save_settings()
 		show_page("")))

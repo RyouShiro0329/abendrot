@@ -36,7 +36,7 @@ func _ready() -> void:
 	if DevArgs.has("editlayout"):                   # 開發用：直接進按鍵配置編輯
 		Game.load_settings()
 		Game.edit_layout = true
-		Game.settings.custom = {"armL": {"x": 0.08, "y": 0.2, "k": 1.2}}
+		Game.settings.customs[0] = {"armL": {"x": 0.08, "y": 0.2, "k": 1.2}, "evac": {"x": 0.3, "y": 0.5, "k": 1.0, "hide": true}}
 	if DevArgs.has("layout"):                       # 開發用：--layout=0～3 指定按鍵配置（不存檔）
 		Game.load_settings()
 		Game.settings.layout = int(DevArgs.number("layout"))

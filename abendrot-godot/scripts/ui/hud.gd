@@ -168,7 +168,11 @@ func _layout() -> void:
 		extra.append("store")
 	if rig.free:
 		extra.append("shoulder")
-	layout.battle(s, extra, 4 if editing else int(Game.settings.get("layout", 0)), editor.work if editing else Game.settings.get("custom", {}))
+	if editor:
+		editor.position = Vector2.ZERO
+		editor.size = s
+	var which := int(Game.settings.get("layout", 0))
+	layout.battle(s, extra, 4 if editing else which, editor.work if editing else Game.custom(which - 4), editing)
 	_u = layout.u
 	_fs = layout.fs
 	_foe_rect = layout.foe_rect
@@ -236,6 +240,8 @@ func _panel(r: Rect2, lit := false) -> void:
 	draw_rect(r, YELLOW if lit else LINE, false, maxf(1.0, _u * 0.08))
 
 func _button(name: String, top: String, main: String, bottom := "") -> void:
+	if not controls.buttons.has(name):
+		return                         # 自訂配置裡被隱藏的鍵
 	var r: Rect2 = controls.buttons[name]
 	_panel(r, controls.is_held(name))
 	var w := r.size.x
@@ -247,6 +253,8 @@ func _button(name: String, top: String, main: String, bottom := "") -> void:
 
 ## 圓形開火鍵：外圈是裝填進度（0＝裝填好）
 func _round_button(name: String, top: String, main: String, count: String, reload: float, dead: bool) -> void:
+	if not controls.buttons.has(name):
+		return
 	var r: Rect2 = controls.buttons[name]
 	var c := r.get_center()
 	var rad := r.size.x / 2.0
@@ -299,8 +307,10 @@ func _draw() -> void:
 		_draw_tac_map(s)
 		return
 	_draw_aim(s, player)
-	_draw_foe_view(player)
-	draw_texture_rect(_self_view.get_texture(), _self_rect, false, Color(1, 1, 1, 0.65))
+	if _foe_rect.size.x > 0.0:
+		_draw_foe_view(player)
+	if _self_rect.size.x > 0.0:
+		draw_texture_rect(_self_view.get_texture(), _self_rect, false, Color(1, 1, 1, 0.65))
 	# 羅盤
 	var deg := fposmod(rad_to_deg(rig.orbit), 360.0)
 	var cx := s.x / 2.0
@@ -320,7 +330,8 @@ func _draw() -> void:
 		var br := Rect2(cx - bw / 2.0, _u * 5.2, bw, _fs * 1.9)
 		_panel(br)
 		_text(br.position + Vector2(0, _fs * 1.35), _banner, YELLOW, _fs, HORIZONTAL_ALIGNMENT_CENTER, bw)
-	_draw_minimap(controls.buttons["map"])
+	if controls.buttons.has("map"):
+		_draw_minimap(controls.buttons["map"])
 	var bx: float = (controls.buttons["brief"] as Rect2).position.x + _u * 0.2
 	_text(Vector2(bx, _u * 1.9), mission.title if mission and mission.title != "" else str(map.info.get("sn", "")), TEXT)
 	if mission:
