@@ -29,6 +29,7 @@ var recoil := 0.0                # 開砲後座（車體後仰）
 var drop_target := 0.0           # 擊毀後車體要沉下去多少
 var tilt_target := Vector3.ZERO  # 擊毀或斷腿後車體要歪多少
 var ride_y := NAN                # 站在別的東西上（登陸艇的甲板）：腳下的高度由外面指定，NAN＝踩地面
+var mirrored := false             # 整座左右鏡像（側射砲廓：翼牆一定要朝海那一面，見 place()）
 var fly_height := -1.0           # 飛行單位現在離地多高（-1＝用資料裡的 bodyH；由 battle/ai/air.gd 控制）
 var hit_rids: Array[RID] = []    # 這台單位所有命中外形（開火時排除自己）
 var last_pos := Vector3.INF      # 上一幀的位置（擋路判定用）
@@ -170,6 +171,11 @@ func place(x: float, z: float, facing: float) -> void:
 	pos = Vector3(x, Gfx.height(x, z), z)
 	yaw = facing
 	aim_yaw = facing
+	# 側射砲廓（規格表有 wing）的翼牆在模型的 -x；砲口朝東打的那幾座翼牆會跑到陸側，所以整座左右鏡像（照舊版 emplace.js）
+	var sp: Dictionary = data.get("sp", {}) if data.get("sp") is Dictionary else {}
+	mirrored = bool(sp.get("wing", false)) and sin(facing) > 0.0
+	if _body:
+		_body.scale.x = -1.0 if mirrored else 1.0
 	for l in _legs:
 		l.foot = _home(l)
 		l.yaw = yaw
@@ -284,7 +290,7 @@ func _pose(dt: float) -> void:
 		var kick := angle_difference(yaw, aim_yaw)
 		_body.rotation = Vector3.ZERO if is_static else Vector3(_tilt.x + _lean - recoil * 0.07 * cos(kick), 0.0, _tilt.z + recoil * 0.07 * sin(kick))
 	if _tur:
-		_tur.rotation.y = angle_difference(yaw, aim_yaw)
+		_tur.rotation.y = angle_difference(yaw, aim_yaw) * (-1.0 if mirrored else 1.0)
 	if _arm:
 		_arm.rotation.x = -pitch
 	for l in _legs:
