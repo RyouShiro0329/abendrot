@@ -4,6 +4,8 @@
 # 用法：godot --headless --path abendrot-godot -s tools/import_models.gd
 extends SceneTree
 
+var _made := {}                  # 這次執行已經產生過的去地面模型（舊檔一律重做）
+
 func _init() -> void:
 	var n := _models()
 	print("模型 ", n)
@@ -17,18 +19,19 @@ func _init() -> void:
 ## 拿掉模型裡展示用的地面（零件編號 70、材質種類 0 的三角形），另存成「鑰匙__ng.res」
 func _no_ground(key: String) -> ArrayMesh:
 	var path := "res://assets/models/%s__ng.res" % key
-	if ResourceLoader.exists(path):
+	if _made.has(path):
 		return load(path)
+	_made[path] = true
 	var src: ArrayMesh = load("res://assets/models/%s.res" % key)
 	var a := src.surface_get_arrays(0)
-	var info: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
+	var info: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]      # 每個值是原本的位元組 ÷255
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var keep := PackedInt32Array()
 	for i in range(0, idx.size(), 3):
 		var ground := true
 		for k in 3:
 			var v := idx[i + k]
-			if info[v * 4 + 1] != 70 or info[v * 4 + 2] != 0:
+			if roundi(info[v * 4 + 1] * 255.0) != 70 or roundi(info[v * 4 + 2] * 255.0) != 0:
 				ground = false
 		if not ground:
 			keep.append_array([idx[i], idx[i + 1], idx[i + 2]])

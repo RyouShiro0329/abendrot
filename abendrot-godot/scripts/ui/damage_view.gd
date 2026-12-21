@@ -40,22 +40,24 @@ func show_unit(u: Unit) -> void:
 		return
 	var box := AABB()
 	var first := true
-	var mats := {}
 	var inv := _frame().affine_inverse()
 	for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
 		if not mi.is_visible_in_tree() or mi.mesh == null:
 			continue
 		var part: Part = u.parts.get(str(mi.get_meta("part", "")), u.hull())
-		if not mats.has(part):
-			var m := ShaderMaterial.new()
-			m.shader = SHADER
-			mats[part] = m
+		var pal: Array = mi.get_meta("pal", u.data.pal)      # 每個模型自己一份材質：色票不同，才留得住原本的明暗
+		var m := ShaderMaterial.new()
+		m.shader = SHADER
+		var colors := PackedVector3Array()
+		for c in pal:
+			colors.append(Gfx.hex(int(c)))
+		m.set_shader_parameter("pal", colors)
 		var copy := MeshInstance3D.new()
 		copy.mesh = mi.mesh
-		copy.material_override = mats[part]
+		copy.material_override = m
 		copy.transform = inv * mi.global_transform
 		_holder.add_child(copy)
-		_clones.append([mi, copy, part, mats[part]])
+		_clones.append([mi, copy, part, m])
 		var b := copy.transform * mi.mesh.get_aabb()
 		box = b if first else box.merge(b)
 		first = false

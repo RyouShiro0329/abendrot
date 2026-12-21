@@ -17,6 +17,7 @@ func _init() -> void:
 	_terrain()
 	_mission()
 	_supply()
+	_meshes()
 	print("全部通過" if _fail == 0 else "有 %d 項失敗" % _fail)
 	quit(1 if _fail else 0)
 
@@ -202,3 +203,37 @@ func _supply() -> void:
 	Supply.restore(keep)
 	Progress.save()                    # 檢查過程會存檔，最後把原本的內容存回去
 	Supply.save()
+
+## 模型的頂點資訊（色鍵、零件編號、材質種類、環境遮蔽）要存成四個小數。
+## 存成四個位元組的話，相容性算繪器只讀得到第一個，板縫、鉚釘、鏽斑、石牆紋路、零件之間的內輪廓線全部畫不出來（2026-12-21 主人發現畫面變陽春，查到的原因）。
+func _meshes() -> void:
+	var want := Mesh.ARRAY_CUSTOM_RGBA_FLOAT
+	var bad := []
+	var kinds := {}
+	var list := ["res://assets/models/p_hull.res"]
+	var d := DirAccess.open("res://assets/models")
+	for f in d.get_files():
+		if f.ends_with(".res") and list.size() < 40:
+			list.append("res://assets/models/" + f)
+	for path: String in list:
+		if not ResourceLoader.exists(path):
+			continue
+		var m: ArrayMesh = load(path)
+		if (m.surface_get_format(0) >> Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) & Mesh.ARRAY_FORMAT_CUSTOM_MASK != want:
+			bad.append(path)
+		var info: PackedFloat32Array = m.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+		for i in range(2, info.size(), 4):
+			kinds[roundi(info[i] * 255.0)] = true
+	ok("單位模型的頂點資訊是小數格式", bad.is_empty(), str(bad.slice(0, 3)))
+	ok("模型裡有多種材質種類（裝甲板、砲鋼、發光件…）", kinds.size() >= 4, str(kinds.keys()))
+	var scenes := ["res://assets/maps/l1n/props_boc.scn", "res://assets/maps/hq.scn"]
+	var wrong := 0
+	var total := 0
+	for path: String in scenes:
+		var s: Node = (load(path) as PackedScene).instantiate()
+		for mi: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
+			total += 1
+			if (mi.mesh.surface_get_format(0) >> Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) & Mesh.ARRAY_FORMAT_CUSTOM_MASK != want:
+				wrong += 1
+		s.free()
+	ok("場景物件與機庫的頂點資訊是小數格式", wrong == 0 and total > 100, "%d／%d 不對" % [wrong, total])
