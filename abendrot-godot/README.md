@@ -69,10 +69,11 @@
 | `scripts/fx/chips.gd`、`debris.gd` | 飛散的碎塊；被打飛的零件 |
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
-| `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記）、`damage`（受損圖）、`solid`（單色積木） |
+| `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記）、`damage`、`damage_post`（受損圖與它的描邊後製）、`solid`（單色積木） |
 | `assets/data/talents.json` | 天賦資料（由舊版 `prog.js` 匯出，**產生出來的，不手改**） |
 | `assets/sfx/`、`assets/music/` | 音效取樣（由舊版 `snd.js` 匯出，CC0）與三首音樂（出處見 `assets/music/CREDITS.txt`） |
 | `assets/fonts/px.woff2` | 像素字型（Fusion Pixel 12px，和舊版同一套；授權見同資料夾的 px-LICENSE.txt） |
+| `assets/fonts/serif.woff2`、`serif-semibold.woff2` | 介面的明體（思源宋體，只收遊戲用到的字，由 `tools/bake_font.py` 產生，**產生出來的，不手改**；新增介面文字後要重跑；授權見 serif-LICENSE.txt） |
 | `assets/models/*.res` | 419 個模型（由舊版 `bl.js` 轉成 Godot 原生網格，**產生出來的，不手改**） |
 | `assets/units/*.scn`、`catalog.json` | 座機、68 種單位的場景與清單；`pm_*.scn` 是座機各配備選項的模型（**產生出來的，不手改**） |
 | `assets/maps/l1n/` | 等級一戰區：地面資料、五個分區的場景物件、草叢、地圖資料（小隊編成、任務、登陸點）（**產生出來的，不手改**） |
@@ -80,6 +81,8 @@
 | `tools/bake_map.mjs`、`tools/import_map.gd` | 地圖轉檔工具（只在舊版地圖有更新時才跑） |
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
 | `tools/bake_book.mjs` | 把舊版百科的說明文字轉成 `assets/data/book.json` |
+| `tools/bake_mods.mjs` | 把舊版整備改裝的選項說明轉成 `assets/data/mods.json`（**產生出來的，不手改**） |
+| `tools/bake_font.py` | 收集程式與資料裡用到的字，做成介面明體字型子集 |
 | `tools/bake_hq.mjs`、`tools/import_hq.gd` | 把舊版基地機庫場景轉成 `assets/maps/hq.scn` |
 | `tools/mesh_io.gd` | 兩支匯入工具共用的模型讀取 |
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |

@@ -112,7 +112,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			var b := fx.dot(at, r * 26.0 + Vector3(0, 3, 0), 0.16, Color(1, 0.7, 0.3), 0.4, 2)
 			b.stretch = 9.0
 		if not u.is_player and big:
-			last_hit = {unit = u, text = "跳彈", style = "g", at = clock}
+			last_hit = {unit = u, text = "跳彈", style = "g", at = clock, pos = at}
 		if not u.is_player and (big or _small_label <= 0.0):
 			noted.emit(at, "跳彈", "g")
 			_small_label = 0.3
@@ -135,10 +135,10 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			Sound.i.hit(at)
 			if not u.is_player:
 				noted.emit(at, ("致命一擊 -" if crit else "-") + str(roundi(d)), "r" if crit else "w")
-				last_hit = {unit = u, text = "擊穿 -%d" % roundi(d), style = "y", at = clock}
+				last_hit = {unit = u, text = "擊穿 -%d" % roundi(d), style = "y", at = clock, pos = at}
 		elif not u.is_player and _small_label <= 0.0:
 			noted.emit(at, "-" + str(roundi(d * 3.0)), "w")
-			last_hit = {unit = u, text = "擊穿 -%d" % roundi(d * 3.0), style = "y", at = clock}
+			last_hit = {unit = u, text = "擊穿 -%d" % roundi(d * 3.0), style = "y", at = clock, pos = at}
 			_small_label = 0.3
 	if u.is_player:
 		player_hit_time = clock

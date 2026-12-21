@@ -46,6 +46,11 @@ func _ready() -> void:
 	_damage.size = Vector2i(64, 64)
 	add_child(_damage)
 	_damage.show_unit(foe)
+	_damage.flash(foe.pos + Vector3(0, 1, 0))     # 命中閃光球與擴散圈
+	var shown := _damage.display()                 # 受損圖的描邊後製（畫在畫面角落一個像素、幾乎全透明）
+	shown.size = Vector2(1, 1)
+	shown.modulate.a = 0.01
+	add_child(shown)
 	_view.camera.look_at_from_position(Vector3(0, 22, -26), Vector3(0, 1, 2))
 
 func _process(_dt: float) -> void:

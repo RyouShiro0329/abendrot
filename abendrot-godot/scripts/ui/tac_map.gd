@@ -87,7 +87,7 @@ func _process(_dt: float) -> void:
 		queue_redraw()
 
 func _label(p: Vector2, text: String, color: Color, fs: int, width: float) -> void:
-	draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_CENTER, width, fs, 2, Color(0.05, 0.04, 0.03, 0.85))
+	draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_CENTER, width, fs, maxi(2, fs / 6), Color(0.05, 0.04, 0.03, 0.75))
 	draw_string(font, p, text, HORIZONTAL_ALIGNMENT_CENTER, width, fs, color)
 
 func _draw() -> void:
@@ -96,7 +96,7 @@ func _draw() -> void:
 	if texture:
 		draw_texture_rect(texture, full, false, Color(0.8, 0.8, 0.8))
 	var u := size.y / 26.0
-	var fs := 12 * maxi(1, roundi(u / 16.0))
+	var fs := maxi(13, roundi(u * 0.62))          # 明體：照畫面大小，不必對齊 12 的倍數
 	var grid := Color(0.94, 0.9, 0.8, 0.18)
 	var cell := full.size / Vector2(10, 15)
 	for i in 11:

@@ -59,6 +59,9 @@ sim --at=-440,470 --orbit=0 --frames=1500 --grace=0 --seed=3 --calm
 need "換位置" "Opel 卡車打完一個彈夾會換位置"
 sim --near=c677 --probe --frames=20
 need "［外形］\.\{16\}##\." "側射砲廓朝東時整座鏡像，命中外形也跟著（翼牆在 +x 側）"
+sim --at=-47,-372 --orbit=0 --frames=60 --grace=99 --seed=3 --tapfoe --look=0,-900
+need "［點選］.*成功" "點一下畫面上的敵人會換成鎖定它"
+need "俯角修正 -1.6" "往上拖畫面可以把鏡頭壓到最低、再抬頭（照舊版 -1.6）"
 sim --editlayout --frames=60
 need "座機位置" "按鍵配置的編輯模式能啟動（沒有程式錯誤）"
 
