@@ -16,10 +16,7 @@ func _init(map_key: String, list: Array, now: int) -> void:
 	var t: TerrainData = load("res://assets/maps/%s/terrain.res" % map_key)
 	_origin = t.ground_origin
 	_size = t.ground_size
-	var img: Image = t.ground.duplicate()
-	img.convert(Image.FORMAT_RGB8)
-	img.flip_y()
-	_tex = ImageTexture.create_from_image(img)
+	_tex = MapArt.texture(map_key, t)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 func _rect() -> Rect2:

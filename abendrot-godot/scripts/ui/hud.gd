@@ -72,6 +72,7 @@ var editing := false:
 var map_open := false            # 戰術地圖開著
 var brief_open := false          # 作戰目標展開
 var _tac := TacMap.new()
+var _tac_tex: ImageTexture
 var _foe_view := DamageView.new()
 var _self_view := DamageView.new()
 var _foe_rect := Rect2()
@@ -87,10 +88,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	font = UiTheme.serif()
 	if map and map.terrain_data.ground:
-		var img: Image = map.terrain_data.ground.duplicate()
-		img.convert(Image.FORMAT_RGB8)             # 底圖的透明度是地表種類，畫小地圖時不要
-		img.flip_y()                               # 底圖第一列是南邊；小地圖北邊朝上
-		_map_tex = ImageTexture.create_from_image(img)
+		_map_tex = MapArt.texture(map.key, map.terrain_data)
+		_tac_tex = MapArt.ground(map.terrain_data)            # 戰術地圖照舊版只畫地表（tacImg）
 	combat.noted.connect(note)
 	combat.announced.connect(banner)
 	combat.killed.connect(func(u: Unit, _ammo: bool):
@@ -105,7 +104,7 @@ func _ready() -> void:
 	_tac.mission = mission
 	_tac.rig = rig
 	_tac.font = font
-	_tac.texture = _map_tex
+	_tac.texture = _tac_tex
 	_tac.visible = false
 	_tac.cell_picked.connect(func(c: Vector2i): order_cell = c)
 	add_child(_tac)

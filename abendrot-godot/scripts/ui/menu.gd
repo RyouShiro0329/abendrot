@@ -26,6 +26,23 @@ var _path := 0                   # 天賦頁選中的路線
 var _talent_pick := ""
 var _mods := {}
 
+## 手指拖動捲動清單時，不能在放開時按到手指下的按鍵（主人 2026-12-21 回報：在設定頁滑動，結果被「編輯自訂」送進戰場）。
+## 清單跟著手指走，所以放開時手指常常還停在同一顆鍵上；按下後移動超過這個距離就取消那一下。
+var _press_at := Vector2.INF
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_press_at = (e as InputEventMouseButton).position if e.pressed else Vector2.INF
+	elif e is InputEventMouseMotion and _press_at != Vector2.INF:
+		if (e as InputEventMouseMotion).position.distance_to(_press_at) > P(8):
+			_press_at = Vector2.INF
+			var c := get_viewport().gui_get_hovered_control()
+			while c != null and not (c is BaseButton):
+				c = c.get_parent() as Control
+			if c is BaseButton and not (c as BaseButton).disabled:
+				(c as BaseButton).disabled = true          # 停用會清掉「按住中」的狀態，放開就不算按下
+				(c as BaseButton).set_deferred("disabled", false)
+
 func _ready() -> void:
 	Game.load_settings()
 	_map = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/l1n/map.json"))
@@ -53,6 +70,11 @@ func show_page(which: String) -> void:
 	_s = get_viewport_rect().size
 	position = Vector2.ZERO          # 上層不是版面節點，要自己把大小設成整個螢幕
 	size = _s
+	# 同一頁重排（例如在設定頁點了一個選項）時，清單要停在原本捲到的位置，不要跳回最上面（主人 2026-12-21 回報的老問題）
+	var keep: Array = []
+	if _ui and which == "":
+		for sc: ScrollContainer in _ui.find_children("*", "ScrollContainer", true, false):
+			keep.append(sc.scroll_vertical)
 	if _ui:
 		_ui.queue_free()
 		_ui = null
@@ -95,6 +117,16 @@ func show_page(which: String) -> void:
 		"settings": _settings()
 		"book": _book()
 		"unit": _unit()
+	if not keep.is_empty():
+		_restore_scroll.call_deferred(_ui, keep)
+
+## 把各個清單捲回重排前的位置（內容要排好一幀才知道高度，所以延後做）
+func _restore_scroll(ui: Control, keep: Array) -> void:
+	if not is_instance_valid(ui):
+		return
+	var list := ui.find_children("*", "ScrollContainer", true, false)
+	for i in mini(list.size(), keep.size()):
+		(list[i] as ScrollContainer).scroll_vertical = int(keep[i])
 
 # ───────────── 共用的小工具 ─────────────
 
@@ -854,8 +886,7 @@ func _settings() -> void:
 	_put(edit, w - P(120), P(8), P(108), P(38), head)
 	# 左：畫面預覽
 	var pv_w := (w - P(24)) * 0.42
-	var pv := ModelPreview.new()
-	pv.ready.connect(func(): pv.show_unit(PlayerBuilder.build(Game.loadout.mod)))
+	var pv := SettingsPreview.new()
 	_put(pv, P(12), P(96), pv_w, pv_w * 0.46)
 	pv.position += frame.position
 	var tag := _txt("預覽：切換畫面選項會即時改變", 13.2, Color8(201, 192, 162))
