@@ -69,7 +69,7 @@
 | `scripts/fx/chips.gd`、`debris.gd` | 飛散的碎塊；被打飛的零件 |
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
-| `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記）、`damage`（受損圖）、`solid`（單色積木） |
+| `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記）、`damage`、`damage_post`（受損圖與它的描邊後製）、`solid`（單色積木） |
 | `assets/data/talents.json` | 天賦資料（由舊版 `prog.js` 匯出，**產生出來的，不手改**） |
 | `assets/sfx/`、`assets/music/` | 音效取樣（由舊版 `snd.js` 匯出，CC0）與三首音樂（出處見 `assets/music/CREDITS.txt`） |
 | `assets/fonts/px.woff2` | 像素字型（Fusion Pixel 12px，和舊版同一套；授權見同資料夾的 px-LICENSE.txt） |

@@ -114,6 +114,8 @@ func setup() -> void:
 	controls.button_up.connect(_on_button_up)
 	controls.button_down.connect(_on_button_down)
 	controls.aimed.connect(func(d: Vector2): rig.aim_drag(d, targeting.foe != null))
+	controls.tapped.connect(tap)
+	controls.pinched.connect(rig.pinch)
 
 ## 側裙網破了：這場剩下的時間就沒有了（舊版還會把配備改回不裝，下一場要重新選）。英系套件被打掉：只剩速度懲罰，回基地才修好
 func _on_fitting_lost(what: String) -> void:
@@ -211,6 +213,31 @@ func _on_button_down(name: String) -> void:
 		"shoulder":
 			if rig.free:
 				rig.shoulder = -rig.shoulder
+
+## 點一下畫面：點到敵人就鎖定它，點到哪個部位就瞄哪個部位（照舊版 tap：點的位置附近上下左右 12、24 像素都試，手指不必點得很準）。
+## 自動鎖定開著也一樣，換過去之後就一直鎖著它，直到擊毀或跑出 140 公尺。
+func tap(at: Vector2) -> bool:
+	if unit == null or not unit.alive or battle.hud.map_open or battle.hud.cine != "" or battle.hud.over or battle.hud.asking_evac:
+		return false
+	var view: PixelView = battle.view
+	var space := view.world.get_world_3d().direct_space_state
+	var step := 12.0 * maxf(1.0, DisplayServer.screen_get_scale())
+	for o: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
+		var ray := view.screen_ray(at + o * step)
+		var q := PhysicsRayQueryParameters3D.create(ray[0], ray[0] + ray[1] * 200.0, Gfx.HIT_UNIT, unit.hit_rids)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or not (hit.collider as Object).has_meta("part"):
+			continue
+		var part: Part = (hit.collider as Object).get_meta("part")
+		var u := part.unit
+		if u == null or u == unit or not u.alive or u.is_player:
+			continue
+		targeting.foe = u
+		targeting.part_key = part.key if part.alive else "hull"
+		targeting._fix_part()
+		Sound.i.click()
+		return true
+	return false
 
 ## 裝填秒數：火箭莢艙一輪 6 秒，主砲看彈種與改裝
 func reload_time(s: Slot = null) -> float:

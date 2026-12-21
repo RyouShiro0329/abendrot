@@ -113,6 +113,10 @@ func set_covered(on: bool) -> void:
 func send_back() -> void:
 	_screen.z_index = -10
 
+## 畫布一個像素放大成幾個螢幕像素（受損圖照這個倍數畫，像素粗細才和戰場一致）
+func pixel_scale() -> float:
+	return _screen.size.x / maxf(1.0, float(_view.size.x))
+
 func is_landscape() -> bool:
 	return _view.size.x > _view.size.y
 
@@ -138,6 +142,11 @@ func _process(_dt: float) -> void:
 ## 世界座標 → 螢幕座標（介面用）
 func to_screen(world_pos: Vector3) -> Vector2:
 	return camera.unproject_position(world_pos) * (_screen.size / Vector2(_view.size))
+
+## 螢幕座標 → 從鏡頭射出去的射線（起點、方向），點畫面選敵人用
+func screen_ray(screen_pos: Vector2) -> Array[Vector3]:
+	var q := screen_pos * (Vector2(_view.size) / _screen.size)
+	return [camera.project_ray_origin(q), camera.project_ray_normal(q)]
 
 func is_in_front(world_pos: Vector3) -> bool:
 	return not camera.is_position_behind(world_pos)

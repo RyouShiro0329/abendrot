@@ -5,8 +5,13 @@ extends Node
 ## 開火鍵（aim_buttons）可以按住拖曳：拖曳量交給鏡頭（aimed），拖出去再拖回起點附近放開＝取消這次射擊（照舊版）。
 ## 電腦（按鍵照舊版，登記在引擎的按鍵對應裡，見 ACTIONS）：方向鍵或 WASD 移動，按住滑鼠拖曳轉鏡頭（滑鼠會被當成一根手指），空白鍵或 J 兩臂開火、K 或左 Shift 左臂、L 背部、
 ## R 換彈種、Tab 換目標、Q 換部位、E 鎖定開關、F 自由瞄準、C 換肩、M 戰術地圖。
+## 點一下畫面上的敵人＝鎖定它（點到哪個部位就瞄哪個部位）；兩指捏合或滑鼠滾輪縮放鏡頭；按住轉鏡頭的手指要移動超過 8 像素才開始轉（照舊版）。
 
 signal looked(delta: Vector2)
+## 點一下畫面（手指幾乎沒移動就放開）：拿來點敵人換目標（照舊版 tap）
+signal tapped(at: Vector2)
+## 兩指捏合：比例（>1＝手指張開）；滑鼠滾輪也算
+signal pinched(ratio: float)
 ## 按鍵被按下、放開（放開時 inside＝手指還在按鍵上，沒有滑出去）
 signal button_down(name: String)
 signal button_up(name: String, inside: bool)
@@ -28,6 +33,10 @@ var _out := {}                   # 手指編號 → 是否曾經拖出去過
 var _cancel := {}                # 按鍵名稱 → 現在放開會取消
 var _owner := {}                 # 手指編號 → "stick"、"look" 或按鍵名稱
 var _held := {}                  # 按鍵名稱 → 是否按著（觸控或鍵盤）
+var _moved := {}                 # 手指編號 → 轉鏡頭的手指累計移動了多少（舊版的 CSS 像素；不到 8 就放開＝點一下，照舊版）
+var _pos := {}                   # 手指編號 → 現在位置（兩指捏合用）
+var _pinch := 0.0                # 上一次兩指距離
+const TAP_SLOP := 8.0
 
 ## 鍵盤：用引擎的按鍵對應（InputMap）。每個動作對應一組按鍵，按下去等於按了哪幾顆戰場按鍵。
 ## 之後要讓玩家改鍵，改 InputMap 裡這些動作的按鍵就好，這裡不用動。
@@ -83,9 +92,52 @@ func _button_at(p: Vector2) -> String:
 			return name
 	return ""
 
+## 放開一根手指（正常放開、或系統取消觸控時都走這裡）
+func _release(index: int, at: Vector2, canceled := false) -> void:
+	if not _owner.has(index):
+		return
+	last_pos = at
+	var who: String = _owner[index]
+	_owner.erase(index)
+	_pos.erase(index)
+	_pinch = 0.0
+	if who == "stick":
+		stick = Vector2.ZERO
+	elif who == "look":
+		if not canceled and float(_moved.get(index, 0.0)) < TAP_SLOP and _looks() == 0:
+			tapped.emit(at)
+	else:
+		_held[who] = false
+		if aim_buttons.has(who):
+			button_up.emit(who, not canceled and not _cancel.get(who, false))
+			_cancel[who] = false
+		else:
+			button_up.emit(who, not canceled and buttons.has(who) and (buttons[who] as Rect2).grow(12.0).has_point(at))
+	_moved.erase(index)
+
+## 裝置像素 → 舊版的 CSS 像素（手機螢幕一個 CSS 像素是 2～3 個裝置像素），轉鏡頭手感才和舊版一樣、不因手機不同而不同
+func _css(v: Vector2) -> Vector2:
+	return v / maxf(1.0, DisplayServer.screen_get_scale())
+
+func _looks() -> int:
+	return _owner.values().count("look")
+
+## 全部手指當成放開（切到背景、失去焦點時，系統可能不會送放開事件，不處理的話搖桿或按鍵會一直卡著）
+func release_all() -> void:
+	for i in _owner.keys():
+		_release(i, _pos.get(i, Vector2.ZERO), true)
+	stick = Vector2.ZERO
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		release_all()
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
+			if _owner.has(ev.index):            # 同一根手指沒收到放開就又按下：先把舊的放掉，免得卡住
+				_release(ev.index, ev.position, true)
+			_pos[ev.index] = ev.position
 			var b := _button_at(ev.position)
 			if b != "":
 				_owner[ev.index] = b
@@ -99,31 +151,39 @@ func _unhandled_input(ev: InputEvent) -> void:
 				stick_origin = ev.position
 			else:
 				_owner[ev.index] = "look"
-		elif _owner.has(ev.index):
-			last_pos = ev.position
-			var who: String = _owner[ev.index]
-			_owner.erase(ev.index)
-			if who == "stick":
-				stick = Vector2.ZERO
-			elif who != "look":
-				_held[who] = false
-				if aim_buttons.has(who):
-					button_up.emit(who, not _cancel.get(who, false))
-					_cancel[who] = false
-				else:
-					button_up.emit(who, buttons.has(who) and (buttons[who] as Rect2).grow(12.0).has_point(ev.position))
+				_moved[ev.index] = 0.0
+				_pinch = 0.0
+		else:
+			_release(ev.index, ev.position, ev.canceled)
 	elif ev is InputEventScreenDrag and _owner.has(ev.index):
 		var who: String = _owner[ev.index]
+		_pos[ev.index] = ev.position
 		if who == "stick":
 			stick = ((ev.position - stick_origin) / stick_radius).limit_length(1.0)
 		elif who == "look":
-			looked.emit(ev.relative)
+			var rel := _css(ev.relative)
+			_moved[ev.index] = float(_moved.get(ev.index, 0.0)) + absf(rel.x) + absf(rel.y)
+			if _looks() >= 2:                    # 兩指在畫面上：捏合縮放（照舊版），不轉鏡頭
+				var pts: Array[Vector2] = []
+				for i in _owner:
+					if _owner[i] == "look" and _pos.has(i):
+						pts.append(_pos[i])
+				if pts.size() >= 2:
+					var d := pts[0].distance_to(pts[1])
+					if _pinch > 0.0 and d > 0.0:
+						pinched.emit(d / _pinch)
+					_pinch = d
+				_moved[ev.index] = TAP_SLOP      # 捏合過就不算點一下
+			elif float(_moved[ev.index]) > TAP_SLOP:
+				looked.emit(rel)
 		elif aim_buttons.has(who):
 			var far: float = (ev.position - (_start[ev.index] as Vector2)).length()
 			if far > cancel_radius * 1.4:
 				_out[ev.index] = true
 			_cancel[who] = _out[ev.index] and far < cancel_radius
-			aimed.emit(ev.relative)
+			aimed.emit(_css(ev.relative))
+	elif ev is InputEventMouseButton and ev.pressed and (ev.button_index == MOUSE_BUTTON_WHEEL_UP or ev.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		pinched.emit(1.1 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)   # 電腦：滾輪縮放
 	elif ev is InputEventKey and not ev.echo:
 		for a: String in ACTIONS:
 			if ev.is_action_pressed(a) or ev.is_action_released(a):

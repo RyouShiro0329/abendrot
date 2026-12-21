@@ -343,6 +343,21 @@ func _dev() -> void:
 		hud.brief_open = DevArgs.has("brief")
 		if DevArgs.has("support"):         # 開發用：--support=drop|recon|bomb 往座機所在的格子派機
 			support.send(DevArgs.text("support"), int(floor((player.pos.x + 500.0) / 100.0)), int(floor((750.0 - player.pos.z) / 100.0)))
+	if DevArgs.has("tapfoe") and _frames == 40:    # 開發用：點一下畫面上「不是目前目標」的最近一台敵人，印出換到誰、瞄哪個部位
+		var pick: Unit = null
+		for u in combat.units:
+			if u.alive and u != pilot.targeting.foe and view.is_in_front(u.pos) and (pick == null or u.pos.distance_to(player.pos) < pick.pos.distance_to(player.pos)):
+				var sp := view.to_screen(u.hull().center())
+				if Rect2(Vector2.ZERO, hud.get_viewport_rect().size).has_point(sp):
+					pick = u
+		if pick:
+			var before: Variant = pilot.targeting.foe.data.get("name") if pilot.targeting.foe else null
+			var ok := pilot.tap(view.to_screen(pick.hull().center()))
+			print("［點選］原本 ", before, " 點 ", pick.data.get("name"), " → ", "成功" if ok and pilot.targeting.foe == pick else "失敗", " 目標 ", pilot.targeting.foe.data.get("name") if pilot.targeting.foe else null, " 部位 ", pilot.targeting.part_key)
+	if DevArgs.has("look") and _frames == 10:      # 開發用：--look=dx,dy 模擬拖曳畫面（舊版 CSS 像素），印出俯角
+		var d := DevArgs.text("look").split(",")
+		rig.look(Vector2(float(d[0]), float(d[1])))
+		print("［鏡頭］俯角修正 ", snappedf(rig.pitch_off, 0.01))
 	if DevArgs.has("fire") and _frames % 50 == 10:
 		for sl in pilot.slots:
 			if sl.kind != "gat":

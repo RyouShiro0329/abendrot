@@ -4,7 +4,8 @@ extends Control
 ## 按鍵擺哪裡由 ui/hud_layout.gd 算（含按鍵配置的預設組與自訂），自訂配置的編輯模式在 ui/layout_editor.gd。
 ## 全部自己畫（_draw），按鍵範圍交給 input/touch_controls.gd 判斷，這樣多指同時按不會互相干擾。
 ## 版面單位 u＝螢幕短邊的 1/30；字級是 12 的整數倍（像素字型放大才不會糊）。
-## 右上角是敵機受損圖（剛打中的那台顯示 2.5 秒，否則是鎖定的目標），下方中央是座機受損圖，兩個都是 ui/damage_view.gd 的小畫面。
+## 右上角是敵機受損圖（剛打中的那台顯示 2.5 秒，否則是鎖定的目標），下方中央是座機受損圖，兩個都是 ui/damage_view.gd 的小畫面，
+## 用 TextureRect（_foe_disp、_self_disp）套描邊後製顯示，敵機受損圖上的字畫在更上層的 _over。
 ## 點小地圖或按 M 開戰術地圖（點任何地方關閉）；點左上的任務名稱展開、收起作戰目標。
 ## 戰術地圖的本體是另一個節點（ui/tac_map.gd，可以縮放拖曳），這裡只畫旁邊的資訊欄與按鍵。
 ## 戰術地圖上可以呼叫友軍支援：先選空投／偵察／轟炸，點一個格子，再按確認派機（battle/support.gd）。
@@ -74,6 +75,11 @@ var _foe_view := DamageView.new()
 var _self_view := DamageView.new()
 var _foe_rect := Rect2()
 var _self_rect := Rect2()
+var _foe_disp: TextureRect          # 受損圖的顯示（套了描邊後製），見 ui/damage_view.gd
+var _self_disp: TextureRect
+var _over := Control.new()          # 疊在受損圖上面的文字（機名、距離、剛才那一發）
+var _canvas: CanvasItem = self      # _text 畫在哪個節點上
+var _last_hit_at := -1.0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -107,6 +113,19 @@ func _ready() -> void:
 	add_child(_tac)
 	add_child(_foe_view)
 	add_child(_self_view)
+	_foe_disp = _foe_view.display()
+	_self_disp = _self_view.display()
+	_self_disp.modulate.a = 0.65
+	add_child(_foe_disp)
+	add_child(_self_disp)
+	_over.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.draw.connect(func():
+		_canvas = _over
+		if _foe_disp.visible:
+			_draw_foe_view(combat.player)
+		_canvas = self)
+	add_child(_over)
 	controls.button_up.connect(_on_button)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -181,8 +200,12 @@ func _layout() -> void:
 	controls.cancel_radius = _u * 2.0
 	controls.stick_right = layout.stick_right
 	# 受損圖的小畫面：用和戰場一樣粗細的像素畫，再放大貼上去
-	var k := float(view.pixel_size) / minf(s.x, s.y)
+	var k := 1.0 / maxf(1.0, view.pixel_scale())
 	_foe_view.size = Vector2i(maxi(8, roundi(_foe_rect.size.x * k)), maxi(8, roundi(_foe_rect.size.y * k)))
+	_foe_disp.position = _foe_rect.position
+	_foe_disp.size = _foe_rect.size
+	_self_disp.position = _self_rect.position
+	_self_disp.size = _self_rect.size
 	_self_view.size = Vector2i(maxi(8, roundi(_self_rect.size.x * k)), maxi(8, roundi(_self_rect.size.y * k)))
 	if map_open:
 		var tr := _tac_rect(s)
@@ -213,7 +236,11 @@ func _process(dt: float) -> void:
 	_tac.order_cell = order_cell
 	_tac.mission = mission
 	_pick_foe_view()
+	var shown := plain and not map_open and combat.player != null
+	_foe_disp.visible = shown and _foe_rect.size.x > 0.0 and _foe_view.subject != null and is_instance_valid(_foe_view.subject)
+	_self_disp.visible = shown and _self_rect.size.x > 0.0
 	queue_redraw()
+	_over.queue_redraw()
 
 ## 右上角受損圖要畫誰：剛打中的那台（2.5 秒內），否則是 170 公尺內的鎖定目標
 func _pick_foe_view() -> void:
@@ -229,11 +256,14 @@ func _pick_foe_view() -> void:
 		who = pilot.targeting.foe
 	_foe_view.viewer = player
 	_foe_view.show_unit(who)
+	if not h.is_empty() and h.unit == who and float(h.at) != _last_hit_at and h.has("pos"):   # 新的一發打中它：命中點閃光
+		_last_hit_at = float(h.at)
+		_foe_view.flash(h.pos)
 
 func _text(p: Vector2, t: String, color := TEXT, size := 0, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	var fs := size if size > 0 else _fs
-	draw_string_outline(font, p, t, align, width, fs, maxi(1, fs / 12) * 2, Color(0.05, 0.04, 0.03, 0.85))
-	draw_string(font, p, t, align, width, fs, color)
+	_canvas.draw_string_outline(font, p, t, align, width, fs, maxi(1, fs / 12) * 2, Color(0.05, 0.04, 0.03, 0.85))
+	_canvas.draw_string(font, p, t, align, width, fs, color)
 
 func _panel(r: Rect2, lit := false) -> void:
 	draw_rect(r, BG)
@@ -307,10 +337,6 @@ func _draw() -> void:
 		_draw_tac_map(s)
 		return
 	_draw_aim(s, player)
-	if _foe_rect.size.x > 0.0:
-		_draw_foe_view(player)
-	if _self_rect.size.x > 0.0:
-		draw_texture_rect(_self_view.get_texture(), _self_rect, false, Color(1, 1, 1, 0.65))
 	# 羅盤
 	var deg := fposmod(rad_to_deg(rig.orbit), 360.0)
 	var cx := s.x / 2.0
@@ -456,27 +482,27 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 	for d: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		draw_polyline([p + d * k + Vector2(-d.x * k * 0.5, 0), p + d * k, p + d * k + Vector2(0, -d.y * k * 0.5)], Color(1, 0.35, 0.25) if off else TEXT, maxf(1.0, _u * 0.1))
 
-## 右上角敵機受損圖：深色格線底、受損圖、機名與距離、剛才那一發的結果、瞄準的部位
+## 右上角敵機受損圖上面的字（受損圖本身是 _foe_disp）：機名與距離、剛才那一發的結果、瞄準的部位。畫在 _over 上，才會蓋在受損圖上面
 func _draw_foe_view(player: Unit) -> void:
 	var foe := _foe_view.subject
-	if foe == null or not is_instance_valid(foe):
+	if foe == null or not is_instance_valid(foe) or player == null:
 		return
 	var r := _foe_rect
-	draw_rect(r, Color(0.11, 0.14, 0.15))
-	var g := r.size.x / 14.0
-	for i in range(1, 14):
-		draw_line(r.position + Vector2(i * g, 0), r.position + Vector2(i * g, r.size.y), Color(0.15, 0.18, 0.19), 1.0)
-		if i * g < r.size.y:
-			draw_line(r.position + Vector2(0, i * g), r.position + Vector2(r.size.x, i * g), Color(0.15, 0.18, 0.19), 1.0)
-	draw_texture_rect(_foe_view.get_texture(), r, false)
-	draw_rect(r, Color(0.84, 0.72, 0.48, 0.6), false, maxf(1.0, _u * 0.06))
-	_text(r.position + Vector2(_u * 0.3, _fs * 1.1), "%s　%d m" % [str(foe.data.get("name", "")), roundi(foe.pos.distance_to(player.pos))], Color(1, 0.9, 0.68), _fs, HORIZONTAL_ALIGNMENT_LEFT, r.size.x)
+	var line := maxf(1.0, _u * 0.06)
+	_canvas.draw_rect(r, Color(0.84, 0.72, 0.48, 0.6), false, line)
+	var title := "%s　%d m" % [str(foe.data.get("name", "")), roundi(foe.pos.distance_to(player.pos))]
+	_canvas.draw_rect(Rect2(r.position, Vector2(minf(r.size.x, font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs).x + _u * 0.6), _fs * 1.45)), Color(0.063, 0.05, 0.035, 0.74))
+	_text(r.position + Vector2(_u * 0.3, _fs * 1.1), title, Color(1, 0.9, 0.68), _fs, HORIZONTAL_ALIGNMENT_LEFT, r.size.x)
 	var h := combat.last_hit
 	if not h.is_empty() and h.unit == foe and combat.clock - float(h.at) < 2.5:
-		_text(r.position + Vector2(_u * 0.3, r.size.y - _fs * 0.4), str(h.text), STYLES.get(h.style, TEXT))
+		var t := str(h.text)
+		_canvas.draw_rect(Rect2(Vector2(r.position.x, r.end.y - _fs * 1.45), Vector2(font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs).x + _u * 0.6, _fs * 1.45)), Color(0.063, 0.05, 0.035, 0.74))
+		_text(r.position + Vector2(_u * 0.3, r.size.y - _fs * 0.4), t, STYLES.get(h.style, TEXT))
 	var part := pilot.targeting.part() if foe == pilot.targeting.foe else foe.hull()
 	if part:
-		_text(Vector2(r.position.x, r.end.y + _fs * 1.2), "瞄準 %s %d%%" % [part.label, roundi(100.0 * maxf(part.hp, 0.0) / part.max_hp)], Color(1, 0.9, 0.68), _fs, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x)
+		var pc := roundi(100.0 * maxf(part.hp, 0.0) / part.max_hp)
+		var col := Color(0.56, 0.82, 0.48) if pc > 60 else (YELLOW if pc > 30 else RED)   # 照舊版：綠、黃、紅
+		_text(Vector2(r.position.x, r.end.y + _fs * 1.2), "%s%s %d%%" % ["瞄準 " if foe == pilot.targeting.foe else "", part.label, pc], col, _fs, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x)
 
 ## 畫面四周壓暗（照舊版橫向版面）：下緣最深、上緣次之，左上角再多一塊
 func _vignette(s: Vector2) -> void:

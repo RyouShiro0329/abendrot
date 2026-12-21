@@ -1,6 +1,7 @@
 class_name CameraRig
 extends Node
 ## 主鏡頭（照舊版定案的取景，沒有主人交代不准改距離、俯角、注視點）：
+## 拖曳畫面的俯角修正可以從 -1.6 到 0.6；低於 -0.74 時鏡頭再往上抬（最多 0.55 弧度），可以抬頭看遠方。
 ## 注視座機前方約 12 公尺、高 1.1 公尺的點；距離 19＋取景深度 30×0.85＝44.5 公尺（直向 17＋30×0.78），俯角 0.8＋修正。
 
 ## 自由瞄準（照舊版 camFree）：鏡頭移到座機肩後，畫面中心就是瞄準方向；可以換左右肩。退出時用 0.6 秒滑回一般鏡頭。
@@ -39,6 +40,9 @@ func _process(dt: float) -> void:
 	var p := _focus + Vector3(-sin(orbit) * cos(pt) * dist - cos(orbit) * low * 5.5 * zoom, sin(pt) * dist + low * 3.0, -cos(orbit) * cos(pt) * dist + sin(orbit) * low * 5.5 * zoom)
 	p.y = maxf(p.y, Gfx.height(p.x, p.z) + 1.2)
 	view.camera.look_at_from_position(p, _focus)
+	var up := clampf((-0.74 - pitch_off) * 0.65, 0.0, 0.55)   # 俯角壓到最低後再往上拖：鏡頭抬頭看遠方（照舊版）
+	if up > 0.0:
+		view.camera.rotate_object_local(Vector3.RIGHT, up)
 	if free:
 		_free_camera(dt, land)
 	elif _blend > 0.0:                 # 剛退出自由瞄準：從當時的鏡頭滑回來
@@ -80,11 +84,14 @@ func aim_drag(delta: Vector2, locked: bool) -> void:
 	elif not locked:
 		orbit -= delta.x * 0.006
 
-## 拖曳畫面：左右轉、上下改俯角
+## 拖曳畫面：左右轉、上下改俯角（照舊版：往上拖可以一路壓低到貼地，再往上就抬頭）
 func look(delta: Vector2) -> void:
+	orbit -= delta.x * 0.009
 	if free:
-		orbit -= delta.x * 0.009
 		free_pitch = clampf(free_pitch - delta.y * 0.004, -0.7, 1.1)
 		return
-	orbit -= delta.x * 0.006
-	pitch_off = clampf(pitch_off + delta.y * 0.004, -0.6, 0.5)
+	pitch_off = clampf(pitch_off + delta.y * 0.004, -1.6, 0.6)
+
+## 兩指捏合或滾輪：拉近拉遠（照舊版 0.42～1.5 倍）
+func pinch(ratio: float) -> void:
+	zoom = clampf(zoom / ratio, 0.42, 1.5)
