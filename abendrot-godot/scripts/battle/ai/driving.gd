@@ -47,7 +47,23 @@ func _special_goal(u: Unit, b: EnemyAI.Brain, d: float) -> Vector3:
 			return goal
 	return Vector3.INF
 
-## 卡住時繞路：每 1.2 秒看一次，想走卻幾乎沒動就挑一個方向繞出去（避開深水與陡坡），連續卡住就繞遠一點
+## 這一點有沒有撞不開的東西（房屋、工事、反戰車牆、油桶堆）
+func _solid_at(q: Vector3) -> bool:
+	for i in ai.map.props_near(q.x, q.z):
+		var p: Dictionary = ai.map.prop_info[i]
+		if p.kind != "solid" and p.kind != "drum" and p.kind != "truck" and p.kind != "brick":
+			continue
+		if p.has("seg"):
+			var a := Vector2(p.seg[0], p.seg[1])
+			var c := Vector2(p.seg[2], p.seg[3])
+			var t := clampf((Vector2(q.x, q.z) - a).dot(c - a) / maxf((c - a).length_squared(), 0.01), 0.0, 1.0)
+			if (a + (c - a) * t).distance_to(Vector2(q.x, q.z)) < 3.0:
+				return true
+		elif Vector2(float(p.x) - q.x, float(p.z) - q.z).length() < float(p.r) + 2.5:
+			return true
+	return false
+
+## 卡住時繞路：每 1.2 秒看一次，想走卻幾乎沒動就挑一個方向繞出去（避開深水、陡坡與撞不開的東西），連續卡住就繞遠一點
 func _unstick(u: Unit, b: EnemyAI.Brain, dt: float) -> void:
 	if b.detour != Vector3.INF:
 		b.detour_left -= dt
@@ -72,7 +88,7 @@ func _unstick(u: Unit, b: EnemyAI.Brain, dt: float) -> void:
 		var step := 4.0
 		while step <= length:
 			var q := u.pos + Vector3(sin(a), 0, cos(a)) * step
-			if ai.map.terrain_data.deep(q.x, q.z) and not u.data.get("amph", false) or ai.map.terrain_data.steep(q.x, q.z):
+			if ai.map.terrain_data.deep(q.x, q.z) and not u.data.get("amph", false) or ai.map.terrain_data.steep(q.x, q.z) or _solid_at(q):
 				ok = false
 				break
 			step += 4.0

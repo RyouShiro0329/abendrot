@@ -5,7 +5,7 @@ extends RefCounted
 ## 按鍵配置（系統設定選）：雙指是原位；三指把左臂鍵移到左上、小地圖與撤離鍵下移；四指再把右臂鍵移到右上、敵機受損圖縮小左移；
 ## 左撇子左右對調；自訂是玩家在編輯模式（ui/layout_editor.gd）自己擺的。
 
-const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"], [4, "自訂"]]
+const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"], [4, "自訂一"], [5, "自訂二"], [6, "自訂三"]]
 ## 自訂配置可以搬動的項目（搖桿是按哪裡就出現在哪裡，不用搬）
 const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖",
 	"foe_view": "敵機受損圖", "self_view": "座機受損圖"}
@@ -39,8 +39,9 @@ func move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
 	var size := rect_of(name).size * scale
 	_put(name, Rect2(Vector2(x, y) * s - size / 2.0, size))
 
-## 戰鬥中的版面。extra＝這一刻才有的鍵（smoke、store、shoulder）；which＝按鍵配置；custom＝自訂配置的內容
-func battle(s: Vector2, extra: Array, which: int, custom: Dictionary) -> void:
+## 戰鬥中的版面。extra＝這一刻才有的鍵（smoke、store、shoulder）；which＝按鍵配置；custom＝自訂配置的內容；
+## keep_hidden＝被隱藏的項目也留著（編輯模式要看得到才能改回來）
+func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidden := false) -> void:
 	measure(s)
 	var r := u * 3.6                               # 圓形開火鍵的半徑
 	var z := minf(s.x * 0.23, s.y * 0.405)
@@ -72,11 +73,14 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary) -> void:
 		for name in ["armR", "armL", "back", "shell", "free", "lock", "part", "target"]:
 			var b: Rect2 = buttons[name]
 			buttons[name] = Rect2(Vector2(s.x - b.end.x, b.position.y), b.size)
-	if which == 4:
+	if which >= 4:
 		for name: String in custom:
 			if EDITABLE.has(name):
 				var c: Dictionary = custom[name]
 				move(name, s, float(c.x), float(c.y), float(c.k))
+				if c.get("hide", false) and not keep_hidden:      # 隱藏：不畫、也按不到
+					_put(name, Rect2())
+					buttons.erase(name)
 	if extra.has("smoke"):
 		buttons["smoke"] = Rect2(s.x - u * 25.0, s.y - r * 2.5 - u * 3.6, u * 5.0, u * 2.8)
 	if extra.has("store"):
