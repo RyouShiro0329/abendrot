@@ -47,6 +47,9 @@ func _terrain() -> void:
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_src + "map.json"))
 	d.ground_origin = Vector2(-float(info.get("hx", 500)), -float(info.get("half", 750)))     # 底圖左上角＝地圖的西南角
 	d.ground_size = Vector2(w * 2.0, h * 2.0)
+	if FileAccess.file_exists(_src + "field.bin"):       # 田界與犁溝方向（tools/map/build_map.py）
+		var qb := FileAccess.get_file_as_bytes(_src + "field.bin")
+		d.field = Image.create_from_data(qb.decode_u32(0), qb.decode_u32(4), false, Image.FORMAT_RG8, qb.slice(8))
 	if FileAccess.file_exists(_src + "shore.bin"):       # 低潮線（tools/map/build_map.py）
 		d.shore = FileAccess.get_file_as_bytes(_src + "shore.bin").to_float32_array()
 	else:                                                # 舊圖沒有這個檔：照舊版的公式算

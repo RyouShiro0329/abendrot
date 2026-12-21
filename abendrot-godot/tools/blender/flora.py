@@ -76,11 +76,11 @@ def hedge(name, seed, with_oak=False, gap=False, L=10.0):
     np_ = len(prof)
     for k in range(rings - 1):
         for j in range(np_ - 1):
-            a = k * np_ + j; fs += [[a, a + np_, a + 1], [a + 1, a + np_, a + np_ + 1]]
+            a = k * np_ + j; fs += [[a, a + 1, a + np_], [a + 1, a + np_ + 1, a + np_]]      # 頂點順序要讓法線朝外
     for k in (0, rings - 1):                 # 兩端封口
         c = len(vs); vs.append(V((0, vs[k * np_].y, .5))); cols.append(EARTH[0])
         for j in range(np_ - 1):
-            fs.append([k * np_ + j, k * np_ + j + 1, c] if k else [k * np_ + j + 1, k * np_ + j, c])
+            fs.append([k * np_ + j + 1, k * np_ + j, c] if k else [k * np_ + j, k * np_ + j + 1, c])
     m.add(vs, fs, cols, 5, smooth=False)
     n = max(2, round(L / 1.25))
     for i in range(n):                       # 灌木：下層一排寬的、上層一排高低不齊的
