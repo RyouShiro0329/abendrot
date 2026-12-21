@@ -33,6 +33,10 @@ func _ready() -> void:
 		Supply.stock.repair = 1
 		Supply.stock.ammo = 1
 		Supply.stock.selected = DevArgs.text("carry")
+	if DevArgs.has("editlayout"):                   # 開發用：直接進按鍵配置編輯
+		Game.load_settings()
+		Game.edit_layout = true
+		Game.settings.custom = {"armL": {"x": 0.08, "y": 0.2, "k": 1.2}}
 	if DevArgs.has("layout"):                       # 開發用：--layout=0～3 指定按鍵配置（不存檔）
 		Game.load_settings()
 		Game.settings.layout = int(DevArgs.number("layout"))
@@ -100,5 +104,8 @@ func _battle(drop_zone: int) -> void:
 	Sound.i.music("combat")
 	Game.drop_zone = drop_zone
 	var b := BATTLE.instantiate()
-	b.finished.connect(func(): _menu.call_deferred("debrief"))
+	b.finished.connect(func():
+		var page := "settings" if Game.edit_layout else "debrief"
+		Game.edit_layout = false
+		_menu.call_deferred(page))
 	_swap(b)

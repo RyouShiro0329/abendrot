@@ -4,7 +4,7 @@ extends SubViewport
 ## 敵機（self_view＝false）：從座機那一側斜上方看，綠／黃／紅三段，被打掉的部位變半透明。
 ## 座機（self_view＝true）：車頭朝上的高俯視，顏色從綠經黃到紅連續變化，被打掉的部位近黑，背景透明。
 ## 做法：把單位每個模型各複製一個只有顏色的替身，每幀照本尊的位置擺。本尊的模型被打飛後，替身留在最後的位置。
-## 還沒搬：命中時的閃光球與擴散圈、被打部位的閃白。
+## 被打中的部位會閃白。還沒搬：命中點的閃光球與擴散圈。
 
 const SHADER := preload("res://shaders/damage.gdshader")
 
@@ -92,7 +92,10 @@ func _process(_dt: float) -> void:
 		var part: Part = c[2]
 		if is_instance_valid(mi) and mi.is_inside_tree() and (part == null or part.alive):
 			(c[1] as MeshInstance3D).transform = inv * mi.global_transform
-		(c[3] as ShaderMaterial).set_shader_parameter("tint", _color(part))
+		var tint := _color(part)
+		if part and part.alive and not part.materials.is_empty():      # 剛被打中的部位閃白
+			tint = tint.lerp(Color(1, 0.97, 0.85, tint.a), clampf(float(part.materials[0].get_shader_parameter("hit")), 0.0, 1.0))
+		(c[3] as ShaderMaterial).set_shader_parameter("tint", tint)
 	var mid := Vector3(0, _center_y, 0)
 	if self_view:
 		_cam.fov = 10.0

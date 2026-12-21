@@ -169,6 +169,9 @@ func _settings(col: VBoxContainer) -> void:
 	_choice(col, "部位破壞音", "打掉敵機部位時的聲音，點一下可試聽。", Game.BREAK_SOUNDS, "brk")
 	_switch(col, "自動鎖定", "開＝一定範圍內的敵人自動鎖定、目標被擊毀自動換下一個；隨時可按「解鎖」關掉，再按「鎖定」打開。關＝出擊時預設不鎖定，要自己按。", "lk")
 	_choice(col, "按鍵配置", "戰場按鍵的擺法。三指：左臂鍵移到左上、小地圖下移；四指：再把右臂鍵移到右上；左撇子：左右對調。", Hud.LAYOUTS, "layout")
+	col.add_child(UiTheme.button("編輯自訂配置（進空的戰場，拖曳每顆鍵、調大小，存好後回到這裡）", func():
+		Game.edit_layout = true
+		sortie.emit(Game.drop_zone)))
 	col.add_child(HSeparator.new())
 	col.add_child(UiTheme.button("還原預設", func():
 		Game.settings = Game.DEFAULTS.duplicate()

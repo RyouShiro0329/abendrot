@@ -56,7 +56,7 @@ func _ready() -> void:
 	Game.loadout.apply_to(player)
 	player.place(dz.x, dz.z, dz.yaw)
 	player.stepped.connect(_on_step.bind(player))
-	if not DevArgs.has("nofoes"):
+	if not (DevArgs.has("nofoes") or Game.edit_layout):
 		ai.map = map
 		if DevArgs.has("seed"):
 			seed(int(DevArgs.number("seed")))
@@ -126,7 +126,7 @@ func _ready() -> void:
 	events.view = view
 	events.world = view.world
 	theater.events = events
-	if not DevArgs.has("nofoes"):
+	if not (DevArgs.has("nofoes") or Game.edit_layout):
 		add_child(events)
 	beach.combat = combat
 	beach.ai = ai
@@ -173,10 +173,14 @@ func _ready() -> void:
 	ambience.fx = fx
 	ambience.theater = theater
 	ambience.world = view.world
-	if not DevArgs.has("nofoes"):
+	if not (DevArgs.has("nofoes") or Game.edit_layout):
 		add_child(ambience)
 	# 從登陸點出擊：先演登陸艇搶灘。開發用的 --at（指定位置）與 --nocine 不演
-	if not DevArgs.has("at") and not DevArgs.has("nocine") and (map.info.dz[Game.drop_zone] as Dictionary).get("land", 0):
+	hud.editing = Game.edit_layout
+	hud.edit_done.connect(func():
+		_ended = true
+		finished.emit())
+	if not DevArgs.has("at") and not DevArgs.has("nocine") and not Game.edit_layout and (map.info.dz[Game.drop_zone] as Dictionary).get("land", 0):
 		landing.start(dz.x, str(map.info.dz[Game.drop_zone].n))
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
 
