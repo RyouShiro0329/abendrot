@@ -26,6 +26,23 @@ var _path := 0                   # 天賦頁選中的路線
 var _talent_pick := ""
 var _mods := {}
 
+## 手指拖動捲動清單時，不能在放開時按到手指下的按鍵（主人 2026-12-21 回報：在設定頁滑動，結果被「編輯自訂」送進戰場）。
+## 清單跟著手指走，所以放開時手指常常還停在同一顆鍵上；按下後移動超過這個距離就取消那一下。
+var _press_at := Vector2.INF
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_press_at = (e as InputEventMouseButton).position if e.pressed else Vector2.INF
+	elif e is InputEventMouseMotion and _press_at != Vector2.INF:
+		if (e as InputEventMouseMotion).position.distance_to(_press_at) > P(8):
+			_press_at = Vector2.INF
+			var c := get_viewport().gui_get_hovered_control()
+			while c != null and not (c is BaseButton):
+				c = c.get_parent() as Control
+			if c is BaseButton and not (c as BaseButton).disabled:
+				(c as BaseButton).disabled = true          # 停用會清掉「按住中」的狀態，放開就不算按下
+				(c as BaseButton).set_deferred("disabled", false)
+
 func _ready() -> void:
 	Game.load_settings()
 	_map = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/l1n/map.json"))

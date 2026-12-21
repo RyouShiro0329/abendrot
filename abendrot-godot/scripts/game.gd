@@ -10,7 +10,8 @@ const PIXEL_SIZES := [[320, "細"], [230, "中"], [150, "粗"]]
 const DITHERS := [[1.0, "原本"], [0.4, "弱"], [0.0, "關"]]
 
 ## shk 畫面震動、lk 出擊時預設自動鎖定、brk 部位破壞音（pd_6～pd_9，主人還沒挑定，見 HANDOFF 的 D-001）
-const DEFAULTS := {"px": 320, "dith": 0.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true, "shk": true, "lk": true, "brk": "pd_6", "layout": 0, "customs": [{}, {}, {}], "raw": false}
+## 畫面預設照舊網頁版（中像素 230、抖色原本）：v0.99.0 以前誤設成細像素、抖色關，畫面比舊版平滑、少了網點質感（主人 2026-12-21：「跟網頁版本有差距」）
+const DEFAULTS := {"look": 2, "px": 230, "dith": 1.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true, "shk": true, "lk": true, "brk": "pd_6", "layout": 0, "customs": [{}, {}, {}], "raw": false}
 static var settings := DEFAULTS.duplicate(true)
 const VOLUMES := [[0.25, "25%"], [0.5, "50%"], [0.75, "75%"], [1.0, "100%"]]
 const MUSIC_LEVELS := [[0.0, "關"], [0.25, "25%"], [0.5, "50%"], [0.75, "75%"], [1.0, "100%"]]
@@ -36,6 +37,10 @@ static func load_settings() -> void:
 					settings[k] = d[k]
 			if d.get("custom") is Dictionary and not (d.custom as Dictionary).is_empty():   # 舊存檔只有一組自訂：放進第一組
 				settings.customs[0] = d.custom
+			# 舊的預設（細像素、抖色關）沒有「look」記號：當成沒選過，換成照舊版的預設；自己選過的不動
+			if not d.has("look") and is_equal_approx(float(d.get("px", 320)), 320.0) and is_equal_approx(float(d.get("dith", 0.0)), 0.0):
+				settings.px = DEFAULTS.px
+				settings.dith = DEFAULTS.dith
 
 ## 第 slot 組自訂按鍵配置（0～2）
 static func custom(slot: int) -> Dictionary:
