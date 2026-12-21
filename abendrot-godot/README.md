@@ -9,6 +9,7 @@
 | `scenes/main.tscn`、`scripts/app.gd` | 最外層：在基地選單與戰場之間切換 |
 | `scripts/game.gd` | 整個遊戲共用的狀態：畫面設定（存在裝置上）、登陸點、上一場的結果 |
 | `scripts/audio/sound.gd` | 音效與音樂：音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
+| `scripts/old_save.gd` | 匯入舊版存在瀏覽器裡的進度（只有網頁版） |
 | `scripts/progress.gd` | 成長：經驗、軍階、天賦（存在裝置上） |
 | `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、整備改裝、天賦、系統設定、戰地百科、任務結算 |
 | `scripts/ui/ui_theme.gd` | 選單共用的外觀：字型、面板、按鍵 |
@@ -58,6 +59,7 @@
 | `tools/mesh_io.gd` | 兩支匯入工具共用的模型讀取 |
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |
 | `tests/web-smoke.mjs` | 網頁版冒煙測試 |
+| `tests/web-import.mjs` | 舊版進度匯入測試 |
 
 ## 建置
 

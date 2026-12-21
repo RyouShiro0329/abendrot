@@ -14,6 +14,8 @@ func _ready() -> void:
 			var p := kv.split(":")
 			Game.loadout.mod[p[0]] = p[1]
 		Game.loadout.fix()
+	if DevArgs.has("import"):                       # 開發用：?import 直接匯入舊版進度並把結果印到主控台
+		print("［匯入］", OldSave.import_all(), " → 經驗 ", Progress.xp, " 天賦 ", Progress.talents, " 配備 ", Game.loadout.mod, " 設定 ", Game.settings)
 	if DevArgs.has("menu"):                         # 開發用：--menu=頁名 --shot=檔名 拍選單畫面
 		if DevArgs.text("menu") == "debrief":
 			Game.result = {won = false, reason = "作戰目標沒有全部完成就撤離", kills = 7, time = 754.0, objectives = [{n = "灘頭砲廓", done = true}, {n = "海岸砲台", done = false}]}
