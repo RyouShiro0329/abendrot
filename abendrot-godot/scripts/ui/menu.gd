@@ -3,7 +3,7 @@ extends Control
 ## 基地的各個選單畫面：主選單、出擊（任務與登陸點）、系統設定、戰地百科、任務結算。
 ## 用 Godot 的版面節點排，螢幕大小改變時整個重排，內容太長可以拖曳捲動。
 ## 整備分三頁：改裝與配彈（loadout）、細部改裝與野戰套件（fittings，要花補給券）、任務物資（stores）。
-## 還沒搬：連線合作、基地的 3D 機庫背景、百科的模型檢視與說明文字。
+## 主選單後面是 3D 機庫（ui/hangar_view.gd）。還沒搬：連線合作。
 
 signal sortie(drop_zone: int)
 
@@ -14,28 +14,46 @@ var _map := {}
 func _ready() -> void:
 	Game.load_settings()
 	_map = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/l1n/map.json"))
+	_book_unit = DevArgs.text("unit") if DevArgs.has("unit") else ""      # 開發用：--menu=unit --unit=代號 --part=部位
+	_book_part = DevArgs.text("part") if DevArgs.has("part") else "all"
 	get_viewport().size_changed.connect(show_page.bind(""))
 	show_page(page)
 
 func show_page(which: String) -> void:
 	if which != "":
 		page = which
+	if page == "title" and which == "":
+		return                         # 只是螢幕大小變了：開始畫面會自己重排
 	for c in get_children():
 		c.queue_free()
 	var screen := get_viewport_rect().size
 	position = Vector2.ZERO          # 上層不是版面節點，要自己把大小設成整個螢幕
 	size = screen
+	if page == "title":                # 開始畫面自己畫，不用下面的捲動版面
+		if which != "":
+			var title := TitleScreen.new()
+			add_child(title)
+			title.start.connect(show_page.bind("home"))
+			title.book.connect(show_page.bind("book"))
+		return
 	theme = UiTheme.make(screen)
 	var bg := ColorRect.new()
 	bg.color = Color(0.06, 0.055, 0.05)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var panel := Rect2(Vector2.ZERO, screen)
+	if page == "home":                 # 主選單：後面是 3D 機庫，選單靠左、底色半透明
+		add_child(HangarView.new())
+		bg.color = Color(0.05, 0.045, 0.04, 0.72)
+		panel.size = Vector2(screen.x * (1.0 if screen.y > screen.x else 0.4), screen.y * (0.5 if screen.y > screen.x else 1.0))
 	add_child(bg)
+	bg.position = panel.position
+	bg.size = panel.size
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var m := int(minf(screen.x, screen.y) / 18.0)
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		margin.add_theme_constant_override(side, m)
 	add_child(margin)
+	margin.position = panel.position
+	margin.size = panel.size
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	margin.add_child(scroll)
@@ -53,6 +71,7 @@ func show_page(which: String) -> void:
 		"cloud": _cloud(col)
 		"fittings": _fittings(col)
 		"stores": _stores(col)
+		"unit": _unit(col)
 
 func _title(col: VBoxContainer, text: String, sub := "") -> void:
 	col.add_child(UiTheme.label(text, UiTheme.YELLOW, 2 * UiTheme.font_size(get_viewport_rect().size) / 12))
@@ -108,16 +127,23 @@ func _sortie(col: VBoxContainer) -> void:
 	col.add_child(UiTheme.label("任務說明", UiTheme.YELLOW))
 	col.add_child(UiTheme.label(str(ms.get("d", "")), UiTheme.DIM))
 
+## 開或關的設定
+func _switch(col: VBoxContainer, name: String, hint: String, key: String) -> void:
+	_choice(col, name, hint, [[true, "開"], [false, "關"]], key)
+
 func _choice(col: VBoxContainer, name: String, hint: String, options: Array, key: String) -> void:
 	col.add_child(UiTheme.label(name, UiTheme.YELLOW))
-	col.add_child(UiTheme.label(hint, UiTheme.DIM))
+	if hint != "":
+		col.add_child(_wrap(hint))
 	var row := HBoxContainer.new()
 	for o: Array in options:
-		var on: bool = is_equal_approx(float(Game.settings[key]), float(o[0]))
+		var on: bool = str(Game.settings[key]) == str(o[0]) if o[0] is String or o[0] is bool else is_equal_approx(float(Game.settings[key]), float(o[0]))
 		var b := UiTheme.button(("● " if on else "○ ") + str(o[1]), func():
 			Game.settings[key] = o[0]
 			Game.save_settings()
 			Sound.i.apply_settings()
+			if key == "brk":               # 點一下試聽
+				Sound.i.tear(Vector3.INF)
 			show_page(""))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
@@ -135,32 +161,17 @@ func _settings(col: VBoxContainer) -> void:
 			show_page("")))
 	_choice(col, "像素大小", "畫面切成多大的像素。細＝格子小、比較清楚，也比較吃效能。", Game.PIXEL_SIZES, "px")
 	_choice(col, "抖色（網點）", "用交錯的小點模擬漸層、煙霧和火光的淡出。弱＝點比較少；關＝改成平滑色階。", Game.DITHERS, "dith")
-	col.add_child(UiTheme.label("描邊", UiTheme.YELLOW))
-	var row := HBoxContainer.new()
-	for o in [[true, "開"], [false, "關"]]:
-		var b := UiTheme.button(("● " if Game.settings.line == o[0] else "○ ") + str(o[1]), func():
-			Game.settings.line = o[0]
-			Game.save_settings()
-			show_page(""))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(b)
-	col.add_child(row)
-	_choice(col, "音量", "全部聲音的大小。", Game.VOLUMES, "vol")
-	_choice(col, "音樂", "背景音樂的大小。", Game.MUSIC_LEVELS, "mus")
-	col.add_child(UiTheme.label("音效", UiTheme.YELLOW))
-	var row2 := HBoxContainer.new()
-	for o in [[true, "開"], [false, "關"]]:
-		var b2 := UiTheme.button(("● " if Game.settings.snd == o[0] else "○ ") + str(o[1]), func():
-			Game.settings.snd = o[0]
-			Game.save_settings()
-			Sound.i.apply_settings()
-			show_page(""))
-		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row2.add_child(b2)
-	col.add_child(row2)
+	_switch(col, "描邊", "機體和物件外圍的深色輪廓線。", "line")
+	_switch(col, "畫面震動", "中彈、爆炸、開砲時鏡頭晃動。", "shk")
+	_switch(col, "音效", "", "snd")
+	_choice(col, "音量", "音效與音樂一起放大或縮小。", Game.VOLUMES, "vol")
+	_choice(col, "音樂音量", "標題、基地與戰場的背景音樂。實際大小還會乘上「音量」。", Game.MUSIC_LEVELS, "mus")
+	_choice(col, "部位破壞音", "打掉敵機部位時的聲音，點一下可試聽。", Game.BREAK_SOUNDS, "brk")
+	_switch(col, "自動鎖定", "開＝一定範圍內的敵人自動鎖定、目標被擊毀自動換下一個；隨時可按「解鎖」關掉，再按「鎖定」打開。關＝出擊時預設不鎖定，要自己按。", "lk")
+	_choice(col, "按鍵配置", "戰場按鍵的擺法。三指：左臂鍵移到左上、小地圖下移；四指：再把右臂鍵移到右上；左撇子：左右對調。", Hud.LAYOUTS, "layout")
 	col.add_child(HSeparator.new())
 	col.add_child(UiTheme.button("還原預設", func():
-		Game.settings = {"px": 320, "dith": 0.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true}
+		Game.settings = Game.DEFAULTS.duplicate()
 		Sound.i.apply_settings()
 		Game.save_settings()
 		show_page("")))
@@ -172,6 +183,7 @@ func _loadout(col: VBoxContainer) -> void:
 	var w := lo.weights()
 	var d := lo.derive()
 	_title(col, "整備改裝", "鐵鷺 二型")
+	col.add_child(_preview(PlayerBuilder.build(lo.mod), 0.42))
 	var warn := "超重，請減重" if w.over else ("手臂承重不足，無法出擊" if w.no_arm else "")
 	col.add_child(UiTheme.label("總重 %.1f／承載 %.1f 噸　功重比 %.1f 匹／噸　速度 %d%%　車體耐久 %d%%" % [w.total, w.cap, w.power, roundi(float(d.speed) * 100.0), roundi(float(d.hull) * 100.0)], UiTheme.RED if w.blocked else UiTheme.TEXT))
 	if warn != "":
@@ -217,6 +229,14 @@ func _loadout(col: VBoxContainer) -> void:
 		col.add_child(row)
 	_back(col)
 
+## 模型檢視的方框。tall＝高度佔螢幕短邊的比例
+func _preview(u: Unit, tall: float) -> ModelPreview:
+	var screen := get_viewport_rect().size
+	var box := ModelPreview.new()
+	box.custom_minimum_size = Vector2(0, minf(screen.x, screen.y) * tall)
+	box.ready.connect(func(): box.show_unit(u))
+	return box
+
 func _wrap(text: String, color := UiTheme.DIM) -> Label:
 	var l := UiTheme.label(text, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
@@ -244,6 +264,8 @@ func _fittings(col: VBoxContainer) -> void:
 			if why != "":
 				text += "（%s）" % why
 			col.add_child(UiTheme.button(text, func():
+				if why != "" and can_buy:
+					Sound.i.tone(660, 990, 0.12, 0.06, "square")
 				if why == "" or Supply.buy(sk, id):
 					lo.mod[sk] = id
 					lo.fix()
@@ -340,6 +362,7 @@ func _talents(col: VBoxContainer) -> void:
 					Game.loadout.save()
 				else:
 					Progress.buy(id)
+					Sound.i.tone(660, 990, 0.12, 0.06, "square")
 				show_page(""), can or own)
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
@@ -393,24 +416,93 @@ func _cloud(col: VBoxContainer) -> void:
 	_back(col)
 
 ## 百科（基本版）：列出每種單位的名稱與各部位的耐久、裝甲。資料直接從單位檔讀
+## 戰地百科（資料在 assets/data/book.json，由 tools/bake_book.mjs 從舊版轉出）：
+## 清單頁用陣營、世代、類型篩選；點一個單位進詳情頁，上面是可以轉的模型，下面是各部位的說明，點部位只顯示那個部位。
+var _book_data := {}
+var _book_side := "x"
+var _book_gen := 0
+var _book_type := ""
+var _book_unit := ""
+var _book_part := "all"
+
+func _book_load() -> Dictionary:
+	if _book_data.is_empty():
+		_book_data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/book.json"))
+	return _book_data
+
+func _filter_row(col: VBoxContainer, label: String, options: Array, now: Variant, pick: Callable) -> void:
+	var row := HFlowContainer.new()
+	var name := UiTheme.label(label, UiTheme.DIM)
+	name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(name)
+	for o: Array in options:
+		row.add_child(UiTheme.button(("● " if str(o[0]) == str(now) else "") + str(o[1]), func():
+			pick.call(o[0])
+			show_page("")))
+	col.add_child(row)
+
 func _book(col: VBoxContainer) -> void:
-	_title(col, "戰地百科", "單位與部位資料（說明文字與模型檢視尚未搬到新版）")
+	var data := _book_load()
+	_title(col, "戰地百科", "友軍與敵軍的機體說明")
 	_back(col)
-	for e: Dictionary in UnitCatalog.all():
-		var u: Unit = UnitCatalog.make(int(e.id))
-		var parts := []
-		for k: String in u.data.get("parts", {}):
-			var p: Dictionary = u.data.parts[k]
-			parts.append("%s %d／%d" % [str(p.get("label", k)), int(p.get("max", p.get("hp", 0))), int(p.get("ar", 0))])
-		col.add_child(UiTheme.label(str(u.data.get("name", e.name)), UiTheme.YELLOW))
-		col.add_child(UiTheme.label("部位（耐久／裝甲）：" + "、".join(parts), UiTheme.DIM))
-		u.free()
+	_filter_row(col, "陣營", [["f", "友軍"], ["x", "敵軍"]], _book_side, func(v): _book_side = v)
+	if _book_side == "x":
+		_filter_row(col, "世代", [[0, "全部"], [1, "一代"], [2, "二代"], [3, "三代"], [4, "四代"]], _book_gen, func(v): _book_gen = int(v))
+		_filter_row(col, "類型", data.types, _book_type, func(v): _book_type = str(v))
+	var grid := HFlowContainer.new()
+	for e: Dictionary in data.list:
+		if e.side != _book_side or (_book_side == "x" and ((_book_gen != 0 and int(e.gen) != _book_gen) or (_book_type != "" and str(e.typ) != _book_type))):
+			continue
+		grid.add_child(UiTheme.button(str(e.short), func():
+			_book_unit = str(e.k)
+			_book_part = "all"
+			show_page("unit")))
+	if grid.get_child_count() == 0:
+		col.add_child(UiTheme.label("沒有符合的單位", UiTheme.DIM))
+	col.add_child(grid)
 	_back(col)
+
+func _unit(col: VBoxContainer) -> void:
+	var entry := {}
+	for e: Dictionary in _book_load().list:
+		if e.k == _book_unit:
+			entry = e
+	if entry.is_empty():
+		show_page("book")
+		return
+	var part := []
+	for p: Array in entry.parts:
+		if p[0] == _book_part:
+			part = p
+	if part.is_empty():
+		part = entry.parts[0]
+	_title(col, "%s　%s" % [str(entry.full), str(part[1])])
+	col.add_child(UiTheme.button("回到清單", show_page.bind("book")))
+	var u: Unit = PlayerBuilder.build(Game.loadout.mod) if entry.file == "player" else UnitCatalog.make(str(entry.file))
+	var box := _preview(u, 0.5)
+	box.ready.connect(func(): box.isolate(str(part[0])), CONNECT_DEFERRED)
+	col.add_child(box)
+	var row := HFlowContainer.new()
+	for p: Array in entry.parts:
+		row.add_child(UiTheme.button(("● " if p[0] == part[0] else "") + str(p[1]), func():
+			_book_part = str(p[0])
+			show_page("")))
+	col.add_child(row)
+	var head := ""
+	if part[0] == "all" and int(entry.gen) > 0:
+		head = "【%s・%s】" % [str(_book_load().gens[int(entry.gen)]), str(entry.role)]
+	col.add_child(_wrap(head + str(part[2]), UiTheme.TEXT))
+	if part[0] != "all":
+		var data: Dictionary = u.data.get("parts", {})
+		if data.has(part[0]):
+			var d: Dictionary = data[part[0]]
+			col.add_child(UiTheme.label("耐久 %d　裝甲 %d" % [int(d.get("max", d.get("hp", 0))), int(d.get("ar", 0))], UiTheme.DIM))
+	col.add_child(UiTheme.button("回到清單", show_page.bind("book")))
 
 func _debrief(col: VBoxContainer) -> void:
 	var r := Game.result
 	var won: bool = r.get("won", false)
-	_title(col, "作戰勝利" if won else "作戰失敗", str(r.get("reason", "")))
+	_title(col, "作戰勝利" if won else "作戰失敗", "任務：%s　%s" % [str(r.get("mission", "")), str(r.get("reason", ""))])
 	for o: Dictionary in r.get("objectives", []):
 		col.add_child(UiTheme.label(("✔ " if o.done else "✘ ") + str(o.n), UiTheme.TEXT if o.done else UiTheme.DIM))
 	col.add_child(HSeparator.new())

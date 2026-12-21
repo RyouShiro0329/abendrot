@@ -17,7 +17,9 @@ const cdp = await ctx.newCDPSession(p);
 const rot = (x, y) => ({x: W - y, y: x});
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type == 'touchEnd' ? [] : [{...rot(x, y), id: 1}]});
 const tap = async (x, y) => { await touch('touchStart', x, y); await touch('touchEnd', x, y); };
-await tap(400, 109);                 // 出擊作戰
+await tap(168, 238);                 // 開始畫面的「開始」
+await p.waitForTimeout(2500);
+await tap(160, 128);                 // 出擊作戰
 await p.waitForTimeout(2500);
 await p.screenshot({path: out + '/port-1.png'});
 await tap(588, 241);                 // 出擊

@@ -97,6 +97,10 @@ func set_outline(on: bool) -> void:
 func set_fog(near: float, far_at: float) -> void:
 	_post.set_shader_parameter("fog_range", Vector2(near, far_at))
 
+## 當背景用（選單後面的機庫）：畫在其他介面的下面
+func send_back() -> void:
+	_screen.z_index = -10
+
 func is_landscape() -> bool:
 	return _view.size.x > _view.size.y
 

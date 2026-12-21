@@ -3,7 +3,7 @@ extends Node
 ## 開場的登陸艇搶灘過場（照舊版 landStart）：座機搭登陸艇從外海 100 公尺開進來（7.5 秒），途中海岸砲會打登陸艇；
 ## 靠岸後放下跳板，座機自己走下船，走到沙灘上鏡頭才移回平常的位置、交出操作。全長約 15 秒，可以按「跳過」。
 ## 過場期間敵人不會發現座機；結束後還有 6 秒保護時間。
-## 還沒搬：卵石堤機槍坑朝船頭掃射的那幾串曳光、過場的低頻引擎聲、連線時每人一艘船。
+## 還沒搬：卵石堤機槍坑朝船頭掃射的那幾串曳光、連線時每人一艘船。
 
 const APPROACH := 7.5            # 開到岸邊要幾秒
 
@@ -36,6 +36,7 @@ func start(x: float, zone_name: String) -> void:
 	battle.ai.grace = 1e9
 	battle.hud.cine = caption
 	battle.view.camera.far = 320.0
+	Sound.i.noise(140, 6.0, 0.05, "lowpass", 90)       # 登陸艇的引擎聲
 	player.yaw = 0.0
 	player.aim_yaw = 0.0
 	_step(0.0)

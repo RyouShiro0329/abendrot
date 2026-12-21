@@ -608,6 +608,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 			b.salvo_tick = 0.0
 			b.warned = false
 			combat.announced.emit("火箭齊射來襲")
+			Sound.i.tone(300, 140, 0.8, 0.06, "sawtooth")
 		return
 	if b.cooldown < 1.5 and not b.warned and d < 60.0:
 		b.warned = true
@@ -791,6 +792,7 @@ func _flame(u: Unit, b: Brain, dt: float, d: float) -> void:
 		if b.tick <= 0.0:
 			b.tick = 0.22
 			shots.fire(u, m, tp, 0.05, 32.0, 60.0, 3.0)
+			Sound.i.noise(500, 0.3, 0.05, "lowpass", 200, m)
 			if not b.warned:
 				b.warned = true
 				combat.noted.emit(m, "噴火", "r")
@@ -875,6 +877,7 @@ func _vehicle(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
 				if not b.warned:
 					b.warned = true
 					combat.noted.emit(u.pos + Vector3(0, 7, 0), "座標標定完成", "r")
+					Sound.i.tone(1200, 900, 0.35, 0.07, "square")
 		else:
 			b.mark = maxf(0.0, b.mark - dt * 2.0)
 			if b.mark <= 0.0:

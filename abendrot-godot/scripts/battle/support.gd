@@ -87,6 +87,7 @@ func send(kind: String, col: int, row: int) -> bool:
 	world.add_child(f.node)
 	_flights.append(f)
 	combat.announced.emit("%s前往 %s" % [str(k.n), f.cell])
+	Sound.i.play("plane", 0.8, 1.0, start)
 	return true
 
 func _process(dt: float) -> void:

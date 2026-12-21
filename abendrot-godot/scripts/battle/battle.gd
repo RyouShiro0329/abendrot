@@ -205,10 +205,15 @@ func _on_button(name: String, inside: bool) -> void:
 		return
 	match name:
 		"skip": landing.skip()
-		"again": end(false, "座機被擊毀")
+		"again":
+			Sound.i.tone(392, 196, 0.5, 0.08, "square")
+			end(false, "座機被擊毀")
 		"evac": hud.asking_evac = true
 		"evac_no": hud.asking_evac = false
-		"evac_yes": end(mission.completed(), "已撤離" if mission.completed() else "作戰目標沒有全部完成就撤離")
+		"evac_yes":
+			if hud.evac_blocked():
+				return
+			end(mission.completed(), "已撤離" if mission.completed() else "作戰目標沒有全部完成就撤離")
 
 ## 額外的功勳（偵察有發現）
 func add_xp(n: int) -> void:
@@ -236,7 +241,7 @@ func end(won: bool, reason: String) -> void:
 		Supply.save()
 	var rank_before := Progress.rank_name()
 	Progress.add_xp(_xp)
-	Game.result = {won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs, xp = _xp, vouchers = _tp, rank = Progress.rank_name(), promoted = Progress.rank_name() != rank_before}
+	Game.result = {mission = mission.title, won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs, xp = _xp, vouchers = _tp, rank = Progress.rank_name(), promoted = Progress.rank_name() != rank_before}
 	finished.emit()
 
 ## 產生一台單位並放到地圖上。which 是單位序號或檔名
@@ -268,6 +273,7 @@ func _process(dt: float) -> void:
 			Supply.earn(Supply.OBJECTIVE * got)
 			_xp += 40 * got
 			combat.announced.emit("作戰目標完成　%d／%d" % [mission.done_count(), mission.objectives.size()])
+			Sound.i.chime(mission.completed())
 		if mission.completed() and player.alive:
 			combat.announced.emit("全部作戰目標完成　作戰勝利")
 			_ended = true

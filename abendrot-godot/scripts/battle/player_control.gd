@@ -108,6 +108,7 @@ func setup() -> void:
 	_back_max = back_ammo
 	_era = 3 if Progress.has("aX") else 0
 	combat.player_era = _era
+	targeting.auto = bool(Game.settings.get("lk", true))
 	targeting.combat = combat
 	targeting.ai = battle.ai
 	controls.button_up.connect(_on_button_up)
@@ -166,6 +167,7 @@ func cycle_shell() -> void:
 		var k: String = order[(order.find(shell) + i) % 3]
 		if shells_left(k) > 0:
 			shell = k
+			Sound.i.tone(520, 660, 0.08, 0.05, "square")
 			return
 
 ## 給介面用：某隻手臂的按鍵名稱
@@ -224,7 +226,7 @@ func _smoke() -> void:
 	smoke_left -= 1
 	combat.player_smoke_until = combat.clock + 8.0
 	combat.noted.emit(unit.pos + Vector3(0, 4, 0), "煙幕　剩 %d" % smoke_left, "y")
-	Sound.i.click()
+	Sound.i.tone(220, 140, 0.2, 0.05, "sawtooth")
 
 ## 任務物資現在能用在哪：搶修回傳傷得最重的腿，補彈回傳那隻手臂的武器；不能用回傳 null
 func store_target() -> Variant:

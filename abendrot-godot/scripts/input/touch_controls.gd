@@ -17,6 +17,7 @@ var buttons := {}                # 名稱 → Rect2
 var stick_origin := Vector2.ZERO # 搖桿中心（介面畫搖桿用）
 var stick := Vector2.ZERO        # 搖桿輸入（長度 0～1；y 負的是往前）
 var stick_radius := 60.0
+var stick_right := false          # 左撇子：搖桿在右半邊
 var last_pos := Vector2.ZERO     # 最近一次放開手指的位置（戰術地圖點格子用）
 
 var aim_buttons: Array[String] = ["armR", "armL"]
@@ -69,7 +70,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				_out[ev.index] = false
 				_cancel[b] = false
 				button_down.emit(b)
-			elif ev.position.x < get_viewport().get_visible_rect().size.x * 0.4 and not _owner.values().has("stick"):
+			elif (ev.position.x > get_viewport().get_visible_rect().size.x * 0.6 if stick_right else ev.position.x < get_viewport().get_visible_rect().size.x * 0.4) and not _owner.values().has("stick"):
 				_owner[ev.index] = "stick"
 				stick_origin = ev.position
 			else:
