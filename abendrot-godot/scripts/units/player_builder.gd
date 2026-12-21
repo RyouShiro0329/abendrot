@@ -47,6 +47,19 @@ static func _to_nodes(v: Variant, root: Node) -> Variant:
 		return v.map(func(x): return _to_nodes(x, root))
 	return v
 
+static func _has_node(v: Variant) -> bool:
+	if v is Node or v is NodePath:
+		return true
+	if v is Dictionary:
+		for k in v:
+			if _has_node(v[k]):
+				return true
+	if v is Array:
+		for x in v:
+			if _has_node(x):
+				return true
+	return false
+
 static func _to_paths(v: Variant, root: Node, twin: Dictionary) -> Variant:
 	if v is Node:
 		var n: Node = twin.get(v, v)                 # 這個節點在預設座機裡的對應
@@ -109,11 +122,16 @@ static func _apply(unit: Unit, pristine: Unit, variant_file: String, dim: String
 		var i := 0 if dim == "R" else 1
 		(unit.data.slots as Array)[i] = _to_paths((vdata.slots as Array)[i], unit, twin)
 	else:
+		var base: Dictionary = pristine.data
 		for k in unit.data.keys():                   # 預設有、這個選項沒有的欄位（例如換掉飛彈架後的飛彈砲口）
-			if not SKIP_KEYS.has(k) and not vdata.has(k):
+			if not SKIP_KEYS.has(k) and base.has(k) and not vdata.has(k):
 				unit.data.erase(k)
 		for k in vdata:
-			if not SKIP_KEYS.has(k):
+			# 只帶進這個選項自己的欄位：預設沒有的，或是不含節點、數值和預設不同的。
+			# 預設就有的節點欄位不動：別的選項可能已經把它換掉或拿掉了（例如先換了背部，再套加掛裝甲）
+			if SKIP_KEYS.has(k):
+				continue
+			if not base.has(k) or (not _has_node(vdata[k]) and var_to_str(vdata[k]) != var_to_str(base[k])):
 				unit.data[k] = _to_paths(vdata[k], unit, twin)
 	v.free()
 

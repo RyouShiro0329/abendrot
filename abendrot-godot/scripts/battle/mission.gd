@@ -10,7 +10,7 @@ class Objective:
 	var total := 0
 	var left := 0
 	func done() -> bool:
-		return left <= 0
+		return total > 0 and left <= 0       # 開場時一台都沒有的目標不算完成（例如測試時不放敵人）
 
 var title := ""
 var brief := ""

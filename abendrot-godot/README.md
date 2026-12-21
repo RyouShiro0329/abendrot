@@ -59,7 +59,10 @@
 | `tools/bake_map.mjs`、`tools/import_map.gd` | 地圖轉檔工具（只在舊版地圖有更新時才跑） |
 | `tools/mesh_io.gd` | 兩支匯入工具共用的模型讀取 |
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |
+| `tests/run_all.sh` | 整套回歸測試（說明在 `tests/README.md`） |
+| `tests/checks.gd` | 規則與資料檢查 |
 | `tests/web-smoke.mjs` | 網頁版冒煙測試 |
+| `tests/web-portrait.mjs` | 直拿時畫面轉 90 度的測試 |
 | `tests/web-import.mjs` | 舊版進度匯入測試 |
 | `tests/web-cloud.mjs` | 雲端存檔實測（會用匿名測試帳號讀寫正式的 Firebase 專案，測完自己刪掉；只在主人同意時跑） |
 
@@ -70,7 +73,11 @@ godot --headless --path abendrot-godot --import
 godot --headless --path abendrot-godot --export-release Web web/index.html
 ```
 
-需要 Godot 4.7.2 與同版本的匯出範本。本機看畫面（直接進戰場）：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 -- --shot=輸出.png`（跑 90 幀後存圖結束；可加 `--frames=數字`、`--walk`、`--fx`、`--orbit=`、`--zoom=`、`--debug=`）。
+需要 Godot 4.7.2 與同版本的匯出範本。改完要跑 `sh abendrot-godot/tests/run_all.sh`（見 `tests/README.md`）。
+
+Android APK：`godot --headless --path abendrot-godot --export-debug Android data/abendrot.apk`（輸出在不進倉庫的 `data/`）。需要 Android SDK（build-tools、platform）、JDK，並在 Godot 編輯器設定裡填好 SDK 與 JDK 路徑、除錯用簽章金鑰。只出 arm64 一種、用除錯金鑰簽章；**換一把金鑰簽出來的 APK 不能直接蓋過舊的，要先解除安裝**（存檔會跟著消失）。APK 沒有雲端存檔與匯入舊版進度（那兩項靠瀏覽器）。
+
+本機看畫面（直接進戰場）：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 -- --shot=輸出.png`（跑 90 幀後存圖結束；可加 `--frames=數字`、`--walk`、`--fx`、`--orbit=`、`--zoom=`、`--debug=`）。
 
 拍選單畫面：加 `--menu=home`（或 `sortie`、`loadout`、`talents`、`settings`、`book`、`debrief`）與 `--shot=輸出.png`。拍整個流程：`--battle --evac --flowshot=輸出.png --frames=140`。
 

@@ -1,0 +1,46 @@
+#!/bin/sh
+# Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3
+# 一、規則與資料檢查   二、戰場模擬（不開畫面，看戰場訊息）   三、網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）
+# 不包含 web-cloud.mjs（會讀寫正式的 Firebase 專案，只在主人同意時另外跑）。
+cd "$(dirname "$0")/.." || exit 1
+FAIL=0
+say() { echo; echo "== $1 =="; }
+need() { if echo "$OUT" | grep -q -e "$1"; then echo "通過 $2"; else echo "失敗 $2"; FAIL=1; fi; }
+# --fixed-fps 30：每一幀固定算 1/30 秒，不開畫面時才不會因為跑太快而幾乎沒有經過遊戲時間
+sim() { OUT=$(timeout 300 godot --headless --fixed-fps 30 --path . -- --shot=/dev/null --log "$@" 2>&1); if echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "失敗 有程式錯誤："; echo "$OUT" | grep -A2 "SCRIPT ERROR" | head -6; FAIL=1; fi; }
+
+say "一、規則與資料檢查"
+godot --headless --path . --import >/dev/null 2>&1
+OUT=$(godot --headless --path . -s tests/checks.gd 2>&1); echo "$OUT" | grep -E "^(通過|失敗|全部通過|有 )"
+echo "$OUT" | grep -q "^全部通過" || FAIL=1
+
+say "二、戰場模擬"
+sim --at=-60,-600 --orbit=0 --walk=5.4 --frames=700 --nofoes
+Z=$(echo "$OUT" | grep -o "座機位置 ([^)]*" | sed 's/.*, //'); echo "從灘頭往北走，停在 z=$Z（卵石堤前，應在 -536～-531）"
+python3 -c "import sys; z=float('$Z' or 0); sys.exit(0 if -536 <= z <= -531 else 1)" && echo "通過 卵石堤擋得住座機" || { echo "失敗 卵石堤擋不住座機"; FAIL=1; }
+sim --at=-285,-12 --orbit=0 --walk=5.4 --frames=600 --nofoes
+need "推倒樹籬" "硬擠可以推倒樹籬"
+sim --at=-47,-345 --orbit=0 --fire --frames=700 --grace=99 --seed=3
+need "擊毀\|喪失戰鬥能力" "主砲連續射擊能擊毀戰車"
+need "-[0-9]" "擊穿時有傷害數字"
+sim --at=-47,-372 --orbit=0 --frames=700 --grace=0 --seed=3
+need "發現目標" "敵方會發現座機"
+need "車體 -\|跳彈 -\|爆風" "敵方開火會打到座機"
+sim --frames=260 --seed=3
+need "潮間帶在預先標定的火網裡" "登陸時出現灘頭火網提示"
+sim --at=-200,-200 --orbit=0 --frames=1100 --grace=0 --seed=3 --report
+need "砲擊落點" "座標被回報時重砲陣地會砲擊"
+sim --at=-47,-372 --orbit=0 --frames=400 --grace=99 --seed=3 --fire --backfire --mod=armR:c88,amR:heavy,armL:rkt,back:how,ad:both
+need "右臂彈 1[0-9] " "88 長砲管有開火（20 發裡用掉幾發）"
+
+say "三、網頁版"
+godot --headless --path . --export-release Web web/index.html 2>&1 | grep -E "^ERROR"; rm -f web/*.import
+python3 -m http.server 8765 -d web >/dev/null 2>&1 & SRV=$!
+sleep 1
+SHOTS=${SHOTS:-/tmp}
+for t in web-smoke web-portrait; do OUT=$(timeout 600 node tests/$t.mjs "$SHOTS" 2>&1); need "沒有錯誤訊息" "$t（截圖在 $SHOTS，要親眼看）"; done
+OUT=$(timeout 300 node tests/web-import.mjs 2>&1); need "^通過" "web-import 匯入舊版進度"
+kill $SRV
+echo
+[ $FAIL = 0 ] && echo "全部通過" || echo "有測試失敗"
+exit $FAIL
