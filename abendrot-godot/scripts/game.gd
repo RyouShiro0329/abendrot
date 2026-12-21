@@ -7,7 +7,9 @@ const SETTINGS_PATH := "user://settings.json"
 const PIXEL_SIZES := [[320, "細"], [230, "中"], [150, "粗"]]
 const DITHERS := [[1.0, "原本"], [0.4, "弱"], [0.0, "關"]]
 
-static var settings := {"px": 320, "dith": 0.0, "line": true}
+static var settings := {"px": 320, "dith": 0.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true}
+const VOLUMES := [[1.0, "大"], [0.6, "中"], [0.3, "小"], [0.0, "靜音"]]
+const MUSIC_LEVELS := [[1.0, "原本"], [0.5, "小聲"], [0.0, "關"]]
 static var loadout: Loadout      # 座機配備（整備畫面改的就是它）
 static var drop_zone := 0
 static var result := {}          # 上一場：{won, reason, kills, time, objectives: [{n, done}]}

@@ -241,6 +241,7 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	if Progress.has("m5") and targeting.foe: spread *= 0.95
 	var boost := Progress.has("f2")
 	shots.fire(unit, m, aim, spread, sh.v, float(sh.pen) + (10.0 if boost else 0.0), float(sh.dmg) * (1.08 if boost else 1.0), true, sh.he, 1.6, 3.9 if Progress.has("fB") else Arsenal.HE_RADIUS)
+	Sound.i.cannon(m, 1.15 if s.long else 1.0, true)
 	fx.flash(m, 2.8 if s.long else 2.3, 5.5 if s.long else 4.5)
 	fx.smoke(m, 5, 0.6, Color(0.62, 0.58, 0.5), 0.8, 1.0, 1.6, 0.8)
 	fx.dust(Vector3(m.x, Gfx.height(m.x, m.z), m.z), 9, 1.0)
@@ -264,6 +265,7 @@ func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	_gat_count += 1
 	var chain := 20.0 if Progress.has("sY") and _gat_count % 4 == 0 else 0.0   # 穿甲彈鏈
 	shots.fire(unit, m, aim, float(g.sp) * (1.6 if s.heavy else 1.0), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg)
+	Sound.i.gatling(m, true)
 	fx.flash(m, 0.95, 1.2)
 	rig.shake = maxf(rig.shake, 0.05)
 	_eject(s, Vector3(0.07, 0.07, 0.24), Color(0.95, 0.76, 0.34))
@@ -332,6 +334,7 @@ func _back(aim: Vector3, dt: float) -> void:
 			var t := aim + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
 			t.y = Gfx.height(t.x, t.z)
 			rockets.launch(unit, muzzle.global_position, t, 0.85, true, 11.0 * 1.25 if Progress.has("fY") else 0.0)
+			Sound.i.cannon(muzzle.global_position, 1.1, false)
 			fx.flash(muzzle.global_position, 2.2, 4.0)
 			rig.shake = maxf(rig.shake, 0.25)
 		return

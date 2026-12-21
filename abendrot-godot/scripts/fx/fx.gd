@@ -78,6 +78,8 @@ func fire(p: Vector3, size := 0.5) -> void:
 
 ## 爆炸：火球、上竄的火、貼地衝擊波與揚塵、土柱、殘煙、濃煙
 func boom(p: Vector3, scale := 1.0) -> void:
+	if Sound.i:
+		Sound.i.boom(p, scale)
 	flash(p, 3.6 * scale, 7.0 * scale)
 	var s := scale
 	var q := minf(scale, 2.8)

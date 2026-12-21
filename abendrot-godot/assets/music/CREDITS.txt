@@ -1,0 +1,16 @@
+往日餘暉　背景音樂與過場音
+
+基地與標題
+  I Want to go Home
+  作者：Eldritch Grim
+  授權：CC0
+  來源：https://opengameart.org/content/i-want-to-go-home
+  遊戲檔：base-home.ogg（由原曲裁掉開頭與結尾空白、循環接點交叉淡化後，以 Vorbis 約 80 kbps 重新編碼）
+
+戰場
+  使用者提供的作戰曲
+  遊戲檔：combat.ogg（裁掉結尾空白、循環接點交叉淡化後，以 Vorbis 約 80 kbps 重新編碼）
+
+勝利返回基地
+  無線電雜訊、收到答覆與運輸機接運
+  遊戲檔：victory-return.ogg（裁掉結尾空白後，以 Vorbis 約 80 kbps 重新編碼）

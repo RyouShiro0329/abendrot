@@ -148,6 +148,8 @@ func clock() -> float:
 	return combat.clock
 
 func _on_killed(u: Unit, _ammo: bool) -> void:
+	if u == player:
+		Sound.i.music("")                 # 座機被擊毀：音樂淡出
 	if u != player:
 		_xp += int(Progress.KILL_XP.get(u.kind, 12))
 	if u == player and DevArgs.has("log"):
@@ -188,11 +190,13 @@ func spawn(which: Variant, x: float, z: float, facing: float) -> Unit:
 func _on_step(at: Vector3, foot_yaw: float, u: Unit) -> void:
 	fx.dust(at, 4 if u.is_player else 6, 0.55 if u.is_player else 0.8)
 	fx.footprint(at, foot_yaw, u.is_player)
+	Sound.i.step(at, 1.0 if u.is_player else 1.25)
 	if u.is_player:
 		rig.shake = maxf(rig.shake, 0.035)
 
 func _process(dt: float) -> void:
 	_clock += dt
+	Sound.i.listener = view.camera.global_position
 	_mission_tick -= dt
 	if _mission_tick <= 0.0 and not _ended:        # 每半秒檢查一次作戰目標
 		_mission_tick = 0.5
@@ -234,6 +238,7 @@ func _dev() -> void:
 		for k in player.parts:
 			var pt: Part = player.parts[k]
 			hp.append("%s %d/%d" % [k, roundi(pt.hp), roundi(pt.max_hp)])
+		print("［音效］播放次數 ", Sound.i.played, " 音樂 戰場曲播放中=", (Sound.i._music["combat"] as AudioStreamPlayer).playing, " 音量=", snappedf(float(Sound.i._music_gain["combat"]), 0.01))
 		var fighting := 0
 		for sq in ai.squads:
 			if sq.fighting:

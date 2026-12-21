@@ -11,6 +11,7 @@ class Shell:
 	var radius := 0.0            # 爆風半徑（0＝用預設）
 	var damage := 0.0            # 爆風傷害（0＝用預設）
 	var home: Part               # 追蹤的部位（沒有＝照拋物線飛）
+	var whistled := false        # 落下前的呼嘯聲播過了沒
 	var exclude: Array[RID] = []
 
 var combat: Combat
@@ -37,6 +38,7 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	_shells.append(s)
 	if big:
 		return
+	Sound.i.missile(from)
 	fx.flash(from, 1.2, 2.0)
 	fx.smoke(from, 4, 0.6, Color(0.66, 0.62, 0.55), 0.7, 1.0, 1.6, 0.8)
 	var back := -s.v.normalized()
@@ -58,6 +60,11 @@ func _process(dt: float) -> void:
 			s.v.y -= 9.8 * dt
 		var step := s.v.length() * dt
 		var dir := s.v.normalized()
+		# 大口徑砲彈快落到座機附近（60 公尺內、1.4 秒內落地）時有呼嘯聲
+		var pl := combat.player
+		if s.big and not s.whistled and s.v.y < 0.0 and pl and Vector2(s.p.x - pl.pos.x, s.p.z - pl.pos.z).length() < 60.0 and (s.p.y - Gfx.height(s.p.x, s.p.z)) / -s.v.y < 1.4:
+			s.whistled = true
+			Sound.i.whistle()
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(s.p, s.p + dir * step, Gfx.HIT_UNIT | Gfx.HIT_PROP, s.exclude))
 		var at := Vector3.INF
 		var from_player := s.by != null and s.by.is_player

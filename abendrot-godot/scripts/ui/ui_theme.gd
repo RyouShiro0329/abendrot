@@ -68,5 +68,6 @@ static func button(text: String, on_press: Callable, enabled := true) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.disabled = not enabled
+	b.pressed.connect(func(): if Sound.i: Sound.i.click())
 	b.pressed.connect(on_press)
 	return b

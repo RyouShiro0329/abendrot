@@ -274,6 +274,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 				b.clip = int(s.get("clip", 6))
 			b.clip -= 1
 			shots.fire(u, m, t, float(s.sp) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg))
+			Sound.i.cannon(m, 0.6)
 			fx.flash(m, 1.4, 2.2)
 			if b.clip <= 0:
 				b.clip = int(s.get("clip", 6))
@@ -289,6 +290,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 			b.warned = false
 			b.aim_part = ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"][randi() % 8]
 			shots.fire(u, m, t, float(s.sp) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true)
+			Sound.i.cannon(m, 1.3 if big else 1.0)
 			fx.flash(m, 3.6 if big else 2.6, 7.0 if big else 5.0)
 			fx.smoke(m, 10 if big else 6, 1.1 if big else 0.75, Color(0.64, 0.6, 0.52), 1.2, 1.0, 1.6, 0.85)
 			fx.dust(Vector3(m.x, Gfx.height(m.x, m.z), m.z), 18 if big else 10, 1.5 if big else 1.1)
@@ -318,6 +320,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 				b.tick = float(s.get("mt", 0.1))
 				var m := _muzzle(u, b)
 				shots.fire(u, m, tp, float(s.sp) * (1.0 if eye else 2.0), 70.0, float(s.pen), float(s.dmg))
+				Sound.i.gatling(m, false)
 				fx.flash(m, 0.6, 0.9)
 				b.shots += 1
 				if b.shots % 40 == 0:
@@ -384,6 +387,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 		var t := _fall_point(base, exact, scatter * (1.0 if eye else 2.0))
 		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.2) * crowd
 		rockets.launch(u, m, t, 1.15, true, float(he[0]), float(he[1]))
+		Sound.i.cannon(m, 0.7)
 		fx.flash(m, 1.2, 2.0)
 		fx.smoke(m, 4, 0.6)
 		combat.noted.emit(t + Vector3(0, 1, 0), "迫擊砲落點", "r")
@@ -393,6 +397,7 @@ func _emplacement(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> voi
 		var t := _fall_point(base, exact, scatter * (1.0 if control else 3.0) * (1.0 + d / 400.0))
 		b.cooldown = float(s.cd) * feed * randf_range(0.95, 1.25) * 1.3
 		rockets.launch(u, m, t, 0.32, true, float(he[0]), float(he[1]))
+		Sound.i.artillery(m, 1.6)
 		fx.flash(m, 3.6, 7.0)
 		fx.smoke(m, 10, 1.2, Color(0.64, 0.6, 0.52), 1.4)
 		combat.noted.emit(t + Vector3(0, 1, 0), "海岸砲落點", "r")
@@ -572,6 +577,7 @@ func _vehicle(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
 				b.hull_mg_tick = 0.11
 				var m := b.muzzle2.global_position
 				shots.fire(u, m, player.hull().center(), 0.045, 60.0, 26.0, 1.8)
+				Sound.i.gatling(m, false)
 				fx.flash(m, 0.6, 0.7)
 			if b.hull_mg < -1.0:
 				b.hull_mg = randf_range(2.5, 4.5)
