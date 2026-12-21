@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.library' version '8.6.1'
+}
+
+android {
+    namespace 'org.abendrot.signin'
+    compileSdk 35
+    defaultConfig {
+        minSdk 24
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// 版本要和 ../addons/google_signin/export_plugin.gd 的 DEPS 一致
+dependencies {
+    compileOnly 'org.godotengine:godot:4.7.2.stable'
+    implementation 'androidx.credentials:credentials:1.3.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+}
+
+// 建好把 AAR 複製到 Godot 外掛資料夾：gradle -p android-plugin copyAar
+tasks.register('copyAar', Copy) {
+    dependsOn 'assembleRelease'
+    from layout.buildDirectory.file('outputs/aar/google-signin-release.aar')
+    into '../addons/google_signin/bin'
+}
