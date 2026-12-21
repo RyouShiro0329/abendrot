@@ -6,7 +6,7 @@ extends Control
 ## 右上角是敵機受損圖（剛打中的那台顯示 2.5 秒，否則是鎖定的目標），下方中央是座機受損圖，兩個都是 ui/damage_view.gd 的小畫面。
 ## 點小地圖或按 M 開戰術地圖（點任何地方關閉）；點左上的任務名稱展開、收起作戰目標。
 ## 戰術地圖上可以呼叫友軍支援：先選空投／偵察／轟炸，點一個格子，再按確認派機（battle/support.gd）。
-## 還沒搬：按鍵配置編輯、戰術地圖的縮放與分區框、防空射程圈。
+## 還沒搬：按鍵配置編輯、戰術地圖的縮放與拖曳。
 
 const BG := Color(0.08, 0.07, 0.055, 0.78)
 const LINE := Color(0.73, 0.63, 0.44)
@@ -14,6 +14,11 @@ const TEXT := Color(0.91, 0.86, 0.75)
 const DIM := Color(0.62, 0.57, 0.48)
 const RED := Color(0.88, 0.29, 0.23)
 const YELLOW := Color(0.95, 0.78, 0.35)
+## 戰術地圖上的五個分區（舊版 L1.REG）：［西, 南, 東, 北, 顏色］
+const ZONES := [[-250, -750, 250, -250, Color(0.85, 0.76, 0.29)], [-500, -250, 0, 250, Color(0.62, 0.75, 0.42)], [0, -250, 500, 250, Color(0.5, 0.69, 0.75)],
+	[-500, 250, 0, 750, Color(0.78, 0.72, 0.63)], [0, 250, 500, 750, Color(0.88, 0.54, 0.42)]]
+## 按鍵配置的預設組（照舊版 layouts.js）：三指把左臂鍵移到左上、小地圖與撤離鍵下移；四指再把右臂鍵移到右上、敵機受損圖縮小左移；左撇子左右對調
+const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"]]
 const STYLES := {"r": RED, "y": YELLOW, "g": Color(0.72, 0.72, 0.7), "w": Color(1, 1, 1), "o": Color(0.95, 0.6, 0.3)}
 
 ## 一段浮在戰場上的文字
@@ -108,6 +113,14 @@ func fade_in() -> void:
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 1.2)
 
+## 60 公尺內還有交戰中的敵人就不能撤離（照舊版）
+func evac_blocked() -> bool:
+	for u in combat.units:
+		var b := combat.ai.brain(u) if combat.ai else null
+		if u.alive and b and b.squad.fighting and u.pos.distance_to(combat.player.pos) < 60.0:
+			return true
+	return false
+
 ## 在戰場某一點跳出一段文字
 func note(at: Vector3, text: String, style: String) -> void:
 	var n := Note.new()
@@ -151,6 +164,7 @@ func _layout() -> void:
 		"map": Rect2(_u, _u, _u * 5.0, _u * 7.5),
 		"brief": Rect2(_u * 6.4, _u * 0.6, _u * 14.0, _fs * 3.2),
 	}
+	_apply_layout(s)
 	if pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until:
 		controls.buttons["smoke"] = Rect2(s.x - _u * 25.0, s.y - r * 2.5 - _u * 3.6, _u * 5.0, _u * 2.8)
 	if pilot.carried != "":
@@ -173,6 +187,28 @@ func _layout() -> void:
 		controls.buttons = {"skip": Rect2(s.x - _u * 8.0, s.y * 0.89 - _u * 3.2, _u * 7.0, _u * 2.6)}
 	if over:
 		controls.buttons = {"again": Rect2(s.x / 2.0 - _u * 5.0, s.y / 2.0 + _u * 1.5, _u * 10.0, _u * 3.2)}
+
+## 把某顆鍵的中心移到螢幕比例 (x, y)，大小乘 scale
+func _move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
+	var r: Rect2 = controls.buttons[name]
+	var size := r.size * scale
+	controls.buttons[name] = Rect2(Vector2(x, y) * s - size / 2.0, size)
+
+func _apply_layout(s: Vector2) -> void:
+	var which := int(Game.settings.get("layout", 0))
+	controls.stick_right = which == 3
+	if which == 1 or which == 2:
+		_move("armL", s, 0.075, 0.145)
+		_move("map", s, 0.074, 0.46, 0.85)
+		_move("evac", s, 0.225, 0.305)
+	if which == 2:
+		_move("armR", s, 0.922, 0.145)
+		var size := _foe_rect.size * 0.8
+		_foe_rect = Rect2(Vector2(0.718, 0.19) * s - size / 2.0, size)
+	if which == 3:
+		for name in ["armR", "armL", "back", "shell", "free", "lock", "part", "target"]:
+			var r: Rect2 = controls.buttons[name]
+			controls.buttons[name] = Rect2(Vector2(s.x - r.end.x, r.position.y), r.size)
 
 func _process(dt: float) -> void:
 	for n in _notes:
@@ -267,8 +303,10 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 0.45))
 		var all_done := mission != null and mission.completed()
 		_text(Vector2(0, s.y / 2.0 - _u * 2.0), "呼叫撤離", YELLOW, _fs * 2, HORIZONTAL_ALIGNMENT_CENTER, s.x)
-		_text(Vector2(0, s.y / 2.0), "作戰目標已全部完成，撤離後就是作戰勝利。" if all_done else "作戰目標還沒全部完成，現在撤離會算作戰失敗。", TEXT, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
-		_button("evac_yes", "", "撤離返回基地")
+		var blocked := evac_blocked()
+		var why := "附近還有交戰中的敵人，回收機無法降落。先脫離接觸（60 公尺內沒有交戰中的敵人）。" if blocked else ("作戰目標已全部完成，撤離後就是作戰勝利，並獲得任務獎勵。" if all_done else "作戰目標還沒全部完成，現在撤離拿不到任務獎勵；擊毀與目標取得的補給券會保留。")
+		_text(Vector2(0, s.y / 2.0), why, RED if blocked else TEXT, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		_button("evac_yes", "", "無法撤離" if blocked else "撤離返回基地")
 		_button("evac_no", "", "取消")
 		return
 	if map_open:
@@ -296,10 +334,11 @@ func _draw() -> void:
 		var br := Rect2(cx - bw / 2.0, _u * 5.2, bw, _fs * 1.9)
 		_panel(br)
 		_text(br.position + Vector2(0, _fs * 1.35), _banner, YELLOW, _fs, HORIZONTAL_ALIGNMENT_CENTER, bw)
-	_draw_minimap(Rect2(_u, _u, _u * 5.0, _u * 7.5))
-	_text(Vector2(_u * 6.6, _u * 1.9), mission.title if mission and mission.title != "" else str(map.info.get("sn", "")), TEXT)
+	_draw_minimap(controls.buttons["map"])
+	var bx: float = (controls.buttons["brief"] as Rect2).position.x + _u * 0.2
+	_text(Vector2(bx, _u * 1.9), mission.title if mission and mission.title != "" else str(map.info.get("sn", "")), TEXT)
 	if mission:
-		_text(Vector2(_u * 6.6, _u * 1.9 + _fs * 1.4), "作戰目標 %d／%d　%s" % [mission.done_count(), mission.objectives.size(), "︿" if brief_open else "﹀"], YELLOW)
+		_text(Vector2(bx, _u * 1.9 + _fs * 1.4), "作戰目標 %d／%d　%s" % [mission.done_count(), mission.objectives.size(), "︿" if brief_open else "﹀"], YELLOW)
 	_button("evac", "", "撤離")
 	# 耐久與速度
 	var hull := player.hull()
@@ -312,7 +351,7 @@ func _draw() -> void:
 	_text(Vector2(cx + gap, s.y - _u * 1.4), "%d km/h" % roundi(player.vel.length() * 3.6), TEXT, _fs * 2, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
 	# 搖桿
 	var held := controls.stick.length() > 0.0
-	var sc := controls.stick_origin if held else Vector2(_u * 5.2, s.y - _u * 6.2)
+	var sc := controls.stick_origin if held else Vector2(s.x - _u * 5.2 if controls.stick_right else _u * 5.2, s.y - _u * 6.2)
 	draw_circle(sc, controls.stick_radius, Color(BG, 0.5))
 	draw_arc(sc, controls.stick_radius, 0, TAU, 48, LINE, maxf(1.0, _u * 0.1))
 	draw_circle(sc + controls.stick * controls.stick_radius, controls.stick_radius * 0.42, Color(LINE, 0.85))
@@ -358,7 +397,7 @@ func _draw_brief() -> void:
 	if not (brief_open and mission):
 		return
 	var todo := mission.objectives.filter(func(ob: Mission.Objective): return not ob.done())
-	var box := Rect2(_u * 6.4, _u * 1.9 + _fs * 2.2, _u * 16.0, _fs * (1.4 * todo.size() + 2.0))
+	var box := Rect2((controls.buttons["brief"] as Rect2).position.x, _u * 1.9 + _fs * 2.2, _u * 16.0, _fs * (1.4 * todo.size() + 2.0))
 	draw_rect(box, Color(0.05, 0.045, 0.035, 0.92))
 	draw_rect(Rect2(box.position, Vector2(maxf(2.0, _u * 0.12), box.size.y)), YELLOW)
 	_text(box.position + Vector2(_u * 0.6, _fs * 1.3), "擊毀 %d" % kills, DIM)
@@ -483,6 +522,21 @@ func _draw_tac_map(s: Vector2) -> void:
 		if i * 100.0 < t.ground_size.y:
 			_text(Vector2(r.position.x - small * 2.2, y + small * 1.2), str(i + 1), DIM, small, HORIZONTAL_ALIGNMENT_RIGHT, small * 2.0)
 	draw_rect(r, LINE, false, maxf(1.0, _u * 0.08))
+	var here := combat.player.pos
+	for z: Array in ZONES:                 # 分區框：座機所在的那一區加粗、淡淡填色
+		var a: Vector2 = to_map.call(float(z[0]), float(z[3]))
+		var b: Vector2 = to_map.call(float(z[2]), float(z[1]))
+		var zr := Rect2(a, b - a).intersection(r)
+		var inside := here.x >= float(z[0]) and here.x < float(z[2]) and here.z >= float(z[1]) and here.z < float(z[3])
+		if inside:
+			draw_rect(zr, Color(z[4], 0.12))
+		draw_rect(zr, Color(z[4], 0.9 if inside else 0.55), false, maxf(2.0, _u * 0.12) if inside else 1.0)
+	for u in combat.units:                 # 敵方防空的射程圈：支援機飛進去會被打
+		var eid := str(u.data.get("eid", ""))
+		if u.alive and Support.FLAK.has(eid):
+			var c: Vector2 = to_map.call(u.pos.x, u.pos.z)
+			var rad := float(Support.FLAK[eid][0]) / t.ground_size.x * r.size.x
+			draw_circle(c, rad, Color(0.88, 0.2, 0.15, 0.07 if eid == "flak88" else 0.045))
 	for l: Array in map.info.get("labels", []):
 		var lp: Vector2 = to_map.call(float(l[1]), float(l[2]))
 		_text(lp - Vector2(_u * 5.0, 0), str(l[0]), Color(0.94, 0.9, 0.8, 0.8), small, HORIZONTAL_ALIGNMENT_CENTER, _u * 10.0)

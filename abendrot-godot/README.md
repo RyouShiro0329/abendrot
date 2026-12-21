@@ -48,6 +48,9 @@
 | `scripts/input/touch_controls.gd` | 多點觸控：每根手指歸屬搖桿、轉鏡頭或某個按鍵；電腦鍵鼠 |
 | `scripts/ui/hud.gd` | 戰場介面：搖桿、開火鍵、自由瞄準與鎖定鍵、羅盤、小地圖、戰術地圖、作戰目標、耐久與速度、準星、戰場文字、橫幅、四周壓暗、作戰失敗畫面 |
 | `scripts/ui/damage_view.gd` | 受損圖的小畫面（右上角敵機、下方座機）：只畫一台單位，各部位依耐久上色 |
+| `scripts/ui/title_screen.gd` | 開始畫面：封面、雨、閃電、標題與按鈕淡入 |
+| `scripts/ui/hangar_view.gd` | 主選單後面的 3D 機庫與座機 |
+| `scripts/ui/model_preview.gd` | 選單裡可以轉的模型檢視（百科、整備） |
 | `scripts/battle/targeting.gd` | 鎖定目標與部位選擇 |
 | `scripts/units/unit.gd` | 單位：材質、部位、命中外形、移動、瞄準、身體姿勢、落腳、殘骸姿態 |
 | `scripts/units/leg.gd` | 一條腿的資料與關節角度計算 |
@@ -68,6 +71,8 @@
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
 | `tools/bake_map.mjs`、`tools/import_map.gd` | 地圖轉檔工具（只在舊版地圖有更新時才跑） |
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
+| `tools/bake_book.mjs` | 把舊版百科的說明文字轉成 `assets/data/book.json` |
+| `tools/bake_hq.mjs`、`tools/import_hq.gd` | 把舊版基地機庫場景轉成 `assets/maps/hq.scn` |
 | `tools/mesh_io.gd` | 兩支匯入工具共用的模型讀取 |
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |
 | `tests/run_all.sh` | 整套回歸測試（說明在 `tests/README.md`） |

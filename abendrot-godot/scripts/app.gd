@@ -33,6 +33,9 @@ func _ready() -> void:
 		Supply.stock.repair = 1
 		Supply.stock.ammo = 1
 		Supply.stock.selected = DevArgs.text("carry")
+	if DevArgs.has("layout"):                       # 開發用：--layout=0～3 指定按鍵配置（不存檔）
+		Game.load_settings()
+		Game.settings.layout = int(DevArgs.number("layout"))
 	if DevArgs.has("mod"):                          # 開發用：--mod=armR:c88,back:how 指定配備
 		for kv in DevArgs.text("mod").split(",", false):
 			var p := kv.split(":")
@@ -47,7 +50,7 @@ func _ready() -> void:
 	elif DevArgs.has("shot") or DevArgs.has("battle"):
 		_battle(int(DevArgs.number("dz", 0)))      # 開發用：直接進戰場
 	else:
-		_menu("home")
+		_menu("title")
 
 var _frames := 0
 

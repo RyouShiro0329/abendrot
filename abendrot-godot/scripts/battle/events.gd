@@ -74,6 +74,7 @@ func _raid_step() -> void:
 	_raid = randf_range(70.0, 95.0) * ai.command
 	_send_raid([18, 15] if _airfield_left() >= 3 else [18], 200.0)
 	combat.announced.emit("勒弗雷機場起飛的空襲機隊來襲")
+	Sound.i.tone(660, 330, 0.6, 0.06, "square")
 
 ## 從座機往機場方向 dist 公尺的地方生出空襲機，直接交戰
 func _send_raid(ids: Array, dist: float) -> void:
@@ -101,15 +102,18 @@ func _run(kind: String) -> void:
 				combat.units.append(u)
 				ai.join(u, squad)
 			combat.announced.emit("【隨機事件】敵軍裝甲增援從聖阿芒北側出發")
+			Sound.i.tone(520, 260, 0.45, 0.06, "sawtooth")
 		"strafe":
 			if _airfield_left() > 0:
 				_send_raid([18, 15], 210.0)
 				combat.announced.emit("【隨機事件】低空空襲警報：敵機編隊突襲")
+				Sound.i.tone(700, 350, 0.6, 0.06, "square")
 		"weather":
 			fog = true
 			_fog_left = 50.0
 			view.set_fog(24.0, 88.0)
 			combat.announced.emit("【隨機事件】突發濃霧籠罩戰場　能見度大幅降低")
+			Sound.i.tone(280, 180, 0.5, 0.05, "sine")
 		"supply":
 			var a := randf() * TAU
 			var r := randf_range(75.0, 115.0)
@@ -121,6 +125,7 @@ func _run(kind: String) -> void:
 			world.add_child(_crate)
 			combat.noted.emit(_crate.position + Vector3(0, 3, 0), "補給空投", "y")
 			combat.announced.emit("【隨機事件】友軍空投補給箱已降落　靠近即可回復耐久與彈藥")
+			Sound.i.tone(440, 660, 0.4, 0.06, "triangle")
 		"spotter":
 			var squad := ai.new_squad("砲兵觀測機（增派）", {"r": [[-120, 710], [player.pos.x, player.pos.z], [120, 300]]})
 			squad.fighting = true
@@ -128,6 +133,7 @@ func _run(kind: String) -> void:
 			combat.units.append(u)
 			ai.join(u, squad)
 			combat.announced.emit("【隨機事件】敵方砲兵觀測機升空　優先擊落以壓制砲火")
+			Sound.i.tone(600, 420, 0.45, 0.05, "triangle")
 
 ## 撿到隨機事件的補給箱：每個還在的部位回復 35% 耐久，各武器補 40% 彈藥
 func _take_crate() -> void:
@@ -139,3 +145,4 @@ func _take_crate() -> void:
 			p.hp = minf(p.max_hp, p.hp + p.max_hp * 0.35)
 	battle.pilot.resupply(0.4)
 	combat.announced.emit("已回收友軍空投補給　耐久與彈藥補充")
+	Sound.i.tone(520, 780, 0.35, 0.06, "triangle")

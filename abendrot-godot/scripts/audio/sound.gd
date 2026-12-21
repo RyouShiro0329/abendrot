@@ -4,11 +4,12 @@ extends Node
 ## 音效：依離鏡頭的距離衰減（照舊版的式子，170 公尺外聽不到），每次播放音高略有變化；同一處的機槍聲會節流。
 ## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
 ## 取樣檔在 assets/sfx/（由舊版 snd.js 匯出，CC0）；音樂在 assets/music/（出處見 CREDITS.txt）。
-## 還沒搬：部位破壞音的四選一設定（固定用 pd_6）、開始畫面的雨聲、列車與飛機的引擎聲。
+## 提示音與引擎聲是現場算出來的短波形（tone、noise，照舊版的頻率、長度、音量、波形），算過的會留著重複用。
+## 部位破壞音有四種（pd_6～pd_9），在系統設定選。
 
 const SAMPLES := {
 	"rf": 2, "mg": 2, "hit": 3, "xboom": 4, "whistle": 3, "step": 2,
-	"plane": 1, "pd_6": 1, "mgP": 1, "mgE": 1, "brk": 1, "msl": 1, "shell": 1, "servo": 1, "click": 1,
+	"plane": 1, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1, "mgP": 1, "mgE": 1, "brk": 1, "msl": 1, "shell": 1, "servo": 1, "click": 1,
 }
 const FADE := 1.35
 
@@ -23,6 +24,8 @@ var _music_gain := {}                # 名稱 → 目前音量（0～1）
 var _music_want := ""
 var _gat_time := {}                  # 位置格 → 上次播機槍聲的時間
 var _clock := 0.0
+var _tones := {}                     # 參數 → 算好的波形
+var _loops := {}                     # 名稱 → 循環播放的播放器（開始畫面的雨聲）
 var played := {}                     # 開發用：各取樣播了幾次
 
 func _init() -> void:
@@ -140,7 +143,112 @@ func step(at: Vector3, k := 1.0) -> void:
 	play("step", 0.42 * k, 0.85 / sqrt(k), at)
 
 func tear(at: Vector3) -> void:
-	play("pd_6", 1.0, 1.0, at)
+	play(str(Game.settings.get("brk", "pd_6")), 1.0, 1.0, at)
+
+# ---- 現場合成的聲音 ----
+
+const RATE := 22050
+
+func _wave(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var bytes := PackedByteArray()
+	bytes.resize(samples.size() * 2)
+	for n in samples.size():
+		bytes.encode_s16(n * 2, int(clampf(samples[n], -1.0, 1.0) * 32000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = bytes
+	return w
+
+## 一聲滑音：頻率從 f 滑到 f2，音量指數衰減。wave＝sine、square、sawtooth、triangle
+func tone(f: float, f2: float, dur: float, volume: float, wave := "sine", at := Vector3.INF, delay := 0.0) -> void:
+	var g := volume * _att(at)
+	if g < 0.003:
+		return
+	var key := "t %d %d %d %s" % [roundi(f / 10.0), roundi(f2 / 10.0), roundi(dur * 100.0), wave]
+	if not _tones.has(key):
+		var n := int(dur * RATE)
+		var out := PackedFloat32Array()
+		out.resize(n)
+		var phase := 0.0
+		for k in n:
+			var t := float(k) / n
+			phase += f * pow(f2 / f, t) / RATE
+			var x := fposmod(phase, 1.0)
+			var v := sin(x * TAU)
+			match wave:
+				"square": v = 0.6 if x < 0.5 else -0.6
+				"sawtooth": v = (x * 2.0 - 1.0) * 0.7
+				"triangle": v = 1.0 - 4.0 * absf(x - 0.5)
+			out[k] = v * pow(0.001, t) * minf(1.0, k / 60.0)
+		_tones[key] = [_wave(out)]
+	_synth(_tones[key], g * 3.0, delay)
+
+## 一陣濾過的雜音：截止頻率從 f 滑到 f2。kind＝lowpass、bandpass、highpass
+func noise(f: float, dur: float, volume: float, kind := "lowpass", f2 := -1.0, at := Vector3.INF) -> void:
+	var g := volume * _att(at)
+	if g < 0.003:
+		return
+	if f2 < 0.0:
+		f2 = f
+	var key := "n %d %d %d %s" % [roundi(f), roundi(f2), roundi(dur * 100.0), kind]
+	if not _tones.has(key):
+		var n := int(dur * RATE)
+		var out := PackedFloat32Array()
+		out.resize(n)
+		var low := 0.0
+		var band := 0.0
+		for k in n:
+			var t := float(k) / n
+			var cut := minf(0.9, 2.0 * sin(PI * f * pow(f2 / f, t) / RATE))
+			var white := randf_range(-1.0, 1.0)
+			low += cut * band                        # 狀態變數濾波器
+			var high := white - low - 0.7 * band
+			band += cut * high
+			var v := low if kind == "lowpass" else (band if kind == "bandpass" else high)
+			out[k] = v * pow(0.001, t) * minf(1.0, k / 200.0)
+		_tones[key] = [_wave(out)]
+	_synth(_tones[key], g * 3.0, 0.0)
+
+func _synth(list: Array, gain: float, delay: float) -> void:
+	if delay > 0.0:
+		get_tree().create_timer(delay).timeout.connect(_start_raw.bind(list[0], gain))
+	else:
+		_start_raw(list[0], gain)
+
+func _start_raw(stream: AudioStream, gain: float) -> void:
+	var p := _pool[_next % _pool.size()]
+	_next += 1
+	played["合成音"] = int(played.get("合成音", 0)) + 1
+	p.stream = stream
+	p.volume_db = linear_to_db(minf(gain, 2.0))
+	p.pitch_scale = 1.0
+	p.play()
+
+## 兩聲上揚的提示音：完成一項目標、任務達成
+func chime(twice := false) -> void:
+	tone(523, 784, 0.25, 0.07, "square")
+	if twice:
+		tone(784, 1046, 0.3, 0.07, "square", Vector3.INF, 0.22)
+
+## 循環播放的環境聲（開始畫面的雷雨）。on＝false 停掉
+func loop(name: String, path: String, volume: float, on: bool) -> void:
+	if not _loops.has(name):
+		if not on:
+			return
+		var p := AudioStreamPlayer.new()
+		p.bus = "Sfx"
+		var st: AudioStreamOggVorbis = load(path)
+		st.loop = true
+		p.stream = st
+		add_child(p)
+		_loops[name] = p
+	var player: AudioStreamPlayer = _loops[name]
+	player.volume_db = linear_to_db(volume)
+	if on and not player.playing:
+		player.play()
+	elif not on:
+		player.stop()
 
 func click() -> void:
 	play("click", 0.5)

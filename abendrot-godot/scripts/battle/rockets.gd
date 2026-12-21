@@ -39,6 +39,7 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	if big:
 		return
 	Sound.i.missile(from)
+	Sound.i.noise(1800, 0.3, 0.12, "bandpass", 380, from)
 	fx.flash(from, 1.2, 2.0)
 	fx.smoke(from, 4, 0.6, Color(0.66, 0.62, 0.55), 0.7, 1.0, 1.6, 0.8)
 	var back := -s.v.normalized()

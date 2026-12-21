@@ -47,7 +47,8 @@ func _process(dt: float) -> void:
 		k = 1.0 - k * k * (3.0 - 2.0 * k)
 		view.camera.global_transform = _blend_from.interpolate_with(view.camera.global_transform, k)
 	shake *= exp(-dt * 8.0)
-	view.camera.position += Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0.0)
+	if Game.settings.get("shk", true):     # 系統設定可以關掉畫面震動
+		view.camera.position += Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0.0)
 
 func _free_camera(dt: float, land: bool) -> void:
 	_shoulder_now += (shoulder - _shoulder_now) * minf(1.0, dt * 10.0)
