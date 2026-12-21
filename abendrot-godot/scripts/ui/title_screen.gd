@@ -294,6 +294,15 @@ func _draw() -> void:
 		draw_line(a, a + Vector2(-wind * 6.0, 1.0) * length * k, Color(0.84, 0.9, 0.93, (float(layer[2]) + flash * 0.14) * show), maxf(1.0, float(layer[1]) * k))
 	# 左邊壓暗，字才看得清楚
 	draw_polygon([Vector2.ZERO, Vector2(size.x * 0.6, 0), Vector2(size.x * 0.6, size.y), Vector2(0, size.y)], [Color(0.035, 0.043, 0.063, 0.65 * show), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.035, 0.043, 0.063, 0.65 * show)])
+	# 右上角版本號（照舊版：前面一條淡出的細線）
+	var vf := UiTheme.spaced(P(1.13))
+	var vfs := roundi(P(11.34))
+	var vw := UiTheme.serif().get_string_size(Game.VERSION, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x + Game.VERSION.length() * roundi(P(1.13))
+	var vx := size.x - size.x * 0.024 - vw
+	var vy := size.y * 0.024 + P(12)
+	var va := _ease((_t - 1.65) / 1.28)
+	draw_string(vf, Vector2(vx, vy), Game.VERSION, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, Color8(222, 195, 148, int(255 * va)))
+	draw_line(Vector2(vx - P(40), vy - P(4)), Vector2(vx - P(10), vy - P(4)), Color8(211, 173, 112, int(200 * va)), maxf(1.0, P(0.6)))
 	# — ABENDROT —、標題、下面一條中間有菱形的細線（照舊版位置）
 	var a1 := _ease((_t - 1.65) / 1.28)
 	var a2 := _ease((_t - 2.56) / 1.44)

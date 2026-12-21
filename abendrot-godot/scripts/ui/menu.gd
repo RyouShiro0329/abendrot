@@ -847,7 +847,7 @@ func _settings() -> void:
 	# 上：標題列
 	var head := _panel(0, 0, w, P(54), Color8(16, 17, 15), Color8(84, 74, 56), frame)
 	_put(_txt("設定", 15.84, Color8(223, 194, 141), 2.53), P(12), P(15), P(60), P(24), head)
-	var note := _notice if _notice != "" else "變更會立刻儲存"
+	var note := _notice if _notice != "" else "變更會立刻儲存　　版本 %s" % Game.VERSION
 	_notice = ""
 	_put(_txt(note, 13.2, Color8(201, 192, 162)), P(62), P(17), w * 0.6, P(20), head)
 	var edit := _box_button("編輯按鍵配置", _edit_layout.bind(maxi(0, int(Game.settings.get("layout", 0)) - 4)), true, true, 12.48, 1.25)
