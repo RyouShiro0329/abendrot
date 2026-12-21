@@ -71,6 +71,10 @@
 
 ## 已知差異與注意事項
 
+- **2026-12-21 網頁版自動更新、APK 固定金鑰（主人：「為什麼沒辦法像正常遊戲一樣存檔」「網頁版每次打開可以自動檢查有沒有最新版本 有就更新上去」）**：
+  - 網頁版一律用 `sh abendrot-godot/tools/export_web.sh` 匯出（`run_all.sh` 已改用）：版本編號＝`index.pck` 雜湊前 12 碼，寫進 `web/version.json`，並把 `tools/web_update.js` 塞進 `index.html`。每次打開先抓 `version.json`（不走快取），跟這頁不同就帶 `?v=新版` 重新載入一次；引擎下載 `index.pck`、`index.wasm` 也加 `?v=`，換版不會拿到快取舊檔。存檔在 IndexedDB／localStorage，不受影響。**直接用 Godot 編輯器匯出會少掉這段，不要這樣做。**
+  - APK 改由 GitHub Actions 打包（`.github/workflows/android-apk.yml`）：main 有 `abendrot-godot/` 的更新就重新打包，versionCode＝100＋執行序號，放到發行版 `apk-latest`，手機下載網址固定：https://github.com/RyouShiro0329/abendrot/releases/download/apk-latest/abendrot.apk 。簽章金鑰由 `android-key.yml` 在 Actions 上產生一次，用主人設定的 `ANDROID_KEY_PASSWORD` 加密後存在 `android-key` 分支；金鑰與密碼都沒經過 Claude，也不在 main。**不要刪 `android-key` 分支或那個密碼欄位**，否則之後的 APK 又得解除安裝重裝。舊的除錯金鑰 APK 要最後解除安裝一次。
+
 - **2026-12-21 修正轉動畫面卡頓（主人回報「轉動螢幕的時候超級卡頓」）**：網頁版（WebGL）與手機顯示卡要到某種著色器組合「第一次被畫到」時才編譯，所以第一次把鏡頭轉向沒看過的方向會卡 0.5～0.7 秒，第一次開砲卡約 1.1 秒（雲端瀏覽器實測；同一個方向轉第二次就順）。編好的著色器整個遊戲期間都留著，所以依主人的建議改在開遊戲時預熱：`scripts/render/preheat.gd` 在開始畫面後面另開一個看不見的像素畫面，擺一小塊地面、草、座機、一台敵機、登陸艇、粒子、地面印記、碎塊、受損圖，照戰場設定畫 4 幀後刪掉。實測只靠這個，戰場裡轉鏡頭與第一次開砲都不再卡，進戰場不用另外遮畫面（第一版曾在戰場裡遮 10 幀把整張地圖畫一次，比對後確認不需要，已拿掉）。新增會畫出來的著色器或新的畫法（例如新的粒子池）時，要記得在 `preheat.gd` 裡也擺一個。開發用參數：`--spin[=每幀弧度]` 讓鏡頭一直轉並印出［卡頓］與［負擔］，`--nopreheat` 關掉預熱比對。
 - 同一次發現 `.gitignore` 的 `data/` 把 `assets/data/`（天賦、細部改裝、百科資料）也擋掉了，倉庫裡一直沒有這三個檔，乾淨取出的倉庫跑不起來；改成只擋 `abendrot-godot/data/`，三個檔用 `tools/bake_data.mjs`、`tools/bake_book.mjs` 重新產生後放進倉庫。
 

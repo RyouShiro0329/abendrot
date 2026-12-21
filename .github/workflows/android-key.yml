@@ -1,0 +1,31 @@
+# 產生 Android 版的固定簽章金鑰（只要跑一次）。
+# 先在倉庫 Settings → Secrets and variables → Actions 建一個 ANDROID_KEY_PASSWORD（主人自己取的長密碼），再到 Actions 手動執行這個流程。
+# 金鑰用那組密碼加密後存在 android-key 分支（release.keystore.enc）；沒有密碼就解不開，所以放在公開倉庫也安全。
+# 已經有金鑰就拒絕重做：換金鑰會讓手機上的 APK 無法直接覆蓋安裝。
+name: 產生 APK 簽章金鑰
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 產生並加密金鑰
+        env:
+          PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          if [ ${#PW} -lt 12 ]; then echo "::error::請先建立 ANDROID_KEY_PASSWORD（至少 12 個字元）"; exit 1; fi
+          if git ls-remote --exit-code --heads origin android-key >/dev/null; then echo "::error::金鑰已經存在（android-key 分支），不重做"; exit 1; fi
+          cd "$RUNNER_TEMP"
+          keytool -genkeypair -v -keystore release.keystore -storetype PKCS12 -alias abendrot -keyalg RSA -keysize 4096 -validity 20000 \
+            -storepass "$PW" -keypass "$PW" -dname "CN=Abendrot, O=Abendrot"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in release.keystore -out release.keystore.enc -pass env:PW
+          rm release.keystore
+          mkdir key && cd key && git init -q -b android-key
+          mv ../release.keystore.enc .
+          printf '往日餘暉 Android 版簽章金鑰（已加密，密碼在倉庫的 ANDROID_KEY_PASSWORD）。不要刪這個分支。\n' > README.txt
+          git add . && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "APK 簽章金鑰（已加密）"
+          git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-key
+          echo "金鑰已產生並存到 android-key 分支"
