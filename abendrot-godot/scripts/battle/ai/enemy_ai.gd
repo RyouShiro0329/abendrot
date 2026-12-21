@@ -5,7 +5,9 @@ extends Node
 ## （自己看到、觀測所看到，或別的部隊把座標回報上來——回報的是當時的位置，座機走開了就打空）。
 ## 戰區連動在 battle/theater.gd、灘頭預先標定火力在 beach_fire.gd。
 ## 飛行單位在 air.gd；送葬列車沿鐵軌走（_rail）。
-## 還沒搬：誘敵與埋伏的特殊走位、側翼包抄、卡住時的繞路，以及等級一以外單位（掘墓者、送葬者等）的行為。
+## 小隊層級的規則在 _squads()：離座機夠遠一陣子就回復警戒；固定陣地聽到附近交戰會「收到座標」加入。
+## 特殊走位在 _special_goal()：誘餌小隊先後撤把座機引向伏擊組、安魂彌撒繞到側面、卡住時繞路。Opel 卡車會開車換位置（_truck）。
+## 還沒搬：等級一以外單位（掘墓者、送葬者等）的行為、圓頂感測罩的掃視、報喪人雲梯與輓歌火箭框的升降動畫。
 
 ## 每台單位的行為狀態
 class Brain:
@@ -37,6 +39,14 @@ class Brain:
 	var mark := 0.0              # 觀測車連續看到座機多久
 	var suppressed_until := 0.0  # 被機砲壓制到什麼時候（散布變 2.5 倍）
 	var mem := {}                # 飛行單位與列車自己的狀態（air.gd、_rail 用）
+	var stuck_tick := 0.0        # 卡住檢查的倒數
+	var stuck_from := Vector3.INF
+	var stuck_n := 0             # 連續卡住幾次
+	var detour := Vector3.INF    # 繞路要先去的點
+	var detour_left := 0.0
+	var wants := 0.0             # 這一幀想走多快（卡住判定用）
+	var flanked := false         # 側翼包抄到位了
+	var flank_said := false
 
 var combat: Combat
 var shots: Shots
@@ -123,8 +133,16 @@ func alert(u: Unit) -> void:
 		return
 	var squad := b.squad
 	squad.fighting = true
+	squad.calm = 0.0
+	squad.fight_time = _time
+	var ambush: bool = squad.info.get("amb", false)
+	if ambush:
+		combat.announced.emit("中了埋伏！%s開火" % squad.name)
+		combat.shaken.emit(0.2)
 	for m in squad.alive_members():
-		combat.noted.emit(m.pos + Vector3(0, 3, 0), "伏擊" if squad.info.get("amb", false) else "發現目標", "r")
+		combat.noted.emit(m.pos + Vector3(0, 3, 0), "伏擊" if ambush else "發現目標", "r")
+		if ambush and str(m.data.get("role", brain(m).spec.get("role", ""))) == "sn":
+			brain(m).cooldown = minf(brain(m).cooldown, 1.6)      # 伏擊的突擊砲第一發來得很快
 	for o in squads:
 		if o == squad or o.fighting or o.info.get("fixed", false) or o.info.get("amb", false):
 			continue
@@ -197,6 +215,7 @@ func _process(dt: float) -> void:
 	var aim_center := player.hull().center()
 	var list: Array[Unit] = combat.units.duplicate()
 	air.tick()
+	_squads(dt, report)
 	for u in list:
 		var b := brain(u)
 		if b == null or not u.alive:
@@ -207,8 +226,15 @@ func _process(dt: float) -> void:
 		if b.spec.is_empty():
 			if u.data.get("air", false):   # 空襲的禿鷲、大黃蜂沒有規格表
 				air.step(u, b, dt, d, bearing)
+			elif u.data.get("antG") is NodePath and d < 260.0:      # 雷達站的天線：平時慢慢轉，交戰時轉得快；天線被打掉就停
+				var ant: Part = u.parts.get("ant")
+				var dish := u.get_node_or_null(u.data.antG) as Node3D
+				if dish and (ant == null or ant.alive):
+					dish.rotation.y += (1.1 if b.squad.fighting else 0.6) * dt
 			continue
 		var see := float(b.spec.get("see", 0))
+		if b.squad.info.get("amb", false) and u.kind != "e":
+			see = 50.0                     # 埋伏的小隊要等座機走到 50 公尺內才開火
 		if not b.squad.fighting and see > 0.0 and d < see * (0.8 if map.terrain_data.slow(player.pos.x, player.pos.z) > 0.5 else 1.0) * (0.8 if Progress.has("m4") else 1.0) * combat.player_loud and not _safe():
 			alert(u)
 		# 座機開火的聲響：70 公尺內的敵人會被驚動（埋伏的小隊要 35 公尺內才動）
@@ -224,12 +250,172 @@ func _process(dt: float) -> void:
 				u.drop_target = u.body_height() - 0.3
 				combat.noted.emit(u.pos + Vector3(0, u.body_height(), 0), "墜落", "r")
 			air.step(u, b, dt, d, bearing)
+		elif b.spec.get("drive", false):
+			if not _truck(u, b, dt, d):    # 開車途中不射擊
+				_emplacement(u, b, dt, d, bearing)
 		elif u.kind == "e" or b.spec.get("stat", false):
 			_emplacement(u, b, dt, d, bearing)
 		elif str(b.spec.get("mv", "")) == "rail":
 			_rail(u, b, dt, d, bearing)
 		else:
 			_vehicle(u, b, dt, d, bearing)
+
+## 小隊層級的規則，每幀一次
+func _squads(dt: float, tick: bool) -> void:
+	var player := combat.player
+	var others_fighting := 0
+	for sq in squads:
+		if sq.fighting:
+			others_fighting += 1
+	for sq in squads:
+		var alive := sq.alive_members()
+		if alive.is_empty() or sq.info.get("raid", false):
+			continue
+		var lead := alive[0]
+		var lead_brain := brain(lead)
+		var d := lead.pos.distance_to(player.pos)
+		if sq.fighting:
+			# 回復警戒：離座機夠遠（被叫來支援的要更遠）持續 8 秒；砲兵要 130 公尺外、沒有別的小隊在打、持續 30 秒。工事一旦交戰就不會回復
+			if lead.kind == "e" or (lead_brain and lead_brain.spec.get("stat", false)) or lead.data.get("air", false):
+				continue
+			var far := d > 130.0 and others_fighting <= 1 if lead.kind == "a" else d > (150.0 if sq.helping else 85.0)
+			sq.calm = sq.calm + dt * (4.0 if _safe() else 1.0) if far else 0.0
+			if sq.calm > (30.0 if lead.kind == "a" else 8.0):
+				sq.fighting = false
+				sq.helping = false
+				sq.lured = false
+				sq.calm = 0.0
+				for m in alive:
+					var mb := brain(m)
+					mb.warned = false
+					mb.salvo = 0
+					mb.flanked = false
+					mb.flank_said = false
+		elif tick and sq.info.get("fixed", false) and not _safe() and (lead.kind == "a" or d < 125.0):
+			# 固定陣地「收到座標」：附近有別的小隊正在座機 60 公尺內交戰
+			var heard := false
+			for o in squads:
+				if o != sq and o.fighting:
+					for m in o.alive_members():
+						if m.pos.distance_to(player.pos) < 60.0:
+							heard = true
+			if heard:
+				sq.fighting = true
+				sq.fight_time = _time
+				combat.announced.emit("%s收到座標" % sq.name)
+
+## 特殊走位的目標點（沒有就回傳 INF）：繞路 ＞ 誘敵後撤 ＞ 側翼包抄
+func _special_goal(u: Unit, b: Brain, d: float) -> Vector3:
+	var player := combat.player
+	if b.detour != Vector3.INF:
+		return b.detour
+	var sq := b.squad
+	var lure: Variant = sq.info.get("lure")
+	if lure is Dictionary and not sq.lured:
+		var slot := sq.members.find(u)
+		var to := Vector3(float(lure.to[0]) + slot * 5.0, 0, float(lure.to[1]))
+		if not sq.lure_said:
+			sq.lure_said = true
+			for m in sq.alive_members():
+				combat.noted.emit(m.pos + Vector3(0, 3, 0), "後撤", "y")
+		if Vector2(to.x - u.pos.x, to.z - u.pos.z).length() < 6.0 or d < 12.0 or _time - sq.fight_time > 70.0:
+			sq.lured = true                # 到伏擊點了、被追上了，或退太久了：回頭打
+		else:
+			return to
+	if str(b.spec.get("role", "")) == "hu" and d > 10.0 and not b.flanked:
+		var slot := sq.members.find(u)
+		var side := 1.0 if slot % 2 == 0 else -1.0
+		var want := player.yaw + side * 1.8                       # 繞到座機車體的側後方
+		var now_at := atan2(u.pos.x - player.pos.x, u.pos.z - player.pos.z)
+		var diff := angle_difference(now_at, want)
+		var goal: Vector3
+		if absf(diff) > 0.8:
+			var r := maxf(26.0, minf(d, 40.0))
+			var a := now_at + signf(diff) * 0.8
+			goal = player.pos + Vector3(sin(a), 0, cos(a)) * r
+		else:
+			goal = player.pos + Vector3(sin(want), 0, cos(want)) * 24.0
+		if not b.flank_said:
+			b.flank_said = true
+			combat.noted.emit(u.pos + Vector3(0, 3, 0), "側翼包抄", "y")
+		if Vector2(goal.x - u.pos.x, goal.z - u.pos.z).length() < 5.0 and absf(diff) <= 0.8:
+			b.flanked = true
+		else:
+			return goal
+	return Vector3.INF
+
+## 卡住時繞路：每 1.2 秒看一次，想走卻幾乎沒動就挑一個方向繞出去（避開深水與陡坡），連續卡住就繞遠一點
+func _unstick(u: Unit, b: Brain, dt: float) -> void:
+	if b.detour != Vector3.INF:
+		b.detour_left -= dt
+		if b.detour_left <= 0.0 or Vector2(b.detour.x - u.pos.x, b.detour.z - u.pos.z).length() < 3.0:
+			b.detour = Vector3.INF
+	b.stuck_tick -= dt
+	if b.stuck_tick > 0.0:
+		return
+	b.stuck_tick = 1.2
+	var moved := u.pos.distance_to(b.stuck_from) if b.stuck_from != Vector3.INF else 99.0
+	b.stuck_from = u.pos
+	if moved > 3.0:
+		b.stuck_n = 0
+	if b.wants < 0.8 or moved > 0.6 or b.detour != Vector3.INF:
+		return
+	b.stuck_n += 1
+	var length := minf(30.0, 12.0 + 6.0 * (b.stuck_n - 1))
+	var flip := 1.0 if (u.obj + b.stuck_n) % 2 == 0 else -1.0
+	for turn: float in [1.6 * flip, -1.6 * flip, 2.3 * flip, -2.3 * flip, 0.8 * flip, -0.8 * flip, 3.1]:
+		var a := u.yaw + turn
+		var ok := true
+		var step := 4.0
+		while step <= length:
+			var q := u.pos + Vector3(sin(a), 0, cos(a)) * step
+			if map.terrain_data.deep(q.x, q.z) and not u.data.get("amph", false) or map.terrain_data.steep(q.x, q.z):
+				ok = false
+				break
+			step += 4.0
+		if ok:
+			b.detour = u.pos + Vector3(sin(a), 0, cos(a)) * length
+			b.detour_left = 3.0 + length / 6.0
+			return
+
+## Opel 卡車：平時在出生點附近開來開去（沿跑道方向 ±30 公尺）；交戰時停車射擊，打完一個彈夾就換位置。回傳是不是正在開車
+func _truck(u: Unit, b: Brain, dt: float, d: float) -> bool:
+	var m := b.mem
+	if m.is_empty():
+		m.merge({"home": u.pos, "to": Vector3.INF, "wait": randf_range(3.0, 8.0), "clip": b.clip})
+	var fighting := b.squad.fighting and d <= float(b.spec.get("rng", 110.0)) + 15.0
+	var pick := false
+	if fighting:
+		if b.clip > int(m.clip) and int(m.clip) >= 0:      # 彈夾剛換新＝剛打完一夾
+			pick = true
+			combat.noted.emit(u.pos + Vector3(0, 3, 0), "換位置", "y")
+		m.clip = b.clip
+	elif (m.to as Vector3) == Vector3.INF:
+		m.wait = float(m.wait) - dt
+		if float(m.wait) <= 0.0:
+			m.wait = randf_range(6.0, 12.0)
+			pick = true
+	if pick and u.mobile:
+		var home: Vector3 = m.home
+		m.to = Vector3(home.x + randf_range(-30.0, 30.0), 0, home.z + randf_range(-6.0, 6.0))
+	var to: Vector3 = m.to
+	if to == Vector3.INF or not u.mobile:
+		u.vel = u.vel.lerp(Vector3.ZERO, minf(1.0, dt * 3.0))
+		return false
+	var heading := atan2(to.x - u.pos.x, to.z - u.pos.z)
+	var old_yaw := u.yaw
+	u.yaw = rotate_toward(u.yaw, heading, 1.1 * dt)
+	u.aim_yaw += u.yaw - old_yaw
+	var v := 4.5 * maxf(0.0, cos(angle_difference(u.yaw, heading)))
+	u.vel = Vector3(sin(u.yaw), 0, cos(u.yaw)) * v
+	u.pos.x += u.vel.x * dt
+	u.pos.z += u.vel.z * dt
+	u.wake()
+	if v > 1.0 and randf() < dt * 6.0:
+		fx.dust(u.pos - Vector3(sin(u.yaw), 0, cos(u.yaw)) * 1.5, 2, 0.8)
+	if Vector2(to.x - u.pos.x, to.z - u.pos.z).length() < 1.5:
+		m.to = Vector3.INF
+	return true
 
 func _clamp_arc(u: Unit, b: Brain) -> void:
 	if b.spec.get("arc") != null:
@@ -631,7 +817,21 @@ func _vehicle(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
 	if b.weave_tick < 0.0:
 		b.weave_tick = randf_range(3.0, 7.0)
 		b.weave = -1.0 if randf() < 0.5 else 1.0
-	if go:
+	_unstick(u, b, dt)
+	var special := _special_goal(u, b, d) if go else Vector3.INF
+	if special != Vector3.INF:            # 特殊走位：先轉向那個點再開過去（安魂彌撒包抄時跑得比較快）
+		var heading := atan2(special.x - u.pos.x, special.z - u.pos.z)
+		var v := float(s.get("v", 3.0)) * (1.3 if str(s.get("role", "")) == "hu" and b.detour == Vector3.INF else 1.0)
+		if u.data.get("fod", false):
+			want = Vector3(sin(heading), 0, cos(heading)) * v
+			u.yaw = rotate_toward(u.yaw, heading, 2.4 * dt)
+		else:
+			var old_yaw := u.yaw
+			u.yaw = rotate_toward(u.yaw, heading, (0.5 if u.data.get("trk", false) else 0.7) * dt)
+			u.aim_yaw += u.yaw - old_yaw
+			want = Vector3(sin(u.yaw), 0, cos(u.yaw)) * v * maxf(0.0, cos(angle_difference(u.yaw, heading)))
+		speed = v
+	elif go:
 		var band := _range_band(u)
 		var k := 1.0 if d > float(band[1]) else (-1.0 if d < float(band[0]) else 0.0)
 		var v := float(s.get("v", 3.0))
@@ -654,6 +854,7 @@ func _vehicle(u: Unit, b: Brain, dt: float, d: float, bearing: float) -> void:
 	elif u.mobile and engine_ok and not b.squad.fighting and mode != "obs":
 		want = _patrol(u, b, dt)       # 平時沿小隊的路線巡邏
 		speed = want.length()
+	b.wants = speed
 	if not u.data.get("amph", false):
 		want *= 1.0 - 0.4 * map.terrain_data.slow(u.pos.x, u.pos.z)
 	u.vel = u.vel.lerp(want, minf(1.0, dt * 2.0))
