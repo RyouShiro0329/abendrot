@@ -63,7 +63,7 @@ sim --editlayout --frames=60
 need "座機位置" "按鍵配置的編輯模式能啟動（沒有程式錯誤）"
 
 say "三、網頁版"
-godot --headless --path . --export-release Web web/index.html 2>&1 | grep -E "^ERROR"; rm -f web/*.import
+sh tools/export_web.sh
 python3 -m http.server 8765 -d web >/dev/null 2>&1 & SRV=$!
 sleep 1
 SHOTS=${SHOTS:-/tmp}

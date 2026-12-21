@@ -1,0 +1,84 @@
+# 自動打包 Android 版 APK：main 有 Godot 版的更新就重新打包，用固定金鑰簽章，放到 GitHub 的「apk-latest」發行版。
+# 手機下載網址（固定不變）：https://github.com/RyouShiro0329/abendrot/releases/download/apk-latest/abendrot.apk
+# 版本號（versionCode）每次加一，所以新版可以直接覆蓋安裝，存檔保留。金鑰見 android-key.yml。
+name: 打包 APK
+on:
+  push:
+    branches: [main]
+    paths: ['abendrot-godot/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+env:
+  GODOT: 4.7.2
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取出簽章金鑰
+        env:
+          PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          if ! git ls-remote --exit-code --heads origin android-key >/dev/null || [ -z "$PW" ]; then
+            echo "::error::還沒有簽章金鑰：先建立 ANDROID_KEY_PASSWORD，再執行「產生 APK 簽章金鑰」"; exit 1
+          fi
+          git fetch -q --depth=1 origin android-key
+          git show FETCH_HEAD:release.keystore.enc > "$RUNNER_TEMP/k.enc"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$RUNNER_TEMP/k.enc" -out "$RUNNER_TEMP/release.keystore" -pass env:PW
+      - name: 快取 Godot 與 Android 範本
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-cache
+          key: godot-${{ env.GODOT }}-android
+      - name: 下載 Godot 與 Android 範本
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p ~/godot-cache && cd ~/godot-cache
+          B=https://github.com/godotengine/godot-builds/releases/download/$GODOT-stable
+          curl -sSfL -o g.zip $B/Godot_v$GODOT-stable_linux.x86_64.zip && unzip -q g.zip && rm g.zip
+          curl -sSfL -o t.tpz $B/Godot_v$GODOT-stable_export_templates.tpz
+          unzip -q -j t.tpz templates/version.txt templates/android_release.apk templates/android_debug.apk && rm t.tpz
+      - name: 安裝 Godot
+        run: |
+          set -e
+          sudo cp ~/godot-cache/Godot_v$GODOT-stable_linux.x86_64 /usr/local/bin/godot
+          T=~/.local/share/godot/export_templates/$GODOT.stable
+          mkdir -p $T && cp ~/godot-cache/version.txt ~/godot-cache/android_*.apk $T/
+          mkdir -p ~/.config/godot
+          for f in editor_settings-4.tres editor_settings-4.7.tres; do
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME_17_X64" "$ANDROID_SDK_ROOT" > ~/.config/godot/$f
+          done
+      - name: 打包
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/release.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: abendrot
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          cd abendrot-godot
+          CODE=$((100 + ${{ github.run_number }}))
+          sed -i "s/^version\/code=.*/version\/code=$CODE/; s/^version\/name=.*/version\/name=\"0.10.${{ github.run_number }}\"/" export_presets.cfg
+          godot --headless --path . --import >/dev/null 2>&1 || true
+          godot --headless --path . --export-release Android "$RUNNER_TEMP/abendrot.apk" 2>&1 | tee "$RUNNER_TEMP/export.log"
+          test -s "$RUNNER_TEMP/abendrot.apk" || { echo "::error::沒有產生 APK"; exit 1; }
+          "$ANDROID_SDK_ROOT"/build-tools/$(ls "$ANDROID_SDK_ROOT"/build-tools | sort -V | tail -1)/apksigner verify --print-certs "$RUNNER_TEMP/abendrot.apk" | head -3
+          echo "CODE=$CODE" >> $GITHUB_ENV
+      - name: 放到發行版 apk-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest "$RUNNER_TEMP/abendrot.apk" --target "$GITHUB_SHA" --prerelease \
+            --title "往日餘暉 Android 版（自動打包，第 $CODE 版）" \
+            --notes "main 的 ${GITHUB_SHA::7} 自動打包。用固定金鑰簽章，可以直接覆蓋安裝舊版，存檔保留。"
+      - name: 清掉金鑰
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore" "$RUNNER_TEMP/k.enc"
