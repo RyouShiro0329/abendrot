@@ -17,6 +17,7 @@ var buttons := {}                # 名稱 → Rect2
 var stick_origin := Vector2.ZERO # 搖桿中心（介面畫搖桿用）
 var stick := Vector2.ZERO        # 搖桿輸入（長度 0～1；y 負的是往前）
 var stick_radius := 60.0
+var last_pos := Vector2.ZERO     # 最近一次放開手指的位置（戰術地圖點格子用）
 
 var aim_buttons: Array[String] = ["armR", "armL"]
 var cancel_radius := 24.0        # 拖回起點這麼近＝取消（介面依螢幕大小設定）
@@ -74,6 +75,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			else:
 				_owner[ev.index] = "look"
 		elif _owner.has(ev.index):
+			last_pos = ev.position
 			var who: String = _owner[ev.index]
 			_owner.erase(ev.index)
 			if who == "stick":

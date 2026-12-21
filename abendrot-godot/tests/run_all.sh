@@ -26,7 +26,7 @@ need "-[0-9]" "擊穿時有傷害數字"
 sim --at=-47,-372 --orbit=0 --frames=700 --grace=0 --seed=3
 need "發現目標" "敵方會發現座機"
 need "車體 -\|跳彈 -\|爆風" "敵方開火會打到座機"
-sim --frames=260 --seed=3
+sim --frames=1000 --seed=3            # 開場先演約 15 秒的登陸過場，再加 6 秒保護時間
 need "潮間帶在預先標定的火網裡" "登陸時出現灘頭火網提示"
 sim --at=-200,-200 --orbit=0 --frames=1100 --grace=0 --seed=3 --report
 need "砲擊落點" "座標被回報時重砲陣地會砲擊"
@@ -46,6 +46,11 @@ sim --at=120,-60 --orbit=0 --frames=1200 --grace=0 --seed=3 --allopt
 need "報死鳥在頭上盤旋" "觀測機看到座機會報座標"
 sim --at=-47,-372 --orbit=0 --frames=300 --grace=0 --seed=3 --event=supply
 need "友軍空投補給箱已降落" "隨機事件會發生（補給空投）"
+sim --frames=600 --seed=3
+need "海岸砲正在打登陸艇" "登陸過場：海岸砲會打登陸艇"
+need "布雷瓦勒戰役　開始" "登陸過場演完會交出操作"
+sim --at=-40,-600 --orbit=0 --frames=900 --grace=99 --nofoes --support=bomb
+need "轟炸已完成" "友軍轟炸機會飛到目標格投彈"
 
 say "三、網頁版"
 godot --headless --path . --export-release Web web/index.html 2>&1 | grep -E "^ERROR"; rm -f web/*.import

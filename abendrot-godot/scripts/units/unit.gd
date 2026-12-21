@@ -28,6 +28,7 @@ var burn := 0.0                  # 殘骸還要燒多久
 var recoil := 0.0                # 開砲後座（車體後仰）
 var drop_target := 0.0           # 擊毀後車體要沉下去多少
 var tilt_target := Vector3.ZERO  # 擊毀或斷腿後車體要歪多少
+var ride_y := NAN                # 站在別的東西上（登陸艇的甲板）：腳下的高度由外面指定，NAN＝踩地面
 var fly_height := -1.0           # 飛行單位現在離地多高（-1＝用資料裡的 bodyH；由 battle/ai/air.gd 控制）
 var hit_rids: Array[RID] = []    # 這台單位所有命中外形（開火時排除自己）
 var last_pos := Vector3.INF      # 上一幀的位置（擋路判定用）
@@ -180,7 +181,8 @@ func place(x: float, z: float, facing: float) -> void:
 func _process(dt: float) -> void:
 	_time += dt
 	# 位置由操控它的程式更新（座機：battle/player_control.gd；敵方：battle/ai/enemy_ai.gd），因為移動完要先做擋路判定
-	_gait(dt)
+	if is_nan(ride_y) or vel.length() > 0.1:   # 搭在登陸艇上被載著走的時候不邁步
+		_gait(dt)
 	_pose(dt)
 	var flashing := false
 	for k in parts:                # 中彈閃白很快退掉
@@ -258,7 +260,7 @@ func _gait(dt: float) -> void:
 ## 身體高度、前傾、砲塔與火砲角度，再解出每條腿的關節
 func _pose(dt: float) -> void:
 	if dt > 0.0:
-		pos.y = lerpf(pos.y, Gfx.height(pos.x, pos.z), minf(1.0, dt * 6.0))
+		pos.y = ride_y if not is_nan(ride_y) else lerpf(pos.y, Gfx.height(pos.x, pos.z), minf(1.0, dt * 6.0))
 	_bob *= exp(-dt * 7.0)
 	recoil *= exp(-dt * 6.0)
 	if _drop < drop_target:        # 擊毀後車體往下掉
