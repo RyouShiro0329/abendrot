@@ -3,7 +3,7 @@ extends Node
 ## 觸控與鍵鼠輸入。多指同時操作：每根手指按下時決定它是「某個按鍵」、「搖桿」還是「轉鏡頭」，之後一路歸它。
 ## 按鍵的位置由介面（ui/hud.gd）告訴這裡：buttons＝名稱 → 螢幕上的範圍。
 ## 開火鍵（aim_buttons）可以按住拖曳：拖曳量交給鏡頭（aimed），拖出去再拖回起點附近放開＝取消這次射擊（照舊版）。
-## 電腦（照舊版）：方向鍵或 WASD 移動，按住滑鼠拖曳轉鏡頭（滑鼠會被當成一根手指），空白鍵或 J 兩臂開火、K 或左 Shift 左臂、L 背部、
+## 電腦（按鍵照舊版，登記在引擎的按鍵對應裡，見 ACTIONS）：方向鍵或 WASD 移動，按住滑鼠拖曳轉鏡頭（滑鼠會被當成一根手指），空白鍵或 J 兩臂開火、K 或左 Shift 左臂、L 背部、
 ## R 換彈種、Tab 換目標、Q 換部位、E 鎖定開關、F 自由瞄準、C 換肩、M 戰術地圖。
 
 signal looked(delta: Vector2)
@@ -29,17 +29,41 @@ var _cancel := {}                # 按鍵名稱 → 現在放開會取消
 var _owner := {}                 # 手指編號 → "stick"、"look" 或按鍵名稱
 var _held := {}                  # 按鍵名稱 → 是否按著（觸控或鍵盤）
 
-const KEYS := {KEY_J: ["armR", "armL"], KEY_SPACE: ["armR", "armL"], KEY_K: ["armL"], KEY_SHIFT: ["armL"], KEY_L: ["back"], KEY_R: ["shell"], KEY_TAB: ["target"],
-	KEY_Q: ["part"], KEY_E: ["lock"], KEY_F: ["free"], KEY_C: ["shoulder"], KEY_M: ["map"], KEY_G: ["smoke"]}
+## 鍵盤：用引擎的按鍵對應（InputMap）。每個動作對應一組按鍵，按下去等於按了哪幾顆戰場按鍵。
+## 之後要讓玩家改鍵，改 InputMap 裡這些動作的按鍵就好，這裡不用動。
+const ACTIONS := {
+	"ab_fire": {"keys": [KEY_J, KEY_SPACE], "buttons": ["armR", "armL"]},
+	"ab_fire_left": {"keys": [KEY_K, KEY_SHIFT], "buttons": ["armL"]},
+	"ab_back": {"keys": [KEY_L], "buttons": ["back"]},
+	"ab_shell": {"keys": [KEY_R], "buttons": ["shell"]},
+	"ab_target": {"keys": [KEY_TAB], "buttons": ["target"]},
+	"ab_part": {"keys": [KEY_Q], "buttons": ["part"]},
+	"ab_lock": {"keys": [KEY_E], "buttons": ["lock"]},
+	"ab_free": {"keys": [KEY_F], "buttons": ["free"]},
+	"ab_shoulder": {"keys": [KEY_C], "buttons": ["shoulder"]},
+	"ab_map": {"keys": [KEY_M], "buttons": ["map"]},
+	"ab_smoke": {"keys": [KEY_G], "buttons": ["smoke"]},
+}
+const MOVES := {"ab_left": [KEY_A, KEY_LEFT], "ab_right": [KEY_D, KEY_RIGHT], "ab_up": [KEY_W, KEY_UP], "ab_down": [KEY_S, KEY_DOWN]}
+
+func _ready() -> void:
+	var all := {}
+	for a: String in ACTIONS:
+		all[a] = ACTIONS[a].keys
+	all.merge(MOVES)
+	for a: String in all:
+		if InputMap.has_action(a):
+			continue
+		InputMap.add_action(a)
+		for key: int in all[a]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = key
+			InputMap.action_add_event(a, ev)
 
 func move() -> Vector2:
 	if stick.length() > 0.05:
 		return stick
-	var k := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
-	if Input.is_key_pressed(KEY_A): k.x -= 1.0
-	if Input.is_key_pressed(KEY_D): k.x += 1.0
-	if Input.is_key_pressed(KEY_W): k.y -= 1.0
-	if Input.is_key_pressed(KEY_S): k.y += 1.0
+	var k := Input.get_vector("ab_left", "ab_right", "ab_up", "ab_down")
 	return k.limit_length(1.0)
 
 func is_held(name: String) -> bool:
@@ -100,10 +124,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 				_out[ev.index] = true
 			_cancel[who] = _out[ev.index] and far < cancel_radius
 			aimed.emit(ev.relative)
-	elif ev is InputEventKey and not ev.echo and KEYS.has(ev.keycode):
-		for b: String in KEYS[ev.keycode]:
-			_held[b] = ev.pressed
-			if ev.pressed:
-				button_down.emit(b)
-			else:
-				button_up.emit(b, true)
+	elif ev is InputEventKey and not ev.echo:
+		for a: String in ACTIONS:
+			if ev.is_action_pressed(a) or ev.is_action_released(a):
+				for b: String in ACTIONS[a].buttons:
+					_held[b] = ev.pressed
+					if ev.pressed:
+						button_down.emit(b)
+					else:
+						button_up.emit(b, true)

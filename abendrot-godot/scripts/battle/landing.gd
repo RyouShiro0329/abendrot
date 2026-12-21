@@ -131,7 +131,7 @@ func _coastal_shot(cz: float) -> void:
 	if not _warned:
 		_warned = true
 		battle.combat.announced.emit("瓦勒岬海岸砲正在打登陸艇")
-	var r := randf_range(2.0, 24.0) if battle.ai._observer_alive("fcp") else randf_range(7.0, 40.0)
+	var r := randf_range(2.0, 24.0) if battle.ai.observer_alive("fcp") else randf_range(7.0, 40.0)
 	var a := randf() * TAU
 	var at := Vector3(_x + cos(a) * r * 0.7, 0.2, cz + 6.0 + sin(a) * r)
 	get_tree().create_timer(1.6).timeout.connect(func():
