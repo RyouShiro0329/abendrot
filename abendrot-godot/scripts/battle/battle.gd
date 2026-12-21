@@ -2,7 +2,7 @@ extends Node
 ## 戰場：把畫面、地圖、鏡頭、操作、特效、單位、戰鬥規則組起來。各部分的做法在各自的檔案裡。
 ## 目前能做的：在等級一戰區走動（有擋路）、用主砲和機砲打敵方單位與場景物件；敵方的工事與載具會發現座機、開火、移動。
 
-const MAP := "l1n"
+var MAP := DevArgs.text("map") if DevArgs.has("map") else "l1n"   # 開發用：--map=代號 開別張圖（新圖 brv 還在做）
 
 ## 這場作戰結束（結果已寫進 Game.result），要回基地看結算
 signal finished

@@ -3,15 +3,15 @@
 #   props_<分區>.scn   場景物件，依分區分檔（單一檔案太大）
 #   grass.res          草叢
 #   map.json           地圖資料：小隊編成、任務、登陸點、標示（原樣複製）
-# 用法：godot --headless --path abendrot-godot -s tools/import_map.gd
+# 用法：godot --headless --path abendrot-godot -s tools/import_map.gd [-- 地圖代號]
 extends SceneTree
 
-const KEY := "l1n"
+var KEY := "l1n"                # 地圖代號；用法後面加 -- 代號 可以換（例如新圖 brv）
 # 分區（和舊版 L1.REG 相同）：[x0, z0, x1, z1]
 const REGIONS := {"beach": [-250, -750, 250, -250], "boc": [-500, -250, 0, 250], "val": [0, -250, 500, 250], "air": [-500, 250, 0, 750], "core": [0, 250, 500, 750]}
 
-var _src := "res://data/map/%s/" % KEY
-var _dst := "res://assets/maps/%s/" % KEY
+var _src := ""
+var _dst := ""
 var _terrain_data: TerrainData
 var _flora := {}                 # 植被模型（assets/flora/，由 tools/import_flora.gd 產生）
 
@@ -20,6 +20,10 @@ const LEAF_COL := 0x55693a
 const BUSH_COL := 0x4d5f34
 
 func _init() -> void:
+	if OS.get_cmdline_user_args().size() > 0:
+		KEY = OS.get_cmdline_user_args()[0]
+	_src = "res://data/map/%s/" % KEY
+	_dst = "res://assets/maps/%s/" % KEY
 	DirAccess.make_dir_recursive_absolute(_dst)
 	_terrain()
 	_props()

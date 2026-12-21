@@ -1,0 +1,236 @@
+# 地形產生工具：把 plan.py（地圖正本）變成地面高度、地面底圖、細圖、通行資料，放在 data/map/<代號>/，再由 tools/import_map.gd 轉成 Godot 資源。
+# 用法：python3 abendrot-godot/tools/map/build_map.py        需要 numpy、scipy、pillow
+# 另外輸出一張俯視預覽圖 data/map/<代號>/preview.png（顏色加陰影），改完先看這張。
+# 做法：全部在每格 1 公尺的格子上算（含地圖外 20 公尺），線狀地物用「到線的距離」，所以邊緣是連續的。
+# 目前做到：海岸與灘頭、崖與谷口、丘陵、河谷與沼澤、森林、田塊、機場整平、道路與鐵路的底圖。
+# 還沒做：設施地基與工事、場景物件（樹籬、樹、房屋、障礙物）、敵軍配置與任務。
+import os, sys, json, struct, math
+import numpy as np
+from scipy import ndimage
+from scipy.spatial import cKDTree
+from PIL import Image, ImageDraw
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import plan as P
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'map', P.KEY)
+os.makedirs(OUT, exist_ok=True)
+M = P.MARGIN
+GX0, GZ0 = P.X0 - M, P.Z0 - M
+GW, GH = P.X1 - P.X0 + 2 * M, P.Z1 - P.Z0 + 2 * M          # 整個計算範圍的格數（每格 1 公尺）
+X, Z = np.meshgrid(GX0 + np.arange(GW) + .5, GZ0 + np.arange(GH) + .5)
+rng = np.random.default_rng(7)
+
+def sm(a, b, v):
+    t = np.clip((v - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+def noise(scale, seed):
+    """平滑雜訊（-1～1）：白雜訊做高斯模糊。scale 是起伏的大小（公尺）。"""
+    n = ndimage.gaussian_filter(np.random.default_rng(seed).standard_normal((GH, GW)), scale / 2.0, mode='reflect')
+    return n / (np.abs(n).max() + 1e-9)
+
+def smooth_line(pts, step=4.0):
+    """折線 → 圓滑曲線（Catmull-Rom），每 step 公尺一點。"""
+    p = np.array([pts[0]] + list(pts) + [pts[-1]], float); out = []
+    for i in range(1, len(p) - 2):
+        n = max(2, int(np.hypot(*(p[i + 1] - p[i])) / step))
+        for t in np.linspace(0, 1, n, endpoint=False):
+            out.append(.5 * ((2 * p[i]) + (-p[i - 1] + p[i + 1]) * t + (2 * p[i - 1] - 5 * p[i] + 4 * p[i + 1] - p[i + 2]) * t * t + (-p[i - 1] + 3 * p[i] - 3 * p[i + 1] + p[i + 2]) * t ** 3))
+    out.append(p[-2]); return np.array(out)
+
+def dist_to(lines):
+    """每一格到這些折線的距離（公尺）。"""
+    im = Image.new('L', (GW, GH), 0); d = ImageDraw.Draw(im)
+    for ln in lines:
+        d.line([(x - GX0 - .5, z - GZ0 - .5) for x, z in ln], fill=255, width=1)
+    return ndimage.distance_transform_edt(np.asarray(im) == 0)
+
+def ellipse(cx, cz, rx, rz):
+    return np.hypot((X - cx) / rx, (Z - cz) / rz)
+
+# ================= 海岸 =================
+b0, b1 = P.BAY
+XB = X + 16 * np.sin(Z * .021 + 1.3) + 22 * noise(55, 21)                           # 海灣兩端的邊界不要是直線：隨南北位置左右擺動
+bay_k = sm(b0 - 8, b0 + 8, XB) * (1 - sm(b1 - 14, b1 + 14, XB))                     # 1＝在海灣裡（有沙灘），0＝兩邊的岬與河口
+cx = (b0 + b1) / 2
+zw = np.where(X < b0, -690 + 5 * np.sin(X * .03), np.where(X > b1, -678 + 4 * np.sin(X * .04), -650 - 22 * ((X - cx) / ((b1 - b0) / 2)) ** 2))
+zw = ndimage.gaussian_filter1d(zw, 12, axis=1)                                     # 低潮線（海灣中間最往內陸凹）
+u = Z - zw                                                                         # 離低潮線多遠（往內陸為正）
+tide = 112 + 16 * np.cos(np.pi * (X - cx) / (b1 - b0)) + 6 * np.sin(X * .035)      # 潮間帶寬度
+shelf = 52 + 26 * np.cos(np.pi * (X - cx) / (b1 - b0)) + 8 * np.sin(X * .027 + 1)  # 堤後到崖腳的寬度
+RUN = 42.0                                                                         # 崖坡的水平寬度
+foot = tide + shelf                                                                # 崖腳的 u
+# ================= 內陸台地 =================
+base = 17 + 2.6 * noise(170, 1) + 1.2 * noise(60, 2) + .35 * noise(18, 3)
+for hx, hz, rx, rz, hh, _ in P.HILLS:
+    base += hh * np.exp(-ellipse(hx, hz, rx, rz) ** 2 * 1.4)
+coast_h = 15 + 13 * sm(180, -220, X)                                               # 崖頂的高度：西高東低
+base = base + (coast_h - 17) * sm(260, 40, u - foot)                               # 靠海的台地跟著崖頂高度走
+h = base.copy()
+# 海灣的斷面：潮間帶 → 堤 → 堤後 → 崖
+flat = .15 + 2.75 * np.clip(u / tide, 0, 1)
+for k, ph in ((.36, 0.), (.66, 2.1)):                                              # 兩道斜的潮溝
+    flat -= .55 * sm(3.2, 1.2, np.abs(u - tide * k - 13 * np.sin(X * .018 + ph)))
+back = 3.6 + 1.9 * sm(0, shelf, u - tide) + .5 * noise(25, 4)                      # 堤後的草沙地
+bank = np.zeros_like(X)
+w_sh = 1 - sm(P.SEAWALL[0] - 6, P.SEAWALL[0] + 6, X); w_du = sm(P.SEAWALL[1] - 6, P.SEAWALL[1] + 6, X); w_wall = 1 - w_sh - w_du
+bank += w_sh * 2.4 * np.exp(-((u - tide) / 4.2) ** 2)                              # 西段：卵石堤（高 2.4，機甲爬不過）
+bank += w_wall * 2.4 * sm(-.8, .8, u - tide) * (1 - sm(0, 30, u - tide) * .0)      # 中段：海堤（一道直壁，壁頂是平的）
+bank += w_du * np.clip(1.6 + 2.2 * noise(9, 5) + 1.2 * noise(4, 6), .2, 4.2) * np.exp(-((u - tide - 12) / 14) ** 2)   # 東段：沙丘
+prof = np.where(u < tide, flat, back) + bank
+rise = sm(0, RUN, u - foot)
+prof = prof * (1 - rise) + base * rise
+h = np.where(u < foot + RUN, prof, base)
+# 谷口：把崖坡換成一路往內陸爬的緩坡
+for dr in P.DRAWS:
+    t = np.clip((u - foot + 6) / dr['len'], 0, 1)
+    ramp = 5.2 + (base - 5.2) * sm(0, 1, t) ** 1.15
+    wgt = np.exp(-((X - dr['x'] - 6 * np.sin(u * .04)) / (dr['w'] * (1 + .5 * t))) ** 2) * sm(-12, 6, u - foot) * (1 - sm(.85, 1.25, (u - foot) / dr['len']))
+    h = h * (1 - wgt) + np.minimum(h, ramp) * wgt
+# 兩邊的岬：台地直接到海邊，崖壁垂直
+cape = base * sm(2, 9, u) + (-1.6) * (1 - sm(2, 9, u))
+h = h * bay_k + cape * (1 - bay_k)
+# 海底
+sea = np.clip(-1.6 * sm(0, -14, u), -1.6, 0)
+h = np.where(u < 0, np.where(bay_k > .5, sea, np.minimum(h, sea + 0 * h) * 0 + np.where(u < 2, -1.6, h)), h)
+# ================= 河谷 =================
+river = smooth_line(P.RIVER)
+d_riv = dist_to([river])
+wr = 6.5 + 2.6 * noise(40, 8) + 3.5 * sm(-380, -620, Z)                             # 河的半寬：有寬有窄，河口變寬
+wl = np.clip(9.0 * (Z + 600) / 1350, 0, 9)                                         # 水面高度：北高南低
+mx, mz, mrx, mrz = P.MARSH
+marsh = sm(1.15, .75, ellipse(mx, mz, mrx, mrz) + .18 * noise(30, 9))              # 沼澤（邊緣不規則）
+valley = wl + 1.4 * sm(0, 3.5, d_riv - wr) + 15 * sm(4, 150, d_riv - wr) ** 1.6
+valley = np.where(d_riv < wr, wl - 1.25, valley)
+on_land = (u > -4)
+h = np.where(on_land, np.minimum(h, valley), h)
+h = np.where(on_land, h * (1 - marsh) + np.minimum(h, wl + .15 + .25 * noise(8, 10)) * marsh, h)
+# ================= 整平 =================
+ax0, az0, ax1, az1 = P.AIRFIELD['clear']
+air_k = sm(-14, 4, -np.maximum(np.maximum(ax0 - X, X - ax1), np.maximum(az0 - Z, Z - az1)))
+air_h = float((h * air_k).sum() / air_k.sum())
+h = h * (1 - air_k) + air_h * air_k
+h = np.clip(h, -1.6, None)
+
+# ================= 地表種類與顏色 =================
+# 種類編號照舊：0 草、1 田、2 沙、3 海、4 河與淺水、5 路、6 鐵道、7 混凝土、8 小徑與壕、9 鎮上鋪石、10 卵石、11 林地
+T = np.zeros((GH, GW), np.uint8)
+C = np.zeros((GH, GW, 3), np.float32); C[:] = (118, 138, 82)
+# 田塊：不規則的多邊形（最近的種子點），西邊樹籬區小塊、其他地方大塊
+seeds = []
+for gz in range(P.Z0 - 40, P.Z1 + 40, 20):
+    for gx in range(P.X0 - 40, P.X1 + 40, 20):
+        bocage = gx < -30 and -250 < gz < 210
+        sp = 64 if bocage else 96
+        if (gx // 20) % (sp // 20) == 0 and (gz // 20) % (sp // 20) == 0:
+            seeds.append((gx + rng.uniform(-.38, .38) * sp, gz + rng.uniform(-.38, .38) * sp))
+seeds = np.array(seeds)
+warp = np.stack([X + 9 * noise(45, 11), Z + 9 * noise(45, 12)], -1).reshape(-1, 2)   # 邊界稍微彎一點，不要全是直線
+dd, lab = cKDTree(seeds).query(warp, k=2)
+parcel = lab[:, 0].reshape(GH, GW); edge = (dd[:, 1] - dd[:, 0]).reshape(GH, GW) * .5   # edge＝離田界多遠
+ph = (np.sin(parcel * 12.9898) * 43758.5453) % 1.0
+bocage = (X < -30) & (Z > -250) & (Z < 210)
+C[ph < .5] = (136, 152, 92); C[(ph >= .5)] = (118, 138, 82)
+fld = (ph < (.34 if True else 0)) | (bocage & (ph < .42))
+C[fld & (ph < .14)] = (178, 160, 104); C[fld & (ph >= .14) & (ph < .30)] = (148, 128, 88); C[fld & (ph >= .30)] = (164, 150, 100)
+T[fld] = 1
+C *= (1 + (h - 16) * .012)[..., None]
+# 森林
+fk = np.full((GH, GW), 9.0)
+for fx, fz, rx, rz in P.FORESTS: fk = np.minimum(fk, ellipse(fx, fz, rx, rz))
+forest = (fk + .34 * noise(55, 13) + .12 * noise(14, 14)) < 1
+T[forest] = 11; C[forest] = (74, 88, 58)
+# 河邊的草比較深
+C[d_riv < wr + 14] = (100, 116, 78); T[d_riv < wr + 14] = 0
+# 機場
+T[air_k > .5] = 0; C[air_k > .5] = (124, 140, 86)
+rx0, rz0, rx1, rz1 = P.AIRFIELD['run']
+run = (X > rx0) & (X < rx1) & (Z > rz0) & (Z < rz1); T[run] = 7; C[run] = (146, 142, 132)
+# 海灣：崖坡、堤後、堤、沙灘
+inbay = bay_k > .5
+slope = inbay & (u > foot - 4) & (u < foot + RUN + 6)
+C[slope] = (104, 116, 72); T[slope] = 0
+backz = inbay & (u >= tide) & (u <= foot - 4)
+C[backz] = (150, 150, 98); T[backz] = 0
+dune = backz & (w_du > .5) & (u < tide + 34); C[dune] = (196, 182, 136); T[dune] = 2
+sh = inbay & (np.abs(u - tide) < 7) & (w_sh > .5); C[sh] = (150, 146, 138); T[sh] = 10
+wall = inbay & (u > tide - 1.2) & (u < tide + 9) & (w_wall > .5); C[wall] = (150, 146, 136); T[wall] = 7
+sand = inbay & (u >= 0) & (u < tide) & ~sh
+tt = np.clip(u / tide, 0, 1)[..., None]
+C[sand] = (np.array((150, 140, 110)) + np.array((34, 28, 14)) * tt)[sand]; T[sand] = 2
+gully = sand & (flat < .15 + 2.75 * np.clip(u / tide, 0, 1) - .3); C[gully] = (118, 132, 124); T[gully] = 4
+# 岬的崖壁：白堊
+cliff = (bay_k < .5) & (u > -2) & (u < 12) & (d_riv > 40); C[cliff] = (196, 190, 172)
+# 沼澤與河、海
+T[(marsh > .55) & on_land] = 4; C[(marsh > .55) & on_land] = (92, 114, 110)
+C[(marsh > .2) & (marsh <= .55) & on_land] = (108, 122, 80)
+riv = (d_riv < wr) & on_land
+ford = np.zeros_like(riv)
+for fz in P.FORDS: ford |= riv & (np.abs(Z - fz) < 9)
+T[riv] = 4; C[riv] = (86, 112, 124); C[ford] = (112, 122, 110)
+seam = (u < 0) & ~riv
+T[seam] = 3; C[seam & (u > -2.5)] = (200, 206, 196); C[seam & (u <= -2.5) & (u > -20)] = (104, 136, 134); C[seam & (u <= -20)] = (60, 92, 108)
+C = np.clip(C, 0, 255)
+
+# ================= 線狀地物 =================
+roads = [dict(r, q=smooth_line(r['p'])) for r in P.ROADS]
+rail = smooth_line(P.RAIL); spur = smooth_line(P.SPUR)
+feat = np.full((GH, GW, 3), 255, np.uint8); feat[..., 1] = 0
+feat[..., 2] = np.where(on_land, np.clip(d_riv * 10, 0, 250), 255).astype(np.uint8)
+TG = T.copy(); CG = C.copy()                                                         # 給遊戲規則用的底圖：道路也畫上去
+water = (T == 3) | ((T == 4) & (d_riv < wr))
+for lines, w, kind, typ, col in [([r['q'] for r in roads if not r['pv'] and r['w'] > 2], 2.4, 1, 5, (128, 104, 78)), ([r['q'] for r in roads if not r['pv'] and r['w'] <= 2], 1.8, 1, 5, (128, 104, 78)),
+                                 ([r['q'] for r in roads if r['pv'] and r['w'] < 3], 2.6, 2, 5, (122, 116, 104)), ([r['q'] for r in roads if r['pv'] and r['w'] >= 3], 3.2, 2, 5, (122, 116, 104)),
+                                 ([rail, spur], 2.6, 3, 6, (96, 88, 80))]:
+    if not lines: continue
+    d = dist_to(lines); v = np.clip(d / w * 100, 0, 255)
+    take = (v < 250) & ~water & ((feat[..., 1] == 0) | (v < feat[..., 0]))
+    feat[..., 0][take] = v[take].astype(np.uint8); feat[..., 1][take] = kind
+    on = (d <= w) & ~water; TG[on] = typ; CG[on] = col
+    # 路面整平：橫斷面拉平，路才不會斜一邊
+    hs = ndimage.gaussian_filter(h, 5)
+    k = sm(w + 5, w, d) * (~water)
+    h = h * (1 - k) + hs * k
+
+# ================= 輸出 =================
+def crop(a): return a[M:-M, M:-M]
+PW, PH = P.X1 - P.X0, P.Z1 - P.Z0
+# 高度格點：每 1.5 公尺一點
+STEP = 1.5
+nx = int((PW + 2 * M) / STEP) + 1; nz = int((PH + 2 * M) / STEP) + 1
+gx = (np.arange(nx) * STEP) - .5; gz = (np.arange(nz) * STEP) - .5
+hh = ndimage.map_coordinates(h, np.meshgrid(gz, gx, indexing='ij'), order=1, mode='nearest').astype('<f4')
+open(os.path.join(OUT, 'terrain.bin'), 'wb').write(struct.pack('<IIffff', nx, nz, GX0, GZ0, STEP, STEP) + hh.tobytes())
+def rgba(c, t): return np.concatenate([np.round(c).astype(np.uint8), t[..., None]], -1)
+paint = rgba(crop(C), crop(T))
+open(os.path.join(OUT, 'paint.bin'), 'wb').write(struct.pack('<II', PW, PH) + paint.tobytes())
+open(os.path.join(OUT, 'feat.bin'), 'wb').write(struct.pack('<II', PW, PH) + crop(feat).tobytes())
+g2 = rgba(crop(CG), crop(TG))[1::2, 1::2]
+open(os.path.join(OUT, 'ground.bin'), 'wb').write(struct.pack('<II', PW // 2, PH // 2) + np.ascontiguousarray(g2).tobytes())
+# 通行資料（每 2 公尺一格）：減速×100、旗標（1 深水、2 爬不上去的陡坡）、減速原因
+gy, gxx = np.gradient(h)
+steep = np.hypot(gx_ := gxx, gy) > .75                                              # 坡度超過約 37 度
+deep = ((T == 3) & (u < -18)) | (riv & ~ford)
+names = ['', '涉水', '沼澤', '鬆沙']
+slow = np.zeros((GH, GW)); why = np.zeros((GH, GW), np.uint8)
+m_ = (T == 3) | riv; slow[m_] = 1.; why[m_] = 1
+m_ = (marsh > .2) & on_land & ~riv; slow[m_] = np.maximum(slow, marsh)[m_]; why[m_] = 2
+m_ = dune; slow[m_] = .5; why[m_] = 3
+mk = np.stack([np.clip(slow * 100, 0, 255).astype(np.uint8), (deep * 1 + steep * 2).astype(np.uint8), why], -1)
+open(os.path.join(OUT, 'masks.bin'), 'wb').write(struct.pack('<II', PW // 2, PH // 2) + np.ascontiguousarray(crop(mk)[1::2, 1::2]).tobytes())
+json.dump({'slow_names': names}, open(os.path.join(OUT, 'masks.json'), 'w'), ensure_ascii=False)
+json.dump([], open(os.path.join(OUT, 'props.json'), 'w')); open(os.path.join(OUT, 'props.bin'), 'wb').write(b'')
+labels = [[t['n'], t['p'][0], t['p'][1]] for t in P.TOWNS] + [[s['n'], s['p'][0], s['p'][1]] for s in P.SITES]
+dz = [{'n': n, 'p': [x, float(zw[0, int(x - GX0)]) + 4], 'land': 1} for n, x in P.LANDINGS]
+json.dump({'k': P.KEY, 'n': '布雷瓦勒戰區', 'half': 750, 'hx': 500, 'grid': STEP, 'mir': 0, 'patrols': [], 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [], 'd': '（新地圖製作中：目前只有地形）'}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
+# 俯視預覽：顏色加陰影（光從西北來），北在上
+shade = np.clip(.78 + (gxx - gy) * .55, .45, 1.25)[..., None]
+pv = np.clip(CG * shade, 0, 255).astype(np.uint8)
+im = Image.fromarray(pv[::-1]); dr = ImageDraw.Draw(im)
+for q, col in [(rail, (20, 20, 20)), (spur, (20, 20, 20))]:
+    dr.line([(x - GX0, GH - (z - GZ0)) for x, z in q], fill=col, width=2)
+for s in P.SITES:
+    x, z = s['p'][0] - GX0, GH - (s['p'][1] - GZ0); c = (214, 60, 40) if s.get('goal') else ((232, 186, 60) if s.get('hit') else (236, 236, 228))
+    dr.ellipse([x - 5, z - 5, x + 5, z + 5], fill=c, outline=(20, 16, 12))
+im.save(os.path.join(OUT, 'preview.png'))
+print('高度格點', nx, '×', nz, ' 高度', round(float(h.min()), 1), '～', round(float(h.max()), 1), ' 機場高度', round(air_h, 1), ' 田塊', len(seeds))
