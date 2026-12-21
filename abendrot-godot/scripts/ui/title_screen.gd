@@ -16,6 +16,10 @@ var _cover: Texture2D
 var _font: FontFile
 var _px: FontFile
 var _buttons: VBoxContainer
+var _updater: ApkUpdater
+var _update_bar: PanelContainer
+var _update_label: Label
+var _update_url := ""
 
 func _ready() -> void:
 	_cover = load("res://assets/title/abendrot.webp")
@@ -29,11 +33,40 @@ func _ready() -> void:
 	_buttons.add_child(UiTheme.button("開始", func(): start.emit()))
 	_buttons.add_child(UiTheme.button("戰地百科", func(): book.emit()))
 	_buttons.modulate.a = 0.0
+	_build_update_bar()
 	get_viewport().size_changed.connect(_place)
 	_place()
 	if DevArgs.has("menu"):            # 開發用：拍選單畫面時直接跳到淡入完成
 		_t = 9.0
 	Sound.i.loop("storm", "res://assets/title/storm.ogg", 0.62, true)
+	_updater = ApkUpdater.new()
+	add_child(_updater)
+	_updater.update_available.connect(_on_update_available)
+	_updater.check()
+
+func _build_update_bar() -> void:
+	_update_bar = PanelContainer.new()
+	_update_bar.visible = false
+	var row := HBoxContainer.new()
+	_update_bar.add_child(row)
+	_update_label = UiTheme.label("", UiTheme.YELLOW)
+	_update_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(_update_label)
+	row.add_child(UiTheme.button("下載更新", func():
+		if _update_url != "":
+			OS.shell_open(_update_url)
+	))
+	row.add_child(UiTheme.button("×", func():
+		ApkUpdater.dismiss()
+		_update_bar.visible = false
+	))
+	add_child(_update_bar)
+
+func _on_update_available(remote_code: int, _remote_name: String, url: String) -> void:
+	_update_url = url
+	_update_label.text = "有新版本（第 %d 版）" % remote_code
+	_update_bar.visible = true
+	_place()
 
 func _exit_tree() -> void:
 	Sound.i.loop("storm", "", 0.0, false)
@@ -44,6 +77,14 @@ func _place() -> void:
 	var tall := size.y > size.x
 	_buttons.size = Vector2(size.x * (0.7 if tall else 0.3), 0)
 	_buttons.position = Vector2(size.x * (0.15 if tall else 0.06), size.y * (0.7 if tall else 0.62))
+	if _update_bar != null and _update_bar.visible:
+		var bar_size := _update_bar.get_combined_minimum_size()
+		_update_bar.size = bar_size
+		var margin := maxf(12.0, minf(size.x, size.y) * 0.03)
+		if tall:
+			_update_bar.position = Vector2((size.x - bar_size.x) * 0.5, margin)
+		else:
+			_update_bar.position = Vector2(size.x - bar_size.x - margin, margin)
 
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed:
