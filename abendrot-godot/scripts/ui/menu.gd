@@ -49,6 +49,7 @@ func show_page(which: String) -> void:
 		"debrief": _debrief(col)
 		"loadout": _loadout(col)
 		"talents": _talents(col)
+		"cloud": _cloud(col)
 
 func _title(col: VBoxContainer, text: String, sub := "") -> void:
 	col.add_child(UiTheme.label(text, UiTheme.YELLOW, 2 * UiTheme.font_size(get_viewport_rect().size) / 12))
@@ -65,6 +66,8 @@ func _home(col: VBoxContainer) -> void:
 	col.add_child(UiTheme.button("整備改裝", show_page.bind("loadout")))
 	col.add_child(UiTheme.button("天賦", show_page.bind("talents")))
 	col.add_child(UiTheme.button("戰地百科", show_page.bind("book")))
+	if CloudSave.available():
+		col.add_child(UiTheme.button("雲端存檔", show_page.bind("cloud")))
 	col.add_child(UiTheme.button("系統設定", show_page.bind("settings")))
 
 func _sortie(col: VBoxContainer) -> void:
@@ -241,6 +244,50 @@ func _talents(col: VBoxContainer) -> void:
 			if own:
 				btn.add_theme_color_override("font_disabled_color", UiTheme.YELLOW)
 			col.add_child(btn)
+	_back(col)
+
+## 雲端存檔：登入、上傳、下載。狀態每半秒向瀏覽器問一次，有變化才重排
+var _cloud_seen := ""
+var _cloud_tick := 0.0
+
+func _process(dt: float) -> void:
+	if page != "cloud":
+		return
+	_cloud_tick -= dt
+	if _cloud_tick > 0.0:
+		return
+	_cloud_tick = 0.5
+	var st := CloudSave.state()
+	var sig := JSON.stringify(st)
+	if sig == _cloud_seen:
+		return
+	_cloud_seen = sig
+	if not st.get("busy", false) and CloudSave.apply_downloaded():
+		_notice = "已套用雲端的進度：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()]
+	show_page("")
+
+func _cloud(col: VBoxContainer) -> void:
+	var st := CloudSave.state()
+	var busy: bool = st.get("busy", false)
+	var user: Variant = st.get("user")
+	_title(col, "雲端存檔", "新版的進度（經驗、天賦、配備）會放進你的雲端存檔，和舊版的進度並存")
+	if not st.get("ready", false):
+		col.add_child(UiTheme.label("正在確認登入狀態…", UiTheme.DIM))
+	elif user == null:
+		col.add_child(UiTheme.label("尚未登入", UiTheme.DIM))
+		col.add_child(UiTheme.button("用 Google 帳號登入", func(): CloudSave.call_js("google"), not busy))
+		col.add_child(UiTheme.button("用幽靈帳號（不必註冊；換裝置就找不回來）", func(): CloudSave.call_js("ghost"), not busy))
+	else:
+		col.add_child(UiTheme.label("已登入：" + str(st.get("name", ""))))
+		col.add_child(UiTheme.button("上傳這台裝置的進度到雲端", func(): CloudSave.upload(), not busy))
+		col.add_child(UiTheme.button("下載雲端的進度到這台裝置", func(): CloudSave.call_js("download"), not busy))
+		col.add_child(UiTheme.button("登出", func(): CloudSave.call_js("logout"), not busy))
+	if str(st.get("msg", "")) != "":
+		col.add_child(UiTheme.label(str(st.msg), UiTheme.YELLOW))
+	if _notice != "":
+		col.add_child(UiTheme.label(_notice, UiTheme.YELLOW))
+		_notice = ""
+	col.add_child(UiTheme.label("目前這台裝置：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()], UiTheme.DIM))
 	_back(col)
 
 ## 百科（基本版）：列出每種單位的名稱與各部位的耐久、裝甲。資料直接從單位檔讀

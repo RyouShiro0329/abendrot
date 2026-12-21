@@ -9,6 +9,7 @@
 | `scenes/main.tscn`、`scripts/app.gd` | 最外層：在基地選單與戰場之間切換 |
 | `scripts/game.gd` | 整個遊戲共用的狀態：畫面設定（存在裝置上）、登陸點、上一場的結果 |
 | `scripts/audio/sound.gd` | 音效與音樂：音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
+| `scripts/cloud_save.gd` | 雲端存檔（只有網頁版）：登入、上傳、下載；只改雲端存檔裡的 `abendrot-godot` 這一項 |
 | `scripts/old_save.gd` | 匯入舊版存在瀏覽器裡的進度（只有網頁版） |
 | `scripts/progress.gd` | 成長：經驗、軍階、天賦（存在裝置上） |
 | `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、整備改裝、天賦、系統設定、戰地百科、任務結算 |
@@ -60,6 +61,7 @@
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |
 | `tests/web-smoke.mjs` | 網頁版冒煙測試 |
 | `tests/web-import.mjs` | 舊版進度匯入測試 |
+| `tests/web-cloud.mjs` | 雲端存檔實測（會用匿名測試帳號讀寫正式的 Firebase 專案，測完自己刪掉；只在主人同意時跑） |
 
 ## 建置
 
