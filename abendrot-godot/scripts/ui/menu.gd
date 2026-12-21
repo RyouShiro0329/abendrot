@@ -7,6 +7,7 @@ extends Control
 signal sortie(drop_zone: int)
 
 var page := "home"
+var _notice := ""                # 下一次顯示設定頁時要提示的訊息
 var _map := {}
 
 func _ready() -> void:
@@ -118,6 +119,14 @@ func _choice(col: VBoxContainer, name: String, hint: String, options: Array, key
 
 func _settings(col: VBoxContainer) -> void:
 	_title(col, "系統設定", "變更會立刻儲存，下次出擊生效")
+	if _notice != "":
+		col.add_child(UiTheme.label(_notice, UiTheme.YELLOW))
+		_notice = ""
+	if OldSave.available():
+		col.add_child(UiTheme.button("匯入舊版進度（經驗、天賦、配備、設定）", func():
+			_notice = OldSave.import_all()
+			Sound.i.apply_settings()
+			show_page("")))
 	_choice(col, "像素大小", "畫面切成多大的像素。細＝格子小、比較清楚，也比較吃效能。", Game.PIXEL_SIZES, "px")
 	_choice(col, "抖色（網點）", "用交錯的小點模擬漸層、煙霧和火光的淡出。弱＝點比較少；關＝改成平滑色階。", Game.DITHERS, "dith")
 	col.add_child(UiTheme.label("描邊", UiTheme.YELLOW))
