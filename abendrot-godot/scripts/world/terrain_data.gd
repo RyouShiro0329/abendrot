@@ -13,6 +13,7 @@ extends Resource
 @export var paint: Image                  # 地面細圖（只給畫面用）：RGB＝顏色，A＝地表種類；每 1 公尺一格，不含道路（道路由 feat 畫）。沒有就用 ground 畫
 @export var feat: Image                   # 線狀地物與河岸的距離圖（tools/bake_ground.mjs）：R＝到線中心的距離÷半寬，G＝線的種類，B＝到河心的距離
 @export var field: Image                  # 田的資料（新圖才有）：R＝離田界多遠（每格 0.1 公尺），G＝犁溝方向（0～255 對應 0～180 度）
+@export var decks := PackedFloat32Array() # 橋面：每座 7 個數（中心 x、z，沿橋方向 x、z，半長，半寬，橋面高度）。橋下的地面是挖空的河道，站在橋面範圍內時高度算橋面
 @export var shore := PackedFloat32Array()  # 低潮線：從 ground_origin.x 起每公尺一個 z（畫浪花與濕沙用）
 @export var masks := PackedByteArray()    # 通行資料，和底圖同一組格子，每格 3 個位元組：減速×100、旗標（1 深水、2 陡坡）、減速原因序號
 @export var slow_names := PackedStringArray()
@@ -48,9 +49,20 @@ func height(x: float, z: float) -> float:
 	var b := heights[j * nx + i + 1]
 	var c := heights[(j + 1) * nx + i]
 	var d := heights[(j + 1) * nx + i + 1]
-	if u + v <= 1.0:
-		return a + (b - a) * u + (c - a) * v
-	return d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
+	var ground := a + (b - a) * u + (c - a) * v if u + v <= 1.0 else d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
+	var k := deck_at(x, z)             # 在橋面範圍內：高度是橋面
+	return maxf(ground, decks[k + 6]) if k >= 0 else ground
+
+## 這個位置在哪一座橋的橋面上（回傳 decks 裡的起始位置，不在橋上回傳 -1）。橋只有幾座，逐一比就好。
+func deck_at(x: float, z: float) -> int:
+	var k := 0
+	while k < decks.size():
+		var dx := x - decks[k]
+		var dz := z - decks[k + 1]
+		if absf(dx * decks[k + 2] + dz * decks[k + 3]) < decks[k + 4] and absf(dx * decks[k + 3] - dz * decks[k + 2]) < decks[k + 5]:
+			return k
+		k += 7
+	return -1
 
 func _cell_index(x: float, z: float) -> int:
 	if ground == null:
