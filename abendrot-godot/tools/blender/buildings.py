@@ -20,6 +20,7 @@ def hangar():
     """拱頂機庫：寬 18、深 21、頂高 7.6。波浪鐵皮的拱頂漆成迷彩，正面兩扇推拉大門半開（看得到裡面是暗的），側面一間平頂的工作間。"""
     m = Model('flugzeughalle_hull'); rnd = random.Random(7); W, L, EAVE, RISE, n = 18.0, 21.0, 2.0, 5.6, 12
     box(m, (W + .8, L + .8, .5), (0, 0, .0), CON[1], kind=CN)                                     # 地坪
+    m.links.add(m.body); m.new_body()                                                          # 地坪是底座：上面的東西本來就壓在它上面，不算穿過
     vs = []; cols = []; fs = []
     for ky, y in enumerate((-L / 2, L / 2)):
         for k in range(n + 1):
@@ -37,24 +38,30 @@ def hangar():
     for sx in (-1, 1): box(m, (3.6, .3, 4.7), (sx * 5.2, -L / 2 - .2, 2.35), rgb(0x55584f), kind=STL)   # 推拉門，往兩邊推開一半
     box(m, (W - 2, .3, .35), (0, -L / 2 - .2, 4.85), STEEL, kind=STL)                              # 門軌
     for y in (-6, 0, 6): box(m, (1.3, 1.6, .7), (0, y, EAVE + RISE + .2), rgb(0x55584f), kind=STL)  # 屋脊的通風器
-    box(m, (3.4, 9.0, 3.2), (W / 2 + 1.6, 3.0, 1.6), CON[2], kind=CN); box(m, (3.7, 9.3, .2), (W / 2 + 1.6, 3.0, 3.3), SLATE, kind=WD)   # 工作間
-    for y in (0.5, 3.0, 5.5): box(m, (.08, 1.2, 1.0), (W / 2 + 3.32, y, 1.9), GLASS, kind=0)
-    tube(m, [(W / 2 + 2.4, 6.6, 3.2), (W / 2 + 2.4, 6.6, 6.4)], [.28, .24], RUST, n=6, kind=STL)    # 煙囪
+    m.new_body()
+    box(m, (3.4, 9.0, 3.2), (W / 2 + 1.95, 3.0, 1.6), CON[2], kind=CN); box(m, (3.7, 9.3, .2), (W / 2 + 1.95, 3.0, 3.3), SLATE, kind=WD)   # 工作間（貼著機庫的矮牆，不嵌進去）
+    for y in (0.5, 3.0, 5.5): box(m, (.08, 1.2, 1.0), (W / 2 + 3.67, y, 1.9), GLASS, kind=0)
+    tube(m, [(W / 2 + 2.6, 6.6, 3.2), (W / 2 + 2.6, 6.6, 6.4)], [.28, .24], RUST, n=6, kind=STL)    # 煙囪
     return m
 
 def fuel():
-    """油庫：兩座橫臥的油槽架在混凝土鞍座上，三面圍著防爆土牆，前面是泵房與管線。"""
+    """油庫：兩座橫臥的油槽架在混凝土鞍座上，三面圍著防爆土牆，前面是泵房與管線。油槽、泵房、防爆牆是各自分開的物體，彼此留間隔。"""
     m = Model('treibstofflager_hull'); rnd = random.Random(3)
-    box(m, (8.4, 6.6, .3), (.9, 0, .05), CON[1], kind=CN)
+    box(m, (8.6, 8.0, .3), (.9, -.4, .05), CON[1], kind=CN)
+    m.links.add(m.body)                                                                        # 地坪是底座
     for i, x in enumerate((-.9, 2.5)):
-        tube(m, [(x, -2.9, 1.75), (x, -2.6, 1.75), (x, 2.6, 1.75), (x, 2.9, 1.75)], [.7, 1.25, 1.25, .7], TANK[i], n=10, kind=STL)
-        for y in (-1.7, 1.7): box(m, (2.2, .5, 1.1), (x, y, .55), CON[0], kind=CN)
+        m.new_body()
+        tube(m, [(x, -2.4, 1.75), (x, -2.1, 1.75), (x, 2.3, 1.75), (x, 2.6, 1.75)], [.7, 1.25, 1.25, .7], TANK[i], n=10, kind=STL)
+        for y in (-1.4, 1.6): box(m, (2.2, .5, 1.1), (x, y, .55), CON[0], kind=CN)
         tube(m, [(x, 0, 2.9), (x, 0, 3.3)], [.3, .3], STEEL, n=6, kind=STL)                       # 人孔
-    box(m, (.6, 6.6, 2.1), (-3.1, 0, 1.0), SAND[0], kind=CN, taper=.7)                             # 防爆牆：後、左、右三面（正面開口）
-    box(m, (.6, 6.6, 2.1), (4.9, 0, 1.0), SAND[1], kind=CN, taper=.7)
-    box(m, (8.6, .6, 2.1), (.9, 3.1, 1.0), SAND[0], kind=CN, taper=.85)
-    box(m, (1.5, 1.3, 1.7), (.8, -3.0, .85), CON[2], kind=CN); box(m, (1.7, 1.5, .14), (.8, -3.0, 1.75), SLATE, kind=WD)   # 泵房
-    rod(m, (-.9, -2.9, 1.2), (.8, -2.9, 1.2), .1, RUST, kind=STL, n=5); rod(m, (2.5, -2.9, 1.2), (.8, -2.9, 1.2), .1, RUST, kind=STL, n=5)
+    m.new_body()
+    box(m, (.6, 6.4, 2.1), (-3.1, 0, 1.0), SAND[0], kind=CN, taper=.7)                             # 防爆牆：後、左、右三面（正面開口）
+    box(m, (.6, 6.4, 2.1), (4.9, 0, 1.0), SAND[1], kind=CN, taper=.7)
+    box(m, (8.6, .6, 2.1), (.9, 3.4, 1.0), SAND[0], kind=CN, taper=.85)
+    m.new_body()
+    box(m, (1.5, 1.1, 1.7), (.8, -3.65, .85), CON[2], kind=CN); box(m, (1.7, 1.3, .14), (.8, -3.65, 1.75), SLATE, kind=WD)   # 泵房（在兩座油槽的正前方，不貼著油槽）
+    m.new_body(link=True)
+    rod(m, (-.9, -2.75, 1.1), (.0, -3.6, 1.1), .09, RUST, kind=STL, n=5); rod(m, (2.5, -2.75, 1.1), (1.6, -3.6, 1.1), .09, RUST, kind=STL, n=5)   # 油槽到泵房的管線
     return m
 
 def hq():
@@ -72,8 +79,9 @@ def hq():
     box(m, (1.4, .1, 2.3), (0, -1.6 - D / 2 - .03, 1.15), WOOD, kind=WD); box(m, (3.0, 1.2, .35), (0, -1.6 - D / 2 - .6, .1), STONE[2], kind=WD)   # 正門與台階
     for sx in (-1, 1): box(m, (1.3, .8, 1.2), (sx * 1.6, -1.6 - D / 2 - 1.0, .55), rgb(0xbba87a), kind=CN, taper=.85)   # 門口的沙包
     box(m, (2.0, .3, 2.2), (0, -1.6 - D / 2 - .1, H + .9), STONE[2], kind=WD)                       # 正面的老虎窗
-    box(m, (8.0, 3.4, 3.0), (0, 4.1, 1.4), CON[0], kind=CN); box(m, (8.3, 3.7, .25), (0, 4.1, 3.0), CON[2], kind=CN)   # 屋後的通訊室
-    box(m, (.08, 1.0, .5), (4.02, 4.1, 2.0), DARK, kind=0); box(m, (.08, 1.0, .5), (-4.02, 4.1, 2.0), DARK, kind=0)
+    m.new_body()
+    box(m, (8.0, 3.4, 3.0), (0, 4.25, 1.4), CON[0], kind=CN); box(m, (8.3, 3.6, .25), (0, 4.3, 3.0), CON[2], kind=CN)   # 屋後的通訊室（貼著主屋的後牆）
+    box(m, (.08, 1.0, .5), (4.02, 4.25, 2.0), DARK, kind=0); box(m, (.08, 1.0, .5), (-4.02, 4.25, 2.0), DARK, kind=0)
     a = Model('gefechtsstand_ant')
     bx, by = 4.6, 3.6                                                                             # 格子天線塔（屋後右側）
     for sx in (-1, 1):
