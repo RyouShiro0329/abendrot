@@ -86,6 +86,7 @@
 | `tools/bake_ground.mjs` | 地面細圖與距離圖（每格 1 公尺；道路、河岸的平順邊緣靠它） |
 | `tools/blender/kit.py` | Blender 建模共用工具（收集三角形、算法線與環境遮蔽、匯出） |
 | `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`tools/import_flora.gd` | 植被、障礙物、房屋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/` |
+| `scripts/world/map_geo.gd` | 地圖的地理資料（低潮線、崖腳、谷口、鐵道、地雷、分區、戰術格）；各戰場程式都問它，不再各自寫死座標 |
 | `tools/map/plan.py`、`tools/map/build_map.py` | 新地圖（代號 brv）的正本與產生工具：地形、工事地基、射界檢查、障礙物、民房與植被的擺放 |
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
 | `tools/bake_book.mjs` | 把舊版百科的說明文字轉成 `assets/data/book.json` |

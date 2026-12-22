@@ -42,10 +42,10 @@ var _bombs: Array = []           # [節點, 速度]
 
 ## 第 col 欄、第 row 列（從 0 算，北邊是第 0 列）格子的名稱與中心
 static func cell_name(col: int, row: int) -> String:
-	return "%s%d" % [COLUMNS[clampi(col, 0, 9)], row + 1]
+	return MapGeo.cell_name(col, row)
 
 static func cell_center(col: int, row: int) -> Vector3:
-	return Vector3(col * 100.0 - 450.0, 0, 700.0 - row * 100.0)
+	return MapGeo.cell_center(col, row)
 
 ## 開發測試用：最近的一架支援機離某一點多遠（水平距離）
 func nearest(to: Vector3) -> float:

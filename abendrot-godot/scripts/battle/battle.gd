@@ -344,7 +344,7 @@ func _dev() -> void:
 			hud._tac.zoom_by(1.96)
 		hud.brief_open = DevArgs.has("brief")
 		if DevArgs.has("support"):         # 開發用：--support=drop|recon|bomb 往座機所在的格子派機
-			support.send(DevArgs.text("support"), int(floor((player.pos.x + 500.0) / 100.0)), int(floor((750.0 - player.pos.z) / 100.0)))
+			support.send(DevArgs.text("support"), MapGeo.cell_of(player.pos).x, MapGeo.cell_of(player.pos).y)
 	if DevArgs.has("tapfoe") and _frames == 40:    # 開發用：點一下畫面上「不是目前目標」的最近一台敵人，印出換到誰、瞄哪個部位
 		var pick: Unit = null
 		for u in combat.units:

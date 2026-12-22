@@ -1,0 +1,736 @@
+{
+"bestatter": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {}
+},
+"dirigent": {
+"fireP": [
+0,
+1,
+-1
+],
+"sp": {}
+},
+"dreizack": {
+"fireP": [
+0,
+0.9,
+-1.2
+],
+"sp": {}
+},
+"emp_battgen": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "obs",
+"n": "砲兵連發電機碉堡",
+"see": 0
+}
+},
+"emp_c677": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"arc": 0.49,
+"mode": "gun",
+"n": "PaK 43/41 側射砲廓",
+"rng": 180,
+"see": 120
+}
+},
+"emp_fcp": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "obs",
+"n": "砲台射擊指揮所",
+"see": 400
+}
+},
+"emp_flak88": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "gun",
+"n": "8.8 公分 FlaK 36",
+"rng": 170,
+"see": 110
+}
+},
+"emp_fmg": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"arc": 1.05,
+"mode": "mg",
+"n": "野戰機槍陣地",
+"rng": 40,
+"see": 45
+}
+},
+"emp_fv38": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "mg",
+"n": "Flakvierling 38",
+"rng": 65,
+"see": 70
+}
+},
+"emp_gw34": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "mort",
+"n": "8 公分迫擊砲坑",
+"rng": 320,
+"see": 60
+}
+},
+"emp_h669": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"arc": 0.52,
+"mode": "gun",
+"n": "H669 野砲砲廓",
+"rng": 85,
+"see": 90
+}
+},
+"emp_lefh": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "how",
+"n": "leFH 18 輕榴彈砲",
+"see": 0
+}
+},
+"emp_m272": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"arc": 1.05,
+"mode": "coast",
+"n": "M272 海岸砲廓（15 公分）",
+"rng": 900,
+"see": 0
+}
+},
+"emp_nw41": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "rock",
+"n": "Nebelwerfer 41 六管火箭砲",
+"rng": 920,
+"see": 0
+}
+},
+"emp_opel": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "auto",
+"n": "3.7 公分 FlaK 36（Opel 卡車）",
+"rng": 110,
+"see": 110
+}
+},
+"emp_ost": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "obs",
+"n": "前沿觀測所",
+"see": 150
+}
+},
+"emp_pak40": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"arc": 0.57,
+"mode": "gun",
+"n": "PaK 40",
+"rng": 100,
+"see": 90
+}
+},
+"emp_pak43": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "gun",
+"n": "PaK 43 十字砲架",
+"rng": 180,
+"see": 110
+}
+},
+"emp_r667": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"arc": 0.52,
+"mode": "gun",
+"n": "R667 小砲廓",
+"rng": 65,
+"see": 70
+}
+},
+"emp_sfh": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "how",
+"n": "sFH 18 重榴彈砲",
+"see": 0
+}
+},
+"emp_tbmg": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "mg",
+"n": "托布魯克坑（雙聯 MG 42）",
+"rng": 50,
+"see": 55
+}
+},
+"emp_tbmo": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "mort",
+"n": "托布魯克坑（5 公分迫擊砲）",
+"rng": 70,
+"see": 70
+}
+},
+"emp_tbr35": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {
+"mode": "gun",
+"n": "托布魯克坑（R35 砲塔）",
+"rng": 55,
+"see": 60
+}
+},
+"fallbeil": {
+"fireP": [
+0,
+1.7,
+-2.5
+],
+"sp": {}
+},
+"flakvierling": {
+"fireP": [
+0,
+0.6,
+0
+],
+"sp": {}
+},
+"flakwagen": {
+"fireP": [
+0,
+1.6,
+0
+],
+"sp": {}
+},
+"flugzeughalle": {
+"fireP": [
+0,
+3.5,
+0
+],
+"sp": {}
+},
+"gefechtsstand": {
+"fireP": [
+0,
+3,
+0
+],
+"sp": {}
+},
+"geier": {
+"fireP": [
+0,
+0.3,
+-0.8
+],
+"sp": {}
+},
+"geschuetzwagen": {
+"fireP": [
+0,
+1.6,
+0
+],
+"sp": {}
+},
+"goetterdaemmerung": {
+"fireP": [
+0,
+1.4,
+-2.4
+],
+"sp": {}
+},
+"grabwaechter": {
+"fireP": [
+0,
+1.7,
+-2.2
+],
+"sp": {}
+},
+"grabwaechter_ausf_r": {
+"fireP": [
+0,
+1.7,
+-2.2
+],
+"sp": {}
+},
+"hornisse": {
+"fireP": [
+0,
+0.9,
+-0.5
+],
+"sp": {}
+},
+"igel": {
+"fireP": [
+0,
+0.2,
+-0.4
+],
+"sp": {}
+},
+"mg_bunker": {
+"fireP": [
+0,
+1.4,
+0
+],
+"sp": {}
+},
+"mob_fm": {
+"fireP": [
+0,
+3.36,
+0.06125
+],
+"sp": {
+"mode": "mort",
+"n": "Fährmann 擺渡人",
+"rng": 240,
+"see": 70
+}
+},
+"mob_gf": {
+"fireP": [
+0,
+1.50605,
+0.13875
+],
+"sp": {
+"arc": 0.24,
+"mode": "gun",
+"n": "Gruft 墓穴",
+"rng": 160,
+"see": 110
+}
+},
+"mob_gh": {
+"fireP": [
+0,
+2.541,
+-0.04
+],
+"sp": {
+"arc": 0.2,
+"mode": "gun",
+"n": "Grabhügel 墳丘",
+"rng": 100,
+"see": 80
+}
+},
+"mob_gs": {
+"fireP": [
+0,
+2.12135,
+0.32375
+],
+"sp": {
+"mode": "gun",
+"n": "Grabstein 墓碑",
+"rng": 75,
+"see": 70
+}
+},
+"mob_gw4c": {
+"fireP": [
+0,
+1.218,
+0.1265
+],
+"sp": {
+"mode": "gun",
+"n": "Trauergast 弔唁者",
+"rng": 95,
+"see": 72
+}
+},
+"mob_ir": {
+"fireP": [
+0,
+1.645,
+0.03625
+],
+"sp": {
+"mode": "mg",
+"n": "Irrlicht 鬼火",
+"rng": 40,
+"see": 50
+}
+},
+"mob_kw": {
+"fireP": [
+0,
+1.61,
+0.13425
+],
+"sp": {
+"mode": "mg",
+"n": "Klageweib 哭喪婦",
+"rng": 40,
+"see": 50
+}
+},
+"mob_lb": {
+"fireP": [
+0,
+2.4493,
+0.015
+],
+"sp": {
+"mode": "obs",
+"n": "Leichenbitter 報喪人",
+"see": 150
+}
+},
+"mob_ms": {
+"fireP": [
+0,
+4.9,
+0
+],
+"sp": {
+"mode": "mort",
+"n": "Mausoleum 陵寢",
+"rng": 900,
+"see": 0
+}
+},
+"mob_pz3": {
+"fireP": [
+0,
+1.183,
+0.1165
+],
+"sp": {
+"mode": "gun",
+"n": "Trauerbote 訃報使",
+"rng": 82,
+"see": 78
+}
+},
+"mob_rb": {
+"fireP": [
+0,
+2.43565,
+-2.075
+],
+"sp": {
+"mode": "dive",
+"n": "Rabe 渡鴉",
+"see": 130
+}
+},
+"mob_sh": {
+"fireP": [
+0,
+2.555,
+-0.01325
+],
+"sp": {
+"mode": "flame",
+"n": "Scheiterhaufen 火葬堆",
+"rng": 30,
+"see": 60
+}
+},
+"mob_tg": {
+"fireP": [
+0,
+1.484,
+0.096
+],
+"sp": {
+"mode": "gun",
+"n": "Gevatter Tod 死神教父",
+"rng": 145,
+"see": 90
+}
+},
+"mob_th": {
+"fireP": [
+0,
+1.90295,
+-1.75
+],
+"sp": {
+"mode": "heli",
+"n": "Totenkopfschwärmer 鬼臉天蛾",
+"see": 90
+}
+},
+"mob_tk": {
+"fireP": [
+0,
+2.03,
+0.003
+],
+"sp": {
+"arc": 0.6,
+"mode": "rock",
+"n": "Totenklage 輓歌",
+"rng": 320,
+"see": 60
+}
+},
+"mob_tm": {
+"fireP": [
+0,
+1.568,
+0.1565
+],
+"sp": {
+"mode": "gun",
+"n": "Totenmesse 安魂彌撒",
+"rng": 125,
+"see": 85
+}
+},
+"mob_tv": {
+"fireP": [
+0,
+2.2876,
+-2.365
+],
+"sp": {
+"mode": "obs",
+"n": "Totenvogel 報死鳥",
+"see": 160
+}
+},
+"mob_tz": {
+"fireP": [
+0,
+2.31,
+0
+],
+"sp": {
+"mode": "auto",
+"n": "Trauerzug 送葬列車",
+"rng": 110,
+"see": 110
+}
+},
+"muecke": {
+"fireP": [
+0,
+0.1,
+0
+],
+"sp": {}
+},
+"pak_88": {
+"fireP": [
+0,
+0.8,
+0
+],
+"sp": {}
+},
+"panzerlok": {
+"fireP": [
+0,
+3,
+-1
+],
+"sp": {}
+},
+"radarstation": {
+"fireP": [
+0,
+2,
+0
+],
+"sp": {}
+},
+"raketensilo": {
+"fireP": [
+0,
+0.8,
+0
+],
+"sp": {}
+},
+"raketenwagen": {
+"fireP": [
+0,
+1.6,
+0
+],
+"sp": {}
+},
+"spaeher": {
+"fireP": [
+0,
+0.6,
+-0.6
+],
+"sp": {}
+},
+"spinne": {
+"fireP": [
+0,
+0.2,
+0
+],
+"sp": {}
+},
+"totenglocke": {
+"fireP": [
+0,
+0.8,
+0
+],
+"sp": {}
+},
+"totengraeber_ausf_a": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {}
+},
+"totengraeber_ausf_b": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {}
+},
+"totengraeber_ausf_c": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {}
+},
+"totengraeber_ausf_d": {
+"fireP": [
+0,
+1.5,
+0
+],
+"sp": {}
+},
+"treibstofflager": {
+"fireP": [
+0,
+2.5,
+0
+],
+"sp": {}
+}
+}

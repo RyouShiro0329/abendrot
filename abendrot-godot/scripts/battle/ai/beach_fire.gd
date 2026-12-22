@@ -8,7 +8,6 @@ extends Node
 const MACHINE_GUNS := ["tbmg", "fmg"]
 const MORTARS := ["tbmo", "gw34"]
 var _tipped := false
-const TIDE := 137.0              # 潮間帶寬
 const SHINGLE := 14.0            # 卵石堤寬
 
 class Round:
@@ -28,7 +27,7 @@ var _mortar := 4.0
 var _queue: Array[Round] = []
 
 func _shore(x: float) -> float:
-	return -665.0 + 7.0 * sin(x * 0.021 + 0.4) + 75.0 * smoothstep(215.0, 330.0, absf(x))
+	return MapGeo.shore(x)
 
 ## 灘頭上還能打、離座機 radius 公尺內的指定工事
 func _sources(ids: Array, radius: float) -> Array[Unit]:
@@ -36,7 +35,7 @@ func _sources(ids: Array, radius: float) -> Array[Unit]:
 	var p := combat.player.pos
 	for u in combat.units:
 		var b := ai.brain(u)
-		if u.alive and u.kind == "e" and ids.has(str(u.data.get("eid", ""))) and b and Spec.armed(u, b.reserve) and u.pos.z < -200.0 and Vector2(u.pos.x - p.x, u.pos.z - p.z).length() < radius:
+		if u.alive and u.kind == "e" and ids.has(str(u.data.get("eid", ""))) and b and Spec.armed(u, b.reserve) and u.pos.z < MapGeo.beach_back and Vector2(u.pos.x - p.x, u.pos.z - p.z).length() < radius:
 			out.append(u)
 	return out
 
@@ -47,7 +46,7 @@ func _process(dt: float) -> void:
 		return
 	_fire_queue(dt)
 	var u := player.pos.z - _shore(player.pos.x)
-	if u < -6.0 or u > TIDE + SHINGLE + 4.0:
+	if u < -6.0 or u > MapGeo.tide(player.pos.x) + SHINGLE + 4.0:
 		_on = false
 		return
 	var safe := ai.is_safe()
@@ -60,7 +59,7 @@ func _process(dt: float) -> void:
 		if not _tipped:                    # 提示每次出擊只出一次
 			_tipped = true
 			combat.announced.emit("潮間帶在預先標定的火網裡：快衝到卵石堤後面")
-	var cover := u > TIDE + 2.0
+	var cover := u > MapGeo.tide(player.pos.x) + 2.0
 	_mg -= dt
 	if _mg <= 0.0 and not cover:
 		var guns: Array[Unit] = []

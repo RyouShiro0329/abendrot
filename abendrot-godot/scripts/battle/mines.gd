@@ -4,7 +4,6 @@ extends Node
 ## 木樁障礙有三分之一在朝海那一側綁了地雷、斜木樁每根都有；崖腳前有一整排（谷口與固定間隔留缺口）；三個谷口的反戰車牆前各有幾顆。
 ## 座機踩到（1.6 公尺內）就爆：半徑 3.6 公尺、傷害 80（英系套件可以減傷）。地雷看不到，只有踩到才知道。
 
-const DRAWS := [[-140.0, 24.0], [10.0, 32.0], [150.0, 27.0]]      # 谷口：中心 X、寬度
 
 var combat: Combat
 var fx: Fx
@@ -13,10 +12,7 @@ var factor := 1.0                # 傷害倍率（英系套件）
 var spots: Array[Vector2] = []
 
 func _in_draw(x: float, margin := 0.0) -> bool:
-	for d: Array in DRAWS:
-		if absf(x - float(d[0])) < float(d[1]) / 2.0 + margin:
-			return true
-	return false
+	return MapGeo.in_draw(x, margin)
 
 func _near_unit(x: float, z: float) -> bool:
 	for u in combat.units:
@@ -25,7 +21,11 @@ func _near_unit(x: float, z: float) -> bool:
 	return false
 
 func _ready() -> void:
-	for p: Dictionary in map.prop_info:
+	if not MapGeo.mines.is_empty():          # 新圖：地雷的位置由地圖資料直接給（tools/map/build_map.py 擺障礙物時一起決定）
+		for m: Array in MapGeo.mines:
+			spots.append(Vector2(float(m[0]), float(m[1])))
+		return
+	for p: Dictionary in map.prop_info:        # 舊圖：照舊版的規則從障礙物推
 		if str(p.kind) != "tree" or float(p.z) > -440.0 or _in_draw(float(p.x)):
 			continue
 		var hp := float(p.get("hp", 0))
@@ -39,7 +39,7 @@ func _ready() -> void:
 		if not _in_draw(x, 3.0) and fmod(x + 400.0, 48.0) >= 8.0 and not _near_unit(x, z):
 			spots.append(Vector2(x, z + randf_range(-2.0, 2.0)))
 		x += 5.0
-	for d: Array in DRAWS:
+	for d: Array in MapGeo.draws:
 		var dx := float(d[0])
 		var wall := BeachAmbience.cliff(dx) - 12.0
 		var east := is_equal_approx(dx, 150.0)
@@ -52,7 +52,7 @@ func _ready() -> void:
 
 func _process(_dt: float) -> void:
 	var player := combat.player
-	if player == null or not player.alive or player.pos.z > -380.0 or not is_nan(player.ride_y):
+	if player == null or not player.alive or player.pos.z > MapGeo.cliff(player.pos.x) + 60.0 or not is_nan(player.ride_y):
 		return
 	for i in spots.size():
 		var m := spots[i]

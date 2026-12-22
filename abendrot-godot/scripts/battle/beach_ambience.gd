@@ -27,13 +27,13 @@ var _smoke := 0.0
 var _next_wave := 6.0
 var _waves: Array[Wave] = []
 
-## 崖腳（和舊版地形同一條式子）
+## 崖腳（地圖的地理資料 MapGeo）
 static func cliff(x: float) -> float:
-	return -440.0 + 5.0 * sin(x * 0.031 + 0.7) + 3.0 * sin(x * 0.083)
+	return MapGeo.cliff(x)
 
 func _ready() -> void:
 	for i in randi_range(3, 5):        # 擱淺燒毀的登陸艇
-		var x := randf_range(-195.0, 195.0)
+		var x := randf_range(MapGeo.bay.x + 10.0, MapGeo.bay.y - 10.0)
 		var z := theater.shore(x) + randf_range(-4.0, 40.0)
 		var c := LandingCraft.new(true)
 		c.position = Vector3(x, maxf(-0.6, Gfx.height(x, z)) - 0.35, z)
@@ -42,7 +42,7 @@ func _ready() -> void:
 		if randf() < 0.75:
 			_fires.append([c.position + Vector3(0, 2.0, 0), true])
 	for i in randi_range(4, 6):        # 崖坡草火
-		var x := randf_range(-200.0, 200.0)
+		var x := randf_range(MapGeo.bay.x + 5.0, MapGeo.bay.y - 5.0)
 		var z := cliff(x) + randf_range(12.0, 70.0)
 		_fires.append([Vector3(x, Gfx.height(x, z) + 0.3, z), false])
 
@@ -78,7 +78,7 @@ func _process(dt: float) -> void:
 	var guns := 0
 	for u in combat.units:
 		var b := ai.brain(u)
-		if u.alive and u.pos.z < -200.0 and GUNS.has(str(u.data.get("eid", ""))) and b and Spec.armed(u, b.reserve):
+		if u.alive and u.pos.z < MapGeo.beach_back and GUNS.has(str(u.data.get("eid", ""))) and b and Spec.armed(u, b.reserve):
 			guns += 1
 	if guns == 0:
 		_shell = 2.0
@@ -110,7 +110,7 @@ func _step_waves(dt: float, on_beach: bool) -> void:
 	_next_wave -= dt
 	if on_beach and _next_wave <= 0.0 and _waves.size() < 3:
 		_next_wave = randf_range(9.0, 15.0)
-		var x := randf_range(-195.0, 195.0)
+		var x := randf_range(MapGeo.bay.x + 10.0, MapGeo.bay.y - 10.0)
 		if absf(x - player.pos.x) > 25.0:
 			var w := Wave.new()
 			w.craft = LandingCraft.new()
