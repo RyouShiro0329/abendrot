@@ -16,7 +16,6 @@ var _updater: ApkUpdater
 var _update_bar: PanelContainer
 var _update_label: Label
 var _update_button: Button
-var _update_close: Button
 var _update_kind := ""
 var _update_code := 0
 var _update_state := ""           # ready 可以按更新、loading 下載中、done 下載好了等重新啟動
@@ -44,7 +43,9 @@ func _ready() -> void:
 	ApkUpdater.confirm_boot()          # 開到標題畫面了＝這份遊戲內容能用（遊戲內更新的開機確認）
 	_updater.check()
 
-## 更新列（Android）：有新版時出現。平常是遊戲內更新——按「更新」在遊戲裡下載、顯示進度，完成後按「重新啟動」就是新版；
+## 更新列（Android）：有新版時出現。沒有關閉鍵（主人 2026-12-23：叉叉在更新鍵旁邊很容易不小心點到）。
+## 字會變長（下載進度），所以每次改字都重新靠右對齊、不能超出畫面（原本只在出現時排一次，進度條的框被擠到畫面外）。
+## 平常是遊戲內更新——按「更新」在遊戲裡下載、顯示進度，完成後按「重新啟動」就是新版；
 ## App 本體換代的那幾次才要重新安裝 APK（按鍵變成「下載新版」，開瀏覽器）。邏輯在 ui/apk_updater.gd。
 func _build_update_bar() -> void:
 	_update_bar = PanelContainer.new()
@@ -56,11 +57,6 @@ func _build_update_bar() -> void:
 	row.add_child(_update_label)
 	_update_button = UiTheme.button("更新", _on_update_pressed)
 	row.add_child(_update_button)
-	_update_close = UiTheme.button("×", func():
-		ApkUpdater.dismiss()
-		_update_bar.visible = false
-	)
-	row.add_child(_update_close)
 	add_child(_update_bar)
 
 func _on_update_available(remote_code: int, _remote_name: String, kind: String) -> void:
@@ -82,7 +78,6 @@ func _on_update_pressed() -> void:
 	elif not _updater.busy:
 		_update_state = "loading"
 		_update_button.disabled = true
-		_update_close.visible = false
 		_update_label.text = "下載更新中…"
 		_updater.download()
 		_place()
@@ -90,14 +85,26 @@ func _on_update_pressed() -> void:
 func _on_update_progress(done_bytes: int, total_bytes: int) -> void:
 	if total_bytes > 0:
 		_update_label.text = "下載更新中 %d%%（%.0f／%.0f MB）" % [roundi(100.0 * done_bytes / total_bytes), done_bytes / 1048576.0, total_bytes / 1048576.0]
+		_place_update_bar()
 
 func _on_update_finished(ok: bool, message: String) -> void:
 	_update_state = "done" if ok else "ready"
 	_update_button.disabled = false
-	_update_close.visible = not ok
 	_update_button.text = "重新啟動" if ok else "重試"
 	_update_label.text = "第 %d 版下載好了，重新啟動後生效" % _update_code if ok else "更新失敗：%s" % message
+	_place_update_bar()
 	_place()
+
+func _place_update_bar() -> void:
+	if _update_bar == null or not _update_bar.visible:
+		return
+	_update_bar.reset_size()
+	var bar_size := _update_bar.get_combined_minimum_size()
+	_update_bar.size = bar_size
+	var margin := maxf(12.0, minf(size.x, size.y) * 0.03)
+	var right := maxf(margin, size.x * 0.045)          # 右邊多留一點：手機的圓角與鏡頭孔會吃掉畫面邊緣
+	# 放在右上角版本號（基線 size.y*0.024+P(12)）下面，橫拿時才不會疊在一起；字變長時往左長，不超出畫面
+	_update_bar.position = Vector2(maxf(margin, size.x - bar_size.x - right), maxf(margin, size.y * 0.024 + P(30)))
 
 func _exit_tree() -> void:
 	Sound.i.loop("storm", "", 0.0, false)
@@ -200,12 +207,7 @@ func _place() -> void:
 	snd.add_child(ico)
 	ico.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_buttons.add_child(snd)
-	if _update_bar != null and _update_bar.visible:
-		var bar_size := _update_bar.get_combined_minimum_size()
-		_update_bar.size = bar_size
-		var margin := maxf(12.0, minf(size.x, size.y) * 0.03)
-		# 放在右上角版本號（基線 size.y*0.024+P(12)）下面，橫拿時才不會疊在一起
-		_update_bar.position = Vector2(size.x - bar_size.x - margin, maxf(margin, size.y * 0.024 + P(30)))
+	_place_update_bar()
 
 func _plain_button(on_press: Callable) -> Button:
 	var b := Button.new()

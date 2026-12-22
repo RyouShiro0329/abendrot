@@ -13,6 +13,7 @@ func _init() -> void:
 	_loadout()
 	_ballistics()
 	_boot()
+	_title()
 	_progress()
 	_builder()
 	_catalog()
@@ -109,6 +110,24 @@ func _zeros(n: int) -> PackedByteArray:
 	var b := PackedByteArray()
 	b.resize(n)
 	return b
+
+## 標題畫面：手描的資料（assets/title/scene.json）
+func _title() -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/title/scene.json"))
+	var low := 0.0
+	var inside := true
+	for p: Array in d.mask:
+		low = maxf(low, float(p[1]))
+		if float(p[0]) < 600.0 or float(p[0]) > 1774.0 or float(p[1]) < 0.0 or float(p[1]) > 887.0:
+			inside = false
+	ok("標題畫面：掩體外面的遮罩是手描的細輪廓（超過 100 個點、都在封面範圍內）", (d.mask as Array).size() > 100 and inside, str((d.mask as Array).size()))
+	ok("標題畫面：遮罩的下緣貼到沙包頂緣（最低處超過 590），雨才不會斷在半空", low > 590.0 and low < 610.0, str(low))
+	ok("標題畫面：遮罩切得出三角形（引擎畫得出來）", Geometry2D.triangulate_polygon(PackedVector2Array((d.mask as Array).map(func(p: Array) -> Vector2: return Vector2(float(p[0]), float(p[1]))))).size() >= 300)
+	var tips_ok := true
+	for q: Array in d.drips:
+		if float(q[1]) > 300.0 or float(q[2]) < 15.0:
+			tips_ok = false
+	ok("標題畫面：水珠從偽裝網的尖端滴下來（位置都在上半部）", (d.drips as Array).size() >= 15 and tips_ok, str((d.drips as Array).size()))
 
 func _loadout() -> void:
 	var l := Loadout.new()
