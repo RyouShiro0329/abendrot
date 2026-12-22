@@ -49,7 +49,9 @@ void fragment() {
 		}
 		float lum = dot(v_col, vec3(.3, .5, .2));
 		// 染色也照光影分階明暗，才看得出面與面的轉折（舊版只有原色那 15% 有光影，小畫面上整台糊成一片）
-		c = mix(c, tint.rgb * (.62 + .55 * lum) * (.5 + .75 * L), .85);
+		// 明暗的幅度拉大（暗面 0.45、亮面 1.3），板縫與紋路也留在染色裡（乘上原色相對自己亮度的變化），小畫面上才看得出裝甲板、砲管、履帶的層次
+		float detail = clamp(dot(c, vec3(.3, .5, .2)) / max(lum * (.27 + .73 * L), .04), .55, 1.5);
+		c = mix(c, tint.rgb * (.62 + .55 * lum) * (.22 + .82 * L) * mix(1., detail, .8), .88);
 		if (hit > 0. && hit > bayer(FRAGCOORD.xy) * .9) c = mix(c, vec3(1., .96, .82), .85);
 		ALBEDO = to_unshaded(clamp(c, 0., 1.));
 	}
