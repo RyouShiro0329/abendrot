@@ -79,6 +79,18 @@ simb --at=-30,-600 --orbit=0 --frames=900 --grace=99 --nofoes --nocine --support
 need "轟炸已完成" "新圖：友軍轟炸機會飛到目標格投彈"
 simb --at=-30,-700 --orbit=0 --frames=900 --grace=0 --seed=3 --nocine --raid
 need "空襲機隊來襲" "新圖：機場空襲會來"
+simb --at=281,-204.1 --orbit=1.5708 --walk=5.4 --frames=330 --grace=99 --calm --nofoes --nocine --trace
+need "座機走上橋面" "新圖：橋面站得上去（橋下是挖空的河道）"
+need "過橋了，到了對岸" "新圖：橋走得過去"
+simb --at=-30,-500 --orbit=0 --frames=320 --grace=0 --seed=3 --nocine --wreck=油料 --event=reinf
+need "林中油料堆棧已經摧毀" "新圖：油料堆棧打掉會公告"
+need "車輛缺油，開不過來" "新圖：油料被毀後裝甲增援來不了"
+simb --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=彈藥
+need "採石場彈藥庫已經摧毀" "新圖：彈藥庫（場景物件）打掉會公告"
+simb --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=觀測所
+need "失去觀測，砲擊變得不準" "新圖：觀測所打掉後砲兵陣地打不準"
+simb --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=砲兵連發電機
+need "近砲兵陣地斷電停擺" "新圖：變電所打掉後近砲兵陣地停擺"
 
 say "選單操作（要 xvfb-run，有畫面才收得到觸控）"
 drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate "$1" 2>&1 | grep "^結果"; }

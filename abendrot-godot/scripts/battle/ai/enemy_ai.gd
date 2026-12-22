@@ -198,6 +198,7 @@ func line_of_sight(a: Vector3, b: Vector3) -> bool:
 	var p: Dictionary = map.prop_info[int(hit.collider.get_meta("prop"))]
 	return p.kind == "flat" or float(p.r) <= 0.5
 
+var fuel_short := false           # 油料堆棧被打掉：車輛行駛速度 ×0.7（theater.gd 設定）
 const FAR_LOD := 260.0            # 比這遠又沒在交戰的單位降低更新頻率（鏡頭看 170 公尺，最遠的發現距離不到 200）
 const FAR_EVERY := 8
 const NEAR_CELL := 24.0

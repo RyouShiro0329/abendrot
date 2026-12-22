@@ -23,6 +23,45 @@ var _tick := 0.0
 var _arty := 12.0
 var _turn := 0
 var _gen_down := false
+## 打掉有效果的設施（主人 2026-12-21：油料堆棧、彈藥庫、變電所都做成可以打的目標）。lost 裡有的就是已經被打掉的：
+##   油料 → 敵方車輛缺油：行駛速度 ×0.7，裝甲增援不會來
+##   彈藥 → 各砲兵陣地齊射的間隔 ×1.6
+##   供電 → 靠電的砲兵陣地停擺（舊圖的「砲兵連發電機」同一套）
+##   預備隊 → 裝甲增援不會來
+## 觀測所（教堂鐘樓、風車…）被打掉，它指揮的那座砲兵陣地就打不準（散布 ×1.8）。
+var lost := {}
+var blind := {}                  # 失去觀測所的砲兵陣地（作戰目標的顯示名稱）
+const LOST_TEXT := {"油料": "敵方車輛缺油，行動變慢，裝甲增援不會來", "彈藥": "各砲兵陣地彈藥不繼，齊射間隔拉長", "預備隊": "敵方失去裝甲預備隊，增援不會來"}
+
+## 小隊在這張地圖上的顯示名稱（新圖的甲／乙／丙砲兵陣地顯示成近／中／遠）
+func title(grp: String, fallback: String) -> String:
+	for o: Dictionary in ((ai.map.info.get("ms", [{}]) as Array)[0] as Dictionary).get("op", []):
+		if str(o.get("g", "")) == grp:
+			return str(o.get("n", fallback))
+	return fallback
+
+func _facilities() -> void:
+	var left := {}                # 還在的：效果 → 數量
+	var seen := {}
+	for sq in ai.squads:           # 單位組成的設施（油料堆棧、預備隊集結地）
+		var k := str(sq.info.get("hit", ""))
+		if k != "" and k != "供電":
+			seen[k] = true
+			left[k] = int(left.get(k, 0)) + _count(sq.name)
+	for i in ai.map.prop_info.size():   # 場景物件組成的設施（彈藥掩體）與觀測所
+		var p: Dictionary = ai.map.prop_info[i]
+		if p.has("hit"):
+			seen[str(p.hit)] = true
+			if ai.map.props[i] != null:
+				left[str(p.hit)] = int(left.get(str(p.hit), 0)) + 1
+		elif p.has("op") and ai.map.props[i] == null and not blind.has(str(p.op)):
+			blind[str(p.op)] = true
+			combat.announced.emit("%s已經摧毀　%s失去觀測，砲擊變得不準" % [str(p.get("name", "觀測所")), str(p.op)])
+	for k: String in seen:
+		if int(left.get(k, 0)) == 0 and not lost.has(k):
+			lost[k] = true
+			combat.announced.emit("%s已經摧毀　%s" % ["林中油料堆棧" if k == "油料" else ("採石場彈藥庫" if k == "彈藥" else "裝甲預備隊"), str(LOST_TEXT.get(k, ""))])
+	ai.fuel_short = lost.has("油料")
 
 func _count(grp: String) -> int:
 	var n := 0
@@ -57,17 +96,18 @@ func _process(dt: float) -> void:
 	var player := combat.player
 	if player == null or not player.alive:
 		return
+	_facilities()
 	var gen := not _has_squad(GENERATOR) or _count(GENERATOR) > 0
 	if not gen and not _gen_down:
 		_gen_down = true
-		combat.announced.emit("砲兵連發電機碉堡已經摧毀　甲砲兵陣地斷電停擺")
+		combat.announced.emit("%s已經摧毀　%s斷電停擺" % ["變電所" if not MapGeo.legacy else "砲兵連發電機碉堡", title("甲砲兵陣地", "甲砲兵陣地")])
 	ai.command = 1.0
 	for s: Dictionary in SOURCES:
 		var n := 0 if (s.k == "artyA" and not gen) else _count(s.grp)
 		var was: int = alive.get(s.k, -1)
 		alive[s.k] = n
-		if was > 0 and n == 0:
-			combat.announced.emit("%s已經摧毀　%s" % [s.n, "少 3 門重砲火力" if str(s.k).begins_with("arty") else ("不再有空襲" if s.k == "air" else "敵人失去指揮與雷達")])
+		if was > 0 and n == 0 and _count(s.grp) == 0:      # 斷電停擺的不算摧毀（上面已經報過停擺）
+			combat.announced.emit("%s已經摧毀　%s" % [title(s.grp, s.n), "少 3 門重砲火力" if str(s.k).begins_with("arty") else ("不再有空襲" if s.k == "air" else "敵人失去指揮與雷達")])
 		if n > 0 and s.k == "c3":
 			ai.command = 0.8
 	if ai.is_safe() or player.pos.z < shore(player.pos.x) + 20.0:
@@ -89,10 +129,11 @@ func _process(dt: float) -> void:
 	var origin := where(src.grp)
 	if Vector2(origin.x - player.pos.x, origin.z - player.pos.z).length() < 160.0:
 		return                         # 太近了，重砲打不到自己腳邊
-	_arty = randf_range(18.0, 26.0) * ai.command * (1.0 if observed else 1.5)
+	_arty = randf_range(18.0, 26.0) * ai.command * (1.0 if observed else 1.5) * (1.6 if lost.has("彈藥") else 1.0)
 	var n := int(alive[src.k])
-	combat.announced.emit("%s砲擊　還有 %d 門重砲%s" % [src.n, n, "（觀測所指揮）" if observed else "（小隊回報，散布大）"])
-	var radius := (6.0 if observed else 15.0) * (1.5 if events and events.fog else 1.0)
+	var no_eyes := blind.has(title(src.grp, src.n))      # 這座陣地的觀測所被打掉了
+	combat.announced.emit("%s砲擊　還有 %d 門重砲%s" % [title(src.grp, src.n), n, "（失去觀測所，打不準）" if no_eyes else "（觀測所指揮）" if observed else "（小隊回報，散布大）"])
+	var radius := (6.0 if observed else 15.0) * (1.5 if events and events.fog else 1.0) * (1.8 if no_eyes else 1.0)
 	var center := player.pos if observed else ai.report_pos
 	for i in n:
 		get_tree().create_timer(i * 0.9 + randf_range(0.0, 0.4)).timeout.connect(func():

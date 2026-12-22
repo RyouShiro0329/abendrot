@@ -255,7 +255,7 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 	var special := _special_goal(u, b, d) if go else Vector3.INF
 	if special != Vector3.INF:            # 特殊走位：先轉向那個點再開過去（安魂彌撒包抄時跑得比較快）
 		var heading := atan2(special.x - u.pos.x, special.z - u.pos.z)
-		var v := float(s.get("v", 3.0)) * (1.3 if str(s.get("role", "")) == "hu" and b.detour == Vector3.INF else 1.0)
+		var v := float(s.get("v", 3.0)) * (0.7 if ai.fuel_short else 1.0) * (1.3 if str(s.get("role", "")) == "hu" and b.detour == Vector3.INF else 1.0)
 		if u.data.get("fod", false):
 			want = Vector3(sin(heading), 0, cos(heading)) * v
 			u.yaw = rotate_toward(u.yaw, heading, 2.4 * dt)
@@ -268,7 +268,7 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 	elif go:
 		var band := _range_band(u)
 		var k := 1.0 if d > float(band[1]) else (-1.0 if d < float(band[0]) else 0.0)
-		var v := float(s.get("v", 3.0))
+		var v := float(s.get("v", 3.0)) * (0.7 if ai.fuel_short else 1.0)
 		if u.data.get("fod", false):   # 輕型：邊繞邊接近
 			speed = v
 			want = Vector3((player.pos.x - u.pos.x) / d * k + (player.pos.z - u.pos.z) / d * b.weave * 0.7, 0, (player.pos.z - u.pos.z) / d * k - (player.pos.x - u.pos.x) / d * b.weave * 0.7).normalized() * speed

@@ -50,6 +50,8 @@ func _terrain() -> void:
 	if FileAccess.file_exists(_src + "field.bin"):       # 田界與犁溝方向（tools/map/build_map.py）
 		var qb := FileAccess.get_file_as_bytes(_src + "field.bin")
 		d.field = Image.create_from_data(qb.decode_u32(0), qb.decode_u32(4), false, Image.FORMAT_RG8, qb.slice(8))
+	for b: Array in (info.get("geo", {}) as Dictionary).get("bridges", []):      # 橋面（tools/map/build_map.py）
+		d.decks.append_array(PackedFloat32Array(b))
 	if FileAccess.file_exists(_src + "shore.bin"):       # 低潮線（tools/map/build_map.py）
 		d.shore = FileAccess.get_file_as_bytes(_src + "shore.bin").to_float32_array()
 	else:                                                # 舊圖沒有這個檔：照舊版的公式算
@@ -179,6 +181,9 @@ func _props() -> void:
 			meta.hp = e.hp
 		if e.has("seg"):
 			meta.seg = e.seg
+		for extra: String in ["hit", "op", "name"]:      # 打掉有效果的設施（hit）、觀測所（op＝它指揮的砲兵陣地）、顯示名稱
+			if e.has(extra) and str(e[extra]) != "":
+				meta[extra] = e[extra]
 		if e.has("more"):
 			meta.merge(e.more)
 		n.set_meta("prop", meta)

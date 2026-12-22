@@ -33,6 +33,8 @@ var _tp := {"kill": 0, "goal": 0, "mission": 0}   # 這場得到的補給券（�
 var _small_kills := {"dn": 0, "z": 0}             # 無人機與自走蜘蛛每 3 台、自爆車每 4 台才給 1 張
 var pilot := PlayerControl.new()
 var player: Unit
+var _trace_deck := -1
+var _trace_side := 0.0
 var dev_walk := 0.0              # 開發用：自動往鏡頭方向走的速度
 var _frames := 0
 var _spin_t := 0
@@ -372,6 +374,28 @@ func _dev() -> void:
 		end(mission.completed(), "測試撤離")
 	if DevArgs.has("report"):
 		ai.force_report()
+	if DevArgs.has("trace") and player and player.alive:      # 開發用：--trace 座機走上橋、過了橋各印一行（測橋走不走得過去）
+		var td: TerrainData = Gfx.terrain.data
+		var k := td.deck_at(player.pos.x, player.pos.z)
+		if k >= 0 and _trace_deck < 0:
+			_trace_deck = k
+			_trace_side = signf((player.pos.x - td.decks[k]) * td.decks[k + 2] + (player.pos.z - td.decks[k + 1]) * td.decks[k + 3])
+			print("［橋］座機走上橋面　高度 %.2f（橋面 %.2f）" % [player.pos.y, td.decks[k + 6]])
+		elif k < 0 and _trace_deck >= 0:
+			var side := signf((player.pos.x - td.decks[_trace_deck]) * td.decks[_trace_deck + 2] + (player.pos.z - td.decks[_trace_deck + 1]) * td.decks[_trace_deck + 3])
+			print("［橋］座機%s" % ("過橋了，到了對岸" if side != _trace_side else "退回原來那一岸"))
+			_trace_deck = -1
+	if DevArgs.has("wreck") and _frames == 40:      # 開發用：--wreck=名稱 直接毀掉某個設施（小隊名、hit 的種類、或「觀測所」），測打掉之後的效果
+		var what := DevArgs.text("wreck")
+		for sq in ai.squads:
+			if sq.name == what or str(sq.info.get("hit", "")) == what:
+				for u: Unit in sq.members.duplicate():
+					if u.alive:
+						combat.kill(u, false)
+		for i in map.prop_info.size():
+			var pi: Dictionary = map.prop_info[i]
+			if map.props[i] != null and (str(pi.get("hit", "")) == what or (what == "觀測所" and pi.has("op"))):
+				combat.hit_prop(i, Vector3(pi.x, Gfx.height(pi.x, pi.z) + 1.0, pi.z), 99999.0, true)
 	if DevArgs.has("spin"):                # 開發用：--spin[=每幀弧度] 鏡頭一直轉，每 10 幀印出畫面負擔，單幀超過 0.25 秒印出［卡頓］（找轉鏡頭卡頓用，可配 --nopreheat 比對）
 		rig.orbit += DevArgs.number("spin", 0.03)
 		var now := Time.get_ticks_usec()
