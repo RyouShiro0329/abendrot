@@ -12,10 +12,14 @@ def mix(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 
 class Model:
     """一個模型：收集三角形（位置、平滑群組、顏色、零件編號、材質種類），最後算法線與環境遮蔽。"""
-    def __init__(self, name): self.name = name; self.parts = []; self.gid = 20
+    def __init__(self, name): self.name = name; self.parts = []; self.gid = 20; self.body = 0; self.bodies = []; self.links = set()
+    def new_body(self, link=False):
+        """接下來加的零件屬於另一個「物體」（例如油槽、泵房、防爆牆各是一個）。同一個物體的零件可以互相嵌在一起，不同物體之間不能互相穿過（模型檢查會抓）。"""
+        self.body += 1
+        if link: self.links.add(self.body)
     def add(self, verts, faces, cols, kind, smooth=True):
         self.gid = (self.gid + 37) % 250 + 3
-        self.parts.append((verts, faces, cols, kind, self.gid, smooth))
+        self.parts.append((verts, faces, cols, kind, self.gid, smooth)); self.bodies.append(self.body)
 
     def build(self):
         allv = []; allf = []
@@ -137,6 +141,23 @@ def check(m):
                 if e[0] != e[1]: edges[e] = edges.get(e, 0) + 1
         gaps = [e for e, c in edges.items() if c == 1 and max(e[0][2], e[1][2]) > .2]
         if gaps: out.append('零件 %d：地面以上有破口（%d 條邊，最高 %.1f 公尺）' % (k, len(gaps), max(max(e[0][2], e[1][2]) for e in gaps)))
+    # 三、不同物體有沒有互相穿過（主人 2026-12-22：油槽穿進泵房）：直接看兩個物體的表面有沒有相交（三角形對三角形）。
+    #    只看頂點有沒有陷進去是不夠的——方塊的角擦過圓筒時，沒有任何頂點在對方裡面，但看起來就是穿過去了。
+    #    只比對用 new_body() 分開的物體；同一個物體裡的零件本來就會互相嵌著（屋頂壓在牆上、樹幹插進葉團）。link=True 的物體是管線這類連接件，不比。
+    groups = {}
+    for k, part in enumerate(m.parts): groups.setdefault(m.bodies[k], []).append(part)
+    ids = [g for g in groups if g not in m.links]
+    if len(ids) > 1:
+        trees = {}
+        for g in ids:
+            vs = []; fs = []
+            for verts, faces, *_ in groups[g]:
+                n0 = len(vs); vs += verts; fs += [[n0 + i for i in f] for f in faces]
+            trees[g] = BVHTree.FromPolygons(vs, fs, epsilon=0.0)
+        for a_i, ga in enumerate(ids):
+            for gb in ids[a_i + 1:]:
+                n_ = len(trees[ga].overlap(trees[gb]))
+                if n_ > 0: out.append('物體 %d 和物體 %d 互相穿過（%d 處表面相交）' % (ga, gb, n_))
     return out
 
 def export(models, name):
