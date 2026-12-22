@@ -119,6 +119,18 @@ func show_page(which: String) -> void:
 		"unit": _unit()
 	if not keep.is_empty():
 		_restore_scroll.call_deferred(_ui, keep)
+	_let_lists_scroll()
+
+## 清單裡的按鍵要把觸控繼續往上傳，手指從按鍵上開始拖才捲得動清單（主人 2026-12-22：檢查所有螢幕滑動）。
+## 按鍵預設會把事件吃掉，外層的清單收不到拖曳：戰地百科、整備、天賦的清單整片都是按鍵，等於完全捲不動。
+## 改成「收到後繼續往上傳」；拖動後放開不會誤按，是上面 _input 那一段在管。清單的內容會局部重排，所以 _process 每隔一下再掃一次。
+func _let_lists_scroll() -> void:
+	if not is_instance_valid(_ui):
+		return
+	for sc: ScrollContainer in _ui.find_children("*", "ScrollContainer", true, false):
+		for c: Control in sc.find_children("*", "Control", true, false):
+			if c.mouse_filter == Control.MOUSE_FILTER_STOP and not (c is ScrollBar):
+				c.mouse_filter = Control.MOUSE_FILTER_PASS
 
 ## 把各個清單捲回重排前的位置（內容要排好一幀才知道高度，所以延後做）
 func _restore_scroll(ui: Control, keep: Array) -> void:
@@ -1043,7 +1055,13 @@ func _cloud_rows(col: VBoxContainer) -> void:
 	else:
 		_set_row(col, "已登入：" + str(st.get("name", "")), "目前這台裝置：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()] + ("\n" + msg if msg != "" else ""), [[false, "上傳進度", func(): if not busy: CloudSave.upload()], [false, "下載進度", func(): if not busy: CloudSave.call_js("download")], [false, "登出", func(): if not busy: CloudSave.call_js("logout")]], false)
 
+var _scan := 0.0
+
 func _process(dt: float) -> void:
+	_scan -= dt
+	if _scan <= 0.0:                  # 清單內容局部重排後，新出現的按鍵也要能讓清單捲動
+		_scan = 0.3
+		_let_lists_scroll()
 	if page != "settings" or not CloudSave.available():
 		return
 	_cloud_tick -= dt
