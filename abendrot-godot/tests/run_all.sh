@@ -113,6 +113,10 @@ say "選單操作（要 xvfb-run，有畫面才收得到觸控）"
 drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate "$1" 2>&1 | grep "^結果"; }
 [ "$(drag --back)" = "結果 選單" ] && echo "通過 拖動捲動設定清單，放開不會按到手指下的鍵" || { echo "失敗 拖動捲動設定清單會按到手指下的鍵"; FAIL=1; }
 [ "$(drag --tap)" = "結果 戰場" ] && echo "通過 點一下按鍵仍然有效" || { echo "失敗 點一下按鍵沒有反應"; FAIL=1; }
+# 所有滑動逐項檢查（tests/swipes.gd）：戰場四種按鍵配置（轉鏡頭、捏合、搖桿、自由瞄準、瞄準鏡、戰術地圖），選單每一頁的清單（從按鍵上開始拖也要捲得動）與模型預覽
+swipe() { OUT=$(timeout 200 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/swipes.gd -- --norotate "$@" 2>&1); if echo "$OUT" | grep -q "^滑動檢查 全部通過"; then echo "通過 $LABEL（$(echo "$OUT" | grep -c "^滑動 通過") 項）"; else echo "失敗 $LABEL"; echo "$OUT" | grep -E "^滑動 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi; }
+for L in 0 1 2 3; do LABEL="滑動：戰場，按鍵配置 $L"; swipe --battle --map=brv --at=-246,-722 --orbit=0.1 --grace=99 --calm --nofoes --nocine --layout=$L; done
+for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：選單 $PG 頁"; swipe --menu=$PG; done
 K=$(timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate --keep 2>&1 | grep "^捲動")
 echo "$K" | awk '{exit !($2 == $4 && $2 > 0)}' && echo "通過 在設定頁點選項，清單停在原處（$K）" || { echo "失敗 在設定頁點選項，清單跳走了（$K）"; FAIL=1; }
 
