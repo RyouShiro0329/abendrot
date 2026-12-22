@@ -5,7 +5,9 @@ extends RefCounted
 
 var ai: EnemyAI
 ## 送葬列車走的鐵軌（舊版 l1ter.js 的 F.rail）
-const RAIL := [[-15, 760], [-15, 650], [-8, 560], [10, 470], [18, 400], [22, 330], [40, 250], [86, 130], [124, 10], [140, -110], [136, -200], [118, -262], [104, -300]]
+static var RAIL: Array:            # 裝甲列車的路線（地圖的地理資料 MapGeo）
+	get:
+		return MapGeo.rail
 
 ## 特殊走位的目標點（沒有就回傳 INF）：繞路 ＞ 誘敵後撤 ＞ 側翼包抄
 func _special_goal(u: Unit, b: EnemyAI.Brain, d: float) -> Vector3:

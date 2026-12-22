@@ -595,9 +595,16 @@ mk = np.stack([np.clip(slow * 100, 0, 255).astype(np.uint8), (deep * 1 + steep *
 open(os.path.join(OUT, 'masks.bin'), 'wb').write(struct.pack('<II', PW // 2, PH // 2) + np.ascontiguousarray(crop(mk)[1::2, 1::2]).tobytes())
 json.dump({'slow_names': names}, open(os.path.join(OUT, 'masks.json'), 'w'), ensure_ascii=False)
 json.dump(props, open(os.path.join(OUT, 'props.json'), 'w')); open(os.path.join(OUT, 'props.bin'), 'wb').write(b'')
+# 地理資料：給遊戲程式用（scripts/world/map_geo.gd），以前這些都寫死在各個程式裡
+rowc = GH // 2
+geo = dict(bay=[b0, b1], draws=[[d['x'], d['w'] * 2.0] for d in P.DRAWS], beach_back=CZ + 450,
+           foot=[round(float(v), 1) for v in (zw + foot)[rowc, M:-M]], tide=[round(float(v), 1) for v in tide[rowc, M:-M]],
+           rail=[[float(a_), float(b_)] for a_, b_ in reversed(P.RAIL)], spur=[[float(a_), float(b_)] for a_, b_ in P.SPUR], mines=mines,
+           zones=[[P.X0, P.Z0, P.X1, CZ + 430, 'c9c24a'], [P.X0, CZ + 430, -60, 60, '9ebf6b'], [-60, CZ + 430, P.X1, 60, '80b0bf'], [P.X0, 60, -60, 560, 'c7b8a1'], [-60, 60, P.X1, 560, 'e08a6b'], [P.X0, 560, P.X1, P.Z1, 'b79ad6']],
+           reinforce_from=[100, 700], observer_route=[[-250, 900], [200, 500]])
 labels = [[t['n'], t['p'][0], t['p'][1]] for t in P.TOWNS] + [[s['n'], s['p'][0], s['p'][1]] for s in P.SITES]
 dz = [{'n': n, 'p': [x, float(zw[0, int(x - GX0)]) + 4], 'land': 1} for n, x in P.LANDINGS]
-json.dump({'k': P.KEY, 'n': '布雷瓦勒戰區', 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [dict({'n': n_, 'g': g_}, **({'e': e_} if e_ else {})) for n_, g_, e_ in P.OBJECTIVES], 'd': '（新地圖製作中）'}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0, 'mines': mines}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
+json.dump({'k': P.KEY, 'n': '布雷瓦勒戰區', 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [dict({'n': n_, 'g': g_}, **({'e': e_} if e_ else {})) for n_, g_, e_ in P.OBJECTIVES], 'd': '（新地圖製作中）'}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0, 'geo': geo}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
 # 俯視預覽：顏色加陰影（光從西北來），北在上
 shade = np.clip(.78 + (gxx - gy) * .55, .45, 1.25)[..., None]
 pv = np.clip(CG * shade, 0, 255).astype(np.uint8)
@@ -613,10 +620,21 @@ print('高度格點', nx, '×', nz, ' 高度', round(float(h.min()), 1), '～', 
 # ================= 射界檢查（主人 2026-12-21：要確定打得到，以前很多陣地被地形擋住） =================
 # 每座直射火砲從砲口高度，往射界內每個方向、每隔幾公尺拉一條視線到「座機軀幹的高度」，照遊戲的規則判斷（每 2 公尺取樣，視線低於地面 0.2 公尺就算被擋）。
 # 報告每座砲在自己射界與射程內「看得到的比例」，以及灘頭上每個位置有幾座砲打得到（fire.png）。比例太低的會標出來，要回頭調位置或地基。
+# 各種工事的規格（射擊方式、射界、射程、砲口高度）存在 tools/map/unit_specs.json，產生工具才不必依賴不進倉庫的 data/units/。
+# data/units/ 在的時候（剛從舊版轉過單位資料）順便更新這份檔。
+SPEC_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'unit_specs.json')
+udir = os.path.join(OUT, '..', '..', 'units')
+if os.path.isdir(udir):
+    sp_all = {}
+    for f_ in sorted(CAT):
+        pth = os.path.join(udir, f_ + '.json')
+        if os.path.exists(pth):
+            d_ = json.load(open(pth))['data']; sp_ = d_.get('sp') or {}
+            sp_all[f_] = dict(sp={k: sp_[k] for k in ('n', 'mode', 'arc', 'rng', 'see') if k in sp_}, fireP=d_.get('fireP') or [0, 1.5, 0])
+    json.dump(sp_all, open(SPEC_FILE, 'w'), ensure_ascii=False, indent=0, sort_keys=True)
+SPECS = json.load(open(SPEC_FILE))
 def spec_of(file):
-    f = os.path.join(OUT, '..', '..', 'units', file + '.json')
-    d = json.load(open(f))['data']
-    return d.get('sp') or {}, (d.get('fireP') or [0, 1.5, 0])
+    e_ = SPECS.get(file, {}); return e_.get('sp', {}), e_.get('fireP', [0, 1.5, 0])
 def hat(x, z):
     return ndimage.map_coordinates(h, [np.atleast_1d(np.asarray(z, float)) - GZ0 - .5, np.atleast_1d(np.asarray(x, float)) - GX0 - .5], order=1, mode='nearest')
 ID2FILE = {v: k for k, v in CAT.items()}

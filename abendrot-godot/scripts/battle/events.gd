@@ -93,7 +93,7 @@ func _run(kind: String) -> void:
 	var player := combat.player
 	match kind:
 		"reinf":
-			var squad := ai.new_squad("裝甲增援", {"r": [[204, 590], [player.pos.x, player.pos.z]]})
+			var squad := ai.new_squad("裝甲增援", {"r": [[MapGeo.reinforce_from.x, MapGeo.reinforce_from.y], [player.pos.x, player.pos.z]]})
 			squad.fighting = true
 			squad.helping = true
 			var names := ["mob_gw4c", "mob_pz3"]
@@ -117,8 +117,8 @@ func _run(kind: String) -> void:
 		"supply":
 			var a := randf() * TAU
 			var r := randf_range(75.0, 115.0)
-			var x := clampf(player.pos.x + cos(a) * r, -440.0, 440.0)
-			var z := clampf(player.pos.z + sin(a) * r, theater.shore(x) + 45.0, 700.0)
+			var x := clampf(player.pos.x + cos(a) * r, -MapGeo.half_x + 60.0, MapGeo.half_x - 60.0)
+			var z := clampf(player.pos.z + sin(a) * r, theater.shore(x) + 45.0, MapGeo.half_z - 50.0)
 			_crate = ModelKit.part("xc_crate")
 			_crate.scale = Vector3.ONE * 2.0
 			_crate.position = Vector3(x, Gfx.height(x, z), z)
@@ -127,9 +127,9 @@ func _run(kind: String) -> void:
 			combat.announced.emit("【隨機事件】友軍空投補給箱已降落　靠近即可回復耐久與彈藥")
 			Sound.i.tone(440, 660, 0.4, 0.06, "triangle")
 		"spotter":
-			var squad := ai.new_squad("砲兵觀測機（增派）", {"r": [[-120, 710], [player.pos.x, player.pos.z], [120, 300]]})
+			var squad := ai.new_squad("砲兵觀測機（增派）", {"r": [MapGeo.observer_route[0], [player.pos.x, player.pos.z], MapGeo.observer_route[1]]})
 			squad.fighting = true
-			var u: Unit = battle.spawn("mob_tv", -120.0, 710.0, PI)
+			var u: Unit = battle.spawn("mob_tv", float(MapGeo.observer_route[0][0]), float(MapGeo.observer_route[0][1]), PI)
 			combat.units.append(u)
 			ai.join(u, squad)
 			combat.announced.emit("【隨機事件】敵方砲兵觀測機升空　優先擊落以壓制砲火")

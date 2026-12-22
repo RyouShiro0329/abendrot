@@ -20,6 +20,7 @@ func build(map_key: String) -> void:
 	var dir := "res://assets/maps/%s/" % key
 	info = JSON.parse_string(FileAccess.get_file_as_string(dir + "map.json"))
 	terrain_data = load(dir + "terrain.res")
+	MapGeo.setup(info, terrain_data)
 	add_child(terrain)
 	terrain.build(terrain_data)
 	Gfx.terrain = terrain

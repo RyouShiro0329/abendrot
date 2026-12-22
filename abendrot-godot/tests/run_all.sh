@@ -65,6 +65,20 @@ need "俯角修正 -1.6" "往上拖畫面可以把鏡頭壓到最低、再抬頭
 sim --editlayout --frames=60
 need "座機位置" "按鍵配置的編輯模式能啟動（沒有程式錯誤）"
 
+say "新地圖 brv（製作中，和 l1n 並存）"
+simb() { sim --map=brv "$@"; }
+simb --frames=1100 --seed=3
+need "布雷瓦勒戰役　開始" "新圖：登陸過場演完會交出操作"
+simb --at=-30,-740 --orbit=0 --frames=900 --grace=0 --seed=3 --allopt --nocine
+need "發現目標" "新圖：敵方會發現座機"
+need "車體 -\|跳彈 -\|爆風" "新圖：敵方開火會打到座機"
+simb --at=-172.0,-807.4 --orbit=0 --walk=5.4 --frames=240 --grace=99 --calm --nocine
+need "踩到地雷" "新圖：地雷會爆（位置由地圖資料給）"
+simb --at=-30,-600 --orbit=0 --frames=900 --grace=99 --nofoes --nocine --support=bomb
+need "轟炸已完成" "新圖：友軍轟炸機會飛到目標格投彈"
+simb --at=-30,-700 --orbit=0 --frames=900 --grace=0 --seed=3 --nocine --raid
+need "空襲機隊來襲" "新圖：機場空襲會來"
+
 say "選單操作（要 xvfb-run，有畫面才收得到觸控）"
 drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate "$1" 2>&1 | grep "^結果"; }
 [ "$(drag --back)" = "結果 選單" ] && echo "通過 拖動捲動設定清單，放開不會按到手指下的鍵" || { echo "失敗 拖動捲動設定清單會按到手指下的鍵"; FAIL=1; }

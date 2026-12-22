@@ -8,8 +8,6 @@ extends Control
 signal cell_picked(cell: Vector2i)
 
 ## 五個分區（舊版 L1.REG）：［西, 南, 東, 北, 顏色］
-const ZONES := [[-250, -750, 250, -250, Color(0.85, 0.76, 0.29)], [-500, -250, 0, 250, Color(0.62, 0.75, 0.42)], [0, -250, 500, 250, Color(0.5, 0.69, 0.75)],
-	[-500, 250, 0, 750, Color(0.78, 0.72, 0.63)], [0, 250, 500, 750, Color(0.88, 0.54, 0.42)]]
 
 var map: GameMap
 var combat: Combat
@@ -62,7 +60,7 @@ func _gui_input(ev: InputEvent) -> void:
 		else:
 			if _touches.size() == 1 and _moved < 12.0:
 				var q: Vector2 = (ev.position - size / 2.0) / (zoom * size) + focus
-				cell_picked.emit(Vector2i(clampi(int(q.x * 10.0), 0, 9), clampi(int(q.y * 15.0), 0, 14)))
+				cell_picked.emit(Vector2i(clampi(int(q.x * MapGeo.cols), 0, MapGeo.cols - 1), clampi(int(q.y * MapGeo.rows), 0, MapGeo.rows - 1)))
 			_touches.erase(ev.index)
 		accept_event()
 	elif ev is InputEventScreenDrag and _touches.has(ev.index):
@@ -98,25 +96,25 @@ func _draw() -> void:
 	var u := size.y / 26.0
 	var fs := maxi(13, roundi(u * 0.62))          # 明體：照畫面大小，不必對齊 12 的倍數
 	var grid := Color(0.94, 0.9, 0.8, 0.18)
-	var cell := full.size / Vector2(10, 15)
-	for i in 11:
+	var cell := full.size / Vector2(MapGeo.cols, MapGeo.rows)
+	for i in MapGeo.cols + 1:
 		var x := full.position.x + i * cell.x
 		draw_line(Vector2(x, full.position.y), Vector2(x, full.end.y), grid, 1.0)
-		if i < 10:
-			_label(Vector2(x, maxf(full.position.y, 0.0) + fs), Support.COLUMNS[i], Color(0.62, 0.57, 0.48), fs, cell.x)
-	for i in 16:
+		if i < MapGeo.cols:
+			_label(Vector2(x, maxf(full.position.y, 0.0) + fs), MapGeo.COLUMNS[i], Color(0.62, 0.57, 0.48), fs, cell.x)
+	for i in MapGeo.rows + 1:
 		var y := full.position.y + i * cell.y
 		draw_line(Vector2(full.position.x, y), Vector2(full.end.x, y), grid, 1.0)
-		if i < 15:
+		if i < MapGeo.rows:
 			draw_string(font, Vector2(maxf(full.position.x, 0.0) + 2.0, y + cell.y * 0.5 + fs * 0.4), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.62, 0.57, 0.48))
 	var here := combat.player.pos
-	for z: Array in ZONES:                 # 分區框：座機所在的那一區加粗、淡淡填色
+	for z: Array in MapGeo.zones:                 # 分區框：座機所在的那一區加粗、淡淡填色
 		var a := _at(float(z[0]), float(z[3]))
 		var zr := Rect2(a, _at(float(z[2]), float(z[1])) - a)
 		var inside := here.x >= float(z[0]) and here.x < float(z[2]) and here.z >= float(z[1]) and here.z < float(z[3])
 		if inside:
-			draw_rect(zr, Color(z[4], 0.12))
-		draw_rect(zr, Color(z[4], 0.9 if inside else 0.55), false, 3.0 if inside else 1.0)
+			draw_rect(zr, Color(Color(str(z[4])), 0.12))
+		draw_rect(zr, Color(Color(str(z[4])), 0.9 if inside else 0.55), false, 3.0 if inside else 1.0)
 	for e in combat.units:                 # 敵方防空的射程圈：支援機飛進去會被打
 		var eid := str(e.data.get("eid", ""))
 		if e.alive and Support.FLAK.has(eid):

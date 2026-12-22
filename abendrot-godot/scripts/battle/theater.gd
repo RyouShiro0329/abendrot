@@ -45,9 +45,9 @@ func where(grp: String) -> Vector3:
 			return u.pos
 	return Vector3.ZERO
 
-## 低潮線（和舊版地形同一條式子）；座機還在海灘上時不砲擊
+## 低潮線（地圖的地理資料 MapGeo）；座機還在海灘上時不砲擊
 func shore(x: float) -> float:
-	return -665.0 + 7.0 * sin(x * 0.021 + 0.4) + 75.0 * smoothstep(215.0, 330.0, absf(x))
+	return MapGeo.shore(x)
 
 func _process(dt: float) -> void:
 	_tick += dt
