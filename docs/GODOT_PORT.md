@@ -247,3 +247,10 @@
     - 電腦的滾輪另外一個訊號（`wheeled`）：自由瞄準拉近到底再滾一格就進瞄準鏡，鏡裡滾輪換倍率，縮到最小再滾一格退出。兩指捏合仍要多拉 1.3 倍才進出（免得誤觸）。
     - 進出與換倍率是平滑過渡：`scope_k` 用 0.28 秒從肩後鏡頭推到砲塔上方、視角同步縮窄，推過一半才換成鏡框並隱藏機體；倍率 `_mag_now` 追著目標值走。
     - 開發參數 `--touch`（當成手機）、`--wheel=格數`（模擬滾輪）。回歸測試加三項。
+
+- **2026-12-22 Windows 版（主人：APK 電腦上不能打開；幫我匯出 Windows）**
+  - `export_presets.cfg` 加第三組「Windows」：x86_64、資料包內嵌在執行檔（單一 `abendrot.exe`）、不改圖示與版本資訊（不用 rcedit）、不簽章。
+  - `.github/workflows/windows-exe.yml`：main 有 `abendrot-godot/` 的更新就自動打包，壓成 `abendrot-windows.zip` 放到發行版 `win-latest`，固定網址
+    https://github.com/RyouShiro0329/abendrot/releases/download/win-latest/abendrot-windows.zip 。和 Android 版的流程分開。
+  - 和 APK 一樣，不要在工作階段裡自己打包傳給主人；合併後確認「打包 Windows 版」那次執行成功即可。
+  - 未測試：沒有 Windows 機器，只確認匯出成功、資料包有內嵌；實際開起來的畫面與操作要有人在 Windows 上試。沒有數位簽章，第一次開會被 SmartScreen 擋，要按「其他資訊 → 仍要執行」。Windows 版沒有雲端存檔與自動更新提示（那兩樣只有網頁與 Android 有）。

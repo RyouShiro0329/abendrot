@@ -1,0 +1,66 @@
+# 自動打包 Windows 版：main 有 Godot 版的更新就重新打包，放到 GitHub 的「win-latest」發行版。
+# 電腦下載網址（固定不變）：https://github.com/RyouShiro0329/abendrot/releases/download/win-latest/abendrot-windows.zip
+# 解壓縮後是一個 abendrot.exe（資料包在執行檔裡面），點兩下就能玩，不用安裝。沒有數位簽章，第一次開 Windows 會跳「已保護您的電腦」，
+# 要按「其他資訊」→「仍要執行」。和 Android 版（android-apk.yml）分開跑，互不影響。
+name: 打包 Windows 版
+on:
+  push:
+    branches: [main]
+    paths: ['abendrot-godot/**', '.github/workflows/windows-exe.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: windows-exe
+  cancel-in-progress: true
+env:
+  GODOT: 4.7.2
+jobs:
+  exe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 快取 Godot 與 Windows 範本
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-cache
+          key: godot-${{ env.GODOT }}-windows
+      - name: 下載 Godot 與 Windows 範本
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p ~/godot-cache && cd ~/godot-cache
+          B=https://github.com/godotengine/godot-builds/releases/download/$GODOT-stable
+          curl -sSfL -o g.zip $B/Godot_v$GODOT-stable_linux.x86_64.zip && unzip -q g.zip && rm g.zip
+          curl -sSfL -o t.tpz $B/Godot_v$GODOT-stable_export_templates.tpz
+          unzip -q -j t.tpz templates/version.txt templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe && rm t.tpz
+      - name: 安裝 Godot
+        run: |
+          set -e
+          sudo cp ~/godot-cache/Godot_v$GODOT-stable_linux.x86_64 /usr/local/bin/godot
+          T=~/.local/share/godot/export_templates/$GODOT.stable
+          mkdir -p $T && cp ~/godot-cache/version.txt ~/godot-cache/windows_*.exe $T/
+      - name: 打包
+        run: |
+          set -e
+          cd abendrot-godot
+          godot --headless --path . --import >/dev/null 2>&1 || true
+          mkdir -p "$RUNNER_TEMP/win"
+          godot --headless --path . --export-release Windows "$RUNNER_TEMP/win/abendrot.exe" 2>&1 | grep -v "Storing File" | tail -20
+          test -s "$RUNNER_TEMP/win/abendrot.exe" || { echo "::error::沒有產生執行檔"; exit 1; }
+          # 資料包要在執行檔裡面（embed_pck），而且大小要像樣（範本本身約 109 MB）
+          SIZE=$(stat -c %s "$RUNNER_TEMP/win/abendrot.exe")
+          [ "$SIZE" -gt 125000000 ] || { echo "::error::執行檔只有 $SIZE 位元組，資料包沒有包進去"; exit 1; }
+          [ ! -e "$RUNNER_TEMP/win/abendrot.pck" ] || { echo "::error::資料包沒有內嵌"; exit 1; }
+          cd "$RUNNER_TEMP/win" && zip -q -9 ../abendrot-windows.zip abendrot.exe
+          ls -la "$RUNNER_TEMP/abendrot-windows.zip"
+      - name: 放到發行版 win-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release delete win-latest --yes --cleanup-tag || true
+          gh release create win-latest "$RUNNER_TEMP/abendrot-windows.zip" --target "$GITHUB_SHA" --prerelease \
+            --title "往日餘暉 Windows 版（自動打包）" \
+            --notes "main 的 ${GITHUB_SHA::7} 自動打包。解壓縮後點 abendrot.exe 就能玩，不用安裝。沒有數位簽章，第一次開 Windows 會跳「已保護您的電腦」，按「其他資訊」→「仍要執行」。"
