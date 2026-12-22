@@ -19,10 +19,10 @@ def gable(m, w, d, eave, ridge, col, over=.35, along='x'):
     hw, hd = w / 2 + over, d / 2 + over
     if along == 'x':
         vs = [V((-hw, -hd, eave)), V((hw, -hd, eave)), V((hw, hd, eave)), V((-hw, hd, eave)), V((-hw, 0, ridge)), V((hw, 0, ridge))]
-        fs = [[0, 1, 5], [0, 5, 4], [2, 3, 4], [2, 4, 5], [0, 4, 3], [1, 2, 5]]
+        fs = [[0, 1, 5], [0, 5, 4], [2, 3, 4], [2, 4, 5], [0, 4, 3], [1, 2, 5], [0, 3, 2], [0, 2, 1]]   # 最後兩片是底面：屋頂要是封閉的
     else:
         vs = [V((-hw, -hd, eave)), V((hw, -hd, eave)), V((hw, hd, eave)), V((-hw, hd, eave)), V((0, -hd, ridge)), V((0, hd, ridge))]
-        fs = [[1, 2, 5], [1, 5, 4], [3, 0, 4], [3, 4, 5], [0, 1, 4], [2, 3, 5]]
+        fs = [[1, 2, 5], [1, 5, 4], [3, 0, 4], [3, 4, 5], [0, 1, 4], [2, 3, 5], [0, 3, 2], [0, 2, 1]]
     m.add(vs, fs, [col] * 6, ROOF, smooth=False)
 
 def openings(m, w, d, floors, rnd, shut, door=True):

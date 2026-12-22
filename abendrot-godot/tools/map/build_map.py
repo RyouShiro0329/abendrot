@@ -446,6 +446,7 @@ for (a_, b_), (p1, p2) in zip(vor.ridge_vertices, vor.ridge_points):
     boc_ = bool(cell(bocage, mx_, mz_))
     if not boc_ and orng.random() > .3: continue
     L_ = math.hypot(bx_ - ax_, bz_ - az_); n_ = max(1, int(round(L_ / 10)))
+    if L_ < 8: continue                                                                         # 太短的田界不種：孤零零一小段樹籬像一根柱子
     gap = int(orng.integers(n_)) if n_ > 2 else -1                                              # 每條田界留一段缺口
     for k_ in range(n_):
         if k_ == gap: continue

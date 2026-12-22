@@ -19,12 +19,14 @@ func build(terrain_data: TerrainData) -> void:
 			mat.set_shader_parameter("shore_tex", ImageTexture.create_from_image(Image.create_from_data(data.shore.size(), 1, false, Image.FORMAT_RF, data.shore.to_byte_array())))
 	if data.paint and data.feat:         # 有細圖就用細圖畫（每格 1 公尺，道路與河岸有平順的邊緣）
 		mat.set_shader_parameter("ground_tex", ImageTexture.create_from_image(data.paint))
-		mat.set_shader_parameter("feat_tex", ImageTexture.create_from_image(data.feat))
-		mat.set_shader_parameter("feat_near", ImageTexture.create_from_image(data.feat))
+		var feat_tex := ImageTexture.create_from_image(data.feat)      # 同一張圖給兩個取樣方式用（線性讀距離、最近點讀種類），不要建兩份：新圖這張有 8 MB
+		mat.set_shader_parameter("feat_tex", feat_tex)
+		mat.set_shader_parameter("feat_near", feat_tex)
 		mat.set_shader_parameter("use_feat", true)
 	if data.field:                       # 田界與犁溝方向照地圖資料畫（舊圖沒有這份資料，用舊的格子算法）
-		mat.set_shader_parameter("field_tex", ImageTexture.create_from_image(data.field))
-		mat.set_shader_parameter("field_near", ImageTexture.create_from_image(data.field))
+		var field_tex := ImageTexture.create_from_image(data.field)
+		mat.set_shader_parameter("field_tex", field_tex)
+		mat.set_shader_parameter("field_near", field_tex)
 		mat.set_shader_parameter("use_field", true)
 	var ident := Gfx.ident_material(0, 0.0)
 	for cj in range(0, data.nz - 1, CHUNK):

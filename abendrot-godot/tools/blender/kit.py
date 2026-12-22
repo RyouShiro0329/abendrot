@@ -85,9 +85,11 @@ def tube(m, pts, radii, col, n=6, kind=5, cap=True):
     for k in range(len(pts) - 1):
         for i in range(n):
             a = k * n + i; b = k * n + (i + 1) % n; fs += [[a, b, b + n], [a, b + n, a + n]]
-    if cap:
-        top = len(vs); vs.append(V(pts[-1])); cols.append(col)
-        for i in range(n): fs.append([(len(pts) - 1) * n + i, (len(pts) - 1) * n + (i + 1) % n, top])
+    # 兩端一律封口（主人 2026-12-22：物件側面不能露出透明的部分；沒封口的管子從端面看進去是空的）。cap 參數保留只是為了相容舊的呼叫
+    top = len(vs); vs.append(V(pts[-1])); cols.append(col)
+    for i in range(n): fs.append([(len(pts) - 1) * n + i, (len(pts) - 1) * n + (i + 1) % n, top])
+    bot = len(vs); vs.append(V(pts[0])); cols.append(col)
+    for i in range(n): fs.append([(i + 1) % n, i, bot])
     m.add(vs, fs, cols, kind)
 
 
@@ -101,15 +103,53 @@ def box(m, size, at, col, rot=(0, 0, 0), kind=5, taper=1.0):
 def rod(m, a, b, r, col, kind=5, n=5):
     tube(m, [a, b], [r, r], col, n=n, kind=kind)
 
+def check(m):
+    """模型檢查（主人 2026-12-22：物件側面不能露出透明的部分）。每個零件看兩件事：
+    一、面有沒有朝外：每個面的法線應該背向零件的中心；朝內的面在遊戲裡會被剔除，看過去就是一個洞，還會看到裡面。
+    二、地面以上有沒有破口：只被一個三角形用到的邊就是破口的邊緣。埋在地下的（樹幹底、木樁底）不算。
+    回傳問題清單（空的表示沒問題）。"""
+    out = []
+    for k, (verts, faces, _c, _kind, _gid, _sm) in enumerate(m.parts):
+        if not faces: continue
+        cen = V((0, 0, 0)); area = 0.0
+        for f in faces:
+            a_ = ((verts[f[1]] - verts[f[0]]).cross(verts[f[2]] - verts[f[0]])).length / 2
+            cen += (verts[f[0]] + verts[f[1]] + verts[f[2]]) / 3 * a_; area += a_
+        if area < 1e-9: continue
+        cen /= area
+        tree = BVHTree.FromPolygons(verts, faces)
+        inward = 0.0
+        for f in faces:
+            n = (verts[f[1]] - verts[f[0]]).cross(verts[f[2]] - verts[f[0]])
+            if n.length < 1e-9: continue
+            a_ = n.length / 2; n.normalize(); o = (verts[f[0]] + verts[f[1]] + verts[f[2]]) / 3 + n * 1e-4; hits = 0
+            for _ in range(12):
+                h = tree.ray_cast(o, n, 200.0)
+                if h[0] is None: break
+                hits += 1; o = h[0] + n * 1e-4
+            if hits % 2 == 1: inward += a_
+        if inward / area > .03: out.append('零件 %d：%d%% 的面朝內（遊戲裡會被剔除，看過去是破洞）' % (k, round(100 * inward / area)))
+        key = lambda v: (round(v.x, 3), round(v.y, 3), round(v.z, 3))          # 位置相同的頂點當成同一個（硬邊的零件每面各有自己的頂點）
+        edges = {}
+        for f in faces:
+            for i in range(3):
+                e = tuple(sorted((key(verts[f[i]]), key(verts[f[(i + 1) % 3]]))))
+                if e[0] != e[1]: edges[e] = edges.get(e, 0) + 1
+        gaps = [e for e, c in edges.items() if c == 1 and max(e[0][2], e[1][2]) > .2]
+        if gaps: out.append('零件 %d：地面以上有破口（%d 條邊，最高 %.1f 公尺）' % (k, len(gaps), max(max(e[0][2], e[1][2]) for e in gaps)))
+    return out
+
 def export(models, name):
     """寫出 data/<name>/<name>.bin 與 .json（不進倉庫），再由 tools/import_flora.gd 轉成 assets/<name>/*.res"""
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', name)
     os.makedirs(out, exist_ok=True)
-    blob = b''; index = {}
+    blob = b''; index = {}; bad = []
     for m in models:
         P, N, I, C, F = m.build()
         index[m.name] = {'off': len(blob), 'tris': len(F) // 3, 'h': round(max(p[1] for p in P), 2)}
         blob += struct.pack('<II', len(P), len(F)) + np.array(P, '<f4').tobytes() + np.array(N, '<f4').tobytes() + np.array(I, 'u1').tobytes() + np.array(C, '<f4').tobytes() + np.array(F, '<i4').tobytes()
         print(m.name, len(F) // 3, '面', '高', index[m.name]['h'], flush=True)
+        for w in check(m): print('  ［模型檢查］', m.name, w, flush=True); bad.append(m.name)
     open(os.path.join(out, name + '.bin'), 'wb').write(blob)
     json.dump(index, open(os.path.join(out, name + '.json'), 'w'))
+    print('模型檢查：', '全部通過' if not bad else '有問題的模型 %d 個 %s' % (len(set(bad)), sorted(set(bad))), flush=True)
