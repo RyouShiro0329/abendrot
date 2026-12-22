@@ -1,12 +1,13 @@
 class_name Shots
 extends Node
-## 直射彈（主砲、機砲）：每幀沿彈道往前掃一段，打到單位的部位、場景物件或地面就結束。照舊版。
+## 直射彈（主砲、機砲）：每幀沿彈道往前掃一段，打到單位的部位、場景物件或地面就結束。
+## 砲彈會下墜（Arsenal.GRAVITY）：每幀速度的垂直分量往下加一點，所以彈道是一條低伸的弧線，命中時的方向也略為朝下。
 
 class Shot:
 	var by: Unit
 	var p: Vector3
-	var d: Vector3
-	var speed: float
+	var d: Vector3               # 現在的飛行方向
+	var speed: float             # 現在的速率
 	var pen: float
 	var dmg: float
 	var he := 0.0                # 高爆彈的爆風傷害（0＝沒有）
@@ -21,9 +22,10 @@ var fx: Fx
 var world: Node3D                # 用它取得物理空間
 var _shots: Array[Shot] = []
 
-## 開一槍。spread＝散布（方向上加的亂數幅度）
-func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 1.6, he_radius := 3.0) -> void:
-	var d := (to - from).normalized()
+## 開一槍。spread＝散布（方向上加的亂數幅度）。sight＝false：火控算好仰角，打得到 to（鎖定射擊、敵方）；
+## sight＝true：歸零直瞄，to 只是視線對到的點，比歸零距離遠就會偏低（自由瞄準、瞄準鏡）
+func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 1.6, he_radius := 3.0, sight := false) -> void:
+	var d := Arsenal.zeroed(to - from, speed) if sight else Arsenal.launch(from, to, speed)
 	d = (d + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))).normalized()
 	fx.muzzle(from, d, big)
 	var s := Shot.new()
@@ -48,6 +50,9 @@ func _process(dt: float) -> void:
 			_impact(s, hit)
 		else:
 			s.p += s.d * step
+			var v := s.d * s.speed + Vector3(0, -Arsenal.GRAVITY * dt, 0)      # 下墜
+			s.speed = v.length()
+			s.d = v / s.speed
 			var ground := Gfx.height(s.p.x, s.p.z)
 			if s.p.y < ground:
 				dead = true

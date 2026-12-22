@@ -11,6 +11,7 @@ func ok(name: String, cond: bool, extra := "") -> void:
 
 func _init() -> void:
 	_loadout()
+	_ballistics()
 	_progress()
 	_builder()
 	_catalog()
@@ -20,6 +21,37 @@ func _init() -> void:
 	_meshes()
 	print("全部通過" if _fail == 0 else "有 %d 項失敗" % _fail)
 	quit(1 if _fail else 0)
+
+## 彈道：照 shots.gd 的算法一步一步飛，看彈著在哪裡
+func _fly(from: Vector3, dir: Vector3, speed: float, dist: float) -> Vector3:
+	var p := from
+	var d := dir
+	var dt := 1.0 / 30.0
+	while Vector2(p.x - from.x, p.z - from.z).length() < dist:
+		var step := minf(speed * dt, dist - Vector2(p.x - from.x, p.z - from.z).length() + 0.001)
+		p += d * step
+		var v := d * speed + Vector3(0, -Arsenal.GRAVITY * step / speed, 0)
+		speed = v.length()
+		d = v / speed
+	return p
+
+func _ballistics() -> void:
+	var from := Vector3(0, 3, 0)
+	var worst := 0.0
+	for k: String in Arsenal.SHELLS:
+		var v := float(Arsenal.SHELLS[k].v)
+		for d: float in [30.0, 60.0, 90.0]:
+			var to := Vector3(0, 2.0, d)
+			worst = maxf(worst, absf(_fly(from, Arsenal.launch(from, to, v), v, d).y - to.y))
+	ok("彈道：火控解算的彈著離瞄準點不到 0.25 公尺（三種彈、30／60／90 公尺）", worst < 0.25, "%.2f" % worst)
+	var ap := float(Arsenal.SHELLS.ap.v)
+	var apds := float(Arsenal.SHELLS.apds.v)
+	var level := Vector3(0, 0, 1)
+	var at_zero := _fly(from, Arsenal.zeroed(level, ap), ap, Arsenal.ZERO).y - from.y
+	ok("彈道：歸零直瞄在 50 公尺回到視線上", absf(at_zero) < 0.15, "%.2f" % at_zero)
+	var low := from.y - _fly(from, Arsenal.zeroed(level, ap), ap, 100.0).y
+	ok("彈道：歸零直瞄打 100 公尺會偏低，量和刻度一致", low > 0.8 and absf(low - Arsenal.holdover(100.0, ap)) < 0.25, "偏低 %.2f　刻度 %.2f" % [low, Arsenal.holdover(100.0, ap)])
+	ok("彈道：初速快的脫殼穿甲彈掉得比穿甲彈少", Arsenal.holdover(100.0, apds) < Arsenal.holdover(100.0, ap) * 0.6, "%.2f 對 %.2f" % [Arsenal.holdover(100.0, apds), Arsenal.holdover(100.0, ap)])
 
 func _loadout() -> void:
 	var l := Loadout.new()

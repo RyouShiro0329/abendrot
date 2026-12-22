@@ -221,6 +221,8 @@ func _on_button_down(name: String) -> void:
 		"shell": cycle_shell()
 		"smoke": _smoke()
 		"free": rig.set_free(not rig.free)
+		"rng_up": rig.sight_range = minf(rig.sight_range + ScopeReticle.STEP, minf(200.0, floorf(reach() / ScopeReticle.STEP) * ScopeReticle.STEP))
+		"rng_dn": rig.sight_range = maxf(Arsenal.ZERO, rig.sight_range - ScopeReticle.STEP)
 		"shoulder":
 			if rig.free:
 				rig.shoulder = -rig.shoulder
@@ -509,6 +511,18 @@ func _pen_hint() -> int:
 	var k := pen / maxf(combat._armor(p, n) / maxf(clampf(-n.dot(dir), 0.12, 1.0), 0.3), 1.0)
 	return 1 if k >= 1.15 else (3 if k < 0.9 else 2)
 
+## 目前會用的那隻手臂打出去的初速（瞄準鏡的距離刻度用）；沒有直射武器回傳 0
+func muzzle_speed() -> float:
+	var use := slot_in_use()
+	if use == null or use.kind == "rkt":
+		return 0.0
+	return Arsenal.GATLING_SPEED if use.kind == "gat" else float(cannon_stat(use).v)
+
+## 目前會用的那隻手臂打得到多遠（公尺）
+func reach() -> float:
+	var use := slot_in_use()
+	return muzzle_speed() * (Arsenal.SHELL_LIFE if use and use.kind == "can" else 1.6)
+
 ## 給介面畫散布圈：目前會用的那隻手臂的散布半徑（公尺，在瞄準點上），已經算進縮圈
 func spread_radius() -> float:
 	var use := slot_in_use()
@@ -541,7 +555,7 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	s.shells[shell] = int(s.shells[shell]) - 1
 	var m := s.muzzle.global_position
 	s.reload = float(st.cd)
-	shots.fire(unit, m, aim, float(st.sp) * bloom, st.v, st.pen, st.dmg, true, st.he, 1.6, st.he_radius)
+	shots.fire(unit, m, aim, float(st.sp) * bloom, st.v, st.pen, st.dmg, true, st.he, Arsenal.SHELL_LIFE, st.he_radius, rig.free)
 	recoil = minf(4.0, recoil + 1.0)
 	bloom = minf(3.4, bloom + BLOOM_SHOT)
 	if mod.muz != "flash":                 # 消焰器：開主砲不會驚動敵人
@@ -569,7 +583,7 @@ func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	var m := s.muzzle.global_position
 	_gat_count += 1
 	var chain := 20.0 if Progress.has("sY") and _gat_count % 4 == 0 else 0.0   # 穿甲彈鏈
-	shots.fire(unit, m, aim, float(g.sp) * (1.6 if s.heavy else 1.0) * (1.0 + (bloom - 1.0) * 0.5), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg)
+	shots.fire(unit, m, aim, float(g.sp) * (1.6 if s.heavy else 1.0) * (1.0 + (bloom - 1.0) * 0.5), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg, false, 0.0, 1.6, 3.0, rig.free)
 	_noise(1.5)
 	Sound.i.gatling(m, true)
 	fx.flash(m, 0.95, 1.2)
