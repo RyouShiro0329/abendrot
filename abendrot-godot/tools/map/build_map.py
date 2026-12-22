@@ -604,7 +604,7 @@ geo = dict(bay=[b0, b1], draws=[[d['x'], d['w'] * 2.0] for d in P.DRAWS], beach_
            reinforce_from=[100, 700], observer_route=[[-250, 900], [200, 500]])
 labels = [[t['n'], t['p'][0], t['p'][1]] for t in P.TOWNS] + [[s['n'], s['p'][0], s['p'][1]] for s in P.SITES]
 dz = [{'n': n, 'p': [x, float(zw[0, int(x - GX0)]) + 4], 'land': 1} for n, x in P.LANDINGS]
-json.dump({'k': P.KEY, 'n': '布雷瓦勒戰區', 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [dict({'n': n_, 'g': g_}, **({'e': e_} if e_ else {})) for n_, g_, e_ in P.OBJECTIVES], 'd': '（新地圖製作中）'}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0, 'geo': geo}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
+json.dump({'k': P.KEY, 'sn': '布雷瓦勒戰區', 'n': '布雷瓦勒戰區', 'thn': '布雷瓦勒戰區', 'lv': '等級一', 'rank': 0, 'th': 'L1U', 'intel': 1, 'uni': 1, 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [dict({'n': n_, 'g': g_}, **({'e': e_} if e_ else {})) for n_, g_, e_ in P.OBJECTIVES], 'd': P.BRIEFING}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0, 'geo': geo}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
 # 俯視預覽：顏色加陰影（光從西北來），北在上
 shade = np.clip(.78 + (gxx - gy) * .55, .45, 1.25)[..., None]
 pv = np.clip(CG * shade, 0, 255).astype(np.uint8)

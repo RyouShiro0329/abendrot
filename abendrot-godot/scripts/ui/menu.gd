@@ -45,7 +45,7 @@ func _input(e: InputEvent) -> void:
 
 func _ready() -> void:
 	Game.load_settings()
-	_map = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/l1n/map.json"))
+	_load_map()
 	_mods = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/mods.json"))
 	_book_unit = DevArgs.text("unit") if DevArgs.has("unit") else ""      # 開發用：--menu=unit --unit=代號 --part=部位
 	_book_part = DevArgs.text("part") if DevArgs.has("part") else "all"
@@ -275,7 +275,21 @@ func _sortie() -> void:
 		b.custom_minimum_size = Vector2((c1w - P(8)) / 3.0, P(40))
 		tabs.add_child(b)
 	_put(tabs, pad, P(14), c1w, P(40), panel)
-	_put(_txt("作戰地圖　%s・五區一體" % str(_map.get("sn", "")), 11.7, UiTheme.HEAD), pad, P(63), c1w, P(16), panel)
+	# 作戰地圖：新版與舊版並存，選了哪張會記住
+	var maps := HBoxContainer.new()
+	maps.add_theme_constant_override("separation", roundi(P(4)))
+	for m: Array in Game.MAPS:
+		var on := str(Game.settings.get("map", "brv")) == str(m[0])
+		var mbtn := _box_button(str(m[1]), func():
+			Game.settings.map = str(m[0])
+			Game.save_settings()
+			Game.drop_zone = 0
+			_load_map()
+			show_page(""), on, true, 9.6)
+		mbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		maps.add_child(mbtn)
+	_put(_txt("作戰地圖", 10.4, UiTheme.HEAD), pad, P(60), P(64), P(22), panel).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_put(maps, pad + P(66), P(58), c1w - P(66), P(24), panel)
 	var mb := _box_button("", func(): pass, true, true, 12.06)
 	_put(mb, pad, P(86), c1w, P(36), panel)
 	_put(_txt(str(ms.get("n", "")), 12.06, UiTheme.SEL_TEXT), P(9), 0, c1w * 0.6, P(36), mb).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -316,6 +330,15 @@ func _sortie() -> void:
 		why = "超重 %.1f／%.1f 噸，先到整備減重" % [float(w.total), float(w.cap)]
 	var go := _box_button(why, func(): sortie.emit(Game.drop_zone), true, not w.blocked, 13.23 if not w.blocked else 10.0, 4.63 if not w.blocked else 0.0)
 	_put(go, c2x, panel.size.y - pad - P(44), c2w, P(44), panel)
+
+## 讀出擊頁要顯示的地圖資料（出擊頁選的那一張）
+func _load_map() -> void:
+	var key := str(Game.settings.get("map", "brv"))
+	if not FileAccess.file_exists("res://assets/maps/%s/map.json" % key):
+		key = "l1n"
+		Game.settings.map = key
+	_map = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/%s/map.json" % key))
+	Game.drop_zone = mini(Game.drop_zone, maxi(0, (_map.get("dz", []) as Array).size() - 1))
 
 # ───────────── 整備與天賦共用的外框 ─────────────
 

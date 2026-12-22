@@ -7,7 +7,8 @@ FAIL=0
 say() { echo; echo "== $1 =="; }
 need() { if echo "$OUT" | grep -q -e "$1"; then echo "通過 $2"; else echo "失敗 $2"; FAIL=1; fi; }
 # --fixed-fps 30：每一幀固定算 1/30 秒，不開畫面時才不會因為跑太快而幾乎沒有經過遊戲時間
-sim() { OUT=$(timeout 300 godot --headless --fixed-fps 30 --path . -- --shot=/dev/null --log "$@" 2>&1); if echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "失敗 有程式錯誤："; echo "$OUT" | grep -A2 "SCRIPT ERROR" | head -6; FAIL=1; fi; }
+# 舊的模擬都是照舊圖 l1n 的位置寫的，所以固定開舊圖；新圖的模擬用 simb
+sim() { case " $* " in *" --map="*) M="";; *) M="--map=l1n";; esac; OUT=$(timeout 300 godot --headless --fixed-fps 30 --path . -- --shot=/dev/null --log $M "$@" 2>&1); if echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "失敗 有程式錯誤："; echo "$OUT" | grep -A2 "SCRIPT ERROR" | head -6; FAIL=1; fi; }
 
 say "一、規則與資料檢查"
 godot --headless --path . --import >/dev/null 2>&1
