@@ -184,7 +184,7 @@ func _layout() -> void:
 		extra.append("store")
 	if rig.free and not rig.scope:
 		extra.append("shoulder")
-	if rig.scope:                  # 只有在瞄準鏡裡才有（退出用）。主人 2026-12-22：不需要另外的狙擊模式，自由瞄準不放「瞄準鏡」鍵
+	if _scope_key():
 		extra.append("scope")
 	if _ranging():
 		extra.append("rng_up")
@@ -231,7 +231,7 @@ func _process(dt: float) -> void:
 		_layout()
 	var plain := not over and not asking_evac and cine == ""
 	if (over and not controls.buttons.has("again")) or (asking_evac != controls.buttons.has("evac_yes") and not over) \
-			or (plain and (map_open != controls.buttons.has("tac_in") or (rig.free and not rig.scope and not map_open) != controls.buttons.has("shoulder") or (_ranging() and not map_open) != controls.buttons.has("rng_up") or (rig.scope and not map_open) != controls.buttons.has("scope")
+			or (plain and (map_open != controls.buttons.has("tac_in") or (rig.free and not rig.scope and not map_open) != controls.buttons.has("shoulder") or (_ranging() and not map_open) != controls.buttons.has("rng_up") or (_scope_key() and not map_open) != controls.buttons.has("scope")
 			or (pilot.carried != "" and not map_open) != controls.buttons.has("store") or (pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until) and not map_open != controls.buttons.has("smoke"))):
 		_layout()
 	_tac.visible = map_open and plain
@@ -427,7 +427,7 @@ func _draw() -> void:
 	if map_open:
 		_draw_tac_map(s)
 		return
-	if rig.scope:
+	if rig.scope_k > 0.5:              # 推進瞄準鏡過一半才換成鏡框
 		_draw_scope(s)
 	elif rig.free and _reticle() != 0:      # 自由瞄準：選了歷史分劃就畫在準星上（預設＝只有乾淨的散布圈）
 		var small := _sz(8.5)
@@ -473,7 +473,7 @@ func _draw() -> void:
 		_button("rng_up", "", "距離 ＋")
 		_button("rng_dn", "", "距離 －")
 	if controls.buttons.has("scope"):
-		_button("scope", "", "退出")
+		_button("scope", "", "退出" if rig.scope else "瞄準鏡")
 	if controls.buttons.has("shoulder"):
 		_button("shoulder", "", "右肩 ⇄" if rig.shoulder > 0.0 else "左肩 ⇄")
 	_button("lock", "", "解鎖" if pilot.targeting.auto else "鎖定", "", "lock", pilot.targeting.auto)
@@ -659,6 +659,10 @@ func _draw_scope(s: Vector2) -> void:
 	_text(c + Vector2(r * 0.42, r * 0.5), "%.1f×" % rig.scope_mag, TEXT, _sz(10.5))
 	if _ranging():
 		_text(c + Vector2(r * 0.42, r * 0.5 + _sz(10.5) * 1.3), "裝定 %d 公尺" % int(rig.sight_range), YELLOW, _sz(10.5))
+
+## 要不要有「瞄準鏡」鍵：在瞄準鏡裡一定有（退出用）；手機、平板在自由瞄準時也有（進去用），電腦用滾輪所以不放（主人 2026-12-22）
+func _scope_key() -> bool:
+	return rig.scope or (rig.free and TouchControls.touch_device())
 
 ## 現在用哪一種瞄準鏡分劃（ui/scope_reticle.gd）
 func _reticle() -> int:

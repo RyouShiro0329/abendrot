@@ -127,6 +127,7 @@ func setup() -> void:
 	controls.aimed.connect(func(d: Vector2): rig.aim_drag(d, targeting.foe != null))
 	controls.tapped.connect(tap)
 	controls.pinched.connect(rig.pinch)
+	controls.wheeled.connect(rig.wheel)
 
 ## 側裙網破了：這場剩下的時間就沒有了（舊版還會把配備改回不裝，下一場要重新選）。英系套件被打掉：只剩速度懲罰，回基地才修好
 func _on_fitting_lost(what: String) -> void:
