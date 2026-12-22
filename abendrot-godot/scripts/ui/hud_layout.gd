@@ -94,12 +94,41 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 		var view_r := minf(s.x, s.y) * 0.46
 		buttons["rng_up"] = Rect2(s.x / 2.0 + view_r * 0.78, s.y / 2.0 - u * 3.1, u * 5.2, u * 2.8)
 		buttons["rng_dn"] = Rect2(s.x / 2.0 + view_r * 0.78, s.y / 2.0 + u * 0.3, u * 5.2, u * 2.8)
-	if extra.has("shoulder"):          # 自由瞄準（還沒進瞄準鏡）：羅盤下面並排「換肩」與「瞄準鏡」
-		buttons["shoulder"] = Rect2(s.x / 2.0 - u * 7.3, u * 7.4, u * 7.0, u * 2.4)
-		buttons["scope"] = Rect2(s.x / 2.0 + u * 0.3, u * 7.4, u * 7.0, u * 2.4)
-	elif extra.has("scope"):           # 瞄準鏡裡：視野圓的左邊外側一顆「退出」
+	if extra.has("shoulder"):
+		buttons["shoulder"] = Rect2(s.x / 2.0 - u * 3.5, u * 7.4, u * 7.0, u * 2.4)
+	if extra.has("scope"):             # 瞄準鏡裡：視野圓的左邊外側一顆「退出」
 		var view_r2 := minf(s.x, s.y) * 0.46
 		buttons["scope"] = Rect2(s.x / 2.0 - view_r2 * 0.78 - u * 5.4, s.y / 2.0 - u * 1.4, u * 5.4, u * 2.8)
+	_make_room(s, ["rng_up", "rng_dn", "scope", "shoulder"])
+
+## 臨時出現的鍵（距離＋／－、退出瞄準鏡、換肩）不能壓到別的鍵或兩張受損圖，也不能蓋住畫面中央的準星與分劃
+## （主人 2026-12-22：不要被其他的按鈕擋住）。按鍵配置有好幾種、還能自訂，固定位置一定會有撞到的時候，
+## 所以擺好之後檢查：有重疊就在原位附近找最近的空位（先上下、再左右，一次挪半顆鍵的距離）。
+func _make_room(s: Vector2, names: Array) -> void:
+	var keep := minf(s.x, s.y) * 0.25                  # 準星與分劃佔的範圍（半徑）
+	var centre := Rect2(s / 2.0 - Vector2(keep, keep), Vector2(keep, keep) * 2.0)
+	for name: String in names:
+		if not buttons.has(name):
+			continue
+		var r: Rect2 = buttons[name]
+		var best := r
+		var found := false
+		for ring in range(0, 14):
+			for d: Vector2 in ([Vector2.ZERO] if ring == 0 else [Vector2(0, -ring), Vector2(0, ring), Vector2(ring, 0), Vector2(-ring, 0), Vector2(ring, -ring), Vector2(ring, ring), Vector2(-ring, -ring), Vector2(-ring, ring)]):
+				var t := Rect2(r.position + d * r.size * 0.5, r.size)
+				if t.position.x < 0.0 or t.position.y < 0.0 or t.end.x > s.x or t.end.y > s.y or t.intersects(centre):
+					continue
+				var hit := t.intersects(foe_rect) or t.intersects(self_rect)
+				for other: String in buttons:
+					if other != name and (buttons[other] as Rect2).grow(u * 0.15).intersects(t):
+						hit = true
+				if not hit:
+					best = t
+					found = true
+					break
+			if found:
+				break
+		buttons[name] = best
 
 ## 戰術地圖本體的範圍（aspect＝地圖的寬除以高）
 func tac_rect(s: Vector2, aspect: float) -> Rect2:

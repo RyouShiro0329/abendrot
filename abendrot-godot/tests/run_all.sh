@@ -91,8 +91,7 @@ need "穿深指示 [123]" "瞄準：鎖定敵人時有穿深指示"
 simb --at=-246,-722 --orbit=0.1 --scope=4 --walk=5.4 --frames=200 --grace=99 --calm --nofoes --nocine --trace
 need "瞄準鏡 4.0 倍" "瞄準鏡：進得去、倍率正確"
 need "縮圈 2.9" "瞄準鏡：在瞄準鏡裡走路散布更大"
-simb --at=-246,-722 --orbit=0.1 --free --frames=130 --grace=99 --calm --nofoes --nocine --trace
-need "自由瞄準　有瞄準鏡鍵" "自由瞄準時有「瞄準鏡」鍵"
+for R in 0 1 2 3; do simb --at=-246,-722 --orbit=0.1 --free --reticle=$R --frames=130 --grace=99 --calm --nofoes --nocine --trace; case $R in 1|3) need "自由瞄準　有距離鍵" "自由瞄準的分劃 $R（要裝定距離）：畫得出來、有距離鍵";; *) need "自由瞄準$" "自由瞄準的分劃 $R（固定）：畫得出來、沒有多的鍵";; esac; done
 for R in 0 1 2 3; do sim --map=brv --at=-246,-722 --orbit=0.1 --scope=4 --reticle=$R --range=125 --frames=130 --grace=99 --calm --nofoes --nocine --trace; case $R in 1|3) need "裝定 125 公尺　有距離鍵" "瞄準鏡分劃 $R（要裝定距離）：畫得出來、有距離鍵";; *) need "裝定 125 公尺$" "瞄準鏡分劃 $R（固定刻度）：畫得出來、沒有距離鍵";; esac; done
 simb --at=-30,-500 --orbit=0 --frames=320 --grace=0 --seed=3 --nocine --wreck=油料 --event=reinf
 need "林中油料堆棧已經摧毀" "新圖：油料堆棧打掉會公告"

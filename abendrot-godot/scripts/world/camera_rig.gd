@@ -89,6 +89,7 @@ func set_free(on: bool) -> void:
 	if on == free:
 		return
 	free = on
+	sight_range = 50.0
 	_shoulder_now = shoulder
 	if not on:
 		set_scope(false)
