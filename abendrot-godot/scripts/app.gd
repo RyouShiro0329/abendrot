@@ -77,7 +77,7 @@ func _process(_dt: float) -> void:
 	if DevArgs.has("flowshot") and _frames == int(DevArgs.number("frames", 200)):   # 開發用：拍整個流程跑到這一幀的畫面
 		get_tree().root.get_texture().get_image().save_png(DevArgs.text("flowshot"))
 		get_tree().quit()
-	if DevArgs.has("menu") and DevArgs.has("shot") and _frames == 20:
+	if DevArgs.has("menu") and DevArgs.has("shot") and _frames == int(DevArgs.number("frames", 20.0)):      # 預設第 20 幀拍；--frames 可以指定晚一點（看會動的東西）
 		get_tree().root.get_texture().get_image().save_png(DevArgs.text("shot"))
 		get_tree().quit()
 

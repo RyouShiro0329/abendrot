@@ -5,7 +5,7 @@ extends Control
 ## 所以外面的東西（雨、火光、砲擊閃光、煙柱、地上的漣漪）只能畫在開口的範圍裡——用一塊照開口形狀畫的遮罩（MASK）裁掉，
 ## 主人 2026-12-23：搬到 Godot 時漏了遮罩，雨下得像在掩體裡。
 ## 掩體裡的東西不裁：偽裝網邊緣滴下來的水珠、油燈火焰的搖曳與它照在桌面上的光、閃電照進來的光暈。
-## 偽裝網與帆布隨風擺動在 shaders/title_cover.gdshader。座標一律是封面的 1774 × 887。
+## 偽裝網隨風擺動在 shaders/title_cover.gdshader。座標一律是封面的 1774 × 887。
 ## 還沒搬：照封面亮度算的閃電受光圖（這裡是整張圖提亮加幾塊光暈）。
 
 const COVER := Vector2(1774, 887)
@@ -50,7 +50,7 @@ func _init() -> void:
 	_glow_tex.width = 96
 	_glow_tex.height = 96
 	_cover_mat.shader = load("res://shaders/title_cover.gdshader")
-	_cover_mat.set_shader_parameter("roof", PackedVector2Array(ROOF))
+	_cover_mat.set_shader_parameter("edge", PackedVector2Array(MASK.slice(0, 7)))      # 偽裝網的下緣＝開口的上緣
 	_bg.material = _cover_mat
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
