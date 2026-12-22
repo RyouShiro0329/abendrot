@@ -295,7 +295,7 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 	u.pos.x += u.vel.x * dt
 	u.pos.z += u.vel.z * dt
 	if speed > 0.0 or u.vel.length() > 0.2:
-		var all: Array = [player] + ai.combat.units + ai.combat.wrecks
+		var all: Array = ai.units_near(u.pos)      # 只跟附近的單位、殘骸、座機比（不必把全場掃一遍）
 		for i in Mover.block(u, 0.9 if u.data.get("fod", false) else 2.6, ai.map, all, dt):
 			var p: Dictionary = ai.map.prop_info[i]
 			ai.combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"))

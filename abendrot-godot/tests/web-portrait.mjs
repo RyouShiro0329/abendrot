@@ -22,7 +22,7 @@ await p.waitForTimeout(2500);
 await tap(160, 128);                 // 出擊作戰
 await p.waitForTimeout(2500);
 await p.screenshot({path: out + '/port-1.png'});
-await tap(588, 109);                 // 出擊
+await tap(654, 311);                 // 出擊（選單改版後的位置）
 await p.waitForTimeout(40000);
 await touch('touchStart', 60, 250);  // 搖桿往前推
 for (let i = 1; i <= 10; i++) await touch('touchMove', 60, 250 - i * 6);

@@ -184,7 +184,14 @@ func place(x: float, z: float, facing: float) -> void:
 	_pose(0.0)
 	set_process(not is_static)
 
+static var prof_usec := 0          # 開發用（--prof）：所有單位自己的每幀更新總共花了多久
+
 func _process(dt: float) -> void:
+	var _t0 := Time.get_ticks_usec()
+	_tick(dt)
+	prof_usec += Time.get_ticks_usec() - _t0
+
+func _tick(dt: float) -> void:
 	_time += dt
 	# 位置由操控它的程式更新（座機：battle/player_control.gd；敵方：battle/ai/enemy_ai.gd），因為移動完要先做擋路判定
 	if is_nan(ride_y) or vel.length() > 0.1:   # 搭在登陸艇上被載著走的時候不邁步

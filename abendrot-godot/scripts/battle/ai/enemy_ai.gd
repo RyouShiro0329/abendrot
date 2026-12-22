@@ -12,6 +12,8 @@ extends Node
 ## 每台單位的行為狀態
 class Brain:
 	var squad: Squad
+	var lod_dt := 0.0            # 遠處降頻更新時累積的時間
+	var lod_slot := 0            # 輪到第幾幀更新（錯開，不要全部擠在同一幀）
 	var spec := {}
 	var muzzle: Node3D
 	var muzzle2: Node3D
@@ -102,6 +104,7 @@ func join(u: Unit, squad: Squad) -> void:
 	var b := Brain.new()
 	b.squad = squad
 	b.spec = Spec.of(u)
+	b.lod_slot = _brains.size() % FAR_EVERY
 	b.muzzle = u.get_node_or_null(u.data.get("muz", ^"")) if u.data.get("muz") is NodePath else null
 	b.muzzle2 = u.get_node_or_null(u.data.get("muz2", ^"")) if u.data.get("muz2") is NodePath else null
 	b.turret = u.get_node_or_null(u.data.get("tur", ^"")) if u.data.get("tur") is NodePath else null
@@ -195,8 +198,21 @@ func line_of_sight(a: Vector3, b: Vector3) -> bool:
 	var p: Dictionary = map.prop_info[int(hit.collider.get_meta("prop"))]
 	return p.kind == "flat" or float(p.r) <= 0.5
 
+const FAR_LOD := 260.0            # 比這遠又沒在交戰的單位降低更新頻率（鏡頭看 170 公尺，最遠的發現距離不到 200）
+const FAR_EVERY := 8
+const NEAR_CELL := 24.0
+var _cells := {}
+var _frame := 0
+var prof_usec := 0               # 開發用（--prof）：敵方 AI 每幀總共花了多久
+
 func _process(dt: float) -> void:
-	_time += dt
+	var _t0 := Time.get_ticks_usec()
+	_step(dt)
+	prof_usec += Time.get_ticks_usec() - _t0
+
+func _step(frame_dt: float) -> void:
+	_time += frame_dt
+	_frame += 1
 	var player := combat.player
 	if player == null or not player.alive:
 		return
@@ -206,21 +222,39 @@ func _process(dt: float) -> void:
 		if b and b.squad.fighting and u.pos.distance_to(player.pos) < 75.0:
 			_fighting_near += 1
 	_fighting_near = maxi(1, _fighting_near)
-	_report_tick -= dt
+	_report_tick -= frame_dt
 	var report := _report_tick <= 0.0
 	if report:
 		_report_tick = 0.5
 	var aim_center := player.hull().center()
 	var list: Array[Unit] = combat.units.duplicate()
+	# 把所有單位、殘骸、座機分進 24 公尺見方的格子：車輛算碰撞時只跟自己周圍九格裡的比，不必每台都把全場掃一遍
+	_cells.clear()
+	for o: Unit in [player] + combat.units + combat.wrecks:
+		if is_instance_valid(o):
+			var c := Vector2i(floori(o.pos.x / NEAR_CELL), floori(o.pos.z / NEAR_CELL))
+			if not _cells.has(c):
+				_cells[c] = []
+			(_cells[c] as Array).append(o)
 	air.tick()
-	_squads(dt, report)
+	_squads(frame_dt, report)
 	for u in list:
 		var b := brain(u)
 		if b == null or not u.alive:
 			continue
+		var dt := frame_dt
 		var to_p := player.pos - u.pos
 		var d := to_p.length()
 		var bearing := atan2(to_p.x, to_p.z)
+		# 離座機很遠、又沒在交戰的單位，每 FAR_EVERY 幀才算一次（把這段時間一次補上）。
+		# 為什麼：每台車每一幀都要拿自己和全場所有單位比對碰撞，一百多個單位全算要十幾毫秒，手機與網頁版撐不住（主人 2026-12-22 的影片每秒只有 7 格）。
+		# 門檻比任何單位的發現距離、鏡頭看得到的距離都遠，所以玩家看得到、打得到的範圍內行為完全不變。
+		if d > FAR_LOD and not b.squad.fighting and not u.data.get("air", false):
+			b.lod_dt += dt
+			if (_frame + b.lod_slot) % FAR_EVERY != 0:
+				continue
+			dt = b.lod_dt
+		b.lod_dt = 0.0
 		if b.spec.is_empty():
 			if u.data.get("air", false):   # 空襲的禿鷲、大黃蜂沒有規格表
 				air.step(u, b, dt, d, bearing)
@@ -257,6 +291,17 @@ func _process(dt: float) -> void:
 			driving._rail(u, b, dt, d, bearing)
 		else:
 			driving._vehicle(u, b, dt, d, bearing)
+
+## 某個位置周圍（九格，至少涵蓋 24 公尺）的單位、殘骸與座機：算碰撞用
+func units_near(pos: Vector3) -> Array:
+	var out := []
+	var c := Vector2i(floori(pos.x / NEAR_CELL), floori(pos.z / NEAR_CELL))
+	for dj in range(-1, 2):
+		for di in range(-1, 2):
+			var k := Vector2i(c.x + di, c.y + dj)
+			if _cells.has(k):
+				out.append_array(_cells[k])
+	return out
 
 ## 小隊層級的規則，每幀一次
 func _squads(dt: float, tick: bool) -> void:
