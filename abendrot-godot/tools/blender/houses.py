@@ -70,6 +70,7 @@ def ruin(name, seed):
             hh = 2.2 + rnd.random() * 3.6; t = -L / 2 + (i + .5) * L / n
             at = (t, sy * d / 2, hh / 2 - .2) if ax == 'x' else (sx * w / 2, t, hh / 2 - .2)
             box(m, (L / n + .02, .5, hh) if ax == 'x' else (.5, L / n + .02, hh), at, mul(st, .85 + rnd.random() * .2), kind=WALL)
+    m.new_body(link=True)                                                                      # 瓦礫與掉下來的梁是散落物，本來就疊在一起
     for i in range(7):                                                                         # 瓦礫
         box(m, (.6 + rnd.random() * .8, .5 + rnd.random() * .7, .3 + rnd.random() * .5), ((rnd.random() - .5) * w * 1.2, -d / 2 - rnd.random() * 2.2, .1), mul(st, .8), rot=(rnd.random(), rnd.random(), rnd.random() * 3), kind=WALL)
     box(m, (2.6, .3, .22), (-1, 0, .4), TIMBER, rot=(.2, .1, .6), kind=WALL); box(m, (3.0, .3, .22), (1.4, 1, 1.0), TIMBER, rot=(.5, 0, -.4), kind=WALL)   # 掉下來的梁
@@ -81,14 +82,16 @@ def church(name):
     box(m, (w, d, H + .4), (0, -2, H / 2 - .2), st, kind=WALL); gable(m, w, d, H, H + 4.2, SLATE[0], along='y'); m.parts[-1] = ([v + V((0, -2, 0)) for v in m.parts[-1][0]],) + m.parts[-1][1:]
     for y in (-8, -4.5, -1, 2.5):
         for sx in (1, -1): box(m, (.08, .9, 2.6), (sx * (w / 2 + .02), y, 3.6), DARK, kind=GLASS)
-    T = 5.0; TH = 15.0                                                                          # 鐘樓在正面
-    box(m, (T, T, TH), (0, d / 2 - 2 + T / 2 - .5, TH / 2 - .2), mul(st, .95), kind=WALL)
-    box(m, (T + .5, T + .5, .5), (0, d / 2 - 2 + T / 2 - .5, TH - 3.2), mul(st, .8), kind=WALL)
+    m.new_body()
+    T = 5.0; TH = 15.0; TY = d / 2 - 2 + .36 + T / 2 + .06        # TY＝鐘樓中心：剛好貼在中殿山牆（含屋簷）外面
+    #                                                                          # 鐘樓在正面（和中殿是兩個量體，貼著不嵌進去）
+    box(m, (T, T, TH), (0, TY, TH / 2 - .2), mul(st, .95), kind=WALL)
+    box(m, (T + .5, T + .5, .5), (0, TY, TH - 3.2), mul(st, .8), kind=WALL)
     for a in range(4):                                                                          # 鐘室的開口
         ang = a * math.pi / 2; ox, oy = math.sin(ang) * (T / 2 + .02), math.cos(ang) * (T / 2 + .02)
-        box(m, (1.2, .08, 1.9) if a % 2 == 0 else (.08, 1.2, 1.9), (ox, d / 2 - 2 + T / 2 - .5 + oy, TH - 1.7), DARK, kind=GLASS)
-    box(m, (T + .3, T + .3, 5.5), (0, d / 2 - 2 + T / 2 - .5, TH + 2.55), SLATE[1], kind=ROOF, taper=.06)   # 尖頂
-    box(m, (1.6, .1, 2.8), (0, d / 2 - 2 + T - .47, 1.4), WOOD, kind=WALL)
+        box(m, (1.2, .08, 1.9) if a % 2 == 0 else (.08, 1.2, 1.9), (ox, TY + oy, TH - 1.7), DARK, kind=GLASS)
+    box(m, (T + .3, T + .3, 5.5), (0, TY, TH + 2.55), SLATE[1], kind=ROOF, taper=.06)   # 尖頂
+    box(m, (1.6, .1, 2.8), (0, TY + T / 2 + .03, 1.4), WOOD, kind=WALL)
     return m
 
 def windmill(name):
@@ -97,6 +100,7 @@ def windmill(name):
     tube(m, [(0, 0, 9.0), (0, 0, 10.2), (0, 0, 11.6)], [2.7, 2.2, .3], TIMBER, n=10, kind=WALL)  # 木造風車帽
     box(m, (1.0, .1, 2.0), (0, 3.38, 1.0), WOOD, kind=WALL)
     box(m, (.8, .1, 1.0), (0, 2.95, 5.2), DARK, kind=GLASS)
+    m.new_body(link=True)                                                                      # 風車翼連在轉軸上
     hub = V((0, 2.9, 9.6)); rod(m, (0, 1.6, 9.6), hub, .22, TIMBER, n=6)
     for k in range(4):                                                                          # 四片風車翼（骨架，有一片斷掉）
         a = k * math.pi / 2 + .35; L = 7.2 if k != 2 else 3.4

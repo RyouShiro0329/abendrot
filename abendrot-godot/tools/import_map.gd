@@ -179,6 +179,9 @@ func _props() -> void:
 			meta.hp = e.hp
 		if e.has("seg"):
 			meta.seg = e.seg
+		for extra: String in ["hit", "op", "name"]:      # 打掉有效果的設施（hit）、觀測所（op＝它指揮的砲兵陣地）、顯示名稱
+			if e.has(extra) and str(e[extra]) != "":
+				meta[extra] = e[extra]
 		if e.has("more"):
 			meta.merge(e.more)
 		n.set_meta("prop", meta)

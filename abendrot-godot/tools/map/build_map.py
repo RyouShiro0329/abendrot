@@ -568,7 +568,8 @@ print('鐵軌', n_track, '塊（連續網格）　橋的側牆', n_bridge, '段'
 LANDMARK = {'教堂鐘樓（觀測所）': ('houses/church', 10, 3.14), '河東村教堂（觀測所）': ('houses/church', 10, -1.57), '風車（觀測所）': ('houses/windmill', 4.5, 0), '嶺上墓園小教堂': ('houses/church', 10, 0)}
 for st_ in P.SITES:
     if st_['n'] in LANDMARK:
-        mdl, r_, yw = LANDMARK[st_['n']]; building(mdl, st_['p'][0], st_['p'][1], yw, r_, op=st_.get('op', ''), name=st_['n'])
+        mdl, r_, yw = LANDMARK[st_['n']]
+        building(mdl, st_['p'][0], st_['p'][1], yw, r_, name=st_['n'], **(dict(op=st_['op'], hp=900) if st_.get('op') else {}))     # 當觀測所的打得壞（打掉後它指揮的砲兵陣地就打不準）
 # 聚落：沿著穿過聚落的道路兩側排房子，門朝路
 for tw in P.TOWNS:
     cx_, cz_ = tw['p']; n_h = 0

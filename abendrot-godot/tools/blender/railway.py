@@ -52,6 +52,7 @@ def station(name):
     gable(m, w, d, H, H + 2.6, TILE)
     box(m, (5.0, d + .3, 2.2), (0, 0, H + 1.0), STONE[2], kind=WD); gable(m, 5.0, d + .3, H + 2.1, H + 4.0, TILE, along='y')    # 中央的山牆
     for cx in (-5.5, 5.5): box(m, (.7, .7, 1.5), (cx, 0, H + 2.4), mul(STONE[0], .9), kind=WD)
+    m.new_body(link=True)                                                                                                  # 雨棚接在牆上
     box(m, (w + 1.0, 2.6, .14), (0, d / 2 + 1.3, 2.9), SLATE, kind=WD)                                                        # 月台那一側的雨棚
     for x in (-7.5, -2.5, 2.5, 7.5): box(m, (.14, .14, 2.9), (x, d / 2 + 2.4, 1.45), STEEL, kind=STL)
     for k in range(6):
@@ -65,10 +66,12 @@ def station(name):
 def goods_shed(name):
     m = Model(name); w, d, H = 9.0, 12.0, 3.6
     box(m, (w, d, 1.0), (0, 0, .4), CON[1], kind=CN)                                              # 墊高的卸貨平台
+    m.links.add(m.body); m.new_body()                                                           # 平台是底座
     box(m, (w - .8, d - .8, H), (0, 0, .9 + H / 2), WOOD, kind=WD); gable(m, w - .8, d - .8, .9 + H, .9 + H + 2.2, SLATE, over=.9, along='y')
     for sx in (1, -1): box(m, (.1, 3.0, 2.8), (sx * (w / 2 - .38), 0, 2.3), TIMBER, kind=WD)      # 兩側的大拉門
     for y in (-4, 4): box(m, (.1, .9, .7), (w / 2 - .38, y, 3.4), DARK, kind=0)
-    box(m, (1.6, 2.4, .9), (w / 2 + .8, -4.6, .35), CON[0], kind=CN, rot=(0, .32, 0))             # 斜坡道
+    m.new_body()
+    box(m, (1.6, 2.4, .9), (w / 2 + 1.0, -4.6, .3), CON[0], kind=CN, rot=(0, .32, 0))             # 斜坡道（貼著平台邊，不嵌進去）
     return m
 
 def water_tower(name):
@@ -98,6 +101,7 @@ def wheels(m, L):
 def wagon_box(name, seed):
     rnd = random.Random(seed); m = Model(name); L = 7.6; col = WAGON[rnd.randrange(3)]
     wheels(m, L)
+    m.links.add(m.body); m.new_body()                                                           # 輪子與底架是底座
     box(m, (2.6, L - .2, 2.2), (0, 0, 2.2), col, kind=WD)
     vs = [V((sx * 1.36, sy * (L / 2), 3.3)) for sy in (-1, 1) for sx in (-1, 1)] + [V((0, sy * (L / 2), 3.62)) for sy in (-1, 1)]   # 弧頂（兩片斜面）
     m.add(vs, [[0, 4, 5], [0, 5, 2], [1, 3, 5], [1, 5, 4], [0, 1, 4], [3, 2, 5], [0, 2, 3], [0, 3, 1]], [mul(col, .75)] * 6, WD, smooth=False)
@@ -109,18 +113,30 @@ def wagon_flat(name, seed):
     rnd = random.Random(seed); m = Model(name); L = 7.6
     wheels(m, L)
     box(m, (2.6, L, .16), (0, 0, 1.17), WOOD, kind=WD)
+    m.links.add(m.body); m.new_body()                                                           # 底架與平板是底座
     for sx in (-1.24, 1.24):
         for y in (-3, -1, 1, 3): box(m, (.1, .1, .8), (sx, y, 1.6), TIMBER, kind=WD)
     box(m, (2.1, 2.6, 1.3), (0, -1.9, 1.9), TARP, kind=CV, taper=.86)                              # 帆布蓋著的貨
+    m.new_body()
     for k in range(3): box(m, (.9, .9, .8), ((k - 1) * .95, 1.6 + (k % 2) * .9, 1.65), WOOD if k != 1 else WOOD_D, kind=WD, rot=(0, 0, rnd.random() * .3))
     return m
 
 def crates(name, seed):
-    rnd = random.Random(seed); m = Model(name)
-    for k in range(6):
-        s = .8 + rnd.random() * .4
-        box(m, (s, s * (1 + rnd.random() * .6), s * .8), ((rnd.random() - .5) * 3.2, (rnd.random() - .5) * 2.6, s * .4 + (.85 if k > 3 else 0)), WOOD if k % 2 else WOOD_D, kind=WD, rot=(0, 0, rnd.random() * 1.5))
-    tube(m, [(1.5, -1.3, 0), (1.5, -1.3, 1.1)], [.36, .36], rgb(0x4d5a4a), n=8, kind=STL); tube(m, [(2.3, -1.2, 0), (2.3, -1.2, 1.1)], [.36, .36], rgb(0x5a4a3a), n=8, kind=STL)
+    """木箱堆：幾個木箱與兩個油桶。每個都是獨立的物體，擺的時候互相不能穿過（位置用試的，會碰到已經擺好的就換一個）。"""
+    rnd = random.Random(seed); m = Model(name); placed = []
+    def put(sx, sy, sz, z0):
+        for _ in range(60):
+            x, y = (rnd.random() - .5) * 3.4, (rnd.random() - .5) * 2.8; r = math.hypot(sx, sy) / 2 + .06
+            if all(math.hypot(x - px, y - py) > r + pr for px, py, pr, pz in placed if abs(pz - z0) < .5):
+                placed.append((x, y, r, z0)); return x, y
+        return None
+    for k in range(5):
+        s_ = .8 + rnd.random() * .4; d_ = s_ * (1 + rnd.random() * .5); pos = put(s_, d_, s_ * .8, 0)
+        if pos:
+            m.new_body(); box(m, (s_, d_, s_ * .8), (pos[0], pos[1], s_ * .4), WOOD if k % 2 else WOOD_D, kind=WD, rot=(0, 0, rnd.random() * 1.5))
+    for col in (rgb(0x4d5a4a), rgb(0x5a4a3a)):
+        pos = put(.8, .8, 1.1, 0)
+        if pos: m.new_body(); tube(m, [(pos[0], pos[1], 0), (pos[0], pos[1], 1.1)], [.36, .36], col, n=8, kind=STL)
     return m
 
 def bridge_side(name, seed):
@@ -152,6 +168,7 @@ def ammo_bunker(name, seed):
     box(m, (6.4, .7, 3.0), (0, 2.6, 1.3), CON[0], kind=CN); box(m, (6.8, .9, .3), (0, 2.6, 2.9), CON[2], kind=CN)
     box(m, (2.0, .12, 2.1), (0, 3.0, 1.05), rgb(0x3f4a44), kind=STL); box(m, (.1, .14, 2.1), (0, 3.02, 1.05), DARK, kind=STL)
     for sx in (-1, 1): box(m, (.7, 2.6, 2.2), (sx * 3.4, 3.6, .9), CON[1], kind=CN, rot=(0, 0, sx * .5))   # 門口兩側的翼牆
+    m.new_body(link=True)                                                                      # 覆土本來就蓋在掩體上
     clump(m, (0, -1.0, .4), 3.7, [TURF, mul(TURF, .9), mul(TURF, 1.08)], rnd, sub=2, sc=(1.05, 1.25, .78), lump=.16)   # 覆土
     tube(m, [(1.2, -1.2, 2.6), (1.2, -1.2, 3.9)], [.14, .14], STEEL, n=5, kind=STL); tube(m, [(1.2, -1.2, 3.9), (1.2, -1.2, 4.05)], [.26, .26], STEEL, n=6, kind=STL)
     return m

@@ -93,6 +93,9 @@ func _run(kind: String) -> void:
 	var player := combat.player
 	match kind:
 		"reinf":
+			if theater.lost.has("油料") or theater.lost.has("預備隊"):      # 油料或預備隊被打掉：增援來不了
+				combat.announced.emit("【隨機事件】敵方想調裝甲增援，但%s" % ("車輛缺油，開不過來" if theater.lost.has("油料") else "預備隊已經被殲滅"))
+				return
 			var squad := ai.new_squad("裝甲增援", {"r": [[MapGeo.reinforce_from.x, MapGeo.reinforce_from.y], [player.pos.x, player.pos.z]]})
 			squad.fighting = true
 			squad.helping = true

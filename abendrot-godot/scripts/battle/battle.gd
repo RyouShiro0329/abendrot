@@ -372,6 +372,17 @@ func _dev() -> void:
 		end(mission.completed(), "測試撤離")
 	if DevArgs.has("report"):
 		ai.force_report()
+	if DevArgs.has("wreck") and _frames == 40:      # 開發用：--wreck=名稱 直接毀掉某個設施（小隊名、hit 的種類、或「觀測所」），測打掉之後的效果
+		var what := DevArgs.text("wreck")
+		for sq in ai.squads:
+			if sq.name == what or str(sq.info.get("hit", "")) == what:
+				for u: Unit in sq.members.duplicate():
+					if u.alive:
+						combat.kill(u, false)
+		for i in map.prop_info.size():
+			var pi: Dictionary = map.prop_info[i]
+			if map.props[i] != null and (str(pi.get("hit", "")) == what or (what == "觀測所" and pi.has("op"))):
+				combat.hit_prop(i, Vector3(pi.x, Gfx.height(pi.x, pi.z) + 1.0, pi.z), 99999.0, true)
 	if DevArgs.has("spin"):                # 開發用：--spin[=每幀弧度] 鏡頭一直轉，每 10 幀印出畫面負擔，單幀超過 0.25 秒印出［卡頓］（找轉鏡頭卡頓用，可配 --nopreheat 比對）
 		rig.orbit += DevArgs.number("spin", 0.03)
 		var now := Time.get_ticks_usec()
