@@ -87,6 +87,7 @@
 | `tools/blender/kit.py` | Blender 建模共用工具（收集三角形、算法線與環境遮蔽、匯出） |
 | `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`railway.py`、`tools/import_flora.gd` | 植被、障礙物、房屋、鐵路與橋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/`、`assets/railway/`。每次產生都會跑模型檢查（面朝內、破口） |
 | `scripts/world/map_geo.gd` | 地圖的地理資料（低潮線、崖腳、谷口、鐵道、地雷、分區、戰術格）；各戰場程式都問它，不再各自寫死座標 |
+| `tools/blender/buildings.py`、`tools/import_buildings.gd` | 任務目標建築（機庫、油庫、指揮所、雷達站）的新外形，換進 `assets/units/` 的單位檔；重新轉單位後要再跑一次 |
 | `tools/map/plan.py`、`tools/map/build_map.py` | 新地圖（代號 brv）的正本與產生工具：地形、工事地基、射界檢查、障礙物、民房與植被的擺放 |
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
 | `tools/bake_book.mjs` | 把舊版百科的說明文字轉成 `assets/data/book.json` |
