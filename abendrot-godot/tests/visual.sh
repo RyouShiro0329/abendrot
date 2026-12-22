@@ -32,7 +32,7 @@ echo "$LIST" | while IFS='|' read -r NAME ARGS; do
 	[ -z "$NAME" ] && continue
 	rm -f $O/$NAME.png
 	# shellcheck disable=SC2086
-	xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --fixed-fps 30 --rendering-driver opengl3 --resolution 712x320 -- --shot=$O/$NAME.png --nohud --seed=3 --grace=99 --nocine $ARGS >/dev/null 2>&1
+	xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --fixed-fps 30 --rendering-driver opengl3 --resolution 712x320 -- --shot=$O/$NAME.png --nohud --seed=3 --grace=99 --nocine --map=l1n $ARGS >/dev/null 2>&1
 	if [ ! -f $O/$NAME.png ]; then echo "失敗 畫面 $NAME：沒有拍到"; echo x >> $O/.fail; continue; fi
 	if [ "$MODE" = "--update" ]; then cp $O/$NAME.png $G/$NAME.png; echo "更新 $NAME"; continue; fi
 	if [ ! -f $G/$NAME.png ]; then echo "不同 畫面 $NAME：沒有基準圖（先跑 --update）"; continue; fi
