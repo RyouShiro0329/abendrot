@@ -85,7 +85,7 @@ def lock_i():
     b+=f'<g transform="translate(0 790) skewY(-3.6)"><g transform="translate(0 36)"><rect x="40" y="-262" width="1160" height="312" fill="{INK}"/>{t}</g></g>'
     la,*_=line(DEL,'ABENDROT',60,0,36,INK,W)
     b+=f'<g transform="translate(0 930) skewY(-3.6)"><g transform="translate(0 36)"><rect x="240" y="-64" width="760" height="82" fill="{RED}"/>{la}</g></g>'
-    return svg(f'0 0 {W} 960',b,d)
+    return svg(f'0 0 {W} 990',b,d)
 # j: cartridge case head
 def arc(f,s,size,R,a0,step,fill,inv=False):
     o=''
