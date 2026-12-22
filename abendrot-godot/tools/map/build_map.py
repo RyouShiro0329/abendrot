@@ -592,16 +592,35 @@ for k_, ang in enumerate((2.5, 3.6, 4.7)):
     thing('railway/ammo_bunker_a' if k_ % 2 else 'railway/ammo_bunker_b', bx2, bz2, math.atan2(bx2 - qx, bz2 - qz), kind='brick', r=4.0, hp=700, col=0x9d9785, hit='彈藥')
 thing('railway/crates_a', qx + 4, qz + 3, 1.0, kind='brick', r=1.8, hp=60, col=0x6b5540)
 mx0, mz0 = P.MANOR['p']; mhx, mhz = P.MANOR['hx'], P.MANOR['hz']
+wall_gaps = []                                                                                 # 圍牆除了大門以外被道路穿過的地方（邏輯檢查會列出來：公路不該穿過有圍牆的院子）
 yard_k = sm(8.0, 0.0, np.maximum(np.maximum(np.abs(X - mx0) - mhx - 2, np.abs(Z - mz0) - mhz - 2), 0)) * (d_road > w_road + 2)     # 莊園的院子整平（路面不動）
 h = h * (1 - yard_k) + float(hgt(mx0, mz0)[0]) * yard_k
 for k_ in range(-int(mhx // 4), int(mhx // 4) + 1):
     for wz_ in (mz0 - mhz, mz0 + mhz):
-        if not way_hit(mx0 + k_ * 4, wz_, 2.4) and cell(T, mx0 + k_ * 4, wz_) not in (3, 4): thing('houses/stone_wall_a' if k_ % 2 else 'houses/stone_wall_b', mx0 + k_ * 4, wz_, 0, kind='brick', r=2.0, hp=260, grp='莊園圍牆', level=1)
+        if way_hit(mx0 + k_ * 4, wz_, 2.4): wall_gaps.append(('莊園圍牆被路穿過', round(mx0 + k_ * 4), round(wz_)))
+        elif cell(T, mx0 + k_ * 4, wz_) not in (3, 4): thing('houses/stone_wall_a' if k_ % 2 else 'houses/stone_wall_b', mx0 + k_ * 4, wz_, 0, kind='brick', r=2.0, hp=260, grp='莊園圍牆', level=1)
 for k_ in range(-int(mhz // 4) + 1, int(mhz // 4)):
     for wx_ in (mx0 - mhx, mx0 + mhx):
         if wx_ > mx0 and abs(k_) <= 1: continue                                                 # 東側留大門（朝公路）
-        if not way_hit(wx_, mz0 + k_ * 4, 2.4): thing('houses/stone_wall_a' if k_ % 2 else 'houses/stone_wall_b', wx_, mz0 + k_ * 4, math.pi / 2, kind='brick', r=2.0, hp=260, grp='莊園圍牆', level=1)
+        if way_hit(wx_, mz0 + k_ * 4, 2.4): wall_gaps.append(('莊園圍牆被路穿過', round(wx_), round(mz0 + k_ * 4)))
+        else: thing('houses/stone_wall_a' if k_ % 2 else 'houses/stone_wall_b', wx_, mz0 + k_ * 4, math.pi / 2, kind='brick', r=2.0, hp=260, grp='莊園圍牆', level=1)
 for sgn in (-1, 1): thing('railway/gate_pillar', mx0 + mhx, mz0 + sgn * 6.4, 0, r=.7)
+# 莊園裡面（被徵用當指揮所的莊園，主屋朝南）：大門進來的碎石車道繞到屋前的噴水池前院；西北角是馬車房（當車庫），前面停卡車；
+# 大門內側是門房；屋前停軍官座車；北牆內一排白楊；西南角是果園。所有東西都在圍牆裡、不壓車道。
+MAN_FOUNT = (mx0, mz0 - 17); MAN_DRIVE = [(mx0 + mhx, mz0), (mx0 + 22, mz0), (mx0 + 14, mz0 - 12), (mx0 + 8, mz0 - 17)]
+MAN_BARN = (mx0 - 24, mz0 + 19); MAN_LODGE = (mx0 + 27, mz0 + 18)
+thing('manor/fountain', MAN_FOUNT[0], MAN_FOUNT[1], 0, r=2.9, grp='莊園前院', level=1)
+building('houses/barn', MAN_BARN[0], MAN_BARN[1], 0, 8.0, grp='莊園前院', level=1)
+building('houses/cottage_a', MAN_LODGE[0], MAN_LODGE[1], math.pi / 2, 5.0, grp='莊園前院', level=1)
+for k_, (dx_, mdl_) in enumerate(((-9.5, 'manor/truck_a'), (-5.5, 'manor/truck_b'))):                    # 車庫前並排停的卡車（車頭朝南）
+    thing(mdl_, MAN_BARN[0] + 13 + k_ * 4.0, MAN_BARN[1] - 1, 0, kind='brick', r=2.6, hp=160, col=0x5a5f58, grp='莊園前院', level=1)
+for k_, mdl_ in enumerate(('manor/staff_car_a', 'manor/staff_car_b')):                                   # 屋前斜停的軍官座車
+    thing(mdl_, mx0 + 13.5 + k_ * 3.4, mz0 - 22.5 - k_ * .6, .5, kind='brick', r=1.9, hp=90, col=0x5a5f58, grp='莊園前院', level=1)
+thing('railway/crates_a', MAN_BARN[0] - 4, MAN_BARN[1] - 10.5, .4, kind='flat', col=0x6b5540)
+for k_ in range(5): thing('flora/poplar_a' if k_ % 2 else 'flora/poplar_b', mx0 - 4 + k_ * 6.5, mz0 + mhz - 3.5, k_ * 1.7, kind='tree', r=.5, col=0x6a7c3a)     # 北牆內的白楊
+for ix_ in range(3):
+    for iz_ in range(3): thing('flora/apple_a' if (ix_ + iz_) % 2 else 'flora/apple_b', mx0 - 30 + ix_ * 6.5, mz0 - 25 + iz_ * 6.5, ix_ * 2.1 + iz_, kind='tree', r=.45, col=0x6a7c3a)   # 西南角的果園
+for sx_ in (-1, 1): thing('flora/bush_a', mx0 + sx_ * 6.5, mz0 - 8.6, sx_, kind='bush', r=0, col=0x6a7c3a)     # 屋門兩側的灌木
 taken.append((mx0, mz0, max(mhx, mhz) + 4))
 print('鐵軌', n_track, '塊（連續網格）　橋', n_bridge, '座', [(b_[0], b_[1], '長 %.0f' % (b_[4] * 2)) for b_ in bridges])
 
@@ -726,13 +745,22 @@ for e in props:
     front = np.zeros((GH, GW), bool)
     front[sl] = (np.abs((X[sl] - e['x']) * fz2 - (Z[sl] - e['z']) * fx2) < 2.2 + .8 * yard_n[sl]) & (((X[sl] - e['x']) * fx2 + (Z[sl] - e['z']) * fz2) > 0) & (dd_ < e['r'] + 9) & (d_road[sl] < w_road[sl] + 11)
     repaint(front, (140, 122, 92))
+# 莊園：圍牆裡整片是草坪；車道、噴水池前院、車庫前是碎石地
+in_manor = (np.abs(X - mx0) < mhx - .5) & (np.abs(Z - mz0) < mhz - .5)
+repaint(in_manor, (118, 142, 82))
+d_drive = np.full(X.shape, 1e9)
+for (ax_, az_), (bx_, bz_) in zip(MAN_DRIVE[:-1], MAN_DRIVE[1:]):
+    t_ = np.clip(((X - ax_) * (bx_ - ax_) + (Z - az_) * (bz_ - az_)) / ((bx_ - ax_) ** 2 + (bz_ - az_) ** 2), 0, 1); d_drive = np.minimum(d_drive, np.hypot(X - ax_ - (bx_ - ax_) * t_, Z - az_ - (bz_ - az_) * t_))
+gravel = (d_drive < 2.3 + .5 * yard_n) | (np.hypot(X - MAN_FOUNT[0], Z - MAN_FOUNT[1]) < 9.5 + yard_n) | ((np.abs(X - MAN_BARN[0] - 8) < 15 + yard_n) & (np.abs(Z - MAN_BARN[1] + 4) < 9 + yard_n))
+gravel |= (np.abs(X - mx0 - 15) < 6.5) & (np.abs(Z - mz0 + 22) < 4.5)                                   # 座車停的地方
+repaint(gravel & in_manor, (158, 150, 128))
 for st_ in P.SITES:
     if '農莊' in st_['n'] or '酒莊' in st_['n'] or '醫院' in st_['n']:
         fx_, fz_ = st_['p']; repaint((np.abs(X - fx_ + 1) < 18.5 + yard_n) & (np.abs(Z - fz_ - 1) < 17.5 + yard_n), (148, 132, 100))
 repaint((np.abs(X - ox_) < 50 + 3 * yard_n) & (Z > oz_ + 16) & (Z < oz_ + 88 + 3 * yard_n) & (T == 1), (120, 138, 84))
 
 # ================= 邏輯檢查：東西有沒有擺在不該擺的地面上 =================
-odd = []
+odd = list(wall_gaps)
 FIELD, ROADT, RAILT, CONC = 1, 5, 6, 7
 for e in props:
     t_ = int(cell(TG, e['x'], e['z'])); nm = e.get('model', e['kind'])
