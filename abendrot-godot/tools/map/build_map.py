@@ -55,7 +55,16 @@ d_road = np.full((GH, GW), 999.); w_road = np.full((GH, GW), 2.4)
 for rd in roads:
     d_ = dist_to([rd['q']]); nearer = d_ < d_road
     w_road = np.where(nearer, rd['w'], w_road); d_road = np.minimum(d_road, d_)
-d_rail = dist_to([rail, spur])
+def side_line(z0, z1, off):
+    """和正線平行的側線：取正線在 z0～z1 之間的那一段往旁邊平移 off 公尺，兩頭各用一小段斜線接回正線（道岔）。"""
+    seg = [p for p in rail if z0 <= p[1] <= z1]; out = []
+    for i, (x, z) in enumerate(seg):
+        a_, b_ = seg[max(i - 1, 0)], seg[min(i + 1, len(seg) - 1)]; tx, tz = b_[0] - a_[0], b_[1] - a_[1]; L_ = math.hypot(tx, tz) or 1
+        k = min(1.0, i * 4.0 / 14.0, (len(seg) - 1 - i) * 4.0 / 14.0)                 # 兩頭 14 公尺內慢慢岔出去
+        out.append((x + tz / L_ * off * k * (1 if tz >= 0 else -1) * (1 if True else 1), z - tx / L_ * off * k * (1 if tz >= 0 else -1)))
+    return np.array(out)
+sidings = [side_line(sd['z'][0], sd['z'][1], sd['off']) for sd in P.SIDINGS]
+d_rail = dist_to([rail, spur] + sidings)
 on_way = (d_road < w_road + 1.6) | (d_rail < 3.4)                                  # 路面與路基（含路肩）
 def cell(a, x, z): return a[int(np.clip(z - GZ0, 0, GH - 1)), int(np.clip(x - GX0, 0, GW - 1))]
 def way_hit(x, z, r):
@@ -224,6 +233,12 @@ for o in P.BEACH_OPTIONAL:
         place('%s %d' % (o['n'], k + 1), [dict(u=o['u'], x=x, band=o['band'], off=o['off'], dir=P.SEA)], opt=.6, **({o['flag']: True} if o.get('flag') else {}))
 for g in P.MOBILE_GROUPS:                             # 機動部隊：只記編成與巡邏路線
     patrols.append(dict(n=g['n'], t=[CAT[u_] for u_ in g['u']], r=[list(q_) for q_ in g['r']], **{k: g[k] for k in ('opt', 'amb', 'lure', 'hit') if g.get(k)}))
+# 採石場：往山裡挖一個平底坑（坑底和最低的那一側等高，所以一邊開口、三邊是坑壁）
+qx, qz = P.QUARRY['p']; qr = P.QUARRY['r']
+dq = np.hypot(X - qx, Z - qz) + 2.5 * noise(12, 41)
+q_floor = float(h[dq < qr + 4].min()) + .3
+h = np.where(dq < qr + 3, h * (1 - sm(qr + 3, qr - 1, dq)) + np.minimum(h, q_floor) * sm(qr + 3, qr - 1, dq), h)
+site_xy.append((qx, qz)); site_r.append(qr + 6)
 # 中谷口的反戰車壕：橫切谷口，深 1.6 公尺，邊坡不陡（走得過去，但會慢）
 ad = P.AT_DITCH; az = band_z(ad['x'], ad['band'], ad['off'])
 d_at = np.hypot(np.maximum(np.abs(X - ad['x']) - ad['half'], 0), Z - az)
@@ -315,7 +330,7 @@ TG = T.copy(); CG = C.copy()                                                    
 water = (T == 3) | ((T == 4) & (d_riv < wr))
 for lines, w, kind, typ, col in [([r['q'] for r in roads if not r['pv'] and r['w'] > 2], 2.4, 1, 5, (128, 104, 78)), ([r['q'] for r in roads if not r['pv'] and r['w'] <= 2], 1.8, 1, 5, (128, 104, 78)),
                                  ([r['q'] for r in roads if r['pv'] and r['w'] < 3], 2.6, 2, 5, (122, 116, 104)), ([r['q'] for r in roads if r['pv'] and r['w'] >= 3], 3.2, 2, 5, (122, 116, 104)),
-                                 ([rail, spur], 2.6, 3, 6, (96, 88, 80)), (ditches, 3.6, 5, 8, (104, 86, 64))]:
+                                 ([rail, spur] + sidings, 2.6, 3, 6, (96, 88, 80)), (ditches, 3.6, 5, 8, (104, 86, 64))]:
     if not lines: continue
     d = dist_to(lines); v = np.clip(d / w * 100, 0, 255)
     take = (v < 250) & ~water & ((feat[..., 1] == 0) | (v < feat[..., 0]))
@@ -394,6 +409,74 @@ HOUSES = [('houses/cottage_a', 5.2), ('houses/cottage_b', 5.6), ('houses/house_a
 STONE_C, LEAF_C, HEDGE_C = 0xb8ae98, 0x55693a, 0x4d5f34
 def building(model, x, z, yaw, r, **kw):
     props.append(dict(model=model, x=round(x, 2), z=round(z, 2), yaw=round(yaw, 3), kind='solid', r=r, col=STONE_C, **kw)); taken.append((x, z, r))
+# ---------- 鐵路：鐵軌、止衝擋、車站、前進卸貨場、貨車廂 ----------
+def along(pl, step):
+    """沿折線每 step 公尺給一個點與方向：(x, z, 方向x, 方向z)"""
+    acc = 0.0; nxt = step / 2
+    for i in range(len(pl) - 1):
+        (ax_, az_), (bx_, bz_) = pl[i], pl[i + 1]; L_ = math.hypot(bx_ - ax_, bz_ - az_)
+        if L_ < 1e-6: continue
+        while nxt <= acc + L_:
+            t = (nxt - acc) / L_; yield ax_ + (bx_ - ax_) * t, az_ + (bz_ - az_) * t, (bx_ - ax_) / L_, (bz_ - az_) / L_; nxt += step
+        acc += L_
+def thing(model, x, z, yaw, kind='solid', r=0.0, col=STONE_C, **kw):
+    props.append(dict(model=model, x=round(float(x), 2), z=round(float(z), 2), yaw=round(float(yaw), 3), kind=kind, r=r, col=col, **kw))
+    if r > 0: taken.append((x, z, r))
+n_track = 0
+for ln in [rail, spur] + sidings:
+    for x, z, tx, tz in along(ln, 4.0):
+        thing('railway/rail_track', x, z, math.atan2(tx, tz), kind='flat', col=0x4b4a46, tilt=1); n_track += 1
+for ln in [rail[::-1], spur] + [sl_ for sl_ in sidings] + [sl_[::-1] for sl_ in sidings]:      # 每條線的盡頭一座止衝擋（正線的北端出地圖，不用）
+    (ex, ez), (px_, pz_) = ln[-1], ln[-2]
+    if P.Z0 + 10 < ez < P.Z1 - 10: thing('railway/buffer_stop', ex, ez, math.atan2(ex - px_, ez - pz_) + math.pi, r=1.0, col=0x9a4f3d, block=1)
+def rail_x(z): return float(rail[np.argmin(np.abs(rail[:, 1] - z)), 0])
+for nm_, zc, has_station in (('車站', 650.0, True), ('前進卸貨場', 190.0, False)):
+    xr_ = rail_x(zc)
+    for k_ in (-1, 0, 1): thing('railway/platform', rail_x(zc + k_ * 8) - 4.6, zc + k_ * 8, 0, r=1.7, col=0x9d9785, block=1)       # 月台在正線西側
+    if has_station:
+        thing('railway/station', xr_ - 11.4, zc, -math.pi / 2, r=8.5)                               # 車站正面（雨棚）朝鐵道
+        thing('railway/goods_shed', rail_x(zc + 40) - 10.6, zc + 40, 0, r=5.5)
+        thing('railway/signal', rail_x(zc + 62) - 3.2, zc + 62, 0, kind='tree', r=.2, hp=20, col=0x4b4a46); thing('railway/signal', rail_x(zc - 56) - 3.2, zc - 56, math.pi, kind='tree', r=.2, hp=20, col=0x4b4a46)
+    else:
+        thing('railway/goods_shed', rail_x(zc + 26) - 10.6, zc + 26, 0, r=5.5)
+    thing('railway/crates_a', rail_x(zc - 17) - 7.0, zc - 17, .4, kind='brick', r=1.8, hp=60, col=0x6b5540); thing('railway/crates_b', xr_ - 9.5, zc - 21, 2.1, kind='brick', r=1.8, hp=60, col=0x6b5540)
+wt = [s_['p'] for s_ in P.SITES if '水塔' in s_['n']][0]
+thing('railway/water_tower', rail_x(wt[1]) - 7.5, wt[1], 0, r=3.0)
+for sl_ in sidings:                                                                            # 側線上停幾節貨車廂
+    k_ = 0
+    for x, z, tx, tz in along(sl_[5:-5], 9.4):
+        if k_ in (1, 2, 3, 5): thing(('railway/wagon_box_a', 'railway/wagon_flat', 'railway/wagon_box_b', 'railway/wagon_flat')[k_ % 4], x, z, math.atan2(tx, tz), r=2.4, col=0x6a5a48, block=1)
+        k_ += 1
+# ---------- 橋：石拱橋的側牆與護欄；沼澤堤道的木欄；溪上的矮石欄 ----------
+n_bridge = 0
+for rd in roads:
+    for kind_, test, step, off_ in (('bridge', lambda x, z: bool(cell(bridge, x, z)) and cell(d_riv, x, z) < cell(wr, x, z) + 7, 6.0, .95), ('causeway', lambda x, z: bool(cell(bridge, x, z)) and cell(d_riv, x, z) >= cell(wr, x, z) + 7, 6.0, .9),
+                                   ('culvert', lambda x, z: cell(d_str, x, z) < 3.2 and cell(d_riv, x, z) > cell(wr, x, z) + 9, 4.0, .8)):
+        for x, z, tx, tz in along(rd['q'], step):
+            if not (P.X0 + 8 < x < P.X1 - 8 and P.Z0 + 8 < z < P.Z1 - 8) or not test(x, z): continue
+            nx_, nz_ = tz, -tx; yw = math.atan2(tx, tz)
+            for sd in (1, -1):
+                px_, pz_ = x + nx_ * sd * (rd['w'] + off_), z + nz_ * sd * (rd['w'] + off_)
+                if kind_ == 'bridge': thing('railway/bridge_side_a' if n_bridge % 2 else 'railway/bridge_side_b', px_, pz_, yw if sd > 0 else yw + math.pi, r=.5, block=1); n_bridge += 1
+                elif kind_ == 'causeway': thing('railway/causeway_rail', px_, pz_, yw, kind='flat', col=0x6b5540)
+                else: thing('houses/stone_wall_a', px_, pz_, yw + math.pi / 2, r=.5, block=1)
+# ---------- 採石場的彈藥掩體（可以打，打掉有效果）；指揮所莊園的圍牆與門柱 ----------
+for k_, ang in enumerate((2.5, 3.6, 4.7)):
+    bx2, bz2 = qx + math.cos(ang) * (qr - 7), qz + math.sin(ang) * (qr - 7)
+    thing('railway/ammo_bunker_a' if k_ % 2 else 'railway/ammo_bunker_b', bx2, bz2, math.atan2(bx2 - qx, bz2 - qz), kind='brick', r=4.0, hp=700, col=0x9d9785, hit='彈藥')
+thing('railway/crates_a', qx + 4, qz + 3, 1.0, kind='brick', r=1.8, hp=60, col=0x6b5540)
+mx0, mz0 = P.MANOR['p']; mhx, mhz = P.MANOR['hx'], P.MANOR['hz']
+for k_ in range(-int(mhx // 4), int(mhx // 4) + 1):
+    for wz_ in (mz0 - mhz, mz0 + mhz):
+        if not way_hit(mx0 + k_ * 4, wz_, 2.4) and cell(T, mx0 + k_ * 4, wz_) not in (3, 4): thing('houses/stone_wall_a' if k_ % 2 else 'houses/stone_wall_b', mx0 + k_ * 4, wz_, 0, kind='brick', r=2.0, hp=260)
+for k_ in range(-int(mhz // 4) + 1, int(mhz // 4)):
+    for wx_ in (mx0 - mhx, mx0 + mhx):
+        if wx_ > mx0 and abs(k_) <= 1: continue                                                 # 東側留大門（朝公路）
+        if not way_hit(wx_, mz0 + k_ * 4, 2.4): thing('houses/stone_wall_a' if k_ % 2 else 'houses/stone_wall_b', wx_, mz0 + k_ * 4, math.pi / 2, kind='brick', r=2.0, hp=260)
+for sgn in (-1, 1): thing('railway/gate_pillar', mx0 + mhx, mz0 + sgn * 6.4, 0, r=.7)
+taken.append((mx0, mz0, max(mhx, mhz) + 4))
+print('鐵軌', n_track, '段　橋的側牆', n_bridge, '段')
+
 # 地標建築放在正本指定的位置
 LANDMARK = {'教堂鐘樓（觀測所）': ('houses/church', 10, 3.14), '河東村教堂（觀測所）': ('houses/church', 10, -1.57), '風車（觀測所）': ('houses/windmill', 4.5, 0), '嶺上墓園小教堂': ('houses/church', 10, 0)}
 for st_ in P.SITES:
@@ -523,7 +606,7 @@ FIELD, ROADT, RAILT, CONC = 1, 5, 6, 7
 for e in props:
     t_ = int(cell(TG, e['x'], e['z'])); nm = e.get('model', e['kind'])
     if e.get('block'): continue
-    if t_ in (3, 4) and not str(nm).startswith('obstacles/'): odd.append(('在水裡', nm, round(e['x']), round(e['z'])))
+    if t_ in (3, 4) and not str(nm).startswith('obstacles/') and e.get('kind') != 'flat': odd.append(('在水裡', nm, round(e['x']), round(e['z'])))
     elif str(nm).startswith('houses/') and e.get('kind') == 'solid' and t_ == FIELD: odd.append(('房子蓋在田上', nm, round(e['x']), round(e['z'])))
     elif (str(nm).startswith('flora/') or e.get('kind') == 'hedge') and t_ == CONC: odd.append(('樹長在跑道或混凝土上', nm, round(e['x']), round(e['z'])))
     elif e.get('kind') == 'solid' and str(nm).startswith('houses/') and bool(cell(steep, e['x'], e['z'])): odd.append(('房子在陡坡上', nm, round(e['x']), round(e['z'])))
