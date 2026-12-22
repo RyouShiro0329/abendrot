@@ -1,7 +1,9 @@
 class_name ScopeReticle
 extends RefCounted
 ## 瞄準鏡的分劃（主人 2026-12-22：做成可以切換，二戰德國、美國、蘇聯等，原本的當預設；要做成真實的那種）。
-## 系統設定「瞄準鏡分劃」選，存在 Game.settings.scope。只管畫分劃；暗角、倍率、散布圈在 ui/hud.gd。
+## 系統設定「瞄準分劃」選，存在 Game.settings.scope。只管畫分劃；暗角、倍率、散布圈在 ui/hud.gd。
+## 主人 2026-12-22 更正：要的是「自由瞄準」的準星本身可以換成歷史分劃（選預設就是乾淨的圓圈），不是另外進狙擊模式才看得到。
+## 所以自由瞄準就畫（沒有放大，記號太小看不清，所以有最小尺寸 cfg.min_mil；距離刻度的位置仍是真的）；瞄準鏡裡照真實的角度畫。
 ##
 ## 真品有兩種用法，這裡照著分：
 ##   固定刻度（預設、美式）：分劃不動，各距離的線刻在準星下方，砲手把對應距離的線壓在目標上。
@@ -26,7 +28,7 @@ const INK := Color(0.07, 0.06, 0.05, 0.92)
 const HALO := Color(0.93, 0.89, 0.78, 0.28)     # 分劃線外面一圈淡淡的亮邊：背景很暗（樹林、夜色）時還看得到
 
 ## 畫分劃。ci 畫在哪個節點上；c 視野中心（＝砲管歸零 50 公尺的方向）；r 視野半徑；u 介面單位；write＝寫字（位置、字、字級）；fs 字級。
-## cfg：px＝每單位正切值幾個像素；set＝裝定的距離；speed＝現在這種彈的初速；reach＝打得到多遠；
+## cfg：min_mil＝一個密位最少畫幾個像素（自由瞄準沒有放大時用，瞄準鏡給 0）；px＝每單位正切值幾個像素；set＝裝定的距離；speed＝現在這種彈的初速；reach＝打得到多遠；
 ##      shells＝[[標籤, 初速, 射程], …]（蘇式的各排刻度）
 static func draw(ci: CanvasItem, style: int, c: Vector2, r: float, u: float, cfg: Dictionary, write: Callable, fs: int) -> void:
 	match style:
@@ -86,7 +88,7 @@ static func _plain(ci: CanvasItem, c: Vector2, r: float, u: float, cfg: Dictiona
 static func _german(ci: CanvasItem, c: Vector2, r: float, u: float, cfg: Dictionary, write: Callable, fs: int) -> void:
 	var px := float(cfg.px)
 	var at := c + Vector2(0, mark_offset(1, cfg))
-	var mil := px * tan(TAU / 6400.0)                  # 一個德制密位（Strich）幾個像素
+	var mil := maxf(px * tan(TAU / 6400.0), float(cfg.get("min_mil", 0.0)))      # 一個德制密位（Strich）幾個像素
 	var big := mil * 4.0                               # 主三角高 4 密位
 	_tri(ci, at, big)
 	for i in range(1, 4):                              # 兩側各三個輔助三角，尖端和主三角同高、相鄰尖端間隔 4 密位
@@ -129,18 +131,22 @@ static func _american(ci: CanvasItem, c: Vector2, r: float, u: float, cfg: Dicti
 	var half := r * 0.2
 	var bottom := 0.0
 	var last := 0.0
+	var last_line := 0.0
 	for d: float in _ranges(cfg):
 		var y := below(d, float(cfg.speed), float(cfg.px))
-		if y - last < fs * 1.15:
+		if y - last_line < maxf(5.0, u * 0.25):          # 線擠到分不開才略過
 			continue
-		last = y
+		last_line = y
 		_dashed(ci, c + Vector2(seg * 0.9, y), c + Vector2(half, y), w, seg)
 		_dashed(ci, c + Vector2(-seg * 0.9, y), c + Vector2(-half, y), w, seg)
+		bottom = y
+		if y - last < fs * 1.05:                         # 數字要隔開才標（沒有放大時只標得下幾個）
+			continue
+		last = y
 		var t := "%d" % int(d)
 		write.call(c + Vector2(half + u * 0.5, y + fs * 0.36), t, fs)
 		write.call(c + Vector2(-half - u * 0.5 - fs * 0.62 * t.length(), y + fs * 0.36), t, fs)
-		bottom = y
-	_dashed(ci, c + Vector2(0, arm + seg), c + Vector2(0, maxf(bottom + seg * 2.0, r * 0.5)), w, seg)   # 直的虛線：到視野下半的一半
+	_dashed(ci, c + Vector2(0, arm + seg), c + Vector2(0, maxf(bottom + seg * 2.0, r * 0.3)), w, seg)   # 直的虛線：到視野下半的一半
 
 ## 蘇式：上半部各彈種一排距離刻度、一條橫線指出現在的仰角；中央的尖角與兩側記號跟著裝定的距離往下移
 static func _soviet(ci: CanvasItem, c: Vector2, r: float, u: float, cfg: Dictionary, write: Callable, fs: int) -> void:
