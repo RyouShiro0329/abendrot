@@ -43,7 +43,7 @@ func move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
 	var size := rect_of(name).size * scale
 	_put(name, Rect2(Vector2(x, y) * s - size / 2.0, size))
 
-## 戰鬥中的版面。extra＝這一刻才有的鍵（smoke、store、shoulder）；which＝按鍵配置；custom＝自訂配置的內容；
+## 戰鬥中的版面。extra＝這一刻才有的鍵（smoke、store、shoulder、rng_up／rng_dn）；which＝按鍵配置；custom＝自訂配置的內容；
 ## keep_hidden＝被隱藏的項目也留著（編輯模式要看得到才能改回來）
 func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidden := false) -> void:
 	measure(s)
@@ -90,6 +90,10 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 		buttons["smoke"] = Rect2(s.x - p(275), s.y - p(161), p(63), p(44))
 	if extra.has("store"):
 		buttons["store"] = Rect2(u, s.y * 0.44, u * 7.6, u * 2.6)
+	if extra.has("rng_up"):          # 瞄準鏡裝定距離（德式、蘇式分劃）：視野圓的右下外側，上下兩顆
+		var view_r := minf(s.x, s.y) * 0.46
+		buttons["rng_up"] = Rect2(s.x / 2.0 + view_r * 0.78, s.y / 2.0 - u * 3.1, u * 5.2, u * 2.8)
+		buttons["rng_dn"] = Rect2(s.x / 2.0 + view_r * 0.78, s.y / 2.0 + u * 0.3, u * 5.2, u * 2.8)
 	if extra.has("shoulder"):
 		buttons["shoulder"] = Rect2(s.x / 2.0 - u * 3.5, u * 7.4, u * 7.0, u * 2.4)
 

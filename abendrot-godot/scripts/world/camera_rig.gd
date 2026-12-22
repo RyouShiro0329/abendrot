@@ -32,6 +32,7 @@ var _blend_from := Transform3D()
 var scope := false               # 瞄準鏡開著
 var scope_mag := SCOPE_MIN       # 現在的放大倍率
 var _push := 1.0                 # 拉到底之後累積的手勢比例
+var sight_range := 50.0          # 瞄準鏡裝定的距離（德式、蘇式分劃用；50＝歸零距離）
 
 func _init() -> void:
 	process_priority = 50        # 在單位移動之後、畫面同步之前
@@ -101,6 +102,7 @@ func set_scope(on: bool) -> void:
 		return
 	scope = on
 	_push = 1.0
+	sight_range = 50.0
 	scope_mag = SCOPE_MIN
 	if not on and target:
 		target.visible = true

@@ -184,6 +184,8 @@ func _layout() -> void:
 		extra.append("store")
 	if rig.free and not rig.scope:
 		extra.append("shoulder")
+	if _ranging():
+		extra.append("rng_up")
 	if editor:
 		editor.position = Vector2.ZERO
 		editor.size = s
@@ -227,7 +229,7 @@ func _process(dt: float) -> void:
 		_layout()
 	var plain := not over and not asking_evac and cine == ""
 	if (over and not controls.buttons.has("again")) or (asking_evac != controls.buttons.has("evac_yes") and not over) \
-			or (plain and (map_open != controls.buttons.has("tac_in") or (rig.free and not rig.scope and not map_open) != controls.buttons.has("shoulder")
+			or (plain and (map_open != controls.buttons.has("tac_in") or (rig.free and not rig.scope and not map_open) != controls.buttons.has("shoulder") or (_ranging() and not map_open) != controls.buttons.has("rng_up")
 			or (pilot.carried != "" and not map_open) != controls.buttons.has("store") or (pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until) and not map_open != controls.buttons.has("smoke"))):
 		_layout()
 	_tac.visible = map_open and plain
@@ -425,7 +427,6 @@ func _draw() -> void:
 		return
 	if rig.scope:
 		_draw_scope(s)
-		_draw_holdover(s)
 	_draw_aim(s, player)
 	_draw_compass(s)
 	# 橫幅
@@ -461,6 +462,9 @@ func _draw() -> void:
 	_draw_stick(s)
 	# 按鍵
 	_button("free", "", "返回" if rig.free else "自由", "", "free", rig.free)
+	if controls.buttons.has("rng_up"):
+		_button("rng_up", "", "距離 ＋")
+		_button("rng_dn", "", "距離 －")
 	if controls.buttons.has("shoulder"):
 		_button("shoulder", "", "右肩 ⇄" if rig.shoulder > 0.0 else "左肩 ⇄")
 	_button("lock", "", "解鎖" if pilot.targeting.auto else "鎖定", "", "lock", pilot.targeting.auto)
@@ -626,7 +630,7 @@ func _draw_minimap(r: Rect2) -> void:
 	draw_rect(r, Color8(228, 200, 144, 170), false, maxf(1.0, P(1)))
 
 ## 瞄準鏡的框：中間一個圓是看得到的範圍，圓外壓暗（不是全黑，還看得到介面與周圍的動靜）；十字線留中間一段空白給散布圈；下面寫放大倍率。
-## 距離刻度畫在 _draw_holdover()。
+## 分劃線有幾種樣式可以換（ui/scope_reticle.gd，系統設定「瞄準鏡分劃」）。
 func _draw_scope(s: Vector2) -> void:
 	var c := s / 2.0
 	var r := minf(s.x, s.y) * 0.46
@@ -641,36 +645,28 @@ func _draw_scope(s: Vector2) -> void:
 		draw_polygon([c + d0 * r, c + d1 * r, c + d1 * far, c + d0 * far], [dark, dark, dark, dark])
 		draw_polygon([c + d0 * r * 0.9, c + d1 * r * 0.9, c + d1 * r, c + d0 * r], [Color(dark, 0.0), Color(dark, 0.0), dark, dark])
 	draw_arc(c, r, 0, TAU, 64, Color(0.05, 0.045, 0.04), maxf(2.0, _u * 0.18))
-	var line := Color(0.08, 0.07, 0.06, 0.8)
-	var gap := r * 0.16
-	for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
-		draw_line(c + d * gap, c + d * r, line, maxf(1.0, _u * 0.08))
-		draw_line(c + d * r * 0.62, c + d * r, line, maxf(3.0, _u * 0.26))      # 外段加粗
-	_text(c + Vector2(r * 0.42, r * 0.5), "%.1f×" % rig.scope_mag, TEXT, _sz(10.5))
-
-## 距離刻度（只在瞄準鏡裡畫）：自由瞄準與瞄準鏡是歸零 50 公尺的直瞄，更遠的目標彈著會偏低。
-## 準星正下方每個刻度是一個距離的彈著位置：目標在 100 公尺，就把「100」那一格對在目標上。刻度跟著彈種的初速變（初速越快越密）。
-## 一般的自由瞄準放大倍率小，刻度全擠在準星底下、只分得出一格，反而看不懂，所以不畫（要打遠的就進瞄準鏡）。倍率低時擠在一起的刻度略過。
-func _draw_holdover(s: Vector2) -> void:
-	var v := pilot.muzzle_speed()
-	if v <= 0.0:
-		return
-	var c := s / 2.0
-	var px_per_tan := s.y / 2.0 / tan(deg_to_rad(view.camera.fov) / 2.0)
 	var small := _sz(8.5)
-	var last := 0.0
-	var line := Color(0.09, 0.07, 0.06, 0.9)
-	for d: float in [75.0, 100.0, 125.0, 150.0, 200.0]:
-		if d > pilot.reach():          # 飛不到那麼遠
-			break
-		var y := Arsenal.holdover(d, v) / d * px_per_tan
-		if y - last < small * 1.15:
-			continue
-		last = y
-		var w := _u * (0.9 if int(d) % 50 == 0 else 0.55)
-		draw_line(c + Vector2(-w, y), c + Vector2(w, y), line, maxf(3.0, _u * 0.2))
-		draw_line(c + Vector2(-w, y), c + Vector2(w, y), TEXT, maxf(1.0, _u * 0.08))
-		_text(c + Vector2(w + _u * 0.5, y + small * 0.36), "%d" % int(d), TEXT, small)
+	ScopeReticle.draw(self, _reticle(), c, r, _u, _scope_cfg(s), func(at: Vector2, t: String, fs: int): _text(at, t, TEXT, fs), small)
+	_text(c + Vector2(r * 0.42, r * 0.5), "%.1f×" % rig.scope_mag, TEXT, _sz(10.5))
+	if _ranging():
+		_text(c + Vector2(r * 0.42, r * 0.5 + _sz(10.5) * 1.3), "裝定 %d 公尺" % int(rig.sight_range), YELLOW, _sz(10.5))
+
+## 現在用哪一種瞄準鏡分劃（ui/scope_reticle.gd）
+func _reticle() -> int:
+	return DevArgs.number("reticle", float(Game.settings.get("scope", 0))) as int
+
+## 瞄準鏡開著、而且選的是要裝定距離的分劃（德式、蘇式）：要顯示「距離＋／－」兩顆鍵
+func _ranging() -> bool:
+	return rig.scope and ScopeReticle.ADJUSTABLE.has(_reticle())
+
+## 給分劃用的數值：每單位正切值幾個像素、裝定的距離、現在這種彈的初速與射程、各彈種（蘇式的各排刻度）
+func _scope_cfg(s: Vector2) -> Dictionary:
+	var shells := []
+	for k: String in ["apds", "ap", "he"]:
+		var v := float(Arsenal.SHELLS[k].v)
+		shells.append([{"apds": "БП", "ap": "БР", "he": "ОФ"}[k], v, v * Arsenal.SHELL_LIFE])
+	shells.append(["ДТ", Arsenal.GATLING_SPEED, Arsenal.GATLING_SPEED * 1.6])
+	return {"px": s.y / 2.0 / tan(deg_to_rad(view.camera.fov) / 2.0), "set": minf(rig.sight_range, maxf(Arsenal.ZERO, pilot.reach())), "speed": pilot.muzzle_speed(), "reach": pilot.reach(), "shells": shells}
 
 ## 準星（主人 2026-12-22：參考《戰車世界》）。兩種模式都有散布圈：鎖定時畫在鎖定的部位上（外面保留四角框，跑出畫面就貼在邊緣、變紅縮小），
 ## 自由瞄準時畫在畫面中心。圈的大小＝這一發可能落在多大的範圍（走路、轉砲塔、開火會變大，站穩慢慢縮小）；
@@ -685,6 +681,8 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 	var part := pilot.targeting.part()
 	var label := ""
 	if rig.free:
+		if rig.scope:                  # 裝定距離的分劃：瞄準記號往下移了，散布圈跟著（彈著在那裡）
+			p.y += ScopeReticle.mark_offset(_reticle(), _scope_cfg(s))
 		label = "%d 公尺" % roundi(player.pos.distance_to(pilot.free_point))
 		if pilot.free_part:
 			label += "　" + pilot.free_part.label

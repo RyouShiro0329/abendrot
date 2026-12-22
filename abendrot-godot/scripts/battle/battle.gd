@@ -343,6 +343,7 @@ func _dev() -> void:
 		if DevArgs.has("scope"):          # 開發用：--scope=倍率 直接進瞄準鏡
 			rig.set_scope(true)
 			rig.scope_mag = clampf(DevArgs.number("scope", 3.0), CameraRig.SCOPE_MIN, CameraRig.SCOPE_MAX)
+			rig.sight_range = DevArgs.number("range", 50.0)      # --range=裝定的距離
 			rig.free_pitch = DevArgs.number("pitch", rig.free_pitch)
 		hud.map_open = DevArgs.has("tacmap")
 		if DevArgs.has("taczoom"):         # 開發用：戰術地圖放大兩級
@@ -389,7 +390,7 @@ func _dev() -> void:
 			print("［橋］座機%s" % ("過橋了，到了對岸" if side != _trace_side else "退回原來那一岸"))
 			_trace_deck = -1
 	if DevArgs.has("trace") and _frames % 60 == 59:      # 縮圈與穿深指示（測瞄準用）
-		print("［瞄準］縮圈 %.2f　穿深指示 %d　時速 %d%s" % [pilot.bloom, pilot.pen_hint, roundi(player.vel.length() * 3.6), "　瞄準鏡 %.1f 倍 視角 %.1f 度" % [rig.scope_mag, view.camera.fov] if rig.scope else ""])
+		print("［瞄準］縮圈 %.2f　穿深指示 %d　時速 %d%s" % [pilot.bloom, pilot.pen_hint, roundi(player.vel.length() * 3.6), "　瞄準鏡 %.1f 倍 視角 %.1f 度　裝定 %d 公尺%s" % [rig.scope_mag, view.camera.fov, int(rig.sight_range), "　有距離鍵" if controls.buttons.has("rng_up") else ""] if rig.scope else ""])
 	if DevArgs.has("wreck") and _frames == 40:      # 開發用：--wreck=名稱 直接毀掉某個設施（小隊名、hit 的種類、或「觀測所」），測打掉之後的效果
 		var what := DevArgs.text("wreck")
 		for sq in ai.squads:

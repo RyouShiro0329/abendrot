@@ -221,6 +221,8 @@ func _on_button_down(name: String) -> void:
 		"shell": cycle_shell()
 		"smoke": _smoke()
 		"free": rig.set_free(not rig.free)
+		"rng_up": rig.sight_range = minf(rig.sight_range + ScopeReticle.STEP, minf(200.0, floorf(reach() / ScopeReticle.STEP) * ScopeReticle.STEP))
+		"rng_dn": rig.sight_range = maxf(Arsenal.ZERO, rig.sight_range - ScopeReticle.STEP)
 		"shoulder":
 			if rig.free:
 				rig.shoulder = -rig.shoulder
