@@ -261,3 +261,14 @@
   - 檢查腳本自己踩過的坑：左撇子配置搖桿在右邊，轉鏡頭的區域在左邊，位置不能寫死。
   - 沒有涵蓋：直拿（畫面轉 90 度）的滑動由 `web-portrait-look.mjs` 另外測；按鍵配置編輯器的拖曳由 `--editlayout` 那項測。
 - 同日：刪掉倉庫最上層 13 張舊版的測試截圖（`w0`～`w5`、`xr4`／`xr8`／`xr14`／`xr26`／`xr50`／`xr_s`、`kl`），2026-12-19 做舊版時留下的，沒有地方用到。
+
+- **2026-12-23 遊戲內更新（主人：每次更新一定要重新下載 APK 嗎，不能像正常遊戲點更新就更新嗎）**
+  - 做法：GitHub 打包 APK 時多匯出一份資料包（`--export-pack Android` → `game.pck`，約 45 MB）與說明檔 `update.json`（版本、`shell`、資料包的大小與 SHA-256），放在發行版 `apk-latest`。App 在標題畫面比對版本，有新版按「更新」在遊戲裡下載、顯示進度，完成後按「重新啟動」。
+  - 開機：主場景改成 `scenes/boot.tscn`（`scripts/boot/boot.gd`）。它在載入任何遊戲內容之前把 `user://update/game.pck` 掛到 `res://` 上（`ProjectSettings.load_resource_pack`），再進 `scenes/main.tscn`。專案沒有自動載入的節點，所以這時還沒有任何遊戲程式被載入，之後載入的全是新版。
+  - **走過的死路**：原本要用引擎的 `--main-pack`（啟動時換主資料包，Android 擴充檔用的機制），做到一半用 Linux 範本驗證才發現 4.7 的官方範本編譯時關掉了路徑覆寫（`compiled without support for path overrides`），Android 的範本裡也有同一句。所以改用掛資料包。
+  - 防呆（更新包有一點不對就丟掉、用 APK 內建的）：沒有說明檔或大小不符；`shell` 不同；沒有比 APK 內建的新；連續兩次用它開機都沒開到標題畫面（標題畫面會刪掉 `boot_pending`）；引擎掛不上去。下載端：先寫 `.part`，大小與 SHA-256 都對才改名並寫說明檔。
+  - `boot.gd` 自己永遠是 APK 裡的舊版，所以不用任何遊戲類別，結果放在 `Engine` 的 meta 上給 `ui/apk_updater.gd` 讀。`SHELL` 何時要加一見 `docs/HANDOFF.md` D-011；加一的那次 App 會顯示「這次要重新安裝 App」並開瀏覽器。
+  - 驗證：規則檢查加 12 項（開機判斷的各種情況；抓到一個真的錯——記號檔先開成寫入才讀舊次數，一次失敗就被當成兩次）。`tests/update-download.sh`（本機開小伺服器：正常、檢查碼不符、大小不符、下載中斷）。`tests/update-e2e.sh`：用匯出的 Linux 執行檔當「舊版」，放上在專案副本裡做的新版資料包（多一個新類別），確認開起來是新版且認得新類別、壞檔會被丟掉並退回舊版、比內建舊的不採用。本機實際打包過 APK 與 Android 的資料包。
+  - **未測試**：Android 實機上的整個流程（下載、重新啟動、掛資料包）——機制用 Linux 版驗過，Android 用的是同一套引擎功能，但沒有在手機上跑過；`OS.set_restart_on_exit` 在 Android 上會不會自動重開也沒測（不會的話就是關掉，使用者自己再點開）。
+  - 匯出設定多了「Linux」（只給上面的測試用）；Windows 版沒有遊戲內更新（要重新下載壓縮檔）。舊的 `apk_version.json` 仍然上傳，給第 131 版以前的 App 看（它們會開瀏覽器下載 APK，裝了這一版之後才有遊戲內更新）。
+  - 環境：`tests/update-e2e.sh` 要 Linux 匯出範本（`linux_release.x86_64`），沒有會略過並說明；還沒加進環境的安裝腳本。

@@ -21,7 +21,11 @@ var _quiet := false
 var _updater: ApkUpdater
 var _update_bar: PanelContainer
 var _update_label: Label
-var _update_url := ""
+var _update_button: Button
+var _update_close: Button
+var _update_kind := ""
+var _update_code := 0
+var _update_state := ""           # ready 可以按更新、loading 下載中、done 下載好了等重新啟動
 
 func _ready() -> void:
 	_cover = load("res://assets/title/abendrot.webp")
@@ -43,8 +47,13 @@ func _ready() -> void:
 	_updater = ApkUpdater.new()
 	add_child(_updater)
 	_updater.update_available.connect(_on_update_available)
+	_updater.progress.connect(_on_update_progress)
+	_updater.finished.connect(_on_update_finished)
+	ApkUpdater.confirm_boot()          # 開到標題畫面了＝這份遊戲內容能用（遊戲內更新的開機確認）
 	_updater.check()
 
+## 更新列（Android）：有新版時出現。平常是遊戲內更新——按「更新」在遊戲裡下載、顯示進度，完成後按「重新啟動」就是新版；
+## App 本體換代的那幾次才要重新安裝 APK（按鍵變成「下載新版」，開瀏覽器）。邏輯在 ui/apk_updater.gd。
 func _build_update_bar() -> void:
 	_update_bar = PanelContainer.new()
 	_update_bar.visible = false
@@ -53,20 +62,49 @@ func _build_update_bar() -> void:
 	_update_label = UiTheme.label("", UiTheme.YELLOW)
 	_update_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	row.add_child(_update_label)
-	row.add_child(UiTheme.button("下載更新", func():
-		if _update_url != "":
-			OS.shell_open(_update_url)
-	))
-	row.add_child(UiTheme.button("×", func():
+	_update_button = UiTheme.button("更新", _on_update_pressed)
+	row.add_child(_update_button)
+	_update_close = UiTheme.button("×", func():
 		ApkUpdater.dismiss()
 		_update_bar.visible = false
-	))
+	)
+	row.add_child(_update_close)
 	add_child(_update_bar)
 
-func _on_update_available(remote_code: int, _remote_name: String, url: String) -> void:
-	_update_url = url
-	_update_label.text = "有新版本（第 %d 版）" % remote_code
+func _on_update_available(remote_code: int, _remote_name: String, kind: String) -> void:
+	_update_kind = kind
+	_update_code = remote_code
+	_update_state = "ready"
+	_update_label.text = "有新版本（第 %d 版）" % remote_code if kind == "pack" else "有新版本（第 %d 版），這次要重新安裝 App" % remote_code
+	_update_button.text = "更新" if kind == "pack" else "下載新版"
 	_update_bar.visible = true
+	_place()
+	if DevArgs.has("autoupdate") and kind == "pack":      # 開發用：不用按，直接開始下載
+		_on_update_pressed()
+
+func _on_update_pressed() -> void:
+	if _update_kind != "pack":
+		OS.shell_open(ApkUpdater.APK_URL)
+	elif _update_state == "done":
+		_updater.restart()
+	elif not _updater.busy:
+		_update_state = "loading"
+		_update_button.disabled = true
+		_update_close.visible = false
+		_update_label.text = "下載更新中…"
+		_updater.download()
+		_place()
+
+func _on_update_progress(done_bytes: int, total_bytes: int) -> void:
+	if total_bytes > 0:
+		_update_label.text = "下載更新中 %d%%（%.0f／%.0f MB）" % [roundi(100.0 * done_bytes / total_bytes), done_bytes / 1048576.0, total_bytes / 1048576.0]
+
+func _on_update_finished(ok: bool, message: String) -> void:
+	_update_state = "done" if ok else "ready"
+	_update_button.disabled = false
+	_update_close.visible = not ok
+	_update_button.text = "重新啟動" if ok else "重試"
+	_update_label.text = "第 %d 版下載好了，重新啟動後生效" % _update_code if ok else "更新失敗：%s" % message
 	_place()
 
 func _exit_tree() -> void:
