@@ -9,14 +9,16 @@ extends RefCounted
 ##     遊戲裡用「距離＋／－」兩顆鍵裝定（瞄準鏡開著、選這兩種分劃時才出現），每格 25 公尺。
 ## 彈道完全一樣：一律是歸零 50 公尺的直瞄，記號往下移多少就是那個距離的彈著偏低多少（Arsenal.holdover）。
 ##
-## 各分劃的依據與自己補的地方（距離一律標遊戲裡的公尺；真品德、蘇標百公尺，美標百碼）：
-##   德式 TZF 系列——依據：美軍 1942 年《Tactical and Technical Trends》第 8 期對 TZF 5b 的描述：中央一個三角、兩側各三個較小的三角，
-##     整排約佔 1.5 度；另有一片圓形的距離板，上面是標了數字的小圓圈，轉距離輪時距離板轉動、對著固定的指標，同時整排三角上下移動。沒有十字線。
-##     自己補的：三角的確切大小、指標放在正上方（原文沒寫位置）。
-##   美式 M70 系列——依據：對該系列的使用說明：最上面一個「＋」是校正砲管用的基準（不是拿來瞄的），正下方是一條虛線與各距離的橫線，
-##     把對應距離的橫線壓到目標上；橫線往左右延伸的部分用來估偏移量。自己補的：橫線的確切寬度。
-##   蘇式 TSh／TMFD 系列——依據：視野上半部是各彈種各一排的距離刻度，一條橫線橫過各排，橫線對到的數字就是各彈種在這個仰角打得到的距離。
-##     這一型找不到完整的原廠說明：中央瞄準記號的形狀（尖角與兩側的短線）是照常見的復原圖畫的；真品是橫線固定、刻度移動，這裡為了好讀改成刻度固定、橫線移動。
+## 各分劃的依據與自己補的地方（2026-12-22 上網查的；距離一律標遊戲裡的公尺，真品德、蘇標百公尺，美標百碼）：
+##   德式 TZF 9b（虎式）——七個尖端朝上的三角並排：中央主三角高 4 密位（Strich，一圈 6400），左右各三個輔助三角，相鄰尖端間隔 4 密位；
+##     沒有十字線。距離板是會轉的圓板，邊上一圈小圓圈（榴彈 31 個、穿甲彈與機槍 13 個），第一個起每隔一個標數字；視野正上方有固定的指標。
+##     距離加大時整排三角往下移。出處：panzernet.net 的光學器材說明、tigertank181.com 引的德文教範、美軍 1942 年 T&TT 第 8 期（TZF 5b）。
+##     自己補的：輔助三角的大小（查不到，取主三角的一半）、指標的形狀、距離板只畫現在這種彈的一圈。
+##   美式 M70F（雪曼）——一個小十字，往下是直的與橫的虛線，延伸到視野下半的一半；左右兩側標 8、16、24、32（百碼）。
+##     用法：把對應距離的橫線壓到目標上。出處：M70F 分劃板實物的賣場描述、該系列的使用說明。自己補的：虛線每段的長度、橫線的寬度。
+##   蘇式 ТШ-16（T-34-85）——視野裡有四排距離刻度（各種砲彈與同軸機槍各一排）與一排橫向修正刻度（打橫向移動的目標用），密位是蘇制（一圈 6000）。
+##     出處：《Техника и вооружение》1998 年 11-12 期的 T-34-85 構造說明。**查不到文字描述的**：中央瞄準記號的形狀、橫向刻度每格幾密位、
+##     各排的標籤與數值、轉距離輪時是哪一個在動——這幾樣是照常見的復原圖畫的（中央尖角、兩側尖角與短線交錯、橫線指距離），各排標 БП／БР／ОФ／ДТ。
 const STYLES := [[0, "預設"], [1, "德式"], [2, "美式"], [3, "蘇式"]]
 const ADJUSTABLE := [1, 3]       # 要裝定距離的分劃
 const STEP := 25.0               # 距離輪一格幾公尺
@@ -84,51 +86,61 @@ static func _plain(ci: CanvasItem, c: Vector2, r: float, u: float, cfg: Dictiona
 static func _german(ci: CanvasItem, c: Vector2, r: float, u: float, cfg: Dictionary, write: Callable, fs: int) -> void:
 	var px := float(cfg.px)
 	var at := c + Vector2(0, mark_offset(1, cfg))
-	var outer := px * tan(deg_to_rad(0.75))            # 整排佔 1.5 度：最外側的三角離中央 0.75 度
-	var big := outer * 0.32
+	var mil := px * tan(TAU / 6400.0)                  # 一個德制密位（Strich）幾個像素
+	var big := mil * 4.0                               # 主三角高 4 密位
 	_tri(ci, at, big)
-	for i in range(1, 4):
+	for i in range(1, 4):                              # 兩側各三個輔助三角，尖端和主三角同高、相鄰尖端間隔 4 密位
 		for sx: float in [-1.0, 1.0]:
-			_tri(ci, at + Vector2(sx * outer * i / 3.0, big * 0.5), big * 0.5)
+			_tri(ci, at + Vector2(sx * mil * 4.0 * i, 0), big * 0.5)
 	var ring := r * 0.68                               # 比視野邊緣小一圈：最上面那一段不要和畫面上方的羅盤疊在一起
 	var dot := maxf(2.5, u * 0.22)
 	var d := Arsenal.ZERO
+	var n := 0
 	while d <= float(cfg.reach) + 0.1 and d <= 200.0:      # 距離板：每格一個小圓圈與數字
 		var a := -PI / 2.0 + (d - float(cfg.set)) / STEP * deg_to_rad(13.0)
 		var p := c + Vector2(cos(a), sin(a)) * ring
 		ci.draw_arc(p, dot, 0, TAU, 12, HALO, 3.0)
 		ci.draw_arc(p, dot, 0, TAU, 12, INK, 1.5)
-		var q := c + Vector2(cos(a), sin(a)) * (ring - dot - fs * 0.9)
-		write.call(q + Vector2(-fs * 0.8, fs * 0.36), "%d" % int(d), fs)
+		if n % 2 == 0:                                     # 第一個起每隔一個標數字
+			var q := c + Vector2(cos(a), sin(a)) * (ring - dot - fs * 0.9)
+			write.call(q + Vector2(-fs * 0.8, fs * 0.36), "%d" % int(d), fs)
+		n += 1
 		d += STEP
 	var tip := c + Vector2(0, -ring - dot - 1.0)           # 固定的指標
 	var pts := PackedVector2Array([tip, tip + Vector2(dot * 1.1, -dot * 2.2), tip + Vector2(-dot * 1.1, -dot * 2.2)])
 	ci.draw_colored_polygon(pts, INK)
 
-## 美式：最上面的「＋」是校正基準，正下方虛線串起各距離的橫線（固定刻度）
+## 一段一段的虛線
+static func _dashed(ci: CanvasItem, a: Vector2, b: Vector2, w: float, seg: float) -> void:
+	var total := a.distance_to(b)
+	var dir := (b - a) / maxf(total, 0.001)
+	var t := 0.0
+	while t < total:
+		_line(ci, a + dir * t, a + dir * minf(t + seg, total), w)
+		t += seg * 1.8
+
+## 美式：小十字（歸零點），往下一條直的虛線，各距離一條橫的虛線，兩側都標距離（固定刻度）
 static func _american(ci: CanvasItem, c: Vector2, r: float, u: float, cfg: Dictionary, write: Callable, fs: int) -> void:
 	var w := maxf(1.0, u * 0.09)
-	var arm := r * 0.04
+	var arm := r * 0.035
 	_line(ci, c + Vector2(-arm, 0), c + Vector2(arm, 0), w)
 	_line(ci, c + Vector2(0, -arm), c + Vector2(0, arm), w)
+	var seg := u * 0.42
+	var half := r * 0.2
 	var bottom := 0.0
 	var last := 0.0
-	var k := 0
 	for d: float in _ranges(cfg):
 		var y := below(d, float(cfg.speed), float(cfg.px))
 		if y - last < fs * 1.15:
 			continue
 		last = y
-		var half := r * (0.16 if k % 2 == 0 else 0.1)        # 長短相間
-		_line(ci, c + Vector2(-half, y), c + Vector2(-u * 0.35, y), w)
-		_line(ci, c + Vector2(u * 0.35, y), c + Vector2(half, y), w)
-		write.call(c + Vector2(half + u * 0.5, y + fs * 0.36), "%d" % int(d), fs)
+		_dashed(ci, c + Vector2(seg * 0.9, y), c + Vector2(half, y), w, seg)
+		_dashed(ci, c + Vector2(-seg * 0.9, y), c + Vector2(-half, y), w, seg)
+		var t := "%d" % int(d)
+		write.call(c + Vector2(half + u * 0.5, y + fs * 0.36), t, fs)
+		write.call(c + Vector2(-half - u * 0.5 - fs * 0.62 * t.length(), y + fs * 0.36), t, fs)
 		bottom = y
-		k += 1
-	var y0 := arm + u * 0.3
-	while y0 < bottom + u * 1.2:                               # 中央的虛線
-		_line(ci, c + Vector2(0, y0), c + Vector2(0, minf(y0 + u * 0.45, bottom + u * 1.2)), w)
-		y0 += u * 0.9
+	_dashed(ci, c + Vector2(0, arm + seg), c + Vector2(0, maxf(bottom + seg * 2.0, r * 0.5)), w, seg)   # 直的虛線：到視野下半的一半
 
 ## 蘇式：上半部各彈種一排距離刻度、一條橫線指出現在的仰角；中央的尖角與兩側記號跟著裝定的距離往下移
 static func _soviet(ci: CanvasItem, c: Vector2, r: float, u: float, cfg: Dictionary, write: Callable, fs: int) -> void:
