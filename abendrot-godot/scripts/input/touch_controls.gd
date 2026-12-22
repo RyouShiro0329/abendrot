@@ -50,6 +50,7 @@ const ACTIONS := {
 	"ab_lock": {"keys": [KEY_E], "buttons": ["lock"]},
 	"ab_free": {"keys": [KEY_F], "buttons": ["free"]},
 	"ab_shoulder": {"keys": [KEY_C], "buttons": ["shoulder"]},
+	"ab_scope": {"keys": [KEY_Z], "buttons": ["scope"]},
 	"ab_map": {"keys": [KEY_M], "buttons": ["map"]},
 	"ab_smoke": {"keys": [KEY_G], "buttons": ["smoke"]},
 }

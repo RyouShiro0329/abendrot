@@ -390,7 +390,7 @@ func _dev() -> void:
 			print("［橋］座機%s" % ("過橋了，到了對岸" if side != _trace_side else "退回原來那一岸"))
 			_trace_deck = -1
 	if DevArgs.has("trace") and _frames % 60 == 59:      # 縮圈與穿深指示（測瞄準用）
-		print("［瞄準］縮圈 %.2f　穿深指示 %d　時速 %d%s" % [pilot.bloom, pilot.pen_hint, roundi(player.vel.length() * 3.6), "　瞄準鏡 %.1f 倍 視角 %.1f 度　裝定 %d 公尺%s" % [rig.scope_mag, view.camera.fov, int(rig.sight_range), "　有距離鍵" if controls.buttons.has("rng_up") else ""] if rig.scope else ""])
+		print("［瞄準］縮圈 %.2f　穿深指示 %d　時速 %d%s" % [pilot.bloom, pilot.pen_hint, roundi(player.vel.length() * 3.6), "　瞄準鏡 %.1f 倍 視角 %.1f 度　裝定 %d 公尺%s" % [rig.scope_mag, view.camera.fov, int(rig.sight_range), "　有距離鍵" if controls.buttons.has("rng_up") else ""] if rig.scope else ("　自由瞄準　有瞄準鏡鍵" if controls.buttons.has("scope") else "")])
 	if DevArgs.has("wreck") and _frames == 40:      # 開發用：--wreck=名稱 直接毀掉某個設施（小隊名、hit 的種類、或「觀測所」），測打掉之後的效果
 		var what := DevArgs.text("wreck")
 		for sq in ai.squads:
