@@ -117,6 +117,9 @@ drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 8
 swipe() { OUT=$(timeout 200 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/swipes.gd -- --norotate "$@" 2>&1); if echo "$OUT" | grep -q "^滑動檢查 全部通過"; then echo "通過 $LABEL（$(echo "$OUT" | grep -c "^滑動 通過") 項）"; else echo "失敗 $LABEL"; echo "$OUT" | grep -E "^滑動 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi; }
 for L in 0 1 2 3; do LABEL="滑動：戰場，按鍵配置 $L"; swipe --battle --map=brv --at=-246,-722 --orbit=0.1 --grace=99 --calm --nofoes --nocine --layout=$L; done
 for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：選單 $PG 頁"; swipe --menu=$PG; done
+# 戰地百科逐台檢查（tests/book-smoke.gd）：每一台載入、每個動作與部位、三種檢視、點項目清單不跳回最上面
+OUT=$(timeout 600 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/book-smoke.gd -- --norotate --menu=book 2>&1)
+if echo "$OUT" | grep -q "^百科檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰地百科：$(echo "$OUT" | grep "^百科 共" | cut -c4-)"; else echo "失敗 戰地百科逐台檢查"; echo "$OUT" | grep -E "^百科 失敗|SCRIPT ERROR" | head -8; FAIL=1; fi
 K=$(timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate --keep 2>&1 | grep "^捲動")
 echo "$K" | awk '{exit !($2 == $4 && $2 > 0)}' && echo "通過 在設定頁點選項，清單停在原處（$K）" || { echo "失敗 在設定頁點選項，清單跳走了（$K）"; FAIL=1; }
 
