@@ -12,6 +12,7 @@ func ok(name: String, cond: bool, extra := "") -> void:
 func _init() -> void:
 	_loadout()
 	_ballistics()
+	_boot()
 	_progress()
 	_builder()
 	_catalog()
@@ -52,6 +53,62 @@ func _ballistics() -> void:
 	var low := from.y - _fly(from, Arsenal.zeroed(level, ap), ap, 100.0).y
 	ok("彈道：歸零直瞄打 100 公尺會偏低，量和刻度一致", low > 0.8 and absf(low - Arsenal.holdover(100.0, ap)) < 0.25, "偏低 %.2f　刻度 %.2f" % [low, Arsenal.holdover(100.0, ap)])
 	ok("彈道：初速快的脫殼穿甲彈掉得比穿甲彈少", Arsenal.holdover(100.0, apds) < Arsenal.holdover(100.0, ap) * 0.6, "%.2f 對 %.2f" % [Arsenal.holdover(100.0, apds), Arsenal.holdover(100.0, ap)])
+
+## 遊戲內更新：開機時「要不要用更新包」的判斷（scripts/boot/boot.gd）。在暫存資料夾裡擺出各種情況
+func _boot() -> void:
+	var B: GDScript = load("res://scripts/boot/boot.gd")
+	var S: int = B.SHELL
+	var n := 0
+	var fresh := func() -> String:
+		n += 1
+		var d := OS.get_cache_dir().path_join("abendrot-boot-test-%d-%d" % [OS.get_process_id(), n])
+		DirAccess.make_dir_recursive_absolute(d)
+		for f in DirAccess.get_files_at(d):
+			DirAccess.remove_absolute(d.path_join(f))
+		return d
+	var put := func(d: String, bytes: int, meta: String) -> void:
+		var f := FileAccess.open(d.path_join("game.pck"), FileAccess.WRITE)
+		f.store_buffer(PackedByteArray([0]).duplicate() if bytes == 0 else _zeros(bytes))
+		f.close()
+		if meta != "":
+			var m := FileAccess.open(d.path_join("meta.json"), FileAccess.WRITE)
+			m.store_string(meta)
+			m.close()
+	var meta := func(code: int, size: int, shell: int) -> String:
+		return JSON.stringify({"code": code, "size": size, "shell": shell, "sha256": "x"})
+	var has := func(d: String, f: String) -> bool:
+		return FileAccess.file_exists(d.path_join(f))
+	var d: String = fresh.call()
+	ok("更新：沒有更新包就用內建的", B.resolve(d, 130).path == "")
+	d = fresh.call(); put.call(d, 1000, meta.call(131, 1000, S))
+	var r: Dictionary = B.resolve(d, 130)
+	ok("更新：完整、比較新的更新包會被採用，並留下「還沒確認開機成功」的記號", str(r.path).ends_with("game.pck") and FileAccess.get_file_as_string(d.path_join("boot_pending")).strip_edges() == "1", str(r))
+	DirAccess.remove_absolute(d.path_join("boot_pending"))      # 遊戲開到標題畫面會刪掉記號
+	ok("更新：上次開機成功，這次照樣採用", B.resolve(d, 130).path != "" and B.failed_boots(d) == 1)
+	ok("更新：上次沒開到標題畫面，再給一次機會", B.resolve(d, 130).path != "" and B.failed_boots(d) == 2)
+	r = B.resolve(d, 130)
+	ok("更新：連續兩次沒開到標題畫面就丟掉，改用內建的", r.path == "" and not has.call(d, "game.pck") and not has.call(d, "meta.json") and not has.call(d, "boot_pending"), str(r.note))
+	ok("更新：丟掉之後再開一次是乾淨的", B.resolve(d, 130).path == "" and not has.call(d, "boot_pending"))
+	d = fresh.call(); put.call(d, 900, meta.call(131, 1000, S))
+	r = B.resolve(d, 130)
+	ok("更新：下載沒完成（大小不對）不採用並刪掉", r.path == "" and not has.call(d, "game.pck"), str(r.note))
+	d = fresh.call(); put.call(d, 1000, "")
+	r = B.resolve(d, 130)
+	ok("更新：沒有說明檔不採用並刪掉", r.path == "" and not has.call(d, "game.pck"), str(r.note))
+	d = fresh.call(); put.call(d, 1000, meta.call(131, 1000, S + 1))
+	r = B.resolve(d, 130)
+	ok("更新：給另一代 App 本體的資料包不採用", r.path == "" and not has.call(d, "game.pck"), str(r.note))
+	d = fresh.call(); put.call(d, 1000, meta.call(131, 1000, S))
+	r = B.resolve(d, 131)
+	ok("更新：後來裝了一樣新或更新的 APK，舊的更新包不能蓋回去", r.path == "" and not has.call(d, "game.pck"), str(r.note))
+	d = fresh.call(); put.call(d, 1000, "這不是 JSON")
+	ok("更新：說明檔壞掉不採用", B.resolve(d, 130).path == "" and not has.call(d, "game.pck"))
+	ok("更新：主場景是開機程式（先掛更新包再進遊戲）", str(ProjectSettings.get_setting("application/run/main_scene")) == "res://scenes/boot.tscn")
+
+func _zeros(n: int) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(n)
+	return b
 
 func _loadout() -> void:
 	var l := Loadout.new()
