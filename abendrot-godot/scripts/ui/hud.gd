@@ -425,6 +425,7 @@ func _draw() -> void:
 		return
 	if rig.scope:
 		_draw_scope(s)
+		_draw_holdover(s)
 	_draw_aim(s, player)
 	_draw_compass(s)
 	# 橫幅
@@ -625,7 +626,7 @@ func _draw_minimap(r: Rect2) -> void:
 	draw_rect(r, Color8(228, 200, 144, 170), false, maxf(1.0, P(1)))
 
 ## 瞄準鏡的框：中間一個圓是看得到的範圍，圓外壓暗（不是全黑，還看得到介面與周圍的動靜）；十字線留中間一段空白給散布圈；下面寫放大倍率。
-## 砲彈在這個遊戲是直線飛的（沒有彈道下墜），所以不畫距離刻度。
+## 距離刻度畫在 _draw_holdover()。
 func _draw_scope(s: Vector2) -> void:
 	var c := s / 2.0
 	var r := minf(s.x, s.y) * 0.46
@@ -646,6 +647,30 @@ func _draw_scope(s: Vector2) -> void:
 		draw_line(c + d * gap, c + d * r, line, maxf(1.0, _u * 0.08))
 		draw_line(c + d * r * 0.62, c + d * r, line, maxf(3.0, _u * 0.26))      # 外段加粗
 	_text(c + Vector2(r * 0.42, r * 0.5), "%.1f×" % rig.scope_mag, TEXT, _sz(10.5))
+
+## 距離刻度（只在瞄準鏡裡畫）：自由瞄準與瞄準鏡是歸零 50 公尺的直瞄，更遠的目標彈著會偏低。
+## 準星正下方每個刻度是一個距離的彈著位置：目標在 100 公尺，就把「100」那一格對在目標上。刻度跟著彈種的初速變（初速越快越密）。
+## 一般的自由瞄準放大倍率小，刻度全擠在準星底下、只分得出一格，反而看不懂，所以不畫（要打遠的就進瞄準鏡）。倍率低時擠在一起的刻度略過。
+func _draw_holdover(s: Vector2) -> void:
+	var v := pilot.muzzle_speed()
+	if v <= 0.0:
+		return
+	var c := s / 2.0
+	var px_per_tan := s.y / 2.0 / tan(deg_to_rad(view.camera.fov) / 2.0)
+	var small := _sz(8.5)
+	var last := 0.0
+	var line := Color(0.09, 0.07, 0.06, 0.9)
+	for d: float in [75.0, 100.0, 125.0, 150.0, 200.0]:
+		if d > pilot.reach():          # 飛不到那麼遠
+			break
+		var y := Arsenal.holdover(d, v) / d * px_per_tan
+		if y - last < small * 1.15:
+			continue
+		last = y
+		var w := _u * (0.9 if int(d) % 50 == 0 else 0.55)
+		draw_line(c + Vector2(-w, y), c + Vector2(w, y), line, maxf(3.0, _u * 0.2))
+		draw_line(c + Vector2(-w, y), c + Vector2(w, y), TEXT, maxf(1.0, _u * 0.08))
+		_text(c + Vector2(w + _u * 0.5, y + small * 0.36), "%d" % int(d), TEXT, small)
 
 ## 準星（主人 2026-12-22：參考《戰車世界》）。兩種模式都有散布圈：鎖定時畫在鎖定的部位上（外面保留四角框，跑出畫面就貼在邊緣、變紅縮小），
 ## 自由瞄準時畫在畫面中心。圈的大小＝這一發可能落在多大的範圍（走路、轉砲塔、開火會變大，站穩慢慢縮小）；
