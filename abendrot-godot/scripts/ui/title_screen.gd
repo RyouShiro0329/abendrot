@@ -1,22 +1,16 @@
 class_name TitleScreen
 extends Control
-## 開始畫面（照舊版 outpost.js 的做法簡化）：封面圖鋪滿、下雨、偶爾閃電，標題與按鈕依序淡入；背景是循環的雷雨聲。
+## 開始畫面（照舊版 outpost.js）：標題與按鈕依序淡入，背景是循環的雷雨聲。封面圖與上面會動的東西（雨、火光、油燈、偽裝網…）在 ui/title_scene.gd。
 ## 版面照舊版：— ABENDROT — 加大標題與菱形分隔線，金色「橫向全螢幕開始」、下面「直接開始｜戰地百科」，網頁版再加雲端存檔兩鍵；右下角雷雨聲開關。
-## 雨分三層（遠的細而淡、近的粗而快），範圍只在封面右邊的天空與水面那一塊；閃電照 24 秒一輪的時間表，和雷雨聲檔的長度一樣。
-## 還沒搬：封面上的火光、煙柱、水面漣漪、屋簷滴水，以及照封面亮度算的閃電受光圖（這裡只把整張圖提亮）。
 
 signal start
 signal book
 
-const COVER := Vector2(1774, 887)
-const LAYERS := [[990, 0.78, 0.21, 5.0, 0.78], [450, 1.32, 0.31, 15.0, 1.36], [110, 1.94, 0.39, 25.0, 1.94]]   # 數量、線寬、濃度、長度、速度
-
 var _t := 0.0
-var _drops: Array = []           # [x, y, 層, 亂數]
-var _cover: Texture2D
 var _font: FontFile
 var _px: FontFile
 var _buttons: Control
+var _scene := TitleScene.new()      # 背景：封面圖與上面會動的東西（ui/title_scene.gd）
 var _quiet := false
 var _updater: ApkUpdater
 var _update_bar: PanelContainer
@@ -28,12 +22,10 @@ var _update_code := 0
 var _update_state := ""           # ready 可以按更新、loading 下載中、done 下載好了等重新啟動
 
 func _ready() -> void:
-	_cover = load("res://assets/title/abendrot.webp")
 	_font = load("res://assets/title/title.woff2")
 	_px = UiTheme.font()
-	for layer in LAYERS.size():
-		for i in int(LAYERS[layer][0]):
-			_drops.append([randf_range(630.0, 1860.0), randf_range(0.0, 660.0), layer, randf()])
+	_scene.show_behind_parent = true      # 背景（封面與雨、火光、油燈…）畫在這個節點的字後面
+	add_child(_scene)
 	_buttons = Control.new()
 	_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_buttons)
@@ -303,34 +295,14 @@ static func _ease(x: float) -> float:
 	x = clampf(x, 0.0, 1.0)
 	return x * x * (3.0 - 2.0 * x)
 
-static func _pulse(t: float, at: float, width: float) -> float:
-	return maxf(0.0, 1.0 - absf(t - at) / width)
-
 func _process(dt: float) -> void:
 	_t += dt
+	_scene.advance(_t, 0.03 + 0.97 * _ease(_t / 1.65), size)
 	_buttons.modulate.a = _ease((_t - 3.56) / 1.21)
 	queue_redraw()
 
 func _draw() -> void:
-	var tt := fmod(_t, 24.0)
-	var flash := _pulse(tt, 1.74, 0.26) + 0.38 * _pulse(tt, 1.95, 0.27) + 0.86 * _pulse(tt, 14.68, 0.38)
-	# 封面鋪滿畫面（照舊版對齊在圖的 75%、48% 處）
-	var k := maxf(size.x / COVER.x, size.y / COVER.y)
-	var shown := COVER * k
-	var origin := Vector2((size.x - shown.x) * 0.75, (size.y - shown.y) * 0.48)
 	var show := 0.03 + 0.97 * _ease(_t / 1.65)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.075, 0.082, 0.086))
-	draw_texture_rect(_cover, Rect2(origin, shown), false, Color(show + flash * 0.5, show + flash * 0.55, show + flash * 0.6, 1.0))
-	# 雨
-	var wind := 0.033 + 0.027 * sin(_t * 0.85)
-	for d: Array in _drops:
-		var layer: Array = LAYERS[int(d[2])]
-		var speed := (float(layer[4]) + 0.48 * float(d[3])) * 620.0
-		var y := fmod(float(d[1]) + _t * speed, 660.0)
-		var x := float(d[0]) - y * wind * 6.0
-		var length := float(layer[3]) * (0.52 + float(d[3]))
-		var a := origin + Vector2(x, y) * k
-		draw_line(a, a + Vector2(-wind * 6.0, 1.0) * length * k, Color(0.84, 0.9, 0.93, (float(layer[2]) + flash * 0.14) * show), maxf(1.0, float(layer[1]) * k))
 	# 左邊壓暗，字才看得清楚
 	draw_polygon([Vector2.ZERO, Vector2(size.x * 0.6, 0), Vector2(size.x * 0.6, size.y), Vector2(0, size.y)], [Color(0.035, 0.043, 0.063, 0.65 * show), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.035, 0.043, 0.063, 0.65 * show)])
 	# 右上角版本號（照舊版：前面一條淡出的細線）
