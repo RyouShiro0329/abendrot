@@ -1,0 +1,38 @@
+extends Node
+var f := 0
+var shots := []
+var i := 0
+var vp: SubViewport
+var cam: Camera3D
+var u
+var mats := []
+func _ready() -> void:
+	vp = SubViewport.new(); vp.size = Vector2i(2000,2000); vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.msaa_3d = Viewport.MSAA_4X
+	add_child(vp)
+	var env := WorldEnvironment.new(); env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR; env.environment.background_color = Color.WHITE
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.environment.ambient_light_color=Color.BLACK
+	vp.add_child(env)
+	var world := Node3D.new(); vp.add_child(world)
+	var terrain := Terrain.new(); world.add_child(terrain)
+	terrain.build(TerrainData.noise(140.0, 0, 0.0)); Gfx.terrain = terrain
+	u = UnitCatalog.make("player"); world.add_child(u); u.place(0,0,0); terrain.visible=false
+	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 8.2; cam.far=300; vp.add_child(cam); cam.current = true
+	shots=[32,40]
+	var l := DirectionalLight3D.new(); l.light_energy=1.0; vp.add_child(l); l.look_at_from_position(Vector3(-12,22,-9), Vector3.ZERO)
+	env.environment.background_color = Color(0,0,1)
+func setmat() -> void:
+	var m := StandardMaterial3D.new(); m.albedo_color = Color(1,1,0); m.roughness=1.0; m.metallic_specular=0.0; m.cull_mode=BaseMaterial3D.CULL_DISABLED
+	for n in u.find_children("*","MeshInstance3D",true,false): n.material_override = m
+func _process(_d: float) -> void:
+	f += 1
+	if f < 20: return
+	setmat()
+	var a: float = deg_to_rad(shots[i])
+	var t := Vector3(0,3.1,0)
+	cam.look_at_from_position(t + Vector3(sin(a)*60, 3.0, cos(a)*60), t)
+	if f % 4 == 0:
+		vp.get_texture().get_image().save_png("/tmp/logo/work/lit_%03d.png" % shots[i])
+		i += 1
+		if i >= shots.size(): get_tree().quit()
