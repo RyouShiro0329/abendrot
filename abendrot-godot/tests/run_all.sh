@@ -82,6 +82,15 @@ need "空襲機隊來襲" "新圖：機場空襲會來"
 simb --at=281,-204.1 --orbit=1.5708 --walk=5.4 --frames=330 --grace=99 --calm --nofoes --nocine --trace
 need "座機走上橋面" "新圖：橋面站得上去（橋下是挖空的河道）"
 need "過橋了，到了對岸" "新圖：橋走得過去"
+simb --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --nofoes --nocine --trace
+need "縮圈 1.00" "瞄準：站穩不動時散布圈縮到最小"
+simb --at=-30,-500 --orbit=0 --walk=5.4 --frames=200 --grace=99 --calm --nofoes --nocine --trace
+need "縮圈 2.30" "瞄準：全速走路時散布圈變大"
+simb --at=-30,-700 --orbit=0 --frames=200 --grace=99 --nocine --seed=3 --trace
+need "穿深指示 [123]" "瞄準：鎖定敵人時有穿深指示"
+simb --at=-246,-722 --orbit=0.1 --scope=4 --walk=5.4 --frames=200 --grace=99 --calm --nofoes --nocine --trace
+need "瞄準鏡 4.0 倍" "瞄準鏡：進得去、倍率正確"
+need "縮圈 2.95" "瞄準鏡：在瞄準鏡裡走路散布更大"
 simb --at=-30,-500 --orbit=0 --frames=320 --grace=0 --seed=3 --nocine --wreck=油料 --event=reinf
 need "林中油料堆棧已經摧毀" "新圖：油料堆棧打掉會公告"
 need "車輛缺油，開不過來" "新圖：油料被毀後裝甲增援來不了"

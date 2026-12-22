@@ -6,7 +6,14 @@ extends Node
 
 ## 自由瞄準（照舊版 camFree）：鏡頭移到座機肩後，畫面中心就是瞄準方向；可以換左右肩。退出時用 0.6 秒滑回一般鏡頭。
 
+## 瞄準鏡（主人 2026-12-22：參考《戰車世界》的狙擊模式）：自由瞄準下把鏡頭拉近到底，再繼續拉一段就進瞄準鏡；拉遠到底再拉就退出。
+## 鏡頭在座機砲塔上方往瞄準方向看，視角縮窄成 3～6 倍放大，自己的機體不畫。不是舊版那種駕駛艙第一人稱（那個主人已經拿掉）：
+## 介面照常，只有四周一圈暗角（ui/hud.gd）。代價：視野窄；在瞄準鏡裡走路散布更大（battle/player_control.gd）；中彈時晃得比較大。
+
 const DEPTH := 30.0              # 取景深度
+const SCOPE_MIN := 3.0           # 瞄準鏡的放大倍率範圍
+const SCOPE_MAX := 6.0
+const SCOPE_PUSH := 1.3          # 拉近到底之後，還要再拉多少比例才進瞄準鏡（免得一拉到底就誤觸）
 
 var view: PixelView
 var target: Unit
@@ -22,6 +29,9 @@ var aim_dir := Vector3.FORWARD   # 自由瞄準時畫面中心的方向
 var _shoulder_now := 1.0
 var _blend := 0.0                # 退出自由瞄準後的過渡剩餘秒數
 var _blend_from := Transform3D()
+var scope := false               # 瞄準鏡開著
+var scope_mag := SCOPE_MIN       # 現在的放大倍率
+var _push := 1.0                 # 拉到底之後累積的手勢比例
 
 func _init() -> void:
 	process_priority = 50        # 在單位移動之後、畫面同步之前
@@ -43,6 +53,8 @@ func _process(dt: float) -> void:
 	var up := clampf((-0.74 - pitch_off) * 0.65, 0.0, 0.55)   # 俯角壓到最低後再往上拖：鏡頭抬頭看遠方（照舊版）
 	if up > 0.0:
 		view.camera.rotate_object_local(Vector3.RIGHT, up)
+	var base_fov := 34.0 if land else 50.0
+	view.camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) / 2.0) / scope_mag)) if scope else base_fov
 	if free:
 		_free_camera(dt, land)
 	elif _blend > 0.0:                 # 剛退出自由瞄準：從當時的鏡頭滑回來
@@ -52,11 +64,17 @@ func _process(dt: float) -> void:
 		view.camera.global_transform = _blend_from.interpolate_with(view.camera.global_transform, k)
 	shake *= exp(-dt * 8.0)
 	if Game.settings.get("shk", true):     # 系統設定可以關掉畫面震動
-		view.camera.position += Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0.0)
+		var sk := shake * (0.35 if scope else 1.0)      # 瞄準鏡放大後同樣的位移看起來大很多，縮小一點（仍比一般視角晃）
+		view.camera.position += Vector3(randf_range(-sk, sk), randf_range(-sk, sk), 0.0)
 
 func _free_camera(dt: float, land: bool) -> void:
 	_shoulder_now += (shoulder - _shoulder_now) * minf(1.0, dt * 10.0)
 	aim_dir = Vector3(sin(orbit) * cos(free_pitch), sin(free_pitch), cos(orbit) * cos(free_pitch))
+	if scope:                         # 瞄準鏡：從砲塔上方沿瞄準方向看，自己的機體不畫
+		var eye := target.pos + Vector3(0, target.body_height() + 2.6, 0) + Vector3(sin(orbit), 0, cos(orbit)) * 1.2
+		view.camera.look_at_from_position(eye, eye + aim_dir * 60.0)
+		target.visible = false
+		return
 	var high := clampf((free_pitch - 0.2) / 0.35, 0.0, 1.0)   # 抬頭時鏡頭放低、往旁邊多讓一點
 	var side := _shoulder_now * ((3.2 if land else 2.6) + high * 0.8) * maxf(0.75, zoom)
 	var back := (12.0 if land else 14.0) * zoom
@@ -72,26 +90,57 @@ func set_free(on: bool) -> void:
 	free = on
 	_shoulder_now = shoulder
 	if not on:
+		set_scope(false)
+	if not on:
 		_blend = 0.6
 		_blend_from = view.camera.global_transform
 		target.visible = true
 
+func set_scope(on: bool) -> void:
+	if on == scope or (on and not free):
+		return
+	scope = on
+	_push = 1.0
+	scope_mag = SCOPE_MIN
+	if not on and target:
+		target.visible = true
+
+## 瞄準鏡裡拖曳要慢一點（放大幾倍就慢幾倍），不然準星會飛掉
+func _sens() -> float:
+	return 1.0 / scope_mag if scope else 1.0
+
 ## 按住開火鍵拖曳：自由瞄準時轉鏡頭；一般模式沒鎖定時只能左右轉，有鎖定時鏡頭不動（照舊版）
 func aim_drag(delta: Vector2, locked: bool) -> void:
 	if free:
-		orbit -= delta.x * 0.006
-		free_pitch = clampf(free_pitch - delta.y * 0.004, -0.7, 0.5)
+		orbit -= delta.x * 0.006 * _sens()
+		free_pitch = clampf(free_pitch - delta.y * 0.004 * _sens(), -0.7, 0.5)
 	elif not locked:
 		orbit -= delta.x * 0.006
 
 ## 拖曳畫面：左右轉、上下改俯角（照舊版：往上拖可以一路壓低到貼地，再往上就抬頭）
 func look(delta: Vector2) -> void:
-	orbit -= delta.x * 0.009
+	orbit -= delta.x * 0.009 * _sens()
 	if free:
-		free_pitch = clampf(free_pitch - delta.y * 0.004, -0.7, 1.1)
+		free_pitch = clampf(free_pitch - delta.y * 0.004 * _sens(), -0.7, 1.1)
 		return
 	pitch_off = clampf(pitch_off + delta.y * 0.004, -1.6, 0.6)
 
 ## 兩指捏合或滾輪：拉近拉遠（照舊版 0.42～1.5 倍）
 func pinch(ratio: float) -> void:
+	if scope:                          # 瞄準鏡裡：調放大倍率；縮到最小再繼續縮就退出
+		var m := scope_mag * ratio
+		if m < SCOPE_MIN:
+			_push /= ratio
+			if _push > SCOPE_PUSH:
+				set_scope(false)
+		else:
+			_push = 1.0
+		scope_mag = clampf(m, SCOPE_MIN, SCOPE_MAX)
+		return
+	if free and zoom <= 0.4201 and ratio > 1.0:   # 自由瞄準拉近到底，再繼續拉：進瞄準鏡
+		_push *= ratio
+		if _push > SCOPE_PUSH:
+			set_scope(true)
+		return
+	_push = 1.0
 	zoom = clampf(zoom / ratio, 0.42, 1.5)
