@@ -182,7 +182,7 @@ func _layout() -> void:
 		extra.append("smoke")
 	if pilot.carried != "":
 		extra.append("store")
-	if rig.free:
+	if rig.free and not rig.scope:
 		extra.append("shoulder")
 	if editor:
 		editor.position = Vector2.ZERO
@@ -227,7 +227,7 @@ func _process(dt: float) -> void:
 		_layout()
 	var plain := not over and not asking_evac and cine == ""
 	if (over and not controls.buttons.has("again")) or (asking_evac != controls.buttons.has("evac_yes") and not over) \
-			or (plain and (map_open != controls.buttons.has("tac_in") or (rig.free and not map_open) != controls.buttons.has("shoulder")
+			or (plain and (map_open != controls.buttons.has("tac_in") or (rig.free and not rig.scope and not map_open) != controls.buttons.has("shoulder")
 			or (pilot.carried != "" and not map_open) != controls.buttons.has("store") or (pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until) and not map_open != controls.buttons.has("smoke"))):
 		_layout()
 	_tac.visible = map_open and plain
@@ -423,6 +423,8 @@ func _draw() -> void:
 	if map_open:
 		_draw_tac_map(s)
 		return
+	if rig.scope:
+		_draw_scope(s)
 	_draw_aim(s, player)
 	_draw_compass(s)
 	# 橫幅
@@ -622,32 +624,87 @@ func _draw_minimap(r: Rect2) -> void:
 	draw_colored_polygon([p + f * k, p - f * k * 0.7 + side * k * 0.6, p - f * k * 0.7 - side * k * 0.6], Color.WHITE)
 	draw_rect(r, Color8(228, 200, 144, 170), false, maxf(1.0, P(1)))
 
-## 準星：一般模式是鎖定部位上的四角框（跑出畫面就貼在邊緣、變紅縮小）；自由瞄準是畫面中心的散布圈與距離
+## 瞄準鏡的框：中間一個圓是看得到的範圍，圓外壓暗（不是全黑，還看得到介面與周圍的動靜）；十字線留中間一段空白給散布圈；下面寫放大倍率。
+## 砲彈在這個遊戲是直線飛的（沒有彈道下墜），所以不畫距離刻度。
+func _draw_scope(s: Vector2) -> void:
+	var c := s / 2.0
+	var r := minf(s.x, s.y) * 0.46
+	var far := s.length()
+	var dark := Color(0.02, 0.02, 0.018, 0.82)
+	var n := 48
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var d0 := Vector2(cos(a0), sin(a0))
+		var d1 := Vector2(cos(a1), sin(a1))
+		draw_polygon([c + d0 * r, c + d1 * r, c + d1 * far, c + d0 * far], [dark, dark, dark, dark])
+		draw_polygon([c + d0 * r * 0.9, c + d1 * r * 0.9, c + d1 * r, c + d0 * r], [Color(dark, 0.0), Color(dark, 0.0), dark, dark])
+	draw_arc(c, r, 0, TAU, 64, Color(0.05, 0.045, 0.04), maxf(2.0, _u * 0.18))
+	var line := Color(0.08, 0.07, 0.06, 0.8)
+	var gap := r * 0.16
+	for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
+		draw_line(c + d * gap, c + d * r, line, maxf(1.0, _u * 0.08))
+		draw_line(c + d * r * 0.62, c + d * r, line, maxf(3.0, _u * 0.26))      # 外段加粗
+	_text(c + Vector2(r * 0.42, r * 0.5), "%.1f×" % rig.scope_mag, TEXT, _sz(10.5))
+
+## 準星（主人 2026-12-22：參考《戰車世界》）。兩種模式都有散布圈：鎖定時畫在鎖定的部位上（外面保留四角框，跑出畫面就貼在邊緣、變紅縮小），
+## 自由瞄準時畫在畫面中心。圈的大小＝這一發可能落在多大的範圍（走路、轉砲塔、開火會變大，站穩慢慢縮小）；
+## 圈的顏色＝這一發打得穿嗎（綠：會擊穿、黃：不一定、紅：會跳彈、淡金：沒有對到敵人），底下有同樣意思的字；
+## 圈外的弧線＝主砲裝填進度（右臂在右半、左臂在左半），旁邊是還要幾秒。
+const PEN_COLOR := [Color(0.91, 0.86, 0.75), Color(0.45, 0.86, 0.42), Color(0.95, 0.78, 0.35), Color(0.95, 0.33, 0.25)]
+const PEN_TEXT := ["", "可擊穿", "不一定", "會跳彈"]
 func _draw_aim(s: Vector2, player: Unit) -> void:
+	var c := s / 2.0
+	var p := c
+	var off := false
+	var part := pilot.targeting.part()
+	var label := ""
 	if rig.free:
-		var c := s / 2.0
-		var depth := maxf(1.0, view.camera.global_position.distance_to(pilot.free_point))
-		var r := maxf(3.0, pilot.spread_radius() * s.y / tan(deg_to_rad(view.camera.fov) / 2.0) / (2.0 * depth))
-		draw_arc(c, r, 0, TAU, 48, Color(0.09, 0.07, 0.06), maxf(3.0, _u * 0.22))
-		draw_arc(c, r, 0, TAU, 48, Color(1, 0.35, 0.27), maxf(1.0, _u * 0.1))
-		var label := "%d 公尺" % roundi(player.pos.distance_to(pilot.free_point))
+		label = "%d 公尺" % roundi(player.pos.distance_to(pilot.free_point))
 		if pilot.free_part:
 			label += "　" + pilot.free_part.label
-		_text(c + Vector2(r + _u * 0.8, _fs * 0.4), label, TEXT)
-		return
-	var part := pilot.targeting.part()
-	if pilot.targeting.foe == null or part == null:
-		return
-	var c := s / 2.0
-	var p := _screen(part.center())
-	if not view.is_in_front(part.center()):
-		p = c - (p - c).normalized() * s.length()
-	var lim := Vector2(s.x * 0.46, s.y * 0.44)
-	var off := absf(p.x - c.x) > lim.x or absf(p.y - c.y) > lim.y
-	p = c + (p - c).clamp(-lim, lim)
-	var k := _u * 0.9 * (0.7 if off else 1.0)
-	for d: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		draw_polyline([p + d * k + Vector2(-d.x * k * 0.5, 0), p + d * k, p + d * k + Vector2(0, -d.y * k * 0.5)], Color(1, 0.35, 0.25) if off else TEXT, maxf(1.0, _u * 0.1))
+	else:
+		if pilot.targeting.foe == null or part == null:
+			return
+		p = _screen(part.center())
+		if not view.is_in_front(part.center()):
+			p = c - (p - c).normalized() * s.length()
+		var lim := Vector2(s.x * 0.46, s.y * 0.44)
+		off = absf(p.x - c.x) > lim.x or absf(p.y - c.y) > lim.y
+		p = c + (p - c).clamp(-lim, lim)
+		var k := _u * 0.9 * (0.7 if off else 1.0)
+		for d: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			draw_polyline([p + d * k + Vector2(-d.x * k * 0.5, 0), p + d * k, p + d * k + Vector2(0, -d.y * k * 0.5)], Color(1, 0.35, 0.25) if off else TEXT, maxf(1.0, _u * 0.1))
+		if off:
+			return
+	var depth := maxf(1.0, view.camera.global_position.distance_to(pilot.aim_now))
+	var r := clampf(pilot.spread_radius() * s.y / tan(deg_to_rad(view.camera.fov) / 2.0) / (2.0 * depth), maxf(5.0, _u * 0.55), s.y * 0.3)
+	var col: Color = PEN_COLOR[pilot.pen_hint]
+	var dark := Color(0.09, 0.07, 0.06, 0.85)
+	draw_arc(p, r, 0, TAU, 48, dark, maxf(3.0, _u * 0.22))
+	draw_arc(p, r, 0, TAU, 48, col, maxf(1.0, _u * 0.1))
+	draw_circle(p, maxf(1.5, _u * 0.09), col)
+	var small := _sz(9.5)
+	if pilot.pen_hint > 0:
+		_text(Vector2(p.x - _u * 4.0, p.y + r + small * 1.35), PEN_TEXT[pilot.pen_hint], col, small, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
+	if label != "":
+		_text(p + Vector2(r + _u * 0.9, _fs * 0.4), label, TEXT)
+	# 主砲裝填：圈外的弧線從上面往下填滿，旁邊寫還要幾秒
+	var wait := 0.0
+	for sl in pilot.slots:
+		if sl.kind != "can" or sl.part == null or not sl.part.alive or sl.reload <= 0.0:
+			continue
+		var f := clampf(1.0 - sl.cooldown / sl.reload, 0.0, 1.0)
+		if f >= 1.0:
+			continue
+		wait = maxf(wait, sl.cooldown) if wait <= 0.0 else minf(wait, sl.cooldown)
+		var rr := r + maxf(4.0, _u * 0.45)
+		var a0 := -PI / 2.0
+		var sweep := PI * 0.9 * (1.0 if sl.side < 0.0 else -1.0)      # 右臂（side −1）畫右半邊
+		draw_arc(p, rr, a0, a0 + sweep, 24, dark, maxf(3.0, _u * 0.2))
+		draw_arc(p, rr, a0, a0 + sweep * f, 24, Color8(255, 210, 74), maxf(1.5, _u * 0.12))
+	if wait > 0.0:
+		_text(Vector2(p.x - _u * 4.0, p.y - r - _u * 1.0), "裝填 %.1f" % wait, Color8(255, 210, 74), small, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
 
 ## 右上角敵機受損圖上面的字（受損圖本身是 _foe_disp）：機名與距離、剛才那一發的結果、瞄準的部位。畫在 _over 上，才會蓋在受損圖上面
 func _draw_foe_view(player: Unit) -> void:

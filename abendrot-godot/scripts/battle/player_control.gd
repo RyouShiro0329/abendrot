@@ -30,6 +30,7 @@ class Slot:
 	var salvo_tick := 0.0
 	var salvo_at := Vector3.ZERO
 	var heavy := false           # 武器超過手臂承重：散布 ×1.6、裝填 ×1.15
+	var reload := 0.0            # 這一發的裝填時間（準星旁的裝填倒數用）
 
 var battle: Node                 # battle.gd
 var unit: Unit
@@ -67,6 +68,16 @@ var store_charge := 0.0          # 任務物資作業中的倒數
 var _salvaged := {}              # 回收過的殘骸
 var free_point := Vector3.ZERO   # 自由瞄準：畫面中心對到的點
 var free_part: Part              # 自由瞄準：準星對到的敵方部位
+## 瞄準（主人 2026-12-22：參考《戰車世界》）。縮圈：bloom 是散布的倍數，站穩不動、砲塔不轉時慢慢縮回 1（最準）；
+## 走路、轉砲塔、開火會把它撐大。穿深指示：pen_hint 是這一發打準星對到的地方會不會擊穿。準星由 ui/hud.gd 照這幾個值畫。
+const AIM_TIME := 1.7            # 從最大縮到最準大約要幾秒（立體測距儀、射擊訓練會縮短）
+const BLOOM_MOVE := 1.3          # 全速行走時散布多幾倍（1.3＝變成 2.3 倍）
+const BLOOM_TURN := 0.7          # 砲塔全速轉動時多幾倍
+const BLOOM_SHOT := 1.2          # 主砲每開一發多幾倍
+var bloom := 1.0
+var aim_now := Vector3.ZERO      # 這一幀的瞄準點
+var pen_hint := 0                # 0＝準星沒有對到敵方部位，1＝會擊穿，2＝不一定，3＝會跳彈
+var _prev_aim_yaw := 0.0
 
 func setup() -> void:
 	stats = loadout.derive()
@@ -369,6 +380,8 @@ func _process(dt: float) -> void:
 	_store(dt)
 	_salvage()
 	var aim := _aim_point()
+	aim_now = aim
+	_aim_state(dt)
 	var off := unit.aim_at(aim, 2.6 * float(stats.turn), dt)
 	# 車體朝行進方向，但不離砲塔方向超過 0.9 弧度；倒著走時車尾朝行進方向
 	var body := atan2(unit.vel.x, unit.vel.z) if unit.vel.length() > 0.8 else unit.aim_yaw
@@ -451,19 +464,60 @@ func _free_ray() -> void:
 		t += 1.5
 	free_point = from + d * far
 
-## 給介面畫散布圈：目前會用的那隻手臂的散布半徑（公尺，在瞄準點上）
-func spread_radius() -> float:
+## 目前會用的那隻手臂：按著開火鍵的優先，都沒按就用第一隻還在的
+func slot_in_use() -> Slot:
 	var use: Slot = null
 	for s in slots:
 		if s.part and s.part.alive and (use == null or controls.is_held(button_of(s))):
 			if use == null or controls.is_held(button_of(s)):
 				use = s
+	return use
+
+## 縮圈與穿深指示，每幀算一次
+func _aim_state(dt: float) -> void:
+	var top := maxf(1.0, SPEED * float(stats.speed))
+	var move := clampf(unit.vel.length() / top, 0.0, 1.0)
+	var turn := clampf(absf(angle_difference(_prev_aim_yaw, unit.aim_yaw)) / maxf(dt, 0.001) / 1.6, 0.0, 1.0)
+	_prev_aim_yaw = unit.aim_yaw
+	var want := 1.0 + move * BLOOM_MOVE * (1.5 if rig.scope else 1.0) + turn * BLOOM_TURN      # 在瞄準鏡裡走路更不準
+	if bloom < want:
+		bloom = minf(want, bloom + dt * 6.0)            # 撐大很快
+	else:
+		var aim_time := AIM_TIME * (0.85 if mod.fc == "stereo" else 1.0) * (0.9 if Progress.has("f3") else 1.0)
+		bloom = want + (bloom - want) * exp(-dt * 3.0 / aim_time)
+	pen_hint = _pen_hint()
+
+## 這一發打準星對到的地方會不會擊穿：從砲口往瞄準點打一條射線，拿到實際會打中的部位與那個面的法線，
+## 用和 combat.hurt() 同一條規則算（穿深 < 裝甲 ÷ 入射角餘弦就跳彈）。散布會讓實際落點偏一點，所以差不多的時候算「不一定」。
+func _pen_hint() -> int:
+	var use := slot_in_use()
+	var p: Part = combat.focus
+	if use == null or use.muzzle == null or use.kind == "rkt" or p == null or not is_instance_valid(p.unit) or p.unit.is_player or not p.unit.alive:
+		return 0
+	var from := use.muzzle.global_position
+	var dir := (aim_now - from).normalized()
+	var n := -dir
+	var hit := unit.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, aim_now + dir * 4.0, Gfx.HIT_UNIT, unit.hit_rids))
+	if not hit.is_empty() and (hit.collider as Object).has_meta("part"):
+		var q: Part = (hit.collider as Object).get_meta("part")
+		if q.unit == p.unit:
+			p = q
+			n = hit.normal
+	if not p.alive:
+		p = p.unit.hull()
+	var pen := float(cannon_stat(use).pen) if use.kind == "can" else float(stats.gatling.pen)
+	var k := pen / maxf(combat._armor(p, n) / maxf(clampf(-n.dot(dir), 0.12, 1.0), 0.3), 1.0)
+	return 1 if k >= 1.15 else (3 if k < 0.9 else 2)
+
+## 給介面畫散布圈：目前會用的那隻手臂的散布半徑（公尺，在瞄準點上），已經算進縮圈
+func spread_radius() -> float:
+	var use := slot_in_use()
 	if use == null or use.muzzle == null:
 		return 0.0
 	if use.kind == "rkt":
 		return sqrt(2.0) * 1.3
-	var sp := float(stats.gatling.sp) if use.kind == "gat" else float(Arsenal.SHELLS[shell].sp) * (0.8 if use.long else 1.0)
-	return sqrt(3.0) * sp * (1.6 if use.heavy else 1.0) * use.muzzle.global_position.distance_to(free_point)
+	var sp := float(stats.gatling.sp) * (1.6 if use.heavy else 1.0) * (1.0 + (bloom - 1.0) * 0.5) if use.kind == "gat" else float(cannon_stat(use).sp) * bloom
+	return sqrt(3.0) * sp * use.muzzle.global_position.distance_to(aim_now)
 
 func _eject(s: Slot, size: Vector3, color: Color) -> void:
 	if s.muzzle == null:
@@ -486,8 +540,10 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	s.ammo -= 1
 	s.shells[shell] = int(s.shells[shell]) - 1
 	var m := s.muzzle.global_position
-	shots.fire(unit, m, aim, st.sp, st.v, st.pen, st.dmg, true, st.he, 1.6, st.he_radius)
+	s.reload = float(st.cd)
+	shots.fire(unit, m, aim, float(st.sp) * bloom, st.v, st.pen, st.dmg, true, st.he, 1.6, st.he_radius)
 	recoil = minf(4.0, recoil + 1.0)
+	bloom = minf(3.4, bloom + BLOOM_SHOT)
 	if mod.muz != "flash":                 # 消焰器：開主砲不會驚動敵人
 		_noise(3.0)
 	Sound.i.cannon(m, 1.15 if s.long else 1.0, true)
@@ -513,7 +569,7 @@ func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	var m := s.muzzle.global_position
 	_gat_count += 1
 	var chain := 20.0 if Progress.has("sY") and _gat_count % 4 == 0 else 0.0   # 穿甲彈鏈
-	shots.fire(unit, m, aim, float(g.sp) * (1.6 if s.heavy else 1.0), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg)
+	shots.fire(unit, m, aim, float(g.sp) * (1.6 if s.heavy else 1.0) * (1.0 + (bloom - 1.0) * 0.5), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg)
 	_noise(1.5)
 	Sound.i.gatling(m, true)
 	fx.flash(m, 0.95, 1.2)

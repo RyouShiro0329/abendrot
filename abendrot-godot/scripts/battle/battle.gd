@@ -338,8 +338,11 @@ func _dev() -> void:
 	if DevArgs.has("nohud"):              # 開發用（畫面比對）：不畫介面，免得訊息條出現的時機影響比對
 		hud.visible = false
 	if _frames == 5:                       # 開發用：--free 自由瞄準（--pitch= 俯仰）、--tacmap 開戰術地圖、--brief 展開作戰目標
-		if DevArgs.has("free"):
+		if DevArgs.has("free") or DevArgs.has("scope"):
 			rig.set_free(true)
+		if DevArgs.has("scope"):          # 開發用：--scope=倍率 直接進瞄準鏡
+			rig.set_scope(true)
+			rig.scope_mag = clampf(DevArgs.number("scope", 3.0), CameraRig.SCOPE_MIN, CameraRig.SCOPE_MAX)
 			rig.free_pitch = DevArgs.number("pitch", rig.free_pitch)
 		hud.map_open = DevArgs.has("tacmap")
 		if DevArgs.has("taczoom"):         # 開發用：戰術地圖放大兩級
@@ -385,6 +388,8 @@ func _dev() -> void:
 			var side := signf((player.pos.x - td.decks[_trace_deck]) * td.decks[_trace_deck + 2] + (player.pos.z - td.decks[_trace_deck + 1]) * td.decks[_trace_deck + 3])
 			print("［橋］座機%s" % ("過橋了，到了對岸" if side != _trace_side else "退回原來那一岸"))
 			_trace_deck = -1
+	if DevArgs.has("trace") and _frames % 60 == 59:      # 縮圈與穿深指示（測瞄準用）
+		print("［瞄準］縮圈 %.2f　穿深指示 %d　時速 %d%s" % [pilot.bloom, pilot.pen_hint, roundi(player.vel.length() * 3.6), "　瞄準鏡 %.1f 倍 視角 %.1f 度" % [rig.scope_mag, view.camera.fov] if rig.scope else ""])
 	if DevArgs.has("wreck") and _frames == 40:      # 開發用：--wreck=名稱 直接毀掉某個設施（小隊名、hit 的種類、或「觀測所」），測打掉之後的效果
 		var what := DevArgs.text("wreck")
 		for sq in ai.squads:
