@@ -43,7 +43,7 @@ func move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
 	var size := rect_of(name).size * scale
 	_put(name, Rect2(Vector2(x, y) * s - size / 2.0, size))
 
-## 戰鬥中的版面。extra＝這一刻才有的鍵（smoke、store、shoulder、rng_up／rng_dn）；which＝按鍵配置；custom＝自訂配置的內容；
+## 戰鬥中的版面。extra＝這一刻才有的鍵（smoke、store、shoulder、scope、rng_up／rng_dn）；which＝按鍵配置；custom＝自訂配置的內容；
 ## keep_hidden＝被隱藏的項目也留著（編輯模式要看得到才能改回來）
 func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidden := false) -> void:
 	measure(s)
@@ -94,8 +94,12 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 		var view_r := minf(s.x, s.y) * 0.46
 		buttons["rng_up"] = Rect2(s.x / 2.0 + view_r * 0.78, s.y / 2.0 - u * 3.1, u * 5.2, u * 2.8)
 		buttons["rng_dn"] = Rect2(s.x / 2.0 + view_r * 0.78, s.y / 2.0 + u * 0.3, u * 5.2, u * 2.8)
-	if extra.has("shoulder"):
-		buttons["shoulder"] = Rect2(s.x / 2.0 - u * 3.5, u * 7.4, u * 7.0, u * 2.4)
+	if extra.has("shoulder"):          # 自由瞄準（還沒進瞄準鏡）：羅盤下面並排「換肩」與「瞄準鏡」
+		buttons["shoulder"] = Rect2(s.x / 2.0 - u * 7.3, u * 7.4, u * 7.0, u * 2.4)
+		buttons["scope"] = Rect2(s.x / 2.0 + u * 0.3, u * 7.4, u * 7.0, u * 2.4)
+	elif extra.has("scope"):           # 瞄準鏡裡：視野圓的左邊外側一顆「退出」
+		var view_r2 := minf(s.x, s.y) * 0.46
+		buttons["scope"] = Rect2(s.x / 2.0 - view_r2 * 0.78 - u * 5.4, s.y / 2.0 - u * 1.4, u * 5.4, u * 2.8)
 
 ## 戰術地圖本體的範圍（aspect＝地圖的寬除以高）
 func tac_rect(s: Vector2, aspect: float) -> Rect2:
