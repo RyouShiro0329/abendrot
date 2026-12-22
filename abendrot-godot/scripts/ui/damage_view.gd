@@ -3,6 +3,7 @@ extends SubViewport
 ## 受損圖：另外一個小畫面，只畫某一台單位，每個部位依耐久上色（照舊版 xr.js 的兩種用法）。
 ## 敵機（self_view＝false）：從座機那一側斜上方看，綠／黃／紅三段，被打掉的部位變成網點半透明的青灰色殘影，深藍格線底。
 ## 座機（self_view＝true）：車頭朝上的高俯視，顏色從綠經黃到紅連續變化，被打掉的部位近黑，背景透明。
+##   姿勢固定（照舊版 xr.js 的 stat）：替身停在建立那一刻的站姿，不跟著走路、轉身、砲塔轉動而動（主人 2026-12-22：一直亂動）。
 ## 做法：把單位每個模型各複製一個替身，每幀照本尊的位置擺。本尊的模型被打飛後，替身留在最後的位置。
 ## 和戰場一樣畫兩張圖：顏色（這個小畫面）與編號（底下的 _id 小畫面，每個部位一個物件編號），
 ## 介面用 display() 拿到的 TextureRect 顯示，後製（shaders/damage_post.gdshader）靠編號畫外輪廓與部位分界線。
@@ -22,7 +23,7 @@ var _id_cam := Camera3D.new()
 var _holder := Node3D.new()
 var _clones: Array = []          # [本尊模型, 替身, 部位, 材質, 編號替身]
 var _radius := 3.0
-var _center_y := 1.5
+var _center := Vector3(0, 1.5, 0)     # 整台的中心（鏡頭對準這裡；單位的原點不一定在正中間）
 var _flash := MeshInstance3D.new()
 var _ring := MeshInstance3D.new()
 var _flash_at := Vector3.ZERO    # 命中點（以單位腳下為原點、跟著單位轉）
@@ -85,6 +86,10 @@ func display() -> TextureRect:
 	_post.set_shader_parameter("grid", not self_view)
 	return r
 
+## 格線間距（受損圖像素）：小畫面的像素比戰場細時要跟著放大，格子在螢幕上才一樣大
+func grid_cell(px: float) -> void:
+	_post.set_shader_parameter("cell", maxf(2.0, roundf(px)))
+
 ## 換一台單位來畫（null＝不畫）
 func show_unit(u: Unit) -> void:
 	if u == subject:
@@ -96,9 +101,19 @@ func show_unit(u: Unit) -> void:
 	_clones.clear()
 	if u == null:
 		return
+	# 座機的姿勢只取這一次（之後不跟），所以先把砲塔轉回正前方、車體的前傾與後座歸零再取，取完還原
+	var keep_tur := 0.0
+	var keep_body := Vector3.ZERO
+	if self_view:
+		if u._tur:
+			keep_tur = u._tur.rotation.y
+			u._tur.rotation.y = 0.0
+		if u._body:
+			keep_body = u._body.rotation
+			u._body.rotation = Vector3.ZERO
 	var box := AABB()
 	var first := true
-	var inv := _frame().affine_inverse()
+	var inv := (u._root.global_transform if self_view and u._root else _frame()).affine_inverse()      # 座機：照模型實際擺的方向取（yaw 這一刻可能已經改了、模型還沒跟上）
 	var part_ids := {}
 	for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
 		if not mi.is_visible_in_tree() or mi.mesh == null or mi.layers & Gfx.LAYER_IDENT:   # 戰場的編號分身不用複製
@@ -128,11 +143,16 @@ func show_unit(u: Unit) -> void:
 		var b := copy.transform * mi.mesh.get_aabb()
 		box = b if first else box.merge(b)
 		first = false
-	_center_y = box.get_center().y
+	if self_view:
+		if u._tur:
+			u._tur.rotation.y = keep_tur
+		if u._body:
+			u._body.rotation = keep_body
+	_center = box.get_center()
 	if self_view:
 		_radius = clampf(maxf(maxf(box.size.x, box.size.z), box.size.y * 0.6) * 0.6, 1.6, 9.0)
 	else:
-		_radius = clampf(maxf(maxf(box.size.x, box.size.z), box.size.y) * 0.62, 2.4, 9.0)
+		_radius = clampf(maxf(maxf(box.size.x, box.size.z), box.size.y) * 0.62, 1.3, 9.0)      # 小陣地也要填滿框（舊版最小 2.4，機槍陣地在框裡只剩一小點）
 
 ## 命中點閃光（世界座標）：閃光球縮小、擴散圈變大，0.7 秒（照舊版 xr.hit）
 func flash(world_pos: Vector3) -> void:
@@ -170,7 +190,7 @@ func _process(dt: float) -> void:
 		var part: Part = c[2]
 		var m: ShaderMaterial = c[3]
 		var on := part == null or part.alive
-		if is_instance_valid(mi) and mi.is_inside_tree() and on:
+		if not self_view and is_instance_valid(mi) and mi.is_inside_tree() and on:      # 座機的姿勢固定，不跟
 			(c[1] as MeshInstance3D).transform = inv * mi.global_transform
 		m.set_shader_parameter("tint", _color(part))
 		m.set_shader_parameter("ghost", 1.0 if not on and not self_view else 0.0)
@@ -186,7 +206,7 @@ func _process(dt: float) -> void:
 		_flash.scale = Vector3.ONE * (0.45 * (1.0 - k) + 0.12)
 		_ring.position = _flash_at
 		_ring.scale = Vector3(0.3 + _flash_t * 1.5, 1.0, 0.3 + _flash_t * 1.5)
-	var mid := Vector3(0, _center_y, 0)
+	var mid := _center if not self_view else Vector3(0, _center.y, 0)
 	if self_view:
 		_cam.fov = 10.0
 		var d := _radius / tan(deg_to_rad(5.0))
@@ -195,7 +215,7 @@ func _process(dt: float) -> void:
 		_cam.fov = 40.0
 		var to := (viewer.pos - subject.pos) if viewer else Vector3(0, 0, -1)
 		var a := atan2(to.x, to.z) + 0.55
-		_cam.look_at_from_position(Vector3(sin(a) * _radius * 1.95, _center_y + _radius * 1.05, cos(a) * _radius * 1.95), mid)   # 比舊版退後一點，機名和命中結果的字框才不會蓋到機體
+		_cam.look_at_from_position(mid + Vector3(sin(a) * _radius * 1.9, _radius * 1.0, cos(a) * _radius * 1.9), mid + Vector3(0, _radius * 0.1, 0))   # 距離照舊版；視線抬高一點，機體落在機名那一條的下面
 	_id.size = size
 	_id_cam.global_transform = _cam.global_transform
 	_id_cam.fov = _cam.fov

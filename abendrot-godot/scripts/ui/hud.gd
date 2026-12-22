@@ -197,7 +197,8 @@ func _layout() -> void:
 	controls.cancel_radius = _u * 2.0
 	controls.stick_right = layout.stick_right
 	# 受損圖的小畫面：用和戰場一樣粗細的像素畫，再放大貼上去
-	var k := 1.0 / maxf(1.0, view.pixel_scale())
+	var k := 2.0 / maxf(2.0, view.pixel_scale())      # 像素比戰場細一倍：受損圖很小，照戰場的粗細畫會糊掉細節（主人 2026-12-22）
+	_foe_view.grid_cell(9.0 * k * maxf(1.0, view.pixel_scale()))
 	_foe_view.size = Vector2i(maxi(8, roundi(_foe_rect.size.x * k)), maxi(8, roundi(_foe_rect.size.y * k)))
 	_foe_disp.position = _foe_rect.position
 	_foe_disp.size = _foe_rect.size
@@ -251,6 +252,10 @@ func _pick_foe_view() -> void:
 		who = h.unit
 	elif pilot.targeting.foe and pilot.targeting.foe.pos.distance_to(player.pos) < 170.0:
 		who = pilot.targeting.foe
+	if who == null and DevArgs.has("foeview"):      # 開發用：--foeview 沒鎖定也顯示最近的敵人（拍受損圖用）
+		for u in combat.units:
+			if u != player and u.alive and (who == null or u.pos.distance_to(player.pos) < who.pos.distance_to(player.pos)):
+				who = u
 	_foe_view.viewer = player
 	_foe_view.show_unit(who)
 	if not h.is_empty() and h.unit == who and float(h.at) != _last_hit_at and h.has("pos"):   # 新的一發打中它：命中點閃光
@@ -267,6 +272,27 @@ func _text(p: Vector2, t: String, color := TEXT, size := 0, align := HORIZONTAL_
 	var f: Font = font if spacing <= 0.0 else UiTheme.spaced(P(spacing))
 	_canvas.draw_string(f, p + Vector2(0, maxf(1.0, fs / 16.0)), t, align, width, fs, Color(0, 0, 0, 0.7 * color.a))
 	_canvas.draw_string(f, p, t, align, width, fs, color)
+
+## 限寬的一行字：放得下就照 align 畫；放不下就跑馬燈（主人 2026-12-22：名字常常超出框，要看得到被藏住的部分）。
+## 一個字一個字畫，只畫落在範圍裡的字，靠近兩端的字淡出；開頭停 1.2 秒，整行跑完接著從右邊再進來。p 是這一行的基線左端，width 是可用的寬度。
+func _marquee(p: Vector2, t: String, color: Color, fs: int, width: float, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if tw <= width:
+		_text(p, t, color, fs, align, width)
+		return
+	var gap := fs * 2.5
+	var span := tw + gap
+	var shift := fposmod(maxf(0.0, fposmod(Time.get_ticks_msec() / 1000.0, span / (fs * 2.2) + 1.2) - 1.2) * fs * 2.2, span)
+	var fade := fs * 0.9
+	for rep in 2:                      # 畫兩份：第一份跑出去時，第二份從右邊接進來
+		var x := -shift + rep * span
+		for i in t.length():
+			var ch := t[i]
+			var cw := font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if x >= -0.5 and x + cw <= width + 0.5:
+				var a := clampf(minf(x, width - x - cw) / fade + 0.25, 0.0, 1.0) if shift > 0.0 or rep > 0 or x + cw > width - fade else 1.0
+				_text(p + Vector2(x, 0), ch, Color(color, color.a * a), fs)
+			x += cw
 
 ## 舊版像素字級換成這個畫面的字級
 func _sz(css: float) -> int:
@@ -634,23 +660,36 @@ func _draw_foe_view(player: Unit) -> void:
 	var title := "%s　%d m" % [str(foe.data.get("name", "")), roundi(foe.pos.distance_to(player.pos))]
 	var fs := _sz(11.4)
 	var hh := P(20)
-	_canvas.draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(minf(r.size.x - 2, font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + P(10)), hh)), Color8(16, 13, 9, 189))
-	_text(r.position + Vector2(P(5), hh * 0.5 + fs * 0.4), title, Color8(255, 229, 174), fs, HORIZONTAL_ALIGNMENT_LEFT, r.size.x)
+	# 機名與距離：距離固定靠右（一直看得到），機名用剩下的寬度，放不下就跑馬燈
+	var dist := "%d m" % roundi(foe.pos.distance_to(player.pos))
+	var dw := font.get_string_size(dist, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var foe_name := str(foe.data.get("name", ""))
+	var nw := minf(font.get_string_size(foe_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, r.size.x - dw - P(22))
+	_canvas.draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(minf(r.size.x - 2, nw + dw + P(22)), hh)), Color8(16, 13, 9, 189))
+	_marquee(r.position + Vector2(P(5), hh * 0.5 + fs * 0.4), foe_name, Color8(255, 229, 174), fs, nw + 0.5)
+	_text(r.position + Vector2(P(5) + nw + P(12), hh * 0.5 + fs * 0.4), dist, Color8(255, 229, 174), fs)
 	var h := combat.last_hit
 	if not h.is_empty() and h.unit == foe and combat.clock - float(h.at) < 2.5:
 		var t := str(h.text)
-		_canvas.draw_rect(Rect2(Vector2(r.position.x + 1, r.end.y - hh - 1), Vector2(font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + P(10), hh)), Color8(16, 13, 9, 189))
-		_text(Vector2(r.position.x + P(5), r.end.y - hh * 0.5 + fs * 0.4), t, STYLES.get(h.style, TEXT), fs)
+		var hw := minf(font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, r.size.x - P(12))
+		_canvas.draw_rect(Rect2(Vector2(r.position.x + 1, r.end.y - hh - 1), Vector2(hw + P(10), hh)), Color8(16, 13, 9, 189))
+		_marquee(Vector2(r.position.x + P(5), r.end.y - hh * 0.5 + fs * 0.4), t, STYLES.get(h.style, TEXT), fs, hw + 0.5)
 	var part := pilot.targeting.part() if foe == pilot.targeting.foe else foe.hull()
 	if part:
 		var pc := roundi(100.0 * maxf(part.hp, 0.0) / part.max_hp)
 		var col := Color8(255, 229, 174) if pc > 60 else (YELLOW if pc > 30 else RED)   # 照舊版：滿的時候是淡金色，受損變黃、變紅
-		var t := "%s%s %d%%" % ["瞄準 " if foe == pilot.targeting.foe else "", part.label, pc]
-		var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + P(10)
+		# 瞄準的部位：百分比固定靠右（一直看得到），部位名稱用剩下的寬度，放不下就跑馬燈
+		var pct := " %d%%" % pc
+		var pw := font.get_string_size(pct, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var t := "%s%s" % ["瞄準 " if foe == pilot.targeting.foe else "", part.label]
+		var lw := minf(font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, r.size.x - pw - P(14))
+		var tw := lw + pw + P(10)
 		var band := Rect2(r.end.x - tw - P(24), r.end.y - P(1), tw + P(24), hh)
 		var dk := Color8(12, 10, 7, 218)
 		_canvas.draw_polygon([band.position, Vector2(band.end.x, band.position.y), band.end, Vector2(band.position.x, band.end.y)], [Color(dk, 0.0), dk, dk, Color(dk, 0.0)])
-		_text(Vector2(r.position.x, band.position.y + hh * 0.5 + fs * 0.4), t, col, fs, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - P(4))
+		var by := band.position.y + hh * 0.5 + fs * 0.4
+		_marquee(Vector2(r.end.x - P(4) - pw - lw, by), t, col, fs, lw + 0.5)
+		_text(Vector2(r.end.x - P(4) - pw, by), pct, col, fs)
 
 ## 畫面四周壓暗（照舊版橫向版面）：下緣最深、上緣次之，左上角再多一塊
 func _vignette(s: Vector2) -> void:
