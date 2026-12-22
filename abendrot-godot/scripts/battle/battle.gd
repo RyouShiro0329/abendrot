@@ -395,5 +395,7 @@ func _dev() -> void:
 			if sq.fighting:
 				fighting += 1
 		print("［戰場］座機位置 ", player.pos.snapped(Vector3.ONE * 0.1), " 右臂彈 ", pilot.slots[0].ammo, " 左臂彈 ", pilot.slots[1].ammo, " 背部 ", pilot.back, pilot.back_ammo, " 交戰小隊 ", fighting, " 剩餘敵方 ", combat.units.size(), " 補給券 ", _tp, " 煙幕剩 ", pilot.smoke_left, " 物資 ", pilot.carried, " 被發現倍率 ", snappedf(combat.player_loud, 0.001), " 座機 ", "存活" if player.alive else "擊毀", " ", ", ".join(hp))
+		if DevArgs.has("prof"):          # 開發用：--prof 印出每幀的運算時間花在哪（找卡頓用）
+			print("［耗時］每幀平均　敵方 AI %.2f ms　單位更新 %.2f ms　（共 %d 幀、%d 個單位）" % [ai.prof_usec / 1000.0 / _frames, Unit.prof_usec / 1000.0 / _frames, _frames, combat.units.size()])
 		view.save_shot(DevArgs.text("shot"))
 		get_tree().quit()
