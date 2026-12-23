@@ -41,6 +41,7 @@ var _spin_t := 0
 var _body_tick := 0.0
 
 func _ready() -> void:
+	Combat.own_armor = not DevArgs.has("oldarmor")
 	add_child(view)
 	Game.apply(view)
 	add_child(controls)

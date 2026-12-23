@@ -75,6 +75,17 @@ func _run() -> void:
 	_say(seen >= 69, "百科列出全部單位", "只有 %d" % seen)
 	for f: String in (BookData.text().units as Dictionary):
 		_say(page.entries.any(func(e: Dictionary) -> bool: return e.file == f), "文字正本寫到的單位真的存在", f)
+	# 車體裝甲用各單位自己的值（主人 2026-12-23）：正面＝資料值，側面六成、背面三成五、頂面四成。重戰車要比機車硬很多
+	var faces := {}
+	for f: String in ["mob_tg", "mob_kw", "emp_h669"]:
+		page._pick_cat("fort" if f == "emp_h669" else "veh")
+		page._pick_unit(f)
+		await _wait(2)
+		faces[f] = page.stage._armor_of(page.unit.hull())
+	var tg: Vector4 = faces.mob_tg
+	_say(is_equal_approx(tg.x, 135.0) and is_equal_approx(tg.y, 81.0) and absf(tg.z - 47.25) < 0.1 and is_equal_approx(tg.w, 54.0), "重戰車車體裝甲：正面 135、側面 81、背面 47、頂面 54", str(tg))
+	_say(is_equal_approx((faces.mob_kw as Vector4).x, 5.0), "半履帶機車車體正面 5（不再和重戰車一樣是 75）", str(faces.mob_kw))
+	_say(is_equal_approx((faces.emp_h669 as Vector4).x, 300.0), "混凝土砲廓外殼正面 300", str(faces.emp_h669))
 	# 開火展示：每件武器照自己的節奏。四足機甲 A 型有主砲和機槍兩件；播 6 秒，主砲（4 秒一發）最多 2 發，機槍要打出好幾發而且比主砲多
 	page._pick_cat("leg")
 	page._pick_unit("totengraeber_ausf_a")
