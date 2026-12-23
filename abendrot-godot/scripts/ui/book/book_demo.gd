@@ -8,7 +8,7 @@ extends Node
 ##   展示：瞄準 → 開火 → 移動，循環播放。
 ## 單位照常由 units/unit.gd 自己算步態與姿勢，這裡只是扮演「操控它的人」，餵位置、速度、砲塔角度進去。
 
-const INDIRECT := ["mort", "how", "rock", "coast"]      # 曲射：開火時砲口抬高
+const INDIRECT := ["mort", "how", "rock", "coast"]      # 曲射
 
 var stage: BookStage
 var unit: Unit
@@ -18,6 +18,7 @@ var _angle := 0.0                # 繞圈走到哪裡
 var _muzzles: Array[Node3D] = []
 var _spec := {}
 var _weapons: Array[Weapon] = []
+var test_speed := 0.0            # 測試用：指定行走速度
 var _rounds: Array[Dictionary] = []
 
 func attach(u: Unit) -> void:
@@ -112,6 +113,10 @@ func _move(dt: float) -> void:
 		unit.pos.z = z
 		return
 	var speed := float(_spec.get("v", 5.4 if unit.is_player else 3.6))
+	if mv == "legs":               # 有腿的：走太快腳會跟不上、整條腿被拉長（實測每秒 3 公尺以上就會），展示用慢步
+		speed = 3.0 if unit.is_player else 2.0
+	if test_speed > 0.0:
+		speed = test_speed
 	var radius := 16.0 if mv == "fly" else maxf(8.0, stage._radius * 2.2)
 	if mv == "fly":
 		speed = clampf(speed, 6.0, 12.0)
@@ -141,14 +146,19 @@ func _spin(dt: float) -> void:
 				n.rotation.y += (20.0 if i == 0 else -20.0) * dt
 			i += 1
 
+## 瞄準：角度照戰場上真正的來（主人 2026-12-23：碉堡裡的砲往天空打、砲管穿出去——原本自己編了仰角）
+##   方向：左右掃，範圍是規格表的射界 arc；沒寫射界的，有砲塔就掃一百四十度，沒有砲塔的固定砲只打正前方
+##   仰角：照 ai/gunnery.gd——火箭砲 0.7、海岸砲 0.25、其餘（直射砲、迫擊砲、榴彈砲）都是平的
 func _aim(dt: float, firing: bool) -> void:
 	var mode := str(_spec.get("mode", ""))
-	var arc := float(_spec.get("arc", 1.1))
-	if unit.is_static and float(_spec.get("tr", 0.0)) <= 0.0 and not _spec.is_empty():
-		arc = 0.0                    # 不能轉向的工事只打正前方
-	var sweep := sin(_t * (0.35 if firing else 0.7)) * minf(arc, 1.3)
+	var arc := 1.2
+	if _spec.get("arc") != null:
+		arc = float(_spec.arc)
+	elif unit.is_static and not (unit.data.get("tur") is NodePath):
+		arc = 0.0
+	var sweep := sin(_t * (0.35 if firing else 0.7)) * minf(arc, 1.2)
 	unit.aim_yaw = rotate_toward(unit.aim_yaw, unit.yaw + sweep, dt * 2.0)
-	var want := 0.72 if INDIRECT.has(mode) else 0.1 + 0.1 * sin(_t * 1.1)
+	var want := 0.7 if mode == "rock" else (0.25 if mode == "coast" else 0.0)
 	unit.pitch = lerpf(unit.pitch, want, minf(1.0, dt * 2.5))
 
 ## 一件武器：砲口、怎麼打、多久一發、什麼聲音。開火展示時每件武器各跑各的節奏

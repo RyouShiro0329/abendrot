@@ -86,6 +86,29 @@ func _run() -> void:
 	_say(is_equal_approx(tg.x, 135.0) and is_equal_approx(tg.y, 81.0) and absf(tg.z - 47.25) < 0.1 and is_equal_approx(tg.w, 54.0), "重戰車車體裝甲：正面 135、側面 81、背面 47、頂面 54", str(tg))
 	_say(is_equal_approx((faces.mob_kw as Vector4).x, 5.0), "半履帶機車車體正面 5（不再和重戰車一樣是 75）", str(faces.mob_kw))
 	_say(is_equal_approx((faces.emp_h669 as Vector4).x, 300.0), "混凝土砲廓外殼正面 300", str(faces.emp_h669))
+	# 有腿的單位走起來腿不能被拉長（主人 2026-12-23：一行動整個變得很畸形——步速太快，腳跟不上）；仰角照戰場的規則，直射砲是平的
+	for f: String in ["totengraeber_ausf_a", "dreizack", "dirigent", "goetterdaemmerung", "player"]:
+		for e: Dictionary in page.entries:
+			if e.file == f:
+				page._pick_cat(str(e.cat))
+		page._pick_unit(f)
+		await _wait(2)
+		page._pick_act("move")
+		var stretch := 0.0
+		for i in 200:
+			await process_frame
+			if i < 40:
+				continue
+			for l: Leg in page.unit._legs:
+				var hip: Vector3 = (page.unit._body if page.unit._body else page.unit._root).global_transform * l.hip
+				stretch = maxf(stretch, hip.distance_to(l.foot + Vector3(0, l.ank, 0)) / (l.l1 + l.l2))
+		_say(stretch < 1.0, "行走時腿沒有被拉長", "%s 拉到腿長的 %.2f 倍" % [f, stretch])
+	page._pick_cat("fort")
+	page._pick_unit("emp_h669")
+	await _wait(2)
+	page._pick_act("fire")
+	await _wait(120)
+	_say(absf(page.unit.pitch) < 0.05, "砲廓裡的直射砲開火時砲口是平的", "%.2f" % page.unit.pitch)
 	# 開火展示：每件武器照自己的節奏。四足機甲 A 型有主砲和機槍兩件；播 6 秒，主砲（4 秒一發）最多 2 發，機槍要打出好幾發而且比主砲多
 	page._pick_cat("leg")
 	page._pick_unit("totengraeber_ausf_a")
