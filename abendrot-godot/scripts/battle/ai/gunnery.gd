@@ -100,8 +100,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 				b.clip = int(s.get("clip", 6))
 			b.clip -= 1
 			ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg))
-			Sound.i.cannon(m, 0.6)
-			ai.fx.flash(m, 1.4, 2.2)
+			Gunfire.sound(m, Gunfire.tier(float(s.dmg), false))
 			if b.clip <= 0:
 				b.clip = int(s.get("clip", 6))
 				b.cooldown = float(s.cd) * feed * crowd
@@ -116,10 +115,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			b.warned = false
 			b.aim_part = ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"][randi() % 8]
 			ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true)
-			Sound.i.cannon(m, 1.3 if big else 1.0)
-			ai.fx.flash(m, 3.6 if big else 2.6, 7.0 if big else 5.0)
-			ai.fx.smoke(m, 10 if big else 6, 1.1 if big else 0.75, Color(0.64, 0.6, 0.52), 1.2, 1.0, 1.6, 0.85)
-			ai.fx.dust(Vector3(m.x, Gfx.height(m.x, m.z), m.z), 18 if big else 10, 1.5 if big else 1.1)
+			Gunfire.sound(m, Gunfire.tier(float(s.dmg), true))
 			if float(s.get("har", 0)) < 100.0:
 				u.recoil = 1.5 if big else 1.1
 			if s.has("shift"):
@@ -147,7 +143,6 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 				var m := _muzzle(u, b)
 				ai.shots.fire(u, m, tp, float(s.sp) * _smoke(u) * (1.0 if eye else 2.0), 70.0, float(s.pen), float(s.dmg))
 				Sound.i.gatling(m, false)
-				ai.fx.flash(m, 0.6, 0.9)
 				b.shots += 1
 				if b.shots % 40 == 0:
 					_used(u, b)
@@ -223,8 +218,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		var heavy: bool = s.get("blast", false)           # 陵寢列車砲
 		ai.rockets.launch(u, m, t, 0.9 if heavy else 1.15, true, float(he[0]), float(he[1]))
 		Sound.i.artillery(m, 1.8) if heavy else Sound.i.cannon(m, 0.7)
-		ai.fx.flash(m, 4.0 if heavy else 1.2, 8.0 if heavy else 2.0)
-		ai.fx.smoke(m, 12 if heavy else 4, 1.4 if heavy else 0.6)
+		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t), 0)).normalized(), "coast" if heavy else "mort")
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), str(s.get("lbl", "迫擊砲落點")), "r")
 		if heavy:
 			ai.combat.shaken.emit(0.1)
@@ -236,8 +230,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		b.cooldown = float(s.cd) * feed * randf_range(0.95, 1.25) * 1.3
 		ai.rockets.launch(u, m, t, 0.32, true, float(he[0]), float(he[1]))
 		Sound.i.artillery(m, 1.6)
-		ai.fx.flash(m, 3.6, 7.0)
-		ai.fx.smoke(m, 10, 1.2, Color(0.64, 0.6, 0.52), 1.4)
+		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t) * 0.3, 0)).normalized(), "coast")
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), "海岸砲落點", "r")
 		_used(u, b)
 
@@ -275,7 +268,7 @@ func _flame(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 		b.tick -= dt
 		if b.tick <= 0.0:
 			b.tick = 0.22
-			ai.shots.fire(u, m, tp, 0.05, 32.0, 60.0, 3.0)
+			ai.shots.fire(u, m, tp, 0.05, 32.0, 60.0, 3.0, false, 0.0, 1.6, 3.0, false, false)
 			Sound.i.noise(500, 0.3, 0.05, "lowpass", 200, m)
 			if not b.warned:
 				b.warned = true

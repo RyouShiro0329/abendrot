@@ -68,7 +68,7 @@ func focus(key: String) -> void:
 	var off: Vector3 = b[0] - _bounds("all")[0]
 	off.y = 0.0
 	if off.length() > _whole * 0.18:                     # 部位在車體的某一側：鏡頭繞到那一側的斜前方
-		_yaw_goal = atan2(off.x, off.z) + 0.55
+		_yaw_goal = atan2(off.x, off.z) + 0.95       # 偏側面一點：正對著砲口看，砲管會縮成一小截
 		pitch = clampf(pitch, 0.25, 0.6)
 
 ## 這個部位（或整台）現在在哪裡、多大：[中心, 半徑]
@@ -96,8 +96,10 @@ func _dress(m: ShaderMaterial, key: String, eye: Vector3, surface: bool) -> void
 	var p: Part = unit.parts.get(key)
 	var focused := focus_key != "all" and key == focus_key
 	var cutting := focus_key != "all" and not focused
+	# 只切外殼（本體與外掛裝甲板）。別的機件擋在前面也不切——砲管被切掉一截看起來像扭曲變形（主人 2026-12-23）
+	var shell_part := p == null or p.main or p.kind == "plate"
 	var small: float = float(_bounds(focus_key)[1]) if cutting else 0.0
-	m.set_shader_parameter("cut_r", clampf(small, 0.5, _whole * 0.5) * 1.2 if cutting and not solo else 0.0)
+	m.set_shader_parameter("cut_r", clampf(small, 0.5, _whole * 0.5) * 1.2 if cutting and shell_part and not solo else 0.0)
 	m.set_shader_parameter("cut_eye", eye)
 	m.set_shader_parameter("cut_at", _aim)
 	var shell := p == null or p.main

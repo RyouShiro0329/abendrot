@@ -8,7 +8,7 @@ extends Node
 ##   展示：瞄準 → 開火 → 移動，循環播放。
 ## 單位照常由 units/unit.gd 自己算步態與姿勢，這裡只是扮演「操控它的人」，餵位置、速度、砲塔角度進去。
 
-const INDIRECT := ["mort", "how", "rock", "coast"]      # 曲射：開火時砲口抬高
+const INDIRECT := ["mort", "how", "rock", "coast"]      # 曲射
 
 var stage: BookStage
 var unit: Unit
@@ -18,6 +18,8 @@ var _angle := 0.0                # 繞圈走到哪裡
 var _muzzles: Array[Node3D] = []
 var _spec := {}
 var _weapons: Array[Weapon] = []
+var test_speed := 0.0            # 測試用：指定行走速度
+var _rounds: Array[Dictionary] = []
 
 func attach(u: Unit) -> void:
 	unit = u
@@ -78,6 +80,8 @@ func play(key: String) -> void:
 		unit.wake()
 
 func _process(dt: float) -> void:
+	if not _rounds.is_empty() and stage:
+		_fly(dt)
 	if unit == null or not is_instance_valid(unit) or action == "stop":
 		return
 	_t += dt
@@ -109,6 +113,10 @@ func _move(dt: float) -> void:
 		unit.pos.z = z
 		return
 	var speed := float(_spec.get("v", 5.4 if unit.is_player else 3.6))
+	if mv == "legs":               # 有腿的：走太快腳會跟不上、整條腿被拉長（實測每秒 3 公尺以上就會），展示用慢步
+		speed = 3.0 if unit.is_player else 2.0
+	if test_speed > 0.0:
+		speed = test_speed
 	var radius := 16.0 if mv == "fly" else maxf(8.0, stage._radius * 2.2)
 	if mv == "fly":
 		speed = clampf(speed, 6.0, 12.0)
@@ -138,14 +146,19 @@ func _spin(dt: float) -> void:
 				n.rotation.y += (20.0 if i == 0 else -20.0) * dt
 			i += 1
 
+## 瞄準：角度照戰場上真正的來（主人 2026-12-23：碉堡裡的砲往天空打、砲管穿出去——原本自己編了仰角）
+##   方向：左右掃，範圍是規格表的射界 arc；沒寫射界的，有砲塔就掃一百四十度，沒有砲塔的固定砲只打正前方
+##   仰角：照 ai/gunnery.gd——火箭砲 0.7、海岸砲 0.25、其餘（直射砲、迫擊砲、榴彈砲）都是平的
 func _aim(dt: float, firing: bool) -> void:
 	var mode := str(_spec.get("mode", ""))
-	var arc := float(_spec.get("arc", 1.1))
-	if unit.is_static and float(_spec.get("tr", 0.0)) <= 0.0 and not _spec.is_empty():
-		arc = 0.0                    # 不能轉向的工事只打正前方
-	var sweep := sin(_t * (0.35 if firing else 0.7)) * minf(arc, 1.3)
+	var arc := 1.2
+	if _spec.get("arc") != null:
+		arc = float(_spec.arc)
+	elif unit.is_static and not (unit.data.get("tur") is NodePath):
+		arc = 0.0
+	var sweep := sin(_t * (0.35 if firing else 0.7)) * minf(arc, 1.2)
 	unit.aim_yaw = rotate_toward(unit.aim_yaw, unit.yaw + sweep, dt * 2.0)
-	var want := 0.72 if INDIRECT.has(mode) else 0.1 + 0.1 * sin(_t * 1.1)
+	var want := 0.7 if mode == "rock" else (0.25 if mode == "coast" else 0.0)
 	unit.pitch = lerpf(unit.pitch, want, minf(1.0, dt * 2.5))
 
 ## 一件武器：砲口、怎麼打、多久一發、什麼聲音。開火展示時每件武器各跑各的節奏
@@ -162,6 +175,8 @@ class Weapon:
 	var left := 0
 	var next := 0
 	var shots := 0               # 這次展示打了幾發（測試用）
+	var tier := 0                # 口徑等級（fx/gunfire.gd）
+	var lob := "how"             # 曲射砲的種類：mort、how、coast
 
 func _weapon(paths: Array, kind: String, gap: float, count := 1, rest := 3.0, big := false, first := 0.6) -> void:
 	var w := Weapon.new()
@@ -177,6 +192,16 @@ func _weapon(paths: Array, kind: String, gap: float, count := 1, rest := 3.0, bi
 	w.rest = rest
 	w.big = big
 	w.first = first
+	# 口徑等級：有規格表的照它的傷害算（和戰場同一條規則）；沒有的，單發砲當中口徑（大型的當大口徑），連發當機槍
+	var dmg := float(_spec.get("dmg", 0.0))
+	if unit.is_player:
+		w.tier = Gunfire.MEDIUM if kind == "gun" else Gunfire.AUTO
+	elif dmg > 0.0 and _weapons.is_empty():
+		w.tier = Gunfire.tier(dmg, kind == "gun")
+	else:
+		w.tier = (Gunfire.HEAVY if big else Gunfire.MEDIUM) if kind == "gun" else Gunfire.MG
+	var mode := str(_spec.get("mode", ""))
+	w.lob = "mort" if mode == "mort" and not big else ("coast" if mode == "coast" or _spec.get("blast", false) else "how")
 	_weapons.append(w)
 
 ## 從單位資料列出它的武器，數值盡量用戰場上真正的：
@@ -244,6 +269,7 @@ func _fire(dt: float) -> void:
 		else:
 			w.timer = w.gap
 
+## 打一發：砲口特效、聲音、後座都叫戰場用的那一份（fx/gunfire.gd），所以和實戰看到的一樣；彈頭飛出去的樣子也照畫
 func _shoot(w: Weapon, m: Node3D) -> void:
 	var at := m.global_position
 	var dir := Vector3(sin(unit.aim_yaw) * cos(unit.pitch), sin(unit.pitch), cos(unit.aim_yaw) * cos(unit.pitch))
@@ -252,28 +278,46 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 		"flame":                   # 噴火：一道往前噴的火舌
 			for i in 3:
 				fx.fire(at + dir * randf_range(1.0, 9.0) + Vector3(randf_range(-0.4, 0.4), randf_range(-0.3, 0.5), randf_range(-0.4, 0.4)), randf_range(0.5, 1.1))
-		"burst":
-			fx.flash(at, 0.6, 0.9)
-			_tracer(at, dir * 110.0, 0.12)
-			Sound.i.gatling(at, unit.is_player)
+			return
 		"salvo":
-			fx.flash(at, 2.0, 3.0)
-			fx.smoke(at - dir * 0.6, 6, 0.8, Color(0.74, 0.72, 0.68), 1.4, 1.0, 1.8, 0.8)
-			_tracer(at, (dir + Vector3(0, 0.25, 0)) * 55.0, 0.34)
+			Gunfire.rocket(fx, at, dir)
 			Sound.i.missile(at)
-		_:
-			fx.muzzle(at, dir, w.big)
-			fx.flash(at, 3.6 if w.big else 2.6, 7.0 if w.big else 5.0)
-			fx.smoke(at, 10 if w.big else 6, 1.1 if w.big else 0.75, Color(0.64, 0.6, 0.52), 1.2, 1.0, 1.6, 0.85)
-			fx.dust(Vector3(at.x, Gfx.height(at.x, at.z), at.z), 18 if w.big else 10, 1.5 if w.big else 1.1)
-			_tracer(at, dir * (60.0 if w.kind == "lob" else 110.0), 0.3)
-			unit.recoil = 1.5 if w.big else 1.1
-			if w.kind == "lob" and w.big:
-				Sound.i.artillery(at, 1.6)
+			_rounds.append({"p": at, "d": (dir + Vector3(0, 0.2, 0)).normalized(), "v": 45.0, "tier": -1, "t": 0.0})
+			return
+		"lob":
+			Gunfire.lob(fx, at, dir, w.lob)
+			if w.lob == "mort":
+				Sound.i.cannon(at, 0.7)
 			else:
-				Sound.i.cannon(at, 1.3 if w.big else 1.0, unit.is_player)
+				Sound.i.artillery(at, 1.6)
+			unit.recoil = 1.5
+			_rounds.append({"p": at, "d": dir, "v": 55.0, "tier": Gunfire.HEAVY if w.lob != "mort" else Gunfire.LIGHT, "t": 0.0})
+			return
+	Gunfire.fire(fx, at, dir, w.tier)
+	Gunfire.sound(at, w.tier, unit.is_player)
+	if w.tier >= Gunfire.LIGHT:
+		unit.recoil = [0.0, 0.0, 0.9, 1.1, 1.5][w.tier]
+	_rounds.append({"p": at, "d": dir, "v": 110.0 if w.tier >= Gunfire.LIGHT else 75.0, "tier": w.tier, "t": 0.0})
 
-func _tracer(at: Vector3, vel: Vector3, size: float) -> void:
-	var t := stage.fx.dot(at, vel, size, Color(1, 0.76, 0.32), 0.5, 2)
-	t.stretch = 12.0
-	t.fade = false
+## 飛行中的彈頭（只是畫面，不會打到東西）：照戰場的畫法拖曳光，落地有落地的樣子
+func _fly(dt: float) -> void:
+	var keep: Array[Dictionary] = []
+	for r: Dictionary in _rounds:
+		var step: float = r.v * dt
+		r.p += r.d * step
+		r.d = (r.d * r.v + Vector3(0, -Arsenal.GRAVITY * dt, 0)).normalized()
+		r.t += dt
+		if r.p.y < Gfx.height(r.p.x, r.p.z):
+			if int(r.tier) >= 0:
+				Gunfire.ground(stage.fx, Vector3(r.p.x, Gfx.height(r.p.x, r.p.z) + 0.1, r.p.z), r.d, int(r.tier))
+			continue
+		if r.t > 1.4:
+			continue
+		if int(r.tier) >= 0:
+			Gunfire.trace(stage.fx, r.p, r.d, step, dt, int(r.tier))
+		else:                      # 火箭：尾焰加一道白煙
+			stage.fx.dot(r.p, Vector3.ZERO, 0.4, Color(1, 0.7, 0.3), dt * 1.01, 3).fade = false
+			var q := stage.fx.dot(r.p, Vector3(randf_range(-0.3, 0.3), 0.3, randf_range(-0.3, 0.3)), 0.4, Color(0.84, 0.82, 0.78, 0.8), randf_range(0.8, 1.3), 0)
+			q.grow = 2.0
+		keep.append(r)
+	_rounds = keep
