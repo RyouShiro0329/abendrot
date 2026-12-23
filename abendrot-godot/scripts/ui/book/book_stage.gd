@@ -22,6 +22,9 @@ var lift := 0.0                  # 畫面上把模型往上挪多少（鏡頭距
 var _twins: Array = []           # [編號分身的材質, 部位鑰匙]
 var _aim := Vector3.ZERO         # 鏡頭現在看的點（慢慢追過去）
 var _reach := 6.0
+var _whole := 6.0                # 整台的半徑（換單位時量一次）
+var _part := 6.0                 # 對焦部位的半徑（對焦時量一次；動作播放中部位會轉，每幀重量鏡頭會抖）
+var _yaw_goal := NAN             # 對焦時鏡頭自己繞到部位那一側；玩家一拖就取消
 var _snap := true
 var _judge := Combat.new()       # 只借它的裝甲規則（_armor），不放進場景
 var _touches := {}
@@ -49,9 +52,24 @@ func show_unit(u: Unit) -> void:
 		_twins.append([m, str((mi.get_parent() as Node).get_meta("part", ""))])
 	focus_key = "all"
 	_snap = true
+	_whole = clampf(float(_bounds("all")[1]), 0.7, 30.0)
+	_part = _whole
+	_yaw_goal = NAN
 
 func focus(key: String) -> void:
 	focus_key = key if unit and (key == "all" or unit.parts.has(key)) else "all"
+	_yaw_goal = NAN
+	if focus_key == "all":
+		_part = _whole
+		return
+	# 鏡頭不貼上去：最多拉近到整台的一半左右，看得到這個部位在車上的哪裡（主人 2026-12-23：看不同部位時很不自然——原本直接貼到部位上、塞滿畫面）
+	var b := _bounds(focus_key)
+	_part = clampf(float(b[1]), _whole * 0.66, _whole)
+	var off: Vector3 = b[0] - _bounds("all")[0]
+	off.y = 0.0
+	if off.length() > _whole * 0.18:                     # 部位在車體的某一側：鏡頭繞到那一側的斜前方
+		_yaw_goal = atan2(off.x, off.z) + 0.55
+		pitch = clampf(pitch, 0.25, 0.6)
 
 ## 這個部位（或整台）現在在哪裡、多大：[中心, 半徑]
 func _bounds(key: String) -> Array:
@@ -78,11 +96,13 @@ func _dress(m: ShaderMaterial, key: String, eye: Vector3, surface: bool) -> void
 	var p: Part = unit.parts.get(key)
 	var focused := focus_key != "all" and key == focus_key
 	var cutting := focus_key != "all" and not focused
-	m.set_shader_parameter("cut_r", _reach * 1.25 if cutting and not solo else 0.0)
+	var small: float = float(_bounds(focus_key)[1]) if cutting else 0.0
+	m.set_shader_parameter("cut_r", clampf(small, 0.5, _whole * 0.5) * 1.2 if cutting and not solo else 0.0)
 	m.set_shader_parameter("cut_eye", eye)
 	m.set_shader_parameter("cut_at", _aim)
 	var shell := p == null or p.main
-	m.set_shader_parameter("ghost", 1.0 if (solo and cutting) else (0.62 if mode == "xray" and shell and not focused else 0.0))
+	# 編號分身（描邊用）：對焦時只留對焦的部位，描邊就只框住它，等於把它標出來；也不會在切口邊緣描出雜點
+	m.set_shader_parameter("ghost", 1.0 if (cutting and (solo or not surface)) else (0.62 if mode == "xray" and shell and not focused else 0.0))
 	if surface:
 		m.set_shader_parameter("armor", (_armor_of(p) if p else Vector4(1, 1, 1, 1)) if mode == "armor" else Vector4.ZERO)
 		m.set_shader_parameter("armor_fwd", (unit.get_node(unit.data.root) as Node3D).global_transform.basis.z)
@@ -118,17 +138,20 @@ func _process(dt: float) -> void:
 		return
 	if spin and not _dragging and _touches.is_empty():
 		yaw += dt * 0.3
-	var b := _bounds(focus_key)
-	var want: Vector3 = b[0]
-	var reach := clampf(float(b[1]), 0.7, 30.0)
+	if _dragging or not _touches.is_empty():
+		_yaw_goal = NAN
+	elif not is_nan(_yaw_goal):
+		yaw = lerp_angle(yaw, _yaw_goal, minf(1.0, dt * 4.0))
+	var want: Vector3 = _bounds(focus_key)[0]
+	var reach := _part
 	if _snap:
 		_aim = want
 		_reach = reach
 		_snap = false
 	else:
-		_aim = _aim.lerp(want, minf(1.0, dt * 7.0))
-		_reach = lerpf(_reach, reach, minf(1.0, dt * 6.0))
-	var d := _reach * (DIST if focus_key == "all" else DIST * 0.8) * zoom
+		_aim = _aim.lerp(want, minf(1.0, dt * 4.0))
+		_reach = lerpf(_reach, reach, minf(1.0, dt * 4.0))
+	var d := _reach * DIST * zoom
 	var eye := _aim + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * d
 	var drop := Vector3(0, d * lift, 0)                # 鏡頭整個往下挪，模型在畫面上就往上移（下面是說明欄）
 	eye.y = maxf(eye.y, Gfx.height(eye.x, eye.z) + 0.4 + drop.y)

@@ -166,6 +166,8 @@ func _pick_unit(f: String) -> void:
 	_pick_part("all")
 
 func _pick_part(key: String) -> void:
+	if key != "all" and (unit == null or not unit.parts.has(key)):
+		key = "all"
 	part = key
 	_mark("part", key)
 	stage.focus(key)
@@ -210,7 +212,7 @@ func _write() -> void:
 		_info.add_child(m._txt(full, 14.5, HEAD, 1.0))
 		_line("　".join(tags), 10.5, TAG)
 		if mode == "armor":
-			_line("裝甲檢視：拿座機的穿甲彈（穿深 %d）來比。綠色打得穿，黃色不一定，紅色會跳彈。斜著打等於裝甲變厚。" % int(BookStage.PEN), 11.0, UiTheme.YELLOW)
+			_line("裝甲檢視：拿座機的穿甲彈（穿深 %d）來比。越綠越薄、越好打穿，黃色接近打不穿，紅色會跳彈。斜著打等於裝甲變厚。" % int(BookStage.PEN), 11.0, UiTheme.YELLOW)
 		elif mode == "xray":
 			_line("透視：本體畫成網點，看得到裡面的機構。左邊點任一個部位可以對焦，擋住的地方會自動切開。", 11.0, UiTheme.YELLOW)
 		var rows := BookData.specs(unit, stage._armor_of(unit.hull()) if unit.hull() else Vector4.ONE)

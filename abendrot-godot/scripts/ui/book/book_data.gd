@@ -130,9 +130,26 @@ static func effect(u: Unit, key: String) -> String:
 		return EFFECT.trk
 	if p.kind == "plate":
 		return "外掛裝甲板。先替車體擋彈，打掉後露出後面的車體。"
-	if p.leg != null:
-		return "腿。打斷後行動變慢，斷到站不住就倒下。"
-	return ""
+	if p.kind == "leg" or p.leg != null:
+		if u.is_player:
+			return "腿。座機的腿不會斷，打壞後會跛、走得慢。"
+		return "腿。打斷後機身歪向那一邊；" + ("雙足機甲斷一條就倒下。" if u.data.get("biped", false) else "斷兩條就失去行動能力。")
+	# 以下照 battle/combat.gd 的 break_part()，一條一條對
+	if p.flag("ammo"):
+		return "彈藥。打掉會殉爆，整台直接擊毀。"
+	if p.flag("core"):
+		return "反應爐。打掉後起火，一秒半後整台殉爆。"
+	if p.flag("cap"):
+		return "電容。打掉會放電，車體再損失 80 耐久。"
+	if p.flag("pod"):
+		return "火箭莢艙。打掉後有一半多的機會殉爆，車體再損失 70 耐久。"
+	if key == "tur":
+		return "砲塔，裡面是戰鬥室與待發彈。" + ("打穿後有七成五的機會彈藥殉爆，沒殉爆也會癱瘓起火。" if not u.is_player and "utm".contains(u.kind if u.kind != "" else "u") else "打穿後癱瘓起火。")
+	if key == "eng":
+		return "引擎。打掉後起火。" + ("" if u.is_player else "車輛會停下來，而且將近一半的機會在幾秒後油料起火、整台殉爆。")
+	if not u.is_player:
+		return "可以單獨打掉。打掉之後，再打中這個位置的砲彈會直接算在本體上。"
+	return "可以單獨打掉。"
 
 static func _faced(u: Unit, p: Part) -> bool:
 	return p.main and not u.is_player and not (u.kind != "" and Combat.STATIC_ARMOR.contains(u.kind))
