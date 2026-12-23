@@ -86,7 +86,7 @@ func _process(dt: float) -> void:
 			var muzzle := b.muzzle.global_position if b.muzzle else m.pos + Vector3(0, 2, 0)
 			rockets.launch(m, muzzle, t, 1.15, true, float(he[0]), float(he[1]))
 			Sound.i.cannon(muzzle, 0.7)
-			fx.flash(muzzle, 1.2, 2.0)
+			Gunfire.lob(fx, muzzle, (t - muzzle + Vector3(0, muzzle.distance_to(t), 0)).normalized(), "mort")
 
 ## 一串機槍彈：打向 center 周圍、橫掃 width 公尺
 func _burst(by: Unit, center: Vector3, spread: float, width: float, damage: float) -> void:
@@ -119,5 +119,4 @@ func _fire_queue(dt: float) -> void:
 		var m := b.muzzle.global_position
 		shots.fire(q.by, m, q.at, 0.003, 180.0, 15.0, q.damage, false, 0.0, 3.5)
 		Sound.i.gatling(m, false)
-		fx.flash(m, 0.6, 0.9)
 	_queue = keep

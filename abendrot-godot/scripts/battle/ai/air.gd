@@ -215,8 +215,7 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 					m.side = -float(m.side)
 					var from := b.muzzle.global_position + Vector3(cos(u.yaw), 0, -sin(u.yaw)) * 1.6 * float(m.side)
 					ai.shots.fire(u, from, player.hull().center(), 0.025, 95.0, 70.0, 30.0, true)
-					Sound.i.cannon(from, 1.4, false)
-					ai.fx.flash(from, 1.2, 1.6)
+					Gunfire.sound(from, Gunfire.tier(30.0, true))
 				if d < 16.0 or u.fly_height < 9.0:
 					m.state = "pull"
 					m.t = 4.0
@@ -289,7 +288,6 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 		var from := b.muzzle.global_position
 		ai.shots.fire(u, from, player.hull().center(), float(k.sp), float(k.spd), float(k.pen), float(k.dmg))
 		Sound.i.gatling(from, false)
-		ai.fx.flash(from, 0.7, 0.8)
 	if u.kind != "v" or not (u.data.get("muzP") is Dictionary):
 		return
 	# 大黃蜂的火箭莢艙：鎖定 2.6 秒後齊射 6 發
