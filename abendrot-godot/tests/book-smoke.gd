@@ -1,6 +1,6 @@
 # 戰地百科逐台檢查（主人 2026-12-23）：把百科裡每一台單位都載進來，每個動作播一小段、每個部位對焦一次、三種檢視各切一次。
 # 文字正本裡部位的鑰匙可以是一整組的開頭（leg 代表每一條腿）。
-# 檢查：每台都載得進來；每台至少有「整台」加一個部位；會動的有移動鍵、有武器的有開火鍵；動作播完單位的位置與姿勢是有效的數字；
+# 檢查：開火展示時主砲與機槍各照自己的節奏；每台都載得進來；每台至少有「整台」加一個部位；會動的有移動鍵、有武器的有開火鍵；動作播完單位的位置與姿勢是有效的數字；
 #       文字正本（assets/data/book.json）寫到的部位代號都真的存在；點清單裡的項目後清單不會捲回最上面。
 # 用法（要有畫面）：xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path abendrot-godot -s tests/book-smoke.gd -- --norotate --menu=book
 # 印出「百科 通過／失敗 …」，最後一行「百科檢查 全部通過」或「百科檢查 有 N 項失敗」。腳本錯誤會另外出現在輸出裡（run_all.sh 一併檢查）。
@@ -75,6 +75,21 @@ func _run() -> void:
 	_say(seen >= 69, "百科列出全部單位", "只有 %d" % seen)
 	for f: String in (BookData.text().units as Dictionary):
 		_say(page.entries.any(func(e: Dictionary) -> bool: return e.file == f), "文字正本寫到的單位真的存在", f)
+	# 開火展示：每件武器照自己的節奏。四足機甲 A 型有主砲和機槍兩件；播 6 秒，主砲（4 秒一發）最多 2 發，機槍要打出好幾發而且比主砲多
+	page._pick_cat("leg")
+	page._pick_unit("totengraeber_ausf_a")
+	await _wait(2)
+	var ws: Array = page.demo._weapons
+	_say(ws.size() == 2 and ws[0].kind == "gun" and ws[1].kind == "burst", "主砲和機槍是兩件各自的武器", str(ws.map(func(w: BookDemo.Weapon) -> String: return w.kind)))
+	page._pick_act("fire")
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 6000:
+		await process_frame
+	if ws.size() == 2:
+		_say(ws[0].shots >= 1 and ws[0].shots <= 2, "主砲 6 秒內只打一兩發", str(ws[0].shots))
+		_say(ws[1].shots >= 5 and ws[1].shots > ws[0].shots * 3, "機槍一串一串掃，發數比主砲多", str(ws[1].shots))
+		print("百科 開火節奏：6 秒內主砲 %d 發、機槍 %d 發" % [ws[0].shots, ws[1].shots])
+	page._pick_act("stop")
 	# 點清單裡下面的項目，清單不能捲回最上面
 	page._pick_cat("veh")
 	await _wait(4)

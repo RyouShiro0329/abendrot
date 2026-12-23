@@ -65,8 +65,8 @@ void fragment() {
 		vec3 n = normalize(v_wn);
 		float f = dot(n, armor_fwd);
 		float ar = abs(n.y) > .6 ? armor.w : (f > .5 ? armor.x : (f < -.5 ? armor.z : armor.y));
-		float k = armor_pen / max(ar, 1.);
-		vec3 tone = k >= 1.15 ? vec3(.36, .74, .34) : (k < .9 ? vec3(.86, .26, .2) : vec3(.93, .76, .26));
+		float r = ar / max(armor_pen, 1.);   // 這一面的裝甲是穿深的幾成：越薄越綠，接近穿深轉黃，超過轉紅（漸層，才看得出哪一面比較薄）
+		vec3 tone = r < .55 ? mix(vec3(.2, .8, .42), vec3(.62, .8, .3), smoothstep(.1, .55, r)) : (r < .9 ? mix(vec3(.62, .8, .3), vec3(.95, .76, .24), smoothstep(.55, .9, r)) : mix(vec3(.95, .76, .24), vec3(.86, .24, .2), smoothstep(.9, 1.1, r)));
 		c = mix(c, tone * (.5 + 1.15 * dot(c, vec3(.3, .5, .2))), .86);
 	}
 	f_col = c;
