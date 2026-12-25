@@ -6,9 +6,9 @@
 sh abendrot-godot/tests/run_all.sh
 ```
 
-需要 Godot 4.7.2（含網頁版匯出範本）、node、playwright、python3。各段分兩輪同時跑，最後一行是「全部通過」或「有測試失敗」。網頁版截圖預設存到 `/tmp`，可用 `SHOTS=資料夾` 改位置。
+需要 Godot 4.7.2（含網頁版匯出範本）、node、playwright、python3。各段分兩輪同時跑，約 12 分鐘，最後一行是「全部通過」或「有測試失敗」。網頁版截圖預設存到 `/tmp`，可用 `SHOTS=資料夾` 改位置。
 
-只想跑其中幾段：`sh abendrot-godot/tests/run_all.sh sim_new menu`（段名 `rules sim_old sim_new menu update_web visual`）。部署前一定要跑整套。每一段用自己的臨時存檔，不讀也不寫這台機器上玩過的進度。
+只想跑其中幾段：`sh abendrot-godot/tests/run_all.sh sim_new menu`（段名 `rules sim_old sim_new menu book update_web visual`）。部署前一定要跑整套。每一段用自己的臨時存檔，不讀也不寫這台機器上玩過的進度。
 
 ## 四個部分
 

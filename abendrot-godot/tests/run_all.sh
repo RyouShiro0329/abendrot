@@ -1,7 +1,7 @@
 #!/bin/sh
 # Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3、xvfb-run
-#   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_old sim_new menu update_web visual）
-# 一、rules 規則與資料檢查   二、sim_old／sim_new 戰場模擬（不開畫面，看戰場訊息）   menu 選單操作
+#   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_old sim_new menu book update_web visual）
+# 一、rules 規則與資料檢查   二、sim_old／sim_new 戰場模擬（不開畫面，看戰場訊息）   menu 選單操作與滑動   book 戰地百科逐台檢查
 # 三、update_web 遊戲內更新與網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、visual 畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
 # 各段彼此獨立，分兩輪同時跑：第一輪是照固定步長算的（模擬、畫面比對），機器忙也不影響結果；
 # 第二輪是看真實時間的（觸控、瀏覽器），只同時跑兩段，免得太忙造成假失敗。每段的輸出先存起來，最後照順序印。
@@ -133,6 +133,9 @@ drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 8
 swipe() { OUT=$(timeout 200 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/swipes.gd -- --norotate "$@" 2>&1); if echo "$OUT" | grep -q "^滑動檢查 全部通過"; then echo "通過 $LABEL（$(echo "$OUT" | grep -c "^滑動 通過") 項）"; else echo "失敗 $LABEL"; echo "$OUT" | grep -E "^滑動 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi; }
 for L in 0 1 2 3; do LABEL="滑動：戰場，按鍵配置 $L"; swipe --battle --map=brv --at=-246,-722 --orbit=0.1 --grace=99 --calm --nofoes --nocine --layout=$L; done
 for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：選單 $PG 頁"; swipe --menu=$PG; done
+}
+
+book() {
 # 戰地百科逐台檢查（tests/book-smoke.gd）：每一台載入、每個動作與部位、三種檢視、點項目清單不跳回最上面
 OUT=$(timeout 600 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/book-smoke.gd -- --norotate --menu=book 2>&1)
 if echo "$OUT" | grep -q "^百科檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰地百科：$(echo "$OUT" | grep "^百科 共" | cut -c4-)"; else echo "失敗 戰地百科逐台檢查"; echo "$OUT" | grep -E "^百科 失敗|SCRIPT ERROR" | head -8; FAIL=1; fi
@@ -168,8 +171,8 @@ part() { FAIL=0; T0=$(date +%s); own_save; $1 > "$LOGS/$1" 2>&1; echo "（$1 花
 if [ $# = 0 ]; then
 	(part rules)
 	(part sim_old) & A=$!; (part sim_new) & B=$!; (part visual) & C=$!; wait $A $B $C
-	(part menu) & A=$!; (part update_web) & B=$!; wait $A $B
-	set -- rules sim_old sim_new menu update_web visual
+	(part menu) & A=$!; { (part update_web); (part book); } & B=$!; wait $A $B
+	set -- rules sim_old sim_new menu book update_web visual
 else
 	for p in "$@"; do (part "$p"); done
 fi
