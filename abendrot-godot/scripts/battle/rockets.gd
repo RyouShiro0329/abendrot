@@ -40,12 +40,7 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 		return
 	Sound.i.missile(from)
 	Sound.i.noise(1800, 0.3, 0.12, "bandpass", 380, from)
-	fx.flash(from, 1.2, 2.0)
-	fx.smoke(from, 4, 0.6, Color(0.66, 0.62, 0.55), 0.7, 1.0, 1.6, 0.8)
-	var back := -s.v.normalized()
-	for i in 7:
-		var q := fx.dot(from, back * randf_range(4, 9) + Vector3(randf_range(-1, 1), randf_range(-0.5, 1), randf_range(-1, 1)), randf_range(0.4, 0.7), Color(0.7, 0.67, 0.6, 0.8), randf_range(0.6, 1.1))
-		q.grow = 2.4; q.drag = 3.0
+	Gunfire.rocket(fx, from, s.v.normalized())
 
 func _process(dt: float) -> void:
 	if _shells.is_empty():

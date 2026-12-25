@@ -1,6 +1,8 @@
 # 自動打包 Android 版 APK：main 有 Godot 版的更新就重新打包，用固定金鑰簽章，放到 GitHub 的「apk-latest」發行版。
 # 手機下載網址（固定不變）：https://github.com/RyouShiro0329/abendrot/releases/download/apk-latest/abendrot.apk
 # 版本號（versionCode）每次加一，所以新版可以直接覆蓋安裝，存檔保留。金鑰見 android-key.yml。
+# 同一個發行版還放 game.pck 與 update.json：遊戲內更新用（App 在標題畫面下載資料包，不用重新安裝 APK；見 abendrot-godot/scripts/boot/boot.gd）。
+# apk_version.json 留給還沒有遊戲內更新的舊版 App 看（它們會開瀏覽器下載 APK）。
 # 用 Gradle 打包（裝得進 Google 登入外掛），Google 登入認的是這把金鑰的 SHA-1（已登記在 Firebase／Google Cloud）。
 name: 打包 APK
 on:
@@ -82,15 +84,23 @@ jobs:
           grep -aq GoogleSignInPlugin "$RUNNER_TEMP/dex" || { echo "::error::APK 裡沒有 Google 登入外掛"; exit 1; }
           "$ANDROID_SDK_ROOT"/build-tools/$(ls "$ANDROID_SDK_ROOT"/build-tools | sort -V | tail -1)/apksigner verify --print-certs "$RUNNER_TEMP/abendrot.apk" | head -3
           echo "CODE=$CODE" >> $GITHUB_ENV
+          # 遊戲內更新用的資料包（scripts/boot/boot.gd 開機時掛上去）與說明檔：平常的更新 App 在遊戲裡下載這個，不用重新安裝 APK
+          godot --headless --path . --export-pack Android "$RUNNER_TEMP/game.pck" 2>&1 | grep -v "Storing File" | tail -5
+          PSIZE=$(stat -c %s "$RUNNER_TEMP/game.pck")
+          [ "$PSIZE" -gt 20000000 ] || { echo "::error::更新用的資料包只有 $PSIZE 位元組"; exit 1; }
+          SHELL_N=$(sed -n 's/^const SHELL := \([0-9]*\).*/\1/p' scripts/boot/boot.gd)
+          [ -n "$SHELL_N" ] || { echo "::error::讀不到 boot.gd 的 SHELL"; exit 1; }
+          printf '{"code":%s,"name":"%s","shell":%s,"pack":{"size":%s,"sha256":"%s"}}\n' "$CODE" "$VER" "$SHELL_N" "$PSIZE" "$(sha256sum "$RUNNER_TEMP/game.pck" | cut -d' ' -f1)" > "$RUNNER_TEMP/update.json"
+          cat "$RUNNER_TEMP/update.json"
       - name: 放到發行版 apk-latest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           gh release delete apk-latest --yes --cleanup-tag || true
-          gh release create apk-latest "$RUNNER_TEMP/abendrot.apk" abendrot-godot/apk_version.json --target "$GITHUB_SHA" --prerelease \
+          gh release create apk-latest "$RUNNER_TEMP/abendrot.apk" abendrot-godot/apk_version.json "$RUNNER_TEMP/game.pck" "$RUNNER_TEMP/update.json" --target "$GITHUB_SHA" --prerelease \
             --title "往日餘暉 Android 版（自動打包，第 $CODE 版）" \
-            --notes "main 的 ${GITHUB_SHA::7} 自動打包。用固定金鑰簽章，可以直接覆蓋安裝舊版，存檔保留。之後打開 APK 會自動檢查並提醒更新。"
+            --notes "main 的 ${GITHUB_SHA::7} 自動打包。用固定金鑰簽章，可以直接覆蓋安裝舊版，存檔保留。裝好之後有新版會在標題畫面提示，按「更新」在遊戲裡下載（game.pck），重新啟動就是新版，不用再裝 APK。"
       - name: 清掉金鑰
         if: always()
         run: rm -f "$RUNNER_TEMP/release.keystore" "$RUNNER_TEMP/k.enc"

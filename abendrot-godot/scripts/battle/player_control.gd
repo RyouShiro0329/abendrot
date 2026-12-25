@@ -127,6 +127,7 @@ func setup() -> void:
 	controls.aimed.connect(func(d: Vector2): rig.aim_drag(d, targeting.foe != null))
 	controls.tapped.connect(tap)
 	controls.pinched.connect(rig.pinch)
+	controls.wheeled.connect(rig.wheel)
 
 ## 側裙網破了：這場剩下的時間就沒有了（舊版還會把配備改回不裝，下一場要重新選）。英系套件被打掉：只剩速度懲罰，回基地才修好
 func _on_fitting_lost(what: String) -> void:
@@ -562,9 +563,6 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	if mod.muz != "flash":                 # 消焰器：開主砲不會驚動敵人
 		_noise(3.0)
 	Sound.i.cannon(m, 1.15 if s.long else 1.0, true)
-	fx.flash(m, 2.8 if s.long else 2.3, 5.5 if s.long else 4.5)
-	fx.smoke(m, 5, 0.6, Color(0.62, 0.58, 0.5), 0.8, 1.0, 1.6, 0.8)
-	fx.dust(Vector3(m.x, Gfx.height(m.x, m.z), m.z), 12 if mod.muz == "brake" else 9, 1.0)
 	s.recoil = 1.0
 	unit.recoil = 0.9 if s.long else 0.7
 	rig.shake = maxf(rig.shake, 0.36 if s.long else 0.28)
@@ -587,7 +585,6 @@ func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	shots.fire(unit, m, aim, float(g.sp) * (1.6 if s.heavy else 1.0) * (1.0 + (bloom - 1.0) * 0.5), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg, false, 0.0, 1.6, 3.0, rig.free)
 	_noise(1.5)
 	Sound.i.gatling(m, true)
-	fx.flash(m, 0.95, 1.2)
 	rig.shake = maxf(rig.shake, 0.05)
 	_eject(s, Vector3(0.07, 0.07, 0.24), Color(0.95, 0.76, 0.34))
 
@@ -658,7 +655,7 @@ func _back(aim: Vector3, dt: float) -> void:
 			t.y = Gfx.height(t.x, t.z)
 			rockets.launch(unit, muzzle.global_position, t, 0.85, true)
 			Sound.i.cannon(muzzle.global_position, 1.1, false)
-			fx.flash(muzzle.global_position, 2.2, 4.0)
+			Gunfire.lob(fx, muzzle.global_position, (t - muzzle.global_position + Vector3(0, muzzle.global_position.distance_to(t), 0)).normalized(), "how")
 			rig.shake = maxf(rig.shake, 0.25)
 		return
 	if back != "msl":

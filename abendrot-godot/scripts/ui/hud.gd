@@ -184,7 +184,7 @@ func _layout() -> void:
 		extra.append("store")
 	if rig.free and not rig.scope:
 		extra.append("shoulder")
-	if rig.free:
+	if _scope_key():
 		extra.append("scope")
 	if _ranging():
 		extra.append("rng_up")
@@ -231,7 +231,7 @@ func _process(dt: float) -> void:
 		_layout()
 	var plain := not over and not asking_evac and cine == ""
 	if (over and not controls.buttons.has("again")) or (asking_evac != controls.buttons.has("evac_yes") and not over) \
-			or (plain and (map_open != controls.buttons.has("tac_in") or (rig.free and not rig.scope and not map_open) != controls.buttons.has("shoulder") or (_ranging() and not map_open) != controls.buttons.has("rng_up") or (rig.free and not map_open) != controls.buttons.has("scope")
+			or (plain and (map_open != controls.buttons.has("tac_in") or (rig.free and not rig.scope and not map_open) != controls.buttons.has("shoulder") or (_ranging() and not map_open) != controls.buttons.has("rng_up") or (_scope_key() and not map_open) != controls.buttons.has("scope")
 			or (pilot.carried != "" and not map_open) != controls.buttons.has("store") or (pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until) and not map_open != controls.buttons.has("smoke"))):
 		_layout()
 	_tac.visible = map_open and plain
@@ -427,8 +427,13 @@ func _draw() -> void:
 	if map_open:
 		_draw_tac_map(s)
 		return
-	if rig.scope:
+	if rig.scope_k > 0.5:              # 推進瞄準鏡過一半才換成鏡框
 		_draw_scope(s)
+	elif rig.free and _reticle() != 0:      # 自由瞄準：選了歷史分劃就畫在準星上（預設＝只有乾淨的散布圈）
+		var small := _sz(8.5)
+		ScopeReticle.draw(self, _reticle(), s / 2.0, minf(s.x, s.y) * 0.22, _u, _scope_cfg(s), func(at: Vector2, t: String, fs: int): _text(at, t, TEXT, fs), small)
+		if _ranging():
+			_text(s / 2.0 + Vector2(minf(s.x, s.y) * 0.16, minf(s.x, s.y) * 0.17), "裝定 %d 公尺" % int(rig.sight_range), YELLOW, _sz(10.5))
 	_draw_aim(s, player)
 	_draw_compass(s)
 	# 橫幅
@@ -467,7 +472,7 @@ func _draw() -> void:
 	if controls.buttons.has("rng_up"):
 		_button("rng_up", "", "距離 ＋")
 		_button("rng_dn", "", "距離 －")
-	if controls.buttons.has("scope"):      # 主人 2026-12-22：只靠兩指拉近到底進瞄準鏡沒有人會發現，自由瞄準時直接給一顆鍵
+	if controls.buttons.has("scope"):
 		_button("scope", "", "退出" if rig.scope else "瞄準鏡")
 	if controls.buttons.has("shoulder"):
 		_button("shoulder", "", "右肩 ⇄" if rig.shoulder > 0.0 else "左肩 ⇄")
@@ -655,13 +660,17 @@ func _draw_scope(s: Vector2) -> void:
 	if _ranging():
 		_text(c + Vector2(r * 0.42, r * 0.5 + _sz(10.5) * 1.3), "裝定 %d 公尺" % int(rig.sight_range), YELLOW, _sz(10.5))
 
+## 要不要有「瞄準鏡」鍵：在瞄準鏡裡一定有（退出用）；手機、平板在自由瞄準時也有（進去用），電腦用滾輪所以不放（主人 2026-12-22）
+func _scope_key() -> bool:
+	return rig.scope or (rig.free and TouchControls.touch_device())
+
 ## 現在用哪一種瞄準鏡分劃（ui/scope_reticle.gd）
 func _reticle() -> int:
 	return DevArgs.number("reticle", float(Game.settings.get("scope", 0))) as int
 
-## 瞄準鏡開著、而且選的是要裝定距離的分劃（德式、蘇式）：要顯示「距離＋／－」兩顆鍵
+## 自由瞄準（或瞄準鏡）開著、而且選的是要裝定距離的分劃（德式、蘇式）：要顯示「距離＋／－」兩顆鍵
 func _ranging() -> bool:
-	return rig.scope and ScopeReticle.ADJUSTABLE.has(_reticle())
+	return rig.free and ScopeReticle.ADJUSTABLE.has(_reticle())
 
 ## 給分劃用的數值：每單位正切值幾個像素、裝定的距離、現在這種彈的初速與射程、各彈種（蘇式的各排刻度）
 func _scope_cfg(s: Vector2) -> Dictionary:
@@ -670,7 +679,7 @@ func _scope_cfg(s: Vector2) -> Dictionary:
 		var v := float(Arsenal.SHELLS[k].v)
 		shells.append([{"apds": "БП", "ap": "БР", "he": "ОФ"}[k], v, v * Arsenal.SHELL_LIFE])
 	shells.append(["ДТ", Arsenal.GATLING_SPEED, Arsenal.GATLING_SPEED * 1.6])
-	return {"px": s.y / 2.0 / tan(deg_to_rad(view.camera.fov) / 2.0), "set": minf(rig.sight_range, maxf(Arsenal.ZERO, pilot.reach())), "speed": pilot.muzzle_speed(), "reach": pilot.reach(), "shells": shells}
+	return {"min_mil": 0.0 if rig.scope else minf(s.x, s.y) * 0.0075, "px": s.y / 2.0 / tan(deg_to_rad(view.camera.fov) / 2.0), "set": minf(rig.sight_range, maxf(Arsenal.ZERO, pilot.reach())), "speed": pilot.muzzle_speed(), "reach": pilot.reach(), "shells": shells}
 
 ## 準星（主人 2026-12-22：參考《戰車世界》）。兩種模式都有散布圈：鎖定時畫在鎖定的部位上（外面保留四角框，跑出畫面就貼在邊緣、變紅縮小），
 ## 自由瞄準時畫在畫面中心。圈的大小＝這一發可能落在多大的範圍（走路、轉砲塔、開火會變大，站穩慢慢縮小）；
@@ -685,7 +694,7 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 	var part := pilot.targeting.part()
 	var label := ""
 	if rig.free:
-		if rig.scope:                  # 裝定距離的分劃：瞄準記號往下移了，散布圈跟著（彈著在那裡）
+		if true:                       # 裝定距離的分劃：瞄準記號往下移了，散布圈跟著（彈著在那裡）
 			p.y += ScopeReticle.mark_offset(_reticle(), _scope_cfg(s))
 		label = "%d 公尺" % roundi(player.pos.distance_to(pilot.free_point))
 		if pilot.free_part:
@@ -714,8 +723,8 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 	var small := _sz(9.5)
 	if pilot.pen_hint > 0:
 		_text(Vector2(p.x - _u * 4.0, p.y + r + small * 1.35), PEN_TEXT[pilot.pen_hint], col, small, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
-	if label != "":
-		_text(p + Vector2(r + _u * 0.9, _fs * 0.4), label, TEXT)
+	if label != "":                 # 距離與部位：預設在圈的右邊；有分劃時右邊是提前量的記號，改放到圈的右下方
+		_text(p + (Vector2(r + _u * 0.9, _fs * 0.4) if _reticle() == 0 or not rig.free else Vector2(r * 0.7 + _u * 0.6, r + _fs * 1.1)), label, TEXT)
 	# 主砲裝填：圈外的弧線從上面往下填滿，旁邊寫還要幾秒
 	var wait := 0.0
 	for sl in pilot.slots:

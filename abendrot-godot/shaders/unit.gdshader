@@ -6,6 +6,14 @@ render_mode cull_back, specular_disabled, ambient_light_disabled;
 uniform vec3 pal[8];          // 這台單位的色票（sRGB 數值）
 uniform float hit = 0.0;      // 中彈閃白
 uniform float burn = 0.0;     // 燒焦程度
+// 以下是戰地百科的檢視（ui/book/book_stage.gd 每幀設定）；戰場上都是預設值，不作用
+uniform vec3 cut_eye;         // 切開：鏡頭位置
+uniform vec3 cut_at;          // 切開：要看的部位中心
+uniform float cut_r = 0.0;    // 切開：範圍（0＝不切）
+uniform float ghost = 0.0;    // 透視：外殼畫成網點，這是鏤空的比例（0～1）
+uniform vec4 armor = vec4(0.0);      // 裝甲檢視：正面、側面、背面、頂面的裝甲值（全 0＝不是裝甲檢視）
+uniform vec3 armor_fwd = vec3(0.0, 0.0, 1.0);   // 這台單位的正面朝哪裡（世界座標）
+uniform float armor_pen = 140.0;     // 拿來比的穿深（座機穿甲彈）
 const vec3 FIX[7] = vec3[7](vec3(.690, .541, .243), vec3(.906, .376, .290), vec3(.953, .851, .541), vec3(.945, .776, .353), vec3(.620, .831, .816), vec3(.604, .420, .235), vec3(.702, .635, .494));
 
 varying vec3 v_col;
@@ -29,6 +37,8 @@ void vertex() {
 }
 
 void fragment() {
+	if (cut_r > 0. && book_cut(v_wp, cut_eye, cut_at, cut_r, FRAGCOORD.xy)) discard;
+	if (ghost > 0. && bayer(FRAGCOORD.xy) < ghost) discard;
 	vec3 a = abs(v_ln), c = v_col;
 	vec2 uv = a.x > a.y && a.x > a.z ? v_lp.zy : a.y > a.z ? v_lp.xz : v_lp.xy;
 	float k = v_inf.y, g = ns(v_lp * 2.6 + v_inf.x), g2 = ns(v_lp * 9. + 3.);
@@ -50,6 +60,14 @@ void fragment() {
 		else if (k > 5.5) { c *= .86 + .28 * step(.5, fract(uv.x * 2.2 + g * .8)); }   // 帆布
 		float lum = dot(c, vec3(.3, .5, .2));
 		if (burn > 0.) { float b = burn * (.72 + .6 * g); c = mix(c, vec3(lum) * vec3(.34, .3, .28) + vec3(.02), clamp(b, 0., .96)); }
+	}
+	if (armor.x > 0.) {                  // 裝甲檢視：照這一面的裝甲和穿深比，染成綠（打得穿）、黃（不一定）、紅（會跳彈），和準星的穿深指示同一套門檻
+		vec3 n = normalize(v_wn);
+		float f = dot(n, armor_fwd);
+		float ar = abs(n.y) > .6 ? armor.w : (f > .5 ? armor.x : (f < -.5 ? armor.z : armor.y));
+		float r = ar / max(armor_pen, 1.);   // 這一面的裝甲是穿深的幾成：越薄越綠，接近穿深轉黃，超過轉紅（漸層，才看得出哪一面比較薄）
+		vec3 tone = r < .55 ? mix(vec3(.2, .8, .42), vec3(.62, .8, .3), smoothstep(.1, .55, r)) : (r < .9 ? mix(vec3(.62, .8, .3), vec3(.95, .76, .24), smoothstep(.55, .9, r)) : mix(vec3(.95, .76, .24), vec3(.86, .24, .2), smoothstep(.9, 1.1, r)));
+		c = mix(c, tone * (.5 + 1.15 * dot(c, vec3(.3, .5, .2))), .86);
 	}
 	f_col = c;
 	ALBEDO = vec3(1.);

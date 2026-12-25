@@ -91,8 +91,13 @@ need "穿深指示 [123]" "瞄準：鎖定敵人時有穿深指示"
 simb --at=-246,-722 --orbit=0.1 --scope=4 --walk=5.4 --frames=200 --grace=99 --calm --nofoes --nocine --trace
 need "瞄準鏡 4.0 倍" "瞄準鏡：進得去、倍率正確"
 need "縮圈 2.9" "瞄準鏡：在瞄準鏡裡走路散布更大"
-simb --at=-246,-722 --orbit=0.1 --free --frames=130 --grace=99 --calm --nofoes --nocine --trace
-need "自由瞄準　有瞄準鏡鍵" "自由瞄準時有「瞄準鏡」鍵"
+simb --at=-246,-722 --orbit=0.1 --free --wheel=11 --frames=130 --grace=99 --calm --nofoes --nocine --trace
+need "瞄準鏡 3.0 倍" "電腦：自由瞄準滾輪拉近到底再滾一格就進瞄準鏡"
+simb --at=-246,-722 --orbit=0.1 --free --wheel=9 --frames=130 --grace=99 --calm --nofoes --nocine --trace
+need "自由瞄準$" "電腦：還沒拉到底不會進瞄準鏡"
+simb --at=-246,-722 --orbit=0.1 --free --touch --frames=130 --grace=99 --calm --nofoes --nocine --trace
+need "自由瞄準　有瞄準鏡鍵" "手機：自由瞄準時有「瞄準鏡」鍵"
+for R in 0 1 2 3; do simb --at=-246,-722 --orbit=0.1 --free --reticle=$R --frames=130 --grace=99 --calm --nofoes --nocine --trace; case $R in 1|3) need "自由瞄準　有距離鍵" "自由瞄準的分劃 $R（要裝定距離）：畫得出來、有距離鍵";; *) need "自由瞄準$" "自由瞄準的分劃 $R（固定）：畫得出來、沒有多的鍵";; esac; done
 for R in 0 1 2 3; do sim --map=brv --at=-246,-722 --orbit=0.1 --scope=4 --reticle=$R --range=125 --frames=130 --grace=99 --calm --nofoes --nocine --trace; case $R in 1|3) need "裝定 125 公尺　有距離鍵" "瞄準鏡分劃 $R（要裝定距離）：畫得出來、有距離鍵";; *) need "裝定 125 公尺$" "瞄準鏡分劃 $R（固定刻度）：畫得出來、沒有距離鍵";; esac; done
 simb --at=-30,-500 --orbit=0 --frames=320 --grace=0 --seed=3 --nocine --wreck=油料 --event=reinf
 need "林中油料堆棧已經摧毀" "新圖：油料堆棧打掉會公告"
@@ -108,8 +113,19 @@ say "選單操作（要 xvfb-run，有畫面才收得到觸控）"
 drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate "$1" 2>&1 | grep "^結果"; }
 [ "$(drag --back)" = "結果 選單" ] && echo "通過 拖動捲動設定清單，放開不會按到手指下的鍵" || { echo "失敗 拖動捲動設定清單會按到手指下的鍵"; FAIL=1; }
 [ "$(drag --tap)" = "結果 戰場" ] && echo "通過 點一下按鍵仍然有效" || { echo "失敗 點一下按鍵沒有反應"; FAIL=1; }
+# 所有滑動逐項檢查（tests/swipes.gd）：戰場四種按鍵配置（轉鏡頭、捏合、搖桿、自由瞄準、瞄準鏡、戰術地圖），選單每一頁的清單（從按鍵上開始拖也要捲得動）與模型預覽
+swipe() { OUT=$(timeout 200 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/swipes.gd -- --norotate "$@" 2>&1); if echo "$OUT" | grep -q "^滑動檢查 全部通過"; then echo "通過 $LABEL（$(echo "$OUT" | grep -c "^滑動 通過") 項）"; else echo "失敗 $LABEL"; echo "$OUT" | grep -E "^滑動 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi; }
+for L in 0 1 2 3; do LABEL="滑動：戰場，按鍵配置 $L"; swipe --battle --map=brv --at=-246,-722 --orbit=0.1 --grace=99 --calm --nofoes --nocine --layout=$L; done
+for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：選單 $PG 頁"; swipe --menu=$PG; done
+# 戰地百科逐台檢查（tests/book-smoke.gd）：每一台載入、每個動作與部位、三種檢視、點項目清單不跳回最上面
+OUT=$(timeout 600 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/book-smoke.gd -- --norotate --menu=book 2>&1)
+if echo "$OUT" | grep -q "^百科檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰地百科：$(echo "$OUT" | grep "^百科 共" | cut -c4-)"; else echo "失敗 戰地百科逐台檢查"; echo "$OUT" | grep -E "^百科 失敗|SCRIPT ERROR" | head -8; FAIL=1; fi
 K=$(timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate --keep 2>&1 | grep "^捲動")
 echo "$K" | awk '{exit !($2 == $4 && $2 > 0)}' && echo "通過 在設定頁點選項，清單停在原處（$K）" || { echo "失敗 在設定頁點選項，清單跳走了（$K）"; FAIL=1; }
+
+say "遊戲內更新（下載流程、實際用舊版開機掛新版的更新包）"
+OUT=$(sh tests/update-download.sh 2>&1); echo "$OUT" | grep -E "^(通過|失敗)"; echo "$OUT" | grep -q "^更新下載 全部通過" || FAIL=1
+OUT=$(sh tests/update-e2e.sh 2>&1); echo "$OUT" | grep -E "^(通過|失敗|略過)"; echo "$OUT" | grep -q "^更新實際開機 全部通過\|^略過" || FAIL=1
 
 say "三、網頁版"
 sh tools/export_web.sh

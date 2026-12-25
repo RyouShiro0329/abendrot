@@ -330,6 +330,5 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 				var m := b.muzzle2.global_position
 				ai.shots.fire(u, m, player.hull().center(), 0.045, 60.0, 26.0, 1.8)
 				Sound.i.gatling(m, false)
-				ai.fx.flash(m, 0.6, 0.7)
 			if b.hull_mg < -1.0:
 				b.hull_mg = randf_range(2.5, 4.5)

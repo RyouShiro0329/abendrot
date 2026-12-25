@@ -25,6 +25,8 @@ var _cat := "armR"               # 整備頁選中的分類
 var _path := 0                   # 天賦頁選中的路線
 var _talent_pick := ""
 var _mods := {}
+var _book_unit := ""
+var _book_part := "all"
 
 ## 手指拖動捲動清單時，不能在放開時按到手指下的按鍵（主人 2026-12-21 回報：在設定頁滑動，結果被「編輯自訂」送進戰場）。
 ## 清單跟著手指走，所以放開時手指常常還停在同一顆鍵上；按下後移動超過這個距離就取消那一下。
@@ -115,10 +117,21 @@ func show_page(which: String) -> void:
 		"loadout": _mod_frame(); _loadout()
 		"talents": _mod_frame(); _talents()
 		"settings": _settings()
-		"book": _book()
-		"unit": _unit()
+		"book", "unit": _book()
 	if not keep.is_empty():
 		_restore_scroll.call_deferred(_ui, keep)
+	_let_lists_scroll()
+
+## 清單裡的按鍵要把觸控繼續往上傳，手指從按鍵上開始拖才捲得動清單（主人 2026-12-22：檢查所有螢幕滑動）。
+## 按鍵預設會把事件吃掉，外層的清單收不到拖曳：戰地百科、整備、天賦的清單整片都是按鍵，等於完全捲不動。
+## 改成「收到後繼續往上傳」；拖動後放開不會誤按，是上面 _input 那一段在管。清單的內容會局部重排，所以 _process 每隔一下再掃一次。
+func _let_lists_scroll() -> void:
+	if not is_instance_valid(_ui):
+		return
+	for sc: ScrollContainer in _ui.find_children("*", "ScrollContainer", true, false):
+		for c: Control in sc.find_children("*", "Control", true, false):
+			if c.mouse_filter == Control.MOUSE_FILTER_STOP and not (c is ScrollBar):
+				c.mouse_filter = Control.MOUSE_FILTER_PASS
 
 ## 把各個清單捲回重排前的位置（內容要排好一幀才知道高度，所以延後做）
 func _restore_scroll(ui: Control, keep: Array) -> void:
@@ -927,7 +940,7 @@ func _settings() -> void:
 	_set_choice(col, "描邊", "機體和物件外圍的深色輪廓線。", [[true, "開"], [false, "關"]], "line")
 	_set_choice(col, "原始 3D", "關掉所有像素後製，看原本的 3D 畫面（測試用）。", [[false, "關"], [true, "開"]], "raw")
 	_set_choice(col, "畫面震動", "中彈、爆炸、開砲時鏡頭晃動。", [[true, "開"], [false, "關"]], "shk")
-	_set_choice(col, "瞄準鏡分劃", "瞄準鏡裡的分劃（自由瞄準拉近到底再拉就進瞄準鏡）。預設與美式是固定刻度：把對應距離的線壓在目標上。德式與蘇式照真品要先裝定距離：用「距離＋／－」調，瞄準記號會跟著移動。彈道都一樣。", ScopeReticle.STYLES, "scope")
+	_set_choice(col, "瞄準分劃", "自由瞄準時準星的樣子。預設：乾淨的圓圈。美式：下方有各距離的線，把對應距離的線壓在目標上。德式與蘇式照真品要先裝定距離：用「距離＋／－」調，瞄準記號會跟著移動。彈道都一樣。", ScopeReticle.STYLES, "scope")
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	_set_row(col, "全螢幕", "", [[full, "離開全螢幕" if full else "進入全螢幕", func():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -1043,7 +1056,13 @@ func _cloud_rows(col: VBoxContainer) -> void:
 	else:
 		_set_row(col, "已登入：" + str(st.get("name", "")), "目前這台裝置：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()] + ("\n" + msg if msg != "" else ""), [[false, "上傳進度", func(): if not busy: CloudSave.upload()], [false, "下載進度", func(): if not busy: CloudSave.call_js("download")], [false, "登出", func(): if not busy: CloudSave.call_js("logout")]], false)
 
+var _scan := 0.0
+
 func _process(dt: float) -> void:
+	_scan -= dt
+	if _scan <= 0.0:                  # 清單內容局部重排後，新出現的按鍵也要能讓清單捲動
+		_scan = 0.3
+		_let_lists_scroll()
 	if page != "settings" or not CloudSave.available():
 		return
 	_cloud_tick -= dt
@@ -1064,126 +1083,33 @@ func _process(dt: float) -> void:
 # ───────────── 戰地百科 ─────────────
 ## 資料在 assets/data/book.json（由 tools/bake_book.mjs 從舊版轉出）。整個畫面是可以轉的模型；
 ## 上面篩選列（陣營、世代、類型），左邊部位，右邊單位清單，下面是說明。
-var _book_data := {}
-var _book_side := "x"
-var _book_gen := 0
-var _book_type := ""
-var _book_unit := ""
-var _book_part := "all"
-
-func _book_load() -> Dictionary:
-	if _book_data.is_empty():
-		_book_data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/book.json"))
-	return _book_data
-
-func _book_list() -> Array:
-	var out := []
-	for e: Dictionary in _book_load().list:
-		if e.side != _book_side or (_book_side == "x" and ((_book_gen != 0 and int(e.gen) != _book_gen) or (_book_type != "" and str(e.typ) != _book_type))):
-			continue
-		out.append(e)
-	return out
+## 戰地百科：整頁在 ui/book/book_page.gd（模型舞台、動作展示、資料各自一個檔）。這裡只負責把它放進畫面。
+var _book_page: BookPage
 
 func _book() -> void:
-	var list := _book_list()
-	if list.is_empty():
-		_book_unit = ""
-	elif _book_unit == "" or not list.any(func(e): return e.k == _book_unit):
-		_book_unit = str(list[0].k)
-	_unit()
+	_book_page = BookPage.new()
+	if _book_unit != "":
+		BookPage.file = _book_unit
+		for e: Dictionary in BookData.entries():
+			if e.file == _book_unit:
+				BookPage.cat = str(e.cat)
+	_book_page.build(self)
+	if _book_part != "all" or DevArgs.has("bookmode") or DevArgs.has("bookact") or DevArgs.has("bookyaw"):      # 開發用：--menu=book --unit=檔名 --part=部位 --bookmode=xray --bookact=fire --bookyaw=角度 --bookpitch=俯角
+		_book_dev.call_deferred()
 
-func _filter(row: HBoxContainer, options: Array, now: Variant, pick: Callable) -> void:
-	for o: Array in options:
-		var b := _box_button(str(o[1]), func():
-			pick.call(o[0])
-			_book_part = "all"
-			show_page("book"), str(o[0]) == str(now), true, 12.0)
-		b.custom_minimum_size = Vector2(maxf(P(42), _tw(str(o[1]), 12.0) + P(18)), P(36))
-		b.clip_text = false
-		row.add_child(b)
-
-func _unit() -> void:
-	var data := _book_load()
-	var entry := {}
-	for e: Dictionary in data.list:
-		if e.k == _book_unit:
-			entry = e
-	# 整個畫面：模型
-	var box := ModelPreview.new()
-	var u: Unit = null
-	if not entry.is_empty():          # 要在放進畫面前接上：放進去的當下就 ready 了
-		u = PlayerBuilder.build(Game.loadout.mod) if entry.file == "player" else UnitCatalog.make(str(entry.file))
-		box.ready.connect(func():
-			box.show_unit(u)
-			box.isolate(_book_part)
-			box.zoom = 1.7, CONNECT_DEFERRED)
-	_put(box, 0, 0, _s.x, _s.y)
-	# 左上：設定；右上：回到基地
-	_put(_box_button("設定", func(): show_page("settings"), false, true, 12.0), P(8), P(8), P(46), P(34))
-	_put(_box_button("回到基地", func(): show_page("home"), false, true, 12.0), _s.x - P(90), P(8), P(80), P(40))
-	# 上：篩選列
-	var bar := _panel(X(0.235), P(4), X(0.46), P(86), Color8(14, 15, 13, 230), Color8(84, 74, 56))
-	var r1 := HBoxContainer.new()
-	r1.add_theme_constant_override("separation", roundi(P(4)))
-	_filter(r1, [["f", "友軍"], ["x", "敵軍"]], _book_side, func(v): _book_side = v)
-	if _book_side == "x":
-		r1.add_child(_txt("世代", 12.0, Color8(169, 159, 132)))
-		_filter(r1, [[0, "全部"], [1, "一代"], [2, "二代"], [3, "三代"], [4, "四代"]], _book_gen, func(v): _book_gen = int(v))
-	_put(r1, P(4), P(4), bar.size.x - P(8), P(36), bar)
-	if _book_side == "x":
-		var r2 := HBoxContainer.new()
-		r2.add_theme_constant_override("separation", roundi(P(4)))
-		r2.add_child(_txt("類型", 12.0, Color8(169, 159, 132)))
-		_filter(r2, data.types as Array, _book_type, func(v): _book_type = str(v))
-		_put(r2, P(4), P(44), bar.size.x - P(8), P(36), bar)
-	else:
-		bar.size.y = P(44)
-	# 右：單位清單
-	var rp := _panel(_s.x - P(175), P(60), P(175), _s.y - P(60), Color8(14, 15, 13, 230), Color8(84, 74, 56))
-	var lc := _scroll(P(6), P(6), rp.size.x - P(12), rp.size.y - P(12), 6.0, rp)
-	for e: Dictionary in _book_list():
-		var b := _box_button(str(e.short), func():
-			_book_unit = str(e.k)
-			_book_part = "all"
-			show_page("unit"), e.k == _book_unit, true, 12.0)
-		b.custom_minimum_size = Vector2(0, P(42))
-		lc.add_child(b)
-	if entry.is_empty():
-		var none := _txt("沒有符合的單位", 13.0, UiTheme.DIM)
-		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_put(none, 0, _s.y / 2.0, _s.x, P(20))
-		return
-	# 左：部位
-	var lp := _panel(P(1), P(60), P(110), _s.y - P(60), Color8(14, 15, 13, 230), Color8(84, 74, 56))
-	var part := []
-	for p: Array in entry.parts:
-		if p[0] == _book_part:
-			part = p
-	if part.is_empty():
-		part = entry.parts[0]
-	var i := 0
-	for p: Array in entry.parts:
-		var b := _box_button(str(p[1]), func():
-			_book_part = str(p[0])
-			show_page("unit"), p[0] == part[0], true, 12.0)
-		_put(b, P(5), P(7) + i * P(46), P(98), P(40), lp)
-		i += 1
-	# 下：名稱與說明
-	var dw := _s.x - P(176) - P(120) - P(16)
-	var dp := _panel(P(120), _s.y - P(104), dw, P(100), Color8(14, 15, 13, 225), Color8(84, 74, 56))
-	var dc := _scroll(P(10), P(6), dw - P(20), P(88), 2.0, dp)
-	var head := "%s　%s" % [str(entry.full), str(part[1])]
-	dc.add_child(_txt(head, 14.0, Color8(241, 214, 155), 1.0))
-	var text := ""
-	if part[0] == "all" and int(entry.gen) > 0:
-		text = "【%s・%s】" % [str(data.gens[int(entry.gen)]), str(entry.role)]
-	text += str(part[2])
-	if part[0] != "all" and u:
-		var pd: Dictionary = u.data.get("parts", {})
-		if pd.has(part[0]):
-			var d: Dictionary = pd[part[0]]
-			text += "\n耐久 %d　裝甲 %d" % [int(d.get("max", d.get("hp", 0))), int(d.get("ar", 0))]
-	dc.add_child(_para(text, 12.24, Color8(211, 207, 195)))
+func _book_dev() -> void:
+	await get_tree().process_frame
+	if _book_part != "all":
+		_book_page._pick_part(_book_part)
+	if DevArgs.has("bookmode"):
+		_book_page._pick_mode(DevArgs.text("bookmode"))
+	if DevArgs.has("bookact"):
+		_book_page._pick_act(DevArgs.text("bookact"))
+	if DevArgs.has("bookyaw"):
+		_book_page.stage.spin = false
+		_book_page.stage.yaw = DevArgs.number("bookyaw", 2.5)
+	if DevArgs.has("bookpitch"):
+		_book_page.stage.pitch = DevArgs.number("bookpitch", 0.42)
 
 # ───────────── 任務結算 ─────────────
 

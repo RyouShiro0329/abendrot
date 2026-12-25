@@ -11,7 +11,13 @@ signal looked(delta: Vector2)
 ## 點一下畫面（手指幾乎沒移動就放開）：拿來點敵人換目標（照舊版 tap）
 signal tapped(at: Vector2)
 ## 兩指捏合：比例（>1＝手指張開）；滑鼠滾輪也算
+## 是不是觸控裝置（手機、平板）：手機版在自由瞄準多一顆「瞄準鏡」鍵，電腦版用滾輪進出（主人 2026-12-22）
+static func touch_device() -> bool:
+	# 不能用 DisplayServer.is_touchscreen_available()：專案開了「用滑鼠模擬觸控」，電腦上也會回報有。直接看平台。
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") or DevArgs.has("touch")
+
 signal pinched(ratio: float)
+signal wheeled(ratio: float)      # 電腦的滾輪：一格一格的，和兩指捏合分開（進出瞄準鏡的門檻不同）
 ## 按鍵被按下、放開（放開時 inside＝手指還在按鍵上，沒有滑出去）
 signal button_down(name: String)
 signal button_up(name: String, inside: bool)
@@ -184,7 +190,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_cancel[who] = _out[ev.index] and far < cancel_radius
 			aimed.emit(_css(ev.relative))
 	elif ev is InputEventMouseButton and ev.pressed and (ev.button_index == MOUSE_BUTTON_WHEEL_UP or ev.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-		pinched.emit(1.1 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)   # 電腦：滾輪縮放
+		wheeled.emit(1.1 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)   # 電腦：滾輪縮放
 	elif ev is InputEventKey and not ev.echo:
 		for a: String in ACTIONS:
 			if ev.is_action_pressed(a) or ev.is_action_released(a):

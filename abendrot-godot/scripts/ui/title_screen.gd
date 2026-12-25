@@ -1,35 +1,30 @@
 class_name TitleScreen
 extends Control
-## 開始畫面（照舊版 outpost.js 的做法簡化）：封面圖鋪滿、下雨、偶爾閃電，標題與按鈕依序淡入；背景是循環的雷雨聲。
+## 開始畫面（照舊版 outpost.js）：標題與按鈕依序淡入，背景是循環的雷雨聲。封面圖與上面會動的東西（雨、火光、油燈、偽裝網…）在 ui/title_scene.gd。
 ## 版面照舊版：— ABENDROT — 加大標題與菱形分隔線，金色「橫向全螢幕開始」、下面「直接開始｜戰地百科」，網頁版再加雲端存檔兩鍵；右下角雷雨聲開關。
-## 雨分三層（遠的細而淡、近的粗而快），範圍只在封面右邊的天空與水面那一塊；閃電照 24 秒一輪的時間表，和雷雨聲檔的長度一樣。
-## 還沒搬：封面上的火光、煙柱、水面漣漪、屋簷滴水，以及照封面亮度算的閃電受光圖（這裡只把整張圖提亮）。
 
 signal start
 signal book
 
-const COVER := Vector2(1774, 887)
-const LAYERS := [[990, 0.78, 0.21, 5.0, 0.78], [450, 1.32, 0.31, 15.0, 1.36], [110, 1.94, 0.39, 25.0, 1.94]]   # 數量、線寬、濃度、長度、速度
-
 var _t := 0.0
-var _drops: Array = []           # [x, y, 層, 亂數]
-var _cover: Texture2D
 var _font: FontFile
 var _px: FontFile
 var _buttons: Control
+var _scene := TitleScene.new()      # 背景：封面圖與上面會動的東西（ui/title_scene.gd）
 var _quiet := false
 var _updater: ApkUpdater
 var _update_bar: PanelContainer
 var _update_label: Label
-var _update_url := ""
+var _update_button: Button
+var _update_kind := ""
+var _update_code := 0
+var _update_state := ""           # ready 可以按更新、loading 下載中、done 下載好了等重新啟動
 
 func _ready() -> void:
-	_cover = load("res://assets/title/abendrot.webp")
 	_font = load("res://assets/title/title.woff2")
 	_px = UiTheme.font()
-	for layer in LAYERS.size():
-		for i in int(LAYERS[layer][0]):
-			_drops.append([randf_range(630.0, 1860.0), randf_range(0.0, 660.0), layer, randf()])
+	_scene.show_behind_parent = true      # 背景（封面與雨、火光、油燈…）畫在這個節點的字後面
+	add_child(_scene)
 	_buttons = Control.new()
 	_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_buttons)
@@ -43,8 +38,15 @@ func _ready() -> void:
 	_updater = ApkUpdater.new()
 	add_child(_updater)
 	_updater.update_available.connect(_on_update_available)
+	_updater.progress.connect(_on_update_progress)
+	_updater.finished.connect(_on_update_finished)
+	ApkUpdater.confirm_boot()          # 開到標題畫面了＝這份遊戲內容能用（遊戲內更新的開機確認）
 	_updater.check()
 
+## 更新列（Android）：有新版時出現。沒有關閉鍵（主人 2026-12-23：叉叉在更新鍵旁邊很容易不小心點到）。
+## 字會變長（下載進度），所以每次改字都重新靠右對齊、不能超出畫面（原本只在出現時排一次，進度條的框被擠到畫面外）。
+## 平常是遊戲內更新——按「更新」在遊戲裡下載、顯示進度，完成後按「重新啟動」就是新版；
+## App 本體換代的那幾次才要重新安裝 APK（按鍵變成「下載新版」，開瀏覽器）。邏輯在 ui/apk_updater.gd。
 func _build_update_bar() -> void:
 	_update_bar = PanelContainer.new()
 	_update_bar.visible = false
@@ -53,21 +55,56 @@ func _build_update_bar() -> void:
 	_update_label = UiTheme.label("", UiTheme.YELLOW)
 	_update_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	row.add_child(_update_label)
-	row.add_child(UiTheme.button("下載更新", func():
-		if _update_url != "":
-			OS.shell_open(_update_url)
-	))
-	row.add_child(UiTheme.button("×", func():
-		ApkUpdater.dismiss()
-		_update_bar.visible = false
-	))
+	_update_button = UiTheme.button("更新", _on_update_pressed)
+	row.add_child(_update_button)
 	add_child(_update_bar)
 
-func _on_update_available(remote_code: int, _remote_name: String, url: String) -> void:
-	_update_url = url
-	_update_label.text = "有新版本（第 %d 版）" % remote_code
+func _on_update_available(remote_code: int, _remote_name: String, kind: String) -> void:
+	_update_kind = kind
+	_update_code = remote_code
+	_update_state = "ready"
+	_update_label.text = "有新版本（第 %d 版）" % remote_code if kind == "pack" else "有新版本（第 %d 版），這次要重新安裝 App" % remote_code
+	_update_button.text = "更新" if kind == "pack" else "下載新版"
 	_update_bar.visible = true
 	_place()
+	if DevArgs.has("autoupdate") and kind == "pack":      # 開發用：不用按，直接開始下載
+		_on_update_pressed()
+
+func _on_update_pressed() -> void:
+	if _update_kind != "pack":
+		OS.shell_open(ApkUpdater.APK_URL)
+	elif _update_state == "done":
+		_updater.restart()
+	elif not _updater.busy:
+		_update_state = "loading"
+		_update_button.disabled = true
+		_update_label.text = "下載更新中…"
+		_updater.download()
+		_place()
+
+func _on_update_progress(done_bytes: int, total_bytes: int) -> void:
+	if total_bytes > 0:
+		_update_label.text = "下載更新中 %d%%（%.0f／%.0f MB）" % [roundi(100.0 * done_bytes / total_bytes), done_bytes / 1048576.0, total_bytes / 1048576.0]
+		_place_update_bar()
+
+func _on_update_finished(ok: bool, message: String) -> void:
+	_update_state = "done" if ok else "ready"
+	_update_button.disabled = false
+	_update_button.text = "重新啟動" if ok else "重試"
+	_update_label.text = "第 %d 版下載好了，重新啟動後生效" % _update_code if ok else "更新失敗：%s" % message
+	_place_update_bar()
+	_place()
+
+func _place_update_bar() -> void:
+	if _update_bar == null or not _update_bar.visible:
+		return
+	_update_bar.reset_size()
+	var bar_size := _update_bar.get_combined_minimum_size()
+	_update_bar.size = bar_size
+	var margin := maxf(12.0, minf(size.x, size.y) * 0.03)
+	var right := maxf(margin, size.x * 0.045)          # 右邊多留一點：手機的圓角與鏡頭孔會吃掉畫面邊緣
+	# 放在右上角版本號（基線 size.y*0.024+P(12)）下面，橫拿時才不會疊在一起；字變長時往左長，不超出畫面
+	_update_bar.position = Vector2(maxf(margin, size.x - bar_size.x - right), maxf(margin, size.y * 0.024 + P(30)))
 
 func _exit_tree() -> void:
 	Sound.i.loop("storm", "", 0.0, false)
@@ -170,12 +207,7 @@ func _place() -> void:
 	snd.add_child(ico)
 	ico.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_buttons.add_child(snd)
-	if _update_bar != null and _update_bar.visible:
-		var bar_size := _update_bar.get_combined_minimum_size()
-		_update_bar.size = bar_size
-		var margin := maxf(12.0, minf(size.x, size.y) * 0.03)
-		# 放在右上角版本號（基線 size.y*0.024+P(12)）下面，橫拿時才不會疊在一起
-		_update_bar.position = Vector2(size.x - bar_size.x - margin, maxf(margin, size.y * 0.024 + P(30)))
+	_place_update_bar()
 
 func _plain_button(on_press: Callable) -> Button:
 	var b := Button.new()
@@ -265,34 +297,14 @@ static func _ease(x: float) -> float:
 	x = clampf(x, 0.0, 1.0)
 	return x * x * (3.0 - 2.0 * x)
 
-static func _pulse(t: float, at: float, width: float) -> float:
-	return maxf(0.0, 1.0 - absf(t - at) / width)
-
 func _process(dt: float) -> void:
 	_t += dt
+	_scene.advance(_t, 0.03 + 0.97 * _ease(_t / 1.65), size)
 	_buttons.modulate.a = _ease((_t - 3.56) / 1.21)
 	queue_redraw()
 
 func _draw() -> void:
-	var tt := fmod(_t, 24.0)
-	var flash := _pulse(tt, 1.74, 0.26) + 0.38 * _pulse(tt, 1.95, 0.27) + 0.86 * _pulse(tt, 14.68, 0.38)
-	# 封面鋪滿畫面（照舊版對齊在圖的 75%、48% 處）
-	var k := maxf(size.x / COVER.x, size.y / COVER.y)
-	var shown := COVER * k
-	var origin := Vector2((size.x - shown.x) * 0.75, (size.y - shown.y) * 0.48)
 	var show := 0.03 + 0.97 * _ease(_t / 1.65)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.075, 0.082, 0.086))
-	draw_texture_rect(_cover, Rect2(origin, shown), false, Color(show + flash * 0.5, show + flash * 0.55, show + flash * 0.6, 1.0))
-	# 雨
-	var wind := 0.033 + 0.027 * sin(_t * 0.85)
-	for d: Array in _drops:
-		var layer: Array = LAYERS[int(d[2])]
-		var speed := (float(layer[4]) + 0.48 * float(d[3])) * 620.0
-		var y := fmod(float(d[1]) + _t * speed, 660.0)
-		var x := float(d[0]) - y * wind * 6.0
-		var length := float(layer[3]) * (0.52 + float(d[3]))
-		var a := origin + Vector2(x, y) * k
-		draw_line(a, a + Vector2(-wind * 6.0, 1.0) * length * k, Color(0.84, 0.9, 0.93, (float(layer[2]) + flash * 0.14) * show), maxf(1.0, float(layer[1]) * k))
 	# 左邊壓暗，字才看得清楚
 	draw_polygon([Vector2.ZERO, Vector2(size.x * 0.6, 0), Vector2(size.x * 0.6, size.y), Vector2(0, size.y)], [Color(0.035, 0.043, 0.063, 0.65 * show), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.035, 0.043, 0.063, 0.65 * show)])
 	# 右上角版本號（照舊版：前面一條淡出的細線）

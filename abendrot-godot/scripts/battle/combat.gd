@@ -62,6 +62,11 @@ func _tone(u: Unit) -> Color:
 	var v := Gfx.hex(int(u.data.pal[1]))
 	return Color(v.x, v.y, v.z)
 
+## 車體裝甲用各單位自己的值（主人 2026-12-23 看過前後差異後同意打開）。正面＝資料裡的裝甲值，側面六成、頂面四成、背面三成五。
+## 原本沿襲舊版的通用表：不管資料寫多少，機動部隊與接管火砲的車體一律正面 75／側面 45／背面 25／頂面 30——重戰車和機車一樣硬。
+## 開發參數 --oldarmor 可以切回舊表比較。
+static var own_armor := true
+
 ## 車體依中彈方向決定裝甲：正面最厚、背面最薄、頂部和底部也薄
 func _armor(p: Part, n: Vector3) -> float:
 	var u := p.unit
@@ -71,6 +76,10 @@ func _armor(p: Part, n: Vector3) -> float:
 	var tank := u.kind == "t"
 	if u.kind == "i":
 		return 170.0 if ln.z > 0.5 else (60.0 if ln.z < -0.5 else (50.0 if absf(ln.y) > 0.6 else 100.0))
+	if own_armor and not u.data.get("cas", false):
+		# 各單位用自己資料裡的裝甲值當正面，側面六成、頂面四成、背面三成五（比例照原本通用表的 75／45／30／25）
+		var k := 1.0 if ln.z > 0.5 else (0.35 if ln.z < -0.5 else (0.4 if absf(ln.y) > 0.6 else 0.6))
+		return maxf(1.0, p.armor * k) * (0.75 if u.data.get("hover", false) else 1.0)
 	var a := 0.0
 	if ln.z > 0.5:
 		a = 165.0 if u.data.get("cas", false) else (120.0 if tank else 75.0)

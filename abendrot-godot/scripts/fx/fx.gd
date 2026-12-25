@@ -69,6 +69,11 @@ func flash(p: Vector3, size: float, light := 3.0) -> void:
 	particles.add(d)
 	_flash = Vector4(p.x, p.y + 0.4, p.z, light)
 
+## 只照亮周圍，不畫星芒（開火特效自己畫火光，見 fx/gunfire.gd）
+func light(p: Vector3, power: float) -> void:
+	if power >= _flash.w:
+		_flash = Vector4(p.x, p.y + 0.4, p.z, power)
+
 ## 一小團往上竄的火（持續呼叫就是燃燒）
 func fire(p: Vector3, size := 0.5) -> void:
 	var d := _dot(p + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)), Vector3(0.2, randf_range(1.2, 2.2), 0.1), size * randf_range(0.7, 1.3), Color(1, 0.5, 0.1), 1.0, randf_range(0.25, 0.5))

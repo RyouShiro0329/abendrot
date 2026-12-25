@@ -38,3 +38,16 @@ vec3 px_shade(vec3 b, float n_up, float n_dot_sun, float shadow, vec3 n, vec3 w,
 	f = floor(f * 5. + mix(.5, bayer(fc), px_dither)) / 5.;
 	return c + b * vec3(1.5, .95, .4) * f + vec3(.25, .12, 0.) * f * .4;
 }
+
+// 百科的「切開」（ui/book/book_stage.gd）：看某個部位時，擋在鏡頭和它之間的東西不畫——像在外殼上開一個洞。
+// eye 鏡頭位置、at 要看的部位中心、r 那個部位的大小；範圍是從鏡頭到部位的一個錐形（在畫面上是固定大小的圓），邊緣用網點收邊。
+// 只切「比部位更靠近鏡頭」的東西，後面的（地板、後牆）留著當背景。r＝0 表示沒有在切（戰場上都是 0）。
+bool book_cut(vec3 wp, vec3 eye, vec3 at, float r, vec2 fc) {
+	vec3 ax = at - eye;
+	float len = length(ax);
+	ax /= max(len, .001);
+	float t = dot(wp - eye, ax);
+	if (t < 0. || t > len - r * .2) return false;
+	float d = length(wp - eye - ax * t);
+	return d < r * (t / len) * (.9 + .2 * bayer(fc));
+}
