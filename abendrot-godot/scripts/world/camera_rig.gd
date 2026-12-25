@@ -35,6 +35,9 @@ var scope_mag := SCOPE_MIN       # 現在的放大倍率
 var _push := 1.0                 # 拉到底之後累積的手勢比例
 var scope_k := 0.0                # 進瞄準鏡的過渡：0＝肩後鏡頭，1＝瞄準鏡（介面看這個決定畫不畫鏡框）
 var _mag_now := SCOPE_MIN        # 畫面上現在的倍率（追著 scope_mag 走）
+var watch: Node3D                # 按住看支援機：鏡頭移到座機上方 8 公尺，朝那架飛機看（照舊版 watchSupport）
+var _watch_k := 0.0              # 0＝平常的鏡頭，1＝看飛機
+var _watch_at := Vector3.ZERO
 var sight_range := 50.0          # 瞄準鏡裝定的距離（德式、蘇式分劃用；50＝歸零距離）
 
 func _init() -> void:
@@ -69,10 +72,31 @@ func _process(dt: float) -> void:
 		var k := clampf(_blend / 0.6, 0.0, 1.0)
 		k = 1.0 - k * k * (3.0 - 2.0 * k)
 		view.camera.global_transform = _blend_from.interpolate_with(view.camera.global_transform, k)
+	_watch(dt)
 	shake *= exp(-dt * 8.0)
 	if Game.settings.get("shk", true):     # 系統設定可以關掉畫面震動
 		var sk := shake * (0.35 if scope else 1.0)      # 瞄準鏡放大後同樣的位移看起來大很多，縮小一點（仍比一般視角晃）
 		view.camera.position += Vector3(randf_range(-sk, sk), randf_range(-sk, sk), 0.0)
+
+## 看飛機：0.25 秒轉過去、放開 0.25 秒轉回來。飛機遠的時候把視角縮窄（像拿望遠鏡），看得清楚，要畫的東西也少
+func _watch(dt: float) -> void:
+	var on := watch != null and is_instance_valid(watch)
+	if on:
+		_watch_at = watch.global_position
+	if not on and _watch_k <= 0.0:
+		return
+	_watch_k = move_toward(_watch_k, 1.0 if on else 0.0, dt / 0.25)
+	var cam := view.camera
+	if _watch_k <= 0.0:
+		cam.far = PixelView.FAR
+		return
+	var k := _watch_k * _watch_k * (3.0 - 2.0 * _watch_k)
+	var eye := target.pos + Vector3(0, 8.0, 0)
+	var away := maxf(eye.distance_to(_watch_at), 1.0)
+	cam.global_transform = cam.global_transform.interpolate_with(Transform3D(Basis.IDENTITY, eye).looking_at(_watch_at), k)
+	cam.fov = lerpf(cam.fov, clampf(rad_to_deg(2.0 * atan(34.0 / away)), 5.0, cam.fov), k)
+	cam.far = maxf(PixelView.FAR, away + 120.0)
+	target.visible = true
 
 func _free_camera(dt: float, land: bool) -> void:
 	_shoulder_now += (shoulder - _shoulder_now) * minf(1.0, dt * 10.0)

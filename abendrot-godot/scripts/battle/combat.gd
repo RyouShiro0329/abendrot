@@ -56,7 +56,7 @@ func _process(dt: float) -> void:
 				fx.fire(c, 0.6)
 
 func _later(sec: float, f: Callable) -> void:
-	get_tree().create_timer(sec).timeout.connect(f)
+	get_tree().create_timer(sec, false).timeout.connect(f)
 
 func _tone(u: Unit) -> Color:
 	var v := Gfx.hex(int(u.data.pal[1]))

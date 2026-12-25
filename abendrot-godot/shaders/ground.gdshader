@@ -5,15 +5,13 @@ render_mode cull_back, specular_disabled, ambient_light_disabled;
 #include "common.gdshaderinc"
 uniform bool use_map = false;
 uniform sampler2D ground_tex : filter_nearest, repeat_disable;
-uniform vec4 ground_rect = vec4(-500., -750., 1000., 1500.);   // 底圖左上角的世界座標（x, z）與涵蓋範圍
-uniform bool use_feat = false;                                 // 有地面細圖（每格 1 公尺）與距離圖：道路、河岸用距離畫，邊緣才會順
+uniform vec4 ground_rect = vec4(-700., -950., 1400., 1900.);   // 底圖左上角的世界座標（x, z）與涵蓋範圍
+// 地面細圖每格 1 公尺；道路、河岸另外用距離圖畫，邊緣才會順
 uniform sampler2D feat_tex : filter_linear, repeat_disable;     // 距離圖（線性取樣：距離是連續的）
 uniform sampler2D feat_near : filter_nearest, repeat_disable;   // 同一張圖（最近點取樣：讀線的種類）
-uniform bool use_field = false;                                // 有田的資料：田界與犁溝方向照資料畫
 uniform sampler2D field_tex : filter_linear, repeat_disable;    // R＝離田界多遠（×25.5 公尺）
 uniform sampler2D field_near : filter_nearest, repeat_disable;  // G＝犁溝方向（×π）
 uniform sampler2D shore_tex : filter_nearest, repeat_disable;   // 低潮線：每公尺（東西向）一個南北座標，浪花與濕沙照它畫
-uniform float mirror = 1.0;                                    // 東西鏡像（世界 x＝mirror × 底圖 X）
 varying vec3 v_wp;
 varying vec3 v_wn;
 varying vec3 f_col;
@@ -25,9 +23,9 @@ void fragment() {
 	float s = ns(vec3(q.x * .7, q.y * 3., 7.)), t = ns(vec3(q.x * 1.1, q.y * 5.2, 2.));
 	vec3 c;
 	if (use_map) {
-		vec2 P = vec2(p.x * mirror, p.y);
+		vec2 P = p;
 		vec2 jt = vec2(ns(vec3(P * .5, 11.)), ns(vec3(P * .5, 17.))) - .5;   // 格子邊界抖一下，不要一格一格的
-		if (use_feat) jt = jt * .55 + (vec2(ns(vec3(P * 1.9, 5.)), ns(vec3(P * 1.9, 23.))) - .5) * .7;
+		jt = jt * .55 + (vec2(ns(vec3(P * 1.9, 5.)), ns(vec3(P * 1.9, 23.))) - .5) * .7;
 		vec4 gt = texture(ground_tex, (P + jt * 1.3 - ground_rect.xy) / ground_rect.zw);
 		float m = floor(gt.a * 255. + .5);
 		c = gt.rgb;
@@ -40,19 +38,8 @@ void fragment() {
 			float fo = fract(P.y * .08 - TIME * .25 + (s - .5) * .3);
 			c = mix(c, c * 1.18 + .03, step(.88, fo) * .6);
 			c = mix(c, c * .9, step(.75, t) * .5);
-		} else if (!use_feat) {
-			c *= .88 + .2 * a; c = mix(c, c * .87, step(.72, t));
-			if (m == 1.) {        // 田：一塊田一個方向的犁溝
-				float fur = step(.5, fract((fract(sin(dot(floor(P / 40.), vec2(12.9, 78.2))) * 437.5) > .5 ? P.x : P.y) * .85 + (s - .5) * .15));
-				c *= .92 + .12 * fur;
-			} else if (m == 5.) { c *= .9 + .25 * s; }
-			else if (m == 6.) { c *= .75 + .4 * step(.5, fract(P.x * 1.25 + P.y * 1.25)); }
-			else if (m == 7.) { c *= .94 + .1 * step(.5, ns(vec3(P * .4, 2.))); c = mix(c, c * .8, step(.85, ns(vec3(P * 1.3, 6.))) * .6); }
-			else if (m == 8.) { c *= .8 + .25 * s; }
-			else if (m == 11.) { c = mix(c, vec3(.30, .36, .22), step(.6, s) * .5); }
-			else { c = mix(c, c * .82, step(.83, ns(vec3(P * 2.6, 9.))) * .5); c = mix(c, vec3(.58, .57, .38), step(.78, s) * .35); }
 		}
-		if (use_feat) {
+		{
 			vec3 ft = texture(feat_tex, (P - ground_rect.xy) / ground_rect.zw).rgb * 255.;
 			float kind = floor(texture(feat_near, (P - ground_rect.xy) / ground_rect.zw).g * 255. + .5);
 			float bank = ft.b * .1;                                   // 到河心的距離（公尺）
@@ -60,17 +47,10 @@ void fragment() {
 			if (m != 3. && m != 4.) {
 				c *= .9 + .18 * a;
 				if (m == 1.) {             // 田：一塊田一個方向的犁溝，深淺兩色；田邊留一圈雜草
-					float fcoord, edge;
-					if (use_field) {
-						vec2 fuv = (P - ground_rect.xy) / ground_rect.zw;
-						float fa = texture(field_near, fuv).g * 3.14159265;
-						fcoord = P.x * cos(fa + 1.5708) + P.y * sin(fa + 1.5708);                  // 犁溝順著田塊的長邊
-						edge = texture(field_tex, fuv).r * 25.5;
-					} else {
-						fcoord = fract(sin(dot(floor(P / 40.), vec2(12.9, 78.2))) * 437.5) > .5 ? P.x : P.y;
-						vec2 fc = fract(vec2(P.x + 4. * sin(P.y * .045), P.y + 4. * sin(P.x * .05)) / 40.);
-						edge = min(min(fc.x, 1. - fc.x), min(fc.y, 1. - fc.y)) * 40.;
-					}
+					vec2 fuv = (P - ground_rect.xy) / ground_rect.zw;
+					float fa = texture(field_near, fuv).g * 3.14159265;
+					float fcoord = P.x * cos(fa + 1.5708) + P.y * sin(fa + 1.5708);            // 犁溝順著田塊的長邊
+					float edge = texture(field_tex, fuv).r * 25.5;
 					float fur = fract(fcoord * .8 + (s - .5) * .18);
 					c *= fur < .34 ? .84 : (fur > .72 ? 1.08 : .97);
 					c = mix(c, c * 1.16 + .02, step(.86, dab) * .7);                        // 殘株
@@ -80,7 +60,7 @@ void fragment() {
 					float rip = fract(P.y * .38 + ns(vec3(P * .09, 3.)) * 3. + (s - .5) * .25);
 					c *= (rip < .1 && big > .4) ? .92 : 1.;                                  // 波紋只在一塊一塊的地方出現，不要整片都是
 					c *= .96 + .09 * step(.55, big);
-					c = mix(c, c * vec3(.74, .76, .78), smoothstep(9., 2., u + (a - .5) * 5.));
+					c = mix(c, c * vec3(.74, .76, .78), 1. - smoothstep(2., 9., u + (a - .5) * 5.));
 					c = mix(c, vec3(.36, .34, .30), step(.93, fine) * .8);
 					c = mix(c, c * 1.1, step(.9, dab) * .5);
 				} else if (m == 10.) {     // 卵石堤：深淺相間的石頭

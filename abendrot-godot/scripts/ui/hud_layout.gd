@@ -43,7 +43,7 @@ func move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
 	var size := rect_of(name).size * scale
 	_put(name, Rect2(Vector2(x, y) * s - size / 2.0, size))
 
-## 戰鬥中的版面。extra＝這一刻才有的鍵（smoke、store、shoulder、scope、rng_up／rng_dn）；which＝按鍵配置；custom＝自訂配置的內容；
+## 戰鬥中的版面。extra＝這一刻才有的鍵（smoke、store、shoulder、scope、rng_up／rng_dn、set、fly）；which＝按鍵配置；custom＝自訂配置的內容；
 ## keep_hidden＝被隱藏的項目也留著（編輯模式要看得到才能改回來）
 func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidden := false) -> void:
 	measure(s)
@@ -86,6 +86,10 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 				if c.get("hide", false) and not keep_hidden:      # 隱藏：不畫、也按不到
 					_put(name, Rect2())
 					buttons.erase(name)
+	if extra.has("set"):             # 擊毀數旁邊的「設定」
+		buttons["set"] = Rect2(p(176), p(63), p(52), p(26))
+	if extra.has("fly"):             # 支援機在天上時：羅盤右下方的「按住看」
+		buttons["fly"] = Rect2(s.x / 2.0 + p(92), p(90), p(152), p(28))
 	if extra.has("smoke"):
 		buttons["smoke"] = Rect2(s.x - p(275), s.y - p(161), p(63), p(44))
 	if extra.has("store"):
@@ -102,9 +106,9 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 	elif extra.has("scope"):           # 瞄準鏡裡：視野圓的左邊外側一顆「退出」
 		var view_r2 := minf(s.x, s.y) * 0.46
 		buttons["scope"] = Rect2(s.x / 2.0 - view_r2 * 0.78 - u * 5.4, s.y / 2.0 - u * 1.4, u * 5.4, u * 2.8)
-	_make_room(s, ["rng_up", "rng_dn", "scope", "shoulder"])
+	_make_room(s, ["rng_up", "rng_dn", "scope", "shoulder", "set", "fly"])
 
-## 臨時出現的鍵（距離＋／－、退出瞄準鏡、換肩）不能壓到別的鍵或兩張受損圖，也不能蓋住畫面中央的準星與分劃
+## 臨時出現的鍵（距離＋／－、退出瞄準鏡、換肩、設定、按住看）不能壓到別的鍵或兩張受損圖，也不能蓋住畫面中央的準星與分劃
 ## （主人 2026-12-22：不要被其他的按鈕擋住）。按鍵配置有好幾種、還能自訂，固定位置一定會有撞到的時候，
 ## 所以擺好之後檢查：有重疊就在原位附近找最近的空位（先上下、再左右，一次挪半顆鍵的距離）。
 func _make_room(s: Vector2, names: Array) -> void:

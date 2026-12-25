@@ -21,7 +21,7 @@ void fragment() {
 	if (v_m.y < .5) { if (abs(v_u.x) > .8 || abs(v_u.y) > .9) discard; }
 	else {
 		float g = ns(vec3(v_u * 3.2, v_m.z)); float an = atan(v_u.y, v_u.x); float ray = ns(vec3(cos(an) * 5., sin(an) * 5., v_m.z));
-		d += (g - .5) * .4 + ray * .35; if (d > 1.) discard; al *= smoothstep(1., .35, d);
+		d += (g - .5) * .4 + ray * .35; if (d > 1.) discard; al *= 1. - smoothstep(.35, 1., d);
 	}
 	if (al < mix(.5, bayer(FRAGCOORD.xy), px_dither)) discard;
 	f_col = v_c.rgb;

@@ -7,7 +7,7 @@ var key := ""
 var info := {}                   # map.json：地圖名稱、登陸點 dz、任務 ms、標示 labels、小隊 patrols…
 var terrain_data: TerrainData
 var terrain := Terrain.new()
-var grass: Grass
+var grass := Grass.new()
 var props: Array[Node3D] = []    # 每個場景物件的根節點（被打壞的會變成 null）
 var prop_info: Array = []        # 和 props 同序：{kind 種類, r 半徑, hp 耐久（沒有＝打不壞）, col 碎屑顏色, x, z, seg 線段 [ax, az, bx, bz]}
 
@@ -42,10 +42,8 @@ func build(map_key: String) -> void:
 			props.append(p)
 			prop_info.append(info)
 	_has_body.resize(props.size())
-	if ResourceLoader.exists(dir + "grass.res"):
-		grass = Grass.new()
-		add_child(grass)
-		grass.build(load(dir + "grass.res"), terrain_data)
+	add_child(grass)
+	grass.build(terrain_data)
 
 func _cell(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(x / CELL), floori(z / CELL))

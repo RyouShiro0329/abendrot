@@ -14,6 +14,7 @@ func _ready() -> void:
 	Game.load_settings()
 	add_child(Sound.new())
 	_holder.stretch = true
+	_holder.process_mode = Node.PROCESS_MODE_ALWAYS      # 戰場暫停（開設定）時，舞台還是要把手指轉送進去，不然設定面板完全按不動
 	add_child(_holder)
 	_stage.handle_input_locally = false
 	_stage.audio_listener_enable_2d = false
@@ -85,6 +86,7 @@ func _swap(n: Node) -> void:
 	if _current:
 		_current.queue_free()
 	_current = n
+	n.process_mode = Node.PROCESS_MODE_PAUSABLE          # 舞台不停，裡面的畫面要停
 	_stage.add_child(n)
 
 func _menu(page: String) -> void:

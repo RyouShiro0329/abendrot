@@ -89,6 +89,19 @@ func _send_raid(ids: Array, dist: float) -> void:
 		combat.units.append(u)
 		ai.join(u, _raid_squad)
 
+## 增援的出發點：照地圖資料的順序挑第一個離座機 200 公尺以上的（不然會憑空出現在眼前），都太近就挑最遠的
+func _reinforce_from(at: Vector3) -> Array:
+	var best: Array = MapGeo.reinforce[0]
+	var far := 0.0
+	for r: Array in MapGeo.reinforce:
+		var d := Vector2(at.x - float(r[1]), at.z - float(r[2])).length()
+		if d > 200.0:
+			return r
+		if d > far:
+			far = d
+			best = r
+	return best
+
 func _run(kind: String) -> void:
 	var player := combat.player
 	match kind:
@@ -96,15 +109,16 @@ func _run(kind: String) -> void:
 			if theater.lost.has("油料") or theater.lost.has("預備隊"):      # 油料或預備隊被打掉：增援來不了
 				combat.announced.emit("【隨機事件】敵方想調裝甲增援，但%s" % ("車輛缺油，開不過來" if theater.lost.has("油料") else "預備隊已經被殲滅"))
 				return
-			var squad := ai.new_squad("裝甲增援", {"r": [[MapGeo.reinforce_from.x, MapGeo.reinforce_from.y], [player.pos.x, player.pos.z]]})
-			squad.fighting = true
-			squad.helping = true
+			var from: Array = _reinforce_from(player.pos)
+			var squad := ai.new_squad("裝甲增援", RoadMarch.order(Vector2(from[1], from[2]), Vector2(player.pos.x, player.pos.z)))      # 沿路開到座機現在的位置，路上碰到就打
 			var names := ["mob_gw4c", "mob_pz3"]
 			for i in names.size():
-				var u: Unit = battle.spawn(names[i], 204.0 - i * 7.0, 590.0 - i * 5.0, PI)
+				var u: Unit = battle.spawn(names[i], from[1], from[2], PI)
 				combat.units.append(u)
 				ai.join(u, squad)
-			combat.announced.emit("【隨機事件】敵軍裝甲增援從聖阿芒北側出發")
+				var at := RoadMarch.slot(squad, ai.brain(u), i, names.size())
+				u.place(at[0].x, at[0].y, at[1])
+			combat.announced.emit("【隨機事件】敵軍裝甲增援從%s出發" % str(from[0]))
 			Sound.i.tone(520, 260, 0.45, 0.06, "sawtooth")
 		"strafe":
 			if _airfield_left() > 0:

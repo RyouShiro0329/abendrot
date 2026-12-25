@@ -5,7 +5,8 @@ extends Node
 ##   移動：有腿的「行走」（腳會照步態邁步）、履帶與輪車「行駛」、飛行器「飛行」（旋翼與螺旋槳會轉）、列車「行駛」（來回開）。固定的工事沒有。
 ##   瞄準：砲塔左右掃、火砲上下擺（工事照它的射界；曲射的迫擊砲、榴彈砲、火箭砲抬高砲口）。
 ##   開火：每件武器各照自己的節奏與聲音（主砲照裝填時間一發一發打，機槍一串一串掃，火箭齊射後等裝填，見 _arm()），有砲口焰、硝煙、後座與曳光。沒有武器的（觀測所、設施）沒有這顆鍵。
-##   展示：瞄準 → 開火 → 移動，循環播放。
+##   升梯：報喪人觀測車的雲梯，放支腳 → 抬起 → 伸出三節 → 掃視，停一下再收回來（units/mast.gd，和戰場同一份）。
+##   展示：瞄準 → 開火 → 移動，循環播放。感測罩（units/sensor_eye.gd）播任何動作時都會左右掃視。
 ## 單位照常由 units/unit.gd 自己算步態與姿勢，這裡只是扮演「操控它的人」，餵位置、速度、砲塔角度進去。
 
 const INDIRECT := ["mort", "how", "rock", "coast"]      # 曲射
@@ -14,6 +15,7 @@ var stage: BookStage
 var unit: Unit
 var action := "stop"
 var _t := 0.0                    # 這個動作播了多久
+var _lift := 0.0                 # 雲梯升到哪（0 收好、1 到頂）
 var _angle := 0.0                # 繞圈走到哪裡
 var _muzzles: Array[Node3D] = []
 var _spec := {}
@@ -59,7 +61,9 @@ func actions() -> Array:
 	if _can_fire():
 		list.append(["aim", "瞄準"])
 		list.append(["fire", "開火"])
-	if list.size() > 2:
+	if Mast.has(unit):
+		list.append(["mast", "升梯"])
+	if _can_fire():
 		list.append(["show", "展示"])
 	return list
 
@@ -74,6 +78,8 @@ func play(key: String) -> void:
 		unit.pos = Vector3.ZERO
 		unit.vel = Vector3.ZERO
 		unit.yaw = 0.0
+		_lift = 0.0
+		Mast.pose(unit, 0.0, 1.0, 0.0)
 		unit.aim_yaw = 0.0
 		unit.pitch = 0.0
 		_angle = 0.0
@@ -86,6 +92,11 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	unit.wake()                    # 固定工事平常不更新姿勢，要叫醒它
+	SensorEye.track(unit, dt, _t)
+	if Mast.has(unit):             # 升 8 秒、在頂上掃 5 秒、收 8 秒、停 2 秒；播別的動作就先收起來
+		var at := fmod(_t, Mast.SECONDS * 2.0 + 7.0)
+		_lift = move_toward(_lift, 1.0 if action == "mast" and at < Mast.SECONDS + 5.0 else 0.0, dt / Mast.SECONDS)
+		Mast.pose(unit, _lift, dt, _t)
 	var act := action
 	if act == "show":              # 瞄準 4 秒 → 開火 6 秒 → 移動 8 秒（不會動的就只有前兩段）
 		var cycle := 18.0 if move_kind(unit) != "" else 10.0
@@ -96,7 +107,7 @@ func _process(dt: float) -> void:
 	else:
 		unit.vel = unit.vel.lerp(Vector3.ZERO, minf(1.0, dt * 4.0))
 		if move_kind(unit) == "fly":
-			_spin(dt)
+			Rotor.spin(unit, dt)
 	if act == "aim" or act == "fire":
 		_aim(dt, act == "fire")
 	else:
@@ -118,31 +129,11 @@ func _move(dt: float) -> void:
 	var radius := 16.0 if mv == "fly" else maxf(8.0, stage._radius * 2.2)
 	if mv == "fly":
 		speed = clampf(speed, 6.0, 12.0)
-		_spin(dt)
+		Rotor.spin(unit, dt)
 	_angle += speed / radius * dt
 	unit.pos = Vector3(radius * (1.0 - cos(_angle)), unit.pos.y, radius * sin(_angle))      # 從原地出發繞一個圈
 	unit.yaw = _angle
 	unit.vel = Vector3(sin(_angle), 0, cos(_angle)) * speed
-
-## 螺旋槳與旋翼（照 battle/ai/air.gd 的轉法）
-func _spin(dt: float) -> void:
-	for key: String in ["propM", "prop", "fanP"]:
-		var n := unit.get_node_or_null(unit.data[key]) as Node3D if unit.data.get(key) is NodePath else null
-		if n:
-			n.rotation.z += 45.0 * dt
-	var i := 0
-	for key: String in ["bladeA", "bladeB"]:
-		var n := unit.get_node_or_null(unit.data[key]) as Node3D if unit.data.get(key) is NodePath else null
-		if n:
-			n.rotation.y += (24.0 if i == 0 else -24.0) * dt
-		i += 1
-	if unit.data.get("rotG") is Array:
-		i = 0
-		for path: NodePath in unit.data.rotG:
-			var n := unit.get_node_or_null(path) as Node3D
-			if n:
-				n.rotation.y += (20.0 if i == 0 else -20.0) * dt
-			i += 1
 
 ## 瞄準：角度照戰場上真正的來（主人 2026-12-23：碉堡裡的砲往天空打、砲管穿出去——原本自己編了仰角）
 ##   方向：左右掃，範圍是規格表的射界 arc；沒寫射界的，有砲塔就掃一百四十度，沒有砲塔的固定砲只打正前方

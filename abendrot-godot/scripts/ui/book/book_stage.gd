@@ -144,8 +144,11 @@ func _process(dt: float) -> void:
 		_yaw_goal = NAN
 	elif not is_nan(_yaw_goal):
 		yaw = lerp_angle(yaw, _yaw_goal, minf(1.0, dt * 4.0))
-	var want: Vector3 = _bounds(focus_key)[0]
+	var now := _bounds(focus_key)
+	var want: Vector3 = now[0]
 	var reach := _part
+	if focus_key == "all" and float(now[1]) > _whole * 1.25:      # 動作讓它變高變長很多（雲梯升起來）：鏡頭跟著退，整台都要在畫面裡
+		reach = minf(float(now[1]) * 1.3, 30.0)         # 畫面下半被說明欄蓋住，多退三成
 	if _snap:
 		_aim = want
 		_reach = reach

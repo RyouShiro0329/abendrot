@@ -4,17 +4,16 @@ extends Node
 ## 每次出擊：空投 2 次、偵察 2 次、轟炸 1 次，沒有冷卻。飛機從登陸點南方外海進場，直線飛到目標格，飛過頭 260 公尺後離開。
 ## 空投：補給托盤掛降落傘落下，走到 6 公尺內領取，全部武器補滿（不回耐久）。
 ## 偵察：目標周圍 ±150 公尺的敵人在戰術地圖上標成橘點。轟炸：投 5 枚炸彈，24 公尺內的敵人受爆風，座機不受傷。
-## 敵方防空（88 砲、Opel 卡車上的 3.7 公分砲、2 公分四聯裝）射程內會打飛機，打掉就沒有效果。
-## 還沒搬：按住看飛機的鏡頭、戰術地圖上的防空射程圈、空投找不到平坦位置時的提示。
+## 敵方防空（88 砲、Opel 卡車上的 3.7 公分砲、2 公分四聯裝）射程內會打飛機（battle/flak.gd），打掉就沒有效果。
+## 飛行期間介面多一顆「按住看」鍵，鏡頭改看最近的那架（world/camera_rig.gd 的 watch）。
 
 const KINDS := {
-	"drop": {"n": "空投", "quota": 2, "hp": 260.0, "speed": 32.0, "hull": "x_plane", "prop": "x_prop", "props": [Vector3(-2.3, 0.4775, 1.05), Vector3(-1.15, 0.44875, 1.05), Vector3(1.15, 0.44875, 1.05), Vector3(2.3, 0.4775, 1.05)], "spin": 31.0},
-	"recon": {"n": "偵察", "quota": 2, "hp": 110.0, "speed": 52.0, "hull": "xr_hull", "prop": "xr_prop", "props": [Vector3(0, 0, 1.2)], "spin": 38.0},
-	"bomb": {"n": "轟炸", "quota": 1, "hp": 220.0, "speed": 38.0, "hull": "xb_hull", "prop": "xb_prop", "props": [Vector3(-0.88, 0.07, 0.96), Vector3(0.88, 0.07, 0.96)], "spin": 34.0},
+	"drop": {"n": "空投", "plane": "運輸機", "quota": 2, "hp": 260.0, "speed": 32.0, "hull": "x_plane", "prop": "x_prop", "props": [Vector3(-2.3, 0.4775, 1.05), Vector3(-1.15, 0.44875, 1.05), Vector3(1.15, 0.44875, 1.05), Vector3(2.3, 0.4775, 1.05)], "spin": 31.0},
+	"recon": {"n": "偵察", "plane": "偵察機", "quota": 2, "hp": 110.0, "speed": 52.0, "hull": "xr_hull", "prop": "xr_prop", "props": [Vector3(0, 0, 1.2)], "spin": 38.0},
+	"bomb": {"n": "轟炸", "plane": "轟炸機", "quota": 1, "hp": 220.0, "speed": 38.0, "hull": "xb_hull", "prop": "xb_prop", "props": [Vector3(-0.88, 0.07, 0.96), Vector3(0.88, 0.07, 0.96)], "spin": 34.0},
 }
-## 防空：［射程, 開火間隔, 傷害］
-const FLAK := {"flak88": [260.0, 2.2, 85.0], "opel": [180.0, 0.42, 20.0], "fv38": [150.0, 0.16, 7.0]}
-const COLUMNS := "ABCDEFGHJK"
+const ALTITUDE := 32.0           # 離地多高
+const OUTSIDE := 80.0            # 從地圖南緣外幾公尺飛進來
 
 class Flight:
 	var kind := ""
@@ -27,7 +26,6 @@ class Flight:
 	var cell := ""
 	var bombs := 0
 	var bomb_tick := 0.0
-	var cooldowns := {}          # 防空單位 → 下次開火還要多久
 
 var battle: Node
 var combat: Combat
@@ -39,6 +37,11 @@ var recon_cells: Array = []      # 偵察過的格子中心
 var _flights: Array[Flight] = []
 var _crates: Array = []          # [節點, 目標高度, 降落傘節點]
 var _bombs: Array = []           # [節點, 速度]
+var flak := Flak.new()
+
+func _ready() -> void:
+	flak.combat = combat
+	flak.fx = fx
 
 ## 第 col 欄、第 row 列（從 0 算，北邊是第 0 列）格子的名稱與中心
 static func cell_name(col: int, row: int) -> String:
@@ -54,6 +57,40 @@ func nearest(to: Vector3) -> float:
 		best = minf(best, Vector2(f.node.position.x - to.x, f.node.position.z - to.z).length())
 	return best
 
+## 離座機最近、還在天上的那一架（「按住看」用），沒有就是 null
+func nearest_flight() -> Flight:
+	var best: Flight = null
+	for f in _flights:
+		if best == null or f.node.position.distance_squared_to(combat.player.pos) < best.node.position.distance_squared_to(combat.player.pos):
+			best = f
+	return best
+
+## 空投要落在哪：從格子中心往外找，要在水面以上、周圍 3 公尺夠平、離場景物件與敵人夠遠（照舊版 supplySpot）。找不到回傳 INF
+func drop_spot(center: Vector3) -> Vector3:
+	const TRY := [0.0, 12.0, -12.0, 26.0, -26.0, 40.0, -40.0]
+	for dz: float in TRY:
+		for dx: float in TRY:
+			var x := center.x + dx
+			var z := center.z + dz
+			var y := Gfx.height(x, z)
+			if y < 0.8 or absf(Gfx.height(x + 3, z) - Gfx.height(x - 3, z)) > 2.0 or absf(Gfx.height(x, z + 3) - Gfx.height(x, z - 3)) > 2.0:
+				continue
+			if battle.map.terrain_data.deep(x, z):
+				continue
+			var blocked := false
+			for i in battle.map.props_near(x, z):
+				var p: Dictionary = battle.map.prop_info[i]
+				if p.kind != "flat" and Vector2(x - p.x, z - p.z).length() < float(p.get("r", 2.0)) + 4.0:
+					blocked = true
+					break
+			for u in combat.units:
+				if u.alive and Vector2(x - u.pos.x, z - u.pos.z).length() < 12.0:
+					blocked = true
+					break
+			if not blocked:
+				return Vector3(x, y, z)
+	return Vector3.INF
+
 func can_send(kind: String) -> bool:
 	return int(left.get(kind, 0)) > 0 and combat.player.alive
 
@@ -62,21 +99,21 @@ func send(kind: String, col: int, row: int) -> bool:
 	if not can_send(kind):
 		combat.announced.emit("無法派機，請確認剩餘次數或另選目標格")
 		return false
+	var target := cell_center(col, row)
+	if kind == "drop":
+		target = drop_spot(target)
+		if target == Vector3.INF:
+			combat.announced.emit("%s 格找不到能空投的平地，換一格再試" % cell_name(col, row))
+			return false
 	left[kind] = int(left[kind]) - 1
 	var k: Dictionary = KINDS[kind]
 	var f := Flight.new()
 	f.kind = kind
 	f.cell = cell_name(col, row)
-	f.target = cell_center(col, row)
-	if kind == "drop":                 # 空投：在格子裡找一塊不是深水、不太陡的地方
-		for off: Vector2 in [Vector2.ZERO, Vector2(12, 0), Vector2(-12, 0), Vector2(0, 12), Vector2(0, -12), Vector2(26, 26), Vector2(-26, -26), Vector2(40, 0), Vector2(0, 40)]:
-			var q := f.target + Vector3(off.x, 0, off.y)
-			if not battle.map.terrain_data.deep(q.x, q.z) and not battle.map.terrain_data.steep(q.x, q.z):
-				f.target = q
-				break
+	f.target = target
 	f.target.y = Gfx.height(f.target.x, f.target.z)
 	var dz: Dictionary = battle.map.drop_zone(Game.drop_zone)
-	var start := Vector3(float(dz.x), f.target.y + 32.0, -780.0)
+	var start := Vector3(float(dz.x), ALTITUDE, -MapGeo.half_z - OUTSIDE)      # 從南邊外海進來
 	f.dir = Vector3(f.target.x - start.x, 0, f.target.z - start.z).normalized()
 	f.hp = float(k.hp)
 	f.max_hp = f.hp
@@ -91,6 +128,7 @@ func send(kind: String, col: int, row: int) -> bool:
 	return true
 
 func _process(dt: float) -> void:
+	flak.step(dt)
 	for f in _flights.duplicate():
 		_fly(f, dt)
 	for c in _crates.duplicate():
@@ -125,18 +163,13 @@ func _process(dt: float) -> void:
 func _fly(f: Flight, dt: float) -> void:
 	var k: Dictionary = KINDS[f.kind]
 	f.node.position += f.dir * float(k.speed) * dt
+	var want := maxf(0.0, Gfx.height(f.node.position.x, f.node.position.z)) + ALTITUDE      # 跟著地勢慢慢爬升、下降，機頭跟著抬
+	var climb := clampf(want - f.node.position.y, -6.0, 6.0)
+	f.node.position.y += climb * dt
+	f.node.rotation.x = lerpf(f.node.rotation.x, -atan2(climb, float(k.speed)), minf(1.0, dt * 2.0))
 	ModelKit.spin(f.node, float(k.spin), dt)
 	var p := f.node.position
-	# 敵方防空（不看視線）
-	for u in combat.units:
-		var eid := str(u.data.get("eid", ""))
-		if not u.alive or not FLAK.has(eid) or u.pos.distance_to(Vector3(p.x, u.pos.y, p.z)) > float(FLAK[eid][0]):
-			continue
-		f.cooldowns[u] = float(f.cooldowns.get(u, 0.0)) - dt
-		if float(f.cooldowns[u]) <= 0.0:
-			f.cooldowns[u] = float(FLAK[eid][1])
-			f.hp -= float(FLAK[eid][2])
-			fx.smoke(p + Vector3(randf_range(-6, 6), randf_range(-3, 3), randf_range(-6, 6)), 2, 1.2, Color(0.2, 0.2, 0.2), 1.2)
+	flak.engage(f, p, f.dir * float(k.speed), dt)
 	if f.hp < f.max_hp * 0.65 and randf() < dt * 8.0:
 		fx.smoke(p, 1, 1.6 if f.hp < f.max_hp * 0.35 else 1.0, Color(0.16, 0.15, 0.14), 2.0)
 	if f.hp < f.max_hp * 0.35 and randf() < dt * 6.0:

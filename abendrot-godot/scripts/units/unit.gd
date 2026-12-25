@@ -32,6 +32,7 @@ var drop_target := 0.0           # 擊毀後車體要沉下去多少
 var tilt_target := Vector3.ZERO  # 擊毀或斷腿後車體要歪多少
 var ride_y := NAN                # 站在別的東西上（登陸艇的甲板）：腳下的高度由外面指定，NAN＝踩地面
 var mirrored := false             # 整座左右鏡像（側射砲廓：翼牆一定要朝海那一面，見 place()）
+var lean_rate := 0.018           # 走得多快車身就前傾多少（飛行單位的姿勢由 battle/ai/flight_pose.gd 決定，設成 0）
 var fly_height := -1.0           # 飛行單位現在離地多高（-1＝用資料裡的 bodyH；由 battle/ai/air.gd 控制）
 var hit_rids: Array[RID] = []    # 這台單位所有命中外形（開火時排除自己）
 var last_pos := Vector3.INF      # 上一幀的位置（擋路判定用）
@@ -165,12 +166,20 @@ func wreck(ammo: bool) -> void:
 	drop_target = 1.15 if is_player else (body_h - 0.3 if data.get("air", false) else (2.4 if data.get("biped", false) else (1.25 if not _legs.is_empty() else 0.04)))
 	tilt_target = Vector3(randf_range(-0.14, 0.14), 0, randf_range(-0.14, 0.14))
 	burn = 30.0 if ammo else 12.0
-	vel = Vector3.ZERO
+	if not data.get("air", false):          # 飛行中被打掉的照原本的速度往前掉（battle/ai/flight_pose.gd）
+		vel = Vector3.ZERO
 	set_process(true)
 
 ## 車體離地的高度
 func body_height() -> float:
 	return fly_height if fly_height >= 0.0 else float(data.get("bodyH", 0.0))
+
+## 掉落的速度（每秒幾公尺）與掉到現在還離地多高：墜落的飛行單位用
+func fall_speed() -> float:
+	return _drop_vel
+
+func air_height() -> float:
+	return maxf(0.0, body_height() - _drop)
 
 ## 擊毀或墜落後，車體掉到底了沒
 func grounded() -> bool:
@@ -330,7 +339,7 @@ func _pose(dt: float) -> void:
 			if alive:
 				_body.position.y += sin(_time * 2.0) * 0.015 + sin(_time * 31.0) * 0.006
 		var fwd := vel.x * sin(yaw) + vel.z * cos(yaw)
-		_lean = lerpf(_lean, fwd * 0.018, minf(1.0, dt * 4.0))
+		_lean = lerpf(_lean, fwd * lean_rate, minf(1.0, dt * 4.0))
 		var kick := angle_difference(yaw, aim_yaw)
 		_body.rotation = Vector3.ZERO if is_static else Vector3(_tilt.x + _lean - recoil * 0.07 * cos(kick), 0.0, _tilt.z + recoil * 0.07 * sin(kick))
 	if _tur:

@@ -238,15 +238,51 @@ func _range_band(u: Unit) -> Array:
 		return rr
 	return [10.0, 17.0]
 
+## 報喪人（雲梯觀測車，照舊版）：看得到座機的距離內就停下來放支腳、花 8 秒升起雲梯，升到頂後觀測頭連續看到座機 2.5 秒，
+## 就持續替砲兵回報座標；脫離接觸、梯子或觀測頭被打掉就收梯。回傳現在是不是停著不能開（支腳放著的時候開車會翻）。
+func _observe(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> bool:
+	var player := ai.combat.player
+	var able := Spec.role_ok(u, "key")
+	if not able and u.parts.has("head") and (u.parts.head as Part).alive:      # 梯子或轉盤斷了，頂上的觀測頭跟著垮下來
+		ai.combat.break_part(u.parts.head, Vector3.UP, true)
+	var stop := b.squad.fighting and not ai.is_safe() and able and d < float(b.spec.get("see", 0))
+	if stop and u.vel.length() < 0.4:
+		if b.lift <= 0.0:
+			ai.combat.noted.emit(u.pos + Vector3(0, 6, 0), "放下支腳、升起雲梯", "y")
+		b.lift = minf(1.0, b.lift + dt / Mast.SECONDS)
+	elif not stop:
+		b.lift = maxf(0.0, b.lift - dt / Mast.SECONDS)
+	var target := player.hull().center()
+	Mast.pose(u, b.lift, dt, ai.now(), target if b.mark > 0.0 else Vector3.INF)
+	if stop and b.lift >= Mast.EYE_AT and ai.line_of_sight(Mast.eye(u), target):
+		b.mark += dt
+		ai.spotter_time = ai.now()           # 看得到的時候，它就是一座觀測所
+		if b.mark > 2.5:
+			ai.report_time = ai.now()
+			ai.report_pos = player.pos
+			if not b.warned:
+				b.warned = true
+				ai.combat.noted.emit(Mast.eye(u), "座標標定完成", "r")
+				ai.combat.announced.emit("報喪人升起雲梯，把你的座標報給砲兵")
+				Sound.i.tone(1200, 900, 0.35, 0.07, "square")
+	else:
+		b.mark = maxf(0.0, b.mark - dt * 2.0)
+		if b.mark <= 0.0:
+			b.warned = false
+	return stop or b.lift > 0.0
+
 ## 機動載具：保持距離、邊走邊打
 func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> void:
 	var s := b.spec
 	var player := ai.combat.player
 	var engine_ok := not u.parts.has("eng") or (u.parts["eng"] as Part).alive
 	var mode := str(s.get("mode", ""))
-	var go := u.mobile and engine_ok and b.squad.fighting and mode != "obs"
+	var settled := mode == "obs" and _observe(u, b, dt, d)      # 觀測車放下支腳、升著梯子的時候不能開
+	var go := u.mobile and engine_ok and b.squad.fighting and not settled
 	var want := Vector3.ZERO
 	var speed := 0.0
+	if RoadMarch.on(b.squad) and b.squad.fighting:      # 行軍途中接敵
+		RoadMarch.halt(b.squad, u.pos, player.pos)
 	b.weave_tick -= dt
 	if b.weave_tick < 0.0:
 		b.weave_tick = randf_range(3.0, 7.0)
@@ -285,8 +321,8 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 			speed = absf(f)
 			if speed > 1.0 and randf() < dt * 6.0:
 				ai.fx.dust(u.pos - Vector3(sin(u.yaw), 0, cos(u.yaw)) * 1.5, 2, 0.8)
-	elif u.mobile and engine_ok and not b.squad.fighting and mode != "obs":
-		want = _patrol(u, b, dt)       # 平時沿小隊的路線巡邏
+	elif u.mobile and engine_ok and not b.squad.fighting and not settled:
+		want = RoadMarch.step(u, b, dt, float(s.get("v", 3.0)) * (0.7 if ai.fuel_short else 1.0)) if RoadMarch.on(b.squad) else _patrol(u, b, dt)       # 行軍，或平時沿小隊的路線巡邏
 		speed = want.length()
 	b.wants = speed
 	if not u.data.get("amph", false):
@@ -299,22 +335,8 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 		for i in Mover.block(u, 0.9 if u.data.get("fod", false) else 2.6, ai.map, all, dt):
 			var p: Dictionary = ai.map.prop_info[i]
 			ai.combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"), true)
-	if mode == "obs":                  # 觀測車：連續看到座機 2.5 秒，就持續回報座標
-		if b.squad.fighting and d < float(s.get("see", 0)) and Spec.role_ok(u, "key") and ai.line_of_sight(u.pos + Vector3(0, 6, 0), player.hull().center()):
-			b.mark += dt
-			ai.spotter_time = ai.now()           # 看得到的時候，它就是一座觀測所
-			if b.mark > 2.5:
-				ai.report_time = ai.now()
-				ai.report_pos = player.pos
-				if not b.warned:
-					b.warned = true
-					ai.combat.noted.emit(u.pos + Vector3(0, 7, 0), "座標標定完成", "r")
-					Sound.i.tone(1200, 900, 0.35, 0.07, "square")
-		else:
-			b.mark = maxf(0.0, b.mark - dt * 2.0)
-			if b.mark <= 0.0:
-				b.warned = false
-		return
+	if mode == "obs":
+		return                         # 觀測車沒有武器
 	if mode == "flame":
 		ai.gunnery._flame(u, b, dt, d)
 		return

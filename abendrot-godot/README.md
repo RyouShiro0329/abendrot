@@ -18,7 +18,10 @@
 | `scripts/progress.gd` | 成長：經驗、軍階、天賦（存在裝置上） |
 | `scripts/supply.gd` | 補給券與買來的東西：細部改裝、國籍件、野戰套件、任務物資的購買規則與存檔 |
 | `scripts/battle/fittings.gd` | 細部改裝、國籍件、野戰套件的資料與倍率（資料檔 `assets/data/fittings.json`） |
-| `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、整備改裝、天賦、系統設定、戰地百科、任務結算 |
+| `scripts/ui/css_page.gd` | 整頁介面共用的底：照舊版比例排版的小工具、清單捲動（選單與戰場設定都從這裡長出來） |
+| `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、整備改裝、天賦、戰地百科、任務結算 |
+| `scripts/ui/settings_page.gd` | 系統設定的內容，選單與戰場共用 |
+| `scripts/ui/battle_settings.gd` | 戰場裡的「設定」：暫停、打開設定面板、關掉接著打 |
 | `scripts/ui/ui_theme.gd` | 選單共用的外觀：字型、面板、按鍵 |
 | `scripts/battle/mission.gd` | 作戰目標的追蹤與勝敗判定 |
 | `scenes/battle.tscn`、`scripts/battle/battle.gd` | 戰場：把畫面、地圖、鏡頭、操作、特效、單位、戰鬥規則組起來 |
@@ -29,9 +32,12 @@
 | `scripts/battle/ai/enemy_ai.gd` | 敵方行為的總管：每台單位的狀態、小隊（發現座機、叫支援、回復警戒、收到座標）、視線與觀測回報；每幀把單位交給下面幾個檔處理 |
 | `scripts/battle/ai/gunnery.gd` | 敵方的射擊：各種火砲、工事、載具武器怎麼瞄準、裝填、開火 |
 | `scripts/battle/ai/driving.gd` | 敵方地面單位的移動：保持距離、巡邏、誘敵、包抄、繞路、卡車換位置、列車沿鐵軌走 |
+| `scripts/battle/ai/road_march.gd` | 車隊沿道路行軍（裝甲增援） |
 | `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
+| `scripts/battle/ai/flight_pose.gd` | 飛行單位的姿勢與墜落 |
 | `scripts/battle/events.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機） |
 | `scripts/battle/support.gd` | 友軍支援：空投、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
+| `scripts/battle/flak.gd` | 敵方防空砲打友軍支援機：一門砲一次顧一個目標、要先轉過去、打前置點 |
 | `scripts/battle/landing.gd` | 開場的登陸艇搶灘過場 |
 | `scripts/battle/mines.gd` | 灘頭的地雷 |
 | `scripts/battle/beach_ambience.gd` | 灘頭氣氛：落彈、燃燒殘骸、後續波次的登陸艇 |
@@ -66,6 +72,7 @@
 | `scripts/battle/targeting.gd` | 鎖定目標與部位選擇 |
 | `scripts/units/unit.gd` | 單位：材質、部位、命中外形、移動、瞄準、身體姿勢、落腳、殘骸姿態 |
 | `scripts/units/leg.gd` | 一條腿的資料與關節角度計算 |
+| `scripts/units/rotor.gd`、`sensor_eye.gd`、`mast.gd` | 會動的零件：旋翼與螺旋槳、圓頂感測罩、報喪人的雲梯（戰場與戰地百科共用） |
 | `scripts/units/player_builder.gd` | 依配備組出座機：比對各選項的模型差異，接上或拆掉零件 |
 | `scripts/units/unit_catalog.gd` | 單位清單：用序號或檔名產生單位 |
 | `scripts/fx/particles.gd` | 會飛的粒子池：只在產生時寫一次資料，之後由顯示卡依時間推算 |
@@ -83,13 +90,13 @@
 | `assets/fonts/serif.woff2`、`serif-semibold.woff2` | 介面的明體（思源宋體，只收遊戲用到的字，由 `tools/bake_font.py` 產生，**產生出來的，不手改**；新增介面文字後要重跑；授權見 serif-LICENSE.txt） |
 | `assets/models/*.res` | 419 個模型（由舊版 `bl.js` 轉成 Godot 原生網格，**產生出來的，不手改**） |
 | `assets/units/*.scn`、`catalog.json` | 座機、68 種單位的場景與清單；`pm_*.scn` 是座機各配備選項的模型（**產生出來的，不手改**） |
-| `assets/maps/l1n/` | 等級一戰區：地面資料、五個分區的場景物件、草叢、地圖資料（小隊編成、任務、登陸點）（**產生出來的，不手改**） |
+| `assets/maps/brv/` | 等級一戰區：地面資料、各分區的場景物件、小地圖、地圖資料（小隊編成、任務、登陸點、道路、增援出發點）（**產生出來的，不手改**） |
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
-| `tools/bake_map.mjs`、`tools/import_map.gd` | 地圖轉檔工具（只在舊版地圖有更新時才跑） |
-| `tools/bake_ground.mjs` | 地面細圖與距離圖（每格 1 公尺；道路、河岸的平順邊緣靠它） |
+| `tools/import_map.gd`、`bake_minimap.gd` | 把 `tools/map/build_map.py` 的成品轉成 Godot 的地圖檔；畫小地圖底圖 |
 | `tools/blender/kit.py` | Blender 建模共用工具（收集三角形、算法線與環境遮蔽、匯出） |
 | `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`railway.py`、`tools/import_flora.gd` | 植被、障礙物、房屋、鐵路與橋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/`、`assets/railway/`。每次產生都會跑模型檢查（面朝內、破口） |
 | `scripts/world/map_geo.gd` | 地圖的地理資料（低潮線、崖腳、谷口、鐵道、地雷、分區、戰術格）；各戰場程式都問它，不再各自寫死座標 |
+| `scripts/world/road_net.gd` | 道路網：把地圖的道路接成可以找路的圖 |
 | `tools/blender/buildings.py`、`tools/import_buildings.gd` | 任務目標建築（機庫、油庫、指揮所、雷達站）的新外形，換進 `assets/units/` 的單位檔；重新轉單位後要再跑一次 |
 | `tools/map/plan.py`、`tools/map/build_map.py` | 新地圖（代號 brv）的正本與產生工具：地形、工事地基、射界檢查、障礙物、民房與植被的擺放 |
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
@@ -135,17 +142,18 @@ cd abendrot-godot/tools && node bake.mjs          # 需要 abendrot-game 的 nod
 godot --headless --path abendrot-godot -s tools/import_models.gd
 ```
 
-## 舊版地圖有更新時重新轉檔
+## 地圖有更新時重新產生
+
+地圖的正本是 `tools/map/plan.py`（配置）與 `tools/map/build_map.py`（地形、擺放、射界與邏輯檢查），改完照順序跑：
 
 ```sh
-cd abendrot-game && python3 build.py && git checkout index.html px.woff2 viewer.html   # 只需要 dev.html，其餘產生檔還原
-cd ../abendrot-godot/tools && node bake_map.mjs
-node bake_ground.mjs                                              # 地面細圖（不必開瀏覽器）
-blender --background --python blender/flora.py && godot --headless --path .. -s tools/import_flora.gd   # 植被模型有改才需要
-godot --headless --path abendrot-godot -s tools/import_map.gd
+python3 abendrot-godot/tools/map/build_map.py                       # 約 40 秒；最後會列出檢查結果，要 0 個問題（需要 numpy、scipy、中文字型）
+blender --background --python abendrot-godot/tools/blender/flora.py && godot --headless --path abendrot-godot -s tools/import_flora.gd   # 植被模型有改才需要
+godot --headless --path abendrot-godot -s tools/import_map.gd && godot --headless --path abendrot-godot --import
+godot --headless --path abendrot-godot -s tools/bake_minimap.gd
 ```
 
-`bake_map.mjs` 用瀏覽器開舊版測試頁，讀出實際擺出來的戰場，所以包含建圖後才做的調整。開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位、`--fire` 每秒開一砲、`--gat` 機砲連射、`--walk[=速度]` 自動往鏡頭方向走、`--grace=秒數` 開場多久內敵人不會發現座機（預設 3）、`--seed=數字` 固定這次的隨機編成、`--report` 當成座標一直被回報（測砲擊）、`--mod=armR:c88,back:how` 指定配備、`--backfire` 定時用背部武器。加 `--log` 會把戰場訊息（跳彈、擊毀、橫幅）也印到主控台。
+開發時可用 `--at=x,z` 從指定位置出發、`--dz=1` 換登陸點、`--nofoes` 不放敵方單位、`--fire` 每秒開一砲、`--gat` 機砲連射、`--walk[=速度]` 自動往鏡頭方向走、`--grace=秒數` 開場多久內敵人不會發現座機（預設 3）、`--seed=數字` 固定這次的隨機編成、`--report` 當成座標一直被回報（測砲擊）、`--mod=armR:c88,back:how` 指定配備、`--backfire` 定時用背部武器。加 `--log` 會把戰場訊息（跳彈、擊毀、橫幅）也印到主控台。
 
 ## 畫面做法（和舊版不同的地方）
 

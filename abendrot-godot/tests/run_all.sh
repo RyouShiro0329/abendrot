@@ -1,7 +1,7 @@
 #!/bin/sh
 # Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3、xvfb-run
-#   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_old sim_new menu book update_web visual）
-# 一、rules 規則與資料檢查   二、sim_old／sim_new 戰場模擬（不開畫面，看戰場訊息）   menu 選單操作與滑動   book 戰地百科逐台檢查
+#   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_rules sim_zone sim_moves menu book update_web visual）
+# 一、rules 規則與資料檢查   二、sim_rules／sim_zone 戰場模擬（不開畫面，看戰場訊息）   sim_moves 敵軍動作、支援機、戰場設定（直接讀單位狀態）   menu 選單操作與滑動   book 戰地百科逐台檢查
 # 三、update_web 遊戲內更新與網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、visual 畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
 # 各段彼此獨立，分兩輪同時跑：第一輪是照固定步長算的（模擬、畫面比對），機器忙也不影響結果；
 # 第二輪是看真實時間的（觸控、瀏覽器），只同時跑兩段，免得太忙造成假失敗。每段的輸出先存起來，最後照順序印。
@@ -13,8 +13,7 @@ need() { if echo "$OUT" | grep -q -e "$1"; then echo "通過 $2"; else echo "失
 # 每一段用自己的臨時存檔（同時跑才不會互相蓋掉，也不受這台機器上玩過的進度影響）；匯出範本要連過去才找得到
 own_save() { D=${XDG_DATA_HOME:-$HOME/.local/share}/godot; SAVE=$(mktemp -d); mkdir -p "$SAVE/godot"; for x in export_templates keystores; do [ -e "$D/$x" ] && ln -s "$D/$x" "$SAVE/godot/$x"; done; export XDG_DATA_HOME="$SAVE"; }
 # --fixed-fps 30：每一幀固定算 1/30 秒，不開畫面時才不會因為跑太快而幾乎沒有經過遊戲時間
-# 舊的模擬都是照舊圖 l1n 的位置寫的，所以固定開舊圖；新圖的模擬用 simb
-sim() { case " $* " in *" --map="*) M="";; *) M="--map=l1n";; esac; OUT=$(timeout 300 godot --headless --fixed-fps 30 --path . -- --shot=/dev/null --log $M "$@" 2>&1); if echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "失敗 有程式錯誤："; echo "$OUT" | grep -A2 "SCRIPT ERROR" | head -6; FAIL=1; fi; }
+sim() { OUT=$(timeout 300 godot --headless --fixed-fps 30 --path . -- --shot=/dev/null --log "$@" 2>&1); if echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "失敗 有程式錯誤："; echo "$OUT" | grep -A2 "SCRIPT ERROR" | head -6; FAIL=1; fi; }
 
 
 rules() {
@@ -28,102 +27,110 @@ for F in 60 12; do
 done
 }
 
-sim_old() {
-say "二、戰場模擬"
-sim --at=-60,-600 --orbit=0 --walk=5.4 --frames=700 --nofoes
-Z=$(echo "$OUT" | grep -o "座機位置 ([^)]*" | sed 's/.*, //'); echo "從灘頭往北走，停在 z=$Z（卵石堤前，應在 -536～-531）"
-python3 -c "import sys; z=float('$Z' or 0); sys.exit(0 if -536 <= z <= -531 else 1)" && echo "通過 卵石堤擋得住座機" || { echo "失敗 卵石堤擋不住座機"; FAIL=1; }
-sim --at=-285,-12 --orbit=0 --walk=5.4 --frames=600 --nofoes
+sim_rules() {
+say "二、戰場模擬：基本規則"
+sim --at=-20,-800 --orbit=0 --walk=5.4 --frames=800 --nofoes
+Z=$(echo "$OUT" | grep -o "座機位置 ([^)]*" | sed 's/.*, //'); echo "從灘頭往北走，停在 z=$Z（海堤前，應在 -732～-722）"
+python3 -c "import sys; z=float('$Z' or 0); sys.exit(0 if -732 <= z <= -722 else 1)" && echo "通過 海堤擋得住座機" || { echo "失敗 海堤擋不住座機"; FAIL=1; }
+sim --at=-468,-212 --orbit=0 --walk=5.4 --frames=600 --nofoes
 need "推倒樹籬" "硬擠可以推倒樹籬"
-sim --at=-47,-345 --orbit=0 --fire --frames=700 --grace=99 --seed=3
+sim --at=-110,-530 --orbit=0 --fire --frames=700 --grace=99 --seed=3
 need "擊毀\|喪失戰鬥能力" "主砲連續射擊能擊毀戰車"
 need "-[0-9]" "擊穿時有傷害數字"
-sim --at=-47,-372 --orbit=0 --frames=700 --grace=0 --seed=3
-need "發現目標" "敵方會發現座機"
-need "車體 -\|跳彈 -\|爆風" "敵方開火會打到座機"
-sim --frames=1000 --seed=3            # 開場先演約 15 秒的登陸過場，再加 6 秒保護時間
+sim --frames=1100 --seed=3            # 開場先演約 15 秒的登陸過場，再加 6 秒保護時間
+need "海岸砲正在打登陸艇" "登陸過場：海岸砲會打登陸艇"
+need "布雷瓦勒戰役　開始" "登陸過場演完會交出操作"
 need "潮間帶在預先標定的火網裡" "登陸時出現灘頭火網提示"
-sim --at=-200,-200 --orbit=0 --frames=1100 --grace=0 --seed=3 --report
+sim --at=-330,-120 --orbit=0 --frames=1100 --grace=0 --seed=3 --report
 need "砲擊落點" "座標被回報時重砲陣地會砲擊"
-sim --at=-47,-372 --orbit=0 --frames=400 --grace=99 --seed=3 --fire --backfire --mod=armR:c88,amR:heavy,armL:rkt,back:how,ad:both
+need "換位置" "Opel 卡車打完一個彈夾會換位置"
+sim --at=-60,-535 --orbit=0 --frames=400 --grace=99 --seed=3 --fire --backfire --mod=armR:c88,amR:heavy,armL:rkt,back:how,ad:both
 need "右臂彈 1[0-9] " "88 長砲管有開火（20 發裡用掉幾發）"
-sim --at=-47,-372 --orbit=0 --frames=300 --grace=99 --seed=3 --free --fire
+sim --at=-60,-535 --orbit=0 --frames=300 --grace=99 --seed=3 --free --fire
 need "右臂彈 5[0-9] " "自由瞄準時主砲能開火"
-sim --at=-47,-372 --orbit=0 --frames=300 --grace=99 --seed=3 --ownall --carry=L --smoke --mod=sup:smoke,muz:brake,skirt:mesh,kit:cz,hyd:quiet
+sim --at=-60,-535 --orbit=0 --frames=300 --grace=99 --seed=3 --ownall --carry=L --smoke --mod=sup:smoke,muz:brake,skirt:mesh,kit:cz,hyd:quiet
 need "煙幕　剩 1" "煙霧彈可以放，剩 1 次"
 need "被發現倍率 0.968" "砲口制退器與低噪音液壓泵改變被發現距離（1.1×0.88）"
 need "legR 224/224" "腿耐久算進捷系套件（160×1.25×1.12）"
 need "物資 L" "任務物資帶上戰場"
-sim --at=-47,-372 --orbit=0 --frames=900 --grace=0 --seed=3 --raid
-need "空襲機隊來襲" "機場空襲會來"
-need "俯衝轟炸" "禿鷲會俯衝投彈"
-sim --at=120,-60 --orbit=0 --frames=1200 --grace=0 --seed=3 --allopt
+sim --at=-100,-110 --orbit=0 --frames=1200 --grace=0 --seed=3 --allopt
 need "報死鳥在頭上盤旋" "觀測機看到座機會報座標"
-sim --at=-47,-372 --orbit=0 --frames=300 --grace=0 --seed=3 --event=supply
+sim --at=-60,-535 --orbit=0 --frames=300 --grace=0 --seed=3 --event=supply
 need "友軍空投補給箱已降落" "隨機事件會發生（補給空投）"
-sim --frames=600 --seed=3
-need "海岸砲正在打登陸艇" "登陸過場：海岸砲會打登陸艇"
-need "布雷瓦勒戰役　開始" "登陸過場演完會交出操作"
-sim --at=-40,-600 --orbit=0 --frames=900 --grace=99 --nofoes --support=bomb
-need "轟炸已完成" "友軍轟炸機會飛到目標格投彈"
-sim --at=-260,270 --orbit=0 --frames=900 --grace=0 --seed=3 --calm
+sim --at=-150,625 --orbit=0 --frames=900 --grace=0 --seed=3 --calm
 need "中了埋伏！林道伏擊組開火" "走進埋伏會被伏擊"
-sim --at=-130,-150 --orbit=0 --frames=900 --grace=0 --seed=3 --calm
+sim --at=-190,-350 --orbit=0 --frames=900 --grace=0 --seed=3 --calm
 need "後撤" "誘餌小隊交戰後先後撤"
-sim --at=-440,470 --orbit=0 --frames=1500 --grace=0 --seed=3 --calm
-need "換位置" "Opel 卡車打完一個彈夾會換位置"
 sim --near=c677 --probe --frames=20
 need "［外形］\.\{16\}##\." "側射砲廓朝東時整座鏡像，命中外形也跟著（翼牆在 +x 側）"
-sim --at=-47,-372 --orbit=0 --frames=60 --grace=99 --seed=3 --tapfoe --look=0,-900
+sim --at=-30,-740 --orbit=0 --frames=60 --grace=99 --seed=3 --tapfoe --look=0,-900
 need "［點選］.*成功" "點一下畫面上的敵人會換成鎖定它"
 need "俯角修正 -1.6" "往上拖畫面可以把鏡頭壓到最低、再抬頭（照舊版 -1.6）"
 sim --editlayout --frames=60
 need "座機位置" "按鍵配置的編輯模式能啟動（沒有程式錯誤）"
 }
 
-sim_new() {
-say "新地圖 brv（製作中，和 l1n 並存）"
-simb() { sim --map=brv "$@"; }
-simb --frames=1100 --seed=3
-need "布雷瓦勒戰役　開始" "新圖：登陸過場演完會交出操作"
-simb --at=-30,-740 --orbit=0 --frames=900 --grace=0 --seed=3 --allopt --nocine
-need "發現目標" "新圖：敵方會發現座機"
-need "車體 -\|跳彈 -\|爆風" "新圖：敵方開火會打到座機"
-simb --at=-172.0,-807.4 --orbit=0 --walk=5.4 --frames=240 --grace=99 --calm --nocine
-need "踩到地雷" "新圖：地雷會爆（位置由地圖資料給）"
-simb --at=-30,-600 --orbit=0 --frames=900 --grace=99 --nofoes --nocine --support=bomb
-need "轟炸已完成" "新圖：友軍轟炸機會飛到目標格投彈"
-simb --at=-30,-700 --orbit=0 --frames=900 --grace=0 --seed=3 --nocine --raid
-need "空襲機隊來襲" "新圖：機場空襲會來"
-simb --at=281,-204.1 --orbit=1.5708 --walk=5.4 --frames=330 --grace=99 --calm --nofoes --nocine --trace
-need "座機走上橋面" "新圖：橋面站得上去（橋下是挖空的河道）"
-need "過橋了，到了對岸" "新圖：橋走得過去"
-simb --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --nofoes --nocine --trace
+sim_zone() {
+say "二、戰場模擬：布雷瓦勒戰區的機制、瞄準"
+sim --at=-30,-740 --orbit=0 --frames=900 --grace=0 --seed=3 --allopt --nocine
+need "發現目標" "敵方會發現座機"
+need "車體 -\|跳彈 -\|爆風" "敵方開火會打到座機"
+sim --at=-172.0,-807.4 --orbit=0 --walk=5.4 --frames=240 --grace=99 --calm --nocine
+need "踩到地雷" "地雷會爆（位置由地圖資料給）"
+sim --at=-30,-600 --orbit=0 --frames=900 --grace=99 --nofoes --nocine --support=bomb
+need "轟炸已完成" "友軍轟炸機會飛到目標格投彈"
+sim --at=-30,-700 --orbit=0 --frames=900 --grace=0 --seed=3 --nocine --raid
+need "空襲機隊來襲" "機場空襲會來"
+need "俯衝轟炸" "禿鷲會俯衝投彈"
+sim --at=281,-204.1 --orbit=1.5708 --walk=5.4 --frames=330 --grace=99 --calm --nofoes --nocine --trace
+need "座機走上橋面" "橋面站得上去（橋下是挖空的河道）"
+need "過橋了，到了對岸" "橋走得過去"
+sim --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --nofoes --nocine --trace
 need "縮圈 1.00" "瞄準：站穩不動時散布圈縮到最小"
-simb --at=-30,-500 --orbit=0 --walk=5.4 --frames=200 --grace=99 --calm --nofoes --nocine --trace
+sim --at=-30,-500 --orbit=0 --walk=5.4 --frames=200 --grace=99 --calm --nofoes --nocine --trace
 need "縮圈 2.30" "瞄準：全速走路時散布圈變大"
-simb --at=-30,-700 --orbit=0 --frames=200 --grace=99 --nocine --seed=3 --trace
+sim --at=-30,-700 --orbit=0 --frames=200 --grace=99 --nocine --seed=3 --trace
 need "穿深指示 [123]" "瞄準：鎖定敵人時有穿深指示"
-simb --at=-246,-722 --orbit=0.1 --scope=4 --walk=5.4 --frames=200 --grace=99 --calm --nofoes --nocine --trace
+sim --at=-246,-722 --orbit=0.1 --scope=4 --walk=5.4 --frames=200 --grace=99 --calm --nofoes --nocine --trace
 need "瞄準鏡 4.0 倍" "瞄準鏡：進得去、倍率正確"
 need "縮圈 2.9" "瞄準鏡：在瞄準鏡裡走路散布更大"
-simb --at=-246,-722 --orbit=0.1 --free --wheel=11 --frames=130 --grace=99 --calm --nofoes --nocine --trace
+sim --at=-246,-722 --orbit=0.1 --free --wheel=11 --frames=130 --grace=99 --calm --nofoes --nocine --trace
 need "瞄準鏡 3.0 倍" "電腦：自由瞄準滾輪拉近到底再滾一格就進瞄準鏡"
-simb --at=-246,-722 --orbit=0.1 --free --wheel=9 --frames=130 --grace=99 --calm --nofoes --nocine --trace
+sim --at=-246,-722 --orbit=0.1 --free --wheel=9 --frames=130 --grace=99 --calm --nofoes --nocine --trace
 need "自由瞄準$" "電腦：還沒拉到底不會進瞄準鏡"
-simb --at=-246,-722 --orbit=0.1 --free --touch --frames=130 --grace=99 --calm --nofoes --nocine --trace
+sim --at=-246,-722 --orbit=0.1 --free --touch --frames=130 --grace=99 --calm --nofoes --nocine --trace
 need "自由瞄準　有瞄準鏡鍵" "手機：自由瞄準時有「瞄準鏡」鍵"
-for R in 0 1 2 3; do simb --at=-246,-722 --orbit=0.1 --free --reticle=$R --frames=130 --grace=99 --calm --nofoes --nocine --trace; case $R in 1|3) need "自由瞄準　有距離鍵" "自由瞄準的分劃 $R（要裝定距離）：畫得出來、有距離鍵";; *) need "自由瞄準$" "自由瞄準的分劃 $R（固定）：畫得出來、沒有多的鍵";; esac; done
-for R in 0 1 2 3; do sim --map=brv --at=-246,-722 --orbit=0.1 --scope=4 --reticle=$R --range=125 --frames=130 --grace=99 --calm --nofoes --nocine --trace; case $R in 1|3) need "裝定 125 公尺　有距離鍵" "瞄準鏡分劃 $R（要裝定距離）：畫得出來、有距離鍵";; *) need "裝定 125 公尺$" "瞄準鏡分劃 $R（固定刻度）：畫得出來、沒有距離鍵";; esac; done
-simb --at=-30,-500 --orbit=0 --frames=320 --grace=0 --seed=3 --nocine --wreck=油料 --event=reinf
-need "林中油料堆棧已經摧毀" "新圖：油料堆棧打掉會公告"
-need "車輛缺油，開不過來" "新圖：油料被毀後裝甲增援來不了"
-simb --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=彈藥
-need "採石場彈藥庫已經摧毀" "新圖：彈藥庫（場景物件）打掉會公告"
-simb --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=觀測所
-need "失去觀測，砲擊變得不準" "新圖：觀測所打掉後砲兵陣地打不準"
-simb --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=砲兵連發電機
-need "近砲兵陣地斷電停擺" "新圖：變電所打掉後近砲兵陣地停擺"
+for R in 0 1 2 3; do sim --at=-246,-722 --orbit=0.1 --free --reticle=$R --frames=130 --grace=99 --calm --nofoes --nocine --trace; case $R in 1|3) need "自由瞄準　有距離鍵" "自由瞄準的分劃 $R（要裝定距離）：畫得出來、有距離鍵";; *) need "自由瞄準$" "自由瞄準的分劃 $R（固定）：畫得出來、沒有多的鍵";; esac; done
+for R in 0 1 2 3; do sim --at=-246,-722 --orbit=0.1 --scope=4 --reticle=$R --range=125 --frames=130 --grace=99 --calm --nofoes --nocine --trace; case $R in 1|3) need "裝定 125 公尺　有距離鍵" "瞄準鏡分劃 $R（要裝定距離）：畫得出來、有距離鍵";; *) need "裝定 125 公尺$" "瞄準鏡分劃 $R（固定刻度）：畫得出來、沒有距離鍵";; esac; done
+sim --at=-30,-500 --orbit=0 --frames=320 --grace=0 --seed=3 --nocine --wreck=油料 --event=reinf
+need "林中油料堆棧已經摧毀" "油料堆棧打掉會公告"
+need "車輛缺油，開不過來" "油料被毀後裝甲增援來不了"
+sim --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=彈藥
+need "採石場彈藥庫已經摧毀" "彈藥庫（場景物件）打掉會公告"
+sim --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=觀測所
+need "失去觀測，砲擊變得不準" "觀測所打掉後砲兵陣地打不準"
+sim --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=砲兵連發電機
+need "近砲兵陣地斷電停擺" "變電所打掉後近砲兵陣地停擺"
+}
+
+sim_moves() {
+say "二、戰場模擬：敵軍動作、支援機、戰場設定"
+# 直接讀單位的狀態來判斷（tests/battle_case.gd），分兩批、每批三場同時跑
+one_case() { L=$1; F=$2; shift 2; timeout 200 godot --headless --fixed-fps 30 --path . -s tests/$F.gd -- --norotate --battle --seed=3 "$@" > "$CASES/$L" 2>&1; }
+CASES=$(mktemp -d)
+one_case 觀測車雲梯 foe-moves --case=mast --nocine --at=-30,-600 --grace=0 --allopt --calm &
+one_case 飛機墜落 foe-moves --case=crash --nocine --at=-30,-700 --grace=0 --raid &
+one_case 裝甲增援 foe-moves --case=reinf --nocine --at=-600,560 --grace=0 --calm --event=reinf &
+wait
+one_case 支援機 support-planes --nocine --at=-30,-600 --grace=99 --calm &
+one_case 戰場設定 battle-pause --nocine --at=-30,-600 --grace=99 --calm &
+one_case 登陸掃射 foe-moves --case=landing &
+wait
+for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射; do
+	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
+	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi
+done
+rm -rf "$CASES"
 }
 
 menu() {
@@ -133,7 +140,7 @@ drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 8
 [ "$(drag --tap)" = "結果 戰場" ] && echo "通過 點一下按鍵仍然有效" || { echo "失敗 點一下按鍵沒有反應"; FAIL=1; }
 # 所有滑動逐項檢查（tests/swipes.gd）：戰場四種按鍵配置（轉鏡頭、捏合、搖桿、自由瞄準、瞄準鏡、戰術地圖），選單每一頁的清單（從按鍵上開始拖也要捲得動）與模型預覽
 swipe() { OUT=$(timeout 200 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/swipes.gd -- --norotate "$@" 2>&1); if echo "$OUT" | grep -q "^滑動檢查 全部通過"; then echo "通過 $LABEL（$(echo "$OUT" | grep -c "^滑動 通過") 項）"; else echo "失敗 $LABEL"; echo "$OUT" | grep -E "^滑動 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi; }
-for L in 0 1 2 3; do LABEL="滑動：戰場，按鍵配置 $L"; swipe --battle --map=brv --at=-246,-722 --orbit=0.1 --grace=99 --calm --nofoes --nocine --layout=$L; done
+for L in 0 1 2 3; do LABEL="滑動：戰場，按鍵配置 $L"; swipe --battle --at=-246,-722 --orbit=0.1 --grace=99 --calm --nofoes --nocine --layout=$L; done
 for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：選單 $PG 頁"; swipe --menu=$PG; done
 }
 
@@ -172,9 +179,9 @@ LOGS=$(mktemp -d)
 part() { FAIL=0; T0=$(date +%s); own_save; $1 > "$LOGS/$1" 2>&1; echo "（$1 花了 $(( $(date +%s) - T0 )) 秒）" >> "$LOGS/$1"; echo $FAIL > "$LOGS/$1.fail"; rm -rf "$SAVE"; }
 if [ $# = 0 ]; then
 	(part rules)
-	(part sim_old) & A=$!; (part sim_new) & B=$!; (part visual) & C=$!; wait $A $B $C
+	(part sim_rules) & A=$!; (part sim_zone) & B=$!; { (part visual); (part sim_moves); } & C=$!; wait $A $B $C
 	(part menu) & A=$!; { (part update_web); (part book); } & B=$!; wait $A $B
-	set -- rules sim_old sim_new menu book update_web visual
+	set -- rules sim_rules sim_zone sim_moves menu book update_web visual
 else
 	for p in "$@"; do (part "$p"); done
 fi

@@ -1,18 +1,18 @@
 # 做小地圖底圖 assets/maps/<圖>/minimap.png（小地圖、戰術地圖、出擊頁的地點地圖共用），照舊版 game.js 的 buildMbg：
 # 地表顏色每格取樣一點，再畫上樹籬（深綠線，寬 1.5 格）與大型物件（半徑 1.5 公尺以上，3 格見方的深色方塊）。
 # 舊版的底圖是 192 格見方蓋住 (2×half＋10) 公尺，這裡用同樣的公尺／格，只裁出地圖本身那塊；先放大 4 倍畫再縮回去，線條邊緣和舊版的反鋸齒一樣柔。
-# 用法：godot --headless --path abendrot-godot -s tools/bake_minimap.gd -- l1n      （地圖或場景物件有更新時重跑；產生出來的，不手改）
+# 用法：godot --headless --path abendrot-godot -s tools/bake_minimap.gd      （地圖或場景物件有更新時重跑；產生出來的，不手改）
 extends SceneTree
 
 const SS := 4
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	var key := args[0] if args.size() > 0 else "l1n"
+	var key := args[0] if args.size() > 0 else Game.MAP
 	var dir := "res://assets/maps/%s/" % key
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "map.json"))
 	var t: TerrainData = load(dir + "terrain.res")
-	var mw := 2.0 * float(info.get("half", 180)) + 10.0
+	var mw := 2.0 * float(info.half) + 10.0
 	var mpp := mw / 192.0                                        # 舊版一格幾公尺
 	var w := roundi(t.ground_size.x / mpp)
 	var h := roundi(t.ground_size.y / mpp)

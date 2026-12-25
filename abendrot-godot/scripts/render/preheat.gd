@@ -24,12 +24,10 @@ func _ready() -> void:
 	var terrain := Terrain.new()
 	_view.world.add_child(terrain)
 	terrain.build(TerrainData.noise(30.0, 1, 1.0))
-	var grass_res := "res://assets/maps/l1n/grass.res"
-	if ResourceLoader.exists(grass_res):
-		var grass := Grass.new()
-		_view.world.add_child(grass)
-		grass.build(load(grass_res), terrain.data)
-		grass.follow(Vector3.ZERO)
+	var grass := Grass.new()
+	_view.world.add_child(grass)
+	grass.build(terrain.data)
+	grass.follow(Vector3.ZERO)
 	var player := PlayerBuilder.build(Game.loadout.mod)
 	_view.world.add_child(player)
 	player.place(-4.0, 0.0, 0.3)

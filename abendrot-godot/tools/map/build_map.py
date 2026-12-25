@@ -734,6 +734,13 @@ def repaint(mask, col, typ=0):
     g_ = m_ & (TG != 5) & (TG != 6)                    # 遊戲規則用的底圖一起改；路面不蓋掉
     CG[g_] = col; TG[g_] = typ
 yard_n = noise(9, 31)
+# 村鎮：有兩棟以上房子的田塊，整塊是牧草地與菜園，不犁（只改房子腳下一圈的話，外面緊接著就是犁溝，不像有人住的地方）。整塊改，田界才會維持直邊
+town_n = np.zeros(len(seeds), int)
+for e in props:
+    if e.get('kind') == 'solid' and str(e.get('model', '')).startswith('houses/') and any(math.hypot(e['x'] - t['p'][0], e['z'] - t['p'][1]) < t['r'] + 25 for t in P.TOWNS): town_n[int(cell(parcel, e['x'], e['z']))] += 1
+pasture = (town_n[parcel] >= 2) & (T == 1)
+repaint(pasture, (124, 140, 84))
+print('村鎮裡改成牧草地的田塊', int((town_n >= 2).sum()), '塊', int(pasture.sum()), '平方公尺')
 for e in props:
     if e.get('kind') != 'solid' or not str(e.get('model', '')).startswith('houses/'): continue
     R_ = int(e['r'] + 14); i0, j0 = int(e['x'] - GX0), int(e['z'] - GZ0)
@@ -877,7 +884,12 @@ geo = dict(bay=[b0, b1], draws=[[d['x'], d['w'] * 2.0] for d in P.DRAWS], beach_
            foot=[round(float(v), 1) for v in (zw + foot)[rowc, M:-M]], tide=[round(float(v), 1) for v in tide[rowc, M:-M]],
            rail=[[float(a_), float(b_)] for a_, b_ in reversed(P.RAIL)], spur=[[float(a_), float(b_)] for a_, b_ in P.SPUR], mines=mines,
            zones=[[P.X0, P.Z0, P.X1, CZ + 430, 'c9c24a'], [P.X0, CZ + 430, -60, 60, '9ebf6b'], [-60, CZ + 430, P.X1, 60, '80b0bf'], [P.X0, 60, -60, 560, 'c7b8a1'], [-60, 60, P.X1, 560, 'e08a6b'], [P.X0, 560, P.X1, P.Z1, 'b79ad6']],
-           bridges=bridges, reinforce_from=[100, 700], observer_route=[[-250, 900], [200, 500]])
+           bridges=bridges, observer_route=[[-250, 900], [200, 500]],
+           roads=[[[round(float(a_), 1), round(float(b_), 1)] for a_, b_ in list(r['q'])[:-1:2] + [r['q'][-1]]] for r in roads])      # 道路折線，每 8 公尺一點（沿路行軍用）
+# 裝甲增援的出發點：從集結地開上最近的公路；座機剛好在那附近時，改從聖阿芒北側的公路來
+def on_road(x, z): return min((p for r in geo['roads'] for p in r), key=lambda p: math.hypot(p[0] - x, p[1] - z))
+geo['reinforce'] = [['預備隊集結地', *on_road(-160, 210)], ['聖阿芒北側', *on_road(118, 780)]]
+print('裝甲增援的出發點', geo['reinforce'], '道路點數', sum(len(r) for r in geo['roads']))
 labels = [[t['n'], t['p'][0], t['p'][1]] for t in P.TOWNS] + [[s['n'], s['p'][0], s['p'][1]] for s in P.SITES]
 dz = [{'n': n, 'p': [x, float(zw[0, int(x - GX0)]) + 4], 'land': 1} for n, x in P.LANDINGS]
 json.dump({'k': P.KEY, 'sn': '布雷瓦勒戰區', 'n': '布雷瓦勒戰區', 'thn': '布雷瓦勒戰區', 'lv': '等級一', 'rank': 0, 'th': 'L1U', 'intel': 1, 'uni': 1, 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [dict({'n': n_, 'g': g_}, **({'e': e_} if e_ else {})) for n_, g_, e_ in P.OBJECTIVES], 'd': P.BRIEFING}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0, 'geo': geo}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)

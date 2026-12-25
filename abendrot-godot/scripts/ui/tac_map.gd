@@ -117,8 +117,8 @@ func _draw() -> void:
 		draw_rect(zr, Color(Color(str(z[4])), 0.9 if inside else 0.55), false, 3.0 if inside else 1.0)
 	for e in combat.units:                 # 敵方防空的射程圈：支援機飛進去會被打
 		var eid := str(e.data.get("eid", ""))
-		if e.alive and Support.FLAK.has(eid):
-			draw_circle(_at(e.pos.x, e.pos.z), float(Support.FLAK[eid][0]) / t.ground_size.x * full.size.x, Color(0.88, 0.2, 0.15, 0.07 if eid == "flak88" else 0.045))
+		if e.alive and Flak.GUNS.has(eid):
+			draw_circle(_at(e.pos.x, e.pos.z), float(Flak.GUNS[eid][0]) / t.ground_size.x * full.size.x, Color(0.88, 0.2, 0.15, 0.07 if eid == "flak88" else 0.045))
 	for l: Array in map.info.get("labels", []):
 		_label(_at(float(l[1]), float(l[2])) - Vector2(u * 4.0, 0), str(l[0]), Color(0.94, 0.9, 0.8, 0.8), fs, u * 8.0)
 	var dot := maxf(3.0, u * 0.22) * (1.2 if zoom > 1.6 else 1.0)

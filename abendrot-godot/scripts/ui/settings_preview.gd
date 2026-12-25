@@ -26,10 +26,7 @@ func _ready() -> void:
 	var terrain := Terrain.new()
 	view.world.add_child(terrain)
 	var data := TerrainData.noise(30.0, 1, 1.0)        # 舊版：60 公尺見方的一小塊起伏地面，草地顏色
-	data.ground = Image.create(30, 30, false, Image.FORMAT_RGBA8)
-	data.ground.fill(Color8(116, 136, 80, 0))
-	data.ground_origin = Vector2(-30, -30)
-	data.ground_size = Vector2(60, 60)
+	data.lawn(Color8(116, 136, 80))
 	terrain.build(data)
 	Gfx.terrain = terrain
 	view.camera.far = 120.0

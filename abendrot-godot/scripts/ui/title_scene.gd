@@ -7,7 +7,7 @@ extends Control
 ## 所以遮罩改成對著放大圖手描的輪廓（assets/title/scene.json）。
 ## 掩體裡的東西不裁：偽裝網邊緣滴下來的水珠、油燈火焰的搖曳與它照在桌面上的光、閃電照進來的光暈。
 ## 偽裝網隨風擺動在 shaders/title_cover.gdshader。座標一律是封面的 1774 × 887。
-## 還沒搬：照封面亮度算的閃電受光圖（這裡是整張圖提亮加幾塊光暈）。
+## 閃電照亮封面的樣子（天空透光、網繩與沙包邊緣反光、暗處留陰影）也在同一個著色器算。
 
 const COVER := Vector2(1774, 887)
 ## 村莊裡著火的地方
@@ -87,7 +87,8 @@ func advance(time: float, show: float, area: Vector2) -> void:
 	_outside.queue_redraw()
 	var f := flash()
 	_cover_mat.set_shader_parameter("t", time)
-	_cover_mat.set_shader_parameter("gain", Vector3(show + f * 0.5, show + f * 0.55, show + f * 0.6))
+	_cover_mat.set_shader_parameter("show", show)
+	_cover_mat.set_shader_parameter("bolt", f)
 	for n: CanvasItem in [_back, _mask, _inside]:
 		n.modulate.a = show
 
@@ -133,7 +134,6 @@ func _draw_back() -> void:
 	var f := flash()
 	if f < 0.002:
 		return
-	_glow(_back, Vector2(1260, 145), 810, 480, Color8(164, 203, 255), f * 0.48)      # 天空
 	_glow(_back, Vector2(1400, 241), 340, 104, Color8(252, 246, 218), f * 0.52)      # 雲後面
 	for d: Array in _drips:                                                          # 濕的網尖反光
 		_glow(_back, _tip(d), 6, 10, Color8(177, 213, 255), f * 0.82)

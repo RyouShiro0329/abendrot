@@ -88,6 +88,29 @@ func _process(dt: float) -> void:
 			Sound.i.cannon(muzzle, 0.7)
 			Gunfire.lob(fx, muzzle, (t - muzzle + Vector3(0, muzzle.distance_to(t), 0)).normalized(), "mort")
 
+## 登陸過場用：灘頭看得到船頭的機槍朝 at 掃一串（升降坑口的先把槍升起來）。回傳有沒有打。
+func rake(at: Vector3) -> bool:
+	var guns: Array[Unit] = []
+	for m in _sources(MACHINE_GUNS, 300.0):
+		var b := ai.brain(m)
+		if b.spec.has("lift") and b.lift < 1.0:
+			continue
+		if b.muzzle and ai.line_of_sight(b.muzzle.global_position, at):
+			guns.append(m)
+	if guns.is_empty():
+		return false
+	_burst(guns[randi() % guns.size()], at, 5.0, 8.0, 0.6)
+	return true
+
+## 過場期間一般的敵方行為不會跑（保護時間），坑口裡的機槍要在這裡升起來
+func raise(dt: float) -> void:
+	for m in _sources(MACHINE_GUNS, 300.0):
+		var b := ai.brain(m)
+		if b.spec.has("lift") and b.turret and b.lift < 1.0:
+			b.lift = minf(1.0, b.lift + 0.7 * dt)
+			b.turret.position.y = b.turret_home.y + b.lift * float(b.spec.lift) / 2.0
+			m.wake()
+
 ## 一串機槍彈：打向 center 周圍、橫掃 width 公尺
 func _burst(by: Unit, center: Vector3, spread: float, width: float, damage: float) -> void:
 	by.aim_yaw = atan2(center.x - by.pos.x, center.z - by.pos.z)
