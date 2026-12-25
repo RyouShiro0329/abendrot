@@ -114,7 +114,7 @@ need "近砲兵陣地斷電停擺" "變電所打掉後近砲兵陣地停擺"
 }
 
 sim_moves() {
-say "二、戰場模擬：敵軍動作、支援機、戰場設定"
+say "二、戰場模擬：敵軍動作、支援機、戰場設定、鎖定射擊"
 # 直接讀單位的狀態來判斷（tests/battle_case.gd），分兩批、每批三場同時跑
 one_case() { L=$1; F=$2; shift 2; timeout 200 godot --headless --fixed-fps 30 --path . -s tests/$F.gd -- --norotate --battle --seed=3 "$@" > "$CASES/$L" 2>&1; }
 CASES=$(mktemp -d)
@@ -126,7 +126,8 @@ one_case 支援機 support-planes --nocine --at=-30,-600 --grace=99 --calm &
 one_case 戰場設定 battle-pause --nocine --at=-30,-600 --grace=99 --calm &
 one_case 登陸掃射 foe-moves --case=landing &
 wait
-for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射; do
+one_case 鎖定射擊 aim-lock --nocine --at=-400,400 --grace=0 --calm --allopt
+for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射 鎖定射擊; do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
 	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi
 done

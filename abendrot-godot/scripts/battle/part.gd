@@ -16,6 +16,7 @@ var info := {}                   # 其他旗標：ammo 彈藥、core 反應爐�
 var meshes: Array[MeshInstance3D] = []
 var materials: Array[ShaderMaterial] = []
 var leg: Leg
+var _aim := Vector3(NAN, 0, 0)   # 記在 aim.json 的瞄準點（相對第一塊模型）；INF＝沒有記，NAN＝還沒查
 
 func flag(name: String) -> bool:
 	return bool(info.get(name, false))
@@ -26,6 +27,14 @@ func center() -> Vector3:
 		if is_instance_valid(m) and m.is_inside_tree():
 			return m.global_transform * m.get_aabb().get_center()
 	return unit.pos + Vector3(0, 1.5, 0)
+
+## 鎖定射擊要瞄的點（世界座標）：外框正中間是空的部位改瞄實體的地方，見 units/aim_points.gd
+func aim_point() -> Vector3:
+	if is_nan(_aim.x):
+		_aim = AimPoints.of(unit.scene_file_path.get_file().get_basename(), key)
+	if _aim != Vector3.INF and not meshes.is_empty() and is_instance_valid(meshes[0]) and meshes[0].is_inside_tree():
+		return meshes[0].global_transform * _aim
+	return center()
 
 func set_hit(v: float) -> void:
 	for m in materials:

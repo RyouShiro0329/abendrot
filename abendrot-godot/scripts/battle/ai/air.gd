@@ -107,6 +107,7 @@ func _fly(u: Unit, b: EnemyAI.Brain, tx: float, tz: float, alt: float, v: float,
 	u.pos += u.vel * dt
 	var climb := clampf(alt - u.fly_height, -10.0 * dt, 6.0 * dt)
 	u.fly_height += climb
+	u.climb = climb / maxf(dt, 0.001)
 	u.aim_yaw = u.yaw
 	FlightPose.wing(u, climb / maxf(dt, 0.001), turn)
 
@@ -121,7 +122,9 @@ func _hover(u: Unit, tx: float, tz: float, alt: float, v: float, face: float, dt
 	var want := to / left * v if left > 1.0 else Vector3.ZERO
 	u.vel = u.vel.lerp(want, minf(1.0, dt * 1.6))
 	u.pos += u.vel * dt
-	u.fly_height += clampf(alt - u.fly_height, -6.0 * dt, 5.0 * dt)
+	var climb := clampf(alt - u.fly_height, -6.0 * dt, 5.0 * dt)
+	u.fly_height += climb
+	u.climb = climb / maxf(dt, 0.001)
 	u.yaw = rotate_toward(u.yaw, face, 1.5 * dt)
 	FlightPose.heli(u)
 	FlightPose.wash(u, ai.fx, dt)
