@@ -3,7 +3,8 @@ extends Node
 ## 開場的登陸艇搶灘過場（照舊版 landStart）：座機搭登陸艇從外海 100 公尺開進來（7.5 秒），途中海岸砲會打登陸艇；
 ## 靠岸後放下跳板，座機自己走下船，走到沙灘上鏡頭才移回平常的位置、交出操作。全長約 15 秒，可以按「跳過」。
 ## 過場期間敵人不會發現座機；結束後還有 6 秒保護時間。
-## 還沒搬：卵石堤機槍坑朝船頭掃射的那幾串曳光、連線時每人一艘船。
+## 靠岸前 2 秒灘頭的機槍坑升起來，跳板一放下就朝船頭掃射（ai/beach_fire.gd）。引擎聲一路低沉地響，靠岸後熄成怠速。
+## 連線時每人一艘船的部分沒有搬（連線合作延後，見 docs/HANDOFF.md T-017）。
 
 const APPROACH := 7.5            # 開到岸邊要幾秒
 
@@ -19,6 +20,8 @@ var _out := false                # 座機開始下船了
 var _end := -1.0                 # 鏡頭移回去的進度
 var _from := Transform3D()
 var _shell := 2.0
+var _mg := 0.3                   # 灘頭機槍下一串還要多久
+var _engine := 0.0               # 引擎下一響還要多久
 var _spray := 0.0
 var _warned := false
 var _ramp_down := false
@@ -36,7 +39,6 @@ func start(x: float, zone_name: String) -> void:
 	battle.ai.grace = 1e9
 	battle.hud.cine = caption
 	battle.view.camera.far = 320.0
-	Sound.i.noise(140, 6.0, 0.05, "lowpass", 90)       # 登陸艇的引擎聲
 	player.yaw = 0.0
 	player.aim_yaw = 0.0
 	_step(0.0)
@@ -67,6 +69,14 @@ func _step(dt: float) -> void:
 		player.pos = Vector3(_x, craft.position.y + 0.9, cz)
 		player.ride_y = craft.position.y + 0.9
 		player.vel = Vector3.ZERO
+	_engine_sound(dt, k)
+	if _t > APPROACH - 2.0:
+		battle.beach.raise(dt)
+	if _ramp_down and _t < APPROACH + 5.0:
+		_mg -= dt
+		if _mg <= 0.0:
+			_mg = randf_range(0.5, 1.1)
+			battle.beach.rake(craft.global_transform * Vector3(0, 1.0, 9.0))
 	if k < 1.0:
 		_spray -= dt
 		if _spray <= 0.0:              # 船頭的水花、四周的水柱
@@ -112,6 +122,17 @@ func _step(dt: float) -> void:
 		if _end >= 1.5:
 			_finish()
 
+## 柴油引擎：一連串很低的短音加一點悶悶的水聲。開進來時轉得快，靠岸後降成怠速
+func _engine_sound(dt: float, k: float) -> void:
+	_engine -= dt
+	if _engine > 0.0:
+		return
+	var rev := 1.0 if k < 1.0 else 0.55
+	_engine = 0.075 / rev
+	Sound.i.tone(randf_range(52.0, 58.0) * lerpf(0.8, 1.0, rev), 40, 0.09, 0.05 * rev, "triangle", craft.position)
+	if randf() < 0.25:
+		Sound.i.noise(150, 0.35, 0.02 * rev, "lowpass", 90, craft.position)
+
 ## 白色水柱
 func _column(at: Vector3, size: float) -> void:
 	var fx: Fx = battle.fx
@@ -134,7 +155,7 @@ func _coastal_shot(cz: float) -> void:
 	var r := randf_range(2.0, 24.0) if battle.ai.observer_alive("fcp") else randf_range(7.0, 40.0)
 	var a := randf() * TAU
 	var at := Vector3(_x + cos(a) * r * 0.7, 0.2, cz + 6.0 + sin(a) * r)
-	get_tree().create_timer(1.6).timeout.connect(func():
+	get_tree().create_timer(1.6, false).timeout.connect(func():
 		if not active or craft == null:
 			return
 		_column(at, 1.8)

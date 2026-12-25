@@ -7,7 +7,8 @@ extends Node
 ## 飛行單位在 air.gd；送葬列車沿鐵軌走（_rail）。
 ## 小隊層級的規則在 _squads()：離座機夠遠一陣子就回復警戒；固定陣地聽到附近交戰會「收到座標」加入。
 ## 特殊走位在 driving._special_goal()：誘餌小隊先後撤把座機引向伏擊組、安魂彌撒繞到側面、卡住時繞路。Opel 卡車會開車換位置（_truck）。
-## 還沒搬：等級一以外單位（掘墓者、送葬者等）的行為、圓頂感測罩的掃視、報喪人雲梯與輓歌火箭框的升降動畫。
+## 會動的外觀各自一個檔：感測罩掃視 units/sensor_eye.gd、報喪人雲梯 units/mast.gd、螺旋槳與旋翼 units/rotor.gd、飛行姿勢 flight_pose.gd。
+## 還沒搬：等級一以外單位（掘墓者、送葬者等）的行為（布雷瓦勒戰區用不到）。
 
 ## 每台單位的行為狀態
 class Brain:
@@ -155,7 +156,7 @@ func alert(u: Unit) -> void:
 		for m in o.alive_members():
 			nearest = minf(nearest, m.pos.distance_to(u.pos))
 		if nearest < 60.0 / command:
-			get_tree().create_timer((1.2 + nearest * 0.04) * command).timeout.connect(func():
+			get_tree().create_timer((1.2 + nearest * 0.04) * command, false).timeout.connect(func():
 				if not o.fighting and combat.player.alive:
 					o.fighting = true
 					o.helping = true
@@ -237,7 +238,7 @@ func _step(frame_dt: float) -> void:
 			if not _cells.has(c):
 				_cells[c] = []
 			(_cells[c] as Array).append(o)
-	air.tick()
+	air.tick(frame_dt)
 	_squads(frame_dt, report)
 	for u in list:
 		var b := brain(u)
@@ -256,6 +257,8 @@ func _step(frame_dt: float) -> void:
 				continue
 			dt = b.lod_dt
 		b.lod_dt = 0.0
+		if d < 260.0:
+			SensorEye.track(u, dt, _time, aim_center if b.squad.fighting else Vector3.INF)
 		if b.spec.is_empty():
 			if u.data.get("air", false):   # 空襲的禿鷲、大黃蜂沒有規格表
 				air.step(u, b, dt, d, bearing)

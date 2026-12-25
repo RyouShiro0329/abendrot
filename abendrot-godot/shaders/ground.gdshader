@@ -60,7 +60,7 @@ void fragment() {
 					float rip = fract(P.y * .38 + ns(vec3(P * .09, 3.)) * 3. + (s - .5) * .25);
 					c *= (rip < .1 && big > .4) ? .92 : 1.;                                  // 波紋只在一塊一塊的地方出現，不要整片都是
 					c *= .96 + .09 * step(.55, big);
-					c = mix(c, c * vec3(.74, .76, .78), smoothstep(9., 2., u + (a - .5) * 5.));
+					c = mix(c, c * vec3(.74, .76, .78), 1. - smoothstep(2., 9., u + (a - .5) * 5.));
 					c = mix(c, vec3(.36, .34, .30), step(.93, fine) * .8);
 					c = mix(c, c * 1.1, step(.9, dab) * .5);
 				} else if (m == 10.) {     // 卵石堤：深淺相間的石頭

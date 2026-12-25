@@ -1,10 +1,10 @@
 class_name Menu
-extends Control
+extends CssPage
 ## 基地的各個畫面，版面與外觀照舊版網頁版（tpl.html 的 #hq、#mod、#set、#pan、#deb）：
 ## 主選單（home）：後面是 3D 機庫，左上 ABENDROT 與標題，左邊一排「— 出擊作戰」選單，右上軍階與補給券，下方據點名與機名。
 ## 出擊（sortie）：主選單不動，右邊一塊面板：等級分頁、作戰任務、任務說明、登陸地點地圖與出擊鍵。
 ## 整備（loadout，含細部改裝、野戰套件、任務物資）與天賦（talents）：左上機名與兩個分頁，左邊分類清單，中間是機庫裡的座機，右邊是選項與說明、完成鍵。
-## 系統設定（settings，含雲端存檔）：整頁面板，左邊畫面預覽，右邊一列一列的設定，下面儲存、還原預設、關閉。
+## 系統設定（settings，含雲端存檔）：內容在 ui/settings_page.gd，和戰場裡的「設定」鍵共用。
 ## 戰地百科（book、unit）：整個畫面是模型檢視，上面篩選列，左邊部位，右邊單位清單。
 ## 任務結算（debrief）：主選單上面一個置中的小面板。
 ## 尺寸都用 UiTheme.px（舊版 800×360 畫面上的 CSS 像素，以畫面高換算），左右位置用畫面寬的比例。
@@ -16,34 +16,15 @@ const NAV := [["sortie", "出擊作戰"], ["loadout", "整備改裝"], ["talents
 const MECH := "鐵鷲　二型"
 
 var page := "home"
-var _notice := ""                # 下一次顯示設定頁時要提示的訊息
 var _map := {}
-var _s := Vector2.ONE            # 畫面大小
 var _hangar: HangarView
-var _ui: Control                 # 每次換頁整個重建的介面層（機庫不重建）
+var _settings := SettingsPage.new(self)
 var _cat := "armR"               # 整備頁選中的分類
 var _path := 0                   # 天賦頁選中的路線
 var _talent_pick := ""
 var _mods := {}
 var _book_unit := ""
 var _book_part := "all"
-
-## 手指拖動捲動清單時，不能在放開時按到手指下的按鍵（主人 2026-12-21 回報：在設定頁滑動，結果被「編輯自訂」送進戰場）。
-## 清單跟著手指走，所以放開時手指常常還停在同一顆鍵上；按下後移動超過這個距離就取消那一下。
-var _press_at := Vector2.INF
-
-func _input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-		_press_at = (e as InputEventMouseButton).position if e.pressed else Vector2.INF
-	elif e is InputEventMouseMotion and _press_at != Vector2.INF:
-		if (e as InputEventMouseMotion).position.distance_to(_press_at) > P(8):
-			_press_at = Vector2.INF
-			var c := get_viewport().gui_get_hovered_control()
-			while c != null and not (c is BaseButton):
-				c = c.get_parent() as Control
-			if c is BaseButton and not (c as BaseButton).disabled:
-				(c as BaseButton).disabled = true          # 停用會清掉「按住中」的狀態，放開就不算按下
-				(c as BaseButton).set_deferred("disabled", false)
 
 func _ready() -> void:
 	Game.load_settings()
@@ -73,10 +54,7 @@ func show_page(which: String) -> void:
 	position = Vector2.ZERO          # 上層不是版面節點，要自己把大小設成整個螢幕
 	size = _s
 	# 同一頁重排（例如在設定頁點了一個選項）時，清單要停在原本捲到的位置，不要跳回最上面（主人 2026-12-21 回報的老問題）
-	var keep: Array = []
-	if _ui and which == "":
-		for sc: ScrollContainer in _ui.find_children("*", "ScrollContainer", true, false):
-			keep.append(sc.scroll_vertical)
+	var keep := _scroll_state() if which == "" else []
 	if _ui:
 		_ui.queue_free()
 		_ui = null
@@ -116,97 +94,11 @@ func show_page(which: String) -> void:
 		"debrief": _home(); _debrief()
 		"loadout": _mod_frame(); _loadout()
 		"talents": _mod_frame(); _talents()
-		"settings": _settings()
+		"settings": _settings.build()
 		"book", "unit": _book()
 	if not keep.is_empty():
 		_restore_scroll.call_deferred(_ui, keep)
 	_let_lists_scroll()
-
-## 清單裡的按鍵要把觸控繼續往上傳，手指從按鍵上開始拖才捲得動清單（主人 2026-12-22：檢查所有螢幕滑動）。
-## 按鍵預設會把事件吃掉，外層的清單收不到拖曳：戰地百科、整備、天賦的清單整片都是按鍵，等於完全捲不動。
-## 改成「收到後繼續往上傳」；拖動後放開不會誤按，是上面 _input 那一段在管。清單的內容會局部重排，所以 _process 每隔一下再掃一次。
-func _let_lists_scroll() -> void:
-	if not is_instance_valid(_ui):
-		return
-	for sc: ScrollContainer in _ui.find_children("*", "ScrollContainer", true, false):
-		for c: Control in sc.find_children("*", "Control", true, false):
-			if c.mouse_filter == Control.MOUSE_FILTER_STOP and not (c is ScrollBar):
-				c.mouse_filter = Control.MOUSE_FILTER_PASS
-
-## 把各個清單捲回重排前的位置（內容要排好一幀才知道高度，所以延後做）
-func _restore_scroll(ui: Control, keep: Array) -> void:
-	if not is_instance_valid(ui):
-		return
-	var list := ui.find_children("*", "ScrollContainer", true, false)
-	for i in mini(list.size(), keep.size()):
-		(list[i] as ScrollContainer).scroll_vertical = int(keep[i])
-
-# ───────────── 共用的小工具 ─────────────
-
-func P(v: float) -> float:
-	return UiTheme.px(_s, v)
-
-func X(f: float) -> float:
-	return f * _s.x
-
-## 把一個節點放到 _ui（或指定的父節點）的某個位置
-func _put(c: Control, x: float, y: float, w: float, h: float, parent: Control = null) -> Control:
-	(parent if parent else _ui).add_child(c)
-	c.position = Vector2(x, y)
-	c.size = Vector2(w, h)
-	return c
-
-## 一段字：size＝舊版的 CSS 像素字級，spacing＝字距（CSS 像素）
-func _txt(text: String, size: float, color: Color, spacing := 0.0, semibold := false) -> Label:
-	var l := UiTheme.label(text, color, roundi(P(size)))
-	l.autowrap_mode = TextServer.AUTOWRAP_OFF
-	if spacing > 0.0 or semibold:
-		l.add_theme_font_override("font", UiTheme.spaced(P(spacing), semibold))
-	return l
-
-## 字串在畫面上的寬度（標籤還沒放進畫面前量不準，直接用字型量）
-func _tw(text: String, size: float, spacing := 0.0, semibold := false) -> float:
-	var f: Font = UiTheme.spaced(P(spacing), semibold) if spacing > 0.0 or semibold else UiTheme.serif()
-	return f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(P(size))).x
-
-func _para(text: String, size: float, color: Color, line := 1.4) -> Label:
-	var l := UiTheme.label(text, color, roundi(P(size)))
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_constant_override("line_spacing", roundi(P(size) * (line - 1.15)))
-	return l
-
-func _panel(x: float, y: float, w: float, h: float, bg := UiTheme.BG, line := UiTheme.PANEL_LINE, parent: Control = null) -> Panel:
-	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(bg, line))
-	p.mouse_filter = Control.MOUSE_FILTER_STOP
-	_put(p, x, y, w, h, parent)
-	return p
-
-## 可以拖曳捲動的一欄
-func _scroll(x: float, y: float, w: float, h: float, gap := 4.0, parent: Control = null) -> VBoxContainer:
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.scroll_deadzone = roundi(P(6.0))
-	_put(sc, x, y, w, h, parent)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", roundi(P(gap)))
-	sc.add_child(col)
-	return col
-
-func _box_button(text: String, on_press: Callable, on := false, enabled := true, size := 12.0, spacing := 0.0) -> Button:
-	var b := UiTheme.button(text, on_press, enabled, on)
-	b.add_theme_font_size_override("font_size", roundi(P(size)))
-	if spacing > 0.0:
-		b.add_theme_font_override("font", UiTheme.spaced(P(spacing)))
-	b.clip_text = true
-	return b
-
-func _vgrad(stops: Array, x: float, y: float, w: float, h: float) -> void:
-	_put(UiTheme.gradient(stops, true), x, y, w, h)
-
-func _hgrad(stops: Array, x: float, y: float, w: float, h: float) -> void:
-	_put(UiTheme.gradient(stops), x, y, w, h)
 
 # ───────────── 主選單 ─────────────
 
@@ -555,11 +447,6 @@ func _main_options(col: VBoxContainer) -> void:
 	col.add_child(_gap(6))
 	col.add_child(_para(desc, 11.84, Color8(188, 183, 169)))
 
-func _gap(h: float) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(0, P(h))
-	return c
-
 func _ammo_options(col: VBoxContainer) -> void:
 	var lo := Game.loadout
 	var room := lo.capacity("can")
@@ -884,182 +771,24 @@ func _icon(kind: int, fill: Color, size: float) -> Control:
 	c.draw.connect(_draw_icon.bind(c, kind, fill, size))
 	return c
 
-# ───────────── 系統設定 ─────────────
+# ───────────── 系統設定（內容在 ui/settings_page.gd）─────────────
 
-func _settings() -> void:
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.35)
-	_put(dim, 0, 0, _s.x, _s.y)
-	var m := P(9)
-	var w := _s.x - m * 2
-	var frame := _panel(m, m, w, _s.y - m * 2, Color8(16, 17, 15), Color8(84, 74, 56))
-	# 上：標題列
-	var head := _panel(0, 0, w, P(54), Color8(16, 17, 15), Color8(84, 74, 56), frame)
-	_put(_txt("設定", 15.84, Color8(223, 194, 141), 2.53), P(12), P(15), P(60), P(24), head)
-	var note := _notice if _notice != "" else "變更會立刻儲存　　版本 %s" % Game.VERSION
-	_notice = ""
-	_put(_txt(note, 13.2, Color8(201, 192, 162)), P(62), P(17), w * 0.6, P(20), head)
-	var edit := _box_button("編輯按鍵配置", _edit_layout.bind(maxi(0, int(Game.settings.get("layout", 0)) - 4)), true, true, 12.48, 1.25)
-	_put(edit, w - P(120), P(8), P(108), P(38), head)
-	# 左：畫面預覽
-	var pv_w := (w - P(24)) * 0.42
-	var pv := SettingsPreview.new()
-	_put(pv, P(12), P(96), pv_w, pv_w * 0.46)
-	pv.position += frame.position
-	var tag := _txt("預覽：切換畫面選項會即時改變", 13.2, Color8(201, 192, 162))
-	var tagbg := ColorRect.new()
-	tagbg.color = Color8(22, 19, 15, 217)
-	_put(tagbg, P(16) + m, P(97) + m, _tw(tag.text, 13.2) + P(8), P(22))
-	_put(tag, P(20) + m, P(98) + m, pv_w, P(20))
-	# 右：一列一列的設定
-	var col := _scroll(pv_w + P(24), P(62), w - pv_w - P(36), _s.y - m * 2 - P(62) - P(62), 0.0, frame)
-	_set_head(col, "雲端存檔與帳號")
-	_cloud_rows(col)
-	_set_head(col, "畫面")
-	_set_choice(col, "像素大小", "畫面切成多大的像素。細＝格子小、比較清楚，也比較吃效能。", Game.PIXEL_SIZES, "px")
-	_set_choice(col, "抖色（網點）", "用交錯的小點模擬漸層、煙霧和火光的淡出。弱＝點比較少、比較淡；關＝改成平滑色階。", Game.DITHERS, "dith")
-	_set_choice(col, "描邊", "機體和物件外圍的深色輪廓線。", [[true, "開"], [false, "關"]], "line")
-	_set_choice(col, "原始 3D", "關掉所有像素後製，看原本的 3D 畫面（測試用）。", [[false, "關"], [true, "開"]], "raw")
-	_set_choice(col, "畫面震動", "中彈、爆炸、開砲時鏡頭晃動。", [[true, "開"], [false, "關"]], "shk")
-	_set_choice(col, "瞄準分劃", "自由瞄準時準星的樣子。預設：乾淨的圓圈。美式：下方有各距離的線，把對應距離的線壓在目標上。德式與蘇式照真品要先裝定距離：用「距離＋／－」調，瞄準記號會跟著移動。彈道都一樣。", ScopeReticle.STYLES, "scope")
-	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	_set_row(col, "全螢幕", "", [[full, "離開全螢幕" if full else "進入全螢幕", func():
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
-		show_page.call_deferred("")]], false)
-	_set_head(col, "聲音")
-	_set_choice(col, "音效", "", [[true, "開"], [false, "關"]], "snd")
-	_set_choice(col, "音量", "音效與音樂一起放大或縮小。", Game.VOLUMES, "vol")
-	_set_choice(col, "音樂音量", "標題、基地與戰場的背景音樂。實際大小還會乘上「音量」。", Game.MUSIC_LEVELS, "mus")
-	_set_choice(col, "部位破壞音", "打掉敵機部位時的聲音，點一下可試聽。", Game.BREAK_SOUNDS, "brk")
-	_set_head(col, "操作")
-	_set_choice(col, "自動鎖定", "開＝一定範圍內的敵人自動鎖定、目標被擊毀自動換下一個；隨時可按「解鎖」關掉。關＝出擊時預設不鎖定，要自己按或點敵人。", [[true, "開"], [false, "關"]], "lk")
-	_set_choice(col, "按鍵配置", "戰場按鍵的擺法。三指：左臂鍵移到左上、小地圖下移；四指：再把右臂鍵移到右上；左撇子：左右對調；自訂：自己拖曳。", HudLayout.LAYOUTS, "layout")
-	var edits := []
-	for slot in 3:
-		edits.append([false, "編輯" + str(HudLayout.LAYOUTS[4 + slot][1]), _edit_layout.bind(slot)])
-	_set_row(col, "自訂配置", "進一個沒有敵人的戰場，拖曳每顆鍵與受損圖、調大小、隱藏不用的，存好後回到這裡。", edits, false)
-	_set_head(col, "其他")
-	_set_row(col, "百科", "查看友軍與敵軍的機體說明。", [[false, "打開百科", func(): show_page("book")]], false)
-	if OldSave.available():
-		_set_row(col, "舊版進度", "把舊網頁版的經驗、天賦、配備、設定搬過來。", [[false, "匯入舊版進度", func():
-			_notice = OldSave.import_all()
-			Sound.i.apply_settings()
-			show_page("")]], false)
-	# 下：儲存、還原預設、關閉
-	var foot := _panel(0, frame.size.y - P(62), w, P(62), Color8(16, 17, 15), Color8(84, 74, 56), frame)
-	var fw := w - P(24)
-	_put(_box_button("儲存", func():
-		Game.save_settings()
-		show_page("home"), true, true, 13.2), P(12), P(10), fw * 0.4, P(44), foot)
-	_put(_box_button("還原預設", func():
-		Game.settings = Game.DEFAULTS.duplicate(true)
-		Sound.i.apply_settings()
-		Game.save_settings()
-		_notice = "已還原預設"
-		show_page(""), false, true, 13.2), P(12) + fw * 0.4 + P(8), P(10), fw * 0.3 - P(8), P(44), foot)
-	_put(_box_button("關閉", func(): show_page("home"), false, true, 13.2), P(12) + fw * 0.7 + P(8), P(10), fw * 0.3 - P(8), P(44), foot)
+func reload() -> void:
+	show_page("")
 
-func _edit_layout(slot: int) -> void:
+func close_settings() -> void:
+	Game.save_settings()
+	show_page("home")
+
+func edit_layout(slot: int) -> void:
 	Game.edit_slot = slot
 	Game.edit_layout = true
 	sortie.emit(Game.drop_zone)
 
-func _set_head(col: VBoxContainer, text: String) -> void:
-	col.add_child(_gap(10))
-	col.add_child(_txt(text, 12.0, Color8(221, 191, 131)))
-	var u := ColorRect.new()
-	u.color = Color8(87, 80, 63)
-	u.custom_minimum_size = Vector2(0, 1)
-	col.add_child(u)
-	col.add_child(_gap(4))
-
-## 一列設定：左邊名稱與說明，右邊一排按鍵。buttons＝[[是否選中, 字, 按下去做什麼], …]
-func _set_row(col: VBoxContainer, name: String, hint: String, buttons: Array, dashed := true) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", roundi(P(10)))
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 0)
-	left.custom_minimum_size = Vector2(P(158), 0)
-	left.size_flags_horizontal = Control.SIZE_FILL
-	left.add_child(_txt(name, 13.2, Color8(227, 222, 211)))
-	if hint != "":
-		var h := _para(hint, 12.0, Color8(168, 159, 132), 1.3)
-		h.custom_minimum_size = Vector2(P(158), 0)
-		left.add_child(h)
-	row.add_child(left)
-	var right := HFlowContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("h_separation", roundi(P(6)))
-	right.add_theme_constant_override("v_separation", roundi(P(6)))
-	for b: Array in buttons:
-		var btn := _box_button(str(b[1]), b[2], bool(b[0]), true, 13.2)
-		btn.custom_minimum_size = Vector2(P(80), P(44))
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		right.add_child(btn)
-	row.add_child(right)
-	col.add_child(row)
-	col.add_child(_gap(6))
-	var u := ColorRect.new()
-	u.color = Color8(70, 64, 50, 160) if dashed else Color8(70, 64, 50, 90)
-	u.custom_minimum_size = Vector2(0, 1)
-	col.add_child(u)
-	col.add_child(_gap(6))
-
-func _set_choice(col: VBoxContainer, name: String, hint: String, options: Array, key: String) -> void:
-	var list := []
-	for o: Array in options:
-		var on: bool = str(Game.settings[key]) == str(o[0]) if o[0] is String or o[0] is bool else is_equal_approx(float(Game.settings[key]), float(o[0]))
-		list.append([on, o[1], func():
-			Game.settings[key] = o[0]
-			Game.save_settings()
-			Sound.i.apply_settings()
-			if key == "brk":               # 點一下試聽
-				Sound.i.tear(Vector3.INF)
-			show_page("")])
-	_set_row(col, name, hint, list)
-
-## 雲端存檔（只有網頁版）：狀態每半秒向瀏覽器問一次，有變化才重排
-var _cloud_seen := ""
-var _cloud_tick := 0.0
-
-func _cloud_rows(col: VBoxContainer) -> void:
-	if not CloudSave.available():
-		_set_row(col, "雲端存檔", "只有網頁版能用。進度先存在這台裝置上。", [], false)
-		return
-	var st := CloudSave.state()
-	var busy: bool = st.get("busy", false)
-	var user: Variant = st.get("user")
-	var msg := str(st.get("msg", ""))
-	if not st.get("ready", false):
-		_set_row(col, "正在確認登入狀態…", msg, [], false)
-	elif user == null:
-		_set_row(col, "尚未登入", "可先建立「幽靈帳號」立即同步進度，或直接登入 Google 帳號跨裝置遊玩。" + ("\n" + msg if msg != "" else ""), [[false, "建立幽靈帳號", func(): if not busy: CloudSave.call_js("ghost")], [false, "Google 登入", func(): if not busy: CloudSave.call_js("google")]], false)
-	else:
-		_set_row(col, "已登入：" + str(st.get("name", "")), "目前這台裝置：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()] + ("\n" + msg if msg != "" else ""), [[false, "上傳進度", func(): if not busy: CloudSave.upload()], [false, "下載進度", func(): if not busy: CloudSave.call_js("download")], [false, "登出", func(): if not busy: CloudSave.call_js("logout")]], false)
-
-var _scan := 0.0
-
 func _process(dt: float) -> void:
-	_scan -= dt
-	if _scan <= 0.0:                  # 清單內容局部重排後，新出現的按鍵也要能讓清單捲動
-		_scan = 0.3
-		_let_lists_scroll()
-	if page != "settings" or not CloudSave.available():
-		return
-	_cloud_tick -= dt
-	if _cloud_tick > 0.0:
-		return
-	_cloud_tick = 0.5
-	var st := CloudSave.state()
-	var sig := JSON.stringify(st)
-	if sig == _cloud_seen:
-		return
-	var first := _cloud_seen == ""
-	_cloud_seen = sig
-	if not st.get("busy", false) and CloudSave.apply_downloaded():
-		_notice = "已套用雲端的進度：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()]
-	if not first:
-		show_page("")
+	super(dt)
+	if page == "settings":
+		_settings.tick(dt)
 
 # ───────────── 戰地百科 ─────────────
 ## 資料在 assets/data/book.json（由 tools/bake_book.mjs 從舊版轉出）。整個畫面是可以轉的模型；

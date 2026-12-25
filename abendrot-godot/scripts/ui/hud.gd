@@ -38,6 +38,7 @@ var mission: Mission
 var support: Support
 var order := ""                  # 戰術地圖上選了哪種支援
 var order_cell := Vector2i(-1, -1)
+var _shown_extras := []          # 上次排版時有哪些臨時的鍵
 var kills := 0
 var over := false
 var asking_evac := false         # 正在問要不要撤離
@@ -175,9 +176,13 @@ func banner(text: String) -> void:
 	_banner = text
 	_banner_t = 4.0
 
-func _layout() -> void:
-	var s := get_viewport_rect().size
+## 只有這一刻才有的鍵（位置在 hud_layout.gd）；和上次排版時不一樣就重排
+func _extras() -> Array:
 	var extra := []
+	if not editing and not brief_open:             # 展開作戰目標時，那個位置讓給清單
+		extra.append("set")
+	if support.nearest_flight() != null:
+		extra.append("fly")
 	if pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until:
 		extra.append("smoke")
 	if pilot.carried != "":
@@ -188,6 +193,12 @@ func _layout() -> void:
 		extra.append("scope")
 	if _ranging():
 		extra.append("rng_up")
+	return extra
+
+func _layout() -> void:
+	var s := get_viewport_rect().size
+	var extra := _extras()
+	_shown_extras = extra
 	if editor:
 		editor.position = Vector2.ZERO
 		editor.size = s
@@ -231,8 +242,7 @@ func _process(dt: float) -> void:
 		_layout()
 	var plain := not over and not asking_evac and cine == ""
 	if (over and not controls.buttons.has("again")) or (asking_evac != controls.buttons.has("evac_yes") and not over) \
-			or (plain and (map_open != controls.buttons.has("tac_in") or (rig.free and not rig.scope and not map_open) != controls.buttons.has("shoulder") or (_ranging() and not map_open) != controls.buttons.has("rng_up") or (_scope_key() and not map_open) != controls.buttons.has("scope")
-			or (pilot.carried != "" and not map_open) != controls.buttons.has("store") or (pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until) and not map_open != controls.buttons.has("smoke"))):
+			or (plain and (map_open != controls.buttons.has("tac_in") or (not map_open and _extras() != _shown_extras))):
 		_layout()
 	_tac.visible = map_open and plain
 	_tac.order_cell = order_cell
@@ -434,7 +444,8 @@ func _draw() -> void:
 		ScopeReticle.draw(self, _reticle(), s / 2.0, minf(s.x, s.y) * 0.22, _u, _scope_cfg(s), func(at: Vector2, t: String, fs: int): _text(at, t, TEXT, fs), small)
 		if _ranging():
 			_text(s / 2.0 + Vector2(minf(s.x, s.y) * 0.16, minf(s.x, s.y) * 0.17), "裝定 %d 公尺" % int(rig.sight_range), YELLOW, _sz(10.5))
-	_draw_aim(s, player)
+	if rig.watch == null:              # 看飛機的時候準星沒有意義，不畫
+		_draw_aim(s, player)
 	_draw_compass(s)
 	# 橫幅
 	var cx := s.x / 2.0
@@ -459,6 +470,8 @@ func _draw() -> void:
 		var kx := bx
 		_text(Vector2(kx, brief.position.y + P(70)), "擊毀", Color8(255, 242, 215), _sz(11.4), HORIZONTAL_ALIGNMENT_LEFT, -1, 0.46)
 		_text(Vector2(kx + P(28), brief.position.y + P(70)), str(kills), Color8(221, 191, 131), _sz(11.4))
+	_button("set", "", "設定")
+	_flight_button()
 	_evac_button()
 	# 耐久與速度（舊版：小字標題、大數字加單位、底下一條進度）
 	var hull := player.hull()
@@ -568,6 +581,18 @@ func _evac_button() -> void:
 	draw_rect(Rect2(Vector2(r.position.x, r.end.y - maxf(1.0, P(1))), Vector2(r.size.x, maxf(1.0, P(1)))), line)
 	var fs := _sz(12.6 * clampf(r.size.y / P(36), 0.8, 1.5))
 	_text(Vector2(r.position.x + P(2), r.get_center().y + fs * 0.36), "撤離", Color8(255, 244, 220), fs, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 4.0)
+
+## 「按住看」支援機：字的顏色照飛機還剩多少耐久變（照舊版）
+func _flight_button() -> void:
+	var f := support.nearest_flight()
+	if f == null or not controls.buttons.has("fly"):
+		return
+	var r: Rect2 = controls.buttons["fly"]
+	var left := clampf(f.hp / f.max_hp, 0.0, 1.0)
+	_panel(r, controls.is_held("fly"))
+	var fs := _sz(12.0)
+	_text(Vector2(r.position.x, r.get_center().y + fs * 0.36), "按住看 %s　%d / %d" % [str(Support.KINDS[f.kind].plane), ceili(maxf(f.hp, 0.0)), int(f.max_hp)],
+		Color8(255, 123, 102) if left < 0.3 else (Color8(240, 192, 76) if left < 0.6 else Color8(240, 223, 186)), fs, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 ## 搖桿（舊版）：外圈深色環帶加 12 根金色刻度、虛線內圈，中間的握把有小金點；沒按的時候停在左下角
 func _draw_stick(s: Vector2) -> void:

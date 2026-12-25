@@ -136,7 +136,7 @@ func _process(dt: float) -> void:
 	var radius := (6.0 if observed else 15.0) * (1.5 if events and events.fog else 1.0) * (1.8 if no_eyes else 1.0)
 	var center := player.pos if observed else ai.report_pos
 	for i in n:
-		get_tree().create_timer(i * 0.9 + randf_range(0.0, 0.4)).timeout.connect(func():
+		get_tree().create_timer(i * 0.9 + randf_range(0.0, 0.4), false).timeout.connect(func():
 			if not combat.player.alive:
 				return
 			var a := randf() * TAU

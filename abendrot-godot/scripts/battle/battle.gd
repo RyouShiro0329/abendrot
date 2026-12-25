@@ -249,6 +249,7 @@ func _on_button(name: String, inside: bool) -> void:
 		return
 	match name:
 		"skip": landing.skip()
+		"set": open_settings()
 		"again":
 			Sound.i.tone(392, 196, 0.5, 0.08, "square")
 			end(false, "座機被擊毀")
@@ -258,6 +259,16 @@ func _on_button(name: String, inside: bool) -> void:
 			if hud.evac_blocked():
 				return
 			end(mission.completed(), "已撤離" if mission.completed() else "作戰目標沒有全部完成就撤離")
+
+## 戰場裡的設定：暫停、疊上面板；關掉後按鍵配置可能換了，介面重排
+func open_settings() -> void:
+	if _ended or not player.alive:
+		return
+	controls.release_all()
+	var page := BattleSettings.new()
+	page.view = view
+	page.closed.connect(hud._layout)
+	add_child(page)
 
 ## 額外的功勳（偵察有發現）
 func add_xp(n: int) -> void:
@@ -322,10 +333,12 @@ func _process(dt: float) -> void:
 		if mission.completed() and player.alive:
 			combat.announced.emit("全部作戰目標完成　作戰勝利")
 			_ended = true
-			get_tree().create_timer(4.0).timeout.connect(func():
+			get_tree().create_timer(4.0, false).timeout.connect(func():
 				_ended = false
 				end(true, "全部作戰目標完成"))
 	map.grass.follow(player.pos)
+	var flight := support.nearest_flight() if controls.is_held("fly") else null
+	rig.watch = flight.node if flight else null
 	_body_tick -= dt
 	if _body_tick <= 0.0:              # 陸續幫座機附近的場景物件建好命中外形
 		_body_tick = 0.1

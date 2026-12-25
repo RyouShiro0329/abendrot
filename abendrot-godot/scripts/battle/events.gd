@@ -101,7 +101,7 @@ func _run(kind: String) -> void:
 			squad.helping = true
 			var names := ["mob_gw4c", "mob_pz3"]
 			for i in names.size():
-				var u: Unit = battle.spawn(names[i], 204.0 - i * 7.0, 590.0 - i * 5.0, PI)
+				var u: Unit = battle.spawn(names[i], MapGeo.reinforce_from.x - i * 7.0, MapGeo.reinforce_from.y - i * 5.0, PI)
 				combat.units.append(u)
 				ai.join(u, squad)
 			combat.announced.emit("【隨機事件】敵軍裝甲增援從聖阿芒北側出發")

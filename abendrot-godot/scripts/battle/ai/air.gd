@@ -6,9 +6,10 @@ extends RefCounted
 ## 禿鷲 Geier（轟炸無人機，機場空襲用）：同樣的俯衝，但投兩枚炸彈，投完要飛走 25 秒補彈。
 ## 鬼臉天蛾、大黃蜂 Hornisse（攻擊直升機）：繞圈、機槍點射，每隔一陣子低空衝過座機頭上；天蛾會丟小炸彈，大黃蜂另有火箭莢艙。
 ## 機翼或旋翼被打掉就墜落，落地爆炸（9 公尺內的座機受傷）。飛行單位不受地面障礙物阻擋。
-## 還沒搬：俯衝時機身低頭的姿勢、直升機低空的揚塵、旋翼聲。
+## 機身姿勢、低空揚塵與墜落的樣子在 flight_pose.gd，螺旋槳與旋翼在 units/rotor.gd；這裡只決定往哪飛、什麼時候打。
 
 var ai: EnemyAI
+var _falling := {}               # 正在墜落的單位 → 它怎麼翻、轉速剩多少（flight_pose.gd 用）
 
 ## 直升機兩種機型的數值
 const HELI := {
@@ -34,7 +35,7 @@ func step(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> voi
 		u.fly_height = float(u.data.get("bodyH", 10.0))
 	if not u.mobile or not u.alive:
 		return                         # 正在墜落，由 tick() 處理
-	_spin(u, dt)
+	Rotor.spin(u, dt)
 	var mid := str(u.data.get("mid", ""))
 	_engine(u, m, dt, d, mid)
 	if not b.squad.fighting or ai.is_safe():
@@ -50,13 +51,24 @@ func step(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> voi
 	else:
 		_orbit(u, b, ai.combat.player.pos, 40.0, 0.6, u.fly_height, 8.0, 0.7, dt)
 
-## 每幀一次：墜落的飛行單位落地爆炸
-func tick() -> void:
+## 每幀一次：被打下來的飛行單位往下掉、落地爆炸、壓壞底下的東西
+func tick(dt: float) -> void:
 	var c := ai.combat
 	for u: Unit in c.units + c.wrecks:
-		if not is_instance_valid(u) or not u.data.get("air", false) or (u.alive and u.mobile) or u.has_meta("crashed") or not u.grounded():
+		if not is_instance_valid(u) or not u.data.get("air", false) or (u.alive and u.mobile) or u.has_meta("crashed"):
 			continue
+		if not _falling.has(u):
+			_falling[u] = {}
+		if not u.grounded():
+			FlightPose.fall(u, _falling[u], ai.fx, dt)
+			continue
+		FlightPose.land(u, _falling[u])
+		_falling.erase(u)
 		u.set_meta("crashed", true)
+		for i in ai.map.props_near(u.pos.x, u.pos.z):
+			var p: Dictionary = ai.map.prop_info[i]
+			if p.has("hp") and Vector2(p.x - u.pos.x, p.z - u.pos.z).length() < 4.0:
+				c.hit_prop(i, u.pos + Vector3(0, 1, 0), 99.0, true)
 		var at := u.pos + Vector3(0, 0.5, 0)
 		ai.fx.boom(at, 1.6)
 		ai.fx.scorch(u.pos, 2.4)
@@ -85,33 +97,18 @@ func _engine(u: Unit, m: Dictionary, dt: float, d: float, mid: String) -> void:
 		if d < 140.0:
 			Sound.i.tone(randf_range(95.0, 110.0), 80, 0.06, 0.03 * clampf(1.2 - d / 140.0, 0.0, 1.0), "sawtooth", at)
 
-## 螺旋槳與旋翼
-func _spin(u: Unit, dt: float) -> void:
-	var prop := u.get_node_or_null(u.data.get("propM", ^"")) as Node3D if u.data.get("propM") is NodePath else null
-	if prop:
-		prop.rotation.z += 45.0 * dt
-	if u.data.get("rotG") is Array:
-		var i := 0
-		for path: NodePath in u.data.rotG:
-			var r := u.get_node_or_null(path) as Node3D
-			var part: Part = u.parts.get("r%d" % (i + 1))
-			if r and (part == null or part.alive):
-				r.rotation.y += (20.0 if i == 0 else -20.0) * dt
-			i += 1
-	for key in ["bladeA", "bladeB"]:
-		var blade := u.get_node_or_null(u.data.get(key, ^"")) as Node3D if u.data.get(key) is NodePath else null
-		if blade:
-			blade.rotation.y += (24.0 if key == "bladeA" else -24.0) * dt
-
 ## 定翼機的飛法：慢慢轉向目標點，速度與高度逐漸靠過去（爬升每秒最多 6 公尺、下降 10 公尺）
 func _fly(u: Unit, b: EnemyAI.Brain, tx: float, tz: float, alt: float, v: float, rate: float, dt: float) -> void:
 	var want := atan2(tx - u.pos.x, tz - u.pos.z)
-	u.yaw += clampf(angle_difference(u.yaw, want) * 1.5, -rate, rate) * dt
+	var turn := clampf(angle_difference(u.yaw, want) * 1.5, -rate, rate)
+	u.yaw += turn * dt
 	b.mem.speed = float(b.mem.speed) + (v - float(b.mem.speed)) * minf(1.0, dt * 0.8)
 	u.vel = Vector3(sin(u.yaw), 0, cos(u.yaw)) * float(b.mem.speed)
 	u.pos += u.vel * dt
-	u.fly_height += clampf(alt - u.fly_height, -10.0 * dt, 6.0 * dt)
+	var climb := clampf(alt - u.fly_height, -10.0 * dt, 6.0 * dt)
+	u.fly_height += climb
 	u.aim_yaw = u.yaw
+	FlightPose.wing(u, climb / maxf(dt, 0.001), turn)
 
 func _orbit(u: Unit, b: EnemyAI.Brain, c: Vector3, radius: float, lead: float, alt: float, v: float, rate: float, dt: float) -> void:
 	var a := atan2(u.pos.x - c.x, u.pos.z - c.z) + lead
@@ -126,6 +123,8 @@ func _hover(u: Unit, tx: float, tz: float, alt: float, v: float, face: float, dt
 	u.pos += u.vel * dt
 	u.fly_height += clampf(alt - u.fly_height, -6.0 * dt, 5.0 * dt)
 	u.yaw = rotate_toward(u.yaw, face, 1.5 * dt)
+	FlightPose.heli(u)
+	FlightPose.wash(u, ai.fx, dt)
 	return left
 
 ## 沒交戰：定翼機繞著巡邏點盤旋，直升機一個點一個點飛

@@ -1,0 +1,205 @@
+class_name SettingsPage
+extends RefCounted
+## 系統設定的內容（照舊版 #set）：一列一列的選項，改了立刻存檔。選單的「系統設定」與戰場裡的「設定」鍵共用這一份。
+##   選單（ui/menu.gd）：整頁面板，左邊畫面預覽，下面儲存、還原預設、關閉。
+##   戰場（ui/battle_settings.gd）：遊戲暫停，面板只佔右邊，左邊直接看得到戰場的變化；要回基地才能做的項目不列。
+## m＝借排版小工具的頁面（CssPage），另外要有 reload()（重排並停在原本捲到的位置）與 close_settings()。
+
+var m: CssPage
+var in_battle := false
+var notice := ""                 # 下一次重排時標題旁邊要提示的訊息
+
+func _init(host: CssPage, battle := false) -> void:
+	m = host
+	in_battle = battle
+
+## 整頁（選單）
+func build() -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.35)
+	m._put(dim, 0, 0, m._s.x, m._s.y)
+	var gap := m.P(9)
+	var w := m._s.x - gap * 2
+	var frame := m._panel(gap, gap, w, m._s.y - gap * 2, Color8(16, 17, 15), Color8(84, 74, 56))
+	var head := _title(frame, w)
+	var edit := m._box_button("編輯按鍵配置", m.edit_layout.bind(maxi(0, int(Game.settings.get("layout", 0)) - 4)), true, true, 12.48, 1.25)
+	m._put(edit, w - m.P(120), m.P(8), m.P(108), m.P(38), head)
+	# 左：畫面預覽
+	var pv_w := (w - m.P(24)) * 0.42
+	var pv := SettingsPreview.new()
+	m._put(pv, m.P(12), m.P(96), pv_w, pv_w * 0.46)
+	pv.position += frame.position
+	_tag("預覽：切換畫面選項會即時改變", m.P(16) + gap, m.P(97) + gap)
+	# 右：一列一列的設定
+	_rows(m._scroll(pv_w + m.P(24), m.P(62), w - pv_w - m.P(36), m._s.y - gap * 2 - m.P(62) - m.P(62), 0.0, frame))
+	# 下：儲存、還原預設、關閉
+	var foot := m._panel(0, frame.size.y - m.P(62), w, m.P(62), Color8(16, 17, 15), Color8(84, 74, 56), frame)
+	var fw := w - m.P(24)
+	m._put(m._box_button("儲存", m.close_settings, true, true, 13.2), m.P(12), m.P(10), fw * 0.4, m.P(44), foot)
+	m._put(m._box_button("還原預設", _reset, false, true, 13.2), m.P(12) + fw * 0.4 + m.P(8), m.P(10), fw * 0.3 - m.P(8), m.P(44), foot)
+	m._put(m._box_button("關閉", m.close_settings, false, true, 13.2), m.P(12) + fw * 0.7 + m.P(8), m.P(10), fw * 0.3 - m.P(8), m.P(44), foot)
+
+## 只佔右邊的面板（戰場）
+func build_side() -> void:
+	var gap := m.P(9)
+	var x := m._s.x * 0.42
+	var w := m._s.x - x - gap
+	var frame := m._panel(x, gap, w, m._s.y - gap * 2, Color8(16, 17, 15), Color8(84, 74, 56))
+	_title(frame, w)
+	_rows(m._scroll(m.P(12), m.P(62), w - m.P(24), frame.size.y - m.P(62) - m.P(62), 0.0, frame))
+	var foot := m._panel(0, frame.size.y - m.P(62), w, m.P(62), Color8(16, 17, 15), Color8(84, 74, 56), frame)
+	var fw := w - m.P(24)
+	m._put(m._box_button("繼續作戰", m.close_settings, true, true, 13.2), m.P(12), m.P(10), fw * 0.6, m.P(44), foot)
+	m._put(m._box_button("還原預設", _reset, false, true, 13.2), m.P(12) + fw * 0.6 + m.P(8), m.P(10), fw * 0.4 - m.P(8), m.P(44), foot)
+	_tag("遊戲暫停中　畫面選項會直接套用在這裡", gap, gap)
+
+func _title(frame: Panel, w: float) -> Panel:
+	var head := m._panel(0, 0, w, m.P(54), Color8(16, 17, 15), Color8(84, 74, 56), frame)
+	m._put(m._txt("設定", 15.84, Color8(223, 194, 141), 2.53), m.P(12), m.P(15), m.P(60), m.P(24), head)
+	var note := notice if notice != "" else "變更會立刻儲存　　版本 %s" % Game.VERSION
+	notice = ""
+	m._put(m._txt(note, 13.2, Color8(201, 192, 162)), m.P(62), m.P(17), w * 0.6, m.P(20), head)
+	return head
+
+func _tag(text: String, x: float, y: float) -> void:
+	var tag := m._txt(text, 13.2, Color8(201, 192, 162))
+	var bg := ColorRect.new()
+	bg.color = Color8(22, 19, 15, 217)
+	m._put(bg, x, y, m._tw(text, 13.2) + m.P(8), m.P(22))
+	m._put(tag, x + m.P(4), y + m.P(1), m._tw(text, 13.2) + m.P(8), m.P(20))
+
+func _reset() -> void:
+	Game.settings = Game.DEFAULTS.duplicate(true)
+	Sound.i.apply_settings()
+	Game.save_settings()
+	notice = "已還原預設"
+	m.reload()
+
+func _rows(col: VBoxContainer) -> void:
+	if not in_battle:
+		_set_head(col, "雲端存檔與帳號")
+		_cloud_rows(col)
+	_set_head(col, "畫面")
+	_set_choice(col, "像素大小", "畫面切成多大的像素。細＝格子小、比較清楚，也比較吃效能。", Game.PIXEL_SIZES, "px")
+	_set_choice(col, "抖色（網點）", "用交錯的小點模擬漸層、煙霧和火光的淡出。弱＝點比較少、比較淡；關＝改成平滑色階。", Game.DITHERS, "dith")
+	_set_choice(col, "描邊", "機體和物件外圍的深色輪廓線。", [[true, "開"], [false, "關"]], "line")
+	_set_choice(col, "原始 3D", "關掉所有像素後製，看原本的 3D 畫面（測試用）。", [[false, "關"], [true, "開"]], "raw")
+	_set_choice(col, "畫面震動", "中彈、爆炸、開砲時鏡頭晃動。", [[true, "開"], [false, "關"]], "shk")
+	_set_choice(col, "瞄準分劃", "自由瞄準時準星的樣子。預設：乾淨的圓圈。美式：下方有各距離的線，把對應距離的線壓在目標上。德式與蘇式照真品要先裝定距離：用「距離＋／－」調，瞄準記號會跟著移動。彈道都一樣。", ScopeReticle.STYLES, "scope")
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	_set_row(col, "全螢幕", "", [[full, "離開全螢幕" if full else "進入全螢幕", func():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		m.reload.call_deferred()]], false)
+	_set_head(col, "聲音")
+	_set_choice(col, "音效", "", [[true, "開"], [false, "關"]], "snd")
+	_set_choice(col, "音量", "音效與音樂一起放大或縮小。", Game.VOLUMES, "vol")
+	_set_choice(col, "音樂音量", "標題、基地與戰場的背景音樂。實際大小還會乘上「音量」。", Game.MUSIC_LEVELS, "mus")
+	_set_choice(col, "部位破壞音", "打掉敵機部位時的聲音，點一下可試聽。", Game.BREAK_SOUNDS, "brk")
+	_set_head(col, "操作")
+	_set_choice(col, "自動鎖定", "開＝一定範圍內的敵人自動鎖定、目標被擊毀自動換下一個；隨時可按「解鎖」關掉。關＝出擊時預設不鎖定，要自己按或點敵人。", [[true, "開"], [false, "關"]], "lk")
+	_set_choice(col, "按鍵配置", "戰場按鍵的擺法。三指：左臂鍵移到左上、小地圖下移；四指：再把右臂鍵移到右上；左撇子：左右對調；自訂：自己拖曳。", HudLayout.LAYOUTS, "layout")
+	if in_battle:                      # 編輯配置、百科、匯入進度要回基地才能做
+		return
+	var edits := []
+	for slot in 3:
+		edits.append([false, "編輯" + str(HudLayout.LAYOUTS[4 + slot][1]), m.edit_layout.bind(slot)])
+	_set_row(col, "自訂配置", "進一個沒有敵人的戰場，拖曳每顆鍵與受損圖、調大小、隱藏不用的，存好後回到這裡。", edits, false)
+	_set_head(col, "其他")
+	_set_row(col, "百科", "查看友軍與敵軍的機體說明。", [[false, "打開百科", func(): m.show_page("book")]], false)
+	if OldSave.available():
+		_set_row(col, "舊版進度", "把舊網頁版的經驗、天賦、配備、設定搬過來。", [[false, "匯入舊版進度", func():
+			notice = OldSave.import_all()
+			Sound.i.apply_settings()
+			m.reload()]], false)
+
+func _set_head(col: VBoxContainer, text: String) -> void:
+	col.add_child(m._gap(10))
+	col.add_child(m._txt(text, 12.0, Color8(221, 191, 131)))
+	var u := ColorRect.new()
+	u.color = Color8(87, 80, 63)
+	u.custom_minimum_size = Vector2(0, 1)
+	col.add_child(u)
+	col.add_child(m._gap(4))
+
+## 一列設定：左邊名稱與說明，右邊一排按鍵。buttons＝[[是否選中, 字, 按下去做什麼], …]
+func _set_row(col: VBoxContainer, name: String, hint: String, buttons: Array, dashed := true) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", roundi(m.P(10)))
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 0)
+	left.custom_minimum_size = Vector2(m.P(158), 0)
+	left.size_flags_horizontal = Control.SIZE_FILL
+	left.add_child(m._txt(name, 13.2, Color8(227, 222, 211)))
+	if hint != "":
+		var h := m._para(hint, 12.0, Color8(168, 159, 132), 1.3)
+		h.custom_minimum_size = Vector2(m.P(158), 0)
+		left.add_child(h)
+	row.add_child(left)
+	var right := HFlowContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("h_separation", roundi(m.P(6)))
+	right.add_theme_constant_override("v_separation", roundi(m.P(6)))
+	for b: Array in buttons:
+		var btn := m._box_button(str(b[1]), b[2], bool(b[0]), true, 13.2)
+		btn.custom_minimum_size = Vector2(m.P(80), m.P(44))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		right.add_child(btn)
+	row.add_child(right)
+	col.add_child(row)
+	col.add_child(m._gap(6))
+	var u := ColorRect.new()
+	u.color = Color8(70, 64, 50, 160) if dashed else Color8(70, 64, 50, 90)
+	u.custom_minimum_size = Vector2(0, 1)
+	col.add_child(u)
+	col.add_child(m._gap(6))
+
+func _set_choice(col: VBoxContainer, name: String, hint: String, options: Array, key: String) -> void:
+	var list := []
+	for o: Array in options:
+		var on: bool = str(Game.settings[key]) == str(o[0]) if o[0] is String or o[0] is bool else is_equal_approx(float(Game.settings[key]), float(o[0]))
+		list.append([on, o[1], func():
+			Game.settings[key] = o[0]
+			Game.save_settings()
+			Sound.i.apply_settings()
+			if key == "brk":               # 點一下試聽
+				Sound.i.tear(Vector3.INF)
+			m.reload()])
+	_set_row(col, name, hint, list)
+
+## 雲端存檔（只有網頁版）：狀態每半秒向瀏覽器問一次，有變化才重排
+var _cloud_seen := ""
+var _cloud_tick := 0.0
+
+func _cloud_rows(col: VBoxContainer) -> void:
+	if not CloudSave.available():
+		_set_row(col, "雲端存檔", "只有網頁版能用。進度先存在這台裝置上。", [], false)
+		return
+	var st := CloudSave.state()
+	var busy: bool = st.get("busy", false)
+	var user: Variant = st.get("user")
+	var msg := str(st.get("msg", ""))
+	if not st.get("ready", false):
+		_set_row(col, "正在確認登入狀態…", msg, [], false)
+	elif user == null:
+		_set_row(col, "尚未登入", "可先建立「幽靈帳號」立即同步進度，或直接登入 Google 帳號跨裝置遊玩。" + ("\n" + msg if msg != "" else ""), [[false, "建立幽靈帳號", func(): if not busy: CloudSave.call_js("ghost")], [false, "Google 登入", func(): if not busy: CloudSave.call_js("google")]], false)
+	else:
+		_set_row(col, "已登入：" + str(st.get("name", "")), "目前這台裝置：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()] + ("\n" + msg if msg != "" else ""), [[false, "上傳進度", func(): if not busy: CloudSave.upload()], [false, "下載進度", func(): if not busy: CloudSave.call_js("download")], [false, "登出", func(): if not busy: CloudSave.call_js("logout")]], false)
+
+## 選單每幀呼叫：每半秒問一次雲端狀態，有變化就重排
+func tick(dt: float) -> void:
+	if not CloudSave.available():
+		return
+	_cloud_tick -= dt
+	if _cloud_tick > 0.0:
+		return
+	_cloud_tick = 0.5
+	var st := CloudSave.state()
+	var sig := JSON.stringify(st)
+	if sig == _cloud_seen:
+		return
+	var first := _cloud_seen == ""
+	_cloud_seen = sig
+	if not st.get("busy", false) and CloudSave.apply_downloaded():
+		notice = "已套用雲端的進度：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()]
+	if not first:
+		m.reload()

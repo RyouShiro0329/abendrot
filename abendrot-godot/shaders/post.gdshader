@@ -55,7 +55,7 @@ void fragment() {
 	// 天空：黃昏漸層。Godot 4.7 的深度是反過來的（遠＝0），舊寫法 dr >= .99999 永遠不成立，天空整片被當成最遠的霧（2026-12-21 對照舊版時發現）；兩種都認
 	if (dr <= .00001 || dr >= .99999) {
 		c = mix(vec3(.93, .62, .36), vec3(.42, .33, .40), smoothstep(.35, 1., y01));
-		c = mix(c, vec3(.98, .78, .48), smoothstep(.3, 0., y01) * .6);
+		c = mix(c, vec3(.98, .78, .48), (1. - smoothstep(0., .3, y01)) * .6);
 	} else {                       // 遠景霧，分 5 階
 		float f = fog_range.x < 0. ? smoothstep(far * .55, far * .97, z) : smoothstep(fog_range.x, fog_range.y, z);
 		c = mix(c, vec3(.80, .56, .38), floor(f * 5. + mix(.5, bayer(FRAGCOORD.xy), px_dither) * .999) / 5.);

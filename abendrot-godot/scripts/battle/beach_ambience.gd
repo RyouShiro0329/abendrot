@@ -86,7 +86,7 @@ func _process(dt: float) -> void:
 	_shell = randf_range(0.4, 1.0) * minf(4.0, 9.0 / (guns + 2.0))
 	var r := randf_range(4.0, 10.0) if randf() < 0.12 else (randf_range(10.0, 55.0) if randf() < 0.7 else randf_range(55.0, 150.0))
 	var a := randf() * TAU
-	var x := clampf(player.pos.x + cos(a) * r, -210.0, 210.0)
+	var x := clampf(player.pos.x + cos(a) * r, MapGeo.bay.x, MapGeo.bay.y)
 	var z := clampf(player.pos.z + sin(a) * r * 1.4, theater.shore(x) - 60.0, cliff(x) + 6.0)
 	var ground := Gfx.height(x, z)
 	var at := Vector3(x, maxf(ground, 0.0) + 0.2, z)
