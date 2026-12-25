@@ -709,9 +709,11 @@ func _scope_cfg(s: Vector2) -> Dictionary:
 ## 準星（主人 2026-12-22：參考《戰車世界》）。兩種模式都有散布圈：鎖定時畫在鎖定的部位上（外面保留四角框，跑出畫面就貼在邊緣、變紅縮小），
 ## 自由瞄準時畫在畫面中心。圈的大小＝這一發可能落在多大的範圍（走路、轉砲塔、開火會變大，站穩慢慢縮小）；
 ## 圈的顏色＝這一發打得穿嗎（綠：會擊穿、黃：不一定、紅：會跳彈、淡金：沒有對到敵人），底下有同樣意思的字；
+## 鎖定的目標前面有東西擋著（樹籬、房屋、土坡、殘骸）：圈變灰、字換成「被擋住」，砲彈會撞上的地方畫一個叉，照著它就知道該往哪邊挪；
 ## 圈外的弧線＝主砲裝填進度（右臂在右半、左臂在左半），旁邊是還要幾秒。
 const PEN_COLOR := [Color(0.91, 0.86, 0.75), Color(0.45, 0.86, 0.42), Color(0.95, 0.78, 0.35), Color(0.95, 0.33, 0.25)]
 const PEN_TEXT := ["", "可擊穿", "不一定", "會跳彈"]
+const BLOCK_COLOR := Color(0.86, 0.86, 0.88)
 func _draw_aim(s: Vector2, player: Unit) -> void:
 	var c := s / 2.0
 	var p := c
@@ -740,14 +742,24 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 			return
 	var depth := maxf(1.0, view.camera.global_position.distance_to(pilot.aim_now))
 	var r := clampf(pilot.spread_radius() * s.y / tan(deg_to_rad(view.camera.fov) / 2.0) / (2.0 * depth), maxf(5.0, _u * 0.55), s.y * 0.3)
-	var col: Color = PEN_COLOR[pilot.pen_hint]
+	var blocked := not rig.free and pilot.blocked_at.is_finite()
+	var col: Color = BLOCK_COLOR if blocked else PEN_COLOR[pilot.pen_hint]
 	var dark := Color(0.09, 0.07, 0.06, 0.85)
+	if blocked and view.is_in_front(pilot.blocked_at):
+		var x := _screen(pilot.blocked_at)
+		var h := maxf(4.0, _u * 0.42)
+		for pass_: Array in [[dark, maxf(4.0, _u * 0.3)], [Color(0.95, 0.33, 0.25), maxf(1.5, _u * 0.14)]]:
+			draw_line(x - Vector2(h, h), x + Vector2(h, h), pass_[0], pass_[1])
+			draw_line(x + Vector2(-h, h), x + Vector2(h, -h), pass_[0], pass_[1])
 	draw_arc(p, r, 0, TAU, 48, dark, maxf(3.0, _u * 0.22))
 	draw_arc(p, r, 0, TAU, 48, col, maxf(1.0, _u * 0.1))
 	draw_circle(p, maxf(1.5, _u * 0.09), col)
 	var small := _sz(9.5)
-	if pilot.pen_hint > 0:
-		_text(Vector2(p.x - _u * 4.0, p.y + r + small * 1.35), PEN_TEXT[pilot.pen_hint], col, small, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
+	var word := "被擋住" if blocked else str(PEN_TEXT[pilot.pen_hint])
+	if word != "":                  # 字後面墊一塊深色：字就在目標旁邊，不墊的話和目標、草地混在一起看不清楚
+		var half := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x / 2.0 + small * 0.3
+		draw_rect(Rect2(p.x - half, p.y + r + small * 0.38, half * 2.0, small * 1.3), Color(dark, 0.6))
+		_text(Vector2(p.x - _u * 4.0, p.y + r + small * 1.35), word, col, small, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
 	if label != "":                 # 距離與部位：預設在圈的右邊；有分劃時右邊是提前量的記號，改放到圈的右下方
 		_text(p + (Vector2(r + _u * 0.9, _fs * 0.4) if _reticle() == 0 or not rig.free else Vector2(r * 0.7 + _u * 0.6, r + _fs * 1.1)), label, TEXT)
 	# 主砲裝填：圈外的弧線從上面往下填滿，旁邊寫還要幾秒
