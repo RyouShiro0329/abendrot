@@ -230,25 +230,47 @@ func _catalog() -> void:
 	ok("單位清單 68 種都載得進來、有車體與模型", list.size() == 68 and bad.is_empty(), "、".join(bad))
 
 func _terrain() -> void:
-	var t: TerrainData = load("res://assets/maps/l1n/terrain.res")
-	ok("地形格點 401×593、底圖 500×750", t.nx == 401 and t.nz == 593 and t.ground.get_width() == 500 and t.ground.get_height() == 750)
-	ok("外海是深水、地表種類是海（3）", t.deep(0.0, -720.0) and t.surface(0.0, -720.0) == 3)
-	ok("登陸點不是深水、高度在海平面附近", not t.deep(-150.0, -663.0) and absf(t.height(-150.0, -663.0)) < 1.0, str(t.height(-150.0, -663.0)))
-	ok("崖頂比灘頭高 20 公尺以上", t.height(-150.0, -300.0) - t.height(-150.0, -600.0) > 20.0, str(t.height(-150.0, -300.0)))
-	var steep := 0
-	var z := -560.0
-	while z < -300.0:
-		if t.steep(-60.0, z):
-			steep += 1
-		z += 2.0
-	ok("灘頭到崖頂之間有爬不上去的陡坡（卵石堤與崖坡）", steep > 10, str(steep))
+	var t: TerrainData = load("res://assets/maps/brv/terrain.res")
+	ok("地形格點 961×1294、底圖 700×950", t.nx == 961 and t.nz == 1294 and t.ground.get_width() == 700 and t.ground.get_height() == 950)
+	ok("外海是深水、地表種類是海（3）", t.deep(0.0, -920.0) and t.surface(0.0, -920.0) == 3)
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/brv/map.json"))
+	for d: Dictionary in info.dz:
+		ok("登陸點不是深水、高度在海平面附近：%s" % d.n, not t.deep(d.p[0], d.p[1]) and absf(t.height(d.p[0], d.p[1])) < 1.0, str(t.height(d.p[0], d.p[1])))
+	ok("崖頂比灘頭高 14 公尺以上（規劃的崖高約 15 公尺）", t.height(-100.0, -600.0) - t.height(-100.0, -740.0) > 14.0, str(t.height(-100.0, -600.0) - t.height(-100.0, -740.0)))
+	# 中段的混凝土海堤（tools/map/plan.py 的 SEAWALL）整段都要擋得住，只有中谷口的道路開口過得去；崖坡是緩坡，走得上去
+	var open := []
+	for x in range(-84, 55):
+		var blocked := false
+		for z in range(-745, -705):
+			blocked = blocked or t.steep(x, z)
+		if not blocked:
+			open.append(x)
+	ok("海堤整段爬不上去，只有中谷口一個道路開口", not open.is_empty() and open[-1] - open[0] == open.size() - 1 and open.size() <= 12 and absf((open[0] + open[-1]) * 0.5 + 30.0) < 6.0, str(open))
 	ok("地圖外查詢不會出錯", t.surface(9999.0, 0.0) == -1 and not t.deep(9999.0, 0.0) and t.slow(9999.0, 0.0) == 0.0)
+	# 草叢：新圖曾經整張沒有草（2026-12-25 發現）；而且只搬動一部分的做法，結果要和整片重排一樣
+	var walked := Grass.new()
+	walked.build(t)
+	for k in 12:
+		walked.follow(Vector3(-284.0 + k * 9.0, 0, -60.0 + k * 5.0))
+	var fresh := Grass.new()
+	fresh.build(t)
+	fresh.follow(Vector3(-284.0 + 11 * 9.0, 0, -60.0 + 11 * 5.0))
+	var shown := 0
+	var off := 0
+	for k in walked._mm.instance_count:
+		var a := walked._mm.get_instance_transform(k)
+		shown += int(a.basis.get_scale().x > 0.1)
+		off += int(not a.is_equal_approx(fresh._mm.get_instance_transform(k)))
+	ok("內陸看得到草叢（%d 叢裡長出 %d 叢）" % [walked._mm.instance_count, shown], shown > walked._mm.instance_count / 3)
+	ok("邊走邊搬的草叢和整片重排的結果一樣", off == 0, str(off))
+	walked.free()
+	fresh.free()
 
 func _mission() -> void:
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/l1n/map.json"))
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/brv/map.json"))
 	var m := Mission.new()
 	m.setup((info.ms as Array)[0])
-	ok("等級一戰區有 7 項作戰目標、3 個登陸點、69 個小隊", m.objectives.size() == 7 and (info.dz as Array).size() == 3 and (info.patrols as Array).size() == 69)
+	ok("布雷瓦勒戰區有 7 項作戰目標、3 個登陸點、73 個小隊", m.objectives.size() == 7 and (info.dz as Array).size() == 3 and (info.patrols as Array).size() == 73)
 	ok("第一項目標是灘頭砲廓群、第二項只算海岸砲廓", m.objectives[0].squad == "灘頭砲廓群" and m.objectives[1].eid == "m272")
 
 ## 補給券、細部改裝、國籍件、野戰套件、任務物資（數值照舊版 prog.js 與 game.js）
@@ -334,7 +356,7 @@ func _meshes() -> void:
 			kinds[roundi(info[i] * 255.0)] = true
 	ok("單位模型的頂點資訊是小數格式", bad.is_empty(), str(bad.slice(0, 3)))
 	ok("模型裡有多種材質種類（裝甲板、砲鋼、發光件…）", kinds.size() >= 4, str(kinds.keys()))
-	var scenes := ["res://assets/maps/l1n/props_boc.scn", "res://assets/maps/hq.scn"]
+	var scenes := ["res://assets/maps/brv/props_boc.scn", "res://assets/maps/hq.scn"]
 	var wrong := 0
 	var total := 0
 	for path: String in scenes:

@@ -11,23 +11,16 @@ func build(terrain_data: TerrainData) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ground.gdshader")
 	if data.ground:
-		var tex := ImageTexture.create_from_image(data.ground)
-		mat.set_shader_parameter("ground_tex", tex)
-		mat.set_shader_parameter("ground_rect", Vector4(data.ground_origin.x, data.ground_origin.y, data.ground_size.x, data.ground_size.y))
 		mat.set_shader_parameter("use_map", true)
-		if data.shore.size() > 0:
-			mat.set_shader_parameter("shore_tex", ImageTexture.create_from_image(Image.create_from_data(data.shore.size(), 1, false, Image.FORMAT_RF, data.shore.to_byte_array())))
-	if data.paint and data.feat:         # 有細圖就用細圖畫（每格 1 公尺，道路與河岸有平順的邊緣）
-		mat.set_shader_parameter("ground_tex", ImageTexture.create_from_image(data.paint))
-		var feat_tex := ImageTexture.create_from_image(data.feat)      # 同一張圖給兩個取樣方式用（線性讀距離、最近點讀種類），不要建兩份：新圖這張有 8 MB
+		mat.set_shader_parameter("ground_rect", Vector4(data.ground_origin.x, data.ground_origin.y, data.ground_size.x, data.ground_size.y))
+		mat.set_shader_parameter("shore_tex", ImageTexture.create_from_image(Image.create_from_data(data.shore.size(), 1, false, Image.FORMAT_RF, data.shore.to_byte_array())))
+		mat.set_shader_parameter("ground_tex", ImageTexture.create_from_image(data.paint))      # 細圖：每格 1 公尺，道路與河岸有平順的邊緣
+		var feat_tex := ImageTexture.create_from_image(data.feat)      # 同一張圖給兩個取樣方式用（線性讀距離、最近點讀種類），不要建兩份：這張有 8 MB
 		mat.set_shader_parameter("feat_tex", feat_tex)
 		mat.set_shader_parameter("feat_near", feat_tex)
-		mat.set_shader_parameter("use_feat", true)
-	if data.field:                       # 田界與犁溝方向照地圖資料畫（舊圖沒有這份資料，用舊的格子算法）
-		var field_tex := ImageTexture.create_from_image(data.field)
+		var field_tex := ImageTexture.create_from_image(data.field)    # 田界與犁溝方向
 		mat.set_shader_parameter("field_tex", field_tex)
 		mat.set_shader_parameter("field_near", field_tex)
-		mat.set_shader_parameter("use_field", true)
 	var ident := Gfx.ident_material(0, 0.0)
 	for cj in range(0, data.nz - 1, CHUNK):
 		for ci in range(0, data.nx - 1, CHUNK):

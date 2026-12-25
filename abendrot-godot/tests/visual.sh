@@ -22,24 +22,35 @@ unit_casemate_mirrored|--frames=60 --allopt --zoom=0.6 --near=c677
 unit_casemate|--frames=60 --allopt --zoom=0.6 --near=h669
 unit_m272|--frames=60 --allopt --zoom=0.6 --near=m272
 unit_hangar|--frames=60 --allopt --zoom=0.6 --near=Flugzeughalle
-scene_village|--frames=90 --at=-285,-12 --orbit=0 --nofoes
-scene_beach|--frames=90 --at=-60,-600 --orbit=0 --nofoes
-scene_inland|--frames=90 --at=-47,-372 --orbit=0.8 --nofoes
+scene_village|--frames=90 --at=100,610 --orbit=0 --nofoes
+scene_beach|--frames=90 --at=-60,-780 --orbit=0 --nofoes
+scene_inland|--frames=90 --at=-284,-60 --orbit=0.8 --nofoes
 menu_home|--menu=home
 menu_loadout|--menu=loadout
 '
-echo "$LIST" | while IFS='|' read -r NAME ARGS; do
-	[ -z "$NAME" ] && continue
+one() {   # 拍一個鏡位並比對，結果寫進自己的檔案（同時拍好幾個，最後照順序印）
 	rm -f $O/$NAME.png
 	# shellcheck disable=SC2086
-	xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --fixed-fps 30 --rendering-driver opengl3 --resolution 712x320 -- --shot=$O/$NAME.png --nohud --seed=3 --grace=99 --nocine --map=l1n $ARGS >/dev/null 2>&1
-	if [ ! -f $O/$NAME.png ]; then echo "失敗 畫面 $NAME：沒有拍到"; echo x >> $O/.fail; continue; fi
-	if [ "$MODE" = "--update" ]; then cp $O/$NAME.png $G/$NAME.png; echo "更新 $NAME"; continue; fi
-	if [ ! -f $G/$NAME.png ]; then echo "不同 畫面 $NAME：沒有基準圖（先跑 --update）"; continue; fi
+	xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --fixed-fps 30 --rendering-driver opengl3 --resolution 712x320 -- --shot=$O/$NAME.png --nohud --seed=3 --grace=99 --nocine $ARGS >/dev/null 2>&1
+	if [ ! -f $O/$NAME.png ]; then echo "失敗 畫面 $NAME：沒有拍到"; return; fi
+	if [ "$MODE" = "--update" ]; then cp $O/$NAME.png $G/$NAME.png; echo "更新 $NAME"; return; fi
+	if [ ! -f $G/$NAME.png ]; then echo "不同 畫面 $NAME：沒有基準圖（先跑 --update）"; return; fi
 	R=$(godot --headless --path . -s tests/visual_diff.gd -- $G/$NAME.png $O/$NAME.png $O/$NAME.diff.png 2>&1 | grep "^比對")
 	P=$(echo "$R" | cut -d' ' -f2)
 	if python3 -c "import sys; sys.exit(0 if float('$P' or 9) <= $LIMIT else 1)" 2>/dev/null; then echo "一致 畫面 $NAME"; rm -f $O/$NAME.diff.png
 	else echo "不同 畫面 $NAME：不同的像素比例 $P（看 $O/$NAME.png 與 $O/$NAME.diff.png）"; fi
-done
+}
+# 每一幀固定算 1/30 秒，機器忙也不影響畫面，所以同時拍 JOBS 個（預設 2 個）
+N=0; PIDS=
+echo "$LIST" > "$SAVE/list"
+while IFS='|' read -r NAME ARGS; do
+	[ -z "$NAME" ] && continue
+	one > "$SAVE/out.$NAME" & PIDS="$PIDS $!"; N=$((N + 1))
+	# shellcheck disable=SC2086
+	[ $((N % ${JOBS:-2})) = 0 ] && { wait $PIDS; PIDS=; }
+done < "$SAVE/list"
+wait
+while IFS='|' read -r NAME ARGS; do [ -n "$NAME" ] && cat "$SAVE/out.$NAME"; done < "$SAVE/list" > "$SAVE/all"
+cat "$SAVE/all"; BAD=$(grep -c "^失敗" "$SAVE/all")
 rm -rf "$SAVE"
-if [ -f $O/.fail ]; then rm -f $O/.fail; exit 1; fi
+[ "$BAD" = 0 ]

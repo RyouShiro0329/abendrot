@@ -278,7 +278,7 @@ func _sortie() -> void:
 	var c2x := pad + c1w + P(20)
 	var c2w := pw - c2x - pad
 	var ms: Dictionary = (_map.get("ms", [{}]) as Array)[0]
-	# 左欄：等級分頁、作戰地圖、任務、說明
+	# 左欄：等級分頁、任務、說明
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", roundi(P(4)))
 	for i in 3:
@@ -288,34 +288,19 @@ func _sortie() -> void:
 		b.custom_minimum_size = Vector2((c1w - P(8)) / 3.0, P(40))
 		tabs.add_child(b)
 	_put(tabs, pad, P(14), c1w, P(40), panel)
-	# 作戰地圖：新版與舊版並存，選了哪張會記住
-	var maps := HBoxContainer.new()
-	maps.add_theme_constant_override("separation", roundi(P(4)))
-	for m: Array in Game.MAPS:
-		var on := str(Game.settings.get("map", "brv")) == str(m[0])
-		var mbtn := _box_button(str(m[1]), func():
-			Game.settings.map = str(m[0])
-			Game.save_settings()
-			Game.drop_zone = 0
-			_load_map()
-			show_page(""), on, true, 9.6)
-		mbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		maps.add_child(mbtn)
-	_put(_txt("作戰地圖", 10.4, UiTheme.HEAD), pad, P(60), P(64), P(22), panel).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_put(maps, pad + P(66), P(58), c1w - P(66), P(24), panel)
 	var mb := _box_button("", func(): pass, true, true, 12.06)
-	_put(mb, pad, P(86), c1w, P(36), panel)
+	_put(mb, pad, P(60), c1w, P(36), panel)
 	_put(_txt(str(ms.get("n", "")), 12.06, UiTheme.SEL_TEXT), P(9), 0, c1w * 0.6, P(36), mb).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var info := _txt("威脅 %s　獎勵 %d 點" % [str(ms.get("th", "")), int(ms.get("tp", 0))], 10.25, UiTheme.DIM)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_put(info, c1w * 0.4, 0, c1w * 0.6 - P(9), P(36), mb)
-	var desc := _scroll(pad, P(128), c1w, panel.size.y - P(128) - pad, 4.0, panel)
+	var desc := _scroll(pad, P(102), c1w, panel.size.y - P(102) - pad, 4.0, panel)
 	desc.add_child(_para(str(ms.get("d", "")), 12.24, Color8(211, 207, 195)))
 	# 右欄：登陸地點地圖、地點按鍵、出擊
 	_put(_txt("登陸地點", 10.92, UiTheme.HEAD, 0.87), c2x, P(14), c2w, P(15), panel)
 	var dz: Array = _map.get("dz", [])
-	var zmap := ZoneMap.new(str(_map.get("k", "l1n")), dz, Game.drop_zone)
+	var zmap := ZoneMap.new(Game.MAP, dz, Game.drop_zone)
 	zmap.picked.connect(func(k: int):
 		Game.drop_zone = k
 		show_page(""))
@@ -344,13 +329,9 @@ func _sortie() -> void:
 	var go := _box_button(why, func(): sortie.emit(Game.drop_zone), true, not w.blocked, 13.23 if not w.blocked else 10.0, 4.63 if not w.blocked else 0.0)
 	_put(go, c2x, panel.size.y - pad - P(44), c2w, P(44), panel)
 
-## 讀出擊頁要顯示的地圖資料（出擊頁選的那一張）
+## 讀出擊頁要顯示的地圖資料
 func _load_map() -> void:
-	var key := str(Game.settings.get("map", "brv"))
-	if not FileAccess.file_exists("res://assets/maps/%s/map.json" % key):
-		key = "l1n"
-		Game.settings.map = key
-	_map = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/%s/map.json" % key))
+	_map = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/%s/map.json" % Game.MAP))
 	Game.drop_zone = mini(Game.drop_zone, maxi(0, (_map.get("dz", []) as Array).size() - 1))
 
 # ───────────── 整備與天賦共用的外框 ─────────────

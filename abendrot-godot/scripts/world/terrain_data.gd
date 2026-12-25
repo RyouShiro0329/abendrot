@@ -11,8 +11,8 @@ extends Resource
 @export var ground_origin := Vector2.ZERO # 底圖左上角對應的世界座標（x, z）
 @export var ground_size := Vector2.ONE    # 底圖涵蓋的範圍（公尺）
 @export var paint: Image                  # 地面細圖（只給畫面用）：RGB＝顏色，A＝地表種類；每 1 公尺一格，不含道路（道路由 feat 畫）。沒有就用 ground 畫
-@export var feat: Image                   # 線狀地物與河岸的距離圖（tools/bake_ground.mjs）：R＝到線中心的距離÷半寬，G＝線的種類，B＝到河心的距離
-@export var field: Image                  # 田的資料（新圖才有）：R＝離田界多遠（每格 0.1 公尺），G＝犁溝方向（0～255 對應 0～180 度）
+@export var feat: Image                   # 線狀地物與河岸的距離圖（tools/map/build_map.py）：R＝到線中心的距離÷半寬，G＝線的種類，B＝到河心的距離
+@export var field: Image                  # 田的資料：R＝離田界多遠（每格 0.1 公尺），G＝犁溝方向（0～255 對應 0～180 度）
 @export var decks := PackedFloat32Array() # 橋面：每座 7 個數（中心 x、z，沿橋方向 x、z，半長，半寬，橋面高度）。橋下的地面是挖空的河道，站在橋面範圍內時高度算橋面
 @export var shore := PackedFloat32Array()  # 低潮線：從 ground_origin.x 起每公尺一個 z（畫浪花與濕沙用）
 @export var masks := PackedByteArray()    # 通行資料，和底圖同一組格子，每格 3 個位元組：減速×100、旗標（1 深水、2 陡坡）、減速原因序號

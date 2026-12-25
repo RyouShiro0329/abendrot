@@ -2,7 +2,7 @@ extends Node
 ## 戰場：把畫面、地圖、鏡頭、操作、特效、單位、戰鬥規則組起來。各部分的做法在各自的檔案裡。
 ## 目前能做的：在等級一戰區走動（有擋路）、用主砲和機砲打敵方單位與場景物件；敵方的工事與載具會發現座機、開火、移動。
 
-var MAP := DevArgs.text("map") if DevArgs.has("map") else str(Game.settings.get("map", "brv"))   # 出擊頁選的地圖；開發用 --map=代號 可以指定
+var MAP := DevArgs.text("map") if DevArgs.has("map") else Game.MAP   # 開發用 --map=代號 可以指定
 
 ## 這場作戰結束（結果已寫進 Game.result），要回基地看結算
 signal finished
@@ -182,7 +182,6 @@ func _ready() -> void:
 		add_child(ambience)
 		mines.combat = combat
 		mines.fx = fx
-		mines.map = map
 		mines.factor = float(pilot.kf.mine)
 		add_child(mines)
 	# 從登陸點出擊：先演登陸艇搶灘。開發用的 --at（指定位置）與 --nocine 不演
@@ -326,8 +325,7 @@ func _process(dt: float) -> void:
 			get_tree().create_timer(4.0).timeout.connect(func():
 				_ended = false
 				end(true, "全部作戰目標完成"))
-	if map.grass:
-		map.grass.follow(player.pos)
+	map.grass.follow(player.pos)
 	_body_tick -= dt
 	if _body_tick <= 0.0:              # 陸續幫座機附近的場景物件建好命中外形
 		_body_tick = 0.1

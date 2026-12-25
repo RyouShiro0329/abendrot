@@ -1,6 +1,6 @@
 # 所有會用到手指滑動的畫面逐一檢查（主人 2026-12-22：檢查所有螢幕滑動是否正常）。
 # 用法（要有畫面才收得到觸控）：
-#   戰場：xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path abendrot-godot -s tests/swipes.gd -- --norotate --battle --map=brv --at=-246,-722 --orbit=0.1 --grace=99 --calm --nofoes --nocine
+#   戰場：xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path abendrot-godot -s tests/swipes.gd -- --norotate --battle --at=-246,-722 --orbit=0.1 --grace=99 --calm --nofoes --nocine
 #   選單：同上，把戰場的參數換成 --menu=頁名（sortie、loadout、talents、book、settings…）
 # 每一項印一行「滑動 通過／失敗　項目：數值」，最後印「滑動檢查 全部通過」或「滑動檢查 有 N 項失敗」。
 # 戰場檢查的項目：一般視角左右拖與上下拖、自由瞄準拖、瞄準鏡拖（要比自由瞄準慢）、兩指捏合縮放、搖桿、按住開火鍵拖、

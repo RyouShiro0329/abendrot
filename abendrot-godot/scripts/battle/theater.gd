@@ -26,14 +26,14 @@ var _gen_down := false
 ## 打掉有效果的設施（主人 2026-12-21：油料堆棧、彈藥庫、變電所都做成可以打的目標）。lost 裡有的就是已經被打掉的：
 ##   油料 → 敵方車輛缺油：行駛速度 ×0.7，裝甲增援不會來
 ##   彈藥 → 各砲兵陣地齊射的間隔 ×1.6
-##   供電 → 靠電的砲兵陣地停擺（舊圖的「砲兵連發電機」同一套）
+##   供電 → 靠電的砲兵陣地停擺
 ##   預備隊 → 裝甲增援不會來
 ## 觀測所（教堂鐘樓、風車…）被打掉，它指揮的那座砲兵陣地就打不準（散布 ×1.8）。
 var lost := {}
 var blind := {}                  # 失去觀測所的砲兵陣地（作戰目標的顯示名稱）
 const LOST_TEXT := {"油料": "敵方車輛缺油，行動變慢，裝甲增援不會來", "彈藥": "各砲兵陣地彈藥不繼，齊射間隔拉長", "預備隊": "敵方失去裝甲預備隊，增援不會來"}
 
-## 小隊在這張地圖上的顯示名稱（新圖的甲／乙／丙砲兵陣地顯示成近／中／遠）
+## 小隊在這張地圖上的顯示名稱（甲／乙／丙砲兵陣地顯示成近／中／遠）
 func title(grp: String, fallback: String) -> String:
 	for o: Dictionary in ((ai.map.info.get("ms", [{}]) as Array)[0] as Dictionary).get("op", []):
 		if str(o.get("g", "")) == grp:
@@ -100,7 +100,7 @@ func _process(dt: float) -> void:
 	var gen := not _has_squad(GENERATOR) or _count(GENERATOR) > 0
 	if not gen and not _gen_down:
 		_gen_down = true
-		combat.announced.emit("%s已經摧毀　%s斷電停擺" % ["變電所" if not MapGeo.legacy else "砲兵連發電機碉堡", title("甲砲兵陣地", "甲砲兵陣地")])
+		combat.announced.emit("變電所已經摧毀　%s斷電停擺" % title("甲砲兵陣地", "甲砲兵陣地"))
 	ai.command = 1.0
 	for s: Dictionary in SOURCES:
 		var n := 0 if (s.k == "artyA" and not gen) else _count(s.grp)
