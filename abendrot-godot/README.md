@@ -49,6 +49,7 @@
 | `scripts/battle/ai/squad.gd` | 小隊 |
 | `scripts/battle/mover.gd` | 擋路判定：邊界、場景物件、其他單位、深水、陡坡 |
 | `scripts/battle/player_control.gd` | 座機操控：移動、轉向、瞄準、兩臂武器開火 |
+| `scripts/battle/line_of_fire.gd` | 鎖定的目標前面有沒有東西擋住彈道（準星的「被擋住」） |
 | `scripts/battle/arsenal.gd` | 武器數值表 |
 | `scripts/battle/loadout.gd` | 座機配備與由它算出的數值：重量、承載、速度、耐久倍率、載彈（存在裝置上） |
 | `scripts/render/pixel_view.gd` | 像素畫面：顏色與編號兩張低解析度畫面、後製、整數倍放大、畫面設定（像素大小、抖色、描邊） |

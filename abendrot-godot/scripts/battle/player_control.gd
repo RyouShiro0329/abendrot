@@ -74,10 +74,19 @@ const AIM_TIME := 1.7            # 從最大縮到最準大約要幾秒（立體
 const BLOOM_MOVE := 1.3          # 全速行走時散布多幾倍（1.3＝變成 2.3 倍）
 const BLOOM_TURN := 0.7          # 砲塔全速轉動時多幾倍
 const BLOOM_SHOT := 1.2          # 主砲每開一發多幾倍
+const BLOOM_NEW := 1.3           # 鎖定換到另一個目標：重新量距離、標定，先撐大再縮回來
+## 鎖定射擊的前置量是估出來的（主人 2026-12-25：鎖定模式的散布調整得合理一點）：砲彈飛到之前目標橫向移動幾公尺，就乘上這個比例當成誤差，加進散布。
+## 目標停著不動就沒有誤差；機砲看得到曳光、邊打邊修，誤差比主砲小；「火控計算機」（天賦 f5）把誤差降到三分之一
+const LEAD_ERROR := {"can": 0.25, "gat": 0.12}
+const LEAD_ERROR_MAX := 1.5      # 誤差最多幾公尺（飛機飛太快，不設上限的話準圈會大到沒有意義）
 var bloom := 1.0
 var aim_now := Vector3.ZERO      # 這一幀的瞄準點
 var pen_hint := 0                # 0＝準星沒有對到敵方部位，1＝會擊穿，2＝不一定，3＝會跳彈
+var blocked_at := Vector3.INF    # 鎖定時彈道會先撞到東西：撞在哪裡（INF＝打得到）。準星的「被擋住」用
 var _prev_aim_yaw := 0.0
+var _prev_foe: Unit
+var _block_tick := 0.0
+var _block_last := Vector3.INF
 
 func setup() -> void:
 	stats = loadout.derive()
@@ -513,6 +522,14 @@ func _aim_state(dt: float) -> void:
 	var move := clampf(unit.vel.length() / top, 0.0, 1.0)
 	var turn := clampf(absf(angle_difference(_prev_aim_yaw, unit.aim_yaw)) / maxf(dt, 0.001) / 1.6, 0.0, 1.0)
 	_prev_aim_yaw = unit.aim_yaw
+	var foe := targeting.foe if not rig.free else null
+	if foe != _prev_foe:
+		_prev_foe = foe
+		_block_tick = 0.0
+		_block_last = Vector3.INF
+		blocked_at = Vector3.INF
+		if foe:
+			bloom = maxf(bloom, 1.0 + BLOOM_NEW)
 	var want := 1.0 + move * BLOOM_MOVE * (1.5 if rig.scope else 1.0) + turn * BLOOM_TURN      # 在瞄準鏡裡走路更不準
 	if bloom < want:
 		bloom = minf(want, bloom + dt * 6.0)            # 撐大很快
@@ -520,6 +537,22 @@ func _aim_state(dt: float) -> void:
 		var aim_time := AIM_TIME * (0.85 if mod.fc == "stereo" else 1.0) * (0.9 if Progress.has("f3") else 1.0)
 		bloom = want + (bloom - want) * exp(-dt * 3.0 / aim_time)
 	pen_hint = _pen_hint()
+	_check_block(dt)
+
+## 彈道有沒有被擋住：每 0.1 秒查一次，連續兩次結果一樣才換提示（邊走邊打時才不會一直閃）
+func _check_block(dt: float) -> void:
+	_block_tick -= dt
+	if _block_tick > 0.0:
+		return
+	_block_tick = 0.1
+	var use := slot_in_use()
+	var part := targeting.part()
+	var now := Vector3.INF
+	if not rig.free and part and use and use.muzzle and use.kind != "rkt":
+		now = LineOfFire.blocked_at(unit.get_world_3d().direct_space_state, use.muzzle.global_position, aim_now, muzzle_speed(), part.unit, unit.hit_rids)
+	if now.is_finite() == _block_last.is_finite():
+		blocked_at = now
+	_block_last = now
 
 ## 這一發打準星對到的地方會不會擊穿：從砲口往瞄準點打一條射線，拿到實際會打中的部位與那個面的法線，
 ## 用和 combat.hurt() 同一條規則算（穿深 < 裝甲 ÷ 入射角餘弦就跳彈）。散布會讓實際落點偏一點，所以差不多的時候算「不一定」。
@@ -555,6 +588,21 @@ func reach() -> float:
 	var use := slot_in_use()
 	return muzzle_speed() * (Arsenal.SHELL_LIFE if use and use.kind == "can" else 1.6)
 
+## 這隻手臂現在打 aim 這一點的散布（方向上加的亂數幅度）：武器本身的散布乘上縮圈，鎖定時再加前置量的估算誤差。開火和準圈都用這一個，圈多大就是多準
+func _spread(s: Slot, aim: Vector3) -> float:
+	var sp := float(stats.gatling.sp) * (1.6 if s.heavy else 1.0) * (1.0 + (bloom - 1.0) * 0.5) if s.kind == "gat" else float(cannon_stat(s).sp) * bloom
+	return sp + _lead_error(s, aim) / (sqrt(3.0) * maxf(1.0, s.muzzle.global_position.distance_to(aim)))
+
+## 前置量的估算誤差（公尺）：目標在砲彈飛行時間裡橫向移動的距離 × LEAD_ERROR
+func _lead_error(s: Slot, aim: Vector3) -> float:
+	var part := targeting.part()
+	if rig.free or part == null:
+		return 0.0
+	var moved := aim - part.aim_point()
+	var line := (aim - s.muzzle.global_position).normalized()
+	var side := (moved - line * moved.dot(line)).length()
+	return minf(LEAD_ERROR_MAX, side * float(LEAD_ERROR[s.kind]) * (0.33 if Progress.has("f5") else 1.0))
+
 ## 給介面畫散布圈：目前會用的那隻手臂的散布半徑（公尺，在瞄準點上），已經算進縮圈
 func spread_radius() -> float:
 	var use := slot_in_use()
@@ -562,8 +610,7 @@ func spread_radius() -> float:
 		return 0.0
 	if use.kind == "rkt":
 		return sqrt(2.0) * 1.3
-	var sp := float(stats.gatling.sp) * (1.6 if use.heavy else 1.0) * (1.0 + (bloom - 1.0) * 0.5) if use.kind == "gat" else float(cannon_stat(use).sp) * bloom
-	return sqrt(3.0) * sp * use.muzzle.global_position.distance_to(aim_now)
+	return sqrt(3.0) * _spread(use, aim_now) * use.muzzle.global_position.distance_to(aim_now)
 
 func _eject(s: Slot, size: Vector3, color: Color) -> void:
 	if s.muzzle == null:
@@ -587,7 +634,7 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	s.shells[shell] = int(s.shells[shell]) - 1
 	var m := s.muzzle.global_position
 	s.reload = float(st.cd)
-	shots.fire(unit, m, aim, float(st.sp) * bloom, st.v, st.pen, st.dmg, true, st.he, Arsenal.SHELL_LIFE, st.he_radius, rig.free)
+	shots.fire(unit, m, aim, _spread(s, aim), st.v, st.pen, st.dmg, true, st.he, Arsenal.SHELL_LIFE, st.he_radius, rig.free)
 	recoil = minf(4.0, recoil + 1.0)
 	bloom = minf(3.4, bloom + BLOOM_SHOT)
 	if mod.muz != "flash":                 # 消焰器：開主砲不會驚動敵人
@@ -612,7 +659,7 @@ func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	var m := s.muzzle.global_position
 	_gat_count += 1
 	var chain := 20.0 if Progress.has("sY") and _gat_count % 4 == 0 else 0.0   # 穿甲彈鏈
-	shots.fire(unit, m, aim, float(g.sp) * (1.6 if s.heavy else 1.0) * (1.0 + (bloom - 1.0) * 0.5), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg, false, 0.0, 1.6, 3.0, rig.free)
+	shots.fire(unit, m, aim, _spread(s, aim), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg, false, 0.0, 1.6, 3.0, rig.free)
 	_noise(1.5)
 	Sound.i.gatling(m, true)
 	rig.shake = maxf(rig.shake, 0.05)
