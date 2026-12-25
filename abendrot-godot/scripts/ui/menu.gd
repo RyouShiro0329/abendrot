@@ -791,7 +791,7 @@ func _process(dt: float) -> void:
 		_settings.tick(dt)
 
 # ───────────── 戰地百科 ─────────────
-## 資料在 assets/data/book.json（由 tools/bake_book.mjs 從舊版轉出）。整個畫面是可以轉的模型；
+## 資料在 assets/data/book.json（手寫的正本）。整個畫面是可以轉的模型；
 ## 上面篩選列（陣營、世代、類型），左邊部位，右邊單位清單，下面是說明。
 ## 戰地百科：整頁在 ui/book/book_page.gd（模型舞台、動作展示、資料各自一個檔）。這裡只負責把它放進畫面。
 var _book_page: BookPage
