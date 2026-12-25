@@ -1,20 +1,32 @@
 #!/bin/sh
-# Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3
-# 一、規則與資料檢查   二、戰場模擬（不開畫面，看戰場訊息）   選單操作   三、網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
+# Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3、xvfb-run
+#   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_old sim_new menu update_web visual）
+# 一、rules 規則與資料檢查   二、sim_old／sim_new 戰場模擬（不開畫面，看戰場訊息）   menu 選單操作
+# 三、update_web 遊戲內更新與網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、visual 畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
+# 各段彼此獨立，分兩輪同時跑：第一輪是照固定步長算的（模擬、畫面比對），機器忙也不影響結果；
+# 第二輪是看真實時間的（觸控、瀏覽器），只同時跑兩段，免得太忙造成假失敗。每段的輸出先存起來，最後照順序印。
 # 不包含 web-cloud.mjs（會讀寫正式的 Firebase 專案，只在主人同意時另外跑）。
 cd "$(dirname "$0")/.." || exit 1
 FAIL=0
 say() { echo; echo "== $1 =="; }
 need() { if echo "$OUT" | grep -q -e "$1"; then echo "通過 $2"; else echo "失敗 $2"; FAIL=1; fi; }
+# 每一段用自己的臨時存檔（同時跑才不會互相蓋掉，也不受這台機器上玩過的進度影響）；匯出範本要連過去才找得到
+own_save() { D=${XDG_DATA_HOME:-$HOME/.local/share}/godot; SAVE=$(mktemp -d); mkdir -p "$SAVE/godot"; for x in export_templates keystores; do [ -e "$D/$x" ] && ln -s "$D/$x" "$SAVE/godot/$x"; done; export XDG_DATA_HOME="$SAVE"; }
 # --fixed-fps 30：每一幀固定算 1/30 秒，不開畫面時才不會因為跑太快而幾乎沒有經過遊戲時間
 # 舊的模擬都是照舊圖 l1n 的位置寫的，所以固定開舊圖；新圖的模擬用 simb
 sim() { case " $* " in *" --map="*) M="";; *) M="--map=l1n";; esac; OUT=$(timeout 300 godot --headless --fixed-fps 30 --path . -- --shot=/dev/null --log $M "$@" 2>&1); if echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "失敗 有程式錯誤："; echo "$OUT" | grep -A2 "SCRIPT ERROR" | head -6; FAIL=1; fi; }
 
+
+rules() {
 say "一、規則與資料檢查"
 godot --headless --path . --import >/dev/null 2>&1
 OUT=$(godot --headless --path . -s tests/checks.gd 2>&1); echo "$OUT" | grep -E "^(通過|失敗|全部通過|有 )"
 echo "$OUT" | grep -q "^全部通過" || FAIL=1
+OUT=$(timeout 60 godot --headless --fixed-fps 60 --path . -s tests/fx-gait.gd 2>&1); echo "$OUT" | grep -E "^特效步態 失敗|SCRIPT ERROR"
+if echo "$OUT" | grep -q "^特效步態檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 特效與步態（$(echo "$OUT" | grep -c "^特效步態 通過") 項）"; else echo "失敗 特效與步態"; FAIL=1; fi
+}
 
+sim_old() {
 say "二、戰場模擬"
 sim --at=-60,-600 --orbit=0 --walk=5.4 --frames=700 --nofoes
 Z=$(echo "$OUT" | grep -o "座機位置 ([^)]*" | sed 's/.*, //'); echo "從灘頭往北走，停在 z=$Z（卵石堤前，應在 -536～-531）"
@@ -65,7 +77,9 @@ need "［點選］.*成功" "點一下畫面上的敵人會換成鎖定它"
 need "俯角修正 -1.6" "往上拖畫面可以把鏡頭壓到最低、再抬頭（照舊版 -1.6）"
 sim --editlayout --frames=60
 need "座機位置" "按鍵配置的編輯模式能啟動（沒有程式錯誤）"
+}
 
+sim_new() {
 say "新地圖 brv（製作中，和 l1n 並存）"
 simb() { sim --map=brv "$@"; }
 simb --frames=1100 --seed=3
@@ -108,7 +122,9 @@ simb --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --
 need "失去觀測，砲擊變得不準" "新圖：觀測所打掉後砲兵陣地打不準"
 simb --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=砲兵連發電機
 need "近砲兵陣地斷電停擺" "新圖：變電所打掉後近砲兵陣地停擺"
+}
 
+menu() {
 say "選單操作（要 xvfb-run，有畫面才收得到觸控）"
 drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate "$1" 2>&1 | grep "^結果"; }
 [ "$(drag --back)" = "結果 選單" ] && echo "通過 拖動捲動設定清單，放開不會按到手指下的鍵" || { echo "失敗 拖動捲動設定清單會按到手指下的鍵"; FAIL=1; }
@@ -122,7 +138,9 @@ OUT=$(timeout 600 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x
 if echo "$OUT" | grep -q "^百科檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰地百科：$(echo "$OUT" | grep "^百科 共" | cut -c4-)"; else echo "失敗 戰地百科逐台檢查"; echo "$OUT" | grep -E "^百科 失敗|SCRIPT ERROR" | head -8; FAIL=1; fi
 K=$(timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate --keep 2>&1 | grep "^捲動")
 echo "$K" | awk '{exit !($2 == $4 && $2 > 0)}' && echo "通過 在設定頁點選項，清單停在原處（$K）" || { echo "失敗 在設定頁點選項，清單跳走了（$K）"; FAIL=1; }
+}
 
+update_web() {
 say "遊戲內更新（下載流程、實際用舊版開機掛新版的更新包）"
 OUT=$(sh tests/update-download.sh 2>&1); echo "$OUT" | grep -E "^(通過|失敗)"; echo "$OUT" | grep -q "^更新下載 全部通過" || FAIL=1
 OUT=$(sh tests/update-e2e.sh 2>&1); echo "$OUT" | grep -E "^(通過|失敗|略過)"; echo "$OUT" | grep -q "^更新實際開機 全部通過\|^略過" || FAIL=1
@@ -135,12 +153,29 @@ SHOTS=${SHOTS:-/tmp}
 for t in web-smoke web-portrait; do OUT=$(timeout 600 node tests/$t.mjs "$SHOTS" 2>&1); need "沒有錯誤訊息" "$t（截圖在 $SHOTS，要親眼看）"; done
 OUT=$(timeout 300 node tests/web-import.mjs 2>&1); need "^通過" "web-import 匯入舊版進度"
 kill $SRV
+}
 
+visual() {
 say "四、畫面比對（只提醒，不算失敗）"
 OUT=$(sh tests/visual.sh 2>&1); echo "$OUT" | grep "^失敗\|^不同"
 echo "$OUT" | grep -q "^失敗" && FAIL=1
 N=$(echo "$OUT" | grep -c "^不同")
 if [ "$N" = 0 ]; then echo "$(echo "$OUT" | grep -c "^一致") 個鏡位都和基準圖一致"; else echo "提醒：有 $N 個鏡位和基準圖不同，去看 data/visual/ 的差異圖，確認是不是這次本來就要改的"; fi
+}
+
+LOGS=$(mktemp -d)
+part() { FAIL=0; T0=$(date +%s); own_save; $1 > "$LOGS/$1" 2>&1; echo "（$1 花了 $(( $(date +%s) - T0 )) 秒）" >> "$LOGS/$1"; echo $FAIL > "$LOGS/$1.fail"; rm -rf "$SAVE"; }
+if [ $# = 0 ]; then
+	(part rules)
+	(part sim_old) & A=$!; (part sim_new) & B=$!; (part visual) & C=$!; wait $A $B $C
+	(part menu) & A=$!; (part update_web) & B=$!; wait $A $B
+	set -- rules sim_old sim_new menu update_web visual
+else
+	for p in "$@"; do (part "$p"); done
+fi
+FAIL=0
+for p in "$@"; do cat "$LOGS/$p"; [ "$(cat "$LOGS/$p.fail" 2>/dev/null)" = 0 ] || FAIL=1; done
+rm -rf "$LOGS"
 echo
 [ $FAIL = 0 ] && echo "全部通過" || echo "有測試失敗"
 exit $FAIL

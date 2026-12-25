@@ -8,6 +8,8 @@ signal stepped(at: Vector3, foot_yaw: float)
 
 @export var data: Dictionary = {}
 
+const STRIDE := 1.25              # 一次踩地期間身體可以往前走幾個「腳的餘裕」（前半步加後半步，2.0 是理論上限）
+
 var obj := 0
 var is_player := false
 var is_static := false           # 固定不動的工事、火砲陣地
@@ -39,6 +41,8 @@ var _body: Node3D
 var _tur: Node3D
 var _arm: Node3D
 var _legs: Array[Leg] = []
+var _leg_room := INF             # 腳可以離站立位置多遠（取最短的那條腿，見 Leg.room）
+var _leg_groups := 0             # 腿分成幾組輪流跨
 var _bob := 0.0
 var _lean := 0.0
 var _time := 0.0
@@ -102,6 +106,11 @@ func _ready() -> void:
 		if parts.has(lk):
 			l.part = parts[lk]
 			(parts[lk] as Part).leg = l
+	var groups := {}
+	for l in _legs:
+		_leg_room = minf(_leg_room, l.room(body_height()))
+		groups[l.grp] = true
+	_leg_groups = groups.size()
 	# 混凝土工事與火砲陣地不會晃（主人 2026-12-19）：擺好之後就不必每幀更新
 	var sp: Dictionary = data.get("sp", {}) if data.get("sp") is Dictionary else {}
 	is_static = data.get("kind", "") == "e" or sp.get("stat", false)
@@ -229,18 +238,30 @@ func _home(l: Leg) -> Vector3:
 	p.y = Gfx.height(p.x, p.z)
 	return p
 
+## 跨一步要多久：走得快，步頻就跟著變快，腳才不會落後到腿拉不住（一條腿踩著的時候，其他幾組要輪流跨完）
+func _step_seconds() -> float:
+	var speed := vel.length()
+	if speed < 0.5 or _leg_groups < 2:
+		return step_time
+	return clampf(_leg_room * STRIDE / (speed * (_leg_groups - 1)), 0.07, step_time)
+
 ## 落腳：踩著的腳離該踩的地方太遠就跨一步。雙足一次只動一條腿，多足同一組的腿一起動。
 func _gait(dt: float) -> void:
 	var moving_grp := -1
+	var moving_t := 0.0
+	var seconds := _step_seconds()
+	var lead := (vel * maxf(0.2 if is_player else 0.24, seconds * 0.6)).limit_length(_leg_room * 0.8)   # 往前進方向多踩一點
 	for l in _legs:
 		if l.part and not l.part.alive:
 			continue
 		if l.t >= 1.0:
 			continue
-		moving_grp = l.grp
-		l.t = minf(1.0, l.t + dt / step_time)
+		l.t = minf(1.0, l.t + dt / seconds)
+		if l.t < 1.0:
+			moving_grp = l.grp
+			moving_t = maxf(moving_t, l.t)
 		var e := l.t * l.t * (3.0 - 2.0 * l.t)
-		var to := _home(l) + vel * (0.2 if is_player else 0.24)   # 往前進方向多踩一點
+		var to := _home(l) + lead
 		to.y = Gfx.height(to.x, to.z)
 		l.to = to
 		l.foot = l.from.lerp(to, e)
@@ -251,7 +272,8 @@ func _gait(dt: float) -> void:
 			stepped.emit(l.foot, l.yaw)
 	var threshold := 0.22
 	if vel.length() > 0.3:
-		threshold = 0.55 if is_player else 0.7
+		threshold = minf(0.55 if is_player else 0.7, _leg_room * 0.5)   # 腿短的（蜘蛛型）要早一點跨
+	var ahead := Vector2(vel.x, vel.z).normalized() if vel.length() > 0.3 else Vector2.ZERO
 	var best: Leg = null
 	if not mobile:
 		return
@@ -259,8 +281,11 @@ func _gait(dt: float) -> void:
 		if l.t < 1.0 or (l.part and not l.part.alive):
 			continue
 		var h := _home(l)
-		l.off = Vector2(h.x - l.foot.x, h.z - l.foot.z).length() + absf(angle_difference(yaw, l.yaw)) * 0.5
-		if l.off > threshold and (moving_grp < 0 or (not is_player and l.grp == moving_grp)):
+		var lag := Vector2(h.x - l.foot.x, h.z - l.foot.z)
+		lag -= ahead * minf(0.0, lag.dot(ahead))      # 踩在前面的不算落後：不然剛落地的腳會馬上又被選去跨，另一組永遠輪不到
+		l.off = lag.length() + absf(angle_difference(yaw, l.yaw)) * 0.5
+		# 同一組的腿要一起跨；那組已經跨到一半才想加入的不行，不然會一條接一條，另一組一直等
+		if l.off > threshold and (moving_grp < 0 or (not is_player and l.grp == moving_grp and moving_t < 0.35)):
 			threshold = l.off
 			best = l
 	if best == null:

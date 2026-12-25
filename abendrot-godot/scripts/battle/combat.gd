@@ -107,19 +107,13 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 		if not big and Progress.has("sX") and ai and ai.brain(u):
 			ai.brain(u).suppressed_until = clock + 3.0   # 壓制射擊
 	var crit := not ric and big and randf() < 0.12
+	var size := Gunfire.tier(dmg, big)                # 口徑等級，決定火花與聲音的大小
 	p.set_hit(1.0 if big else 0.55)
 	if ric:
 		d *= 0.5 if p.kind == "plate" else 0.25
 		var r := dir - n * 2.0 * dir.dot(n)
-		fx.sparks(at, 20 if big else 4, r, 13.0)
-		Sound.i.ricochet(at)
-		if big:
-			fx.flash(at, 1.1, 1.8)
-			var a := fx.dot(at, r * 20.0 + Vector3(0, 2, 0), 0.12, Color(1, 0.85, 0.5), 0.3, 2)
-			a.stretch = 7.0
-			fx.smoke(at, 2, 0.45, Color(0.7, 0.68, 0.64), 0.8)
-			var b := fx.dot(at, r * 26.0 + Vector3(0, 3, 0), 0.16, Color(1, 0.7, 0.3), 0.4, 2)
-			b.stretch = 9.0
+		Impact.ricochet(fx, at, r, size)
+		Sound.i.ricochet(at, size)
 		if not u.is_player and big:
 			last_hit = {unit = u, text = "跳彈", style = "g", at = clock, pos = at}
 		if not u.is_player and (big or _small_label <= 0.0):
@@ -128,20 +122,9 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	else:
 		if crit:
 			d *= 1.7
-		fx.sparks(at, 26 if big else 4, n)
+		Impact.pierce(fx, at, n, size, _tone(u))
 		if big:
-			fx.flash(at, 1.9, 3.0)
-			fx.dot(at, Vector3.ZERO, 1.5, Color(1, 0.9, 0.6), 0.06, 1).fade = false
-			for j in 10:
-				var q := ((Vector3(randf_range(-1, 1), randf_range(-0.2, 1.2), randf_range(-1, 1)).normalized() + n * 1.2).normalized()) * randf_range(6, 14)
-				var s := fx.dot(at, q, 0.1, Color(1, 0.55, 0.2), randf_range(0.4, 0.9), 2)
-				s.stretch = 5.0; s.gravity = -14.0; s.drag = 0.4
-			for j in 3:
-				var f := fx.dot(at, n * 1.2 + Vector3(0, 0.4, 0), randf_range(0.3, 0.5), Color(1, 0.5, 0.12), randf_range(0.15, 0.3), 3)
-				f.grow = 0.6; f.drag = 3.0
-			fx.smoke(at, 4, 0.75, Color(0.22, 0.21, 0.2), 1.8)
-			fx.splinter(at, 6, _tone(u), 4.5, 0.13)
-			Sound.i.hit(at)
+			Sound.i.hit(at, size)
 			if not u.is_player:
 				noted.emit(at, ("致命一擊 -" if crit else "-") + str(roundi(d)), "r" if crit else "w")
 				last_hit = {unit = u, text = "擊穿 -%d" % roundi(d), style = "y", at = clock, pos = at}
@@ -491,17 +474,19 @@ func kill(u: Unit, ammo: bool) -> void:
 	killed.emit(u, ammo)
 
 ## 場景物件中彈或被撞。i＝物件序號
-func hit_prop(i: int, at: Vector3, dmg: float, big: bool) -> void:
+func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> void:
 	if i < 0 or i >= map.props.size() or map.props[i] == null:
 		return
 	var p: Dictionary = map.prop_info[i]
+	var size := Gunfire.tier(dmg, big)
 	if p.kind == "hedge" and big:
 		dmg *= 2.2                                    # 主砲轟樹籬特別有效
 	var v := Gfx.hex(int(p.col))
 	var col := Color(v.x, v.y, v.z)
-	fx.dust(at, 6 if big else 1, 0.9 if big else 0.4, Color(col.r * 0.95, col.g * 0.95, col.b * 0.95))
-	if big:
-		fx.splinter(at, 5, col, 4.0, 0.2)
+	if crushed:
+		Impact.crush(fx, at, big, col)
+	else:
+		Impact.scenery(fx, at, size, col, p.kind == "hedge" or p.kind == "tree" or p.kind == "bush")
 	if not p.has("hp"):
 		return                                        # 打不壞的（房屋、碉堡）
 	p.hp -= dmg

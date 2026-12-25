@@ -68,7 +68,10 @@
 | `scripts/units/leg.gd` | 一條腿的資料與關節角度計算 |
 | `scripts/units/player_builder.gd` | 依配備組出座機：比對各選項的模型差異，接上或拆掉零件 |
 | `scripts/units/unit_catalog.gd` | 單位清單：用序號或檔名產生單位 |
-| `scripts/fx/particle_field.gd` | 粒子池（會飛的粒子、地面印記） |
+| `scripts/fx/particles.gd` | 會飛的粒子池：只在產生時寫一次資料，之後由顯示卡依時間推算 |
+| `scripts/fx/decals.gd` | 地面印記（腳印、焦痕） |
+| `scripts/fx/gunfire.gd` | 開火特效：砲口、彈頭、落地，照口徑分五級（等級由 `tier()` 判斷） |
+| `scripts/fx/impact.gd` | 命中特效：擊穿、跳彈、打中場景物件、高爆彈與曲射彈爆炸，同樣分級 |
 | `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印、焦痕 |
 | `scripts/fx/chips.gd`、`debris.gd` | 飛散的碎塊；被打飛的零件 |
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
@@ -100,6 +103,7 @@
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |
 | `tests/run_all.sh` | 整套回歸測試（說明在 `tests/README.md`） |
 | `tests/checks.gd` | 規則與資料檢查 |
+| `tests/fx-gait.gd` | 特效與步態檢查（腿不會被拉長、粒子池、口徑分級），約一秒 |
 | `tests/web-smoke.mjs` | 網頁版冒煙測試 |
 | `tests/web-portrait.mjs` | 直拿時畫面轉 90 度的測試 |
 | `tests/web-import.mjs` | 舊版進度匯入測試 |
@@ -146,6 +150,6 @@ godot --headless --path abendrot-godot -s tools/import_map.gd
 ## 畫面做法（和舊版不同的地方）
 
 - Godot 的表面著色器一次只能輸出一張畫面，所以每個模型放兩份：本體畫顏色（第 1 層），分身畫編號（第 2 層）。新增任何看得見的模型都要經過 `Gfx.dress()`，否則不會有描邊。
-- 粒子也一樣有顏色版和編號版兩份（`ParticleField` 會自己建），兩份共用 `particle_common.gdshaderinc`，形狀才會一致。
+- 粒子也一樣有顏色版和編號版兩份（`Particles` 會自己建），兩份共用 `particle_common.gdshaderinc`，形狀才會一致。粒子的運動公式也在那裡（阻力加重力的公式解），腳本不逐顆計算。
 - 編號畫面不能直接把編號當顏色寫，很暗的數值會被算繪器壓掉；編碼方式寫在 `shaders/ident.gdshader` 開頭。
 - 陰影用 Godot 內建的平行光陰影（硬邊）。光影在著色器的 `light()` 裡算，數值照 `docs/ART_STYLE.md`。

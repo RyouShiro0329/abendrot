@@ -5,8 +5,8 @@ extends Node3D
 const SMOKE := Color(0.17, 0.15, 0.13)
 const DUST := Color(0.72, 0.62, 0.44)
 
-var particles := ParticleField.new(1600, false)
-var decals := ParticleField.new(260, true)
+var particles := Particles.new(2200)
+var decals := Decals.new(260)
 var chips := Chips.new()
 var debris := Debris.new()
 var _flash := Vector4.ZERO
@@ -21,8 +21,8 @@ func _process(dt: float) -> void:
 	_flash.w *= exp(-dt * 22.0)      # 閃光照亮周圍，很快熄掉
 	RenderingServer.global_shader_parameter_set("px_flash", _flash)
 
-func _dot(p: Vector3, v: Vector3, size: float, color: Color, alpha: float, life: float) -> ParticleField.Dot:
-	var d := ParticleField.Dot.new()
+func _dot(p: Vector3, v: Vector3, size: float, color: Color, alpha: float, life: float) -> Particles.Dot:
+	var d := Particles.Dot.new()
 	d.pos = p
 	d.vel = v
 	d.size = size
@@ -158,7 +158,7 @@ func splinter(p: Vector3, count: int, color: Color, power := 5.0, size := 0.16) 
 			Vector3(randf_range(0.4, 1.4), randf_range(0.3, 0.8), randf_range(0.6, 1.9)) * size, Color(color.r * f, color.g * f, color.b * f))
 
 ## 一顆自訂的粒子（曳光、火舌等零星效果用）
-func dot(p: Vector3, v: Vector3, size: float, color: Color, life: float, kind := 0) -> ParticleField.Dot:
+func dot(p: Vector3, v: Vector3, size: float, color: Color, life: float, kind := 0) -> Particles.Dot:
 	var d := _dot(p, v, size, color, color.a, life)
 	d.kind = kind
 	particles.add(d)
@@ -166,14 +166,8 @@ func dot(p: Vector3, v: Vector3, size: float, color: Color, life: float, kind :=
 
 ## 地面焦痕
 func scorch(p: Vector3, size: float) -> void:
-	var d := _dot(Vector3(p.x, Gfx.height(p.x, p.z) + 0.05, p.z), Vector3.ZERO, size, Color(0.16, 0.14, 0.12), 0.8, 1.0)
-	d.kind = 1
-	decals.stamp(d)
+	decals.stamp(Vector3(p.x, Gfx.height(p.x, p.z) + 0.05, p.z), size, Color(0.16, 0.14, 0.12, 0.8), true)
 
 ## 腳印。座機是長方形，敵機是一攤壓痕
 func footprint(p: Vector3, foot_yaw: float, is_player: bool) -> void:
-	var d := _dot(p + Vector3(0, 0.04, 0), Vector3.ZERO, 0.7 if is_player else 1.15, Color(0.5, 0.4, 0.28), 0.62, 1.0)
-	d.kind = 0 if is_player else 1
-	d.stretch = 1.6 if is_player else 1.0
-	d.rot = foot_yaw
-	decals.stamp(d)
+	decals.stamp(p + Vector3(0, 0.04, 0), 0.7 if is_player else 1.15, Color(0.5, 0.4, 0.28, 0.62), not is_player, 1.6 if is_player else 1.0, foot_yaw)

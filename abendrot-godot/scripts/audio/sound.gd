@@ -133,11 +133,12 @@ func artillery(at: Vector3, k := 1.0) -> void:
 func whistle() -> void:
 	play("whistle", 0.9)
 
-func ricochet(at: Vector3) -> void:
-	play("ping", 0.4, randf_range(0.8, 1.2), at)
+## 命中與跳彈。t＝口徑等級（fx/gunfire.gd）：口徑越大越低沉、越響
+func ricochet(at: Vector3, t := Gunfire.MEDIUM) -> void:
+	play("ping", [0.22, 0.3, 0.36, 0.4, 0.5][t], [1.35, 1.15, 1.08, 1.0, 0.82][t] * randf_range(0.85, 1.15), at)
 
-func hit(at: Vector3) -> void:
-	play("hit", 0.75, 1.0, at)
+func hit(at: Vector3, t := Gunfire.MEDIUM) -> void:
+	play("hit", [0.3, 0.45, 0.62, 0.75, 0.95][t], [1.4, 1.2, 1.12, 1.0, 0.84][t], at)
 
 func step(at: Vector3, k := 1.0) -> void:
 	play("step", 0.42 * k, 0.85 / sqrt(k), at)

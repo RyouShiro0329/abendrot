@@ -40,8 +40,8 @@ func _ready() -> void:
 	_view.world.add_child(craft)
 	craft.position = Vector3(0, 0, 14)
 	_view.world.add_child(_fx)
-	for f in [_fx.particles, _fx.decals]:
-		(f as ParticleField).warm(true)
+	_fx.particles.warm(true)
+	_fx.decals.warm(true)
 	_fx.chips.add(Vector3(0, 1, 0), Vector3.ZERO, Vector3.ONE * 0.3, Color.GRAY)
 	_damage.size = Vector2i(64, 64)
 	add_child(_damage)

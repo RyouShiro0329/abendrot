@@ -72,11 +72,10 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 	var body: Object = hit.collider
 	if body.has_meta("part"):
 		var part: Part = body.get_meta("part")
-		fx.dot(at, Vector3.ZERO, 1.3 if s.big else 0.5, Color(1, 0.75, 0.35), 0.07, 1).fade = false
 		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.by)
 		if s.he > 0.0:
 			combat.splash(part.unit, at, s.he_radius, s.he, part)
-			fx.boom(at, 0.6)
+			Impact.shell(fx, at, s.tier)
 	elif body.has_meta("prop"):
 		combat.hit_prop(int(body.get_meta("prop")), at, s.dmg, s.big)
 
