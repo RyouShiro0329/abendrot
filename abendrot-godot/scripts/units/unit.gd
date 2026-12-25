@@ -43,6 +43,7 @@ var _arm: Node3D
 var _legs: Array[Leg] = []
 var _leg_room := INF             # 腳可以離站立位置多遠（取最短的那條腿，見 Leg.room）
 var _leg_groups := 0             # 腿分成幾組輪流跨
+var _behind := 0.0               # 步態小步計算時，離這一幀結束還有幾秒（見 _walk）
 var _bob := 0.0
 var _lean := 0.0
 var _time := 0.0
@@ -204,7 +205,7 @@ func _tick(dt: float) -> void:
 	_time += dt
 	# 位置由操控它的程式更新（座機：battle/player_control.gd；敵方：battle/ai/enemy_ai.gd），因為移動完要先做擋路判定
 	if is_nan(ride_y) or vel.length() > 0.1:   # 搭在登陸艇上被載著走的時候不邁步
-		_gait(dt)
+		_walk(dt)
 	_pose(dt)
 	var flashing := false
 	for k in parts:                # 中彈閃白很快退掉
@@ -234,7 +235,7 @@ func burn_tick(dt: float) -> bool:
 
 ## 這條腿在車體目前位置下該踩的地方
 func _home(l: Leg) -> Vector3:
-	var p := pos + Vector3(l.home.x, 0.0, l.home.z).rotated(Vector3.UP, yaw)
+	var p := pos - vel * _behind + Vector3(l.home.x, 0.0, l.home.z).rotated(Vector3.UP, yaw)
 	p.y = Gfx.height(p.x, p.z)
 	return p
 
@@ -244,6 +245,17 @@ func _step_seconds() -> float:
 	if speed < 0.5 or _leg_groups < 2:
 		return step_time
 	return clampf(_leg_room * STRIDE / (speed * (_leg_groups - 1)), 0.07, step_time)
+
+## 步態切成不超過 1/60 秒的小步算：掉到每秒十幾幀時，一幀走的距離就超過短腿的餘裕，整幀算一次腳會跟不上。
+## 每一小步都用車體「當時」的位置（_behind＝離這一幀結束還有幾秒）
+func _walk(dt: float) -> void:
+	if _legs.is_empty():
+		return
+	var n := clampi(ceili(dt * 60.0 - 0.01), 1, 12)
+	for i in n:
+		_behind = dt * (1.0 - float(i + 1) / n)
+		_gait(dt / n)
+	_behind = 0.0
 
 ## 落腳：踩著的腳離該踩的地方太遠就跨一步。雙足一次只動一條腿，多足同一組的腿一起動。
 func _gait(dt: float) -> void:

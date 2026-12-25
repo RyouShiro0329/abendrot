@@ -1,5 +1,6 @@
 extends SceneTree
 # 特效與步態的快速檢查（不開畫面，約一秒）。用法：godot --headless --fixed-fps 60 --path abendrot-godot -s tests/fx-gait.gd
+# run_all.sh 用 60 幀和 12 幀各跑一次：手機掉幀時步伐也不能跟不上（2026-12-25 只測 60 幀時漏掉過）
 #   步態：有腿的單位用戰場上的速度走、轉彎、側移、倒退，髖到腳踝的距離都不能超過腿長（超過就是腳被拖在後面、整條腿拉長；主人 2026-12-23）
 #   粒子池：還有空位時不能蓋掉活著的；曳光這種只活一幀的不能擠掉別人；塞爆時不會出錯
 #   分級：口徑越大，開火、擊穿、跳彈的粒子越多；曲射彈的爆炸跟著爆風半徑變大
@@ -40,9 +41,10 @@ func _gait() -> void:
 			for l: Leg in u._legs:
 				steps[l] = 0
 			for i in 200:
-				u.yaw += float(c[2]) / 60.0
+				var dt := root.get_process_delta_time()
+				u.yaw += float(c[2]) * dt
 				u.vel = Vector3(0, 0, float(c[0])).rotated(Vector3.UP, u.yaw + float(c[1]))
-				u.pos += u.vel / 60.0
+				u.pos += u.vel * dt
 				await process_frame
 				for l: Leg in u._legs:
 					if l.t < 1.0:
