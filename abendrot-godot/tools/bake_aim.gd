@@ -4,7 +4,9 @@ extends SceneTree
 #（打到選定的部位算 1、打到同一台的其他部位算 0.5、落空算 0；越靠近圈的正中央越重要，因為距離近的時候圈更小）。
 # 埋在地面以下的不算（迫擊砲坑）。外框正中間分數夠好的就不記，照舊瞄正中間。
 # 地面單位從水平方向看；飛行單位是從地面抬頭打，所以改從下方往上 30 度看。
-# 用法：godot --headless --path abendrot-godot -s tools/bake_aim.gd      （單位模型有更新時重跑；產生出來的，不手改）
+# 另外看瞄準點本身那條線打不打得到（佔 25 分）：三腳架這種細長的東西，周圍打得到、正中間卻是空的。
+# 用法：godot --headless --path abendrot-godot -s tools/bake_aim.gd      （全部約 5 分鐘；單位模型有更新時重跑；產生出來的，不手改）
+#       後面加 -- 檔名 檔名… 只重算那幾種，其他保留原樣
 
 const DIRS := 12
 const R := 0.5            # 散布圈大約的半徑（主砲在 40 公尺左右）
@@ -22,10 +24,14 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	var out := {}
+	var only := OS.get_cmdline_user_args()
+	var out: Dictionary = {} if only.is_empty() else JSON.parse_string(FileAccess.get_file_as_string("res://assets/units/aim.json"))
 	var n := 0
 	for e: Dictionary in UnitCatalog.all():
 		var file := str(e.file)
+		if not only.is_empty() and not only.has(file):
+			continue
+		out.erase(file)
 		var u := UnitCatalog.make(file)
 		root.add_child(u)
 		for i in 2:
@@ -122,7 +128,8 @@ func _score(p: Vector3, id: int) -> float:
 					continue
 				var v: int = g.cells[y * int(g.w) + x]
 				got += weight * (1.0 if v == id else (0.5 if v > 0 else 0.0))
-		sum += got / total
+		var straight: bool = cx >= 0 and cy >= 0 and cx < int(g.w) and cy < int(g.h) and g.cells[cy * int(g.w) + cx] > 0
+		sum += 0.75 * got / total + (0.25 if straight else 0.0)
 	return sum / DIRS
 
 ## 外框裡切格子找分數最高的點；差不多好的（97% 以上）挑離正中間最近的，免得瞄準點跑到邊邊

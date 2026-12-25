@@ -2,13 +2,17 @@ extends "res://tests/battle_case.gd"
 # 鎖定射擊準不準（2026-12-25 主人發現：鎖定、圈很小，摩托車卻一直打不到）：
 # 一、每種敵方單位，從四周 24 個方向瞄車體的瞄準點，射線都要打得到那台（不會瞄在天線旁邊的空隙）；
 # 二、實際開火：目標照常行動，數每一發的下場。被樹籬、房屋擋住的不算，剩下的命中率要夠高。
+# 　　固定工事也打：托布魯克機槍坑有大半在地面以下，原本瞄在坑底，一發都打不中。
 # 用法見 battle_case.gd；開場參數寫在 run_all.sh 的 sim_moves（位置要空曠）。
+
+## 車體本身就是鏤空的，正中央那條線有些方向一定會從空隙穿過（實際開火有散布，打得中，見下面的開火檢查）
+const LATTICE := {"emp_fmg": 17}
 
 func cases() -> void:
 	bt._ended = true                       # 只留一台目標，不要被當成作戰目標全部完成
 	await _points()
 	var pick := {}
-	for id in ["kw", "ir", "th"]:
+	for id in ["kw", "ir", "th", "tbmg", "fmg"]:
 		pick[id] = nearest(id)
 	for u: Unit in bt.combat.units.duplicate():
 		bt.combat.units.erase(u)
@@ -16,6 +20,8 @@ func cases() -> void:
 	await _shoot(pick.kw, "摩托車", "can", 30.0, 0.85)
 	await _shoot(pick.ir, "水陸車", "gat", 30.0, 0.88)
 	await _shoot(pick.th, "直升機", "gat", 45.0, 0.6)
+	await _shoot(pick.tbmg, "托布魯克機槍坑", "gat", 35.0, 0.5)
+	await _shoot(pick.fmg, "野戰機槍", "gat", 35.0, 0.7)
 
 func _points() -> void:
 	var bad := []
@@ -34,7 +40,7 @@ func _points() -> void:
 				var from := at + Vector3(sin(a) * 60.0, -35.0 if u.data.get("air", false) else 1.0, cos(a) * 60.0)
 				var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, at + (at - from).normalized() * 8.0, Gfx.HIT_UNIT, bt.player.hit_rids))
 				hit += int(not r.is_empty())
-			if hit < 22:
+			if hit < int(LATTICE.get(str(e.file), 22)):
 				bad.append("%s %d/24" % [e.file, hit])
 		u.free()
 	say(n > 50 and bad.is_empty(), "瞄準點從四周都打得到", "%d 種單位%s" % [n, "" if bad.is_empty() else "，打不到的：" + "、".join(bad)])
