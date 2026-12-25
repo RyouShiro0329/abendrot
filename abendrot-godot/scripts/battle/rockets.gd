@@ -50,7 +50,7 @@ func _process(dt: float) -> void:
 	for s in _shells:
 		s.t += dt
 		if s.home and s.t > 0.35 and s.home.alive and s.home.unit.alive:   # 飛彈：發射 0.35 秒後轉向追蹤鎖定的部位
-			var want := (s.home.center() - s.p).normalized() * maxf(34.0, s.v.length())
+			var want := (s.home.aim_point() - s.p).normalized() * maxf(34.0, s.v.length())
 			s.v = s.v.lerp(want, minf(1.0, dt * 3.2))
 		else:
 			s.v.y -= 9.8 * dt

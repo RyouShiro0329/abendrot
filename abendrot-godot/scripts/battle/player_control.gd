@@ -397,9 +397,9 @@ func _process(dt: float) -> void:
 	for s in slots:
 		s.want = maxf(0.0, s.want - dt)
 		if s.kind == "can":
-			_cannon(s, s.want > 0.0, ready, aim, dt)
+			_cannon(s, s.want > 0.0, ready, _aim_for(s, aim), dt)
 		elif s.kind == "gat":
-			_gatling(s, controls.is_held(button_of(s)) or s.want > 0.0, ready, aim, dt)
+			_gatling(s, controls.is_held(button_of(s)) or s.want > 0.0, ready, _aim_for(s, aim), dt)
 		elif s.kind == "rkt":
 			_rocket_pod(s, s.want > 0.0, ready, aim, dt)
 	_back(aim, dt)
@@ -430,7 +430,7 @@ func _move(dt: float) -> void:
 		if p.has("seg"):
 			combat.noted.emit(unit.pos + Vector3(0, 3.5, 0), {"wire": "壓垮鐵絲網", "sand": "推倒沙包牆", "brick": "推倒石牆"}.get(p.kind, "推倒樹籬"), "y")
 
-## 瞄準點：有鎖定就瞄選定的部位（算上砲彈飛行時間的提前量），沒有就瞄砲口前方 40 公尺
+## 瞄準點：有鎖定就瞄選定的部位（算上目前這隻手臂的提前量），沒有就瞄砲口前方 40 公尺
 func _aim_point() -> Vector3:
 	var a := rig.orbit
 	targeting.update(unit, a)
@@ -440,12 +440,42 @@ func _aim_point() -> Vector3:
 		combat.focus = free_part
 		return free_point
 	if targeting.foe and part:
-		var c := part.center()
 		combat.focus = part
-		var shell_speed := float(Arsenal.SHELLS[shell].v) if Progress.has("f5") else 62.0   # 沒有火控計算機時一律用 62 公尺／秒估前置量
-		return c + targeting.foe.vel * (c.distance_to(unit.pos) / shell_speed)
+		var use := slot_in_use()
+		return _lead(part, use) if use else _lead_from(part, unit.pos, 62.0)
 	combat.focus = null
 	return unit.pos + Vector3(sin(a), 0, cos(a)) * 40.0 + Vector3(0, 2.4, 0)
+
+## 這隻手臂鎖定射擊要打的點。兩臂的初速不同，前置量各算各的（原本機砲每秒 75 公尺也照主砲的 62 公尺算，打在移動目標的前面）。
+## 主砲：沒有「火控計算機」（天賦 f5）時，照這門砲打標準穿甲彈的初速估；有的話照目前這種彈的實際初速算
+func _lead(part: Part, s: Slot) -> Vector3:
+	var speed := 62.0
+	if s.kind == "gat":
+		speed = Arsenal.GATLING_SPEED
+	elif s.kind == "can":
+		speed = float(cannon_stat(s).v) if Progress.has("f5") else float(Arsenal.SHELLS.ap.v) * (1.3 if s.long else 1.0)
+	return _lead_from(part, s.muzzle.global_position if s.muzzle else unit.pos, speed)
+
+## 目標照現在的速度走，砲彈從 from 以 speed 飛過去會在哪裡碰上：先用現在的距離估飛行時間，再用估出來的點修兩次。
+## 地面單位的高低跟著地形走，飛行單位另外加上爬升、下降
+func _lead_from(part: Part, from: Vector3, speed: float) -> Vector3:
+	var u := part.unit
+	var c := part.aim_point()
+	var at := c
+	if u.vel.length() < 0.1 and absf(u.climb) < 0.1:
+		return c
+	for i in 3:
+		var t := from.distance_to(at) / speed
+		at = c + Vector3(u.vel.x, u.climb, u.vel.z) * t
+		var slope := Gfx.height(at.x, at.z) - Gfx.height(c.x, c.z)
+		var run := Vector2(at.x - c.x, at.z - c.z).length()
+		at.y += clampf(slope, -run * 0.6, run * 0.6)      # 前面是懸崖邊就不要跟著跳下去
+	return at
+
+## 這隻手臂現在該打哪裡：鎖定時各算各的前置量，自由瞄準與沒有目標時兩臂同一點
+func _aim_for(s: Slot, aim: Vector3) -> Vector3:
+	var part := targeting.part()
+	return aim if rig.free or part == null or s == null else _lead(part, s)
 
 ## 自由瞄準：從鏡頭沿畫面中心打一條 200 公尺的射線，打到單位、場景物件或地面的那一點就是瞄準點
 func _free_ray() -> void:

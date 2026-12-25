@@ -75,6 +75,7 @@
 | `scripts/units/rotor.gd`、`sensor_eye.gd`、`mast.gd` | 會動的零件：旋翼與螺旋槳、圓頂感測罩、報喪人的雲梯（戰場與戰地百科共用） |
 | `scripts/units/player_builder.gd` | 依配備組出座機：比對各選項的模型差異，接上或拆掉零件 |
 | `scripts/units/unit_catalog.gd` | 單位清單：用序號或檔名產生單位 |
+| `scripts/units/aim_points.gd` | 鎖定射擊要瞄部位的哪裡（資料在 `assets/units/aim.json`，由 `tools/bake_aim.gd` 產生，**單位模型有更新時要重跑**） |
 | `scripts/fx/particles.gd` | 會飛的粒子池：只在產生時寫一次資料，之後由顯示卡依時間推算 |
 | `scripts/fx/decals.gd` | 地面印記（腳印、焦痕） |
 | `scripts/fx/gunfire.gd` | 開火特效：砲口、彈頭、落地，照口徑分五級（等級由 `tier()` 判斷） |

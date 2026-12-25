@@ -727,8 +727,8 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 	else:
 		if pilot.targeting.foe == null or part == null:
 			return
-		p = _screen(part.center())
-		if not view.is_in_front(part.center()):
+		p = _screen(part.aim_point())
+		if not view.is_in_front(part.aim_point()):
 			p = c - (p - c).normalized() * s.length()
 		var lim := Vector2(s.x * 0.46, s.y * 0.44)
 		off = absf(p.x - c.x) > lim.x or absf(p.y - c.y) > lim.y

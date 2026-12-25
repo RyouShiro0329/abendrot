@@ -34,8 +34,12 @@ Z=$(echo "$OUT" | grep -o "座機位置 ([^)]*" | sed 's/.*, //'); echo "從灘�
 python3 -c "import sys; z=float('$Z' or 0); sys.exit(0 if -732 <= z <= -722 else 1)" && echo "通過 海堤擋得住座機" || { echo "失敗 海堤擋不住座機"; FAIL=1; }
 sim --at=-468,-212 --orbit=0 --walk=5.4 --frames=600 --nofoes
 need "推倒樹籬" "硬擠可以推倒樹籬"
-sim --at=-110,-530 --orbit=0 --fire --frames=700 --grace=99 --seed=3
-need "擊毀\|喪失戰鬥能力" "主砲連續射擊能擊毀戰車"
+# 迎面打戰車約三成會跳彈，只看一組亂數會被運氣左右（2026-12-25：新舊程式各跑 20 組，都有一兩組 14 發打不死），所以打三場：
+# 至少兩場擊毀，而且每場 14 發、三場合計至少 30 發打在敵人身上（擊穿或跳彈）
+KILLS=0; HITS=0
+for R in 3 4 5; do sim --at=-110,-530 --orbit=0 --fire --frames=700 --grace=99 --seed=$R; echo "$OUT" | grep -q "擊毀\|喪失戰鬥能力" && KILLS=$((KILLS + 1)); HITS=$((HITS + $(echo "$OUT" | grep -c "戰場］\(跳彈\|致命一擊\|-[0-9]\)"))); done
+if [ $KILLS -ge 2 ]; then echo "通過 主砲連續射擊能擊毀戰車（三場裡 $KILLS 場）"; else echo "失敗 主砲連續射擊能擊毀戰車（三場裡 $KILLS 場）"; FAIL=1; fi
+if [ $HITS -ge 30 ]; then echo "通過 鎖定戰車打得中（42 發中 $HITS 發）"; else echo "失敗 鎖定戰車打得中（42 發中 $HITS 發）"; FAIL=1; fi
 need "-[0-9]" "擊穿時有傷害數字"
 sim --frames=1100 --seed=3            # 開場先演約 15 秒的登陸過場，再加 6 秒保護時間
 need "海岸砲正在打登陸艇" "登陸過場：海岸砲會打登陸艇"
@@ -114,7 +118,7 @@ need "近砲兵陣地斷電停擺" "變電所打掉後近砲兵陣地停擺"
 }
 
 sim_moves() {
-say "二、戰場模擬：敵軍動作、支援機、戰場設定"
+say "二、戰場模擬：敵軍動作、支援機、戰場設定、鎖定射擊"
 # 直接讀單位的狀態來判斷（tests/battle_case.gd），分兩批、每批三場同時跑
 one_case() { L=$1; F=$2; shift 2; timeout 200 godot --headless --fixed-fps 30 --path . -s tests/$F.gd -- --norotate --battle --seed=3 "$@" > "$CASES/$L" 2>&1; }
 CASES=$(mktemp -d)
@@ -126,7 +130,8 @@ one_case 支援機 support-planes --nocine --at=-30,-600 --grace=99 --calm &
 one_case 戰場設定 battle-pause --nocine --at=-30,-600 --grace=99 --calm &
 one_case 登陸掃射 foe-moves --case=landing &
 wait
-for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射; do
+one_case 鎖定射擊 aim-lock --nocine --at=-400,400 --grace=0 --calm --allopt
+for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射 鎖定射擊; do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
 	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi
 done
