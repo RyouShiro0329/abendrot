@@ -262,7 +262,7 @@ func _on_button(name: String, inside: bool) -> void:
 
 ## 戰場裡的設定：暫停、疊上面板；關掉後按鍵配置可能換了，介面重排
 func open_settings() -> void:
-	if _ended or not player.alive:
+	if _ended or not player.alive or Game.edit_layout:
 		return
 	controls.release_all()
 	var page := BattleSettings.new()

@@ -15,7 +15,7 @@ static var beach_back := 0.0              # z 比這小的算灘頭區（灘頭�
 static var rail: Array = []               # 裝甲列車走的路線
 static var mines: Array = []              # 地雷位置（擺障礙物時一起決定）
 static var zones: Array = []              # 戰術地圖的分區框：[x0, z0, x1, z1, 顏色]
-static var reinforce_from := Vector2.ZERO # 裝甲增援從哪裡出發
+static var reinforce: Array = []          # 裝甲增援從哪裡出發：[地名, x, z]，都在路上，排前面的優先
 static var observer_route: Array = []     # 增派的砲兵觀測機：起點、離開點
 static var _x0 := 0.0
 static var _shore := PackedFloat32Array() # 以下三條都是「從西邊界起每公尺一個值」
@@ -38,7 +38,8 @@ static func setup(info: Dictionary, data: TerrainData) -> void:
 	rail = g.rail
 	mines = g.mines
 	zones = g.zones
-	reinforce_from = Vector2(g.reinforce_from[0], g.reinforce_from[1])
+	reinforce = g.reinforce
+	RoadNet.setup(g.roads)
 	observer_route = g.observer_route
 
 static func _line(a: PackedFloat32Array, x: float) -> float:

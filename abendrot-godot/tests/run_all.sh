@@ -1,7 +1,7 @@
 #!/bin/sh
 # Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3、xvfb-run
-#   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_rules sim_zone menu book update_web visual）
-# 一、rules 規則與資料檢查   二、sim_rules／sim_zone 戰場模擬（不開畫面，看戰場訊息）   menu 選單操作與滑動   book 戰地百科逐台檢查
+#   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_rules sim_zone sim_moves menu book update_web visual）
+# 一、rules 規則與資料檢查   二、sim_rules／sim_zone 戰場模擬（不開畫面，看戰場訊息）   sim_moves 敵軍動作、支援機、戰場設定（直接讀單位狀態）   menu 選單操作與滑動   book 戰地百科逐台檢查
 # 三、update_web 遊戲內更新與網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、visual 畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
 # 各段彼此獨立，分兩輪同時跑：第一輪是照固定步長算的（模擬、畫面比對），機器忙也不影響結果；
 # 第二輪是看真實時間的（觸控、瀏覽器），只同時跑兩段，免得太忙造成假失敗。每段的輸出先存起來，最後照順序印。
@@ -113,6 +113,26 @@ sim --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --w
 need "近砲兵陣地斷電停擺" "變電所打掉後近砲兵陣地停擺"
 }
 
+sim_moves() {
+say "二、戰場模擬：敵軍動作、支援機、戰場設定"
+# 直接讀單位的狀態來判斷（tests/battle_case.gd），分兩批、每批三場同時跑
+one_case() { L=$1; F=$2; shift 2; timeout 200 godot --headless --fixed-fps 30 --path . -s tests/$F.gd -- --norotate --battle --seed=3 "$@" > "$CASES/$L" 2>&1; }
+CASES=$(mktemp -d)
+one_case 觀測車雲梯 foe-moves --case=mast --nocine --at=-30,-600 --grace=0 --allopt --calm &
+one_case 飛機墜落 foe-moves --case=crash --nocine --at=-30,-700 --grace=0 --raid &
+one_case 裝甲增援 foe-moves --case=reinf --nocine --at=-600,560 --grace=0 --calm --event=reinf &
+wait
+one_case 支援機 support-planes --nocine --at=-30,-600 --grace=99 --calm &
+one_case 戰場設定 battle-pause --nocine --at=-30,-600 --grace=99 --calm &
+one_case 登陸掃射 foe-moves --case=landing &
+wait
+for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射; do
+	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
+	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi
+done
+rm -rf "$CASES"
+}
+
 menu() {
 say "選單操作（要 xvfb-run，有畫面才收得到觸控）"
 drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate "$1" 2>&1 | grep "^結果"; }
@@ -159,9 +179,9 @@ LOGS=$(mktemp -d)
 part() { FAIL=0; T0=$(date +%s); own_save; $1 > "$LOGS/$1" 2>&1; echo "（$1 花了 $(( $(date +%s) - T0 )) 秒）" >> "$LOGS/$1"; echo $FAIL > "$LOGS/$1.fail"; rm -rf "$SAVE"; }
 if [ $# = 0 ]; then
 	(part rules)
-	(part sim_rules) & A=$!; (part sim_zone) & B=$!; (part visual) & C=$!; wait $A $B $C
+	(part sim_rules) & A=$!; (part sim_zone) & B=$!; { (part visual); (part sim_moves); } & C=$!; wait $A $B $C
 	(part menu) & A=$!; { (part update_web); (part book); } & B=$!; wait $A $B
-	set -- rules sim_rules sim_zone menu book update_web visual
+	set -- rules sim_rules sim_zone sim_moves menu book update_web visual
 else
 	for p in "$@"; do (part "$p"); done
 fi

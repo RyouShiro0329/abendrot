@@ -281,6 +281,8 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 	var go := u.mobile and engine_ok and b.squad.fighting and not settled
 	var want := Vector3.ZERO
 	var speed := 0.0
+	if RoadMarch.on(b.squad) and b.squad.fighting:      # 行軍途中接敵
+		RoadMarch.halt(b.squad, u.pos, player.pos)
 	b.weave_tick -= dt
 	if b.weave_tick < 0.0:
 		b.weave_tick = randf_range(3.0, 7.0)
@@ -320,7 +322,7 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 			if speed > 1.0 and randf() < dt * 6.0:
 				ai.fx.dust(u.pos - Vector3(sin(u.yaw), 0, cos(u.yaw)) * 1.5, 2, 0.8)
 	elif u.mobile and engine_ok and not b.squad.fighting and not settled:
-		want = _patrol(u, b, dt)       # 平時沿小隊的路線巡邏
+		want = RoadMarch.step(u, b, dt, float(s.get("v", 3.0)) * (0.7 if ai.fuel_short else 1.0)) if RoadMarch.on(b.squad) else _patrol(u, b, dt)       # 行軍，或平時沿小隊的路線巡邏
 		speed = want.length()
 	b.wants = speed
 	if not u.data.get("amph", false):

@@ -10,7 +10,7 @@ extends Resource
 @export var ground: Image                 # 地面底圖：RGB＝顏色，A＝地表種類（0～11）；每 2 公尺一格
 @export var ground_origin := Vector2.ZERO # 底圖左上角對應的世界座標（x, z）
 @export var ground_size := Vector2.ONE    # 底圖涵蓋的範圍（公尺）
-@export var paint: Image                  # 地面細圖（只給畫面用）：RGB＝顏色，A＝地表種類；每 1 公尺一格，不含道路（道路由 feat 畫）。沒有就用 ground 畫
+@export var paint: Image                  # 地面細圖（只給畫面用）：RGB＝顏色，A＝地表種類；每 1 公尺一格，不含道路（道路由 feat 畫）
 @export var feat: Image                   # 線狀地物與河岸的距離圖（tools/map/build_map.py）：R＝到線中心的距離÷半寬，G＝線的種類，B＝到河心的距離
 @export var field: Image                  # 田的資料：R＝離田界多遠（每格 0.1 公尺），G＝犁溝方向（0～255 對應 0～180 度）
 @export var decks := PackedFloat32Array() # 橋面：每座 7 個數（中心 x、z，沿橋方向 x、z，半長，半寬，橋面高度）。橋下的地面是挖空的河道，站在橋面範圍內時高度算橋面
@@ -36,6 +36,25 @@ static func noise(half: float, seed_value: int, relief: float) -> TerrainData:
 		for i in d.nx:
 			d.heights[j * d.nx + i] = n.get_noise_2d(-half + i * step, -half + j * step) * relief
 	return d
+
+## 鋪成一整片草地（沒有路、河、田、海岸），給設定頁的畫面預覽這種小場景用。
+## 地面著色器五張圖都要有：少給一張，讀到的是預設的白色，地面就會變成一片白（2026-12-25 設定頁預覽真的發生過）
+func lawn(color: Color) -> void:
+	ground_origin = origin
+	ground_size = Vector2(nx - 1, nz - 1) * cell
+	var w := nx - 1
+	ground = Image.create(w, w, false, Image.FORMAT_RGBA8)
+	ground.fill(Color(color, 0.0))                         # 透明度那一格是地面種類：0＝草
+	paint = ground.duplicate()
+	feat = Image.create(w, w, false, Image.FORMAT_RGB8)
+	feat.fill(Color(1.0, 0.0, 1.0))                        # 離任何道路、河都很遠
+	field = Image.create(w, w, false, Image.FORMAT_RG8)
+	shore.resize(w)
+	shore.fill(-9999.0)
+
+## 五張圖齊不齊
+func painted() -> bool:
+	return ground != null and paint != null and feat != null and field != null and not shore.is_empty()
 
 ## 地面高度：和畫出來的地面用同一套三角形內插，腳才會剛好踩在地面上
 func height(x: float, z: float) -> float:

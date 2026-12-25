@@ -4,7 +4,7 @@
 #   選單：同上，把戰場的參數換成 --menu=頁名（sortie、loadout、talents、book、settings…）
 # 每一項印一行「滑動 通過／失敗　項目：數值」，最後印「滑動檢查 全部通過」或「滑動檢查 有 N 項失敗」。
 # 戰場檢查的項目：一般視角左右拖與上下拖、自由瞄準拖、瞄準鏡拖（要比自由瞄準慢）、兩指捏合縮放、搖桿、按住開火鍵拖、
-#               戰術地圖拖曳平移與兩指縮放、每種拖完放開後不會有鍵卡住。
+#               戰術地圖拖曳平移與兩指縮放、戰場設定面板（打開、捲清單、關掉後照常操作）、每種拖完放開後不會有鍵卡住。
 # 選單檢查的項目：這一頁每一個可以捲的清單，手指往上拖要捲得動；模型預覽拖曳要會轉。
 extends SceneTree
 
@@ -186,6 +186,33 @@ func _battle(battle: Node) -> void:
 	var o_map: float = rig.orbit
 	await _drag(c, c + Vector2(60, 0))
 	_say(is_equal_approx(rig.orbit, o_map), "戰術地圖 開著時拖地圖不會轉到戰場鏡頭", "鏡頭轉了 %.3f" % (rig.orbit - o_map))
+	hud.map_open = false
+	await _wait(10)
+	# 六、戰場設定面板：手指按「設定」打開，清單捲得動、不轉到戰場鏡頭，按「繼續作戰」關掉後戰場照常收得到手指
+	var gear: Vector2 = (controls.buttons["set"] as Rect2).get_center()
+	_touch(0, gear, true)
+	await _wait(2)
+	_touch(0, gear, false)
+	await _wait(12)
+	var page := _find_script(root, "/ui/battle_settings.gd")
+	_say(page != null and paused, "戰場設定 手指點「設定」打得開", "")
+	if page:
+		o_map = rig.orbit
+		await _menu()
+		_say(is_equal_approx(rig.orbit, o_map), "戰場設定 拖清單不會轉到戰場鏡頭", "鏡頭轉了 %.3f" % (rig.orbit - o_map))
+		for b: Button in page.find_children("*", "Button", true, false):
+			if b.text == "繼續作戰" or b.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == "繼續作戰"):
+				var at := b.get_global_rect().get_center()
+				_touch(0, at, true)
+				await _wait(2)
+				_touch(0, at, false)
+				break
+		await _wait(10)
+		_say(not paused and _find_script(root, "/ui/battle_settings.gd") == null, "戰場設定 點「繼續作戰」回到戰場", "")
+		p = _free_spot(controls, s)
+		o0 = rig.orbit
+		await _drag(p, p + Vector2(90, 0))
+		_say(absf(rig.orbit - o0) > 0.3, "戰場設定 關掉後鏡頭照常轉得動", "轉了 %.2f 弧度" % (rig.orbit - o0))
 
 func _menu() -> void:
 	await _wait(20)

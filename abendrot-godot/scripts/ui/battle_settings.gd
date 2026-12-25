@@ -34,11 +34,17 @@ func reload() -> void:
 		_restore_scroll.call_deferred(_ui, keep)
 	_let_lists_scroll()
 
+## 電腦版：Esc 打開，再按一次關掉
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if ev.is_action_pressed("ab_settings"):
+		get_viewport().set_input_as_handled()
+		close_settings()
+
 func close_settings() -> void:
 	Game.save_settings()
+	Input.emulate_mouse_from_touch = false
 	closed.emit()
 	queue_free()
 
 func _exit_tree() -> void:
 	get_tree().paused = false
-	Input.emulate_mouse_from_touch = false

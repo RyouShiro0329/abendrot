@@ -135,6 +135,10 @@ func _looks() -> int:
 func release_all() -> void:
 	for i in _owner.keys():
 		_release(i, _pos.get(i, Vector2.ZERO), true)
+	for name: String in _held.keys():        # 鍵盤按著的也要放掉：遊戲暫停或切走視窗時收不到放開，回來會一直開火
+		if _held[name]:
+			_held[name] = false
+			button_up.emit(name, false)
 	stick = Vector2.ZERO
 
 func _notification(what: int) -> void:

@@ -11,6 +11,8 @@ func build(terrain_data: TerrainData) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ground.gdshader")
 	if data.ground:
+		if not data.painted():
+			push_error("地形的底圖不齊：ground、paint、feat、field、shore 五樣都要有")
 		mat.set_shader_parameter("use_map", true)
 		mat.set_shader_parameter("ground_rect", Vector4(data.ground_origin.x, data.ground_origin.y, data.ground_size.x, data.ground_size.y))
 		mat.set_shader_parameter("shore_tex", ImageTexture.create_from_image(Image.create_from_data(data.shore.size(), 1, false, Image.FORMAT_RF, data.shore.to_byte_array())))
