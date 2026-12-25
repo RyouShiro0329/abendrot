@@ -307,6 +307,7 @@ func _on_step(at: Vector3, foot_yaw: float, u: Unit) -> void:
 func _process(dt: float) -> void:
 	_clock += dt
 	Sound.i.listener = view.camera.global_position
+	fx.particles.see_through(0.0 if rig.scope else view.camera.global_position.distance_to(player.hull().center()))
 	_mission_tick -= dt
 	if _mission_tick <= 0.0 and not _ended:        # 每半秒檢查一次作戰目標
 		_mission_tick = 0.5

@@ -86,8 +86,8 @@ func _run() -> void:
 	_say(is_equal_approx(tg.x, 135.0) and is_equal_approx(tg.y, 81.0) and absf(tg.z - 47.25) < 0.1 and is_equal_approx(tg.w, 54.0), "重戰車車體裝甲：正面 135、側面 81、背面 47、頂面 54", str(tg))
 	_say(is_equal_approx((faces.mob_kw as Vector4).x, 5.0), "半履帶機車車體正面 5（不再和重戰車一樣是 75）", str(faces.mob_kw))
 	_say(is_equal_approx((faces.emp_h669 as Vector4).x, 300.0), "混凝土砲廓外殼正面 300", str(faces.emp_h669))
-	# 有腿的單位走起來腿不能被拉長（主人 2026-12-23：一行動整個變得很畸形——步速太快，腳跟不上）；仰角照戰場的規則，直射砲是平的
-	for f: String in ["totengraeber_ausf_a", "dreizack", "dirigent", "goetterdaemmerung", "player"]:
+	# 有腿的單位走起來腿不能被拉長（主人 2026-12-23：一行動整個變得很畸形——其中一組腳一直輪不到跨步，被拖在後面）；用戰場上的速度走；仰角照戰場的規則，直射砲是平的
+	for f: String in ["totengraeber_ausf_a", "dreizack", "dirigent", "spinne", "goetterdaemmerung", "player"]:
 		for e: Dictionary in page.entries:
 			if e.file == f:
 				page._pick_cat(str(e.cat))

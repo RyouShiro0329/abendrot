@@ -112,9 +112,7 @@ func _move(dt: float) -> void:
 		unit.vel = Vector3(0, 0, (z - unit.pos.z) / maxf(dt, 0.001))
 		unit.pos.z = z
 		return
-	var speed := float(_spec.get("v", 5.4 if unit.is_player else 3.6))
-	if mv == "legs":               # 有腿的：走太快腳會跟不上、整條腿被拉長（實測每秒 3 公尺以上就會），展示用慢步
-		speed = 3.0 if unit.is_player else 2.0
+	var speed := float(_spec.get("v", 5.4 if unit.is_player else 3.0))
 	if test_speed > 0.0:
 		speed = test_speed
 	var radius := 16.0 if mv == "fly" else maxf(8.0, stage._radius * 2.2)

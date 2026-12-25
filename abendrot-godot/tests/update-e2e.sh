@@ -6,10 +6,10 @@
 #       四、更新包內容壞掉會被丟掉；五、之後開機回到舊版、沒有錯誤；六、更新包比內建的舊不會被採用。
 # 用法：sh tests/update-e2e.sh（在 abendrot-godot 底下；run_all.sh 會跑）。需要 Linux 匯出範本，沒有就略過並說明。
 cd "$(dirname "$0")/.." || exit 1
-T="$HOME/.local/share/godot/export_templates/$(godot --version | cut -d. -f1-3).stable/linux_release.x86_64"
+T="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/$(godot --version | cut -d. -f1-3).stable/linux_release.x86_64"
 [ -f "$T" ] || { echo "略過 遊戲內更新的實際開機測試：沒有 Linux 匯出範本（$T）"; exit 0; }
 W=$(mktemp -d); FAIL=0
-U="$HOME/.local/share/godot/app_userdata/$(grep '^config/name=' project.godot | cut -d'"' -f2)/update"
+U="${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata/$(grep '^config/name=' project.godot | cut -d'"' -f2)/update"
 trap 'rm -rf "$W" "$U"; rm -f apk_version.json' EXIT
 say() { if [ "$1" = 1 ]; then echo "通過 $2"; else echo "失敗 $2　（$OUT）"; FAIL=1; fi; }
 # 舊版：直接從工作目錄匯出，版本號 201

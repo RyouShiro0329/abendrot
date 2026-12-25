@@ -4,7 +4,7 @@
 # 三、伺服器上沒有檔案（下載中斷）——同樣不能留下東西。用法：sh tests/update-download.sh（在 abendrot-godot 底下；run_all.sh 會跑）
 cd "$(dirname "$0")/.." || exit 1
 W=$(mktemp -d); PORT=8765; FAIL=0
-U="$HOME/.local/share/godot/app_userdata/$(grep '^config/name=' project.godot | cut -d'"' -f2)/update"
+U="${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata/$(grep '^config/name=' project.godot | cut -d'"' -f2)/update"
 head -c 3000000 /dev/urandom > "$W/game.pck"
 SHA=$(sha256sum "$W/game.pck" | cut -d' ' -f1)
 json() { printf '{"code":999,"name":"9.9.9","shell":1,"pack":{"size":%s,"sha256":"%s"}}\n' "$1" "$2" > "$W/update.json"; }

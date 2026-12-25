@@ -34,6 +34,14 @@ static func from_data(owner: Node, d: Dictionary) -> Leg:
 	l.grp = int(d.get("grp", 0))
 	return l
 
+## 腳可以離「站立時該在的位置」多遠，腿還拉得住（公尺）。body_h＝車體離地高度。
+## 用腿長的 93% 當上限：完全打直的腿看起來像被扯開，而且沒有餘裕吸收車體起伏
+func room(body_h: float) -> float:
+	var reach := (l1 + l2) * 0.93
+	var drop := body_h + hip.y - ank
+	var flat := Vector2(home.x - hip.x, home.z - hip.z).length()
+	return maxf(0.12, sqrt(maxf(0.0, reach * reach - drop * drop)) - flat)
+
 ## 依髖關節和腳的位置解出大腿、小腿的角度（兩節反向運動學）
 func solve(hip_world: Vector3, body_yaw: float, reverse_knee: bool, foot_pitch: float) -> void:
 	var ankle := foot + Vector3(0.0, ank, 0.0)

@@ -298,7 +298,7 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 		var all: Array = ai.units_near(u.pos)      # 只跟附近的單位、殘骸、座機比（不必把全場掃一遍）
 		for i in Mover.block(u, 0.9 if u.data.get("fod", false) else 2.6, ai.map, all, dt):
 			var p: Dictionary = ai.map.prop_info[i]
-			ai.combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"))
+			ai.combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"), true)
 	if mode == "obs":                  # 觀測車：連續看到座機 2.5 秒，就持續回報座標
 		if b.squad.fighting and d < float(s.get("see", 0)) and Spec.role_ok(u, "key") and ai.line_of_sight(u.pos + Vector3(0, 6, 0), player.hull().center()):
 			b.mark += dt
