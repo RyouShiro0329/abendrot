@@ -16,7 +16,7 @@ extends Node
 ## 結果放在 Engine 的 meta 上給遊戲讀（不能用類別互相叫，這支是舊的）：update_shell＝App 本體第幾代、update_builtin＝APK 內建第幾版、
 ## update_mounted＝這次有沒有用更新包、update_note＝丟掉更新包的原因。
 
-const SHELL := 1                 # App 本體是第幾代。換引擎版本、改外掛或權限、改這支程式的規則時加一，那一次更新就要重新安裝 APK
+const SHELL := 2                 # App 本體是第幾代。換引擎版本、改外掛或權限、改這支程式的規則時加一，那一次更新就要重新安裝 APK
 const MAX_FAILED_BOOTS := 2      # 連續幾次沒開到標題畫面就放棄這個更新包
 const MAIN := "res://scenes/main.tscn"
 
