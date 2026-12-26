@@ -21,6 +21,7 @@ func _init() -> void:
 	_mission()
 	_supply()
 	_no_duds()
+	_morse()
 	_meshes()
 	print("全部通過" if _fail == 0 else "有 %d 項失敗" % _fail)
 	quit(1 if _fail else 0)
@@ -369,6 +370,38 @@ func _no_duds() -> void:
 		if not Fittings.BASE.has(stat) or not (code.contains("k.%s)" % stat) or code.contains("kf.%s)" % stat) or code.contains("factors().%s)" % stat)):
 			dud.append("「%s」的 %s" % [used[stat], stat])
 	ok("每個天賦、細部改裝、套件都有作用", dud.is_empty(), "、".join(dud) if not dud.is_empty() else "36 個天賦、%d 種數值" % used.size())
+
+## 敵方無線電：把算出來的波形當成錄音，量每一聲有多長，再查表翻回字母，要和發的內容一樣（節拍、間隔、編碼都對才翻得回來）
+func _morse() -> void:
+	var back := {}
+	for c: String in Morse.CODE:
+		back[Morse.CODE[c]] = c
+	ok("摩斯電碼 36 個字各不相同", back.size() == 36, str(back.size()))
+	var bad: Array[String] = []
+	for text: String in [Morse.CONTACT, Morse.ROGER, Morse.POSITION, Morse.READY, "PARIS 0123456789"]:
+		var s := Morse.samples(text, 700.0)
+		var unit := Morse.DOT * Morse.RATE
+		var got := ""
+		var sign := ""
+		var on := 0                    # 這一聲響了多久
+		var off := 0                   # 停了多久
+		for v in s:
+			if absf(v) > 0.05:
+				if off > unit * 0.5 and on > 0:
+					sign += "-" if on > unit * 2.0 else "."
+					on = 0
+					if off > unit * 2.0:
+						got += str(back.get(sign, "?")) + (" " if off > unit * 5.0 else "")
+						sign = ""
+				on += off + 1 if off <= unit * 0.5 else 1
+				off = 0
+			else:
+				off += 1
+		sign += "-" if on > unit * 2.0 else "."
+		got += str(back.get(sign, "?"))
+		if got != text or absf(s.size() / float(Morse.RATE) - Morse.seconds(text)) > 0.01:
+			bad.append("%s→%s" % [text, got])
+	ok("把電報的波形聽寫回來，內容一樣", bad.is_empty(), "、".join(bad) if not bad.is_empty() else "%s（%.1f 秒）等 5 段" % [Morse.CONTACT, Morse.seconds(Morse.CONTACT)])
 
 ## 模型的頂點資訊（色鍵、零件編號、材質種類、環境遮蔽）要存成四個小數。
 ## 存成四個位元組的話，相容性算繪器只讀得到第一個，板縫、鉚釘、鏽斑、石牆紋路、零件之間的內輪廓線全部畫不出來（2026-12-21 主人發現畫面變陽春，查到的原因）。

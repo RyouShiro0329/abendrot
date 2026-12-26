@@ -76,6 +76,7 @@ sim_zone() {
 say "二、戰場模擬：布雷瓦勒戰區的機制、瞄準"
 sim --at=-30,-740 --orbit=0 --frames=900 --grace=0 --seed=3 --allopt --nocine
 need "發現目標" "敵方會發現座機"
+need '"電報": [1-9]' "敵方無線電會用摩斯電碼通報"
 need "車體 -\|跳彈 -\|爆風" "敵方開火會打到座機"
 sim --at=-172.0,-807.4 --orbit=0 --walk=5.4 --frames=240 --grace=99 --calm --nocine
 need "踩到地雷" "地雷會爆（位置由地圖資料給）"
@@ -145,6 +146,10 @@ one_case 平常冒的煙 idle-smoke --nocine --at=-200,-640 --grace=99 --calm &
 one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=99 --calm --allopt &
 one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &
 one_case 觀測機 foe-moves --case=spotter --nocine --at=-100,-110 --grace=0 --calm --allopt &
+wait
+one_case 遠處掩體 far-cover --nocine --at=-400,400 --grace=99 --calm --nofoes &
+one_case 天賦與改裝 upgrades --nocine --at=-400,400 --grace=99 --calm &
+one_case 按鍵配置編輯 layout-edit --nocine --editlayout &
 wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"

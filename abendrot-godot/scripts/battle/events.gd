@@ -120,6 +120,7 @@ func _run(kind: String) -> void:
 				u.place(at[0].x, at[0].y, at[1])
 			combat.announced.emit("【隨機事件】敵軍裝甲增援從%s出發" % str(from[0]))
 			Sound.i.tone(520, 260, 0.45, 0.06, "sawtooth")
+			Morse.send(Morse.READY, squad.name, 0.6)
 		"strafe":
 			if _airfield_left() > 0:
 				_send_raid([18, 15], 210.0)

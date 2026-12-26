@@ -169,6 +169,7 @@ func _spotter(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 				ai.combat.noted.emit(_body(u), "座標標定完成", "r")
 				ai.combat.announced.emit("報死鳥在頭上盤旋，替砲兵報你的座標")
 				Sound.i.tone(1200, 900, 0.35, 0.07, "square")
+				Morse.send(Morse.POSITION, b.squad.name, 0.45)
 	else:
 		m.mark = maxf(0.0, float(m.mark) - 1.0)
 		if float(m.mark) <= 0.0:
