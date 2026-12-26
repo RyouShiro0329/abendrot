@@ -15,6 +15,7 @@ const SHEAVE := Vector3(0, 2.9, 8.3)     # 船艏立柱上的滑輪
 const GUNS: Array[Vector3] = [Vector3(1.95, 3.02, -3.6), Vector3(-1.95, 3.02, -3.6)]      # 兩挺機槍的槍口
 const HULK := 0x4c5040           # 中彈時碎屑的顏色
 
+static var _cable_mesh: ArrayMesh      # 鋼索的網格，每艘船共用
 var ramp := Node3D.new()
 var cargo: MeshInstance3D        # 後續波次載的補給；座機那艘沒有
 var angle := RAMP_UP              # 跳板現在的角度。不要讀 ramp.rotation.x 來判斷：讀回來有誤差，會永遠差一點點
@@ -155,7 +156,6 @@ func release(map: GameMap) -> void:
 	_wake.mesh = _foam
 
 ## 左右兩條長 1 公尺、朝 +Z 的鋼索；set_ramp() 再拉到需要的長度
-static var _cable_mesh: ArrayMesh
 static func _cables() -> ArrayMesh:
 	if _cable_mesh == null:
 		var acc := {}
