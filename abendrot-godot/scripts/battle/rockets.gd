@@ -64,6 +64,8 @@ func _process(dt: float) -> void:
 		if s.big and not s.whistled and s.v.y < 0.0 and pl and Vector2(s.p.x - pl.pos.x, s.p.z - pl.pos.z).length() < 60.0 and (s.p.y - Gfx.height(s.p.x, s.p.z)) / -s.v.y < 1.4:
 			s.whistled = true
 			Sound.i.whistle()
+		if s.p.y - Gfx.height(s.p.x, s.p.z) < 30.0:      # 飛得比樹還高的時候不用管底下有什麼
+			combat.map.ensure_line(s.p, s.p + dir * GameMap.LOOK_AHEAD)
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(s.p, s.p + dir * step, Gfx.HIT_UNIT | Gfx.HIT_PROP, s.exclude))
 		var at := Vector3.INF
 		var from_player := s.by != null and s.by.is_player

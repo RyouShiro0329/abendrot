@@ -193,6 +193,7 @@ func line_of_sight(a: Vector3, b: Vector3) -> bool:
 		s += 2.0
 	if length <= 2.5:
 		return true
+	map.ensure_line(a, b)
 	var hit := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, a + d * ((length - 2.0) / length), Gfx.HIT_PROP))
 	if hit.is_empty():
 		return true

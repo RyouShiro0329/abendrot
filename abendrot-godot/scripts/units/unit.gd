@@ -38,6 +38,7 @@ var lean_rate := 0.018           # 走得多快車身就前傾多少（飛行單
 var fly_height := -1.0           # 飛行單位現在離地多高（-1＝用資料裡的 bodyH；由 battle/ai/air.gd 控制）
 var hit_rids: Array[RID] = []    # 這台單位所有命中外形（開火時排除自己）
 var climb := 0.0                 # 飛行單位的垂直速度（公尺／秒，往上為正；由 battle/ai/air.gd 更新），鎖定射擊算前置量用
+var tagged_until := -1e9         # 曳光指示：被座機機砲打中，標記到什麼時候（combat.tagged）
 var last_pos := Vector3.INF      # 上一幀的位置（擋路判定用）
 
 var _root: Node3D

@@ -20,6 +20,7 @@ func _init() -> void:
 	_terrain()
 	_mission()
 	_supply()
+	_no_duds()
 	_meshes()
 	print("全部通過" if _fail == 0 else "有 %d 項失敗" % _fail)
 	quit(1 if _fail else 0)
@@ -333,6 +334,41 @@ func _supply() -> void:
 	Supply.restore(keep)
 	Progress.save()                    # 檢查過程會存檔，最後把原本的內容存回去
 	Supply.save()
+
+## 花點數、花補給券的東西不可以沒有作用：每個天賦、每個細部改裝、套件的每一項數值，程式裡都要有地方真的用到
+## （2026-12-26 查到曳光指示、光學觀測、德系「鎖定切換更快」買了完全沒有效果，瑞系「坡地較穩」反而變差）。
+## 這裡只看有沒有用到；用了之後數值對不對，看上面幾段與 tests/upgrades.gd。
+func _no_duds() -> void:
+	var code := ""
+	var todo := ["res://scripts"]
+	while not todo.is_empty():
+		var dir: String = todo.pop_back()
+		for d in DirAccess.get_directories_at(dir):
+			todo.append(dir + "/" + d)
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				code += FileAccess.get_file_as_string(dir + "/" + f)
+	var dud: Array[String] = []
+	var need: Array = Progress.UNLOCKS.values().map(func(g: Dictionary) -> Array: return g.values()).reduce(func(a: Array, b: Array) -> Array: return a + b, [])
+	for b: Dictionary in Progress.tree():
+		for n: Dictionary in b.nodes:
+			if not code.contains("Progress.has(\"%s\")" % n.id) and not need.has(n.id):
+				dud.append("天賦「%s」" % n.n)
+	var used := {}
+	for sl: Dictionary in Fittings.data().slots:
+		for o: Dictionary in sl.o:
+			for e: Array in (o.fx if o.fx != null else []):
+				used[e[0]] = o.n
+			if o.id != "none" and o.fx == null and not code.contains("mod.%s == \"%s\"" % [sl.k, o.id]) and not code.contains("mod.%s != \"%s\"" % [sl.k, o.id]) and not (sl.k == "breech" and code.contains("\"%s\": [" % o.id)) and o.id != "radio":      # 增程無線電只有連線用得到，說明裡寫明「單人沒有效果」
+				dud.append("細部改裝「%s」" % o.n)
+	for k: Dictionary in Fittings.data().kits:
+		for m: Dictionary in k.mk:
+			for stat: String in m:
+				used[stat] = k.n
+	for stat: String in used:
+		if not Fittings.BASE.has(stat) or not (code.contains("k.%s)" % stat) or code.contains("kf.%s)" % stat) or code.contains("factors().%s)" % stat)):
+			dud.append("「%s」的 %s" % [used[stat], stat])
+	ok("每個天賦、細部改裝、套件都有作用", dud.is_empty(), "、".join(dud) if not dud.is_empty() else "36 個天賦、%d 種數值" % used.size())
 
 ## 模型的頂點資訊（色鍵、零件編號、材質種類、環境遮蔽）要存成四個小數。
 ## 存成四個位元組的話，相容性算繪器只讀得到第一個，板縫、鉚釘、鏽斑、石牆紋路、零件之間的內輪廓線全部畫不出來（2026-12-21 主人發現畫面變陽春，查到的原因）。

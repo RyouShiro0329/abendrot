@@ -446,6 +446,7 @@ func _draw() -> void:
 		ScopeReticle.draw(self, _reticle(), s / 2.0, minf(s.x, s.y) * 0.22, _u, _scope_cfg(s), func(at: Vector2, t: String, fs: int): _text(at, t, TEXT, fs), small)
 		if _ranging():
 			_text(s / 2.0 + Vector2(minf(s.x, s.y) * 0.16, minf(s.x, s.y) * 0.17), "裝定 %d 公尺" % int(rig.sight_range), YELLOW, _sz(10.5))
+	TagMarks.draw(self, combat, view, _u)
 	if rig.watch == null:              # 看飛機的時候準星沒有意義，不畫
 		_draw_aim(s, player)
 	_draw_compass(s)
@@ -649,6 +650,11 @@ func _draw_brief() -> void:
 		_text(box.position + Vector2(_u * 0.6, _fs * (2.7 + i * 1.4)), "・%s　剩 %d" % [todo[i].name, todo[i].left], TEXT)
 
 ## 小地圖：整張戰區，白色箭頭是座機，紅點是附近還活著的敵人，灰點是殘骸，金色菱形是還沒完成的作戰目標
+## 小地圖上看不看得到這台敵人：46 公尺內，交戰中的小隊放寬到 75 公尺（照舊版），光學觀測與紅外線探照燈再放大；曳光指示標記中的不管多遠都看得到
+func on_minimap(u: Unit) -> bool:
+	var b := combat.ai.brain(u) if combat.ai else null
+	return u.alive and (combat.tagged(u) or u.pos.distance_to(combat.player.pos) < (75.0 if b and b.squad.fighting else 46.0) * pilot.scan)
+
 func _draw_minimap(r: Rect2) -> void:
 	draw_rect(r.grow(P(3)), Color8(18, 15, 10, 119))
 	draw_rect(r, Color8(12, 11, 9))
@@ -659,9 +665,10 @@ func _draw_minimap(r: Rect2) -> void:
 		return r.position + Vector2((x - t.ground_origin.x) / t.ground_size.x, 1.0 - (z - t.ground_origin.y) / t.ground_size.y) * r.size
 	var player := combat.player
 	for u in combat.units:
-		var b := combat.ai.brain(u) if combat.ai else null
-		if u.alive and u.pos.distance_to(player.pos) < (75.0 if b and b.squad.fighting else 46.0):   # 照舊版：46 公尺內，交戰中的小隊放寬到 75
+		if on_minimap(u):
 			draw_circle(to_map.call(u.pos.x, u.pos.z), maxf(1.5, _u * 0.12), RED)
+			if combat.tagged(u):
+				draw_arc(to_map.call(u.pos.x, u.pos.z), maxf(2.5, _u * 0.24), 0, TAU, 16, YELLOW, maxf(1.0, _u * 0.07))
 	for w in combat.wrecks:
 		if is_instance_valid(w):
 			draw_circle(to_map.call(w.pos.x, w.pos.z), maxf(1.2, _u * 0.09), Color(0.55, 0.52, 0.47))
