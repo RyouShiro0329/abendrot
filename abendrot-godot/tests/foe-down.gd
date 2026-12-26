@@ -78,4 +78,4 @@ func cases() -> void:
 		for part: Part in [hull, q[0].parts.gun]:
 			bt.combat.hurt(part, 200.0 if i % 2 == 0 else 0.1, 40.0, Vector3.BACK, Vector3.FORWARD, part.center(), big, me, "主砲" if big else "旋轉機砲")
 	await seconds(1.0)
-	say(live == 1 and notes.is_empty() and bt.combat.last_hit.is_empty(), "活著時跳傷害數字；變成殘骸後打 24 發都不跳（主砲、機砲、擊穿、跳彈）", "活著 %d 個字，殘骸 %s" % [live, str(notes)])
+	say(live == 1 and notes.is_empty() and bt.combat.last_hit.is_empty(), "活著時跳傷害數字；變成殘骸後打 24 發都不跳（主砲、機砲，打穿和沒打穿的都有）", "活著 %d 個字，殘骸 %s" % [live, str(notes)])

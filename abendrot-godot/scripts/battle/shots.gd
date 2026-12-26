@@ -78,9 +78,9 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 	if body.has_meta("part"):
 		var part: Part = body.get_meta("part")
 		var live := part.unit.alive
-		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.by, s.src)
+		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.by, s.src, s.he > 0.0)
 		if live and s.by and s.by.is_player:
-			combat.stats.landed(s.src, combat.last_ricochet)
+			combat.stats.landed(s.src, combat.last_result)
 		if s.he > 0.0:
 			combat.splash(part.unit, at, s.he_radius, s.he, part, s.src)
 			Impact.shell(fx, at, s.tier)

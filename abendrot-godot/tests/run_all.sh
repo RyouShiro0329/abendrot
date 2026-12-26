@@ -47,9 +47,9 @@ python3 -c "import sys; z=float('$Z' or 0); sys.exit(0 if -732 <= z <= -722 else
 sim --at=-468,-212 --orbit=0 --walk=5.4 --frames=600 --nofoes
 need "推倒樹籬" "硬擠可以推倒樹籬"
 # 迎面打戰車約三成會跳彈，只看一組亂數會被運氣左右（2026-12-25：新舊程式各跑 20 組，都有一兩組 14 發打不死），所以打三場：
-# 至少兩場擊毀，而且每場 14 發、三場合計至少 30 發打在敵人身上（擊穿或跳彈）
+# 至少兩場擊毀，而且每場 14 發、三場合計至少 30 發打在敵人身上（擊穿、跳彈、未擊穿都算）
 KILLS=0; HITS=0
-for R in 3 4 5; do sim --at=-110,-530 --orbit=0 --fire --frames=700 --grace=99 --seed=$R; echo "$OUT" | grep -q "擊毀\|喪失戰鬥能力" && KILLS=$((KILLS + 1)); HITS=$((HITS + $(echo "$OUT" | grep -c "戰場］\(跳彈\|致命一擊\|-[0-9]\)"))); done
+for R in 3 4 5; do sim --at=-110,-530 --orbit=0 --fire --frames=700 --grace=99 --seed=$R; echo "$OUT" | grep -q "擊毀\|喪失戰鬥能力" && KILLS=$((KILLS + 1)); HITS=$((HITS + $(echo "$OUT" | grep -c "戰場］\(跳彈\|未擊穿\|無法擊穿\|致命一擊\|-[0-9]\)"))); done
 if [ $KILLS -ge 2 ]; then echo "通過 主砲連續射擊能擊毀戰車（三場裡 $KILLS 場）"; else echo "失敗 主砲連續射擊能擊毀戰車（三場裡 $KILLS 場）"; FAIL=1; fi
 if [ $HITS -ge 30 ]; then echo "通過 鎖定戰車打得中（42 發中 $HITS 發）"; else echo "失敗 鎖定戰車打得中（42 發中 $HITS 發）"; FAIL=1; fi
 need "-[0-9]" "擊穿時有傷害數字"
@@ -89,7 +89,7 @@ say "二、戰場模擬：布雷瓦勒戰區的機制、瞄準"
 sim --at=-30,-740 --orbit=0 --frames=900 --grace=0 --seed=3 --allopt --nocine
 need "發現目標" "敵方會發現座機"
 need '"電報": [1-9]' "敵方無線電會用摩斯電碼通報"
-need "車體 -\|跳彈 -\|爆風" "敵方開火會打到座機"
+need "車體 -\|跳彈 -\|未擊穿 -\|爆風" "敵方開火會打到座機"
 sim --at=-172.0,-807.4 --orbit=0 --walk=5.4 --frames=240 --grace=99 --calm --nocine
 need "踩到地雷" "地雷會爆（位置由地圖資料給）"
 sim --at=-30,-600 --orbit=0 --frames=900 --grace=99 --nofoes --nocine --support=bomb
@@ -176,6 +176,9 @@ cut_short &
 wait
 one_case 走不出來的地方 climb --nocine --nofoes --at=-400,400 --grace=999 --calm &
 one_case 目標標記與點選 goal-marks --nocine --at=-400,400 --grace=999 --calm &
+for P in walk use; do one_case 貼牆爆破$P demolition --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
+wait
+for P in c677,h669 r667 m272; do one_case 砲廓弱點$P weak-spot --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"

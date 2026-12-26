@@ -364,7 +364,7 @@ func _write() -> void:
 	(_info.get_parent() as ScrollContainer).scroll_vertical = 0
 	var note := BookData.note(file)
 	if mode == "armor":
-		_line("拿座機的穿甲彈（穿深 %d）來比：越綠越好打穿，黃色接近打不穿，紅色會跳彈。斜著打等於裝甲變厚。" % int(BookStage.PEN), 10.6, m.k.hot)
+		_line("拿座機的穿甲彈（穿深 %d）來比：越綠越好打穿，黃色接近打不穿，紅色打不穿。斜著打等於裝甲變厚，擦到就跳彈。" % int(BookStage.PEN), 10.6, m.k.hot)
 	elif mode == "xray":
 		_line("本體畫成網點，看得到裡面的機構。點標註可以對焦，擋住的地方會自動切開。", 10.6, m.k.hot)
 	if part == "all":

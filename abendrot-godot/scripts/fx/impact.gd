@@ -1,6 +1,6 @@
 class_name Impact
 extends RefCounted
-## 命中特效：擊穿、跳彈、打中場景物件、高爆彈與曲射彈落地，照口徑分等級（等級見 fx/gunfire.gd 的 tier()）。只管長相，傷害規則在 battle/combat.gd。
+## 命中特效：擊穿、跳彈、沒打穿、打中場景物件、高爆彈與曲射彈落地，照口徑分等級（等級見 fx/gunfire.gd 的 tier()）。只管長相，傷害規則在 battle/combat.gd。
 ## 等級之間的差別照真實的樣子來分，不是同一個特效放大縮小：
 ##   MG     機槍：一個小亮點加兩三顆火星，不冒煙
 ##   AUTO   機砲：彈頭裡有少量炸藥，每一發一個小爆閃、一小口灰煙
@@ -8,6 +8,7 @@ extends RefCounted
 ##   MEDIUM 中口徑：白熱閃光、往外噴的赤熱破片、火焰與黑煙
 ##   HEAVY  大口徑：兩段閃光、沿著裝甲面濺開的一圈火花、往下滴的熔融金屬、又濃又久的黑煙
 ## 跳彈則是彈頭沿反射方向飛走：口徑越大，飛走的那條光越粗越遠，裝甲面上擦出的火花也越長。
+## 沒打穿的彈頭碎在表面：鋼板上是貼著面濺開的一圈火花加彈頭碎片，混凝土是崩下來的碎塊與粉塵；兩種都沒有飛走的光、也不冒黑煙。
 
 const HOT := Color(1, 0.55, 0.2)
 const SOOT := Color(0.2, 0.19, 0.18)
@@ -123,6 +124,24 @@ static func ricochet(fx: Fx, at: Vector3, r: Vector3, t: int) -> void:
 			for i in int(5 * k):           # 彈頭刮過裝甲：順著反射方向擦出一道長火花
 				_streak(fx, at, (r + _away(r, 1.0) * 0.25) * randf_range(8, 17) * k, 0.08 * k, randf_range(0.2, 0.45), Color(1, 0.8, 0.4))
 			fx.smoke(at, int(2 * k) + 1, 0.42 * k, STEEL, 0.8)
+
+## 沒打穿（未擊穿、無法擊穿）：彈頭在表面撞碎。n 命中面的法線、tone 那一面的漆色、wall 混凝土或沙包（battle/pierce.gd）
+static func stopped(fx: Fx, at: Vector3, n: Vector3, t: int, tone: Color, wall: bool) -> void:
+	var k: float = [0.28, 0.5, 0.75, 1.0, 1.4][t]
+	_star(fx, at, 1.1 * k, 0.06)
+	if t >= Gunfire.LIGHT:
+		fx.light(at, 1.4 * k)
+	if wall:
+		var c := tone.lerp(Color(0.62, 0.6, 0.56), 0.6)
+		fx.dust(at + n * 0.2, maxi(1, int(5 * k)), 0.8 * k, c)
+		if t > Gunfire.MG or randf() < 0.4:
+			fx.splinter(at + n * 0.1, maxi(1, int(9 * k)), c, 4.5 * sqrt(k), 0.1 + 0.08 * k)
+		fx.sparks(at, maxi(1, int(5 * k)), n, 6.0)
+		return
+	_spray(fx, at, n, maxi(2, int(14 * k)), 11.0 * k)
+	fx.sparks(at, maxi(1, int(8 * k)), n, 6.0)
+	if t > Gunfire.MG:
+		fx.splinter(at + n * 0.1, maxi(1, int(5 * k)), STEEL, 4.0, 0.06 + 0.05 * k)
 
 ## 打中場景物件（房屋、樹籬、工事…）。col＝那個物件的顏色；soft＝樹木、樹籬這種不會濺出火星的東西
 static func scenery(fx: Fx, at: Vector3, t: int, col: Color, soft := false) -> void:

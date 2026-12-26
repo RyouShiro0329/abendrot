@@ -3,7 +3,7 @@ extends SceneTree
 # run_all.sh 用 60 幀和 12 幀各跑一次：手機掉幀時步伐也不能跟不上（2026-12-25 只測 60 幀時漏掉過）
 #   步態：有腿的單位用戰場上的速度走、轉彎、側移、倒退，髖到腳踝的距離都不能超過腿長（超過就是腳被拖在後面、整條腿拉長；主人 2026-12-23）
 #   粒子池：還有空位時不能蓋掉活著的；曳光這種只活一幀的不能擠掉別人；塞爆時不會出錯
-#   分級：口徑越大，開火、擊穿、跳彈的粒子越多；曲射彈的爆炸跟著爆風半徑變大
+#   分級：口徑越大，開火、擊穿、跳彈、沒打穿的粒子越多；曲射彈的爆炸跟著爆風半徑變大
 
 var fails := 0
 
@@ -93,6 +93,8 @@ func _tiers(fx: Fx) -> void:
 		"開火": func(t: int) -> void: Gunfire.fire(fx, at, Vector3.FORWARD, t),
 		"擊穿": func(t: int) -> void: Impact.pierce(fx, at, Vector3.FORWARD, t, Color.GRAY),
 		"跳彈": func(t: int) -> void: Impact.ricochet(fx, at, Vector3.FORWARD, t),
+		"沒打穿（鋼板）": func(t: int) -> void: Impact.stopped(fx, at, Vector3.FORWARD, t, Color.GRAY, false),
+		"沒打穿（混凝土）": func(t: int) -> void: Impact.stopped(fx, at, Vector3.FORWARD, t, Color.GRAY, true),
 		"打中場景": func(t: int) -> void: Impact.scenery(fx, at, t, Color.GRAY),
 		"爆風半徑": func(t: int) -> void: Impact.blast(fx, Vector3(0, 0.1, 0), [4.4, 6.0, 7.5, 11.0, 14.8][t], false)}
 	for k: String in acts:

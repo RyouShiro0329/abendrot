@@ -137,9 +137,15 @@ func artillery(at: Vector3, k := 1.0) -> void:
 func whistle() -> void:
 	play("whistle", 0.9)
 
-## 命中與跳彈。t＝口徑等級（fx/gunfire.gd）：口徑越大越低沉、越響
+## 跳彈、沒打穿、命中。t＝口徑等級（fx/gunfire.gd）：口徑越大越低沉、越響
 func ricochet(at: Vector3, t := Gunfire.MEDIUM) -> void:
 	play("ping", [0.22, 0.3, 0.36, 0.4, 0.5][t], [1.35, 1.15, 1.08, 1.0, 0.82][t] * randf_range(0.85, 1.15), at)
+
+## 沒打穿：鋼板是一記悶的金屬撞擊，混凝土更低更悶（不是跳彈那種清脆的叮）
+func stopped(at: Vector3, t := Gunfire.MEDIUM, wall := false) -> void:
+	play("hit", [0.16, 0.24, 0.4, 0.5, 0.62][t] * (0.7 if wall else 1.0), [1.15, 0.95, 0.8, 0.72, 0.6][t] * (0.75 if wall else 1.0), at)
+	if t >= Gunfire.LIGHT:
+		play("thump", [0.0, 0.0, 0.2, 0.28, 0.36][t], 1.3 if wall else 1.7, at)
 
 func hit(at: Vector3, t := Gunfire.MEDIUM) -> void:
 	play("hit", [0.3, 0.45, 0.62, 0.75, 0.95][t], [1.4, 1.2, 1.12, 1.0, 0.84][t], at)

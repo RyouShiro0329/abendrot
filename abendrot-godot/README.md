@@ -55,6 +55,7 @@
 | `scripts/battle/wreckage.gd` | 飛機墜毀：掉翅膀、折尾、機身躺在地上（貼地範圍 `assets/models/rest.json` 與斷開的模型 `*__cut0.res`… 由 `tools/bake_wreck.gd` 產生，**模型有更新時要重跑**） |
 | `scripts/battle/support.gd` | 友軍支援：空投、維修箱、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
 | `scripts/battle/repair.gd` | 座機的損壞與維修：各級扣多少性能、停擺後自動應急、停車大修、按住用備件（數值都在檔頭的表） |
+| `scripts/battle/demolition.gd` | 貼牆爆破：哪些目標能裝、安裝、倒數、引爆、份數（數值都在檔頭） |
 | `scripts/battle/repair_bill.gd` | 回基地的維修帳單：各部位幾張補給券、最多收這場收入的一半 |
 | `scripts/battle/settlement.gd` | 一場作戰的結算：發獎勵、扣維修費；作戰中定時記下戰果，中途關掉遊戲就在下次開啟時補結算 |
 | `scripts/battle/battle_stats.gd` | 這一場的數據：各武器開火、命中、跳彈、傷害，座機被誰打、各目標幾分幾秒完成 |
@@ -104,6 +105,8 @@
 | `scripts/ui/hangar_view.gd` | 主選單後面的 3D 機庫與座機 |
 | `scripts/ui/model_preview.gd` | 選單裡可以轉的模型檢視（百科、整備） |
 | `scripts/battle/targeting.gd` | 鎖定目標與部位選擇 |
+| `scripts/battle/weak_spot.gd` | 碉堡、砲廓的弱點：從砲口看得到射口裡的哪個部位、瞄哪一點 |
+| `scripts/battle/pierce.gd` | 打到裝甲的結果怎麼分：擊穿、跳彈、未擊穿、無法擊穿；哪些東西算混凝土與建築 |
 | `scripts/units/unit.gd` | 單位：材質、部位、命中外形、移動、瞄準、身體姿勢、落腳、殘骸姿態 |
 | `scripts/units/leg.gd` | 一條腿的資料與關節角度計算 |
 | `scripts/units/rotor.gd`、`sensor_eye.gd`、`mast.gd` | 會動的零件：旋翼與螺旋槳、圓頂感測罩、報喪人的雲梯（戰場與戰地百科共用） |
@@ -113,7 +116,7 @@
 | `scripts/fx/particles.gd` | 會飛的粒子池：只在產生時寫一次資料，之後由顯示卡依時間推算 |
 | `scripts/fx/decals.gd` | 地面印記（腳印、焦痕） |
 | `scripts/fx/gunfire.gd` | 開火特效：砲口、彈頭、落地，照口徑分五級（等級由 `tier()` 判斷） |
-| `scripts/fx/impact.gd` | 命中特效：擊穿、跳彈、打中場景物件、高爆彈與曲射彈爆炸，同樣分級 |
+| `scripts/fx/impact.gd` | 命中特效：擊穿、跳彈、沒打穿（鋼板與混凝土不同）、打中場景物件、高爆彈與曲射彈爆炸，同樣分級 |
 | `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印、焦痕 |
 | `scripts/fx/chips.gd`、`debris.gd` | 飛散的碎塊；被打飛的零件 |
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
@@ -183,6 +186,7 @@ Android APK：正式版由 GitHub Actions 打包（`.github/workflows/android-ap
 ```sh
 cd abendrot-godot/tools && node bake.mjs          # 需要 abendrot-game 的 node_modules
 godot --headless --path abendrot-godot -s tools/import_models.gd
+godot --headless --path abendrot-godot -s tools/open_embrasure.gd    # H669 砲廓的射口在舊版模型裡被一片混凝土封住，每次重新轉檔都要挖開
 ```
 
 ## 地圖有更新時重新產生

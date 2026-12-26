@@ -214,6 +214,8 @@ func _extras() -> Array:
 		extra.append("smoke")
 	if editing or pilot.repair.shown():
 		extra.append("repair")
+	if pilot.demolition.shown():
+		extra.append("charge")
 	if pilot.carried == "L" or pilot.carried == "R":
 		extra.append("store")
 	if rig.free and not rig.scope:
@@ -467,6 +469,7 @@ func _draw() -> void:
 	_button("target", "next", "換目標")
 	_fire_keys()
 	_repair_button()
+	_charge_button()
 	_button("shell", {"ap": "ap", "he": "fB", "apds": "fA"}[pilot.shell], str(Arsenal.SHELLS[pilot.shell].name))
 	_back_button()
 	if controls.buttons.has("smoke"):
@@ -515,6 +518,9 @@ func _fire_keys() -> void:
 		if dead or sl.ammo <= 0:
 			label = "損毀" if dead else "彈盡"
 			mode = "off"
+		elif not editing and pilot.demolition.working and sl.part.works() and not pilot.repair.busy(sl.part):
+			label = "裝炸藥中"
+			ready = 0.0
 		elif not editing and not pilot.usable(sl):
 			var fixing := pilot.repair.busy(sl.part)
 			label = "修理中" if fixing else "停擺"
@@ -563,6 +569,18 @@ func _repair_button() -> void:
 	_fix_total = maxf(_fix_total, fix.left())
 	var done := 1.0 - fix.left() / maxf(0.1, _fix_total)
 	_button("repair", "tools", "搶修中" if fix.quick else ("按住加快" if fix.spares > 0 else "修理中"), "%d 秒" % ceili(fix.left()), true, false, done)
+
+## 「爆破」鍵（battle/demolition.gd）：站在工事旁邊才出現，寫剩幾份；裝的時候跑進度；裝好之後改成倒數，提醒退開
+func _charge_button() -> void:
+	if not controls.buttons.has("charge"):
+		return
+	var d := pilot.demolition
+	if d.working:
+		_button("charge", "charge", "安裝中", "%d 秒" % ceili(d.left_time()), true, false, 1.0 - d.left_time() / Demolition.TIME)
+	elif d.fuse() > 0.0:
+		_button("charge", "charge", "快退開", "%d 秒" % ceili(d.fuse()), true, false, d.fuse() / Demolition.FUSE, "red")
+	else:
+		_button("charge", "charge", "爆破", "剩 %d" % d.left, false, d.left <= 0 or d.target() == null or d.in_front(d.target()))
 
 ## 按住座機受損圖：每個受損的部位、還剩多少、扣掉哪些性能
 func _draw_report(s: Vector2) -> void:
@@ -639,11 +657,13 @@ func _scope_cfg(s: Vector2) -> Dictionary:
 
 ## 準星（主人 2026-12-22：參考《戰車世界》）。兩種模式都有散布圈：鎖定時畫在鎖定的部位上（外面保留四角框，跑出畫面就貼在邊緣、變紅縮小），
 ## 自由瞄準時畫在畫面中心。圈的大小＝這一發可能落在多大的範圍（走路、轉砲塔、開火會變大，站穩慢慢縮小）；
-## 圈的顏色＝這一發打得穿嗎（綠：會擊穿、黃：不一定、紅：會跳彈、淡金：沒有對到敵人），底下有同樣意思的字；
+## 圈的顏色＝這一發打得穿嗎（綠：會擊穿、黃：不一定、紅：打不穿、淡金：沒有對到敵人），底下有同樣意思的字；
 ## 鎖定的目標前面有東西擋著（樹籬、房屋、土坡、殘骸）：圈變灰、字換成「被擋住」，砲彈會撞上的地方畫一個叉，照著它就知道該往哪邊挪；
 ## 圈外的弧線＝主砲裝填進度（右臂在右半、左臂在左半），旁邊是還要幾秒。
-const PEN_COLOR := [Color(0.91, 0.86, 0.75), Color(0.45, 0.86, 0.42), Color(0.95, 0.78, 0.35), Color(0.95, 0.33, 0.25)]
-const PEN_TEXT := ["", "可擊穿", "不一定", "會跳彈"]
+## 打不穿分成三種（battle/pierce.gd）：會跳彈（擦過去）、角度太斜（打正就穿得過）、無法擊穿（換位置、換彈種或改打弱點）。
+const PEN_RED := Color(0.95, 0.33, 0.25)
+const PEN_COLOR := [Color(0.91, 0.86, 0.75), Color(0.45, 0.86, 0.42), Color(0.95, 0.78, 0.35), PEN_RED, PEN_RED, PEN_RED]
+const PEN_TEXT := ["", "可擊穿", "不一定", "會跳彈", "角度太斜", "無法擊穿"]
 const BLOCK_COLOR := Color(0.86, 0.86, 0.88)
 func _draw_aim(s: Vector2, player: Unit) -> void:
 	var c := s / 2.0
@@ -660,8 +680,9 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 	else:
 		if pilot.targeting.foe == null or part == null:
 			return
-		p = _screen(part.aim_point())
-		if not view.is_in_front(part.aim_point()):
+		var aim := pilot.targeting.aim_point()
+		p = _screen(aim)
+		if not view.is_in_front(aim):
 			p = c - (p - c).normalized() * s.length()
 		var lim := Vector2(s.x * 0.46, s.y * 0.44)
 		off = absf(p.x - c.x) > lim.x or absf(p.y - c.y) > lim.y
@@ -691,6 +712,14 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 		var half := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x / 2.0 + small * 0.3
 		draw_rect(Rect2(p.x - half, p.y + r + small * 0.38, half * 2.0, small * 1.3), Color(dark, 0.6))
 		_text(Vector2(p.x - _u * 4.0, p.y + r + small * 1.35), word, col, small, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
+	if not rig.free and pilot.targeting.no_spot and pilot.targeting.part_key == "hull" and pilot.demolition.fuse() <= 0.0:      # 打不穿的工事，而且從這裡看不到弱點：告訴玩家怎麼辦
+		var tip := "看不到弱點　換位置，或貼牆爆破" if pilot.demolition.left > 0 else "看不到弱點　換個位置"
+		if pilot.pen_hint == 1:
+			tip = "打得穿但很耗彈　可以貼牆爆破" if pilot.demolition.left > 0 else "打得穿但很耗彈"
+		var y := p.y + r + small * 2.75
+		var tw := font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x / 2.0 + small * 0.3
+		draw_rect(Rect2(p.x - tw, y - small * 0.97, tw * 2.0, small * 1.3), Color(dark, 0.6))
+		_text(Vector2(p.x - tw, y), tip, TEXT, small, HORIZONTAL_ALIGNMENT_CENTER, tw * 2.0)
 	if label != "":                 # 距離與部位：預設在圈的右邊；有分劃時右邊是提前量的記號，改放到圈的右下方
 		_text(p + (Vector2(r + _u * 0.9, _fs * 0.4) if _reticle() == 0 or not rig.free else Vector2(r * 0.7 + _u * 0.6, r + _fs * 1.1)), label, TEXT)
 	# 主砲裝填：圈外的弧線從上面往下填滿，旁邊寫還要幾秒

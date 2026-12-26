@@ -160,8 +160,13 @@ func _guns(col: VBoxContainer, guns: Array) -> void:
 		if shots == 0:                 # 友軍轟炸：不是座機打的，只有傷害
 			_row(col, str(g[0]), "傷害 %d" % int(g[4]))
 			continue
+		if str(g[0]) == Demolition.NAME:
+			_row(col, "貼牆爆破", "炸毀 %d 座" % int(g[2]))
+			_row(col, "　裝了 %d 份炸藥" % shots, "", "soft")
+			continue
 		_row(col, str(g[0]), "%d%%" % roundi(100.0 * int(g[2]) / shots))
-		_row(col, "　%d 發中 %d%s、傷害 %d" % [shots, int(g[2]), "、跳彈 %d" % int(g[3]) if int(g[3]) > 0 else "", int(g[4])], "", "soft")
+		var stopped := int(g[5]) if g.size() > 5 else 0      # 第 158 版以前的報告沒有這一項
+		_row(col, "　%d 發中 %d%s%s、傷害 %d" % [shots, int(g[2]), "、跳彈 %d" % int(g[3]) if int(g[3]) > 0 else "", "、沒打穿 %d" % stopped if stopped > 0 else "", int(g[4])], "", "soft")
 
 func _goals(col: VBoxContainer, r: Dictionary, goals: Array) -> void:
 	_head(col, "clock", "作戰目標完成時間")

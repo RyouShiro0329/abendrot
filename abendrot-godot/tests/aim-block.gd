@@ -27,6 +27,7 @@ func cases() -> void:
 				(me.parts[q] as Part).hp = 1e6
 			pilot.targeting.foe = u
 			pilot.targeting.part_key = "hull"
+			pilot.targeting._manual = true      # 不讓它自動改瞄射口：這裡要的是固定瞄車體
 			await process_frame
 		if not u.alive or pilot.aim_now.distance_to(u.hull().aim_point()) > 0.05:
 			continue                       # 目標在動：前置量會變，這裡只比停著的

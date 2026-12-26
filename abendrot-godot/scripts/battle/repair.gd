@@ -144,6 +144,9 @@ func _say(text: String, style := "y") -> void:
 func press() -> void:
 	if not unit.alive or working or not needed():
 		return
+	if pilot.demolition.working:
+		_say("裝炸藥中，裝完再修", "g")
+		return
 	if not _still():
 		_say("停下來才能維修", "g")
 		return

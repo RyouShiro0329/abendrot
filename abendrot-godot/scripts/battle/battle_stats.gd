@@ -2,9 +2,9 @@ class_name BattleStats
 extends RefCounted
 ## 這場作戰的數字，給戰後「數據報告」用（主人 2026-12-26：打完截圖就能照數字調難度）。只收集，不影響任何規則。
 ## combat.gd 記傷害與停擺、shots.gd 與 rockets.gd 記開火與命中、battle.gd 記目標完成時間；幀數在 frame_log.gd；顯示在 ui/debrief_page.gd。
-## 「中」＝打在還能動的敵人身上（含跳彈）；打到殘骸、房屋、地面不算。
+## 「中」＝打在還能動的敵人身上（含跳彈與沒打穿的）；打到殘骸、房屋、地面不算。
 
-var guns := {}                   # 座機的武器 → [開幾發, 中幾發, 跳彈幾發, 造成多少傷害]
+var guns := {}                   # 座機的武器 → [開幾發, 中幾發, 跳彈幾發, 造成多少傷害, 被擋下幾發（未擊穿與無法擊穿）]
 var taken := {}                  # 傷害來源 → [受傷幾次, 一共多少傷害]
 var last := ""                   # 最近一次打中座機的來源；座機被擊毀時就是致命一擊
 var stalls := 0                  # 手臂或腿停擺幾次
@@ -17,16 +17,19 @@ static func name_of(by: Unit) -> String:
 
 func _gun(name: String) -> Array:
 	if not guns.has(name):
-		guns[name] = [0, 0, 0, 0.0]
+		guns[name] = [0, 0, 0, 0.0, 0]
 	return guns[name]
 
 func fired(gun: String) -> void:
 	_gun(gun)[0] += 1
 
-func landed(gun: String, ricochet := false) -> void:
+## result＝這一發的結果（battle/pierce.gd）
+func landed(gun: String, result := Pierce.THROUGH) -> void:
 	_gun(gun)[1] += 1
-	if ricochet:
+	if result == Pierce.GLANCE:
 		_gun(gun)[2] += 1
+	elif result != Pierce.THROUGH:
+		_gun(gun)[4] += 1
 
 func dealt(gun: String, damage: float) -> void:
 	_gun(gun)[3] += damage
@@ -46,7 +49,7 @@ func report(battle: Node) -> Dictionary:
 	var g := []
 	for name: String in guns:
 		var v: Array = guns[name]
-		g.append([name, v[0], v[1], v[2], roundi(v[3])])
+		g.append([name, v[0], v[1], v[2], roundi(v[3]), v[4]])
 	g.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 	var t := []
 	for name: String in taken:
