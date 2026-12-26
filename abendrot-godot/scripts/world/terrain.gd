@@ -3,6 +3,7 @@ extends Node3D
 ## 畫出地面。資料在 TerrainData；這裡把高度格點切成一塊塊網格（看不到的塊不會畫），並套上地面材質。
 
 const CHUNK := 40                # 每塊幾格
+const SEA_OUT := 700.0           # 海面往地圖外再畫多遠（公尺）：從海灘往外看才有海平面
 
 var data: TerrainData
 
@@ -31,9 +32,33 @@ func build(terrain_data: TerrainData) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # 地面只接收陰影、不投影（照舊版），這樣陰影的偏移可以設小，零件之間的細部陰影才出得來
 			add_child(mi)
 			Gfx.dress(mi, mat, ident)
+	if data.ground:
+		_open_sea(mat, ident)
 
 func height(x: float, z: float) -> float:
 	return data.height(x, z)
+
+## 畫在畫面上的高度。資料裡的外海是海床（低到 -1.6 公尺），海面在 0：低潮線以外一律攤平在海面上，船和障礙物才會泡在水裡，不會浮在半空。
+## 只有畫面用這個；走路、落彈、擋彈照舊用 height()。
+func _drawn(i: int, j: int) -> float:
+	var h := _h(i, j)
+	if h >= 0.0 or data.shore.is_empty():
+		return h
+	var x := roundi(data.origin.x + clampi(i, 0, data.nx - 1) * data.cell.x - data.ground_origin.x)
+	var z := data.origin.y + clampi(j, 0, data.nz - 1) * data.cell.y
+	return 0.0 if z < data.shore[clampi(x, 0, data.shore.size() - 1)] else h
+
+## 地圖北邊以外的海：一大片平面，顏色沿用底圖最外緣的海
+func _open_sea(mat: Material, ident: Material) -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(data.ground_size.x + SEA_OUT * 2.0, SEA_OUT)
+	var mi := MeshInstance3D.new()
+	mi.name = "OpenSea"
+	mi.mesh = plane
+	mi.position = Vector3(data.ground_origin.x + data.ground_size.x * 0.5, 0, data.origin.y - SEA_OUT * 0.5)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	Gfx.dress(mi, mat, ident)
 
 func _h(i: int, j: int) -> float:
 	return data.heights[clampi(j, 0, data.nz - 1) * data.nx + clampi(i, 0, data.nx - 1)]
@@ -46,9 +71,9 @@ func _chunk(i0: int, j0: int, w: int, h: int) -> ArrayMesh:
 		for i in w + 1:
 			var gi := i0 + i
 			var gj := j0 + j
-			verts.append(Vector3(data.origin.x + gi * data.cell.x, _h(gi, gj), data.origin.y + gj * data.cell.y))
+			verts.append(Vector3(data.origin.x + gi * data.cell.x, _drawn(gi, gj), data.origin.y + gj * data.cell.y))
 			# 法線用左右、前後的高度差算，塊與塊的接縫才不會有折痕
-			norms.append(Vector3((_h(gi - 1, gj) - _h(gi + 1, gj)) / (2.0 * data.cell.x), 1.0, (_h(gi, gj - 1) - _h(gi, gj + 1)) / (2.0 * data.cell.y)).normalized())
+			norms.append(Vector3((_drawn(gi - 1, gj) - _drawn(gi + 1, gj)) / (2.0 * data.cell.x), 1.0, (_drawn(gi, gj - 1) - _drawn(gi, gj + 1)) / (2.0 * data.cell.y)).normalized())
 	for j in h:
 		for i in w:
 			var a := j * (w + 1) + i

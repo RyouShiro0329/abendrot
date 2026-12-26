@@ -490,6 +490,10 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 	var col := Color(v.x, v.y, v.z)
 	if crushed:
 		Impact.crush(fx, at, big, col)
+	elif p.get("metal", false) and size <= Gunfire.AUTO:       # 鋼殼（登陸艇）：小口徑打在上面是火花，不是塵土
+		Impact.ricochet(fx, at, Vector3(at.x - p.x, 1.0, at.z - p.z).normalized(), size)
+		if randf() < 0.3:
+			Sound.i.ricochet(at, size)
 	else:
 		Impact.scenery(fx, at, size, col, p.kind == "hedge" or p.kind == "tree" or p.kind == "bush")
 	if not p.has("hp"):

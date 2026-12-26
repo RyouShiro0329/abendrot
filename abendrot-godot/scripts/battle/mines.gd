@@ -15,7 +15,7 @@ func _ready() -> void:
 
 func _process(_dt: float) -> void:
 	var player := combat.player
-	if player == null or not player.alive or player.pos.z > MapGeo.cliff(player.pos.x) + 60.0 or not is_nan(player.ride_y):
+	if player == null or not player.alive or player.pos.z > MapGeo.cliff(player.pos.x) + 60.0 or player.riding():
 		return
 	for i in spots.size():
 		var m := spots[i]
