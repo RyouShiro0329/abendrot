@@ -36,6 +36,7 @@ var _mini := MiniMap.new()
 var mission: Mission
 var support: Support
 var theater: Theater
+var events: BattleEvents          # 隨機事件（補給箱放在哪）
 var order := ""                  # 戰術地圖上選了哪種支援
 var order_cell := Vector2i(-1, -1)
 var _shown_extras := []          # 上次排版時有哪些臨時的鍵
@@ -46,6 +47,8 @@ var asking_evac := false         # 正在問要不要撤離
 var _u := 20.0
 var _fs := 12
 var _notes := BattleNotes.new()
+var _pointers := Pointers.new()   # 空投物資與敵機的方位提示
+var compass_box := Rect2()        # 羅盤佔的位置
 var _banner := ""
 var _banner_t := 0.0
 var banner_box := Rect2()         # 橫幅現在佔的位置，浮在戰場上的字會避開（battle_notes.gd）
@@ -105,6 +108,7 @@ func _ready() -> void:
 	_tac.map = map
 	_tac.combat = combat
 	_tac.support = support
+	_tac.events = events
 	_tac.mission = mission
 	_tac.rig = rig
 	_tac.font = face
@@ -413,7 +417,9 @@ func _draw() -> void:
 	var cx := s.x / 2.0
 	var brief: Rect2 = controls.buttons["brief"]
 	var foe_left := _foe_rect.position.x if _foe_rect.end.x > cx and _foe_rect.position.y < P(60) else s.x
-	Gauges.compass(_k, cx, clampf(minf(cx - brief.end.x, foe_left - cx) - P(14), P(46), P(128)), MapGeo.heading(rig.orbit))
+	var span := clampf(minf(cx - brief.end.x, foe_left - cx) - P(14), P(46), P(128))
+	compass_box = Rect2(cx - span - P(6), P(6), span * 2.0 + P(12), P(52))
+	Gauges.compass(_k, cx, span, MapGeo.heading(rig.orbit))
 	# 橫幅
 	banner_box = Rect2()
 	if _banner_t > 0.0:
@@ -438,8 +444,7 @@ func _draw() -> void:
 	var kmh := player.vel.length() * 3.6
 	Gauges.dial(_k, layout.gauges[0], "車體耐久", str(roundi(hp * 100.0)), "%", hp, true, hp < 0.35)
 	Gauges.dial(_k, layout.gauges[1], "行進速度", str(roundi(kmh)), "km/h", kmh / 40.0)
-	var held := controls.stick.length() > 0.0
-	_k.stick(controls.stick_origin if held else Vector2(s.x - P(84) if controls.stick_right else P(84), s.y - P(81)), controls.stick_radius, controls.stick)
+	_k.stick(_stick_at(s), controls.stick_radius, controls.stick)
 	# 按鍵
 	_button("free", "exit" if rig.free else "free", "返回" if rig.free else "自由", "", rig.free)
 	_button("rng_up", "plus", "距離")
@@ -462,6 +467,8 @@ func _draw() -> void:
 		elif pilot.store_target() == null:
 			name = "物資待命"
 		_button("store", "crate", name, "", false, pilot.store_target() == null, pilot.store_charge / 3.0 if pilot.store_charge > 0.0 else -1.0)
+	if rig.watch == null and not editing:      # 看飛機的時候鏡頭朝向別的地方，方位會誤導
+		_pointers.draw(self, get_process_delta_time())
 	if Game.settings.get("fps", false):
 		var fps := Engine.get_frames_per_second()
 		_text(Vector2(P(16), s.y - P(6)), "幀數 %d" % roundi(fps), RED if fps < 25.0 else DIM, _sz(9.5))
@@ -469,6 +476,14 @@ func _draw() -> void:
 		Gauges.goals(_k, layout.goals(s, mission.objectives.size()), mission)
 	if _report_t > 0.3:
 		_draw_report(s)
+
+## 搖桿現在畫在哪：按著時在手指按下的地方，放開回到固定位置
+func _stick_at(s: Vector2) -> Vector2:
+	return controls.stick_origin if controls.stick.length() > 0.0 else Vector2(s.x - P(84) if controls.stick_right else P(84), s.y - P(81))
+
+func stick_box() -> Rect2:
+	var r := Vector2.ONE * controls.stick_radius * 1.1
+	return Rect2(_stick_at(get_viewport_rect().size) - r, r * 2.0)
 
 ## 兩顆開火鍵：主砲是紅的，機砲與火箭是黑的（兩臂都沒有主砲時，右臂那顆紅）
 func _fire_keys() -> void:

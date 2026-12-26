@@ -1,6 +1,7 @@
 class_name MiniMap
 extends Control
-## 小地圖：整張戰區，白色箭頭是座機，紅點是附近還活著的敵人，灰點是殘骸，金色菱形是還沒完成的作戰目標。外框由 hud.gd 畫。
+## 小地圖：整張戰區，白色箭頭是座機，紅點是附近還活著的敵人，灰點是殘骸，金色菱形是還沒完成的作戰目標，
+## 綠色箱子是還沒領的空投物資，紅色機形是聽得到引擎聲的敵機（map_marks.gd）。外框由 hud.gd 畫。
 
 var hud: Hud
 var texture: Texture2D
@@ -33,8 +34,9 @@ func _draw() -> void:
 	for w in combat.wrecks:
 		if is_instance_valid(w):
 			draw_circle(at.call(w.pos.x, w.pos.z), maxf(1.2, u * 0.09), Color(0.55, 0.52, 0.47))
+	var planes := Pointers.aircraft(combat)
 	for e in combat.units:
-		if shows(e):
+		if shows(e) and not planes.any(func(a: Dictionary) -> bool: return a.unit == e):
 			draw_circle(at.call(e.pos.x, e.pos.z), maxf(1.5, u * 0.14), Color(0.96, 0.27, 0.2))
 			if combat.tagged(e):
 				draw_arc(at.call(e.pos.x, e.pos.z), maxf(2.5, u * 0.24), 0, TAU, 16, Color(0.95, 0.78, 0.35), maxf(1.0, u * 0.07))
@@ -45,6 +47,11 @@ func _draw() -> void:
 				for pass_: Array in [[u * 0.36, Color(0.08, 0.06, 0.03, 0.85)], [u * 0.26, Color(0.98, 0.78, 0.3)]]:
 					var m := maxf(2.5, pass_[0])
 					draw_colored_polygon([q + Vector2(0, -m), q + Vector2(m, 0), q + Vector2(0, m), q + Vector2(-m, 0)], pass_[1])
+	for a: Dictionary in planes:
+		var foe: Unit = a.unit
+		MapMarks.aircraft(self, at.call(foe.pos.x, foe.pos.z), MapGeo.arrow(sin(foe.yaw), cos(foe.yaw)), maxf(0.35, u * 0.036), a.heli)
+	for c: Dictionary in Pointers.supplies(hud.support, hud.events):
+		MapMarks.supply(self, at.call(c.at.x, c.at.z), maxf(2.5, u * 0.2), c.falling)
 	var p: Vector2 = at.call(player.pos.x, player.pos.z)
 	var f := MapGeo.arrow(sin(hud.rig.orbit), cos(hud.rig.orbit))
 	var side := Vector2(-f.y, f.x)

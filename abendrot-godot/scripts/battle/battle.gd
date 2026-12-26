@@ -168,6 +168,7 @@ func _ready() -> void:
 	add_child(support)
 	hud.support = support
 	hud.theater = theater
+	hud.events = events
 	hud.view = view
 	hud.controls = controls
 	hud.pilot = pilot

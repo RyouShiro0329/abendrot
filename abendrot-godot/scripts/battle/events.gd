@@ -153,6 +153,10 @@ func _run(kind: String) -> void:
 			combat.announced.emit("【隨機事件】敵方砲兵觀測機升空　優先擊落以壓制砲火")
 			Sound.i.tone(600, 420, 0.45, 0.05, "triangle")
 
+## 隨機事件的補給箱還沒領的話放在哪（格式同 support.gd 的 supplies）
+func supplies() -> Array:
+	return [{"at": _crate.position, "kind": "gift", "falling": false}] if _crate else []
+
 ## 撿到隨機事件的補給箱：每個還在的部位回復 35% 耐久，各武器補 40% 彈藥
 func _take_crate() -> void:
 	_crate.queue_free()
