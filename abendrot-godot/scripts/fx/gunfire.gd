@@ -202,6 +202,8 @@ static func ground(fx: Fx, p: Vector3, dir: Vector3, t: int) -> void:
 			fx.scorch(p, 1.9 * k)
 			fx.splinter(p, int(9 * k), Color(0.55, 0.43, 0.3), 6.0 * k, 0.2)
 			fx.flash(p, 1.0 * k, 1.6 * k)
+			if Sound.i:
+				Sound.i.hit(p, t)              # 大口徑砲彈鑽進土裡的悶響
 			for j in int(8 * k):               # 土柱：順著彈道的方向往前上方噴
 				_puff(fx, p, Vector3(randf_range(-1, 1) + dir.x * 2.0, randf_range(5, 10) * k, randf_range(-1, 1) + dir.z * 2.0), randf_range(0.35, 0.6) * k, randf_range(0.7, 1.2), Color(0.42, 0.35, 0.26, 0.85), 2.0, 2.4)
 			if t == HEAVY:
@@ -220,6 +222,7 @@ static func lob(fx: Fx, at: Vector3, dir: Vector3, kind: String) -> void:
 		fx.light(at, 2.2)
 		return
 	var k := 1.45 if kind == "coast" else 1.05
+	fx.jolt(at, 0.6 * k)             # 重砲開火連地都在震，70 公尺外才感覺不到
 	var side := dir.cross(Vector3.UP)
 	side = side.normalized() if side.length() > 0.01 else Vector3.RIGHT
 	var up := side.cross(dir).normalized()

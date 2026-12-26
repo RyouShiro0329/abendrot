@@ -64,6 +64,7 @@ func act(action: String, text := "") -> void:
 		"ghost": _run("正在建立幽靈帳號…", _ghost)
 		"logout": _run("正在登出…", _logout)
 		"upload": _run("正在上傳…", _upload.bind(text))
+		"upload_auto": _run("正在上傳…", _upload.bind(text, true))
 		"download": _run("正在下載…", _download)
 
 # ---------- 共用 ----------
@@ -225,7 +226,8 @@ func _get_doc(tok: String) -> Dictionary:
 	var f: Variant = r.body.get("fields", {})
 	return {"ok": true, "fields": f if f is Dictionary else {}}
 
-func _upload(text: String) -> String:
+## auto：回基地時自動上傳，雲端的進度比較多（在別台裝置玩過）就不蓋掉
+func _upload(text: String, auto := false) -> String:
 	var tok: String = await _token()
 	if tok == "":
 		return "請先登入"
@@ -239,6 +241,11 @@ func _upload(text: String) -> String:
 		if not (p is Dictionary):
 			return "雲端存檔格式無法辨識，為了不蓋掉它，沒有上傳"
 		map = p
+	if auto and map.has(CloudSave.ITEM):
+		var there: Variant = _json(str(map[CloudSave.ITEM]))
+		var here: Variant = _json(text)
+		if there is Dictionary and here is Dictionary and int(there.get("xp", 0)) > int(here.get("xp", 0)):
+			return "雲端的進度比這台裝置多，沒有自動上傳"
 	map[CloudSave.ITEM] = text
 	var payload := JSON.stringify(map)
 	if payload.length() > 200000:

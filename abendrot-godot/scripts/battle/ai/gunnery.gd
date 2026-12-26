@@ -213,6 +213,8 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 	b.warned = false
 	var m := _muzzle(u, b)
 	if mode == "mort":
+		if _registered(base):
+			scatter = minf(scatter, 3.0)
 		var t := _fall_point(base, exact, scatter * (1.0 if eye else 2.0))
 		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.2) * crowd
 		var heavy: bool = s.get("blast", false)           # 陵寢列車砲
@@ -233,6 +235,14 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t) * 0.3, 0)).normalized(), "coast")
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), "海岸砲落點", "r")
 		_used(u, b)
+
+## 迫擊砲預先標定過的點：灘頭通往內陸的谷口是必經之路，開戰前就試射量好諸元，所以特別準（照舊版：散布 3 公尺）
+func _registered(at: Vector3) -> bool:
+	for g: Array in MapGeo.draws:
+		var x := float(g[0])
+		if Vector2(at.x - x, at.z - MapGeo.cliff(x)).length() < 14.0:
+			return true
+	return false
 
 ## 落點：看得到座機就抓提前量，再加上散布
 func _fall_point(base: Vector3, exact: bool, scatter: float) -> Vector3:

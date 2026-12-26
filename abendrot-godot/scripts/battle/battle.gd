@@ -21,6 +21,8 @@ var events := BattleEvents.new()
 var support := Support.new()
 var landing := Landing.new()
 var ambience := BeachAmbience.new()
+var damage_smoke := DamageSmoke.new()
+var engine_fire := EngineFire.new()
 var mines := Mines.new()
 var beach := BeachFire.new()
 var hud := Hud.new()
@@ -28,9 +30,7 @@ var mission := Mission.new()
 var _clock := 0.0
 var _mission_tick := 0.0
 var _ended := false
-var _xp := 0                     # 這場得到的經驗
-var _tp := {"kill": 0, "goal": 0, "mission": 0}   # 這場得到的補給券（當下就入帳，這裡只是給結算畫面看明細）
-var _small_kills := {"dn": 0, "z": 0}             # 無人機與自走蜘蛛每 3 台、自爆車每 4 台才給 1 張
+var ledger := BattleLedger.new()   # 這場得到的功勳與補給券
 var pilot := PlayerControl.new()
 var player: Unit
 var _trace_deck := -1
@@ -60,7 +60,8 @@ func _ready() -> void:
 	view.world.add_child(player)
 	Game.loadout.apply_to(player)
 	player.place(dz.x, dz.z, dz.yaw)
-	player.stepped.connect(_on_step.bind(player))
+	_wire(player)
+	fx.jolted.connect(_on_jolt)
 	if not (DevArgs.has("nofoes") or Game.edit_layout):
 		ai.map = map
 		if DevArgs.has("seed"):
@@ -82,7 +83,7 @@ func _ready() -> void:
 			if is_nan(yaw):
 				yaw = -PI / 2.0 if u.kind == "a" or u.kind == "g" or u.kind == "k" else 0.0
 			u.place(x, z, yaw)
-			u.stepped.connect(_on_step.bind(u))
+			_wire(u)
 			combat.units.append(u)
 			ai.enlist(u, f)
 
@@ -96,11 +97,17 @@ func _ready() -> void:
 	combat.fx = fx
 	combat.map = map
 	combat.player = player
+	ledger.combat = combat
 	if DevArgs.has("log"):             # 開發用：把戰場訊息也印到主控台
 		combat.noted.connect(func(at: Vector3, text: String, _style: String): print("［戰場］", text, " @ ", at.round()))
 		combat.announced.connect(func(text: String): print("［橫幅］", text))
 	combat.shaken.connect(func(v: float): rig.shake = maxf(rig.shake, v))
 	add_child(combat)
+	damage_smoke.combat = combat
+	damage_smoke.fx = fx
+	add_child(damage_smoke)
+	engine_fire.combat = combat
+	add_child(engine_fire)
 	shots.combat = combat
 	shots.fx = fx
 	shots.world = view.world
@@ -158,6 +165,7 @@ func _ready() -> void:
 	support.world = view.world
 	add_child(support)
 	hud.support = support
+	hud.theater = theater
 	hud.view = view
 	hud.controls = controls
 	hud.pilot = pilot
@@ -191,6 +199,8 @@ func _ready() -> void:
 		finished.emit())
 	if not DevArgs.has("at") and not DevArgs.has("nocine") and not Game.edit_layout and (map.info.dz[Game.drop_zone] as Dictionary).get("land", 0):
 		landing.start(dz.x, str(map.info.dz[Game.drop_zone].n))
+	else:
+		Sound.i.music("combat")          # 有登陸過場時，跳板放下才響（landing.gd）
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
 	if DevArgs.has("near"):            # 開發用（新舊畫面比對）：--near=單位代號或名稱，只留那一台不動地擺著，座機隱形站在它南邊 6 公尺
 		var key := DevArgs.text("near")
@@ -231,16 +241,7 @@ func _on_killed(u: Unit, _ammo: bool) -> void:
 	if u == player:
 		Sound.i.music("")                 # 座機被擊毀：音樂淡出
 	if u != player:
-		_xp += int(Progress.KILL_XP.get(u.kind, 12))
-		var n := int(Supply.KILL.get(u.kind, 1))
-		if u.kind == "d" or u.kind == "n" or u.kind == "z":
-			var key := "z" if u.kind == "z" else "dn"
-			_small_kills[key] = int(_small_kills[key]) + 1
-			n = 1 if int(_small_kills[key]) % (4 if key == "z" else 3) == 0 else 0
-		n = mini(n, Supply.KILL_CAP - int(_tp.kill))       # 一場作戰任務的擊毀券有上限
-		if n > 0:
-			_tp.kill = int(_tp.kill) + n
-			Supply.earn(n)
+		ledger.kill(u)
 	if u == player and DevArgs.has("log"):
 		print("［戰場］座機被擊毀")
 
@@ -252,7 +253,7 @@ func _on_button(name: String, inside: bool) -> void:
 		"set": open_settings()
 		"again":
 			Sound.i.tone(392, 196, 0.5, 0.08, "square")
-			end(false, "座機被擊毀")
+			end(mission.completed(), "目標達成後座機被擊毀" if mission.completed() else "座機被擊毀")
 		"evac": hud.asking_evac = true
 		"evac_no": hud.asking_evac = false
 		"evac_yes":
@@ -272,7 +273,7 @@ func open_settings() -> void:
 
 ## 額外的功勳（偵察有發現）
 func add_xp(n: int) -> void:
-	_xp += n
+	ledger.add_xp(n)
 
 ## 結束這場作戰，回基地看結算
 func end(won: bool, reason: String) -> void:
@@ -284,9 +285,7 @@ func end(won: bool, reason: String) -> void:
 		obs.append({n = ob.name, done = ob.done()})
 	var ms: Dictionary = (map.info.get("ms", [{}]) as Array)[0]
 	if won:
-		_xp += int(ms.get("xp", 0))
-		_tp.mission = int(ms.get("tp", 0))
-		Supply.earn(int(_tp.mission))
+		ledger.victory(ms)
 	if player.alive:                   # 活著回基地：沒用掉的任務物資帶回去；套件多一場熟練，被打掉的英系套件修好
 		Supply.give_back(pilot.carried)
 		var kit := str(Game.loadout.mod.kit)
@@ -294,9 +293,8 @@ func end(won: bool, reason: String) -> void:
 			Supply.sorties[kit] = int(Supply.sorties.get(kit, 0)) + 1
 		Supply.kit_on = true
 		Supply.save()
-	var rank_before := Progress.rank_name()
-	Progress.add_xp(_xp)
-	Game.result = {mission = mission.title, won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs, xp = _xp, vouchers = _tp, rank = Progress.rank_name(), promoted = Progress.rank_name() != rank_before}
+	Game.result = {mission = mission.title, won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs, xp = ledger.xp, vouchers = ledger.tp, rank = Progress.rank_name(), promoted = ledger.promoted()}
+	CloudSave.auto_upload()
 	finished.emit()
 
 ## 產生一台單位並放到地圖上。which 是單位序號或檔名
@@ -304,15 +302,36 @@ func spawn(which: Variant, x: float, z: float, facing: float) -> Unit:
 	var u := UnitCatalog.make(which)
 	view.world.add_child(u)
 	u.place(x, z, facing)
-	u.stepped.connect(_on_step.bind(u))
+	_wire(u)
 	return u
 
+## 每台單位的動靜（落腳、摔到地上）接到特效、聲音與震動
+func _wire(u: Unit) -> void:
+	u.stepped.connect(_on_step.bind(u))
+	u.fell.connect(_on_fell.bind(u))
+
 func _on_step(at: Vector3, foot_yaw: float, u: Unit) -> void:
+	if u.kind == "z" or u.kind == "n":     # 自爆車、自走蜘蛛很輕：只有一小撮塵土
+		fx.dust(at, 1, 0.3)
+		return
 	fx.dust(at, 4 if u.is_player else 6, 0.55 if u.is_player else 0.8)
 	fx.footprint(at, foot_yaw, u.is_player)
 	Sound.i.step(at, 1.0 if u.is_player else 1.25)
 	if u.is_player:
 		rig.shake = maxf(rig.shake, 0.035)
+	else:
+		fx.jolt(at, 0.08, 45.0)            # 步行戰車走近時，地面跟著腳步一下一下震
+
+## 腿斷了或被擊毀，整台重重摔在地上
+func _on_fell(u: Unit) -> void:
+	fx.dust(u.pos, 10, 1.1)
+	fx.jolt(u.pos, 0.35, 60.0)
+	Sound.i.hit(u.pos)
+
+## 某處的震動傳到座機這裡：能量往四面八方散開，所以越遠掉得越快（距離平方）
+func _on_jolt(at: Vector3, strength: float, reach: float) -> void:
+	var near := clampf(1.0 - at.distance_to(player.pos) / reach, 0.0, 1.0)
+	rig.shake = maxf(rig.shake, minf(1.0, strength * near * near))
 
 func _process(dt: float) -> void:
 	_clock += dt
@@ -321,21 +340,16 @@ func _process(dt: float) -> void:
 	_mission_tick -= dt
 	if _mission_tick <= 0.0 and not _ended:        # 每半秒檢查一次作戰目標
 		_mission_tick = 0.5
-		var before := mission.done_count()
+		var todo := mission.objectives.filter(func(ob: Mission.Objective): return not ob.done())
 		mission.refresh(combat.units, ai)
-		if mission.done_count() > before:
-			var got := mission.done_count() - before   # 每完成一項：10 張補給券、40 功勳
-			_tp.goal = int(_tp.goal) + Supply.OBJECTIVE * got
-			Supply.earn(Supply.OBJECTIVE * got)
-			_xp += 40 * got
-			combat.announced.emit("作戰目標完成　%d／%d" % [mission.done_count(), mission.objectives.size()])
+		for ob: Mission.Objective in todo:
+			if not ob.done():
+				continue
+			ledger.objective()
+			combat.announced.emit("作戰目標完成：%s　（%d／%d）" % [ob.name, mission.done_count(), mission.objectives.size()])
 			Sound.i.chime(mission.completed())
-		if mission.completed() and player.alive:
-			combat.announced.emit("全部作戰目標完成　作戰勝利")
-			_ended = true
-			get_tree().create_timer(4.0, false).timeout.connect(func():
-				_ended = false
-				end(true, "全部作戰目標完成"))
+			if mission.completed():            # 不會自己結束：想繼續打、回收彈藥都可以，按「撤離」才回基地（照舊版）
+				combat.announced.emit("作戰勝利　作戰目標全部完成　可以撤離")
 	map.grass.follow(player.pos)
 	var flight := support.nearest_flight() if controls.is_held("fly") else null
 	rig.watch = flight.node if flight else null
@@ -442,7 +456,7 @@ func _dev() -> void:
 		for sq in ai.squads:
 			if sq.fighting:
 				fighting += 1
-		print("［戰場］座機位置 ", player.pos.snapped(Vector3.ONE * 0.1), " 右臂彈 ", pilot.slots[0].ammo, " 左臂彈 ", pilot.slots[1].ammo, " 背部 ", pilot.back, pilot.back_ammo, " 交戰小隊 ", fighting, " 剩餘敵方 ", combat.units.size(), " 補給券 ", _tp, " 煙幕剩 ", pilot.smoke_left, " 物資 ", pilot.carried, " 被發現倍率 ", snappedf(combat.player_loud, 0.001), " 座機 ", "存活" if player.alive else "擊毀", " ", ", ".join(hp))
+		print("［戰場］座機位置 ", player.pos.snapped(Vector3.ONE * 0.1), " 右臂彈 ", pilot.slots[0].ammo, " 左臂彈 ", pilot.slots[1].ammo, " 背部 ", pilot.back, pilot.back_ammo, " 交戰小隊 ", fighting, " 剩餘敵方 ", combat.units.size(), " 補給券 ", ledger.tp, " 煙幕剩 ", pilot.smoke_left, " 物資 ", pilot.carried, " 被發現倍率 ", snappedf(combat.player_loud, 0.001), " 座機 ", "存活" if player.alive else "擊毀", " ", ", ".join(hp))
 		if DevArgs.has("prof"):          # 開發用：--prof 印出每幀的運算時間花在哪（找卡頓用）
 			print("［耗時］每幀平均　敵方 AI %.2f ms　單位更新 %.2f ms　（共 %d 幀、%d 個單位）" % [ai.prof_usec / 1000.0 / _frames, Unit.prof_usec / 1000.0 / _frames, _frames, combat.units.size()])
 		view.save_shot(DevArgs.text("shot"))

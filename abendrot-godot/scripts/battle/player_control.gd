@@ -45,6 +45,7 @@ var loadout: Loadout
 var stats := {}                  # loadout.derive() 的結果
 var slots: Array[Slot] = []
 var shell := "ap"
+var hints := MoveHints.new()
 var targeting := Targeting.new()
 # 背部：msl 飛彈、how 曲射砲、rep 維修背包、amm 彈藥背包、空字串＝沒有
 var back := ""
@@ -56,6 +57,7 @@ var _back_tick := 0.0
 var _back_at := Vector3.ZERO
 var _back_home: Part
 var _back_want := false
+var _back_total := 0.0          # 這次裝填或作業一共要幾秒（畫進度用）
 var _back_max := 0
 var _era := 0
 var _gat_count := 0
@@ -195,6 +197,11 @@ func cycle_shell() -> void:
 		var k: String = order[(order.find(shell) + i) % 3]
 		if shells_left(k) > 0:
 			shell = k
+			for s in slots:                # 退掉膛裡的、換上新的：要重新裝填
+				if s.kind == "can":
+					s.reload = reload_time(s)
+					s.cooldown = maxf(s.cooldown, s.reload)
+			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "換裝 " + str(Arsenal.SHELLS[k].name), "y")
 			Sound.i.tone(520, 660, 0.08, 0.05, "square")
 			return
 
@@ -203,8 +210,8 @@ func button_of(s: Slot) -> String:
 	return "armR" if s.arm == "R" else "armL"
 
 func _on_button_up(name: String, inside: bool) -> void:
-	if unit == null or not unit.alive:
-		return
+	if unit == null or not unit.alive or (controls.from_key and name.begins_with("arm")):
+		return                             # 鍵盤的開火鍵在按下時就開始打了，放開只是停火
 	for s in slots:
 		if name != button_of(s) or s.part == null or not s.part.alive:
 			continue
@@ -223,6 +230,13 @@ func _on_button_up(name: String, inside: bool) -> void:
 
 func _on_button_down(name: String) -> void:
 	if unit == null or not unit.alive:
+		return
+	if not name.begins_with("arm") and not ["back", "shell"].has(name):      # 武器鍵有自己的聲音
+		Sound.i.click()
+	if controls.from_key and name.begins_with("arm"):      # 鍵盤：按下就打，按住裝填好繼續打（照舊版）
+		for s in slots:
+			if name == button_of(s) and s.kind != "gat":
+				s.want = 1.0
 		return
 	match name:
 		"lock": targeting.toggle_auto(unit, rig.orbit)
@@ -301,13 +315,15 @@ func store_target() -> Variant:
 				return s
 	return null
 
-## 任務物資：按住 store 鍵、停著不動 3 秒
+## 任務物資：停下來按一下 store 鍵，不動 3 秒就完成；一移動就作廢、要重按（照舊版，不用一直按著）
 func _store(dt: float) -> void:
 	if carried == "":
 		return
 	var target: Variant = store_target()
-	if not controls.is_held("store") or target == null or unit.vel.length() > 1.0 or controls.move().length() > 0.1:
+	if target == null or unit.vel.length() > 1.0 or controls.move().length() > 0.1:
 		store_charge = 0.0
+		return
+	if store_charge <= 0.0 and not controls.is_held("store"):
 		return
 	store_charge += dt
 	if store_charge < 3.0:
@@ -406,11 +422,11 @@ func _process(dt: float) -> void:
 	for s in slots:
 		s.want = maxf(0.0, s.want - dt)
 		if s.kind == "can":
-			_cannon(s, s.want > 0.0, ready, _aim_for(s, aim), dt)
+			_cannon(s, s.want > 0.0 or controls.is_keyed(button_of(s)), ready, _aim_for(s, aim), dt)
 		elif s.kind == "gat":
 			_gatling(s, controls.is_held(button_of(s)) or s.want > 0.0, ready, _aim_for(s, aim), dt)
 		elif s.kind == "rkt":
-			_rocket_pod(s, s.want > 0.0, ready, aim, dt)
+			_rocket_pod(s, s.want > 0.0 or controls.is_keyed(button_of(s)), ready, aim, dt)
 	_back(aim, dt)
 
 func _move(dt: float) -> void:
@@ -433,7 +449,11 @@ func _move(dt: float) -> void:
 	unit.vel = unit.vel.lerp(want, minf(1.0, dt * 5.0))
 	unit.pos.x += unit.vel.x * dt
 	unit.pos.z += unit.vel.z * dt
-	for i in Mover.block(unit, 1.5, map, combat.units + combat.wrecks, dt):
+	var broken := Mover.block(unit, 1.5, map, combat.units + combat.wrecks, dt)
+	hints.step(unit, combat, dt)
+	if Mover.pushed >= 0:
+		hints.push(unit, combat, Mover.pushed, dt)
+	for i in broken:
 		var p: Dictionary = map.prop_info[i]
 		combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"), true)
 		if p.has("seg"):
@@ -685,7 +705,24 @@ func _rocket_pod(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> voi
 			rockets.launch(unit, s.muzzle.global_position, s.salvo_at + Vector3(randf_range(-1.3, 1.3), 0, randf_range(-1.3, 1.3)), 0.1)
 			rig.shake = maxf(rig.shake, 0.12)
 
-## 背部：飛彈一輪 4 發會追蹤鎖定的部位；曲射砲打到瞄準點；背包要停下來按住才會完成（維修 4 秒、補彈 3 秒）
+## 背部武器或背包還在不在（飛彈架有左右兩個，剩一個就還能打）
+func back_alive() -> bool:
+	for k: String in {"msl": ["podL", "podR"], "how": ["how"]}.get(back, ["pack"]):
+		var p: Part = unit.parts.get(k)
+		if p and p.alive:
+			return true
+	return false
+
+## 背部裝填或作業進行到幾成（0～1；1＝可以用）
+func back_progress() -> float:
+	var left := maxf(back_charge, back_cooldown)
+	if left <= 0.0:
+		_back_total = 0.0
+		return 1.0
+	_back_total = maxf(_back_total, left)
+	return 1.0 - left / _back_total
+
+## 背部：飛彈一輪 4 發會追蹤鎖定的部位；曲射砲打到瞄準點；背包停下來按一下，不動就會完成（維修 4 秒、補彈 3 秒）
 func _back(aim: Vector3, dt: float) -> void:
 	back_cooldown -= dt
 	var want := _back_want
@@ -700,7 +737,7 @@ func _back(aim: Vector3, dt: float) -> void:
 			back_charge = ((3.0 if Progress.has("aY") else 4.0) if back == "rep" else 3.0) * (0.75 if mod.sup == "tools" else 1.0)
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "維修中，別移動" if back == "rep" else "補彈中，別移動", "y")
 		if back_charge > 0.0:
-			if unit.vel.length() > 1.2 or not controls.is_held("back"):
+			if unit.vel.length() > 1.2:
 				back_charge = 0.0
 				back_cooldown = 0.6
 				combat.noted.emit(unit.pos + Vector3(0, 4, 0), "中斷", "r")

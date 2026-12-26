@@ -12,9 +12,10 @@ void vertex() {
 	vec3 a = MODEL_MATRIX[0].xyz, pos = MODEL_MATRIX[3].xyz; vec2 sk = MODEL_MATRIX[2].xy;
 	v_u = VERTEX.xy * 2.; v_c = COLOR; v_m = vec4(a.y, sk.y, sk.x, a.z);
 	float c = cos(a.y), s = sin(a.y); vec2 q = vec2(VERTEX.x * a.x, VERTEX.y * a.x * a.z);
-	v_wp = pos + vec3(c * q.x + s * q.y, 0., -s * q.x + c * q.y);
+	vec2 w = vec2(c * q.x + s * q.y, -s * q.x + c * q.y), slope = MODEL_MATRIX[1].xy;      // 順著坡度貼
+	v_wp = pos + vec3(w.x, dot(w, slope), w.y);
 	VERTEX = (VIEW_MATRIX * vec4(v_wp, 1.)).xyz;
-	NORMAL = (VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz;
+	NORMAL = (VIEW_MATRIX * vec4(normalize(vec3(-slope.x, 1., -slope.y)), 0.)).xyz;
 }
 void fragment() {
 	float d = length(v_u), al = v_c.a;

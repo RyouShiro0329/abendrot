@@ -2,7 +2,7 @@ class_name BeachAmbience
 extends Node
 ## 灘頭的氣氛（照舊版 beachAmb／beachDress／stepLC）。座機還在崖腳以南時才有：
 ## 落彈：海灘上還有能打的迫擊砲、火砲、海岸砲越多，落得越密；多半落在遠處，偶爾很近（6 公尺內會受傷）。
-## 擱淺燒毀的登陸艇 3～5 艘、崖坡上 4～6 處草火（每次出擊位置不同），靠近才冒煙。
+## 擱淺燒毀的登陸艇 3～5 艘（每次出擊位置不同），靠近才冒煙。舊版崖坡上的草火不搬（主人 2026-12-26：沒必要的煙霧不用加）。
 ## 後續波次的登陸艇：每 9～15 秒來一艘（同時最多 3 艘），靠岸放跳板、停 28 秒後倒退離開，有些靠岸前就中彈起火。只是畫面，不是單位。
 
 const GUNS := ["gw34", "tbmo", "h669", "c677", "m272", "lefh", "sfh", "nw41"]
@@ -21,7 +21,7 @@ var ai: EnemyAI
 var fx: Fx
 var theater: Theater
 var world: Node3D
-var _fires: Array = []           # [位置, 是不是殘骸（黑煙加火）]
+var _wrecks: Array[Vector3] = []  # 會冒煙的登陸艇殘骸
 var _shell := 2.0
 var _smoke := 0.0
 var _next_wave := 6.0
@@ -32,19 +32,29 @@ static func cliff(x: float) -> float:
 	return MapGeo.cliff(x)
 
 func _ready() -> void:
+	var lane := float(battle.map.drop_zone(Game.drop_zone).x)      # 座機這次搶灘的航道要淨空
 	for i in randi_range(3, 5):        # 擱淺燒毀的登陸艇
 		var x := randf_range(MapGeo.bay.x + 10.0, MapGeo.bay.y - 10.0)
+		if absf(x - lane) < 16.0:
+			x += 32.0 if x < lane else -32.0
 		var z := theater.shore(x) + randf_range(-4.0, 40.0)
 		var c := LandingCraft.new(true)
 		c.position = Vector3(x, maxf(-0.6, Gfx.height(x, z)) - 0.35, z)
 		c.rotation = Vector3(randf_range(-0.04, 0.08), randf_range(-0.9, 0.9), randf_range(-0.12, 0.12))
 		world.add_child(c)
+		_obstruct(c)
 		if randf() < 0.75:
-			_fires.append([c.position + Vector3(0, 2.0, 0), true])
-	for i in randi_range(4, 6):        # 崖坡草火
-		var x := randf_range(MapGeo.bay.x + 5.0, MapGeo.bay.y - 5.0)
-		var z := cliff(x) + randf_range(12.0, 70.0)
-		_fires.append([Vector3(x, Gfx.height(x, z) + 0.3, z), false])
+			_wrecks.append(c.position + Vector3(0, 2.0, 0))
+
+## 登陸艇殘骸會擋路、擋彈。船身 15 公尺長、5 公尺寬，用前中後三個圓當擋路範圍；擋彈用整艘船的外形
+func _obstruct(c: LandingCraft) -> void:
+	for along: float in [0.0, 5.2, -5.2]:
+		var at := c.position + c.global_transform.basis.z * along
+		var node: Node3D = c
+		if along != 0.0:
+			node = Node3D.new()
+			c.add_child(node)
+		battle.map.add_prop(node, {"kind": "solid", "r": 2.7, "col": 0x3a3833, "x": at.x, "z": at.z})
 
 func _on_beach() -> bool:
 	return combat.player.pos.z < cliff(combat.player.pos.x) + 30.0
@@ -57,14 +67,10 @@ func _process(dt: float) -> void:
 	_smoke -= dt
 	if _smoke <= 0.0:
 		_smoke = 0.12
-		for f in _fires:
-			var at: Vector3 = f[0]
-			var d := at.distance_to(player.pos)
-			if f[1] and d < 220.0:
+		for at in _wrecks:
+			if at.distance_to(player.pos) < 220.0:
 				fx.fire(at + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-3, 3)), 0.9)
 				fx.smoke(at + Vector3(0, 1.0, 0), 1, 1.3, Color(0.14, 0.13, 0.12), 3.0, 2.2)
-			elif not f[1] and d < 320.0:
-				fx.smoke(at, 1, 1.0, Color(0.72, 0.7, 0.66), 2.6, 1.6)
 		for w in _waves:
 			if w.burning:
 				fx.fire(w.craft.position + Vector3(randf_range(-1.5, 1.5), 2.0, randf_range(-4, 4)), 0.9)
@@ -97,7 +103,6 @@ func _process(dt: float) -> void:
 	else:
 		fx.boom(at, 1.2)
 		fx.dust(at, 12, 1.4, Color(0.42, 0.34, 0.25))
-		fx.scorch(at, 2.0)
 	Sound.i.boom(at, 0.7)
 	var d := at.distance_to(player.pos)
 	if d < 30.0:
@@ -142,7 +147,8 @@ func _step_waves(dt: float, on_beach: bool) -> void:
 					w.state = "out"
 					w.t = 14.0
 					if w.burning:          # 燒起來的就留在灘頭當殘骸
-						_fires.append([c.position + Vector3(0, 2.0, 0), true])
+						_wrecks.append(c.position + Vector3(0, 2.0, 0))
+						_obstruct(c)
 						_waves.erase(w)
 			"out":
 				w.t -= dt

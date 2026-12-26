@@ -39,9 +39,13 @@ func stamp(at: Vector3, size: float, color: Color, blot: bool, stretch := 1.0, r
 	if is_nan(rot):
 		rot = randf() * TAU
 	var o := (_written % capacity) * STRIDE
-	# 排法見 shaders/decal.gdshader：第 0 欄＝（大小、旋轉、長寬比）、第 2 欄＝（種子、種類）、第 3 欄＝位置
-	_buf[o] = size; _buf[o + 1] = 0.0; _buf[o + 2] = randf() * 50.0; _buf[o + 3] = at.x
-	_buf[o + 4] = rot; _buf[o + 5] = 0.0; _buf[o + 6] = 1.0 if blot else 0.0; _buf[o + 7] = at.y
+	# 順著坡度貼：平放的話，斜坡上會有一半埋進土裡、一半浮起來
+	var h := size * 0.5
+	var sx := (Gfx.height(at.x + h, at.z) - Gfx.height(at.x - h, at.z)) / size
+	var sz := (Gfx.height(at.x, at.z + h) - Gfx.height(at.x, at.z - h)) / size
+	# 排法見 shaders/decal.gdshader：第 0 欄＝（大小、旋轉、長寬比）、第 1 欄＝（往東、往北每公尺升高多少）、第 2 欄＝（種子、種類）、第 3 欄＝位置
+	_buf[o] = size; _buf[o + 1] = sx; _buf[o + 2] = randf() * 50.0; _buf[o + 3] = at.x
+	_buf[o + 4] = rot; _buf[o + 5] = sz; _buf[o + 6] = 1.0 if blot else 0.0; _buf[o + 7] = at.y
 	_buf[o + 8] = stretch; _buf[o + 9] = 0.0; _buf[o + 10] = 1.0; _buf[o + 11] = at.z
 	_buf[o + 12] = color.r; _buf[o + 13] = color.g; _buf[o + 14] = color.b; _buf[o + 15] = color.a
 	_written += 1

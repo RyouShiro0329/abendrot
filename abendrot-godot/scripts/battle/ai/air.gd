@@ -14,9 +14,9 @@ var _falling := {}               # 正在墜落的單位 → 它怎麼翻、轉�
 ## 直升機兩種機型的數值
 const HELI := {
 	"th": {"alt": 9.0, "near": 36.0, "far": 28.0, "far_d": 60.0, "v_near": 9.0, "v_far": 9.0, "run_d": 70.0, "run_wait": [5.0, 9.0], "run_after": [9.0, 13.0], "run_back": 28.0, "run_v": 13.0, "run_alt": 6.0,
-		"gun_d": 55.0, "gun_off": 0.3, "burst": 10, "gap": 0.1, "sp": 0.035, "spd": 85.0, "pen": 22.0, "dmg": 2.6, "run_cd": 0.6, "bombs": true, "label": "低空掃射", "apart": 12.0},
+		"gun_d": 55.0, "gun_off": 0.3, "burst": 10, "gap": 0.1, "sp": 0.035, "spd": 85.0, "lead": 0.6, "pen": 22.0, "dmg": 2.6, "run_cd": 0.6, "bombs": true, "label": "低空掃射", "apart": 12.0},
 	"v": {"alt": 13.0, "near": 42.0, "far": 30.0, "far_d": 70.0, "v_near": 8.0, "v_far": 12.0, "run_d": 75.0, "run_wait": [6.0, 10.0], "run_after": [11.0, 15.0], "run_back": 32.0, "run_v": 14.0, "run_alt": 8.5,
-		"gun_d": 75.0, "gun_off": 0.15, "burst": 6, "gap": 0.12, "sp": 0.03, "spd": 90.0, "pen": 45.0, "dmg": 8.0, "run_cd": 0.55, "bombs": false, "label": "俯衝掃射", "apart": 14.0},
+		"gun_d": 75.0, "gun_off": 0.15, "burst": 6, "gap": 0.12, "sp": 0.03, "spd": 90.0, "lead": 0.5, "pen": 45.0, "dmg": 8.0, "run_cd": 0.55, "bombs": false, "label": "俯衝掃射", "apart": 14.0},
 }
 
 func _crowd() -> float:
@@ -70,10 +70,10 @@ func tick(dt: float) -> void:
 			if p.has("hp") and Vector2(p.x - u.pos.x, p.z - u.pos.z).length() < 4.0:
 				c.hit_prop(i, u.pos + Vector3(0, 1, 0), 99.0, true)
 		var at := u.pos + Vector3(0, 0.5, 0)
-		ai.fx.boom(at, 1.6)
-		ai.fx.scorch(u.pos, 2.4)
-		Sound.i.boom(at, 0.9)
-		if c.player.alive and c.player.pos.distance_to(u.pos) < 9.0:
+		var big := u.kind == "v" or u.kind == "b"     # 攻擊直升機、轟炸機：滿載的油料與彈藥一起炸；輕型機只有一小團火
+		ai.fx.boom(at, 2.4 if big else 0.8)
+		Sound.i.boom(at, 1.3 if big else 0.5)
+		if big and c.player.alive and c.player.pos.distance_to(u.pos) < 9.0:
 			c.splash(c.player, at, 8.0, 60.0)
 		if u.alive:
 			c.kill(u, false)
@@ -191,6 +191,10 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 				m.state = "in"
 		"in":
 			_fly(u, b, player.pos.x, player.pos.z, high, 28.0, 0.9, dt)
+			if not bomber and not Spec.role_ok(u, "gun"):      # 砲被打掉的渡鴉不會空手俯衝，留在上空盤旋
+				m.state = "circle"
+				m.t = 8.0
+				return
 			if absf(angle_difference(u.yaw, bearing)) < 0.25 and d < (130.0 if bomber else 140.0):
 				m.state = "dive"
 				ai.combat.noted.emit(_body(u), "俯衝轟炸" if bomber else "俯衝攻擊", "r")
@@ -216,7 +220,7 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 					m.tick = 0.32
 					m.side = -float(m.side)
 					var from := b.muzzle.global_position + Vector3(cos(u.yaw), 0, -sin(u.yaw)) * 1.6 * float(m.side)
-					ai.shots.fire(u, from, player.hull().center(), 0.025, 95.0, 70.0, 30.0, true)
+					ai.shots.fire(u, from, player.hull().center() + player.vel * 0.6, 0.025, 95.0, 70.0, 30.0, true)      # 抓 0.6 秒的前置量：站著不動會中，橫著跑才躲得掉
 					Gunfire.sound(from, Gunfire.tier(30.0, true))
 				if d < 16.0 or u.fly_height < 9.0:
 					m.state = "pull"
@@ -288,7 +292,7 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 		m.tick = float(k.gap)
 		m.burst = int(m.burst) - 1
 		var from := b.muzzle.global_position
-		ai.shots.fire(u, from, player.hull().center(), float(k.sp), float(k.spd), float(k.pen), float(k.dmg))
+		ai.shots.fire(u, from, player.hull().center() + player.vel * (d / float(k.spd) * float(k.lead)), float(k.sp), float(k.spd), float(k.pen), float(k.dmg))
 		Sound.i.gatling(from, false)
 	if u.kind != "v" or not (u.data.get("muzP") is Dictionary):
 		return

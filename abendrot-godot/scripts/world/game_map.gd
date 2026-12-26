@@ -54,6 +54,13 @@ func _grid_add(i: int, info: Dictionary) -> void:
 		_grid[c] = PackedInt32Array()
 	_grid[c].append(i)
 
+## 開戰後才擺上去的障礙物（擱淺的登陸艇）。info 的格式同 prop_info；節點已經在場景裡
+func add_prop(node: Node3D, info: Dictionary) -> void:
+	_grid_add(props.size(), info)
+	props.append(node)
+	prop_info.append(info)
+	_has_body.append(0)
+
 ## 附近的物件序號（所在格子與周圍 radius 格）
 func props_near(x: float, z: float, radius := 1) -> PackedInt32Array:
 	var out := PackedInt32Array()

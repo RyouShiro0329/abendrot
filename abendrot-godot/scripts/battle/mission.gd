@@ -9,6 +9,7 @@ class Objective:
 	var eid := ""                # 只算這種工事（空的＝整個小隊）
 	var total := 0
 	var left := 0
+	var at := Vector3.INF       # 剩下的單位的平均位置（地圖上的標記）；沒有剩下的是 INF
 	func done() -> bool:
 		return total > 0 and left <= 0       # 開場時一台都沒有的目標不算完成（例如測試時不放敵人）
 
@@ -35,22 +36,15 @@ func _counts(u: Unit, ob: Objective, ai: EnemyAI) -> bool:
 func refresh(units: Array[Unit], ai: EnemyAI, first := false) -> void:
 	for ob in objectives:
 		var n := 0
+		var sum := Vector3.ZERO
 		for u in units:
 			if u.alive and _counts(u, ob, ai):
 				n += 1
+				sum += u.pos
 		ob.left = n
+		ob.at = sum / n if n > 0 else Vector3.INF
 		if first:
 			ob.total = n
-
-## 某項目標剩下的單位的平均位置（戰術地圖上的標記）；沒有剩下的回傳 INF
-func where(ob: Objective, units: Array[Unit], ai: EnemyAI) -> Vector3:
-	var sum := Vector3.ZERO
-	var n := 0
-	for u in units:
-		if u.alive and _counts(u, ob, ai):
-			sum += u.pos
-			n += 1
-	return sum / n if n > 0 else Vector3.INF
 
 func completed() -> bool:
 	for ob in objectives:

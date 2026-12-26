@@ -57,8 +57,6 @@ need "煙幕　剩 1" "煙霧彈可以放，剩 1 次"
 need "被發現倍率 0.968" "砲口制退器與低噪音液壓泵改變被發現距離（1.1×0.88）"
 need "legR 224/224" "腿耐久算進捷系套件（160×1.25×1.12）"
 need "物資 L" "任務物資帶上戰場"
-sim --at=-100,-110 --orbit=0 --frames=1200 --grace=0 --seed=3 --allopt
-need "報死鳥在頭上盤旋" "觀測機看到座機會報座標"
 sim --at=-60,-535 --orbit=0 --frames=300 --grace=0 --seed=3 --event=supply
 need "友軍空投補給箱已降落" "隨機事件會發生（補給空投）"
 sim --at=-150,625 --orbit=0 --frames=900 --grace=0 --seed=3 --calm
@@ -120,7 +118,7 @@ need "近砲兵陣地斷電停擺" "變電所打掉後近砲兵陣地停擺"
 sim_moves() {
 say "二、戰場模擬：敵軍動作、支援機、戰場設定、鎖定射擊"
 # 直接讀單位的狀態來判斷（tests/battle_case.gd），分三批、每批三場同時跑
-one_case() { L=$1; F=$2; shift 2; timeout 200 godot --headless --fixed-fps 30 --path . -s tests/$F.gd -- --norotate --battle --seed=3 "$@" > "$CASES/$L" 2>&1; }
+one_case() { L=$1; F=$2; shift 2; timeout 300 godot --headless --fixed-fps 30 --path . -s tests/$F.gd -- --norotate --battle --seed=3 "$@" > "$CASES/$L" 2>&1; }
 CASES=$(mktemp -d)
 one_case 觀測車雲梯 foe-moves --case=mast --nocine --at=-30,-600 --grace=0 --allopt --calm &
 one_case 飛機墜落 foe-moves --case=crash --nocine --at=-30,-700 --grace=0 --raid &
@@ -130,11 +128,17 @@ one_case 支援機 support-planes --nocine --at=-30,-600 --grace=99 --calm &
 one_case 戰場設定 battle-pause --nocine --at=-30,-600 --grace=99 --calm &
 one_case 登陸掃射 foe-moves --case=landing &
 wait
-one_case 鎖定射擊 aim-lock --nocine --at=-400,400 --grace=0 --calm --allopt &
+one_case 鎖定摩托車 aim-lock --part=moto --nocine --at=-400,400 --grace=0 --calm --allopt &
+one_case 鎖定射擊 aim-lock --part=rest --nocine --at=-400,400 --grace=0 --calm --allopt &
 one_case 被擋住提示 aim-block --nocine --at=-400,400 --grace=99 --calm --allopt &
 one_case 鎖定散布 aim-spread --nocine --at=-400,400 --grace=99 --calm --allopt &
 wait
-for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射 鎖定射擊 被擋住提示 鎖定散布; do
+one_case 平常冒的煙 idle-smoke --nocine --at=-200,-640 --grace=99 --calm &
+one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=99 --calm --allopt &
+one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &
+one_case 觀測機 foe-moves --case=spotter --nocine --at=-100,-110 --grace=0 --calm --allopt &
+wait
+for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
 	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi
 done

@@ -135,7 +135,9 @@ func _process(dt: float) -> void:
 		var node: Node3D = c[0]
 		if node.position.y > float(c[1]):
 			node.position.y = maxf(float(c[1]), node.position.y - 10.0 * dt)
+			node.rotation.z = sin(node.position.y * 0.24) * 0.08      # 吊在傘下慢慢晃
 			if node.position.y <= float(c[1]) and is_instance_valid(c[2]):
+				node.rotation.z = 0.0
 				(c[2] as Node3D).queue_free()      # 落地，收掉降落傘
 		elif combat.player.alive and combat.player.pos.distance_to(node.position) < 6.0:
 			battle.pilot.resupply(1.0)
@@ -151,8 +153,7 @@ func _process(dt: float) -> void:
 		node.look_at(node.position + v)
 		if node.position.y <= Gfx.height(node.position.x, node.position.z):
 			var at := Vector3(node.position.x, Gfx.height(node.position.x, node.position.z) + 0.3, node.position.z)
-			fx.boom(at, 2.2)
-			fx.scorch(at, 3.0)
+			fx.boom(at, 3.8)              # 照「火球大小＝爆風範圍」：16 公尺 × 0.24（fx/impact.gd）
 			Sound.i.boom(at, 1.2)
 			for u: Unit in combat.units.duplicate():
 				if u.alive and u.pos.distance_to(at) < 24.0:
@@ -175,7 +176,7 @@ func _fly(f: Flight, dt: float) -> void:
 	if f.hp < f.max_hp * 0.35 and randf() < dt * 6.0:
 		fx.fire(p, 1.0)
 	if f.hp <= 0.0:
-		fx.boom(p, 2.0)
+		fx.boom(p, 3.2)
 		Sound.i.boom(p, 1.0)
 		combat.announced.emit("%s遭防空火力擊落 %s" % [str(k.n), f.cell])
 		f.node.queue_free()

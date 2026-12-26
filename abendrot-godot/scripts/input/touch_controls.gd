@@ -38,6 +38,8 @@ var _start := {}                 # 手指編號 → 按下的位置（開火鍵�
 var _out := {}                   # 手指編號 → 是否曾經拖出去過
 var _cancel := {}                # 按鍵名稱 → 現在放開會取消
 var _owner := {}                 # 手指編號 → "stick"、"look" 或按鍵名稱
+var _keyed := {}                 # 鍵盤按住的鍵
+var from_key := false            # 正在送出的 button_down／button_up 是不是鍵盤按的
 var _held := {}                  # 按鍵名稱 → 是否按著（觸控或鍵盤）
 var _moved := {}                 # 手指編號 → 轉鏡頭的手指累計移動了多少（舊版的 CSS 像素；不到 8 就放開＝點一下，照舊版）
 var _pos := {}                   # 手指編號 → 現在位置（兩指捏合用）
@@ -83,6 +85,10 @@ func move() -> Vector2:
 		return stick
 	var k := Input.get_vector("ab_left", "ab_right", "ab_up", "ab_down")
 	return k.limit_length(1.0)
+
+## 這顆鍵是用鍵盤按住的（開火鍵用觸控是放開才開火，用鍵盤是按住就一直打）
+func is_keyed(name: String) -> bool:
+	return _keyed.get(name, false)
 
 func is_held(name: String) -> bool:
 	return _held.get(name, false)
@@ -139,6 +145,7 @@ func release_all() -> void:
 		if _held[name]:
 			_held[name] = false
 			button_up.emit(name, false)
+	_keyed.clear()
 	stick = Vector2.ZERO
 
 func _notification(what: int) -> void:
@@ -202,7 +209,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 			if ev.is_action_pressed(a) or ev.is_action_released(a):
 				for b: String in ACTIONS[a].buttons:
 					_held[b] = ev.pressed
+					_keyed[b] = ev.pressed
+					from_key = true
 					if ev.pressed:
 						button_down.emit(b)
 					else:
 						button_up.emit(b, true)
+					from_key = false

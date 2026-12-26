@@ -3,9 +3,13 @@ extends RefCounted
 ## 擋路判定（照舊版）：地圖邊界、場景物件、其他單位、深水、爬不上去的陡坡。
 ## 用法：單位這一幀移動完之後呼叫 Mover.block()，它會把單位推回可以站的位置。
 
+## 上一次呼叫 block 時正頂著、還沒磨壞的線狀障礙物（樹籬、鐵絲網…）的序號；沒有是 -1
+static var pushed := -1
+
 ## 回傳被硬擠而耗盡耐久的樹籬／鐵絲網／沙包／石牆的物件序號（沒有就是空的），呼叫的人負責把它打壞
 static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float) -> PackedInt32Array:
 	var broken := PackedInt32Array()
+	pushed = -1
 	var half_x := float(map.info.get("hx", map.info.get("half", 180)))
 	var half_z := float(map.info.get("half", 180))
 	u.pos.x = clampf(u.pos.x, -half_x, half_x)
@@ -21,8 +25,11 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 		var dz: float = u.pos.z - p.z
 		if p.has("seg"):                             # 線狀的：樹籬、鐵絲網、沙包牆、石牆
 			if absf(dx) < 9.0 and absf(dz) < 9.0 and not small and not flying:
+				var hp := float(p.get("hp", 0.0))
 				if _wall(u, radius, p, dt, moving):
 					broken.append(i)
+				elif float(p.get("hp", 0.0)) < hp:
+					pushed = i
 			continue
 		if absf(dx) > 8.0 or absf(dz) > 8.0:
 			continue
