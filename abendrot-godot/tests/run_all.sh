@@ -137,7 +137,7 @@ one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=9
 one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &
 one_case 觀測機 foe-moves --case=spotter --nocine --at=-100,-110 --grace=0 --calm --allopt &
 wait
-for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射 鎖定射擊 被擋住提示 鎖定散布 平常冒的煙 觀測機; do
+for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
 	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi
 done

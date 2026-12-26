@@ -17,7 +17,7 @@ func cases() -> void:
 	for u: Unit in bt.combat.units.duplicate():
 		bt.combat.units.erase(u)
 	await _shoot(pick.kw, "摩托車", "gat", 30.0, 0.85)
-	await _shoot(pick.kw, "摩托車", "can", 30.0, 0.85)
+	await _shoot(pick.kw, "摩托車", "can", 30.0, 0.85, 90)      # 主砲 1.5 秒一發，打 90 秒才有約 60 發；只打 10 發的話，運氣差一發就不及格（2026-12-26 真實命中率 95%）
 	await _shoot(pick.ir, "水陸車", "gat", 30.0, 0.88)
 	await _shoot(pick.th, "直升機", "gat", 45.0, 0.6)
 	await _shoot(pick.tbmg, "托布魯克機槍坑", "gat", 35.0, 0.5)
@@ -45,8 +45,8 @@ func _points() -> void:
 		u.free()
 	say(n > 50 and bad.is_empty(), "瞄準點從四周都打得到", "%d 種單位%s" % [n, "" if bad.is_empty() else "，打不到的：" + "、".join(bad)])
 
-## 鎖定 u 用 gun（can 主砲、gat 機砲）打 15 秒，命中率（扣掉被擋住的）要到 want
-func _shoot(u: Unit, label: String, gun: String, far: float, want: float) -> void:
+## 鎖定 u 用 gun（can 主砲、gat 機砲）打 secs 秒，命中率（扣掉被擋住的）要到 want
+func _shoot(u: Unit, label: String, gun: String, far: float, want: float, secs := 15) -> void:
 	var what := "鎖定%s用%s打得中" % [label, "主砲" if gun == "can" else "機砲"]
 	if u == null:
 		say(false, what, "這個戰區找不到")
@@ -59,7 +59,7 @@ func _shoot(u: Unit, label: String, gun: String, far: float, want: float) -> voi
 	var hits := 0
 	var miss := 0
 	var blocked := 0
-	for i in 18 * 30:
+	for i in (secs + 3) * 30:
 		for k in me.parts:
 			(me.parts[k] as Part).hp = 1e6
 		for k in u.parts:
@@ -69,7 +69,7 @@ func _shoot(u: Unit, label: String, gun: String, far: float, want: float) -> voi
 		bt.pilot.targeting.foe = u
 		bt.pilot.targeting.part_key = "hull"
 		for s in bt.pilot.slots:
-			s.want = 1.0 if s.kind == gun and i < 15 * 30 else 0.0
+			s.want = 1.0 if s.kind == gun and i < secs * 30 else 0.0
 			if s.kind == "gat":
 				s.ammo = 1500
 		await process_frame
@@ -89,5 +89,5 @@ func _shoot(u: Unit, label: String, gun: String, far: float, want: float) -> voi
 				blocked += 1
 	bt.combat.units.erase(u)
 	var rate := float(hits) / maxf(1.0, hits + miss)
-	say(hits + miss >= (6 if gun == "can" else 60) and rate >= want, what, "%d 發中 %d 發（%d%%，要 %d%%），另有 %d 發被擋住" % [hits + miss, hits, roundi(rate * 100.0), roundi(want * 100.0), blocked])
+	say(hits + miss >= (secs / 2 if gun == "can" else 60) and rate >= want, what, "%d 發中 %d 發（%d%%，要 %d%%），另有 %d 發被擋住" % [hits + miss, hits, roundi(rate * 100.0), roundi(want * 100.0), blocked])
 	u.place(me.pos.x + 400.0, me.pos.z, 0.0)
