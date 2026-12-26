@@ -13,6 +13,12 @@ txt |= set('　，。、：；！？「」『』（）《》〈〉…—－～�
 for pat in ['scripts/**/*.gd', 'assets/data/*.json', 'assets/maps/**/*.json', 'assets/units/*.json']:
     for f in glob.glob(os.path.join(root, pat), recursive=True):
         txt |= set(open(f, encoding='utf-8').read())
+# 單位與部位的名稱在模型檔裡（.scn），由引擎讀出來。讀不到就停，不要做出缺字的字型
+got = subprocess.run(['godot', '--headless', '--path', root, '-s', 'tools/unit_words.gd'], capture_output=True, text=True).stdout
+words = [l[2:] for l in got.splitlines() if l.startswith('字 ')]
+if not words or len(words[0]) < 100:
+    sys.exit('讀不到單位名稱用到的字（tools/unit_words.gd），沒有寫入')
+txt |= set(words[0])
 txt = {c for c in txt if c.isprintable() or c == '　'}
 # 來源版本要鎖住：6.0.0 把全形標點（，：；（）／！？）整區拿掉了，2026-12-26 沒鎖版本抓到新的，網頁版標點全變成方塊
 VERSION = '5.3.2'

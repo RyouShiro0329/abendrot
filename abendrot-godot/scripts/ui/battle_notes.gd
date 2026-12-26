@@ -38,6 +38,13 @@ func step(dt: float) -> void:
 		n.age += dt
 	list = list.filter(func(n: Note): return n.age < n.life())
 
+## 大字不要疊在羅盤與橫幅上：碰到就移到它下面（由上往下排，移完可能又碰到下一個，所以依序檢查）
+static func clear_of(box: Rect2, tops: Array, gap: float) -> Rect2:
+	for t: Rect2 in tops:
+		if t.size.x > 0.0 and t.intersects(box):
+			box.position.y = t.end.y + gap
+	return box
+
 ## hud：拿來畫的介面（換算螢幕位置、字型大小、寫字都用它的）
 func draw(hud: Hud) -> void:
 	var width := hud.get_viewport_rect().size.x
@@ -50,10 +57,8 @@ func draw(hud: Hud) -> void:
 		var fade := clampf((n.life() - n.age) * 1.6, 0.0, 1.0)
 		if n.big:
 			var w := hud.face.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + fs
-			var box := Rect2(p.x - w / 2.0, p.y - fs * 1.15, w, fs * 1.6)
-			if hud.banner_box.intersects(box):           # 不要和上方的橫幅疊在一起
-				p.y = hud.banner_box.end.y + fs * 1.5
-				box.position.y = p.y - fs * 1.15
+			var box := clear_of(Rect2(p.x - w / 2.0, p.y - fs * 1.15, w, fs * 1.6), [hud.compass_box, hud.banner_box], fs * 0.35)
+			p.y = box.position.y + fs * 1.15
 			hud.draw_rect(box, Color(0.09, 0.03, 0.02, 0.72 * fade))
 			hud.draw_rect(box, Color(n.color, fade), false, maxf(1.0, hud._u * 0.1))
 		hud._text(p - Vector2(hud._u * 8.0, 0), n.text, Color(n.color, fade), fs, HORIZONTAL_ALIGNMENT_CENTER, hud._u * 16.0)

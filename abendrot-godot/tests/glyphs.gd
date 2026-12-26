@@ -1,6 +1,7 @@
 # 介面字型缺字檢查：程式與資料裡出現的每一個中文字與全形標點，三個介面字型都要有。
 # 為什麼要測：電腦上缺的字會由系統字型補上，看截圖看不出來；網頁版沒有系統字型，會變成方塊
 # （2026-12-26：字型來源換了大版本，，：；（）全部不見，整套測試卻都通過，是看網頁版截圖才發現的）。
+# 單位與部位的名稱存在模型檔（.scn）裡，也要掃（同一天：網頁版「浴缸車體」的「浴」是方塊，這個檢查卻通過）。
 # 用法：godot --headless --path abendrot-godot -s tests/glyphs.gd
 extends SceneTree
 
@@ -10,7 +11,12 @@ func _init() -> void:
 		need[c] = "常用標點"
 	for dir: String in ["res://scripts", "res://assets/data", "res://assets/maps", "res://assets/units"]:
 		_scan(dir, need)
-	var fails := 0
+	var units: Dictionary = preload("res://tools/unit_words.gd").words()
+	for c: String in units:
+		if not need.has(c):
+			need[c] = units[c]
+	print("字型 %s　單位與部位名稱也掃了：%d 個字" % ["通過" if units.size() > 100 else "失敗", units.size()])
+	var fails := 0 if units.size() > 100 else 1         # 一個都沒掃到不算通過
 	for file: String in ["serif", "serif-semibold", "sans-bold"]:
 		var f: FontFile = load("res://assets/fonts/%s.woff2" % file)
 		f.allow_system_fallback = false
