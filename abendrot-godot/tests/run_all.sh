@@ -25,6 +25,10 @@ OUT=$(timeout 60 godot --headless --path . -s tests/glyphs.gd 2>&1); echo "$OUT"
 if echo "$OUT" | grep -q "字型檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 介面字型沒有缺字（程式與資料用到的中文字和全形標點，三個字型都有）"; else echo "失敗 介面字型缺字"; FAIL=1; fi
 OUT=$(timeout 120 godot --headless --path . -s tests/shop.gd -- --norotate --menu=loadout 2>&1); echo "$OUT" | grep -E "^整備 失敗|SCRIPT ERROR"
 if echo "$OUT" | grep -q "^整備檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 整備頁點了只看、按鍵才買（$(echo "$OUT" | grep -c "^整備 通過") 項）"; else echo "失敗 整備頁點了只看、按鍵才買"; FAIL=1; fi
+OUT=$(timeout 120 godot --headless --path . -s tests/talent-page.gd -- --norotate --menu=talents 2>&1); echo "$OUT" | grep -E "^天賦頁 失敗|SCRIPT ERROR"
+if echo "$OUT" | grep -q "^天賦頁檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 天賦頁每個天賦都看得到、不重疊（$(echo "$OUT" | grep -c "^天賦頁 通過") 項）"; else echo "失敗 天賦頁排版"; FAIL=1; fi
+OUT=$(timeout 60 godot --headless --path . -s tests/thumbs.gd -- --norotate --menu=loadout 2>&1); echo "$OUT" | grep -E "^縮圖 失敗|SCRIPT ERROR" | head -4
+if echo "$OUT" | grep -q "^縮圖檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 百科、整備、天賦每一格都有圖（$(echo "$OUT" | grep -c "^縮圖 通過") 項）"; else echo "失敗 縮圖或圖示有缺"; FAIL=1; fi
 OUT=$(timeout 60 godot --headless --path . -s tests/hud-layout.gd 2>&1); echo "$OUT" | grep -E "^按鍵重疊 失敗|SCRIPT ERROR" | head -8
 if echo "$OUT" | grep -q "^按鍵重疊 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰場按鍵互不重疊$(echo "$OUT" | grep -o "（[0-9]* 種排法）")"; else echo "失敗 戰場按鍵互相壓到"; FAIL=1; fi
 for F in 60 12; do
@@ -186,6 +190,11 @@ for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：
 }
 
 book() {
+# 百科插圖（tests/book-figure.gd）：每一台都完整落在框裡、每一個部位點了都看得到、標註不重疊；--acts 是播每一個動作
+figure() { OUT=$(timeout 400 godot --headless --fixed-fps 15 --path . -s tests/book-figure.gd -- --norotate --menu=book "$@" 2>&1); if echo "$OUT" | grep -q "^插圖檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "$OUT" | grep "^插圖 通過" | sed 's/^插圖 通過　/通過 百科插圖：/'; else echo "失敗 百科插圖"; echo "$OUT" | grep -E "^插圖 失敗|SCRIPT ERROR" | cut -c1-600 | head -6; return 1; fi; }
+F1=$(mktemp); (figure --acts > "$F1") & FP=$!
+figure || FAIL=1
+wait $FP || FAIL=1; cat "$F1"; rm -f "$F1"
 # 戰地百科逐台檢查（tests/book-smoke.gd）：每一台載入、每個動作與部位、三種檢視、點項目清單不跳回最上面
 OUT=$(timeout 600 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/book-smoke.gd -- --norotate --menu=book 2>&1)
 if echo "$OUT" | grep -q "^百科檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰地百科：$(echo "$OUT" | grep "^百科 共" | cut -c4-)"; else echo "失敗 戰地百科逐台檢查"; echo "$OUT" | grep -E "^百科 失敗|SCRIPT ERROR" | head -8; FAIL=1; fi

@@ -14,6 +14,7 @@ uniform float ghost = 0.0;    // 透視：外殼畫成網點，這是鏤空的�
 uniform vec4 armor = vec4(0.0);      // 裝甲檢視：正面、側面、背面、頂面的裝甲值（全 0＝不是裝甲檢視）
 uniform vec3 armor_fwd = vec3(0.0, 0.0, 1.0);   // 這台單位的正面朝哪裡（世界座標）
 uniform float armor_pen = 140.0;     // 拿來比的穿深（座機穿甲彈）
+uniform float plain = 0.0;    // 線描：不管原本的顏色，全部當成淺色的素坯，只留板縫、鉚釘、格柵
 const vec3 FIX[7] = vec3[7](vec3(.690, .541, .243), vec3(.906, .376, .290), vec3(.953, .851, .541), vec3(.945, .776, .353), vec3(.620, .831, .816), vec3(.604, .420, .235), vec3(.702, .635, .494));
 
 varying vec3 v_col;
@@ -29,7 +30,7 @@ void vertex() {
 	vec4 q = CUSTOM0 * 255.;
 	int key = int(q.x + .5);
 	float ao = (q.z > 2.5 && q.z < 3.5) ? 1. : .42 + .58 * CUSTOM0.w;
-	v_col = key > 14 ? COLOR.rgb : (key < 8 ? pal[key] : FIX[key - 8]) * ao;
+	v_col = plain > .5 ? vec3(.93, .88, .76) * ao : key > 14 ? COLOR.rgb : (key < 8 ? pal[key] : FIX[key - 8]) * ao;
 	v_inf = q.yz;
 	v_lp = VERTEX; v_ln = NORMAL;
 	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
@@ -43,7 +44,11 @@ void fragment() {
 	vec2 uv = a.x > a.y && a.x > a.z ? v_lp.zy : a.y > a.z ? v_lp.xz : v_lp.xy;
 	float k = v_inf.y, g = ns(v_lp * 2.6 + v_inf.x), g2 = ns(v_lp * 9. + 3.);
 	f_glow = 0.;
-	if (k > 2.5 && k < 3.5) { c *= 1.15; f_glow = 1.; }   // 發光件不吃光影
+	if (plain > .5) {
+		vec2 q = fract(uv / .92 + .5) * .92; float e = min(q.x, q.y);
+		if (k > .5 && k < 1.5) { vec2 r = fract(uv / .23) * .23; if (e < .035) c *= .5; else if (e > .1 && e < .2 && length(r - .115) < .04) c *= .55; }
+		else if (k > 3.5 && k < 4.5) c *= fract(uv.x / .15) < .4 ? .45 : 1.;
+	} else if (k > 2.5 && k < 3.5) { c *= 1.15; f_glow = 1.; }   // 發光件不吃光影
 	else {
 		c *= .84 + .3 * g;
 		if (k > .5 && k < 1.5) {            // 裝甲板：雨痕、鏽斑、掉漆、板縫、鉚釘
@@ -67,7 +72,8 @@ void fragment() {
 		float ar = abs(n.y) > .6 ? armor.w : (f > .5 ? armor.x : (f < -.5 ? armor.z : armor.y));
 		float r = ar / max(armor_pen, 1.);   // 這一面的裝甲是穿深的幾成：越薄越綠，接近穿深轉黃，超過轉紅（漸層，才看得出哪一面比較薄）
 		vec3 tone = r < .55 ? mix(vec3(.2, .8, .42), vec3(.62, .8, .3), smoothstep(.1, .55, r)) : (r < .9 ? mix(vec3(.62, .8, .3), vec3(.95, .76, .24), smoothstep(.55, .9, r)) : mix(vec3(.95, .76, .24), vec3(.86, .24, .2), smoothstep(.9, 1.1, r)));
-		c = mix(c, tone * (.5 + 1.15 * dot(c, vec3(.3, .5, .2))), .86);
+		float lum = dot(c, vec3(.3, .5, .2));
+		c = mix(c, tone * (plain > .5 ? .1 + .85 * lum : .5 + 1.15 * lum), .86);
 	}
 	f_col = c;
 	ALBEDO = vec3(1.);

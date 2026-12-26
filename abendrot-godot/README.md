@@ -21,8 +21,15 @@
 | `scripts/battle/fittings.gd` | 細部改裝、國籍件、野戰套件的資料與倍率（資料檔 `assets/data/fittings.json`） |
 | `scripts/ui/css_page.gd` | 整頁介面共用的底：照舊版比例排版的小工具、清單捲動（選單與戰場設定都從這裡長出來） |
 | `scripts/loadout_shop.gd` | 整備頁每個選項的狀態與動作：看、裝上、購買、升級的規則都在這裡，版面不管錢 |
-| `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、天賦、戰地百科 |
-| `scripts/ui/loadout_page.gd` | 整備頁的版面 |
+| `scripts/ui/menu.gd` | 基地選單的總管：主選單、出擊頁，其餘各頁叫各自的檔案來排 |
+| `scripts/ui/top_bar.gd` | 整備、天賦、任務物資共用的頂列：分頁、機名、軍階功勳補給券（主選單右上角也用） |
+| `scripts/ui/loadout_page.gd` | 整備頁的版面：左邊分組的部位清單、右邊選項與說明、下面的數值條 |
+| `scripts/ui/talent_page.gd` | 天賦頁（紙本手冊外觀）：路線索引籤、前置關係圖、說明與投入鍵；每個天賦擺哪裡寫在 `AT` |
+| `scripts/ui/paper.gd` | 紙本手冊外觀的共用工具：紙張、墨色框線、按鍵、捲軸（天賦、百科用） |
+| `scripts/ui/thumbs.gd` | 縮圖：整備的裝備、百科的單位線描圖 |
+| `scripts/ui/book/book_page.gd` | 戰地百科的版面：分類索引籤、清單、插圖、規格與部位表、說明、動作鍵 |
+| `scripts/ui/book/book_stage.gd` | 百科插圖框裡的模型：線描、原色、透視、裝甲四種看法，轉動與縮放 |
+| `scripts/ui/book/book_tags.gd` | 百科插圖上跟著模型走的部位標註與引線 |
 | `scripts/ui/roll_label.gd` | 限寬的一行字：放不下就跑馬燈（選單用；戰場上的在 `hud.gd`） |
 | `scripts/ui/debrief_page.gd` | 結算頁與「數據報告」 |
 | `scripts/ui/settings_page.gd` | 系統設定的內容，選單與戰場共用 |
@@ -115,6 +122,7 @@
 | `assets/fonts/px.woff2` | 像素字型（Fusion Pixel 12px，和舊版同一套；授權見同資料夾的 px-LICENSE.txt） |
 | `assets/fonts/serif.woff2`、`serif-semibold.woff2` | 介面的明體（思源宋體，只收遊戲用到的字，由 `tools/bake_font.py` 產生，**產生出來的，不手改**；新增介面文字後要重跑；授權見 serif-LICENSE.txt） |
 | `assets/fonts/sans-bold.woff2` | 戰場儀表板的黑體粗體（思源黑體，同樣由 `tools/bake_font.py` 產生，不手改） |
+| `assets/ui/gear.png`、`book.png` 與同名 `.json` | 裝備縮圖與單位線描圖（`tools/bake_thumbs.py` 用遊戲模型拍成，不手改；新增單位或配件後要重跑） |
 | `assets/ui/icons.png`、`icons.json` | 圖示圖集（`tools/bake_icons.py` 產生，不手改） |
 | `assets/ui/cockpit.png`、`cockpit.json`、`wrinkle.png`、`paper.webp` | 介面材質：儀表板鐵板與按鍵、漆面皺紋、米黃紙（`tools/bake_skins.py` 產生，不手改） |
 | `assets/models/*.res` | 419 個模型（由舊版 `bl.js` 轉成 Godot 原生網格，**產生出來的，不手改**） |
@@ -134,6 +142,7 @@
 | `tools/bake_minimap.gd` | 照舊版做小地圖底圖 `assets/maps/<圖>/minimap.png`（樹籬、大型物件；**產生出來的，不手改**，地圖或場景物件更新時重跑） |
 | `tools/bake_font.py` | 收集程式與資料裡用到的字，做成介面明體字型子集 |
 | `tools/bake_icons.py` | 用程式畫出全部圖示，排成圖集 |
+| `tools/bake_thumbs.py`、`tools/thumbs.gd` | 用遊戲的模型拍出整備縮圖與百科線描圖，排成圖集 |
 | `tools/bake_skins.py` | 用程式算出介面材質（鐵板、按鍵、紙） |
 | `tools/bake_icon.py`、`assets/icon/` | 從封面圖 `assets/title/abendrot.webp` 裁出 Android App 圖示（圖檔**產生出來的，不手改**；換封面時重跑，並把 `boot.gd` 的 `SHELL` 加一） |
 | `tools/android_template.sh` | 裝 Android 的 Gradle 打包範本到 `android/`（不進倉庫）並編譯 Google 登入外掛；匯出 APK 前要先跑 |

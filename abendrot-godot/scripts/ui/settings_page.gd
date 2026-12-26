@@ -77,9 +77,9 @@ func _reset() -> void:
 
 func _rows(col: VBoxContainer) -> void:
 	if not in_battle:
-		_set_head(col, "雲端存檔與帳號")
+		_set_head(col, "cloud", "雲端存檔與帳號")
 		_cloud_rows(col)
-	_set_head(col, "畫面")
+	_set_head(col, "screen", "畫面")
 	_set_choice(col, "像素大小", "畫面切成多大的像素。細＝格子小、比較清楚，也比較吃效能。", Game.PIXEL_SIZES, "px")
 	_set_choice(col, "抖色（網點）", "用交錯的小點模擬漸層、煙霧和火光的淡出。弱＝點比較少、比較淡；關＝改成平滑色階。", Game.DITHERS, "dith")
 	_set_choice(col, "描邊", "機體和物件外圍的深色輪廓線。", [[true, "開"], [false, "關"]], "line")
@@ -91,12 +91,12 @@ func _rows(col: VBoxContainer) -> void:
 	_set_row(col, "全螢幕", "", [[full, "離開全螢幕" if full else "進入全螢幕", func():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 		m.reload.call_deferred()]], false)
-	_set_head(col, "聲音")
+	_set_head(col, "sound", "聲音")
 	_set_choice(col, "音效", "", [[true, "開"], [false, "關"]], "snd")
 	_set_choice(col, "音量", "音效與音樂一起放大或縮小。", Game.VOLUMES, "vol")
 	_set_choice(col, "音樂音量", "標題、基地與戰場的背景音樂。實際大小還會乘上「音量」。", Game.MUSIC_LEVELS, "mus")
 	_set_choice(col, "部位破壞音", "打掉敵機部位時的聲音，點一下可試聽。", Game.BREAK_SOUNDS, "brk")
-	_set_head(col, "操作")
+	_set_head(col, "hand", "操作")
 	_set_choice(col, "自動鎖定", "開＝一定範圍內的敵人自動鎖定、目標被擊毀自動換下一個；隨時可按「解鎖」關掉。關＝出擊時預設不鎖定，要自己按或點敵人。", [[true, "開"], [false, "關"]], "lk")
 	_set_choice(col, "按鍵配置", "戰場按鍵的擺法。三指：左臂鍵移到左上、小地圖下移；四指：再把右臂鍵移到右上；左撇子：左右對調；自訂：自己拖曳。", HudLayout.LAYOUTS, "layout")
 	if in_battle:                      # 編輯配置、百科、匯入進度要回基地才能做
@@ -105,7 +105,7 @@ func _rows(col: VBoxContainer) -> void:
 	for slot in 3:
 		edits.append([false, "編輯" + str(HudLayout.LAYOUTS[4 + slot][1]), m.edit_layout.bind(slot)])
 	_set_row(col, "自訂配置", "進一個沒有敵人的戰場，拖曳每顆鍵與受損圖，調外觀大小、觸控範圍、不透明度，隱藏不用的；可以從三指、四指、左撇子開始改。存好後回到這裡。", edits, false)
-	_set_head(col, "其他")
+	_set_head(col, "more", "其他")
 	_set_row(col, "百科", "查看友軍與敵軍的機體說明。", [[false, "打開百科", func(): m.show_page("book")]], false)
 	if OldSave.available():
 		_set_row(col, "舊版進度", "把舊網頁版的經驗、天賦、配備、設定搬過來。", [[false, "匯入舊版進度", func():
@@ -113,13 +113,9 @@ func _rows(col: VBoxContainer) -> void:
 			Sound.i.apply_settings()
 			m.reload()]], false)
 
-func _set_head(col: VBoxContainer, text: String) -> void:
+func _set_head(col: VBoxContainer, icon: String, text: String) -> void:
 	col.add_child(m._gap(10))
-	col.add_child(m._txt(text, 12.0, Color8(221, 191, 131)))
-	var u := ColorRect.new()
-	u.color = Color8(87, 80, 63)
-	u.custom_minimum_size = Vector2(0, 1)
-	col.add_child(u)
+	m._section(col, icon, text)
 	col.add_child(m._gap(4))
 
 ## 一列設定：左邊名稱與說明，右邊一排按鍵。buttons＝[[是否選中, 字, 按下去做什麼], …]

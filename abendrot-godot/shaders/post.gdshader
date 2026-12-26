@@ -9,6 +9,7 @@ uniform float lines = 1.0;      // 邊線開關
 uniform float quant = 1.0;      // 顏色分階開關
 uniform float far = 170.0;
 uniform vec2 fog_range = vec2(-1.0);   // 霧從多遠開始、到多遠全白（公尺）；負的＝照平常（鏡頭最遠距離的 55%～97%）
+uniform float keyed = 0.0;      // 戰地百科的插圖：天空換成桃紅色的鑰匙，book_ink.gdshader 再把它變成透明
 uniform int debug = 0;
 
 void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
@@ -61,6 +62,7 @@ void fragment() {
 		c = mix(c, vec3(.80, .56, .38), floor(f * 5. + mix(.5, bayer(FRAGCOORD.xy), px_dither) * .999) / 5.);
 	}
 	if (quant > .5) c = floor(clamp(c, 0., 1.) * 20. + .5 + (bayer(FRAGCOORD.xy) - .5) * .5 * px_dither) / 20.;
+	if (keyed > .5 && (dr <= .00001 || dr >= .99999)) c = vec3(1., 0., 1.);
 	if (debug == 1) c = vec3(i.r / 63., fract(i.g * .37), i.b * .5);
 	if (debug == 4) c = texture(screen_tex, uv).rgb;
 	if (debug == 3) c = vec3(floor(uv.x * 64.) / 255., floor(uv.x * 256.) / 255., texture(screen_tex, uv).r);

@@ -109,9 +109,21 @@ func set_fog(near: float, far_at: float) -> void:
 func set_covered(on: bool) -> void:
 	_screen.visible = not on
 
+## 停止算繪 3D（整個被別的東西蓋住時省電），畫面停在最後一格；false 就接著畫
+func rest(on: bool) -> void:
+	var mode := SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
+	_view.render_target_update_mode = mode
+	_ident.render_target_update_mode = mode
+
 ## 當背景用（選單後面的機庫）：畫在其他介面的下面
 func send_back() -> void:
 	_screen.z_index = -10
+
+## 當插圖用（戰地百科）：天空變成透明，顏色交給這個材質處理（shaders/book_ink.gdshader）
+func show_as_figure(look: ShaderMaterial) -> void:
+	_post.set_shader_parameter("keyed", 1.0)
+	look.set_shader_parameter("id_tex", _ident.get_texture())
+	_screen.material = look
 
 ## 畫布一個像素放大成幾個螢幕像素（受損圖照這個倍數畫，像素粗細才和戰場一致）
 func pixel_scale() -> float:
