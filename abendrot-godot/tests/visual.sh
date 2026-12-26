@@ -31,6 +31,8 @@ menu_sortie|--menu=sortie
 menu_settings|--menu=settings
 menu_talents|--menu=talents --ownall
 menu_book|--menu=book --unit=grabwaechter
+skin_cockpit|--menu=talents --ownall --skin=cockpit
+skin_paper|--menu=book --unit=grabwaechter --skin=paper
 '
 one() {   # 拍一個鏡位並比對，結果寫進自己的檔案（同時拍好幾個，最後照順序印）
 	rm -f $O/$NAME.png

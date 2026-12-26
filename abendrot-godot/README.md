@@ -24,8 +24,11 @@
 | `scripts/ui/menu.gd` | 基地選單的總管：主選單、出擊頁，其餘各頁叫各自的檔案來排 |
 | `scripts/ui/top_bar.gd` | 整備、天賦、任務物資共用的頂列：分頁、機名、軍階功勳補給券（主選單右上角也用） |
 | `scripts/ui/loadout_page.gd` | 整備頁的版面：左邊分組的部位清單、右邊選項與說明、下面的數值條 |
-| `scripts/ui/talent_page.gd` | 天賦頁（紙本手冊外觀）：路線索引籤、前置關係圖、說明與投入鍵；每個天賦擺哪裡寫在 `AT` |
-| `scripts/ui/paper.gd` | 紙本手冊外觀的共用工具：紙張、墨色框線、按鍵、捲軸（天賦、百科用） |
+| `scripts/ui/talent_page.gd` | 天賦頁：路線索引籤、前置關係圖、說明與投入鍵；每個天賦擺哪裡寫在 `AT` |
+| `scripts/ui/skin/skins.gd` | 介面風格的登記表：有哪幾種、哪些頁可以選、預設哪一種、讀寫設定。**加新風格**：寫一個 `extends UiSkin` 的檔，在這裡的 `LIST` 與 `make()` 各加一行 |
+| `scripts/ui/skin/skin.gd` | 一種風格要會的事：顏色、字型、格子、按鍵、開火鍵、搖桿、儀表、對話框怎麼畫；沒寫的用這裡的預設畫法 |
+| `scripts/ui/skin/gold.gd`、`cockpit.gd`、`paper.gd` | 三種風格：半透明金黑（預設）、車內儀表板（材質 `assets/ui/cockpit.png`）、1944 技術手冊（材質 `assets/ui/paper.webp`） |
+| `scripts/ui/skin/skin_box.gd`、`skin_rule.gd` | 選單頁用的節點：照風格畫的一塊底（可以墊在按鍵下面）、標題底線 |
 | `scripts/ui/thumbs.gd` | 縮圖：整備的裝備、百科的單位線描圖 |
 | `scripts/ui/book/book_page.gd` | 戰地百科的版面：分類索引籤、清單、插圖、規格與部位表、說明、動作鍵 |
 | `scripts/ui/book/book_stage.gd` | 百科插圖框裡的模型：線描、原色、透視、裝甲四種看法，轉動與縮放 |
@@ -88,8 +91,7 @@
 | `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
 | `scripts/input/touch_controls.gd` | 觸控與鍵鼠輸入：多指各管各的（按鍵、搖桿、轉鏡頭）、開火鍵拖曳與取消；鍵盤用引擎的按鍵對應（InputMap）登記 |
 | `scripts/ui/hud.gd` | 戰場介面的總管：更新資料、把各塊畫出來、準星、戰場文字、橫幅、右上角的敵人命中部位螢幕、作戰失敗畫面 |
-| `scripts/ui/battle/cockpit.gd` | 戰場畫面「車內儀表板」的零件：鐵板、圓鍵、開火鍵、指示燈、數字窗、對話框（材質在 `assets/ui/cockpit.png`） |
-| `scripts/ui/battle/gauges.gd` | 儀表：羅盤、速度與耐久錶、任務簡報條、作戰目標清單 |
+| `scripts/ui/battle/gauges.gd` | 羅盤、任務牌、作戰目標清單（長什麼樣子問介面風格；速度與耐久錶整個在風格檔裡） |
 | `scripts/ui/battle/mini_map.gd` | 小地圖 |
 | `scripts/ui/battle/tac_side.gd` | 戰術地圖右邊那一欄：目標、支援、登陸點 |
 | `scripts/ui/hud_layout.gd` | 戰場介面的版面：每顆按鍵與受損圖的位置、按鍵配置的預設組與自訂 |
@@ -121,7 +123,7 @@
 | `assets/sfx/`、`assets/music/` | 音效取樣（由舊版 `snd.js` 匯出，CC0）與三首音樂（出處見 `assets/music/CREDITS.txt`） |
 | `assets/fonts/px.woff2` | 像素字型（Fusion Pixel 12px，和舊版同一套；授權見同資料夾的 px-LICENSE.txt） |
 | `assets/fonts/serif.woff2`、`serif-semibold.woff2` | 介面的明體（思源宋體，只收遊戲用到的字，由 `tools/bake_font.py` 產生，**產生出來的，不手改**；新增介面文字後要重跑；授權見 serif-LICENSE.txt） |
-| `assets/fonts/sans-bold.woff2` | 戰場儀表板的黑體粗體（思源黑體，同樣由 `tools/bake_font.py` 產生，不手改） |
+| `assets/fonts/sans-bold.woff2` | 儀表板風格的黑體粗體（思源黑體，同樣由 `tools/bake_font.py` 產生，不手改） |
 | `assets/ui/gear.png`、`book.png` 與同名 `.json` | 裝備縮圖與單位線描圖（`tools/bake_thumbs.py` 用遊戲模型拍成，不手改；新增單位或配件後要重跑） |
 | `assets/ui/icons.png`、`icons.json` | 圖示圖集（`tools/bake_icons.py` 產生，不手改） |
 | `assets/ui/cockpit.png`、`cockpit.json`、`wrinkle.png`、`paper.webp` | 介面材質：儀表板鐵板與按鍵、漆面皺紋、米黃紙（`tools/bake_skins.py` 產生，不手改） |

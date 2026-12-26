@@ -5,20 +5,20 @@ extends RefCounted
 
 const PLANES := {"drop": "drop", "recon": "recon", "bomb": "bomb", "fix": "fix"}
 
-static func draw(h: Hud, k: Cockpit) -> void:
+static func draw(h: Hud, k: UiSkin) -> void:
 	var b := h.layout.buttons
 	var side := h.layout.tac_side
 	var at := side.position
 	var w := side.size.x
 	k.plate("panel", side.grow(k.P(8)))
 	# 標題列
-	k.text(at + Vector2(k.P(4), k.P(12)), h.mission.title if h.mission else "戰術地圖", 15.5, Cockpit.INK, HORIZONTAL_ALIGNMENT_LEFT, w * 0.5)
+	k.text(at + Vector2(k.P(4), k.P(12)), h.mission.title if h.mission else "戰術地圖", 15.5, k.main, HORIZONTAL_ALIGNMENT_LEFT, w * 0.5)
 	k.icon("skull", at + Vector2(w - k.P(46), k.P(12)), k.P(14))
-	k.text(at + Vector2(w - k.P(34), k.P(12)), str(h.kills), 13, Cockpit.AMBER)
+	k.text(at + Vector2(w - k.P(34), k.P(12)), str(h.kills), 13, k.hot)
 	if h.mission:
 		k.icon("star", at + Vector2(w - k.P(106), k.P(12)), k.P(14))
-		k.text(at + Vector2(w - k.P(95), k.P(12)), "%d／%d" % [h.mission.done_count(), h.mission.objectives.size()], 13, Cockpit.AMBER)
-	_rule(k, at + Vector2(0, k.P(26)), w)
+		k.text(at + Vector2(w - k.P(95), k.P(12)), "%d／%d" % [h.mission.done_count(), h.mission.objectives.size()], 13, k.hot)
+	k.rule(at + Vector2(0, k.P(26)), w)
 	# 左半：作戰目標；右半：敵情
 	var half := w * 0.5
 	if h.mission:
@@ -28,13 +28,13 @@ static func draw(h: Hud, k: Cockpit) -> void:
 		var y := at.y + k.P(57)
 		for l: Array in TacIntel.lines(h.combat, h.theater):
 			k.lamp(Vector2(at.x + half + k.P(8), y), k.P(8), "" if l[1] else "r")
-			k.text(Vector2(at.x + half + k.P(18), y), l[0], 9.8, Cockpit.DIM if l[1] else Cockpit.INK, HORIZONTAL_ALIGNMENT_LEFT, half - k.P(20))
+			k.text(Vector2(at.x + half + k.P(18), y), l[0], 9.8, k.soft if l[1] else k.main, HORIZONTAL_ALIGNMENT_LEFT, half - k.P(20))
 			y += k.P(17)
 	# 友軍支援
 	var top: Rect2 = b["sup_drop"]
-	_rule(k, Vector2(at.x, top.position.y - k.P(23)), w)
+	k.rule(Vector2(at.x, top.position.y - k.P(23)), w)
 	k.tag(Vector2(at.x + k.P(26), top.position.y - k.P(10.5)), "友軍支援", 8.5)
-	k.text(Vector2(at.x + k.P(54), top.position.y - k.P(10.5)), "選一種，再點地圖上的格子", 9.5, Cockpit.DIM)
+	k.text(Vector2(at.x + k.P(54), top.position.y - k.P(10.5)), "選一種，再點地圖上的格子", 9.5, k.soft)
 	for kind: String in PLANES:
 		var kd: Dictionary = Support.KINDS[kind]
 		var left := int(h.support.left[kind])
@@ -42,10 +42,10 @@ static func draw(h: Hud, k: Cockpit) -> void:
 		var r: Rect2 = b[name]
 		var on := h.order == kind
 		k.plate("plate_on" if on else ("plate_dn" if h.controls.is_held(name) else "plate"), r, Color.WHITE if left > 0 else Color(0.62, 0.62, 0.62))
-		var col := Cockpit.GREEN if on else (Cockpit.INK if left > 0 else Cockpit.DIM)
+		var col := k.good if on else (k.main if left > 0 else k.soft)
 		k.icon(PLANES[kind], r.position + Vector2(k.P(18), r.size.y * 0.46), k.P(22), col)
 		k.text(r.position + Vector2(k.P(32), r.size.y * 0.32), str(kd.n), 10.8, col, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - k.P(37))
-		k.text(r.position + Vector2(k.P(32), r.size.y * 0.64), "剩 %d 次" % left, 9.0, Cockpit.AMBER if left > 0 else Cockpit.DIM, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - k.P(37))
+		k.text(r.position + Vector2(k.P(32), r.size.y * 0.64), "剩 %d 次" % left, 9.0, k.hot if left > 0 else k.soft, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - k.P(37))
 	var ready := h.order != "" and h.order_cell.x >= 0
 	var say := "確認派機"
 	if ready:
@@ -66,12 +66,14 @@ static func draw(h: Hud, k: Cockpit) -> void:
 			"dot": k.on.draw_rect(Rect2(c - Vector2(n, n) * 0.6, Vector2(n, n) * 1.2), q[1])
 			"air": MapMarks.aircraft(k.on, c, Vector2(0, -1), n * 0.13, false)
 			"box": MapMarks.supply(k.on, c, n * 0.8, false)
-			"dia": k.on.draw_colored_polygon([c + Vector2(0, -n), c + Vector2(n, 0), c + Vector2(0, n), c + Vector2(-n, 0)], q[1])
-			"me": k.on.draw_colored_polygon([c + Vector2(0, -n * 1.1), c + Vector2(n * 0.8, n), c + Vector2(-n * 0.8, n)], q[1])
-		k.text(c + Vector2(k.P(8), 0), q[2], 8.8, Cockpit.DIM)
+			"dia": _mark(k, [c + Vector2(0, -n), c + Vector2(n, 0), c + Vector2(0, n), c + Vector2(-n, 0)], q[1])
+			"me": _mark(k, [c + Vector2(0, -n * 1.1), c + Vector2(n * 0.8, n), c + Vector2(-n * 0.8, n)], q[1])
+		k.text(c + Vector2(k.P(8), 0), q[2], 8.8, k.soft)
 		x += k.P(18) + k.width(q[2], 8.8)
-	k.text(Vector2(at.x + w - k.P(2), y), "拖曳移動，兩指縮放", 8.8, Cockpit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, at.x + w - x - k.P(6))
+	k.text(Vector2(at.x + w - k.P(2), y), "拖曳移動，兩指縮放", 8.8, k.soft, HORIZONTAL_ALIGNMENT_RIGHT, at.x + w - x - k.P(6))
 
-static func _rule(k: Cockpit, at: Vector2, w: float) -> void:
-	k.on.draw_rect(Rect2(at, Vector2(w, maxf(1.0, k.P(1)))), Color(0, 0, 0, 0.85))
-	k.on.draw_rect(Rect2(at + Vector2(0, maxf(1.0, k.P(1))), Vector2(w, maxf(1.0, k.P(0.5)))), Color8(70, 76, 80))
+## 圖例的記號：描一圈黑邊，底是紙的時候淡黃色也看得到
+static func _mark(k: UiSkin, pts: PackedVector2Array, color: Color) -> void:
+	k.on.draw_colored_polygon(pts, color)
+	pts.append(pts[0])
+	k.on.draw_polyline(pts, Color(0.05, 0.05, 0.04, 0.9), maxf(1.0, k.P(0.7)), true)

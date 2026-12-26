@@ -4,6 +4,7 @@ extends CssPage
 ## 戰場自己處理多點觸控，選單的按鍵卻要把觸控當成滑鼠點擊才按得動，所以開著的時候切換這個設定，關掉時切回來。
 
 signal closed
+signal restyled                  # 可能換了戰場畫面的介面風格：介面照新的畫（遊戲暫停中也看得到）
 
 var view: PixelView              # 戰場的畫面：改了像素大小、描邊等選項立刻套用
 var notice := ""                 # 打開時標題旁邊的提示（切到背景自動暫停時）
@@ -23,14 +24,9 @@ func reload() -> void:
 	_s = get_viewport_rect().size
 	position = Vector2.ZERO
 	size = _s
-	if _ui:
-		_ui.queue_free()
-	_ui = Control.new()
-	_ui.size = _s
-	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.theme = UiTheme.make(_s)
-	add_child(_ui)
+	_fresh("settings")
 	Game.apply(view)
+	restyled.emit()
 	_page.build_side()
 	if not keep.is_empty():
 		_restore_scroll.call_deferred(_ui, keep)

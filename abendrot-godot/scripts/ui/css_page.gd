@@ -2,10 +2,24 @@ class_name CssPage
 extends Control
 ## 照舊版網頁版比例排版的整頁介面共用的底：選單（ui/menu.gd）與戰場裡的設定（ui/battle_settings.gd）都從這裡長出來。
 ## 提供排版小工具（P 換算 CSS 像素、放節點、寫字、面板、捲動欄、按鍵），以及清單捲動要處理的兩件事（拖曳捲得動、拖完不誤按）。
+## 長什麼樣子（顏色、字型、格子怎麼畫）不寫在各頁裡，一律問 k（這一頁的介面風格，ui/skin/）。
 ## 尺寸都用舊版 800×360 畫面上的 CSS 像素，以畫面高換算（UiTheme.px）。
 
 var _s := Vector2.ONE            # 畫面大小
 var _ui: Control                 # 整頁的介面層，換頁或重排時整個重建
+var k := Skins.make("gold")      # 這一頁的介面風格；換頁時由 _fresh() 換
+
+## 清掉舊的一頁，照 page 選的介面風格準備新的一頁
+func _fresh(page: String) -> void:
+	k = Skins.of(page)
+	k.unit = P(1)
+	if _ui:
+		_ui.queue_free()
+	_ui = Control.new()
+	_ui.size = _s
+	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.theme = k.theme(_s)
+	add_child(_ui)
 
 ## 手指拖動捲動清單時，不能在放開時按到手指下的按鍵（主人 2026-12-21 回報：在設定頁滑動，結果被「編輯自訂」送進戰場）。
 ## 清單跟著手指走，所以放開時手指常常還停在同一顆鍵上；按下後移動超過這個距離就取消那一下。
@@ -92,13 +106,12 @@ func _txt(text: String, size: float, color: Color, spacing := 0.0, semibold := f
 	var l := UiTheme.label(text, color, roundi(P(size)))
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	if spacing > 0.0 or semibold:
-		l.add_theme_font_override("font", UiTheme.spaced(P(spacing), semibold))
+		l.add_theme_font_override("font", k.face(P(spacing), semibold))
 	return l
 
 ## 字串在畫面上的寬度（標籤還沒放進畫面前量不準，直接用字型量）
 func _tw(text: String, size: float, spacing := 0.0, semibold := false) -> float:
-	var f: Font = UiTheme.spaced(P(spacing), semibold) if spacing > 0.0 or semibold else UiTheme.serif()
-	return f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(P(size))).x
+	return k.face(P(spacing), semibold).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(P(size))).x
 
 func _para(text: String, size: float, color: Color, line := 1.4) -> Label:
 	var l := UiTheme.label(text, color, roundi(P(size)))
@@ -106,12 +119,33 @@ func _para(text: String, size: float, color: Color, line := 1.4) -> Label:
 	l.add_theme_constant_override("line_spacing", roundi(P(size) * (line - 1.15)))
 	return l
 
-func _panel(x: float, y: float, w: float, h: float, bg := UiTheme.BG, line := UiTheme.PANEL_LINE, parent: Control = null) -> Panel:
-	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(bg, line))
+## 限寬的一行字：放不下就跑馬燈
+func _roll(text: String, size: float, color: Color, spacing := 0.0, semibold := true) -> RollLabel:
+	return RollLabel.new(text, k.face(P(spacing), semibold), roundi(P(size)), color)
+
+## 一塊底（看得到、點不到）。look 是格子的名稱，見 ui/skin/skin.gd 開頭
+func _box(look: String, x: float, y: float, w: float, h: float, parent: Control = null) -> SkinBox:
+	var b := SkinBox.new(k, P(1), look)
+	_put(b, x, y, w, h, parent)
+	return b
+
+## 面板：和 _box 一樣，但會擋住點擊，不會點到後面的東西
+func _panel(x: float, y: float, w: float, h: float, look := "panel", parent: Control = null) -> SkinBox:
+	var p := _box(look, x, y, w, h, parent)
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
-	_put(p, x, y, w, h, parent)
 	return p
+
+func _fill(c: Color, x: float, y: float, w: float, h: float, parent: Control = null) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = c
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_put(r, x, y, w, h, parent)
+	return r
+
+## 標題底下的線（手冊風格是雙線）
+func _rule(x: float, y: float, w: float, parent: Control = null) -> void:
+	var r := SkinRule.new(k, P(1))
+	_put(r, x, y, w, P(3), parent)
 
 ## 可以拖曳捲動的一欄
 func _scroll(x: float, y: float, w: float, h: float, gap := 4.0, parent: Control = null) -> VBoxContainer:
@@ -125,12 +159,48 @@ func _scroll(x: float, y: float, w: float, h: float, gap := 4.0, parent: Control
 	sc.add_child(col)
 	return col
 
+## 沒有外觀的按鍵，底另外墊（_box 放進去，或 SkinBox.under）。點了有聲音
+func _hot(go: Callable, x := 0.0, y := 0.0, w := 0.0, h := 0.0, parent: Control = null) -> Button:
+	var b := _bare(go)
+	_put(b, x, y, w, h, parent)
+	return b
+
+func _bare(go: Callable) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	var none := StyleBoxEmpty.new()
+	none.set_content_margin_all(P(4))
+	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(s, none)
+	b.pressed.connect(func(): if Sound.i: Sound.i.click())
+	if go.is_valid():
+		b.pressed.connect(go)
+	return b
+
+## 有框的按鍵：on＝主要動作或選中
 func _box_button(text: String, on_press: Callable, on := false, enabled := true, size := 12.0, spacing := 0.0) -> Button:
-	var b := UiTheme.button(text, on_press, enabled, on)
+	var b := _bare(on_press)
+	b.text = text
+	b.disabled = not enabled
+	b.clip_text = true
+	var look := "ink" if on else "open"
+	for c in ["font_color", "font_hover_color", "font_focus_color"]:
+		b.add_theme_color_override(c, k.tone(look))
+	for c in ["font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, k.tone("ink"))
+	b.add_theme_color_override("font_disabled_color", k.tone("off"))
 	b.add_theme_font_size_override("font_size", roundi(P(size)))
 	if spacing > 0.0:
-		b.add_theme_font_override("font", UiTheme.spaced(P(spacing)))
-	b.clip_text = true
+		b.add_theme_font_override("font", k.face(P(spacing)))
+	SkinBox.new(k, P(1), look).under(b)
+	return b
+
+## 同上，直接放到位置上；字太長就縮小到放得下
+func _button(text: String, go: Callable, on: bool, enabled: bool, size: float, x: float, y: float, w: float, h: float, spacing := 0.0, parent: Control = null) -> Button:
+	var need := _tw(text, size, spacing, true) + P(10)
+	var b := _box_button(text, go, on, enabled, size * minf(1.0, w / need))
+	b.add_theme_font_override("font", k.face(P(spacing) if need <= w else 0.0, true))
+	_put(b, x, y, w, h, parent)
 	return b
 
 func _vgrad(stops: Array, x: float, y: float, w: float, h: float) -> void:
@@ -139,16 +209,20 @@ func _vgrad(stops: Array, x: float, y: float, w: float, h: float) -> void:
 func _hgrad(stops: Array, x: float, y: float, w: float, h: float) -> void:
 	_put(UiTheme.gradient(stops), x, y, w, h)
 
-## 清單裡的小標題：圖示、金色字、下面一條細線
+## 鋪在背景上讓字看得清楚的底，a＝濃度 0～255
+func _veil(a: float) -> Color:
+	return Color(k.veil, a / 255.0)
+
+## 清單裡的小標題：圖示、字、下面一條細線
 func _section(col: Container, icon: String, text: String, size := 12.0) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", roundi(P(5)))
 	if icon != "":
-		row.add_child(Icons.node(icon, P(size * 1.15), Color8(221, 191, 131)))
-	row.add_child(_txt(text, size, Color8(221, 191, 131), 0.0, true))
+		row.add_child(Icons.node(icon, P(size * 1.15), k.accent))
+	row.add_child(_txt(text, size, k.accent, 0.0, true))
 	col.add_child(row)
 	var u := ColorRect.new()
-	u.color = Color8(87, 80, 63)
+	u.color = k.line
 	u.custom_minimum_size = Vector2(0, 1)
 	col.add_child(u)
 

@@ -27,6 +27,8 @@ OUT=$(timeout 120 godot --headless --path . -s tests/shop.gd -- --norotate --men
 if echo "$OUT" | grep -q "^整備檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 整備頁點了只看、按鍵才買（$(echo "$OUT" | grep -c "^整備 通過") 項）"; else echo "失敗 整備頁點了只看、按鍵才買"; FAIL=1; fi
 OUT=$(timeout 120 godot --headless --path . -s tests/talent-page.gd -- --norotate --menu=talents 2>&1); echo "$OUT" | grep -E "^天賦頁 失敗|SCRIPT ERROR"
 if echo "$OUT" | grep -q "^天賦頁檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 天賦頁每個天賦都看得到、不重疊（$(echo "$OUT" | grep -c "^天賦頁 通過") 項）"; else echo "失敗 天賦頁排版"; FAIL=1; fi
+OUT=$(timeout 120 godot --headless --path . -s tests/skins.gd -- --norotate --menu=home 2>&1); echo "$OUT" | grep -E "^風格 失敗|SCRIPT ERROR"
+if echo "$OUT" | grep -q "^風格檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 每一頁都能自選介面風格，字不超出、按鍵不重疊（$(echo "$OUT" | grep -c "^風格 通過") 項）"; else echo "失敗 介面風格"; FAIL=1; fi
 OUT=$(timeout 60 godot --headless --path . -s tests/thumbs.gd -- --norotate --menu=loadout 2>&1); echo "$OUT" | grep -E "^縮圖 失敗|SCRIPT ERROR" | head -4
 if echo "$OUT" | grep -q "^縮圖檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 百科、整備、天賦每一格都有圖（$(echo "$OUT" | grep -c "^縮圖 通過") 項）"; else echo "失敗 縮圖或圖示有缺"; FAIL=1; fi
 OUT=$(timeout 60 godot --headless --path . -s tests/hud-layout.gd 2>&1); echo "$OUT" | grep -E "^按鍵重疊 失敗|SCRIPT ERROR" | head -8
@@ -223,9 +225,11 @@ say "四、特效與畫面比對（固定鏡位的比對只提醒，不算失敗
 # 特效：真的畫出來數像素（網點關時火光、硝煙、砲彈煙尾看不看得到、照在地上的光有沒有硬邊），這一項不過就算失敗
 OUT=$(timeout 150 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1600x720 --fixed-fps 60 -s tests/fx-look.gd -- --norotate --battle --nocine --nofoes --calm --grace=99 --seed=3 --at=-400,400 --orbit=0 2>&1); echo "$OUT" | grep "^戰場檢查 [通失]" | sed 's/^戰場檢查 //'
 if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then :; else echo "失敗 特效看不看得到"; FAIL=1; fi
-# 右上角的敵人命中螢幕：主人指定不能改，和換介面之前（第 151 版）拍的圖比，不一樣就算失敗
-D=$(mktemp -d); OUT=$(timeout 100 xvfb-run -a -s "-screen 0 1600x720x24" godot --path . --fixed-fps 30 --rendering-driver opengl3 --resolution 1600x720 -s tests/foe-screen.gd -- --norotate --battle --nocine --nofoes --seed=3 --grace=99 --out="$D" 2>&1); echo "$OUT" | grep "^戰場檢查 [通失]" | sed 's/^戰場檢查 //'
-if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then :; else echo "失敗 敵人命中螢幕被改到了"; FAIL=1; fi
+# 右上角的敵人命中螢幕：主人指定不能改，選哪一種介面風格都要和換介面之前（第 151 版）拍的圖一樣，不一樣就算失敗
+for K in gold cockpit paper; do echo "（介面風格 $K）"
+D=$(mktemp -d); OUT=$(timeout 100 xvfb-run -a -s "-screen 0 1600x720x24" godot --path . --fixed-fps 30 --rendering-driver opengl3 --resolution 1600x720 -s tests/foe-screen.gd -- --norotate --battle --nocine --nofoes --seed=3 --grace=99 --skin=$K --out="$D" 2>&1); echo "$OUT" | grep "^戰場檢查 [通失]" | sed 's/^戰場檢查 //'
+if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then :; else echo "失敗 敵人命中螢幕被改到了（介面風格 $K）"; FAIL=1; fi
+done
 OUT=$(sh tests/visual.sh 2>&1); echo "$OUT" | grep "^失敗\|^不同"
 echo "$OUT" | grep -q "^失敗" && FAIL=1
 N=$(echo "$OUT" | grep -c "^不同")

@@ -23,7 +23,26 @@ func cases() -> void:
 	var at: Vector3 = bt.player.pos
 	await seconds(2.0)
 	say(is_equal_approx(bt.combat.clock, clock) and bt.player.pos.is_equal_approx(at), "開著 2 秒，戰場時間沒有走", "走了 %.2f 秒" % (bt.combat.clock - clock))
+	# 開著設定時換介面風格：戰場畫面馬上照新的畫，按鍵的範圍一個都不變，敵人命中螢幕的字型不變
 	if page:
+		var keep: Dictionary = Game.settings.duplicate(true)
+		var keys: Dictionary = bt.controls.buttons.duplicate()
+		var wrong := []
+		for s: Array in Skins.LIST:
+			Skins.choose("battle", s[0])
+			page.reload()
+			await wait(3)
+			if bt.hud._k.id != s[0]:
+				wrong.append("選%s，畫面還是 %s" % [s[1], bt.hud._k.id])
+			if bt.controls.buttons != keys:
+				wrong.append("換成%s之後按鍵範圍變了" % s[1])
+			if bt.hud.font != UiTheme.serif():
+				wrong.append("換成%s之後敵人命中螢幕的字型變了" % s[1])
+		say(wrong.is_empty() and keys.size() > 8, "開著設定換風格，戰場馬上換、%d 顆按鍵的範圍都不變" % keys.size(), str(wrong))
+		Game.settings = keep
+		Game.save_settings()
+		page.reload()
+		await wait(3)
 		page.close_settings()
 	await seconds(1.0)
 	say(not paused and find(root, "/ui/battle_settings.gd") == null and bt.combat.clock > clock + 0.8, "關掉後接著打", "1 秒走了 %.2f 秒" % (bt.combat.clock - clock))

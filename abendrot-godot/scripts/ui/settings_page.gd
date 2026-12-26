@@ -20,7 +20,7 @@ func build() -> void:
 	m._put(dim, 0, 0, m._s.x, m._s.y)
 	var gap := m.P(9)
 	var w := m._s.x - gap * 2
-	var frame := m._panel(gap, gap, w, m._s.y - gap * 2, Color8(16, 17, 15), Color8(84, 74, 56))
+	var frame := m._panel(gap, gap, w, m._s.y - gap * 2, "deep")
 	var head := _title(frame, w)
 	var edit := m._box_button("編輯按鍵配置", m.edit_layout.bind(maxi(0, int(Game.settings.get("layout", 0)) - 4)), true, true, 12.48, 1.25)
 	m._put(edit, w - m.P(120), m.P(8), m.P(108), m.P(38), head)
@@ -33,7 +33,7 @@ func build() -> void:
 	# 右：一列一列的設定
 	_rows(m._scroll(pv_w + m.P(24), m.P(62), w - pv_w - m.P(36), m._s.y - gap * 2 - m.P(62) - m.P(62), 0.0, frame))
 	# 下：儲存、還原預設、關閉
-	var foot := m._panel(0, frame.size.y - m.P(62), w, m.P(62), Color8(16, 17, 15), Color8(84, 74, 56), frame)
+	var foot := m._panel(0, frame.size.y - m.P(62), w, m.P(62), "deep", frame)
 	var fw := w - m.P(24)
 	m._put(m._box_button("儲存", m.close_settings, true, true, 13.2), m.P(12), m.P(10), fw * 0.4, m.P(44), foot)
 	m._put(m._box_button("還原預設", _reset, false, true, 13.2), m.P(12) + fw * 0.4 + m.P(8), m.P(10), fw * 0.3 - m.P(8), m.P(44), foot)
@@ -44,28 +44,26 @@ func build_side() -> void:
 	var gap := m.P(9)
 	var x := m._s.x * 0.42
 	var w := m._s.x - x - gap
-	var frame := m._panel(x, gap, w, m._s.y - gap * 2, Color8(16, 17, 15), Color8(84, 74, 56))
+	var frame := m._panel(x, gap, w, m._s.y - gap * 2, "deep")
 	_title(frame, w)
 	_rows(m._scroll(m.P(12), m.P(62), w - m.P(24), frame.size.y - m.P(62) - m.P(62), 0.0, frame))
-	var foot := m._panel(0, frame.size.y - m.P(62), w, m.P(62), Color8(16, 17, 15), Color8(84, 74, 56), frame)
+	var foot := m._panel(0, frame.size.y - m.P(62), w, m.P(62), "deep", frame)
 	var fw := w - m.P(24)
 	m._put(m._box_button("繼續作戰", m.close_settings, true, true, 13.2), m.P(12), m.P(10), fw * 0.6, m.P(44), foot)
 	m._put(m._box_button("還原預設", _reset, false, true, 13.2), m.P(12) + fw * 0.6 + m.P(8), m.P(10), fw * 0.4 - m.P(8), m.P(44), foot)
 	_tag("遊戲暫停中　畫面選項會直接套用在這裡", gap, gap)
 
-func _title(frame: Panel, w: float) -> Panel:
-	var head := m._panel(0, 0, w, m.P(54), Color8(16, 17, 15), Color8(84, 74, 56), frame)
-	m._put(m._txt("設定", 15.84, Color8(223, 194, 141), 2.53), m.P(12), m.P(15), m.P(60), m.P(24), head)
+func _title(frame: Control, w: float) -> Control:
+	var head := m._panel(0, 0, w, m.P(54), "deep", frame)
+	m._put(m._txt("設定", 15.84, m.k.accent, 2.53), m.P(12), m.P(15), m.P(60), m.P(24), head)
 	var note := notice if notice != "" else "變更會立刻儲存　　版本 %s" % Game.VERSION
 	notice = ""
-	m._put(m._txt(note, 13.2, Color8(201, 192, 162)), m.P(62), m.P(17), w * 0.6, m.P(20), head)
+	m._put(m._txt(note, 13.2, m.k.soft), m.P(62), m.P(17), w * 0.6, m.P(20), head)
 	return head
 
 func _tag(text: String, x: float, y: float) -> void:
-	var tag := m._txt(text, 13.2, Color8(201, 192, 162))
-	var bg := ColorRect.new()
-	bg.color = Color8(22, 19, 15, 217)
-	m._put(bg, x, y, m._tw(text, 13.2) + m.P(8), m.P(22))
+	var tag := m._txt(text, 13.2, m.k.soft)
+	m._fill(m._veil(217), x, y, m._tw(text, 13.2) + m.P(8), m.P(22))
 	m._put(tag, x + m.P(4), y + m.P(1), m._tw(text, 13.2) + m.P(8), m.P(20))
 
 func _reset() -> void:
@@ -91,6 +89,8 @@ func _rows(col: VBoxContainer) -> void:
 	_set_row(col, "全螢幕", "", [[full, "離開全螢幕" if full else "進入全螢幕", func():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 		m.reload.call_deferred()]], false)
+	_set_head(col, "map", "介面風格")
+	_skin_rows(col)
 	_set_head(col, "sound", "聲音")
 	_set_choice(col, "音效", "", [[true, "開"], [false, "關"]], "snd")
 	_set_choice(col, "音量", "音效與音樂一起放大或縮小。", Game.VOLUMES, "vol")
@@ -126,9 +126,9 @@ func _set_row(col: VBoxContainer, name: String, hint: String, buttons: Array, da
 	left.add_theme_constant_override("separation", 0)
 	left.custom_minimum_size = Vector2(m.P(158), 0)
 	left.size_flags_horizontal = Control.SIZE_FILL
-	left.add_child(m._txt(name, 13.2, Color8(227, 222, 211)))
+	left.add_child(m._txt(name, 13.2, m.k.main))
 	if hint != "":
-		var h := m._para(hint, 12.0, Color8(168, 159, 132), 1.3)
+		var h := m._para(hint, 12.0, m.k.soft, 1.3)
 		h.custom_minimum_size = Vector2(m.P(158), 0)
 		left.add_child(h)
 	row.add_child(left)
@@ -145,7 +145,7 @@ func _set_row(col: VBoxContainer, name: String, hint: String, buttons: Array, da
 	col.add_child(row)
 	col.add_child(m._gap(6))
 	var u := ColorRect.new()
-	u.color = Color8(70, 64, 50, 160) if dashed else Color8(70, 64, 50, 90)
+	u.color = Color(m.k.line, m.k.line.a * (0.75 if dashed else 0.45))
 	u.custom_minimum_size = Vector2(0, 1)
 	col.add_child(u)
 	col.add_child(m._gap(6))
@@ -162,6 +162,27 @@ func _set_choice(col: VBoxContainer, name: String, hint: String, options: Array,
 				Sound.i.tear(Vector3.INF)
 			m.reload()])
 	_set_row(col, name, hint, list)
+
+## 介面風格：第一列一次換全部，下面每一頁各自選。只換外觀，按鍵位置與功能都一樣（ui/skin/skins.gd）
+func _skin_rows(col: VBoxContainer) -> void:
+	var all := []
+	for s: Array in Skins.LIST:
+		all.append([Skins.PAGES.all(func(q: Array) -> bool: return Skins.chosen(q[0]) == s[0]), s[1], func():
+			for q: Array in Skins.PAGES:
+				Skins.choose(q[0], s[0])
+			_skinned()])
+	_set_row(col, "全部頁面", "一次換成同一種。只換外觀，按鍵位置與功能都一樣，可以隨時換回來。", all)
+	for q: Array in Skins.PAGES:
+		var list := []
+		for s: Array in Skins.LIST:
+			list.append([Skins.chosen(q[0]) == s[0], s[1], func():
+				Skins.choose(q[0], s[0])
+				_skinned()])
+		_set_row(col, q[1], q[2], list)
+
+func _skinned() -> void:
+	Game.save_settings()
+	m.reload()
 
 ## 雲端存檔（只有網頁版）：狀態每半秒向瀏覽器問一次，有變化才重排
 var _cloud_seen := ""

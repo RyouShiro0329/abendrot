@@ -1,6 +1,6 @@
 class_name Menu
 extends CssPage
-## 基地的各個畫面，版面與外觀照舊版網頁版（tpl.html 的 #hq、#mod、#set、#pan、#deb）：
+## 基地的各個畫面，版面照舊版網頁版（tpl.html 的 #hq、#mod、#set、#pan、#deb），長什麼樣子由每一頁選的介面風格決定（ui/skin/）：
 ## 主選單（home）：後面是 3D 機庫，左上 ABENDROT 與標題，左邊一排「— 出擊作戰」選單，右上軍階與補給券，下方據點名與機名。
 ## 出擊（sortie）：主選單不動，右邊一塊面板：等級分頁、作戰任務、任務說明、登陸地點地圖與出擊鍵。
 ## 整備（loadout，含細部改裝、野戰套件、任務物資；內容在 ui/loadout_page.gd）與天賦（talents）：左上機名與兩個分頁，左邊分類清單，中間是機庫裡的座機，右邊是選項與說明、完成鍵。
@@ -79,17 +79,16 @@ func show_page(which: String) -> void:
 		_hangar = null
 	if _hangar:
 		_hangar.centered = page == "loadout"
-		_hangar.view.rest(page == "talents")      # 天賦頁整面是紙，後面的機庫看不到，停下來省電
+		_hangar.view.rest(page == "talents" and Skins.of(page).solid)      # 天賦頁的底不透明時，後面的機庫看不到，停下來省電
 		_hangar.show_mod(_loadout.preview() if page == "loadout" else Game.loadout.mod)      # 整備頁看哪個選項，就先把它裝在模型上看樣子
-	_ui = Control.new()
-	_ui.size = _s
-	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.theme = UiTheme.make(_s)
-	add_child(_ui)
+	_fresh({"sortie": "home", "debrief": "home", "unit": "book"}.get(page, page))
 	match page:
 		"home": _home()
 		"sortie": _home(); _sortie()
-		"debrief": _home(); _debrief.build()
+		"debrief":
+			_home()                     # 後面是主頁（照主頁的風格），前面的結算面板照結算自己的
+			k = Skins.of("debrief")
+			_debrief.build()
 		"loadout": _loadout.build()
 		"talents": _talent.build()
 		"settings": _settings.build()
@@ -102,17 +101,17 @@ func show_page(which: String) -> void:
 
 func _home() -> void:
 	# 舊版 #hq 的兩層暗角：左邊往右淡出、上下兩邊往中間淡出
-	_hgrad([[0.0, Color8(9, 9, 8, 247)], [0.18 / 0.48, Color8(16, 15, 12, 230)], [1.0, Color8(16, 15, 12, 0)]], 0, 0, X(0.48), _s.y)
-	_vgrad([[0.0, Color8(9, 9, 7, 232)], [0.24, Color8(9, 9, 7, 0)], [0.75, Color8(8, 8, 6, 0)], [1.0, Color8(8, 8, 6, 150)]], 0, 0, _s.x, _s.y)
+	_hgrad([[0.0, _veil(247)], [0.18 / 0.48, _veil(230)], [1.0, _veil(0)]], 0, 0, X(0.48), _s.y)
+	_vgrad([[0.0, _veil(232)], [0.24, _veil(0)], [0.75, _veil(0)], [1.0, _veil(150)]], 0, 0, _s.x, _s.y)
 	var h := _s.y / 100.0
-	var roman := _txt("ABENDROT", 3.0 * 3.6, UiTheme.GOLD, 3.0 * 3.6 * 0.53)
+	var roman := _txt("ABENDROT", 3.0 * 3.6, k.accent, 3.0 * 3.6 * 0.53)
 	_put(roman, X(0.05), 10.0 * h, X(0.4), 4.0 * h)
-	var title := _txt("往日餘暉", 7.6 * 3.6, Color8(241, 233, 215), 7.6 * 3.6 * 0.18, true)
+	var title := _txt("往日餘暉", 7.6 * 3.6, k.strong, 7.6 * 3.6 * 0.18, true)
 	_put(title, X(0.05), 15.5 * h, X(0.45), 10.0 * h)
 	# 右上：軍階、功勳、補給券。開了右邊面板就藏起來（舊版被面板蓋掉）
 	if page == "home":
-		var purse := TopBar.wallet(self, TopBar.GOLD)
-		_hgrad([[0.0, Color(0, 0, 0, 0)], [1.0, Color8(9, 9, 9, 150)]], _s.x - P(40) - float(purse[1]) - X(0.04), 4.0 * h, float(purse[1]) + P(56), 6.5 * h)
+		var purse := TopBar.wallet(self)
+		_hgrad([[0.0, _veil(0)], [0.3, _veil(150)], [1.0, _veil(170)]], _s.x - P(40) - float(purse[1]) - X(0.04), 4.0 * h, float(purse[1]) + P(56), 6.5 * h)
 		_put(purse[0], X(0.96) - float(purse[1]), 4.0 * h, purse[1], 6.5 * h)
 	# 左邊選單：每項前面一個圖示，選中的字變金色、底是往右淡出的金色
 	var top := 32.0 * h
@@ -122,33 +121,21 @@ func _home() -> void:
 		var key: String = NAV[i][0]
 		var on := key == lit
 		_nav_item(str(NAV[i][1]), str(NAV[i][2]), on, X(0.05), top + i * item_h, X(0.23), item_h, func(): show_page(key))
-	var foot := _txt("前進基地　／　灰鴉", 3.15 * 3.6, Color8(192, 180, 153), 3.15 * 3.6 * 0.15)
+	var foot := _txt("前進基地　／　灰鴉", 3.15 * 3.6, k.soft, 3.15 * 3.6 * 0.15)
 	_put(foot, X(0.05), _s.y - 5.0 * h - 4.0 * h, X(0.4), 4.0 * h)
 	if page == "home" or page == "debrief":
-		var mech := _txt(MECH, 4.0 * 3.6, Color8(238, 232, 218), 4.0 * 3.6 * 0.2)
+		var mech := _txt(MECH, 4.0 * 3.6, k.strong, 4.0 * 3.6 * 0.2)
 		mech.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_put(mech, X(0.5), _s.y - 5.0 * h - 5.0 * h, X(0.46) - P(14), 5.0 * h)
-		var bar := ColorRect.new()
-		bar.color = Color8(201, 172, 107)
-		_put(bar, X(0.96) - P(2), _s.y - 10.0 * h, P(2), 5.0 * h)
+		_fill(k.accent, X(0.96) - P(2), _s.y - 10.0 * h, P(2), 5.0 * h)
 
 func _nav_item(text: String, icon: String, on: bool, x: float, y: float, w: float, h: float, go: Callable) -> void:
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	var lit := UiTheme.fade_box(Color8(172, 133, 55, 46))
-	for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		b.add_theme_stylebox_override(s, lit if on and s != "focus" else StyleBoxEmpty.new())
-	b.pressed.connect(func(): if Sound.i: Sound.i.click())
-	b.pressed.connect(go)
-	_put(b, x, y, w, h)
-	var fs := 4.25 * 3.6
-	_put(Icons.node(icon, P(17), Color8(255, 218, 145) if on else Color8(178, 152, 104)), P(5), h / 2.0 - P(8.5), P(17), P(17), b)
+	var b := _hot(go, x, y, w, h)
 	if on:
-		var bar := ColorRect.new()
-		bar.color = Color8(198, 162, 99)
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_put(bar, 0, 0, maxf(2.0, P(1.6)), h, b)
-	var l := _txt(text, fs, Color8(255, 218, 145) if on else Color8(222, 217, 202), fs * 0.22)
+		_box("row", 0, 0, w, h, b)
+	var fs := 4.25 * 3.6
+	_put(Icons.node(icon, P(17), k.tone("row") if on else k.accent), P(5), h / 2.0 - P(8.5), P(17), P(17), b)
+	var l := _txt(text, fs, k.tone("row") if on else k.main, fs * 0.22)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_put(l, P(fs * 2.3), 0, w - P(fs * 2.3), h, b)
 
@@ -175,25 +162,22 @@ func _sortie() -> void:
 	_put(tabs, pad, P(14), c1w, P(40), panel)
 	var mb := _box_button("", func(): pass, true, true, 12.06)
 	_put(mb, pad, P(60), c1w, P(36), panel)
-	_put(_txt(str(ms.get("n", "")), 12.06, UiTheme.SEL_TEXT), P(9), 0, c1w * 0.6, P(36), mb).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var info := _txt("威脅 %s　獎勵 %d 點" % [str(ms.get("th", "")), int(ms.get("tp", 0))], 10.25, UiTheme.DIM)
+	_put(_txt(str(ms.get("n", "")), 12.06, k.tone("ink")), P(9), 0, c1w * 0.6, P(36), mb).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var info := _txt("威脅 %s　獎勵 %d 點" % [str(ms.get("th", "")), int(ms.get("tp", 0))], 10.25, k.tone("ink"))
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_put(info, c1w * 0.4, 0, c1w * 0.6 - P(9), P(36), mb)
 	var desc := _scroll(pad, P(102), c1w, panel.size.y - P(102) - pad, 4.0, panel)
 	_brief(desc, ms)
 	# 右欄：登陸地點地圖、地點按鍵、出擊
-	_put(_txt("登陸地點", 10.92, UiTheme.HEAD, 0.87), c2x, P(14), c2w, P(15), panel)
+	_put(_txt("登陸地點", 10.92, k.accent, 0.87), c2x, P(14), c2w, P(15), panel)
 	var dz: Array = _map.get("dz", [])
 	var zmap := ZoneMap.new(Game.MAP, dz, Game.drop_zone)
 	zmap.picked.connect(func(k: int):
 		Game.drop_zone = k
 		show_page(""))
 	var map_h := panel.size.y - P(14 + 15 + 6 + 36 + 6 + 44 + 6) - pad
-	var frame := Panel.new()
-	frame.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0), Color8(87, 80, 63)))
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_put(frame, c2x + P(12), P(35), c2w - P(24), map_h, panel)
+	_box("cell", c2x + P(12), P(35), c2w - P(24), map_h, panel)
 	_put(zmap, c2x + P(12), P(35), c2w - P(24), map_h, panel)
 	var zr := HBoxContainer.new()
 	zr.add_theme_constant_override("separation", roundi(P(4)))
@@ -232,27 +216,27 @@ func _brief(col: VBoxContainer, ms: Dictionary) -> void:
 					col.add_child(_goal_row(str(goals[i].n), line.substr(2).trim_prefix("摧毀")))
 					i += 1
 				else:
-					col.add_child(_para(line + "。", 11.4, UiTheme.DIM))
+					col.add_child(_para(line + "。", 11.4, k.soft))
 			col.add_child(_gap(4))
 		elif head != "":
 			_section(col, BRIEF_ICON.get(head, "info"), head)
-			col.add_child(_para(para.substr(head.length() + 1), 11.6, Color8(211, 207, 195)))
+			col.add_child(_para(para.substr(head.length() + 1), 11.6, k.main))
 			col.add_child(_gap(4))
 		else:
-			col.add_child(_para(para, 11.8, Color8(211, 207, 195)))
+			col.add_child(_para(para, 11.8, k.main))
 			col.add_child(_gap(4))
 
 func _goal_row(name: String, what: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", roundi(P(7)))
-	var ico := Icons.node(Icons.goal(name), P(20), Color8(222, 184, 112))
+	var ico := Icons.node(Icons.goal(name), P(20), k.accent)
 	ico.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(ico)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation", 0)
-	words.add_child(_txt(name, 12.0, UiTheme.SEL_TEXT, 0.0, true))
-	words.add_child(_para(what + "。", 10.8, Color8(196, 190, 174), 1.25))
+	words.add_child(_txt(name, 12.0, k.strong, 0.0, true))
+	words.add_child(_para(what + "。", 10.8, k.main, 1.25))
 	row.add_child(words)
 	return row
 

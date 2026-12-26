@@ -4,9 +4,6 @@ extends RefCounted
 ## 第二頁排成三欄，一張截圖就看得完（主人 2026-12-26）。資料來自 Game.result（battle/settlement.gd 寫的），數據在 result.stats（battle/battle_stats.gd、frame_log.gd）。
 ## m＝借排版小工具的選單頁（CssPage）。
 
-const TEXT := Color8(227, 222, 211)
-const WARN := Color8(226, 178, 122)
-const BAR := Color8(168, 84, 60)
 const TOP := 8                   # 傷害來源最多列幾種，其餘合成一列
 
 var m: CssPage
@@ -36,16 +33,15 @@ func _result(r: Dictionary) -> void:
 	var won: bool = r.get("won", false)
 	var w := maxf(m.P(404), m.X(0.46))
 	var h := minf(m.P(334), m._s.y - m.P(16))
-	var p := m._panel((m._s.x - w) / 2.0, (m._s.y - h) / 2.0, w, h, Color8(14, 15, 14, 245), Color8(139, 121, 86))
-	m._put(Icons.node("star" if won else "skull", m.P(20), UiTheme.SEL_TEXT if won else WARN), m.P(14), m.P(11), m.P(20), m.P(20), p)
-	m._put(m._txt("作戰勝利" if won else "作戰失敗", 17.0, UiTheme.SEL_TEXT, 2.0, true), m.P(41), m.P(8), m.P(120), m.P(26), p)
-	var why := m._txt(str(r.get("reason", "")), 10.8, UiTheme.DIM)
+	var p := m._panel((m._s.x - w) / 2.0, (m._s.y - h) / 2.0, w, h)
+	p.theme = m.k.theme(m._s)
+	m._put(Icons.node("star" if won else "skull", m.P(20), m.k.accent if won else m.k.warn), m.P(14), m.P(11), m.P(20), m.P(20), p)
+	m._put(m._txt("作戰勝利" if won else "作戰失敗", 17.0, m.k.strong, 2.0, true), m.P(41), m.P(8), m.P(120), m.P(26), p)
+	var why := m._txt(str(r.get("reason", "")), 10.8, m.k.soft)
 	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	why.clip_text = true
 	m._put(why, m.P(150), m.P(14), w - m.P(164), m.P(18), p)
-	var u := ColorRect.new()
-	u.color = Color8(139, 121, 86)
-	m._put(u, m.P(14), m.P(37), w - m.P(28), 1, p)
+	m._rule(m.P(14), m.P(37), w - m.P(28), p)
 	var col := m._scroll(m.P(14), m.P(42), w - m.P(28), h - m.P(98), 3.0, p)
 	var tp: Dictionary = r.get("vouchers", {})
 	var got := int(tp.get("goal", 0)) + int(tp.get("kill", 0)) + int(tp.get("mission", 0))
@@ -55,7 +51,7 @@ func _result(r: Dictionary) -> void:
 	if int(bill.get("total", 0)) > 0:
 		var parts := "、".join((bill.lines as Array).map(func(l: Array) -> String: return "%s %d" % l))
 		var cut := "（原價 %d，最多收這場的一半）" % int(bill.total) if int(bill.paid) < int(bill.total) else ""
-		_fact(col, "tools", "維修費", "-%d" % int(bill.paid), parts + cut, WARN)
+		_fact(col, "tools", "維修費", "-%d" % int(bill.paid), parts + cut, "warn")
 	elif not bill.is_empty():
 		_fact(col, "tools", "維修費", "0", "座機沒有損壞")
 	_fact(col, "medal", "功勳", "+%d" % int(r.get("xp", 0)), "軍階 %s%s" % [str(r.get("rank", Progress.rank_name())), "（晉升）" if r.get("promoted", false) else ""])
@@ -72,32 +68,33 @@ func _result(r: Dictionary) -> void:
 			var row := HBoxContainer.new()
 			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_theme_constant_override("separation", roundi(m.P(5)))
-			row.add_child(Icons.node(Icons.goal(str(o.n)), m.P(15), Color8(222, 184, 112) if o.done else UiTheme.DIM))
-			var l := m._txt(str(o.n), 11.6, TEXT if o.done else UiTheme.DIM)
+			row.add_child(Icons.node(Icons.goal(str(o.n)), m.P(15), m.k.accent if o.done else m.k.soft))
+			var l := m._txt(str(o.n), 11.6, m.k.main if o.done else m.k.soft)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(l)
 			if o.done:
-				row.add_child(Icons.node("check", m.P(13), Color8(150, 205, 140)))
+				row.add_child(Icons.node("check", m.P(13), m.k.good))
 			grid.add_child(row)
 	if r.get("cut", false):
-		col.add_child(m._para("一場作戰要一口氣打完：中途關掉遊戲，就照當時的戰果結算。", 11.5, UiTheme.DIM))
+		col.add_child(m._para("一場作戰要一口氣打完：中途關掉遊戲，就照當時的戰果結算。", 11.5, m.k.soft))
 	if not won:
-		col.add_child(m._para("沒完成任務：已經拿到的擊毀與目標補給券保留，拿不到任務獎勵。", 11.5, UiTheme.DIM))
+		col.add_child(m._para("沒完成任務：已經拿到的擊毀與目標補給券保留，拿不到任務獎勵。", 11.5, m.k.soft))
 	var bw := w - m.P(28)
 	m._put(m._box_button("確認", _leave, true, true, 13.2), m.P(14), h - m.P(50), bw * 0.6 - m.P(4), m.P(40), p)
 	m._put(m._box_button("數據報告", _turn.bind(true), false, not (r.get("stats", {}) as Dictionary).is_empty(), 13.2), m.P(14) + bw * 0.6 + m.P(4), h - m.P(50), bw * 0.4 - m.P(4), m.P(40), p)
 
 ## 結算的一行：圖示、項目、大字數值、右邊說明
-func _fact(col: VBoxContainer, icon: String, name: String, value: String, note: String, tint := TEXT) -> void:
+func _fact(col: VBoxContainer, icon: String, name: String, value: String, note: String, role := "main") -> void:
+	var tint: Color = m.k.get(role)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", roundi(m.P(6)))
-	row.add_child(Icons.node(icon, m.P(15), Color8(222, 184, 112)))
-	for q: Array in [[name, 11.6, UiTheme.DIM, 52.0, false], [value, 13.4, tint, 44.0, true]]:
+	row.add_child(Icons.node(icon, m.P(15), m.k.accent))
+	for q: Array in [[name, 11.6, m.k.soft, 52.0, false], [value, 13.4, tint, 44.0, true]]:
 		var l := m._txt(str(q[0]), q[1], q[2], 0.0, q[4])
 		l.custom_minimum_size = Vector2(m.P(q[3]), 0)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(l)
-	var n := m._para(note, 11.0, UiTheme.DIM if tint == TEXT else tint, 1.25)
+	var n := m._para(note, 11.0, m.k.soft if role == "main" else tint, 1.25)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(n)
@@ -109,10 +106,11 @@ func _report(r: Dictionary, s: Dictionary) -> void:
 	var gap := m.P(9)
 	var w := m._s.x - gap * 2.0
 	var h := m._s.y - gap * 2.0
-	var p := m._panel(gap, gap, w, h, Color8(14, 15, 14, 250), Color8(139, 121, 86))
-	m._put(m._txt("數據報告", 15.0, UiTheme.SEL_TEXT, 2.0), m.P(14), m.P(8), m.P(110), m.P(24), p)
+	var p := m._panel(gap, gap, w, h, "deep")
+	p.theme = m.k.theme(m._s)
+	m._put(m._txt("數據報告", 15.0, m.k.strong, 2.0, true), m.P(14), m.P(8), m.P(110), m.P(24), p)
 	var head := "%s　%s　%s　擊毀 %d" % [str(r.get("mission", "")), "勝利" if r.get("won", false) else str(r.get("reason", "失敗")), _clock(int(r.get("time", 0))), int(r.get("kills", 0))]
-	m._put(m._txt(head, 11.5, TEXT), m.P(120), m.P(11), w - m.P(134), m.P(20), p)
+	m._put(m._txt(head, 11.5, m.k.main), m.P(120), m.P(11), w - m.P(134), m.P(20), p)
 	var inner := w - m.P(28)
 	var space := m.P(18)
 	var cw := (inner - space * 2.0) / 3.0
@@ -128,7 +126,7 @@ func _report(r: Dictionary, s: Dictionary) -> void:
 	_taken(cols[2], s)
 	m._put(m._box_button("返回結算", _turn.bind(false), false, true, 12.5), m.P(14), h - m.P(46), m.P(130), m.P(38), p)
 	m._put(m._box_button("確認", _leave, true, true, 12.5), w - m.P(144), h - m.P(46), m.P(130), m.P(38), p)
-	m._put(m._txt(_machine(), 9.0, UiTheme.DIM), m.P(156), h - m.P(34), w - m.P(312), m.P(16), p)
+	m._put(m._txt(_machine(), 9.0, m.k.soft), m.P(156), h - m.P(34), w - m.P(312), m.P(16), p)
 
 func _frames(col: VBoxContainer, f: Dictionary) -> void:
 	_head(col, "screen", "幀數（每秒幾格畫面）")
@@ -140,7 +138,7 @@ func _frames(col: VBoxContainer, f: Dictionary) -> void:
 	var slow: Array = f.get("slow", [])
 	if slow.size() == 4:
 		_row(col, "最慢的 10 秒", "%d" % roundi(slow[0]), _tint(float(slow[0])))
-		_row(col, "　%s、%s 格、附近 %d 台" % [_clock(int(slow[1])), str(slow[2]), int(slow[3])], "", UiTheme.DIM)
+		_row(col, "　%s、%s 格、附近 %d 台" % [_clock(int(slow[1])), str(slow[2]), int(slow[3])], "", "soft")
 	_row(col, "卡頓（超過 0.1 秒）", "%d 次" % int(f.hitch))
 	_row(col, "最久的一次", "%.2f 秒" % (int(f.worst) / 1000.0))
 
@@ -163,7 +161,7 @@ func _guns(col: VBoxContainer, guns: Array) -> void:
 			_row(col, str(g[0]), "傷害 %d" % int(g[4]))
 			continue
 		_row(col, str(g[0]), "%d%%" % roundi(100.0 * int(g[2]) / shots))
-		_row(col, "　%d 發中 %d%s、傷害 %d" % [shots, int(g[2]), "、跳彈 %d" % int(g[3]) if int(g[3]) > 0 else "", int(g[4])], "", UiTheme.DIM)
+		_row(col, "　%d 發中 %d%s、傷害 %d" % [shots, int(g[2]), "、跳彈 %d" % int(g[3]) if int(g[3]) > 0 else "", int(g[4])], "", "soft")
 
 func _goals(col: VBoxContainer, r: Dictionary, goals: Array) -> void:
 	_head(col, "clock", "作戰目標完成時間")
@@ -177,7 +175,7 @@ func _goals(col: VBoxContainer, r: Dictionary, goals: Array) -> void:
 	col.add_child(grid)
 	for o: Dictionary in r.get("objectives", []):
 		var sec: int = when.get(str(o.n), -1)
-		_row(grid, str(o.n), "%d:%02d" % [sec / 60, sec % 60] if sec >= 0 else "—", TEXT if sec >= 0 else UiTheme.DIM)
+		_row(grid, str(o.n), "%d:%02d" % [sec / 60, sec % 60] if sec >= 0 else "—", "main" if sec >= 0 else "soft")
 
 func _taken(col: VBoxContainer, s: Dictionary) -> void:
 	var list: Array = s.get("taken", [])
@@ -186,7 +184,7 @@ func _taken(col: VBoxContainer, s: Dictionary) -> void:
 		sum += int(t[2])
 	_head(col, "warn", "受到的傷害　合計 %d" % sum)
 	if str(s.get("killer", "")) != "":
-		_row(col, "致命一擊", str(s.killer), WARN)
+		_row(col, "致命一擊", str(s.killer), "warn")
 	if sum == 0:
 		_row(col, "沒有受傷", "")
 		return
@@ -198,15 +196,15 @@ func _taken(col: VBoxContainer, s: Dictionary) -> void:
 		var rest := 0
 		for t: Array in list.slice(TOP):
 			rest += int(t[2])
-		_row(col, "其他 %d 種" % (list.size() - TOP), "%d" % rest, UiTheme.DIM)
+		_row(col, "其他 %d 種" % (list.size() - TOP), "%d" % rest, "soft")
 
 # ───────────── 小工具 ─────────────
 
 static func _clock(sec: int) -> String:
 	return "%d 分 %02d 秒" % [sec / 60, sec % 60]
 
-func _tint(fps: float) -> Color:
-	return Color8(150, 205, 140) if fps >= 45.0 else (Color8(236, 200, 110) if fps >= 25.0 else Color8(226, 110, 84))
+func _tint(fps: float) -> String:
+	return "good" if fps >= 45.0 else ("warn" if fps >= 25.0 else "bad")
 
 func _head(col: VBoxContainer, icon: String, text: String) -> void:
 	if col.get_child_count() > 0:
@@ -214,7 +212,8 @@ func _head(col: VBoxContainer, icon: String, text: String) -> void:
 	m._section(col, icon, text, 11.5)
 
 ## 一列：左邊名稱（放不下就換行）、右邊數字
-func _row(col: Container, left: String, right: String, tint := TEXT) -> void:
+func _row(col: Container, left: String, right: String, role := "main") -> void:
+	var tint: Color = m.k.get(role)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", roundi(m.P(6)))
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -230,10 +229,10 @@ func _row(col: Container, left: String, right: String, tint := TEXT) -> void:
 
 func _bar(col: VBoxContainer, share: float) -> void:
 	var bg := ColorRect.new()
-	bg.color = Color8(46, 42, 34)
+	bg.color = Color(m.k.line, 0.35)
 	bg.custom_minimum_size = Vector2(0, maxf(2.0, m.P(2.5)))
 	var fg := ColorRect.new()
-	fg.color = BAR
+	fg.color = Color(m.k.bad, 0.8)
 	fg.anchor_right = share
 	fg.anchor_bottom = 1.0
 	bg.add_child(fg)

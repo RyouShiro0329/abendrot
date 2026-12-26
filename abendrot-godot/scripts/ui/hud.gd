@@ -4,9 +4,9 @@ extends Control
 ## 按鍵擺哪裡由 ui/hud_layout.gd 算（含按鍵配置的預設組與自訂），自訂配置的編輯模式在 ui/layout_editor.gd。
 ## 全部自己畫（_draw），按鍵範圍交給 input/touch_controls.gd 判斷，這樣多指同時按不會互相干擾。
 ## 版面單位 u＝螢幕短邊的 1/30（＝舊版 800×360 畫面的 12 像素，P() 換算舊版像素）。
-## 外觀是「車內儀表板」（主人 2026-12-26 看樣張選的丙）：面板、按鍵、儀表的畫法在 ui/battle/cockpit.gd 與 gauges.gd，小地圖在 mini_map.gd，戰術地圖右欄在 tac_side.gd；
+## 長什麼樣子由介面風格決定（系統設定「介面風格」，預設半透明金黑）：面板、按鍵、儀表的畫法在 ui/skin/，羅盤與任務牌在 battle/gauges.gd，小地圖在 mini_map.gd，戰術地圖右欄在 tac_side.gd；
 ## 這個檔決定「什麼時候畫哪一個、寫什麼字、亮不亮」。
-## **右上角的敵人命中螢幕（_draw_foe_view）不能改**：主人指定保留原樣，tests/foe-screen.gd 會拿換介面之前的畫面來比。
+## **右上角的敵人命中螢幕（_draw_foe_view）不能改，選哪種風格都一樣**：主人指定保留原樣，tests/foe-screen.gd 會拿換介面之前的畫面來比。
 ## 右上角是敵機受損圖（剛打中的那台顯示 2.5 秒，否則是鎖定的目標），下方中央是座機受損圖，兩個都是 ui/damage_view.gd 的小畫面，
 ## 用 TextureRect（_foe_disp、_self_disp）套描邊後製顯示，敵機受損圖上的字畫在更上層的 _over。
 ## 點小地圖或按 M 開戰術地圖（點任何地方關閉）；點左上的任務名稱展開、收起作戰目標。
@@ -30,8 +30,8 @@ var combat: Combat
 var rig: CameraRig
 var map: GameMap
 var font: FontFile                # 明體：只剩右上角的敵人命中螢幕用
-var face: FontFile                # 黑體：其他全部
-var _k: Cockpit                   # 儀表板的畫法
+var face: Font                    # 其他的字，跟著風格換
+var _k: UiSkin                   # 儀表板的畫法
 var _mini := MiniMap.new()
 var mission: Mission
 var support: Support
@@ -95,9 +95,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	font = UiTheme.serif()
-	face = UiTheme.sans()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_k = Cockpit.new(self)
 	if map and map.terrain_data.ground:
 		_map_tex = MapArt.texture(map.key, map.terrain_data)
 		_tac_tex = MapArt.ground(map.terrain_data)            # 戰術地圖照舊版只畫地表（tacImg）
@@ -111,10 +109,10 @@ func _ready() -> void:
 	_tac.events = events
 	_tac.mission = mission
 	_tac.rig = rig
-	_tac.font = face
 	_tac.texture = _tac_tex
 	_tac.visible = false
 	_tac.cell_picked.connect(func(c: Vector2i): order_cell = c)
+	restyle()
 	_mini.hud = self
 	_mini.texture = _map_tex
 	add_child(_mini)
@@ -136,6 +134,14 @@ func _ready() -> void:
 	controls.button_up.connect(_on_button)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
+
+## 照系統設定選的介面風格換畫法（進戰場時、在戰場的設定裡換風格時）
+func restyle() -> void:
+	_k = Skins.of("battle", self)
+	_k.unit = P(1)
+	face = _k.font
+	_tac.font = face
+	queue_redraw()
 
 func _on_button(name: String, inside: bool) -> void:
 	if not inside:
@@ -386,7 +392,7 @@ func _draw() -> void:
 	if over:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 0.55))
 		var saved := mission and mission.completed()
-		_k.dialog(layout.dialog(s), "skull", "座機損毀", "作戰目標已經達成，這場算作戰勝利。" if saved else "作戰失敗。擊毀與已完成目標的補給券會保留，拿不到任務獎勵。", Cockpit.RED)
+		_k.dialog(layout.dialog(s), "skull", "座機損毀", "作戰目標已經達成，這場算作戰勝利。" if saved else "作戰失敗。擊毀與已完成目標的補給券會保留，拿不到任務獎勵。", _k.bad)
 		_button("again", "exit", "返回基地")
 		return
 	if asking_evac:
@@ -394,13 +400,13 @@ func _draw() -> void:
 		var all_done := mission != null and mission.completed()
 		var blocked := evac_blocked()
 		_k.dialog(layout.dialog(s), "evac", "呼叫撤離", "附近還有交戰中的敵人，回收機無法降落。先脫離接觸，60 公尺內不能有交戰中的敵人。" if blocked else ("作戰目標已全部完成，撤離後就是作戰勝利，並獲得任務獎勵。" if all_done else "作戰目標還沒全部完成，現在撤離拿不到任務獎勵。擊毀與已完成目標的補給券會保留。"),
-			Cockpit.AMBER, Cockpit.RED if blocked else Cockpit.INK)
+			_k.hot, _k.bad if blocked else _k.main)
 		_button("evac_yes", "evac", "現在不能撤離" if blocked else "撤離返回基地", "", false, blocked, -1.0, "" if blocked else "red")
 		_button("evac_no", "close", "取消")
 		return
 	if map_open:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0.03, 0.032, 0.033, 0.94))
-		_k.plate("plate", _tac_rect(s).grow(P(6)))
+		_k.plate("map", _tac_rect(s).grow(P(6)))
 		TacSide.draw(self, _k)
 		return
 	if rig.scope_k > 0.5:              # 推進瞄準鏡過一半才換成鏡框
@@ -427,12 +433,12 @@ func _draw() -> void:
 		var by := layout.goals(s, mission.objectives.size()).end.y + P(3) if brief_open and mission else P(60)
 		banner_box = Rect2(cx - bw / 2.0, by, bw, P(24))
 		_k.fade = clampf(_banner_t * 2.0, 0.0, 1.0)
-		_k.plate("panel", banner_box)
-		_k.text(banner_box.get_center() - Vector2(0, P(1)), _banner, 10.6, Color8(255, 222, 130), HORIZONTAL_ALIGNMENT_CENTER, bw - P(20))
+		_k.plate("banner", banner_box)
+		_k.text(banner_box.get_center() - Vector2(0, P(1)), _banner, 10.6, _k.hot, HORIZONTAL_ALIGNMENT_CENTER, bw - P(20))
 		_k.fade = 1.0
 	if controls.buttons.has("map"):
 		_k.fade = layout.fade("map")
-		_k.plate("plate", (controls.buttons["map"] as Rect2).grow(P(5)))
+		_k.plate("map", (controls.buttons["map"] as Rect2).grow(P(5)))
 		_k.fade = 1.0
 	Gauges.brief(_k, brief, mission.title if mission and mission.title != "" else str(map.info.get("sn", "")), mission, kills, brief_open)
 	_button("set", "set", "")
@@ -442,8 +448,8 @@ func _draw() -> void:
 	var hull := player.hull()
 	var hp := maxf(hull.hp, 0.0) / hull.max_hp
 	var kmh := player.vel.length() * 3.6
-	Gauges.dial(_k, layout.gauges[0], "車體耐久", str(roundi(hp * 100.0)), "%", hp, true, hp < 0.35)
-	Gauges.dial(_k, layout.gauges[1], "行進速度", str(roundi(kmh)), "km/h", kmh / 40.0)
+	_k.dial(layout.gauges[0], "車體耐久", str(roundi(hp * 100.0)), "%", hp, true, hp < 0.35)
+	_k.dial(layout.gauges[1], "行進速度", str(roundi(kmh)), "km/h", kmh / 40.0)
 	_k.stick(_stick_at(s), controls.stick_radius, controls.stick)
 	# 按鍵
 	_button("free", "exit" if rig.free else "free", "返回" if rig.free else "自由", "", rig.free)
@@ -564,7 +570,7 @@ func _draw_report(s: Vector2) -> void:
 	for i in rows.size():
 		var y := at.y + P(6) + step * (i + 0.5)
 		_k.lamp(Vector2(at.x + P(12), y), P(8), ["", "g", "y", "r"][rows[i][1]])
-		_k.text(Vector2(at.x + P(22), y), str(rows[i][0]), 10.8, [Cockpit.INK, Cockpit.INK, Cockpit.AMBER, Cockpit.RED][rows[i][1]])
+		_k.text(Vector2(at.x + P(22), y), str(rows[i][0]), 10.8, [_k.main, _k.main, _k.hot, _k.bad][rows[i][1]])
 
 ## 「按住看」支援機：下緣一條是飛機還剩多少耐久
 func _flight_button() -> void:
@@ -738,7 +744,7 @@ func _draw_foe_view(player: Unit) -> void:
 func _vignette(s: Vector2) -> void:
 	var dark := Color(0.035, 0.035, 0.03)
 	var clear := Color(dark, 0.0)
-	draw_polygon([Vector2(0, s.y), Vector2(s.x, s.y), Vector2(s.x, s.y * 0.78), Vector2(0, s.y * 0.78)], [Color(dark, 0.6), Color(dark, 0.6), clear, clear])
+	draw_polygon([Vector2(0, s.y), Vector2(s.x, s.y), Vector2(s.x, s.y * 0.73), Vector2(0, s.y * 0.73)], [Color(dark, _k.gloom), Color(dark, _k.gloom), clear, clear])
 	draw_polygon([Vector2(0, 0), Vector2(s.x, 0), Vector2(s.x, s.y * 0.28), Vector2(0, s.y * 0.28)], [Color(dark, 0.71), Color(dark, 0.71), clear, clear])
 
 func _tac_rect(s: Vector2) -> Rect2:
