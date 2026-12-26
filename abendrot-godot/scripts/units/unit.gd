@@ -62,6 +62,10 @@ var _burn_tick := 0.0
 
 static var _shapes := {}         # 模型 → 命中外形（同一種模型共用一份）
 
+## 靠腿走路的（座機、多足機甲）：爬得上矮坎
+func has_legs() -> bool:
+	return not _legs.is_empty()
+
 func _ready() -> void:
 	obj = Gfx.next_obj()
 	is_player = data.get("player", false)

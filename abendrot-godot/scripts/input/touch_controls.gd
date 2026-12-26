@@ -46,6 +46,10 @@ var _moved := {}                 # 手指編號 → 轉鏡頭的手指累計移�
 var _pos := {}                   # 手指編號 → 現在位置（兩指捏合用）
 var _pinch := 0.0                # 上一次兩指距離
 const TAP_SLOP := 8.0
+## 還有幾秒不收按鍵（搖桿與轉鏡頭照收）。整組按鍵換掉的那一刻用：在戰術地圖連點「確認派機」，地圖一關，
+## 第二下會落在底下的飛彈鍵上，白白打掉一輪（主人 2026-12-26 回報連點會吃掉道具）
+var _deaf := 0.0
+const DEAF := 0.45
 
 ## 鍵盤：用引擎的按鍵對應（InputMap）。每個動作對應一組按鍵，按下去等於按了哪幾顆戰場按鍵。
 ## 之後要讓玩家改鍵，改 InputMap 裡這些動作的按鍵就好，這裡不用動。
@@ -81,6 +85,13 @@ func _ready() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = key
 			InputMap.action_add_event(a, ev)
+
+func _process(dt: float) -> void:
+	_deaf -= dt
+
+## 按鍵整組換掉了
+func swapped() -> void:
+	_deaf = DEAF
 
 func move() -> Vector2:
 	if stick.length() > 0.05:
@@ -135,6 +146,8 @@ func _release(index: int, at: Vector2, canceled := false) -> void:
 	_owner.erase(index)
 	_pos.erase(index)
 	_pinch = 0.0
+	if who == "none":
+		return
 	if who == "stick":
 		stick = Vector2.ZERO
 	elif who == "look":
@@ -178,7 +191,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 				_release(ev.index, ev.position, true)
 			_pos[ev.index] = ev.position
 			var b := _button_at(ev.position)
-			if b != "":
+			if b != "" and _deaf > 0.0:
+				_owner[ev.index] = "none"
+			elif b != "":
 				_owner[ev.index] = b
 				_held[b] = true
 				_start[ev.index] = ev.position

@@ -1,7 +1,7 @@
 class_name Combat
 extends Node
 ## 傷害規則（照舊版）：裝甲與跳彈、擊穿與致命一擊、爆風、部位破壞的後果、殉爆、擊毀、場景物件受擊。
-## 座機的手臂與腿打壞是停擺、不會掉（_stall），裝甲板與背部掛載會被打飛但裝得回來（_tear、refit）；怎麼修在 battle/repair.gd。
+## 座機的手臂、腿、背部掛載打壞是停擺、不會掉（_stall），裝甲板會被打飛（_tear），空投維修箱有新的可以換上（refit）；怎麼修在 battle/repair.gd。
 ## 沒有做：連線同步、反應爐熔毀（諸神黃昏，等級一戰區用不到）。
 
 ## 戰場上要跳出的文字（位置、內容、樣式：r 紅、y 黃、g 灰、w 白、o 橘）。介面做好之前先由 battle.gd 印出來
@@ -289,7 +289,7 @@ func _detach(p: Part, mi: MeshInstance3D, vel: Vector3) -> void:
 			c.material_override = Gfx.ident_material(p.unit.obj, 0.0)
 	fx.debris.throw(mi, vel)
 
-## 座機的零件被打飛：飛出去的是一份複製品，本尊藏起來、不擋子彈，空投維修箱才裝得回來（refit）
+## 座機的裝甲板被打飛：飛出去的是一份複製品，本尊藏起來、不擋子彈，空投維修箱才有新的可以換（refit）
 func _tear(p: Part, mi: MeshInstance3D, vel: Vector3) -> void:
 	p.torn = true
 	if not mi.is_visible_in_tree():                  # 上一層的零件已經帶著它飛走了
@@ -309,7 +309,7 @@ func _solid(mi: MeshInstance3D, on: bool) -> void:
 	for body: StaticBody3D in mi.find_children("*", "StaticBody3D", true, false):
 		body.collision_layer = Gfx.HIT_UNIT if on else 0
 
-## 把打飛的裝甲板或背部掛載裝回座機（全新的一塊）
+## 換上全新的裝甲板
 func refit(p: Part) -> void:
 	p.torn = false
 	p.alive = true
@@ -325,7 +325,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		return
 	var u := p.unit
 	p.hp = 0.0
-	if u.is_player and u.alive and (p.kind == "leg" or p.key == "cannon" or p.key == "gat"):
+	if u.is_player and u.alive and Repair.mends(p):
 		_stall(p, dir)
 		return
 	p.alive = false
@@ -472,7 +472,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		if not (mg and mg.alive) or not u.mobile:
 			kill(u, false)                            # 武器全壞：喪失戰鬥能力
 
-## 座機的手臂或腿停擺：還掛在身上但不能用，過幾秒自動應急（battle/repair.gd）。已經停擺的再中彈不會更糟
+## 座機的手臂、腿或背部掛載停擺：還掛在身上但不能用，過幾秒自動應急（battle/repair.gd）。已經停擺的再中彈不會更糟
 func _stall(p: Part, dir: Vector3) -> void:
 	if p.down:
 		return

@@ -114,7 +114,18 @@ func deep(x: float, z: float) -> bool:
 	var k := _cell_index(x, z)
 	return k >= 0 and not masks.is_empty() and masks[k * 3 + 1] & 1 != 0
 
-## 爬不上去的陡坡（只擋往上走）
+## 這附近 4 公尺內的高低差。壕溝、河岸約 3 公尺，海崖 6 公尺以上：用來分辨「爬得上去的矮坎」和「爬不上去的崖」
+func relief(x: float, z: float) -> float:
+	var lo := height(x, z)
+	var hi := lo
+	for i in 8:
+		for r: float in [2.0, 4.0]:
+			var h := height(x + sin(i * PI / 4.0) * r, z + cos(i * PI / 4.0) * r)
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+	return hi - lo
+
+## 陡坡（只擋往上走；矮坎有腿的還是爬得上去，見 battle/mover.gd）
 func steep(x: float, z: float) -> bool:
 	var k := _cell_index(x, z)
 	return k >= 0 and not masks.is_empty() and masks[k * 3 + 1] & 2 != 0
