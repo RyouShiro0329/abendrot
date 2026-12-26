@@ -5,6 +5,9 @@ extends RefCounted
 
 const COLUMNS := ["A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "P", "Q", "R", "S", "T", "U", "V"]   # 照軍用慣例跳過 I 和 O（容易和 1、0 混淆）
 
+## 方位：世界裡面向北（+z）時，右手邊是 -x。所以 -x 是東、+x 是西；畫地圖、羅盤、箭頭、戰術格一律用下面 on_map()、heading()、arrow()、cell_*()，不要自己換算
+## （主人 2026-12-26 回報地圖左右相反：以前把 +x 當成東邊，舊版就是這樣）。
+
 static var half_x := 700.0                # 地圖東西半寬、南北半長
 static var half_z := 950.0
 static var cols := 14                     # 戰術格（每格 100 公尺）的欄數、列數
@@ -18,7 +21,7 @@ static var zones: Array = []              # 戰術地圖的分區框：[x0, z0, 
 static var reinforce: Array = []          # 裝甲增援從哪裡出發：[地名, x, z]，都在路上，排前面的優先
 static var observer_route: Array = []     # 增派的砲兵觀測機：起點、離開點
 static var _x0 := 0.0
-static var _shore := PackedFloat32Array() # 以下三條都是「從西邊界起每公尺一個值」
+static var _shore := PackedFloat32Array() # 以下三條都是「從 x 最小那一邊起每公尺一個值」
 static var _foot := PackedFloat32Array()
 static var _tide := PackedFloat32Array()
 
@@ -63,12 +66,24 @@ static func in_draw(x: float, margin := 0.0) -> bool:
 			return true
 	return false
 
-## 戰術格：第 col 欄、第 row 列（從 0 算，北邊是第 0 列）
+## 世界座標在地圖上的位置（0～1，左上角是 0,0；北邊朝上、東邊在右）
+static func on_map(x: float, z: float) -> Vector2:
+	return Vector2(half_x - x, half_z - z) / Vector2(half_x * 2.0, half_z * 2.0)
+
+## 世界裡朝（dx, dz）的方向在地圖上的箭頭方向
+static func arrow(dx: float, dz: float) -> Vector2:
+	return Vector2(-dx, -dz).normalized()
+
+## 羅盤度數：北 0、東 90（orbit 是鏡頭繞垂直軸的角度，0 是朝北）
+static func heading(orbit: float) -> float:
+	return fposmod(-rad_to_deg(orbit), 360.0)
+
+## 戰術格：第 col 欄、第 row 列（從 0 算，西邊是第 0 欄、北邊是第 0 列）
 static func cell_name(col: int, row: int) -> String:
 	return "%s%d" % [COLUMNS[clampi(col, 0, cols - 1)], row + 1]
 
 static func cell_center(col: int, row: int) -> Vector3:
-	return Vector3(col * 100.0 - half_x + 50.0, 0, half_z - 50.0 - row * 100.0)
+	return Vector3(half_x - 50.0 - col * 100.0, 0, half_z - 50.0 - row * 100.0)
 
 static func cell_of(pos: Vector3) -> Vector2i:
-	return Vector2i(clampi(int(floor((pos.x + half_x) / 100.0)), 0, cols - 1), clampi(int(floor((half_z - pos.z) / 100.0)), 0, rows - 1))
+	return Vector2i(clampi(int(floor((half_x - pos.x) / 100.0)), 0, cols - 1), clampi(int(floor((half_z - pos.z) / 100.0)), 0, rows - 1))

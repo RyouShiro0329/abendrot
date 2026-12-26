@@ -43,8 +43,7 @@ func _clamp() -> void:
 	focus = focus.clamp(Vector2(half, half), Vector2(1.0 - half, 1.0 - half))
 
 func _ratio(x: float, z: float) -> Vector2:
-	var t := map.terrain_data
-	return Vector2((x - t.ground_origin.x) / t.ground_size.x, 1.0 - (z - t.ground_origin.y) / t.ground_size.y)
+	return MapGeo.on_map(x, z)
 
 func _at(x: float, z: float) -> Vector2:
 	return (_ratio(x, z) - focus) * zoom * size + size / 2.0
@@ -88,7 +87,7 @@ func _label(p: Vector2, text: String, color: Color, fs: int, width: float) -> vo
 
 func _draw() -> void:
 	var t := map.terrain_data
-	var full := Rect2(_at(t.ground_origin.x, t.ground_origin.y + t.ground_size.y), size * zoom)
+	var full := Rect2(_at(MapGeo.half_x, MapGeo.half_z), size * zoom)
 	if texture:
 		draw_texture_rect(texture, full, false, Color(0.8, 0.8, 0.8))
 	var u := size.y / 26.0
@@ -107,8 +106,8 @@ func _draw() -> void:
 			draw_string(font, Vector2(maxf(full.position.x, 0.0) + 2.0, y + cell.y * 0.5 + fs * 0.4), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.62, 0.57, 0.48))
 	var here := combat.player.pos
 	for z: Array in MapGeo.zones:                 # 分區框：座機所在的那一區加粗、淡淡填色
-		var a := _at(float(z[0]), float(z[3]))
-		var zr := Rect2(a, _at(float(z[2]), float(z[1])) - a)
+		var a := _at(float(z[2]), float(z[3]))
+		var zr := Rect2(a, _at(float(z[0]), float(z[1])) - a)
 		var inside := here.x >= float(z[0]) and here.x < float(z[2]) and here.z >= float(z[1]) and here.z < float(z[3])
 		if inside:
 			draw_rect(zr, Color(Color(str(z[4])), 0.12))
@@ -121,7 +120,7 @@ func _draw() -> void:
 		if e.alive:
 			draw_rect(Rect2(_at(e.pos.x, e.pos.z) - Vector2.ONE * dot / 2.0, Vector2.ONE * dot), Color(1, 0.62, 0.2) if support.marked.has(e) else Color(1, 0.35, 0.27))
 	for c: Vector3 in support.recon_cells:     # 偵察過的範圍：3×3 格
-		draw_rect(Rect2(_at(c.x - 150.0, c.z + 150.0), cell * 3.0), Color(1, 0.62, 0.2, 0.8), false, 2.0)
+		draw_rect(Rect2(_at(c.x + 150.0, c.z + 150.0), cell * 3.0), Color(1, 0.62, 0.2, 0.8), false, 2.0)
 	if mission:
 		for ob in mission.objectives:
 			var w := ob.at
@@ -134,7 +133,7 @@ func _draw() -> void:
 		draw_rect(Rect2(full.position + Vector2(order_cell) * cell, cell), Color(0.95, 0.78, 0.35), false, 3.0)
 	TacSupport.flights(self, cell, u)
 	var p := _at(here.x, here.z)
-	var f := Vector2(sin(rig.orbit), -cos(rig.orbit))
+	var f := MapGeo.arrow(sin(rig.orbit), cos(rig.orbit))
 	var side := Vector2(-f.y, f.x)
 	var k2 := u * 0.6
 	draw_colored_polygon([p + f * k2, p - f * k2 * 0.7 + side * k2 * 0.6, p - f * k2 * 0.7 - side * k2 * 0.6], Color(1, 0.88, 0.41))

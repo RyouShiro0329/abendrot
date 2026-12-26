@@ -38,6 +38,7 @@
 | `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
 | `scripts/battle/ai/flight_pose.gd` | 飛行單位的姿勢與墜落 |
 | `scripts/battle/events.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機） |
+| `scripts/battle/wreckage.gd` | 飛機墜毀：掉翅膀、折尾、機身躺在地上（貼地範圍 `assets/models/rest.json` 與斷開的模型 `*__cut0.res`… 由 `tools/bake_wreck.gd` 產生，**模型有更新時要重跑**） |
 | `scripts/battle/support.gd` | 友軍支援：空投、維修箱、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
 | `scripts/battle/repair.gd` | 座機的損壞與維修：各級扣多少性能、停擺後自動應急、停車大修、備件（數值都在檔頭的表） |
 | `scripts/battle/repair_bill.gd` | 回基地的維修帳單：各部位幾張補給券、最多收這場收入的一半 |
@@ -113,7 +114,7 @@
 | `tools/blender/kit.py` | Blender 建模共用工具（收集三角形、算法線與環境遮蔽、匯出） |
 | `tools/blender/boats.py` | 登陸艇（完好與殘骸）、跳板、補給雪橇、軍艦的模型；轉檔用 `tools/import_flora.gd -- boats`，成品在 `assets/boats/`（**產生出來的，不手改**） |
 | `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`railway.py`、`tools/import_flora.gd` | 植被、障礙物、房屋、鐵路與橋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/`、`assets/railway/`。每次產生都會跑模型檢查（面朝內、破口） |
-| `scripts/world/map_geo.gd` | 地圖的地理資料（低潮線、崖腳、谷口、鐵道、地雷、分區、戰術格）；各戰場程式都問它，不再各自寫死座標 |
+| `scripts/world/map_geo.gd` | 地圖的地理資料（低潮線、崖腳、谷口、鐵道、地雷、分區、戰術格）與地圖方位換算（`on_map`、`arrow`、`heading`：-x 是東）；各戰場程式都問它，不再各自寫死座標 |
 | `scripts/world/road_net.gd` | 道路網：把地圖的道路接成可以找路的圖 |
 | `tools/blender/buildings.py`、`tools/import_buildings.gd` | 任務目標建築（機庫、油庫、指揮所、雷達站）的新外形，換進 `assets/units/` 的單位檔；重新轉單位後要再跑一次 |
 | `tools/map/plan.py`、`tools/map/build_map.py` | 新地圖（代號 brv）的正本與產生工具：地形、工事地基、射界檢查、障礙物、民房與植被的擺放 |

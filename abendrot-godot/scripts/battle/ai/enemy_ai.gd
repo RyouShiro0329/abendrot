@@ -287,7 +287,7 @@ func _step(frame_dt: float) -> void:
 		if u.data.get("air", false):
 			if u.mobile and not Spec.role_ok(u, "rot"):    # 螺旋槳或旋翼被打掉：墜落
 				u.mobile = false
-				u.drop_target = u.body_height() - 0.3
+				u.drop_target = u.body_height() - Wreckage.rest(u)
 				combat.noted.emit(u.pos + Vector3(0, u.body_height(), 0), "墜落", "r")
 			air.step(u, b, dt, d, bearing)
 		elif b.spec.get("drive", false):

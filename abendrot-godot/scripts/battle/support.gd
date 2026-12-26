@@ -185,6 +185,7 @@ func _fly(f: Flight, dt: float) -> void:
 		fx.boom(p, 3.2)
 		Sound.i.boom(p, 1.0)
 		combat.announced.emit("%s遭防空火力擊落 %s" % [str(k.n), f.cell])
+		Wreckage.scatter(f.node, fx, f.dir * float(k.speed) * 0.5)      # 解體掉下來，不是憑空消失
 		f.node.queue_free()
 		_flights.erase(f)
 		return

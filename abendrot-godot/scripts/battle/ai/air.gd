@@ -51,7 +51,7 @@ func step(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> voi
 	else:
 		_orbit(u, b, ai.combat.player.pos, 40.0, 0.6, u.fly_height, 8.0, 0.7, dt)
 
-## 每幀一次：被打下來的飛行單位往下掉、落地爆炸、壓壞底下的東西
+## 每幀一次：被打下來的飛行單位往下掉、落地爆炸並解體（battle/wreckage.gd）、壓壞底下的東西
 func tick(dt: float) -> void:
 	var c := ai.combat
 	for u: Unit in c.units + c.wrecks:
@@ -59,10 +59,13 @@ func tick(dt: float) -> void:
 			continue
 		if not _falling.has(u):
 			_falling[u] = {}
+			if not u.alive and u.burnt:
+				Wreckage.shed(u, ai.fx, 0.8)      # 油料或彈藥在空中殉爆：翅膀、螺旋槳當場掉下來
 		if not u.grounded():
 			FlightPose.fall(u, _falling[u], ai.fx, dt)
 			continue
-		FlightPose.land(u, _falling[u])
+		var speed := u.vel
+		FlightPose.land(u)
 		_falling.erase(u)
 		u.set_meta("crashed", true)
 		for i in ai.map.props_near(u.pos.x, u.pos.z):
@@ -77,6 +80,9 @@ func tick(dt: float) -> void:
 			c.splash(c.player, at, 8.0, 60.0, null, BattleStats.name_of(u) + " 墜機")
 		if u.alive:
 			c.kill(u, false)
+		u.vel = speed
+		Wreckage.crash(u, ai.fx, 0.7)
+		u.vel = Vector3.ZERO
 
 ## 引擎聲：一連串很短的低音（直升機是「噗噗噗」的三角波，定翼機是比較尖的鋸齒波），離座機越近越大聲
 func _engine(u: Unit, m: Dictionary, dt: float, d: float, mid: String) -> void:

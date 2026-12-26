@@ -612,7 +612,7 @@ func _draw_report(s: Vector2) -> void:
 
 ## 上方中央的羅盤（舊版）：每 15 度一個數字（正方位寫北、東北…），每 5 度一根短刻度，中間一個小三角與「000°」
 func _draw_compass(s: Vector2) -> void:
-	var deg := fposmod(rad_to_deg(rig.orbit), 360.0)
+	var deg := MapGeo.heading(rig.orbit)
 	var cx := s.x / 2.0
 	var per := P(2.4)                  # 每度幾像素（舊版每 15 度 36 像素）
 	var half := P(162)
@@ -736,9 +736,8 @@ func _draw_minimap(r: Rect2) -> void:
 	draw_rect(r, _c(Color8(12, 11, 9)))
 	if _map_tex:
 		draw_texture_rect(_map_tex, r, false, _c(Color.WHITE))
-	var t := map.terrain_data
 	var to_map := func(x: float, z: float) -> Vector2:
-		return r.position + Vector2((x - t.ground_origin.x) / t.ground_size.x, 1.0 - (z - t.ground_origin.y) / t.ground_size.y) * r.size
+		return r.position + MapGeo.on_map(x, z) * r.size
 	var player := combat.player
 	for u in combat.units:
 		if on_minimap(u):
@@ -756,8 +755,7 @@ func _draw_minimap(r: Rect2) -> void:
 				var m := maxf(2.5, _u * 0.24)
 				draw_colored_polygon([q + Vector2(0, -m), q + Vector2(m, 0), q + Vector2(0, m), q + Vector2(-m, 0)], _c(Color(0.94, 0.75, 0.3)))
 	var p: Vector2 = to_map.call(player.pos.x, player.pos.z)
-	var a := rig.orbit
-	var f := Vector2(sin(a), -cos(a))
+	var f := MapGeo.arrow(sin(rig.orbit), cos(rig.orbit))
 	var side := Vector2(-f.y, f.x)
 	var k := _u * 0.45
 	draw_colored_polygon([p + f * k, p - f * k * 0.7 + side * k * 0.6, p - f * k * 0.7 - side * k * 0.6], _c(Color.WHITE))

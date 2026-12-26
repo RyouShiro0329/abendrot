@@ -27,6 +27,7 @@ var parts := {}                  # 部位鑰匙 → Part
 var kind := ""                   # 種類代號（見 tools/bake.mjs 的說明）
 var alive := true
 var mobile := true               # 還能不能移動
+var doomed := false              # 彈藥或油料已經起火，等著殉爆：還沒爆，但打不了仗了
 var lost := 0                    # 斷了幾條腿／幾個風扇
 var burn := 0.0                  # 殘骸還要燒多久
 var burnt := false               # 彈藥殉爆、整台燒毀（拆不出備件，見 battle/repair.gd）
@@ -167,6 +168,10 @@ func aim_at(target: Vector3, rate: float, dt: float) -> float:
 	pitch += clampf(want_pitch - pitch, -dt, dt)
 	return absf(angle_difference(aim_yaw, want))
 
+## 還值不值得打：活著、不是正等著殉爆、也不是正在墜落的飛機。自動鎖定只找這種（battle/targeting.gd）
+func in_fight() -> bool:
+	return alive and not doomed and (mobile or not data.get("air", false))
+
 ## 擊毀後的樣子：沉下去、歪掉、燒焦冒煙。ammo＝彈藥殉爆
 func wreck(ammo: bool) -> void:
 	alive = false
@@ -176,7 +181,8 @@ func wreck(ammo: bool) -> void:
 	for k in parts:
 		(parts[k] as Part).set_burn(0.8 if ammo else 0.35)
 	var body_h := body_height()
-	drop_target = 1.15 if is_player else (body_h - 0.3 if data.get("air", false) else (2.4 if data.get("biped", false) else (1.25 if not _legs.is_empty() else 0.04)))
+	var floats: bool = data.get("air", false) or data.get("hover", false)          # 飛機與漂浮型：機腹貼到地面為止
+	drop_target = 1.15 if is_player else (body_h - Wreckage.rest(self) if floats else (2.4 if data.get("biped", false) else (1.25 if not _legs.is_empty() else 0.04)))
 	tilt_target = Vector3(randf_range(-0.14, 0.14), 0, randf_range(-0.14, 0.14))
 	burn = 30.0 if ammo else 12.0
 	if not data.get("air", false):          # 飛行中被打掉的照原本的速度往前掉（battle/ai/flight_pose.gd）
@@ -194,6 +200,11 @@ func fall_speed() -> float:
 func air_height() -> float:
 	return maxf(0.0, body_height() - _drop)
 
+## 砲塔被炸飛：之後的轉向、俯仰不再動它（它已經是地上的碎片了）
+func lose_turret() -> void:
+	_tur = null
+	_arm = null
+
 ## 擊毀或墜落後，車體掉到底了沒
 func grounded() -> bool:
 	return _drop >= drop_target - 0.05
@@ -203,7 +214,7 @@ func place(x: float, z: float, facing: float) -> void:
 	pos = Vector3(x, Gfx.height(x, z), z)
 	yaw = facing
 	aim_yaw = facing
-	# 側射砲廓（規格表有 wing）的翼牆在模型的 -x；砲口朝東打的那幾座翼牆會跑到陸側，所以整座左右鏡像（照舊版 emplace.js）
+	# 側射砲廓（規格表有 wing）的翼牆在模型的 -x；砲口朝 +x（西）打的那幾座翼牆會跑到陸側，所以整座左右鏡像（照舊版 emplace.js）
 	var sp: Dictionary = data.get("sp", {}) if data.get("sp") is Dictionary else {}
 	mirrored = bool(sp.get("wing", false)) and sin(facing) > 0.0
 	if _body:

@@ -100,6 +100,7 @@ func _armor(p: Part, n: Vector3) -> float:
 ## src＝誰打的（數據報告用：座機的武器名稱，或敵方單位、地雷等的名稱）
 func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, _by: Unit = null, src := "") -> void:
 	var u := p.unit
+	var tell := not u.is_player and u.alive           # 殘骸被打到還是有火花與聲音，但不跳字（主人 2026-12-26）
 	if not p.alive and u.alive and not u.is_player:
 		p = u.hull()
 	u.wake()
@@ -122,9 +123,9 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 		var r := dir - n * 2.0 * dir.dot(n)
 		Impact.ricochet(fx, at, r, size)
 		Sound.i.ricochet(at, size)
-		if not u.is_player and big:
+		if tell and big:
 			last_hit = {unit = u, text = "跳彈", style = "g", at = clock, pos = at}
-		if not u.is_player and (big or _small_label <= 0.0):
+		if tell and (big or _small_label <= 0.0):
 			noted.emit(at, "跳彈", "g")
 			_small_label = 0.3
 	else:
@@ -133,10 +134,10 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 		Impact.pierce(fx, at, n, size, _tone(u))
 		if big:
 			Sound.i.hit(at, size)
-			if not u.is_player:
+			if tell:
 				noted.emit(at, ("致命一擊 -" if crit else "-") + str(roundi(d)), "r" if crit else "w")
 				last_hit = {unit = u, text = "擊穿 -%d" % roundi(d), style = "y", at = clock, pos = at}
-		elif not u.is_player and _small_label <= 0.0:
+		elif tell and _small_label <= 0.0:
 			noted.emit(at, "-" + str(roundi(d * 3.0)), "w")
 			last_hit = {unit = u, text = "擊穿 -%d" % roundi(d * 3.0), style = "y", at = clock, pos = at}
 			_small_label = 0.3
@@ -376,7 +377,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			noted.emit(c, p.label + " 摧毀", "r")
 		if u.lost > 1 or p.flag("crash"):
 			u.mobile = false
-			u.drop_target = (u.body_height() if u.data.get("air", false) else float(u.data.get("bodyH", 1.0))) - (0.3 if p.flag("crash") else 0.7)
+			u.drop_target = (u.body_height() if u.data.get("air", false) else float(u.data.get("bodyH", 1.0))) - Wreckage.rest(u)
 			if not quiet:
 				_later(0.35, func(): if is_instance_valid(u) and u.alive: noted.emit(u.hull().center(), "墜落　失去行動能力", "r"))
 	elif p.kind == "track":
@@ -406,6 +407,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		u.burn = 99.0
 		if u.alive:                                   # 舊版是反應爐熔毀的過場，這裡先直接殉爆
 			noted.emit(c, p.label + " 摧毀", "r")
+			u.doomed = true
 			_later(1.5, func(): if is_instance_valid(u) and u.alive: kill(u, true))
 	elif p.flag("cap") or p.flag("rad"):
 		for m in p.meshes.duplicate():
@@ -425,6 +427,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			if amm and amm.alive:
 				amm.alive = false
 			noted.emit(c, "彈藥殉爆", "r")
+			u.doomed = true
 			_later(randf_range(0.15, 0.45), func(): if is_instance_valid(u) and u.alive: kill(u, true))
 			p.set_burn(0.8)
 			u.burn = maxf(u.burn, 10.0)
@@ -454,6 +457,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		if not quiet:
 			noted.emit(c, "引擎 摧毀", "r")
 		if not u.is_player and randf() < 0.45:
+			u.doomed = true
 			_later(randf_range(1.8, 3.6), func():
 				if is_instance_valid(u) and u.alive:
 					noted.emit(u.hull().center(), "油料起火　殉爆", "r")
@@ -543,6 +547,7 @@ func kill(u: Unit, ammo: bool) -> void:
 				for b in tur.find_children("*", "StaticBody3D", true, false):
 					u.hit_rids.erase(b.get_rid())
 					b.queue_free()
+				u.lose_turret()
 				fx.debris.throw(tur, Vector3(randf_range(-3, 3), 13, randf_range(-3, 3)))
 		elif u.is_player:
 			for k in ["cannon", "gat"]:
