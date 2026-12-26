@@ -37,7 +37,9 @@
 | `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
 | `scripts/battle/ai/flight_pose.gd` | 飛行單位的姿勢與墜落 |
 | `scripts/battle/events.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機） |
-| `scripts/battle/support.gd` | 友軍支援：空投、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
+| `scripts/battle/support.gd` | 友軍支援：空投、維修箱、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
+| `scripts/battle/repair.gd` | 座機的損壞與維修：各級扣多少性能、停擺後自動應急、停車大修、備件（數值都在檔頭的表） |
+| `scripts/battle/repair_bill.gd` | 回基地的維修帳單：各部位幾張補給券、最多收這場收入的一半 |
 | `scripts/battle/flak.gd` | 敵方防空砲打友軍支援機：一門砲一次顧一個目標、要先轉過去、打前置點 |
 | `scripts/battle/landing.gd` | 開場搶灘過場的流程：鏡頭的先後、座機上船與下船、跳過、結束後交出操作 |
 | `scripts/battle/landing_cams.gd` | 搶灘過場的鏡頭：站哪裡、看哪裡、視角、看多遠 |
