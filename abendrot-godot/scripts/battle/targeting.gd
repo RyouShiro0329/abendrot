@@ -4,6 +4,7 @@ extends RefCounted
 ## 直接點畫面上的敵人（player_control.gd 的 tap）150 公尺內都能鎖，鎖住之後跑出 170 公尺才放掉（主人 2026-12-26）。
 ## 其他方式鎖的：目標跑出 140 公尺、被擊毀、失去戰力、起火等著殉爆或正在墜落，就馬上換下一個（主人 2026-12-26；舊版會在殘骸上停 1.8 秒）；附近沒有別的敵人就放掉鎖定。
 ## 自動找的候選是 100 公尺內、正在交戰或 70 公尺內的敵人；自己按鍵換目標、重新鎖定時 120 公尺內都算。優先選砲口方向上最近的。
+## 鎖到碉堡、砲廓這種外殼打不穿的，看得到射口就自動瞄裡面的砲（scout；弱點怎麼挑在 battle/weak_spot.gd），看不到才瞄外殼；玩家自己挑的部位不會被改掉。
 ## 自由瞄準在 player_control.gd 與 world/camera_rig.gd；第一人稱舊版已拿掉，不搬。
 
 const PICK := 150.0              # 直接點敵人最遠鎖多遠
@@ -16,6 +17,13 @@ var auto := true                 # 自動鎖定
 var foe: Unit
 var part_key := "hull"
 var _picked: Unit                # 自己點的那一台
+var no_spot := false             # 鎖著打不穿的工事，而且從這裡看不到任何弱點（準星下面提示用）
+var _manual := false             # 現在這個部位是玩家自己挑的
+var _spot := Vector3.INF         # 弱點的瞄準點（相對 _spot_key 那個部位的第一塊模型）；INF＝照部位自己的瞄準點
+var _spot_key := ""
+var _scout_wait := 0.0
+var _misses := 0
+const SCOUT := 0.25              # 每隔幾秒找一次弱點
 
 ## manual＝玩家自己按的
 func _candidates(player: Unit, facing: float, manual := false) -> Array[Unit]:
@@ -45,16 +53,13 @@ func update(player: Unit, facing: float, force := false) -> void:
 		_fix_part()
 		return
 	var list := _candidates(player, facing, force)
-	foe = list[0] if not list.is_empty() else null
-	part_key = "hull"
-	_fix_part()
+	_lock(list[0] if not list.is_empty() else null)
 
 ## 玩家直接點了這一台的這個部位
 func pick(u: Unit, key: String) -> void:
-	foe = u
+	_lock(u, key)
 	_picked = u
-	part_key = key
-	_fix_part()
+	_manual = key != "hull"        # 點在外殼上還是可以自動換成射口裡的砲
 
 ## 換下一個目標
 func next_foe(player: Unit, facing: float) -> void:
@@ -62,8 +67,16 @@ func next_foe(player: Unit, facing: float) -> void:
 	if list.is_empty():
 		foe = null
 		return
-	foe = list[(list.find(foe) + 1) % list.size()]
-	part_key = "hull"
+	_lock(list[(list.find(foe) + 1) % list.size()])
+
+func _lock(u: Unit, key := "hull") -> void:
+	foe = u
+	part_key = key
+	_manual = false
+	_spot = Vector3.INF
+	_scout_wait = 0.0
+	_misses = 0
+	no_spot = false
 	_fix_part()
 
 ## 換下一個還在的部位
@@ -74,6 +87,8 @@ func next_part() -> void:
 	if keys.is_empty():
 		return
 	part_key = keys[(keys.find(part_key) + 1) % keys.size()]
+	_manual = true
+	_spot = Vector3.INF
 
 func toggle_auto(player: Unit, facing: float) -> void:
 	auto = not auto and foe == null        # 自動鎖定關著、但自己點了目標時，這顆鍵是「解除鎖定」
@@ -97,9 +112,46 @@ func _fix_part() -> void:
 	var p: Part = foe.parts.get(part_key)
 	if p and p.alive:
 		return
+	_manual = false
+	_spot = Vector3.INF
+	_scout_wait = 0.0
 	var keys := _alive_keys()
 	var leg := "leg" + part_key.substr(2) if part_key.begins_with("sh") else ""
 	part_key = leg if keys.has(leg) else ("hull" if keys.has("hull") else (keys[0] if not keys.is_empty() else "hull"))
+
+## 每幀呼叫：鎖著打不穿的工事時找弱點。from 砲口、speed 初速、pen 穿深、own 自己的命中外形
+func scout(space: PhysicsDirectSpaceState3D, from: Vector3, speed: float, pen: float, own: Array[RID], dt: float) -> void:
+	if foe == null or not foe.alive or not WeakSpot.needed(foe):
+		no_spot = false
+		return
+	_scout_wait -= dt
+	if _scout_wait > 0.0:
+		return
+	_scout_wait = SCOUT
+	var got := WeakSpot.find(foe, space, from, speed, pen, own, part_key, aim_point() if part_key != "hull" else Vector3.INF)
+	no_spot = got.is_empty()
+	if _manual:
+		return
+	if got.is_empty():
+		_misses += 1
+		if part_key != "hull" and _misses >= 2 and foe.parts.has("hull"):      # 連續兩次都看不到才換回外殼，走過射口邊緣時不會來回跳
+			part_key = "hull"
+			_spot = Vector3.INF
+		return
+	_misses = 0
+	part_key = got.key
+	_spot_key = got.key
+	var p := part()
+	_spot = p.meshes[0].global_transform.affine_inverse() * (got.at as Vector3) if not p.meshes.is_empty() and is_instance_valid(p.meshes[0]) else Vector3.INF
+
+## 現在要瞄的點（世界座標）
+func aim_point() -> Vector3:
+	var p := part()
+	if p == null:
+		return Vector3.ZERO
+	if _spot.is_finite() and part_key == _spot_key and not p.meshes.is_empty() and is_instance_valid(p.meshes[0]) and p.meshes[0].is_inside_tree():
+		return p.meshes[0].global_transform * _spot
+	return p.aim_point()
 
 func part() -> Part:
 	return foe.parts.get(part_key) if foe else null

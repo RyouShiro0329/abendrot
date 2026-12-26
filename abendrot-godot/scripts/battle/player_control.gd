@@ -47,6 +47,7 @@ var shell := "ap"
 var hints := MoveHints.new()
 var targeting := Targeting.new()
 var repair := Repair.new()
+var demolition := Demolition.new()    # 貼牆爆破
 # 背部：msl 飛彈、how 曲射砲、rep 維修背包（多帶備件）、amm 彈藥背包、空字串＝沒有
 var back := ""
 var back_ammo := 0
@@ -87,7 +88,8 @@ const LEAD_ERROR_MAX := 1.5      # 誤差最多幾公尺（飛機飛太快，不
 var bloom := 1.0
 var scan := 1.0                  # 小地圖揭露範圍的倍率（光學觀測、紅外線探照燈）
 var aim_now := Vector3.ZERO      # 這一幀的瞄準點
-var pen_hint := 0                # 0＝準星沒有對到敵方部位，1＝會擊穿，2＝不一定，3＝會跳彈
+var pen_hint := 0                # 0＝準星沒有對到敵方部位，1＝會擊穿，2＝不一定，3＝會跳彈，4＝角度太斜、打不穿，5＝無法擊穿
+var pen_wall := false            # 準星對到的是混凝土、沙包、建築的牆（battle/pierce.gd）
 var blocked_at := Vector3.INF    # 鎖定時彈道會先撞到東西：撞在哪裡（INF＝打得到）。準星的「被擋住」用
 var _prev_aim_yaw := 0.0
 var _prev_foe: Unit
@@ -134,6 +136,7 @@ func setup() -> void:
 		back_ammo = 2
 	_back_max = back_ammo
 	repair.setup(self)
+	demolition.setup(self)
 	_era = 3 if Progress.has("aX") else 0
 	combat.player_era = _era
 	targeting.auto = bool(Game.settings.get("lk", true))
@@ -254,6 +257,7 @@ func _on_button_down(name: String) -> void:
 		"shell": cycle_shell()
 		"smoke": _smoke()
 		"repair": repair.press()
+		"charge": demolition.press()
 		"back":
 			if back == "rep":           # 維修背包：背部鍵等於維修鍵
 				repair.press()
@@ -294,9 +298,9 @@ func tap(at: Vector2) -> bool:
 		return true
 	return false
 
-## 這隻手臂現在能不能開火：沒有停擺、也不是正在修
+## 這隻手臂現在能不能開火：沒有停擺、不是正在修、也不是正在裝炸藥
 func usable(s: Slot) -> bool:
-	return s.part != null and s.part.works() and not repair.busy(s.part)
+	return s.part != null and s.part.works() and not repair.busy(s.part) and not demolition.working
 
 ## 裝填秒數：火箭莢艙一輪 6 秒，主砲看彈種與改裝
 func reload_time(s: Slot = null) -> float:
@@ -349,6 +353,8 @@ func _store(dt: float) -> void:
 
 ## 全部武器都是滿的：這時候用掉彈藥箱、彈藥背包就浪費了
 func stocked() -> bool:
+	if demolition.left < Demolition.ROOM:
+		return false
 	for s in slots:
 		if s.part and s.part.alive:
 			var full := loadout.ammo_for(s.kind, s.long)
@@ -356,8 +362,9 @@ func stocked() -> bool:
 				return false
 	return not (back == "msl" or back == "how") or back_ammo >= _back_max
 
-## 補給：每件武器補回載彈量的 share（1＝補滿）。背部的飛彈與曲射砲也補
+## 補給：每件武器補回載彈量的 share（1＝補滿）。背部的飛彈與曲射砲、爆破用的炸藥也補
 func resupply(share: float) -> void:
+	demolition.refill(share)
 	for s in slots:
 		if s.part == null or not s.part.alive:
 			continue
@@ -425,6 +432,7 @@ func _process(dt: float) -> void:
 	_store(dt)
 	_salvage()
 	repair.step(dt, controls.is_held("repair") or back == "rep" and controls.is_held("back"))
+	demolition.step(dt)
 	var aim := _aim_point()
 	aim_now = aim
 	_aim_state(dt)
@@ -476,6 +484,7 @@ func _move(dt: float) -> void:
 func _aim_point() -> Vector3:
 	var a := rig.orbit
 	targeting.update(unit, a)
+	_scout()
 	var part := targeting.part()
 	if rig.free:
 		_free_ray()
@@ -487,6 +496,15 @@ func _aim_point() -> Vector3:
 		return _lead(part, use) if use else _lead_from(part, unit.pos, 62.0)
 	combat.focus = null
 	return unit.pos + Vector3(sin(a), 0, cos(a)) * 40.0 + Vector3(0, 2.4, 0)
+
+## 鎖著碉堡、砲廓時，從現在用的砲口找看得到的弱點（battle/weak_spot.gd）
+func _scout() -> void:
+	var use := slot_in_use()
+	if use and use.muzzle and use.kind != "rkt" and not rig.free:
+		targeting.scout(unit.get_world_3d().direct_space_state, use.muzzle.global_position, muzzle_speed(), _pen_of(use), unit.hit_rids, unit.get_process_delta_time())
+
+func _pen_of(s: Slot) -> float:
+	return float(cannon_stat(s).pen) if s.kind == "can" else float(stats.gatling.pen)
 
 ## 這隻手臂鎖定射擊要打的點。兩臂的初速不同，前置量各算各的（原本機砲每秒 75 公尺也照主砲的 62 公尺算，打在移動目標的前面）。
 ## 主砲：沒有「火控計算機」（天賦 f5）時，照這門砲打標準穿甲彈的初速估；有的話照目前這種彈的實際初速算
@@ -502,7 +520,7 @@ func _lead(part: Part, s: Slot) -> Vector3:
 ## 地面單位的高低跟著地形走，飛行單位另外加上爬升、下降
 func _lead_from(part: Part, from: Vector3, speed: float) -> Vector3:
 	var u := part.unit
-	var c := part.aim_point()
+	var c := targeting.aim_point() if part == targeting.part() else part.aim_point()
 	var at := c
 	if u.vel.length() < 0.1 and absf(u.climb) < 0.1:
 		return c
@@ -591,8 +609,9 @@ func _check_block(dt: float) -> void:
 	_block_last = now
 
 ## 這一發打準星對到的地方會不會擊穿：從砲口往瞄準點打一條射線，拿到實際會打中的部位與那個面的法線，
-## 用和 combat.hurt() 同一條規則算（穿深 < 裝甲 ÷ 入射角餘弦就跳彈）。散布會讓實際落點偏一點，所以差不多的時候算「不一定」。
+## 用和 combat.hurt() 同一條規則算（battle/pierce.gd）。散布會讓實際落點偏一點，所以差不多的時候算「不一定」。
 func _pen_hint() -> int:
+	pen_wall = false
 	var use := slot_in_use()
 	var p: Part = combat.focus
 	if use == null or use.muzzle == null or use.kind == "rkt" or p == null or not is_instance_valid(p.unit) or p.unit.is_player or not p.unit.alive:
@@ -608,9 +627,15 @@ func _pen_hint() -> int:
 			n = hit.normal
 	if not p.alive:
 		p = p.unit.hull()
-	var pen := float(cannon_stat(use).pen) if use.kind == "can" else float(stats.gatling.pen)
-	var k := pen / maxf(combat._armor(p, n) / maxf(clampf(-n.dot(dir), 0.12, 1.0), 0.3), 1.0)
-	return 1 if k >= 1.15 else (3 if k < 0.9 else 2)
+	var pen := _pen_of(use)
+	var blunt := use.kind == "can" and float(cannon_stat(use).he) > 0.0
+	var ca := clampf(-n.dot(dir), 0.12, 1.0)
+	var armor := combat._armor(p, n)
+	pen_wall = Pierce.masonry(p)
+	var k := pen / maxf(Pierce.thickness(armor, ca), 1.0)
+	if k >= 0.9:
+		return 1 if k >= 1.15 else 2
+	return {Pierce.GLANCE: 3, Pierce.STUCK: 4, Pierce.SOLID: 5}[Pierce.judge(pen, armor, ca, pen_wall, blunt)]
 
 ## 目前會用的那隻手臂打出去的初速（瞄準鏡的距離刻度用）；沒有直射武器回傳 0
 func muzzle_speed() -> float:
@@ -634,7 +659,7 @@ func _lead_error(s: Slot, aim: Vector3) -> float:
 	var part := targeting.part()
 	if rig.free or part == null:
 		return 0.0
-	var moved := aim - part.aim_point()
+	var moved := aim - targeting.aim_point()
 	var line := (aim - s.muzzle.global_position).normalized()
 	var side := (moved - line * moved.dot(line)).length()
 	return minf(LEAD_ERROR_MAX, side * float(LEAD_ERROR[s.kind]) * (0.33 if Progress.has("f5") else 1.0))
@@ -749,7 +774,7 @@ func back_progress() -> float:
 ## 背部：飛彈一輪 4 發會追蹤鎖定的部位；曲射砲打到瞄準點；彈藥背包停下來按一下，不動 3 秒就會完成，彈藥全滿時不會用掉（維修背包只是多帶備件，見 battle/repair.gd）
 func _back(aim: Vector3, dt: float) -> void:
 	back_cooldown -= dt
-	var want := _back_want
+	var want := _back_want and not demolition.working
 	_back_want = false
 	if back == "rep":
 		return

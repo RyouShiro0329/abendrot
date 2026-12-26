@@ -62,6 +62,7 @@ func _sample(u: Unit, gun: String, speed: float) -> Array:
 		_put(u, 0.0, speed)
 		pilot.targeting.foe = u
 		pilot.targeting.part_key = "hull"
+		pilot.targeting._manual = true      # 不讓它自動改瞄射口：這裡要的是固定瞄車體
 		await process_frame
 	var part := u.hull()
 	var aim: Vector3 = pilot._lead(part, use)

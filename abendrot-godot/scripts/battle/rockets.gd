@@ -82,7 +82,7 @@ func _process(dt: float) -> void:
 			elif body.has_meta("part"):
 				var part: Part = body.get_meta("part")
 				s.landed = part.unit.alive and not part.unit.is_player
-				combat.hurt(part, 110.0 if s.big else (100.0 if from_player else 80.0), 60.0 if s.big else (55.0 if from_player else 30.0), hit.normal, dir, at, true, s.by, s.src)
+				combat.hurt(part, 110.0 if s.big else (100.0 if from_player else 80.0), 60.0 if s.big else (55.0 if from_player else 30.0), hit.normal, dir, at, true, s.by, s.src, true)
 		else:
 			s.p += dir * step
 			var ground := Gfx.height(s.p.x, s.p.z)

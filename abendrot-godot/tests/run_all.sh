@@ -46,12 +46,17 @@ Z=$(echo "$OUT" | grep -o "座機位置 ([^)]*" | sed 's/.*, //'); echo "從灘�
 python3 -c "import sys; z=float('$Z' or 0); sys.exit(0 if -732 <= z <= -722 else 1)" && echo "通過 海堤擋得住座機" || { echo "失敗 海堤擋不住座機"; FAIL=1; }
 sim --at=-468,-212 --orbit=0 --walk=5.4 --frames=600 --nofoes
 need "推倒樹籬" "硬擠可以推倒樹籬"
-# 迎面打戰車約三成會跳彈，只看一組亂數會被運氣左右（2026-12-25：新舊程式各跑 20 組，都有一兩組 14 發打不死），所以打三場：
-# 至少兩場擊毀，而且每場 14 發、三場合計至少 30 發打在敵人身上（擊穿或跳彈）
-KILLS=0; HITS=0
-for R in 3 4 5; do sim --at=-110,-530 --orbit=0 --fire --frames=700 --grace=99 --seed=$R; echo "$OUT" | grep -q "擊毀\|喪失戰鬥能力" && KILLS=$((KILLS + 1)); HITS=$((HITS + $(echo "$OUT" | grep -c "戰場］\(跳彈\|致命一擊\|-[0-9]\)"))); done
-if [ $KILLS -ge 2 ]; then echo "通過 主砲連續射擊能擊毀戰車（三場裡 $KILLS 場）"; else echo "失敗 主砲連續射擊能擊毀戰車（三場裡 $KILLS 場）"; FAIL=1; fi
-if [ $HITS -ge 30 ]; then echo "通過 鎖定戰車打得中（42 發中 $HITS 發）"; else echo "失敗 鎖定戰車打得中（42 發中 $HITS 發）"; FAIL=1; fi
+# 迎面打戰車約兩成五打不穿，只看幾組亂數會被運氣左右：第 157、158 版各跑 42 組，擊毀 41 與 39 場；同一組亂數下兩版每一發都相同，
+# 只是特效多用一個亂數，後面就整串錯開（2026-12-26，原本只抽三場、要兩場，剛好抽到兩組倒楣的）。所以固定抽 12 場：
+# 至少 9 場擊毀，而且每場 14 發、合計至少 120 發打在敵人身上（擊穿、跳彈、未擊穿都算）
+DUEL=$(mktemp -d)
+for K in 1 2 3; do (for R in $K $((K + 3)) $((K + 6)) $((K + 9)); do mkdir -p "$SAVE/duel$R"; XDG_DATA_HOME="$SAVE/duel$R" timeout 300 godot --headless --fixed-fps 30 --path . -- --shot=/dev/null --log --at=-110,-530 --orbit=0 --fire --frames=700 --grace=99 --seed=$R > "$DUEL/$R" 2>&1; done) & done; wait
+OUT=$(cat "$DUEL"/*)
+KILLS=$(grep -l "擊毀\|喪失戰鬥能力" "$DUEL"/* | wc -l); HITS=$(echo "$OUT" | grep -c "戰場］\(跳彈\|未擊穿\|無法擊穿\|致命一擊\|-[0-9]\)")
+if echo "$OUT" | grep -q "SCRIPT ERROR" || [ "$(echo "$OUT" | grep -c "座機位置")" != 12 ]; then echo "失敗 打戰車的 12 場有程式錯誤或沒跑完"; FAIL=1; fi
+if [ $KILLS -ge 9 ]; then echo "通過 主砲連續射擊能擊毀戰車（12 場裡 $KILLS 場）"; else echo "失敗 主砲連續射擊能擊毀戰車（12 場裡 $KILLS 場）"; FAIL=1; fi
+if [ $HITS -ge 120 ]; then echo "通過 鎖定戰車打得中（168 發中 $HITS 發）"; else echo "失敗 鎖定戰車打得中（168 發中 $HITS 發）"; FAIL=1; fi
+rm -rf "$DUEL"
 need "-[0-9]" "擊穿時有傷害數字"
 sim --frames=1100 --seed=3            # 開場先演約 15 秒的登陸過場，再加 6 秒保護時間
 need "海岸砲正在打登陸艇" "登陸過場：海岸砲會打登陸艇"
@@ -89,7 +94,7 @@ say "二、戰場模擬：布雷瓦勒戰區的機制、瞄準"
 sim --at=-30,-740 --orbit=0 --frames=900 --grace=0 --seed=3 --allopt --nocine
 need "發現目標" "敵方會發現座機"
 need '"電報": [1-9]' "敵方無線電會用摩斯電碼通報"
-need "車體 -\|跳彈 -\|爆風" "敵方開火會打到座機"
+need "車體 -\|跳彈 -\|未擊穿 -\|爆風" "敵方開火會打到座機"
 sim --at=-172.0,-807.4 --orbit=0 --walk=5.4 --frames=240 --grace=99 --calm --nocine
 need "踩到地雷" "地雷會爆（位置由地圖資料給）"
 sim --at=-30,-600 --orbit=0 --frames=900 --grace=99 --nofoes --nocine --support=bomb
@@ -176,6 +181,9 @@ cut_short &
 wait
 one_case 走不出來的地方 climb --nocine --nofoes --at=-400,400 --grace=999 --calm &
 one_case 目標標記與點選 goal-marks --nocine --at=-400,400 --grace=999 --calm &
+for P in walk use; do one_case 貼牆爆破$P demolition --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
+wait
+for P in c677,h669 r667 m272; do one_case 砲廓弱點$P weak-spot --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"

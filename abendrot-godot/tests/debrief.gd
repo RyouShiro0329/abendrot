@@ -37,7 +37,7 @@ func _hits() -> void:
 	say(g[3] > 200.0 and absf(lost - g[3]) < 1.0, "記下的傷害和敵人實際少掉的耐久對得上", "記 %.0f、少掉 %.0f" % [g[3], lost])
 	bt.shots.fire(bt.player, hull.aim_point() + Vector3(0, 14, -3), hull.aim_point(), 0.0, 170.0, 0.1, 50.0, true)
 	await seconds(0.5)
-	say(st.guns["主砲"][2] == 1, "打不穿的記成跳彈", str(st.guns["主砲"]))
+	say(st.guns["主砲"][2] + st.guns["主砲"][4] == 1, "打不穿的記成跳彈或沒打穿", str(st.guns["主砲"]))
 	bt.combat.kill(foe, false)
 	await wait(2)
 	var before: Array = st.guns["主砲"].duplicate()

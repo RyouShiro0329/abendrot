@@ -1,6 +1,6 @@
 class_name Combat
 extends Node
-## 傷害規則（照舊版）：裝甲與跳彈、擊穿與致命一擊、爆風、部位破壞的後果、殉爆、擊毀、場景物件受擊。
+## 傷害規則（照舊版）：裝甲（打不打得穿的判定在 battle/pierce.gd）、擊穿與致命一擊、爆風、部位破壞的後果、殉爆、擊毀、場景物件受擊。
 ## 座機的手臂、腿、背部掛載打壞是停擺、不會掉（_stall），裝甲板會被打飛（_tear），空投維修箱有新的可以換上（refit）；怎麼修在 battle/repair.gd。
 ## 沒有做：連線同步、反應爐熔毀（諸神黃昏，等級一戰區用不到）。
 
@@ -26,7 +26,7 @@ var units: Array[Unit] = []          # 還活著的敵方單位
 var wrecks: Array[Unit] = []
 var player: Unit
 var ai: EnemyAI                      # 接管火砲與載具「還能不能打」要問它（動力壞掉後的存量記在那裡）
-var last_ricochet := false
+var last_result := Pierce.THROUGH       # 最近一發直射彈的結果（battle/pierce.gd）
 var focus: Part                      # 座機目前鎖定的部位（天賦「弱點分析」用）
 var player_era := 0                  # 座機還剩幾塊反應裝甲
 var player_hit_time := -1e9          # 座機上次中彈的時間
@@ -97,15 +97,17 @@ func _armor(p: Part, n: Vector3) -> float:
 	return a * (0.75 if u.data.get("hover", false) else 1.0)
 
 ## 一發直射彈命中某個部位。pen 穿深、dmg 傷害、n 命中面的法線、dir 彈道方向、at 命中點、big＝主砲等級的大口徑；
-## src＝誰打的（數據報告用：座機的武器名稱，或敵方單位、地雷等的名稱）
-func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, _by: Unit = null, src := "") -> void:
+## src＝誰打的（數據報告用：座機的武器名稱，或敵方單位、地雷等的名稱）；blunt＝高爆彈（碰到就炸，不會跳彈）
+func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, _by: Unit = null, src := "", blunt := false) -> void:
 	var u := p.unit
 	var tell := not u.is_player and u.alive           # 殘骸被打到還是有火花與聲音，但不跳字（主人 2026-12-26）
 	if not p.alive and u.alive and not u.is_player:
 		p = u.hull()
 	u.wake()
 	var ca := clampf(-n.dot(dir), 0.12, 1.0)          # 入射角越斜，等效裝甲越厚
-	var ric := pen < _armor(p, n) / maxf(ca, 0.3)
+	var wall := Pierce.masonry(p)
+	var result := Pierce.judge(pen, _armor(p, n), ca, wall, blunt)
+	var held := result != Pierce.THROUGH               # 沒打穿
 	var d := dmg * randf_range(0.85, 1.15)
 	var from_player := _by != null and _by.is_player
 	if from_player and not u.is_player:
@@ -115,18 +117,21 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			ai.brain(u).suppressed_until = clock + 3.0   # 壓制射擊
 		if not big and Progress.has("s4"):
 			u.tagged_until = clock + TAG_TIME            # 曳光指示
-	var crit := not ric and big and randf() < 0.12
+	var crit := not held and big and randf() < 0.12
 	var size := Gunfire.tier(dmg, big)                # 口徑等級，決定火花與聲音的大小
 	p.set_hit(1.0 if big else 0.55)
-	if ric:
+	if held:
 		d *= 0.5 if p.kind == "plate" else 0.25
-		var r := dir - n * 2.0 * dir.dot(n)
-		Impact.ricochet(fx, at, r, size)
-		Sound.i.ricochet(at, size)
+		if result == Pierce.GLANCE:
+			Impact.ricochet(fx, at, dir - n * 2.0 * dir.dot(n), size)
+			Sound.i.ricochet(at, size)
+		else:
+			Impact.stopped(fx, at, n, size, _tone(u), wall)
+			Sound.i.stopped(at, size, wall)
 		if tell and big:
-			last_hit = {unit = u, text = "跳彈", style = "g", at = clock, pos = at}
+			last_hit = {unit = u, text = Pierce.WORD[result], style = "g", at = clock, pos = at}
 		if tell and (big or _small_label <= 0.0):
-			noted.emit(at, "跳彈", "g")
+			noted.emit(at, Pierce.WORD[result], "g")
 			_small_label = 0.3
 	else:
 		if crit:
@@ -143,12 +148,12 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			_small_label = 0.3
 	if u.is_player:
 		player_hit_time = clock
-		if not ric and big and player_era > 0 and (p.main or p.kind == "plate"):
+		if not held and big and player_era > 0 and (p.main or p.kind == "plate"):
 			d *= 0.2
 			player_era -= 1
 			noted.emit(at, "反應裝甲作動（剩 %d）" % player_era, "y")
 			fx.flash(at, 1.8, 3.0)
-		if not ric and big and p.main and randf() < player_rack:
+		if not held and big and p.main and randf() < player_rack:
 			d += 28.0
 			noted.emit(at, "彈架誘爆", "r")
 		if player_mesh > 0.0 and (p.key == "plL" or p.key == "plR"):    # 側裙鐵絲網：側面中彈就耗損，小口徑傷害打七折
@@ -158,24 +163,25 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			_mesh_check()
 		_kit_wear(d)
 		var lp := at + Vector3(0, 1.35, 0)
-		if ric:
-			var said := "跳彈 -" + str(roundi(d)) if big else _tally.ricochet(d)
+		if held:                                      # 對座機來說只分「彈開」和「擋下來」：打不打得過是對方的事
+			var word: String = Pierce.WORD[Pierce.GLANCE if result == Pierce.GLANCE else Pierce.STUCK]
+			var said := "%s -%d" % [word, roundi(d)] if big else _tally.held(word, d)
 			if said != "":
 				noted.emit(lp, said, "g")
 		elif big:
 			noted.emit(lp, ("致命一擊 " if crit else "") + p.label + " -" + str(roundi(d)), "r")
 		else:
 			_tally.add(p, d, at)
-	var shock := SHOCK if u.alive and not p.main and not ric and big else 0.0      # 大口徑打穿外掛部位，震波也傷到車體
+	var shock := SHOCK if u.alive and not p.main and not held and big else 0.0      # 大口徑打穿外掛部位，震波也傷到車體
 	if u.is_player:
 		stats.took(src, d * (1.0 + shock))
 	elif from_player and u.alive:
 		stats.dealt(src, d * (1.0 + shock))
 	p.hp -= d
-	last_ricochet = ric
-	if p.down and big and not ric:
+	last_result = result
+	if p.down and big and not held:
 		p.fix = 0.0                                   # 停擺的部位又被大口徑打穿：應急從頭來
-	if from_player and big and not ric and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < Progress.rack_chance():
+	if from_player and big and not held and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < Progress.rack_chance():
 		p.hp = 0.0                                    # 彈藥架獵手
 		noted.emit(at + Vector3(0, 1.5, 0), "彈藥架命中", "r")
 	if not u.is_player and u.alive:

@@ -11,7 +11,7 @@ const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell"
 	"foe_view": "敵機受損圖", "self_view": "座機受損圖"}
 
 ## 畫成圓鍵的（其他是方鍵）。圓鍵的範圍是正方形，按得到的也是整個正方形
-const ROUND := ["back", "shell", "target", "lock", "part", "free", "repair", "smoke", "set"]
+const ROUND := ["back", "shell", "target", "lock", "part", "free", "repair", "smoke", "charge", "set"]
 
 var u := 20.0
 var fs := 12
@@ -73,7 +73,7 @@ func move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
 	var size := rect_of(name).size * scale
 	_put(name, Rect2(Vector2(x, y) * s - size / 2.0, size))
 
-## 戰鬥中的版面。extra＝這一刻才有的鍵（repair、smoke、store、shoulder、scope、rng_up／rng_dn、set、fly）；which＝按鍵配置；custom＝自訂配置的內容；
+## 戰鬥中的版面。extra＝這一刻才有的鍵（repair、smoke、charge、store、shoulder、scope、rng_up／rng_dn、set、fly）；which＝按鍵配置；custom＝自訂配置的內容；
 ## keep_hidden＝被隱藏的項目也留著（編輯模式要看得到才能改回來）
 func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidden := false) -> void:
 	measure(s)
@@ -137,6 +137,9 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 	if extra.has("smoke"):
 		var by: Rect2 = buttons.get("shell", _disc(s.x - p(116), s.y - p(138), p(53)))      # 跟著彈種鍵，擺在靠畫面中央的那一側（左撇子、自訂配置也對）
 		buttons["smoke"] = _disc(by.get_center().x + p(59) * (1.0 if by.get_center().x < s.x / 2.0 else -1.0), by.get_center().y, p(53))
+	if extra.has("charge"):          # 站在工事旁邊才出現的「爆破」：彈種鍵再往畫面中央過去一格（隔著煙幕鍵的位置）
+		var by2: Rect2 = buttons.get("shell", _disc(s.x - p(116), s.y - p(138), p(53)))
+		buttons["charge"] = _disc(by2.get_center().x + p(118) * (1.0 if by2.get_center().x < s.x / 2.0 else -1.0), by2.get_center().y, p(55))
 	if extra.has("store"):
 		buttons["store"] = Rect2(u, s.y * 0.44, u * 7.6, u * 2.6)
 	if extra.has("rng_up"):          # 瞄準鏡裝定距離（德式、蘇式分劃）：視野圓的右下外側，上下兩顆
@@ -151,9 +154,9 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 	elif extra.has("scope"):           # 瞄準鏡裡：視野圓的左邊外側一顆「退出」
 		var view_r2 := minf(s.x, s.y) * 0.46
 		buttons["scope"] = Rect2(s.x / 2.0 - view_r2 * 0.78 - u * 5.4, s.y / 2.0 - u * 1.4, u * 5.4, u * 2.8)
-	_make_room(s, (["repair"] if not custom.has("repair") or which < 4 else []) + ["smoke", "store", "rng_up", "rng_dn", "scope", "shoulder", "set", "fly"])
+	_make_room(s, (["repair"] if not custom.has("repair") or which < 4 else []) + ["smoke", "charge", "store", "rng_up", "rng_dn", "scope", "shoulder", "set", "fly"])
 
-## 臨時出現的鍵（煙幕、任務物資、距離＋／－、退出瞄準鏡、換肩、設定、按住看）不能壓到別的鍵或兩張受損圖，也不能蓋住畫面中央的準星與分劃
+## 臨時出現的鍵（煙幕、爆破、任務物資、距離＋／－、退出瞄準鏡、換肩、設定、按住看）不能壓到別的鍵或兩張受損圖，也不能蓋住畫面中央的準星與分劃
 ## （主人 2026-12-22：不要被其他的按鈕擋住）。按鍵配置有好幾種、還能自訂，固定位置一定會有撞到的時候，
 ## 所以擺好之後檢查：有重疊就在原位附近找最近的空位（先上下、再左右，一次挪半顆鍵的距離）。
 func _make_room(s: Vector2, names: Array) -> void:

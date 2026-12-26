@@ -80,6 +80,7 @@ func _shoot(u: Unit, label: String, gun: String, far: float, want: float, rounds
 		b.squad.calm = 0.0
 		bt.pilot.targeting.foe = u
 		bt.pilot.targeting.part_key = "hull"
+		bt.pilot.targeting._manual = true      # 不讓它自動改瞄射口：這裡要的是固定瞄車體
 		for s in bt.pilot.slots:
 			s.want = 1.0 if s.kind == gun and t < 15 * 30 else 0.0
 			if s.kind == "gat":
