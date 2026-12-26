@@ -16,6 +16,8 @@ var buttons := {}                # 名稱 → Rect2
 var foe_rect := Rect2()
 var self_rect := Rect2()
 var stick_right := false         # 左撇子：搖桿在右半邊
+var touch := {}                  # 名稱 → 按得到的範圍（只列和外觀不一樣大的，自訂配置才有）
+var fades := {}                  # 名稱 → 不透明度（只列有調過的，自訂配置才有）
 
 func measure(s: Vector2) -> void:
 	var short := minf(s.x, s.y)
@@ -29,6 +31,29 @@ func p(v: float) -> float:
 ## 某一項的範圍（按鍵或受損圖）
 func rect_of(name: String) -> Rect2:
 	return foe_rect if name == "foe_view" else (self_rect if name == "self_view" else buttons.get(name, Rect2()))
+
+## 按得到的範圍：沒有另外調過就是看到的那一塊
+func touch_of(name: String) -> Rect2:
+	return touch.get(name, buttons.get(name, Rect2()))
+
+func fade(name: String) -> float:
+	return fades.get(name, 1.0)
+
+## 把現成配置（LAYOUTS 的 0～3）換算成自訂配置的內容，編輯時拿來當起點。只列和雙指不同的項目
+static func as_custom(s: Vector2, which: int) -> Dictionary:
+	var base := HudLayout.new()
+	base.battle(s, [], 0, {})
+	var l := HudLayout.new()
+	l.battle(s, [], which, {})
+	var out := {}
+	for name: String in EDITABLE:
+		var r := l.rect_of(name)
+		if not r.is_equal_approx(base.rect_of(name)):
+			var c := r.get_center() / s
+			out[name] = {"x": c.x, "y": c.y, "k": r.size.x / base.rect_of(name).size.x}
+	if l.stick_right:
+		out["stick"] = {"right": true}
+	return out
 
 func _put(name: String, r: Rect2) -> void:
 	if name == "foe_view":
@@ -47,6 +72,8 @@ func move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
 ## keep_hidden＝被隱藏的項目也留著（編輯模式要看得到才能改回來）
 func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidden := false) -> void:
 	measure(s)
+	touch = {}
+	fades = {}
 	var r := p(42)                                 # 圓形開火鍵的半徑（舊版 84 像素寬）
 	var z := minf(s.x * 0.23, s.y * 0.405)
 	foe_rect = Rect2(s.x - z - s.x * 0.012, s.y * 0.035, z, roundf(z * 0.62))
@@ -66,7 +93,7 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 		"map": Rect2(p(16), p(13), p(88), p(88)),
 		"brief": Rect2(p(120), p(11), p(168), p(50)),
 	}
-	stick_right = which == 3
+	stick_right = which == 3 or (which >= 4 and bool((custom.get("stick", {}) as Dictionary).get("right", false)))
 	if which == 1 or which == 2:
 		move("armL", s, 0.075, 0.145)
 		move("map", s, 0.074, 0.46, 0.85)
@@ -86,6 +113,13 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 				if c.get("hide", false) and not keep_hidden:      # 隱藏：不畫、也按不到
 					_put(name, Rect2())
 					buttons.erase(name)
+					continue
+				if c.has("a"):
+					fades[name] = clampf(float(c.a), 0.2, 1.0)
+				if c.has("h") and buttons.has(name):       # 觸控範圍是外觀的幾倍，中心不變
+					var b: Rect2 = buttons[name]
+					var area := b.size * clampf(float(c.h), 0.6, 2.0)
+					touch[name] = Rect2(b.get_center() - area / 2.0, area)
 	if extra.has("set"):             # 擊毀數旁邊的「設定」
 		buttons["set"] = Rect2(p(176), p(63), p(52), p(26))
 	if extra.has("fly"):             # 支援機在天上時：羅盤右下方的「按住看」
@@ -127,7 +161,7 @@ func _make_room(s: Vector2, names: Array) -> void:
 					continue
 				var hit := t.intersects(foe_rect) or t.intersects(self_rect)
 				for other: String in buttons:
-					if other != name and (buttons[other] as Rect2).grow(u * 0.15).intersects(t):
+					if other != name and touch_of(other).grow(u * 0.15).intersects(t):
 						hit = true
 				if not hit:
 					best = t
@@ -144,6 +178,7 @@ func tac_rect(s: Vector2, aspect: float) -> Rect2:
 
 ## 戰術地圖開著時的按鍵（地圖本體右邊的一欄）
 func tac(s: Vector2, aspect: float) -> void:
+	touch = {}
 	var tr := tac_rect(s, aspect)
 	var px := tr.end.x + u * 2.0
 	var bw := u * 7.0
@@ -152,10 +187,13 @@ func tac(s: Vector2, aspect: float) -> void:
 		"sup_go": Rect2(px, tr.end.y - u * 8.2, bw * 2.0 + u * 0.5, u * 2.8), "map_close": Rect2(px, tr.end.y - u * 2.8, bw * 2.0 + u * 0.5, u * 2.8)}
 
 func evac(s: Vector2) -> void:
+	touch = {}
 	buttons = {"evac_yes": Rect2(s.x / 2.0 - u * 10.5, s.y / 2.0 + u * 1.5, u * 10.0, u * 3.2), "evac_no": Rect2(s.x / 2.0 + u * 0.5, s.y / 2.0 + u * 1.5, u * 10.0, u * 3.2)}
 
 func cine(s: Vector2) -> void:
+	touch = {}
 	buttons = {"skip": Rect2(s.x - u * 8.0, s.y * 0.89 - u * 3.2, u * 7.0, u * 2.6)}
 
 func over(s: Vector2) -> void:
+	touch = {}
 	buttons = {"again": Rect2(s.x / 2.0 - u * 5.0, s.y / 2.0 + u * 1.5, u * 10.0, u * 3.2)}

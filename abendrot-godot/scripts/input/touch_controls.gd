@@ -25,6 +25,7 @@ signal button_up(name: String, inside: bool)
 signal aimed(delta: Vector2)
 
 var buttons := {}                # 名稱 → Rect2
+var touch := {}                  # 名稱 → 按得到的範圍（只列和看到的不一樣大的，見 ui/hud_layout.gd）
 var stick_origin := Vector2.ZERO # 搖桿中心（介面畫搖桿用）
 var stick := Vector2.ZERO        # 搖桿輸入（長度 0～1；y 負的是往前）
 var stick_radius := 60.0
@@ -101,11 +102,21 @@ func is_cancelling(name: String) -> bool:
 func set_held(name: String, on: bool) -> void:
 	_held[name] = on
 
+## 手指按在哪一顆鍵上。看得到的那一塊優先；只落在放大的觸控範圍裡、又同時碰到好幾顆的話，算離中心最近的
 func _button_at(p: Vector2) -> String:
+	var best := ""
+	var near := INF
 	for name: String in buttons:
-		if (buttons[name] as Rect2).has_point(p):
+		var r: Rect2 = buttons[name]
+		if not (touch.get(name, r) as Rect2).has_point(p):
+			continue
+		if r.has_point(p):
 			return name
-	return ""
+		var d := r.get_center().distance_to(p)
+		if d < near:
+			near = d
+			best = name
+	return best
 
 ## 放開一根手指（正常放開、或系統取消觸控時都走這裡）
 func _release(index: int, at: Vector2, canceled := false) -> void:
@@ -127,7 +138,7 @@ func _release(index: int, at: Vector2, canceled := false) -> void:
 			button_up.emit(who, not canceled and not _cancel.get(who, false))
 			_cancel[who] = false
 		else:
-			button_up.emit(who, not canceled and buttons.has(who) and (buttons[who] as Rect2).grow(12.0).has_point(at))
+			button_up.emit(who, not canceled and buttons.has(who) and (touch.get(who, buttons[who]) as Rect2).grow(12.0).has_point(at))
 	_moved.erase(index)
 
 ## 裝置像素 → 舊版的 CSS 像素（手機螢幕一個 CSS 像素是 2～3 個裝置像素），轉鏡頭手感才和舊版一樣、不因手機不同而不同
