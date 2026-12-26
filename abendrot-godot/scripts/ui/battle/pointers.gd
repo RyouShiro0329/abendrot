@@ -100,7 +100,7 @@ func draw(hud: Hud, dt: float) -> void:
 				p.y = hud.compass_box.end.y + hud.P(24)
 			hud._k.icon(ICONS[c.kind], p, hud.P(17), FRIEND)
 			_arrow(hud, p + Vector2(0, hud.P(14)), Vector2(0, 1), hud.P(6), FRIEND)
-			hud._k.text(p - Vector2(0, hud.P(15)), words, 9.6, FRIEND, HORIZONTAL_ALIGNMENT_CENTER)
+			hud._k.afloat(p - Vector2(0, hud.P(15)), words, 9.6, FRIEND)
 			continue
 		var key := "%s%.0f,%.0f" % [c.kind, c.at.x, c.at.z]
 		seen[key] = true
@@ -123,7 +123,7 @@ func _edge(hud: Hud, s: Vector2, key: Variant, dir: Vector2, icon: String, words
 	hud.draw_circle(p, hud.P(11), Color(DARK, 0.6))
 	_arrow(hud, tip, dir, hud.P(10.5) * (1.0 + 0.18 * (1.0 - pulse)), Color(color, 0.45 + 0.55 * pulse))
 	hud._k.icon(icon, p, hud.P(15), color)
-	hud._k.text(p + Vector2(0, hud.P(17) if dir.y < 0.45 else -hud.P(17)), words, 9.6, color, HORIZONTAL_ALIGNMENT_CENTER)
+	hud._k.afloat(p + Vector2(0, hud.P(17) if dir.y < 0.45 else -hud.P(17)), words, 9.6, color)
 
 ## 箭頭：尖端朝 dir、尾巴往內凹，外面一圈深色
 func _arrow(hud: Hud, at: Vector2, dir: Vector2, size: float, color: Color) -> void:

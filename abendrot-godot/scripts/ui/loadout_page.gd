@@ -1,18 +1,10 @@
 class_name LoadoutPage
 extends RefCounted
-## 整備頁（選單的 loadout），外觀是金線明體（主人 2026-12-26 看樣張選的丁）：
+## 整備頁（選單的 loadout），版面是主人 2026-12-26 看樣張選的丁，外觀照系統設定選的介面風格（m.k）：
 ## 左邊分組清單（武裝、機體、細部改裝、攜帶），每一列有縮圖、類別、現在裝的是什麼；中間機庫裡的座機；
 ## 下方中間四格數值（現在→換上後，細條上的白線是現在的值）；右邊是這一類的選項、說明與按鍵。最上面一排在 top_bar.gd，縮圖在 thumbs.gd。
 ## 點選項只是看：右邊換成它的說明，模型先裝上看樣子，數值列寫出換上後會變多少；按「購買」才扣補給券、按「裝上」才換（規則在 loadout_shop.gd）。
 ## m＝借排版小工具的選單頁（CssPage）。
-
-const NOTE := Color8(188, 183, 169)
-const NAME := Color8(222, 216, 202)
-const EDGE := Color8(198, 162, 99)
-const RULE := Color8(198, 162, 99, 62)
-const LABEL := Color8(168, 159, 134)
-const GOOD := Color8(170, 206, 140)
-const BAD := Color8(240, 128, 96)
 
 ## 左邊清單的分組。沒列在這裡的新分類會自動排在最後一組
 const SECTIONS := [["武裝", ["armR", "armL", "back", "ammo", "gat"]], ["機體", ["amR", "amL", "arm", "ad", "leg", "eng"]], ["細部改裝", ["muz", "breech", "skirt", "hyd", "sup", "fc"]], ["攜帶", ["kit", "store"]]]
@@ -68,10 +60,10 @@ static func categories() -> Array:
 
 func build() -> void:
 	# 兩邊與上下壓暗，中間留給機庫裡的座機
-	m._hgrad([[0.0, Color8(9, 8, 6, 247)], [0.62, Color8(9, 8, 6, 214)], [1.0, Color8(9, 8, 6, 0)]], 0, 0, m.P(300), m._s.y)
-	m._hgrad([[0.0, Color8(9, 8, 6, 0)], [0.34, Color8(9, 8, 6, 214)], [1.0, Color8(9, 8, 6, 247)]], m._s.x - m.P(310), 0, m.P(310), m._s.y)
-	m._vgrad([[0.0, Color8(9, 8, 6, 0)], [1.0, Color8(9, 8, 6, 220)]], 0, 0, m._s.x, m.P(52))
-	TopBar.build(m, "store" if cat == "store" else "loadout", _tab, TopBar.GOLD)
+	m._hgrad([[0.0, m._veil(247)], [0.62, m._veil(214)], [1.0, m._veil(0)]], 0, 0, m.P(300), m._s.y)
+	m._hgrad([[0.0, m._veil(0)], [0.34, m._veil(214)], [1.0, m._veil(247)]], m._s.x - m.P(310), 0, m.P(310), m._s.y)
+	m._vgrad([[0.0, m._veil(0)], [1.0, m._veil(220)]], 0, 0, m._s.x, m.P(52))
+	TopBar.build(m, "store" if cat == "store" else "loadout", _tab)
 	_categories()
 	_stats()
 	_done()
@@ -115,7 +107,7 @@ func _categories() -> void:
 			rest.erase(key)
 	(sections[-1][1] as Array).append_array(rest)
 	for s: Array in sections:
-		var h := m._txt(str(s[0]), 9.4, Color8(214, 189, 135), 2.0, true)
+		var h := m._txt(str(s[0]), 9.4, m.k.accent, 2.0, true)
 		h.custom_minimum_size = Vector2(0, m.P(18))
 		h.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		col.add_child(h)
@@ -138,10 +130,10 @@ func _category(key: String, title: String) -> Button:
 	var id := LoadoutShop.current(key) if key != "ammo" else ""
 	_thumb(key, id, b, m.P(5), m.P(3), m.P(43), m.P(25), false)
 	var w := m.P(LEFT_W - 56)
-	var l := m._txt(title, 8.4, LABEL, 0.4)
+	var l := m._txt(title, 8.4, m.k.soft, 0.4)
 	l.clip_text = true
 	m._put(l, m.P(54), m.P(3), w, m.P(11), b)
-	m._put(RollLabel.new(_now(key), UiTheme.spaced(m.P(0.4), true), roundi(m.P(11.4)), UiTheme.YELLOW if on else NAME), m.P(54), m.P(13), w, m.P(16), b)
+	m._put(m._roll(_now(key), 11.4, m.k.tone("row") if on else m.k.main, 0.4), m.P(54), m.P(13), w, m.P(16), b)
 	return b
 
 ## 這一類現在裝的是什麼
@@ -155,38 +147,33 @@ static func _now(key: String) -> String:
 	var it := LoadoutShop.item(key, LoadoutShop.current(key))
 	return it.name if it else ""
 
-## 沒有框的一列：選中時底是往右淡出的金色，左邊一條金線；每列下面一條細線
+## 沒有框的一列：選中時整列亮起來；每列下面一條細線
 func _line_item(on: bool, h: float, go: Callable) -> Button:
-	var b := UiTheme.item("", go, on)
+	var b := m._bare(go)
 	b.custom_minimum_size = Vector2(0, h)
-	b.clip_text = true
+	if on:
+		var lit := SkinBox.new(m.k, m.P(1), "row")
+		b.add_child(lit)
+		lit.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var u := ColorRect.new()
-	u.color = RULE
+	u.color = Color(m.k.line, m.k.line.a * 0.6)
 	u.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(u)
 	u.anchor_top = 1.0
 	u.anchor_right = 1.0
 	u.anchor_bottom = 1.0
 	u.offset_top = -1.0
-	if on:
-		var bar := ColorRect.new()
-		bar.color = EDGE
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		m._put(bar, 0, 0, maxf(2.0, m.P(1.6)), h, b)
 	return b
 
 ## 縮圖格：有外型的放模型縮圖，沒有的放圖示。dim＝還不能用
 func _thumb(key: String, id: String, parent: Control, x: float, y: float, w: float, h: float, dim: bool) -> void:
-	var box := Panel.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_stylebox_override("panel", UiTheme.box(Color8(20, 18, 13, 235), Color(EDGE, 0.42)))
-	m._put(box, x, y, w, h, parent)
+	var box := m._box("cell", x, y, w, h, parent)
 	var pic := Thumbs.gear(key, id)
 	if pic != "":
 		m._put(Thumbs.node("gear", pic, Color(1, 1, 1, 0.45) if dim else Color.WHITE), w * 0.04, h * 0.04, w * 0.92, h * 0.92, box)
 	else:
 		var d := h * 0.72
-		m._put(Icons.node(Thumbs.gear_icon(key, id), d, Color(Color8(222, 184, 112), 0.45 if dim else 1.0)), (w - d) / 2.0, (h - d) / 2.0, d, d, box)
+		m._put(Icons.node(Thumbs.gear_icon(key, id), d, Color(m.k.accent, 0.45 if dim else 1.0)), (w - d) / 2.0, (h - d) / 2.0, d, d, box)
 
 # ───────────── 右欄：選項、說明、按鍵 ─────────────
 
@@ -196,28 +183,16 @@ func _head() -> void:
 		if c[0] == cat:
 			title = c[1]
 	var w := m.P(RIGHT_W)
-	m._put(m._txt(title, 15.0, Color8(243, 235, 217), 1.6, true), _rx(), m.P(TOP - 2), w * 0.75, m.P(22))
-	var n := m._txt("%d 種" % (3 if cat == "ammo" else LoadoutShop.items(cat).size()), 9.4, LABEL)
+	m._put(m._txt(title, 15.0, m.k.strong, 1.6, true), _rx(), m.P(TOP - 2), w * 0.75, m.P(22))
+	var n := m._txt("%d 種" % (3 if cat == "ammo" else LoadoutShop.items(cat).size()), 9.4, m.k.soft)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	m._put(n, _rx() + w * 0.75, m.P(TOP + 5), w * 0.25, m.P(13))
-	_rule(_rx(), m.P(TOP + 21), w, EDGE)
-
-func _rule(x: float, y: float, w: float, c := RULE) -> void:
-	var u := ColorRect.new()
-	u.color = c
-	u.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m._put(u, x, y, w, 1)
+	m._rule(_rx(), m.P(TOP + 21), w)
 
 ## 右下角：回到基地
 func _done() -> void:
 	var b := m._box_button("完成", m.show_page.bind("home"), false, true, 12.6, 1.6)
 	b.name = "Done"
-	var st := UiTheme.box(Color(0, 0, 0, 0.25), EDGE)
-	st.border_width_left = 0
-	st.border_width_right = 0
-	for s in ["normal", "hover", "pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(s, st)
-	b.add_theme_color_override("font_color", Color8(244, 212, 149))
 	m._put(b, m._s.x - m.P(16 + 54), m._s.y - m.P(42), m.P(54), m.P(28))
 
 func _options() -> void:
@@ -258,10 +233,10 @@ func _options() -> void:
 		rows += 1
 	var det := m._scroll(x + m.P(2), top + h + m.P(7), w - m.P(2), bottom - top - h - m.P(7), 2.0)
 	det.name = "Detail"
-	det.add_child(m._para(now.name, 12.0, UiTheme.SEL_TEXT))
-	det.add_child(m._para(now.text, 10.8, NOTE))
+	det.add_child(m._para(now.name, 12.0, m.k.strong))
+	det.add_child(m._para(now.text, 10.8, m.k.main))
 	if now.state == "lock":
-		det.add_child(m._para(now.why, 10.8, BAD))
+		det.add_child(m._para(now.why, 10.8, m.k.bad))
 	if rows * row > h:             # 清單比較長：讓正在看的那一列留在看得到的地方
 		_show_row.call_deferred(col.get_parent(), list.find(now) * row, row)
 
@@ -280,12 +255,12 @@ func _row(it: LoadoutShop.Item, seen: bool, w: float, h: float) -> Button:
 	var tag: String = warn if warn != "" and not on else it.tag
 	var tw := m._tw(tag, 9.6, 0.0, true) + m.P(4) if tag != "" else 0.0
 	var x := m.P(68)
-	m._put(RollLabel.new(it.name, UiTheme.spaced(m.P(0.5), true), roundi(m.P(11.6)), UiTheme.YELLOW if seen or on else (NAME if it.state != "lock" else Color8(160, 154, 140))), x, m.P(4), w - x - tw - m.P(6), m.P(17), b)
-	var sub := m._txt(LoadoutShop.weight_text(cat, it.id), 9.0, LABEL)
+	m._put(m._roll(it.name, 11.6, m.k.tone("row") if seen else (m.k.hot if on else (m.k.main if it.state != "lock" else m.k.soft)), 0.5), x, m.P(4), w - x - tw - m.P(6), m.P(17), b)
+	var sub := m._txt(LoadoutShop.weight_text(cat, it.id), 9.0, m.k.soft)
 	sub.clip_text = true
 	m._put(sub, x, m.P(21), w - x - tw - m.P(6), m.P(12), b)
 	if tag != "":
-		var t := m._txt(tag, 9.6, BAD if tag == warn else (UiTheme.YELLOW if on else (Color8(222, 190, 120) if it.state == "buy" else Color8(150, 144, 130))), 0.0, true)
+		var t := m._txt(tag, 9.6, m.k.bad if tag == warn else (m.k.hot if on else (m.k.accent if it.state == "buy" else m.k.soft)), 0.0, true)
 		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		t.clip_text = true                    # 還沒放進畫面的標籤會用預設字級量最小寬度，小畫面會被撐寬、字擠出框外
@@ -335,7 +310,7 @@ func _stats() -> void:
 	var x0 := m.P(LEFT + LEFT_W + 16)
 	var ww := _rx() - m.P(16) - x0
 	var y := m._s.y - m.P(48)
-	m._hgrad([[0.0, Color8(9, 8, 6, 0)], [0.08, Color8(9, 8, 6, 214)], [0.92, Color8(9, 8, 6, 214)], [1.0, Color8(9, 8, 6, 0)]], x0 - m.P(10), y, ww + m.P(20), m.P(39))
+	m._hgrad([[0.0, m._veil(0)], [0.08, m._veil(214)], [0.92, m._veil(214)], [1.0, m._veil(0)]], x0 - m.P(10), y, ww + m.P(20), m.P(39))
 	# 名稱、圖示、現在、換上後、寫法、單位、滿格是多少、越少越好
 	var cells := [["載重", "weight", wa.total, wb.total, "%.1f", "／%.0f 噸" % wb.cap, wb.cap, true], ["功重比", "engine", wa.power, wb.power, "%.1f", " 匹/噸", 22.0, false],
 		["速度", "speed", float(da.speed) * 100.0, float(db.speed) * 100.0, "%.0f", "%", 130.0, false], ["車體耐久", "shield", float(da.hull) * 100.0, float(db.hull) * 100.0, "%.0f", "%", 240.0, false]]
@@ -346,25 +321,25 @@ func _stats() -> void:
 		var w := cw - m.P(9)
 		var from: String = c[4] % c[2]
 		var to: String = c[4] % c[3]
-		var col := Color8(255, 245, 221)
+		var col := m.k.strong
 		if from != to:
-			col = GOOD if (float(c[3]) < float(c[2])) == bool(c[7]) else BAD
+			col = m.k.good if (float(c[3]) < float(c[2])) == bool(c[7]) else m.k.bad
 		if i == 0 and wb.over:
-			col = UiTheme.RED
-		m._put(Icons.node(c[1], m.P(14), Color8(222, 184, 112)), x, y + m.P(9), m.P(15), m.P(15))
+			col = m.k.bad
+		m._put(Icons.node(c[1], m.P(14), m.k.accent), x, y + m.P(9), m.P(15), m.P(15))
 		var tx := x + m.P(19)
-		m._put(m._txt(str(c[0]), 8.4, Color8(207, 187, 148)), tx, y + m.P(4), w, m.P(11))
+		m._put(m._txt(str(c[0]), 8.4, m.k.soft), tx, y + m.P(4), w, m.P(11))
 		var value := to if from == to else "%s→%s" % [from, to]
 		var unit := str(c[5])
 		var room := w - m.P(19)
 		var fs := minf(11.6, 11.6 * room / (m._tw(value, 11.6) + m._tw(unit, 8.0)))
 		var vw := m._tw(value, fs) + m.P(0.5)
 		m._put(m._txt(value, fs, col), tx, y + m.P(14), vw, m.P(16))
-		m._put(m._txt(unit, 8.0 * fs / 11.6, LABEL), tx + vw, y + m.P(17.4), room - vw, m.P(12))
+		m._put(m._txt(unit, 8.0 * fs / 11.6, m.k.soft), tx + vw, y + m.P(17.4), room - vw, m.P(12))
 		var bar := y + m.P(32)
-		_fill(tx, bar, room, m.P(1.6), Color8(70, 60, 40, 200))
-		_fill(tx, bar, room * clampf(float(c[3]) / float(c[6]), 0.0, 1.0), m.P(1.6), UiTheme.RED if i == 0 and wb.over else Color8(222, 184, 112))
-		_fill(tx + room * clampf(float(c[2]) / float(c[6]), 0.0, 1.0) - m.P(0.6), bar - m.P(1.4), maxf(1.0, m.P(1.2)), m.P(4.4), Color8(250, 246, 232))
+		m._fill(Color(m.k.line, 0.7), tx, bar, room, m.P(1.6))
+		m._fill(m.k.bad if i == 0 and wb.over else m.k.accent, tx, bar, room * clampf(float(c[3]) / float(c[6]), 0.0, 1.0), m.P(1.6))
+		m._fill(m.k.strong, tx + room * clampf(float(c[2]) / float(c[6]), 0.0, 1.0) - m.P(0.6), bar - m.P(1.4), maxf(1.0, m.P(1.2)), m.P(4.4))
 	var head := "換上後：" if a.mod != b.mod else ""
 	var warn := ""
 	if wb.over:
@@ -376,18 +351,12 @@ func _stats() -> void:
 			if wb.arms[side].heavy:
 				warn = "%s臂吃力：散布 ×1.6、裝填 ×1.15" % ("右" if side == "R" else "左")
 	if warn != "":
-		var l := m._txt(head + warn, 10.5, UiTheme.RED if wb.blocked else UiTheme.YELLOW, 0.0, true)
+		var l := m._txt(head + warn, 10.5, m.k.bad if wb.blocked else m.k.warn, 0.0, true)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var lw := m._tw(head + warn, 10.5, 0.0, true) + m.P(60)       # 後面是機庫地板，墊一條深色底才看得清楚
-		m._hgrad([[0.0, Color8(9, 8, 6, 0)], [0.25, Color8(9, 8, 6, 225)], [0.75, Color8(9, 8, 6, 225)], [1.0, Color8(9, 8, 6, 0)]], x0 + (ww - lw) / 2.0, y - m.P(21), lw, m.P(18))
+		m._hgrad([[0.0, m._veil(0)], [0.25, m._veil(225)], [0.75, m._veil(225)], [1.0, m._veil(0)]], x0 + (ww - lw) / 2.0, y - m.P(21), lw, m.P(18))
 		m._put(l, x0, y - m.P(21), ww, m.P(18))
-
-func _fill(x: float, y: float, w: float, h: float, c: Color) -> void:
-	var r := ColorRect.new()
-	r.color = c
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m._put(r, x, y, w, h)
 
 # ───────────── 主砲配彈（不用錢，直接加減） ─────────────
 
@@ -400,12 +369,10 @@ func _ammo(col: VBoxContainer) -> void:
 		var box := Control.new()
 		box.custom_minimum_size = Vector2(0, m.P(58))
 		col.add_child(box)
-		var frame := Panel.new()
-		frame.add_theme_stylebox_override("panel", UiTheme.box(Color8(20, 18, 13, 235), Color(EDGE, 0.42)))
-		m._put(frame, 0, m.P(4), m.P(26), m.P(26), box)
-		m._put(Icons.node(q[1], m.P(18), Color(Color8(222, 184, 112), 1.0 if open else 0.45)), m.P(4), m.P(4), m.P(18), m.P(18), frame)
-		m._put(m._txt(str(Arsenal.SHELLS[k].name), 10.8, NAME if open else UiTheme.OFF_TEXT, 0.0, true), m.P(31), m.P(3), m.P(60), m.P(14), box)
-		m._put(m._txt("%d 發" % int(lo.mod[k]) if open else "未解鎖", 9.6, UiTheme.YELLOW if open and int(lo.mod[k]) > 0 else LABEL), m.P(31), m.P(17), m.P(60), m.P(13), box)
+		var frame := m._box("cell", 0, m.P(4), m.P(26), m.P(26), box)
+		m._put(Icons.node(q[1], m.P(18), Color(m.k.accent, 1.0 if open else 0.45)), m.P(4), m.P(4), m.P(18), m.P(18), frame)
+		m._put(m._txt(str(Arsenal.SHELLS[k].name), 10.8, m.k.main if open else m.k.soft, 0.0, true), m.P(31), m.P(3), m.P(60), m.P(14), box)
+		m._put(m._txt("%d 發" % int(lo.mod[k]) if open else "未解鎖", 9.6, m.k.hot if open and int(lo.mod[k]) > 0 else m.k.soft), m.P(31), m.P(17), m.P(60), m.P(13), box)
 		var bw := m.P(25)
 		for i in 4:
 			var step: int = [-5, -1, 1, 5][i]
@@ -413,10 +380,10 @@ func _ammo(col: VBoxContainer) -> void:
 				lo.shift_shell(k, step)
 				lo.save()
 				m.show_page(""), false, open, 10.5), w - (4 - i) * m.P(26.5), m.P(4), bw, m.P(26), box)
-		var note := m._para(LoadoutShop._mod_text("ammo", k), 9.4, LABEL, 1.25)
+		var note := m._para(LoadoutShop._mod_text("ammo", k), 9.4, m.k.soft, 1.25)
 		m._put(note, 0, m.P(32), w, m.P(24), box)
 		box.custom_minimum_size.y = m.P(36) + _lines(LoadoutShop._mod_text("ammo", k), 9.4, w) * m.P(12.4)
-	col.add_child(m._para("一門短砲最多 %d 發；88 長砲管照比例換算成 %d 發。載滿時加別種彈，會自動換掉穿甲彈。戰場上按「彈種」切換。" % [lo.capacity("can"), lo.capacity("c88")], 10.4, NOTE))
+	col.add_child(m._para("一門短砲最多 %d 發；88 長砲管照比例換算成 %d 發。載滿時加別種彈，會自動換掉穿甲彈。戰場上按「彈種」切換。" % [lo.capacity("can"), lo.capacity("c88")], 10.4, m.k.main))
 
 ## 這段字在這個寬度要排幾行（估算，寧可多不可少）
 func _lines(text: String, size: float, w: float) -> int:

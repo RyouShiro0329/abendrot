@@ -30,9 +30,9 @@ func show_parts(list: Array) -> void:
 		if p[0] == "all":
 			continue
 		var w: float = m._tw(str(p[1]), 9.2, 0.0, true) + m.P(9)
-		var b := Paper.hot(m, picked.emit.bind(str(p[0])), 0, 0, w, m.P(TALL), self)
-		var under := Paper.box(m, "open", 0, 0, w, m.P(TALL), b)
-		var l := m._txt(str(p[1]), 9.2, Paper.INK, 0.0, true)
+		var b := m._hot(picked.emit.bind(str(p[0])), 0, 0, w, m.P(TALL), self)
+		var under := m._box("open", 0, 0, w, m.P(TALL), b)
+		var l := m._txt(str(p[1]), 9.2, m.k.main, 0.0, true)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.clip_text = true
@@ -42,7 +42,7 @@ func show_parts(list: Array) -> void:
 func mark(key: String) -> void:
 	focus = key
 	for t: Array in _tags:
-		(t[2] as Paper.Box).look = "pick" if t[0] == key else "open"
+		(t[2] as SkinBox).look = "pick" if t[0] == key else "open"
 		(t[2] as Control).queue_redraw()
 
 func _process(dt: float) -> void:
@@ -99,7 +99,7 @@ func _draw() -> void:
 		var a := Vector2(b.position.x if right else b.position.x + b.size.x, b.position.y + b.size.y / 2.0)
 		var to: Vector2 = t[5]
 		var knee := Vector2(clampf(to.x + (1.0 if right else -1.0) * absf(to.y - a.y) * 0.6, minf(a.x, size.x / 2.0), maxf(a.x, size.x / 2.0)), a.y)
-		var c := Paper.RED if t[0] == focus else Color(Paper.INK, 0.8)
+		var c := m.k.hot if t[0] == focus else Color(m.k.accent, 0.85)
 		var w := maxf(1.0, m.P(1.1 if t[0] == focus else 0.6))
 		draw_line(a, knee, c, w, true)
 		draw_line(knee, to, c, w, true)

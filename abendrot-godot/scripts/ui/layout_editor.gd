@@ -17,7 +17,7 @@ const VIEWS := ["foe_view", "self_view"]      # 受損圖只是看的，沒有�
 const HISTORY := 80
 
 var layout: HudLayout            # 介面目前的版面（查每一項現在在哪）
-var _k: Cockpit                  # 面板與按鍵的畫法和戰場同一套
+var _k: UiSkin                  # 面板與按鍵的畫法和戰場同一套
 var work := {}                   # 名稱 → {x, y, k, h, a, hide}（中心在螢幕的比例位置、大小倍率、觸控範圍是外觀的幾倍、不透明度、隱藏）；"stick" → {right}
 var _past: Array[Dictionary] = []
 var _future: Array[Dictionary] = []
@@ -32,7 +32,7 @@ var _bar := {}                   # 面板上的鍵：名稱 → 範圍
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	work = Game.custom(Game.edit_slot).duplicate(true)
-	_k = Cockpit.new(self)
+	_k = Skins.of("battle", self)
 
 ## 某一項現在的設定（只看，不會加進內容）
 func _look(name: String) -> Dictionary:
@@ -176,10 +176,10 @@ func _draw() -> void:
 	var y := box.position.y + u * 0.5
 	var w := box.size.x - u * 1.2
 	var slot := str(HudLayout.LAYOUTS[4 + Game.edit_slot][1])
-	_line(Vector2(x, y), w, "編輯%s　%s" % [slot, "選取：" + str(HudLayout.EDITABLE[_picked]) if _picked != "" else "點一項來選取，拖曳來搬動"], Cockpit.AMBER)
+	_line(Vector2(x, y), w, "編輯%s　%s" % [slot, "選取：" + str(HudLayout.EDITABLE[_picked]) if _picked != "" else "點一項來選取，拖曳來搬動"], _k.hot)
 	y += u * 1.6
 	var note := "觸控重疊：" + "、".join(bad.map(func(n: String) -> String: return HudLayout.EDITABLE[n])) if not bad.is_empty() else "紅框＝觸控重疊　虛線＝觸控範圍"
-	_line(Vector2(x, y), w, note, Cockpit.RED if not bad.is_empty() else Cockpit.DIM)
+	_line(Vector2(x, y), w, note, _k.bad if not bad.is_empty() else _k.soft)
 	y += u * 1.6
 	var half := (w - u * 0.6) / 2.0
 	var i := 0
@@ -202,9 +202,9 @@ func _dial(key: String, r: Rect2) -> void:
 	var u := layout.u
 	var on := _picked != "" and not (key == "h" and VIEWS.has(_picked))
 	var v := clampf(float(_look(_picked).get(key, 1.0)), DIALS[key][1], DIALS[key][2]) if on else 1.0
-	_line(r.position + Vector2(0, u * 0.45), u * 5.0, DIALS[key][0], Cockpit.INK if on else Cockpit.DIM)
+	_line(r.position + Vector2(0, u * 0.45), u * 5.0, DIALS[key][0], _k.main if on else _k.soft)
 	_key(key + "-", Rect2(r.position.x + u * 5.0, r.position.y, u * 2.9, r.size.y), "", "minus", on and v > float(DIALS[key][1]) + 0.01)
-	_k.digits(Rect2(r.position.x + u * 8.1, r.position.y + u * 0.3, r.size.x - u * 11.2, r.size.y - u * 0.7), "%d%%" % roundi(v * 100.0) if on else "—", 12.0, Cockpit.AMBER if on else Cockpit.DIM)
+	_k.digits(Rect2(r.position.x + u * 8.1, r.position.y + u * 0.3, r.size.x - u * 11.2, r.size.y - u * 0.7), "%d%%" % roundi(v * 100.0) if on else "—", 12.0, _k.hot if on else _k.soft)
 	_key(key + "+", Rect2(r.end.x - u * 2.9, r.position.y, u * 2.9, r.size.y), "", "plus", on and v < float(DIALS[key][2]) - 0.01)
 
 ## 面板上的一顆鍵。on＝false 是現在不能按（變暗、也不收觸控）

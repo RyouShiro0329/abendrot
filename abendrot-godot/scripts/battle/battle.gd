@@ -280,6 +280,7 @@ func open_settings(notice := "") -> void:
 	page.notice = notice
 	page.view = view
 	page.closed.connect(hud._layout)
+	page.restyled.connect(hud.restyle)
 	add_child(page)
 
 ## 切到背景、接電話、拉下通知欄：把目前的戰果記下來，並自動暫停，回來時按「繼續作戰」才接著打。

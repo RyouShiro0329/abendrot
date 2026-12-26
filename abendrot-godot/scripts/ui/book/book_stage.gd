@@ -59,6 +59,11 @@ func side() -> String:
 	var a := wrapf(yaw - (unit.yaw if unit else 0.0), 0.0, TAU)
 	return (["正前方", "左前方", "左側", "左後方", "正後方", "右後方", "右側", "右前方"][roundi(a / (TAU / 8.0)) % 8]) + ("俯視" if pitch > 0.95 else "外觀")
 
+## 照介面風格上色：線描的線用什麼顏色、底是深色還是紙
+func dress(k: UiSkin) -> void:
+	_ink.set_shader_parameter("tone", k.accent if k.figure_dark else k.main)
+	_ink.set_shader_parameter("dark", 1.0 if k.figure_dark else 0.0)
+
 func _exit_tree() -> void:
 	_judge.free()
 
