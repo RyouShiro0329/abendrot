@@ -85,6 +85,32 @@ func _label(p: Vector2, text: String, color: Color, fs: int, width: float) -> vo
 	draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_CENTER, width, fs, maxi(2, fs / 6), Color(0.05, 0.04, 0.03, 0.75))
 	draw_string(font, p, text, HORIZONTAL_ALIGNMENT_CENTER, width, fs, color)
 
+## 地名：重要的（作戰目標、砲台、機場…）先放；會壓到別人的就往上或往下挪一行，還是放不下就先不畫，放大地圖就會出現（主人 2026-12-26：介面整理好）
+const FIRST := ["陣地", "砲台", "機場", "指揮所", "雷達", "觀測", "堆棧", "彈藥", "變電"]
+func _places(fs: int) -> void:
+	var list: Array = map.info.get("labels", []).duplicate()
+	var key := func(l: Array) -> int:
+		for i in FIRST.size():
+			if str(l[0]).contains(FIRST[i]):
+				return i
+		return FIRST.size()
+	list.sort_custom(func(a: Array, b: Array) -> bool: return key.call(a) < key.call(b))
+	var used: Array[Rect2] = []
+	for l: Array in list:
+		var name := str(l[0])
+		var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var c := _at(float(l[1]), float(l[2]))
+		if not Rect2(Vector2.ZERO, size).has_point(c):
+			continue
+		c.x = clampf(c.x, w / 2.0 + fs, size.x - w / 2.0 - fs * 0.3)       # 靠邊的往裡面推，字才不會被切掉
+		for dy: float in [-0.9, 0.9, -1.9, 1.9]:
+			var r := Rect2(c.x - w / 2.0, c.y + dy * fs - fs * 0.55, w, fs * 1.1)
+			if used.any(func(o: Rect2) -> bool: return o.intersects(r)) or r.position.y < fs * 1.2 or r.end.y > size.y:
+				continue
+			used.append(r)
+			_label(Vector2(r.position.x, r.position.y + fs * 0.92), name, Color(0.98, 0.95, 0.86, 0.95), fs, w + 1.0)
+			break
+
 func _draw() -> void:
 	var t := map.terrain_data
 	var full := Rect2(_at(MapGeo.half_x, MapGeo.half_z), size * zoom)
@@ -113,8 +139,7 @@ func _draw() -> void:
 			draw_rect(zr, Color(Color(str(z[4])), 0.12))
 		draw_rect(zr, Color(Color(str(z[4])), 0.9 if inside else 0.55), false, 3.0 if inside else 1.0)
 	TacSupport.flak(self, full.size.x / t.ground_size.x)
-	for l: Array in map.info.get("labels", []):
-		_label(_at(float(l[1]), float(l[2])) - Vector2(u * 4.0, 0), str(l[0]), Color(0.94, 0.9, 0.8, 0.8), fs, u * 8.0)
+	_places(fs)
 	var dot := maxf(3.0, u * 0.22) * (1.2 if zoom > 1.6 else 1.0)
 	for e in combat.units:
 		if e.alive:

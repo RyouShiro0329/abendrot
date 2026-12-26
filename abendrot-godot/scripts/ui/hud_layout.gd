@@ -10,11 +10,16 @@ const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"],
 const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖", "repair": "維修",
 	"foe_view": "敵機受損圖", "self_view": "座機受損圖"}
 
+## 畫成圓鍵的（其他是方鍵）。圓鍵的範圍是正方形，按得到的也是整個正方形
+const ROUND := ["back", "shell", "target", "lock", "part", "free", "repair", "smoke", "set"]
+
 var u := 20.0
 var fs := 12
 var buttons := {}                # 名稱 → Rect2
 var foe_rect := Rect2()
 var self_rect := Rect2()
+var gauges: Array[Rect2] = []    # 兩個圓儀表：車體耐久、行進速度（座機受損圖的左右）
+var tac_side := Rect2()          # 戰術地圖右邊的面板
 var stick_right := false         # 左撇子：搖桿在右半邊
 var touch := {}                  # 名稱 → 按得到的範圍（只列和外觀不一樣大的，自訂配置才有）
 var fades := {}                  # 名稱 → 不透明度（只列有調過的，自訂配置才有）
@@ -82,24 +87,24 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 	buttons = {
 		"armR": Rect2(s.x - p(108), s.y - p(106), r * 2.0, r * 2.0),
 		"armL": Rect2(s.x - p(205), s.y - p(106), r * 2.0, r * 2.0),
-		# 以下照舊版 800×360 畫面上的位置（p() 是舊版的 CSS 像素）
-		"back": Rect2(s.x - p(135), s.y - p(161), p(111), p(44)),
-		"shell": Rect2(s.x - p(205), s.y - p(161), p(63), p(44)),
-		"target": Rect2(p(152), s.y - p(219), p(48), p(46)),
-		"lock": Rect2(p(152), s.y - p(167), p(48), p(46)),
-		"part": Rect2(p(152), s.y - p(115), p(48), p(46)),
-		"free": Rect2(p(152), s.y - p(64), p(48), p(46)),
-		"evac": Rect2(p(16), p(110), p(88), p(36)),
+		# 圓鍵：手機上直徑約 1 公分，拇指按得準；都在開火鍵與搖桿旁邊，不用移動手掌
+		"back": _disc(s.x - p(54), s.y - p(140), p(57)),
+		"shell": _disc(s.x - p(116), s.y - p(138), p(53)),
+		"target": _disc(p(176), s.y - p(203), p(51)),
+		"lock": _disc(p(176), s.y - p(149), p(51)),
+		"part": _disc(p(176), s.y - p(95), p(51)),
+		"free": _disc(p(176), s.y - p(41), p(51)),
+		"evac": Rect2(p(16), p(110), p(88), p(34)),
 		"map": Rect2(p(16), p(13), p(88), p(88)),
-		"brief": Rect2(p(120), p(11), p(168), p(50)),
+		"brief": Rect2(p(113), p(9), p(146), p(50)),
 	}
 	if extra.has("repair"):          # 座機受傷才出現的「維修」：左臂鍵的左邊
-		buttons["repair"] = Rect2(s.x - p(273), s.y - p(94), p(62), p(46))
+		buttons["repair"] = _disc(s.x - p(239), s.y - p(64), p(55))
 	stick_right = which == 3 or (which >= 4 and bool((custom.get("stick", {}) as Dictionary).get("right", false)))
 	if which == 1 or which == 2:
 		move("armL", s, 0.075, 0.145)
-		move("map", s, 0.074, 0.46, 0.85)
-		move("evac", s, 0.225, 0.305)
+		move("map", s, 0.074, 0.38, 0.85)           # 左臂鍵、小地圖、撤離由上往下排一直線，右邊留給展開的作戰目標
+		move("evac", s, 0.074, 0.56)
 	if which == 2:
 		move("armR", s, 0.922, 0.145)
 		move("foe_view", s, 0.718, 0.19, 0.8)
@@ -124,12 +129,14 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 					var b: Rect2 = buttons[name]
 					var area := b.size * clampf(float(c.h), 0.6, 2.0)
 					touch[name] = Rect2(b.get_center() - area / 2.0, area)
-	if extra.has("set"):             # 擊毀數旁邊的「設定」
-		buttons["set"] = Rect2(p(176), p(63), p(52), p(26))
+	_place_gauges(s)
+	if extra.has("set"):             # 任務牌下面的「設定」
+		buttons["set"] = _disc(p(134), p(83), p(38))
 	if extra.has("fly"):             # 支援機在天上時：羅盤右下方的「按住看」
-		buttons["fly"] = Rect2(s.x / 2.0 + p(92), p(90), p(152), p(28))
+		buttons["fly"] = Rect2(s.x / 2.0 + p(92), p(90), p(152), p(30))
 	if extra.has("smoke"):
-		buttons["smoke"] = Rect2(s.x - p(275), s.y - p(161), p(63), p(44))
+		var by: Rect2 = buttons.get("shell", _disc(s.x - p(116), s.y - p(138), p(53)))      # 跟著彈種鍵，擺在靠畫面中央的那一側（左撇子、自訂配置也對）
+		buttons["smoke"] = _disc(by.get_center().x + p(59) * (1.0 if by.get_center().x < s.x / 2.0 else -1.0), by.get_center().y, p(53))
 	if extra.has("store"):
 		buttons["store"] = Rect2(u, s.y * 0.44, u * 7.6, u * 2.6)
 	if extra.has("rng_up"):          # 瞄準鏡裝定距離（德式、蘇式分劃）：視野圓的右下外側，上下兩顆
@@ -144,55 +151,104 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 	elif extra.has("scope"):           # 瞄準鏡裡：視野圓的左邊外側一顆「退出」
 		var view_r2 := minf(s.x, s.y) * 0.46
 		buttons["scope"] = Rect2(s.x / 2.0 - view_r2 * 0.78 - u * 5.4, s.y / 2.0 - u * 1.4, u * 5.4, u * 2.8)
-	_make_room(s, (["repair"] if not custom.has("repair") or which < 4 else []) + ["rng_up", "rng_dn", "scope", "shoulder", "set", "fly"])
+	_make_room(s, (["repair"] if not custom.has("repair") or which < 4 else []) + ["smoke", "store", "rng_up", "rng_dn", "scope", "shoulder", "set", "fly"])
 
-## 臨時出現的鍵（距離＋／－、退出瞄準鏡、換肩、設定、按住看）不能壓到別的鍵或兩張受損圖，也不能蓋住畫面中央的準星與分劃
+## 臨時出現的鍵（煙幕、任務物資、距離＋／－、退出瞄準鏡、換肩、設定、按住看）不能壓到別的鍵或兩張受損圖，也不能蓋住畫面中央的準星與分劃
 ## （主人 2026-12-22：不要被其他的按鈕擋住）。按鍵配置有好幾種、還能自訂，固定位置一定會有撞到的時候，
 ## 所以擺好之後檢查：有重疊就在原位附近找最近的空位（先上下、再左右，一次挪半顆鍵的距離）。
 func _make_room(s: Vector2, names: Array) -> void:
 	var keep := minf(s.x, s.y) * 0.23                  # 準星與分劃佔的範圍（半徑）
+	var foe := foe_rect
+	foe.size.y += p(20)                                # 連下面那一行「部位名稱與百分比」
 	var centre := Rect2(s / 2.0 - Vector2(keep, keep), Vector2(keep, keep) * 2.0)
+	var free := func(name: String, t: Rect2) -> bool:
+		if t.position.x < 0.0 or t.position.y < 0.0 or t.end.x > s.x or t.end.y > s.y or t.intersects(centre) or t.intersects(foe) or t.intersects(self_rect):
+			return false
+		for g in gauges:
+			if t.intersects(g):
+				return false
+		for other: String in buttons:
+			if other != name and touch_of(other).grow(u * 0.15).intersects(t):
+				return false
+		return true
 	for name: String in names:
 		if not buttons.has(name):
 			continue
 		var r: Rect2 = buttons[name]
-		var best := r
 		var found := false
 		for ring in range(0, 14):
 			for d: Vector2 in ([Vector2.ZERO] if ring == 0 else [Vector2(0, -ring), Vector2(0, ring), Vector2(ring, 0), Vector2(-ring, 0), Vector2(ring, -ring), Vector2(ring, ring), Vector2(-ring, -ring), Vector2(-ring, ring)]):
 				var t := Rect2(r.position + d * r.size * 0.5, r.size)
-				if t.position.x < 0.0 or t.position.y < 0.0 or t.end.x > s.x or t.end.y > s.y or t.intersects(centre):
-					continue
-				var hit := t.intersects(foe_rect) or t.intersects(self_rect)
-				for other: String in buttons:
-					if other != name and touch_of(other).grow(u * 0.15).intersects(t):
-						hit = true
-				if not hit:
-					best = t
+				if free.call(name, t):
+					buttons[name] = t
 					found = true
 					break
 			if found:
 				break
-		buttons[name] = best
+		if found:
+			continue
+		var near := INF                                # 八個方向都沒有：整個畫面一格一格找離原位最近的空位（16:9 又開瞄準鏡、又有支援機時才會走到這裡）
+		var step := p(10)
+		for ix in ceili((s.x - r.size.x) / step):
+			for iy in ceili((s.y - r.size.y) / step):
+				var t := Rect2(Vector2(ix, iy) * step, r.size)
+				var far := t.position.distance_to(r.position)
+				if far < near and free.call(name, t):
+					near = far
+					buttons[name] = t
+
+func _disc(x: float, y: float, d: float) -> Rect2:
+	return Rect2(x - d / 2.0, y - d / 2.0, d, d)
+
+## 兩個圓儀表貼在座機受損圖的左右；寬度不夠的螢幕（16:9）就縮小，不會壓到旁邊的鍵
+func _place_gauges(s: Vector2) -> void:
+	var half := self_rect.size.x / 2.0 - p(3)
+	var cx := s.x / 2.0
+	var band := Rect2(0, s.y - p(86), s.x, p(80))
+	gauges = []
+	for side: float in [-1.0, 1.0]:
+		var room := p(80)
+		for name: String in buttons:
+			var b: Rect2 = buttons[name]
+			if b.intersects(band) and (b.get_center().x - cx) * side > half:
+				room = minf(room, (b.position.x - cx if side > 0.0 else cx - b.end.x) - half - p(4))
+		var d := clampf(room, p(46), p(78))
+		gauges.append(_disc(cx + side * (half + p(1) + d / 2.0), s.y - p(7) - d / 2.0, d))
 
 ## 戰術地圖本體的範圍（aspect＝地圖的寬除以高）
 func tac_rect(s: Vector2, aspect: float) -> Rect2:
-	var h := s.y * 0.86
-	return Rect2(s.x * 0.08, s.y * 0.07, h * aspect, h)
+	var h := s.y - p(32)
+	return Rect2(p(18), p(16), h * aspect, h)
 
-## 戰術地圖開著時的按鍵（地圖本體右邊的一欄）
+## 戰術地圖開著時的按鍵與右邊的面板（battle/tac_side.gd 畫）
 func tac(s: Vector2, aspect: float) -> void:
 	touch = {}
-	var tr := tac_rect(s, aspect)
-	var px := tr.end.x + u * 2.0
-	var bw := u * 7.0
-	buttons = {"tac_in": Rect2(px + (bw + u * 0.5) * 2.0, tr.end.y - u * 2.8, u * 3.2, u * 2.8), "tac_out": Rect2(px + (bw + u * 0.5) * 2.0 + u * 3.6, tr.end.y - u * 2.8, u * 3.2, u * 2.8),
-		"sup_drop": Rect2(px, tr.end.y - u * 11.4, bw, u * 2.6), "sup_recon": Rect2(px + bw + u * 0.5, tr.end.y - u * 11.4, bw, u * 2.6), "sup_bomb": Rect2(px + (bw + u * 0.5) * 2.0, tr.end.y - u * 11.4, bw, u * 2.6), "sup_fix": Rect2(px + (bw + u * 0.5) * 3.0, tr.end.y - u * 11.4, bw, u * 2.6),
-		"sup_go": Rect2(px, tr.end.y - u * 8.2, bw * 2.0 + u * 0.5, u * 2.8), "map_close": Rect2(px, tr.end.y - u * 2.8, bw * 2.0 + u * 0.5, u * 2.8)}
+	var x := tac_rect(s, aspect).end.x + p(26)
+	var w := minf(s.x - x - p(18), p(500))
+	tac_side = Rect2(x, p(20), w, s.y - p(40))
+	var gap := p(5)
+	var bw := (w - gap * 3.0) / 4.0
+	var y := tac_side.end.y
+	buttons = {"sup_go": Rect2(x, y - p(94), w, p(36)),
+		"map_close": Rect2(x, y - p(36), w * 0.5, p(36)), "tac_in": Rect2(x + w * 0.5 + gap, y - p(36), w * 0.25 - gap, p(36)), "tac_out": Rect2(x + w * 0.75 + gap, y - p(36), w * 0.25 - gap, p(36))}
+	var i := 0
+	for kind in ["drop", "recon", "bomb", "fix"]:
+		buttons["sup_" + kind] = Rect2(x + i * (bw + gap), y - p(136), bw, p(38))
+		i += 1
+
+## 展開的作戰目標清單（兩欄）：任務牌正下方，右邊不碰到敵人命中螢幕
+func goals(s: Vector2, count: int) -> Rect2:
+	var b: Rect2 = buttons.get("brief", Rect2(p(113), p(9), p(146), p(50)))
+	return Rect2(b.position.x, b.end.y + p(2), minf(p(306), s.x - p(170) - b.position.x), ceili(count / 2.0) * p(14.5) + p(11))
+
+## 撤離確認與座機損毀的面板
+func dialog(s: Vector2) -> Rect2:
+	return Rect2(s.x / 2.0 - p(170), s.y / 2.0 - p(88), p(340), p(170))
 
 func evac(s: Vector2) -> void:
 	touch = {}
-	buttons = {"evac_yes": Rect2(s.x / 2.0 - u * 10.5, s.y / 2.0 + u * 1.5, u * 10.0, u * 3.2), "evac_no": Rect2(s.x / 2.0 + u * 0.5, s.y / 2.0 + u * 1.5, u * 10.0, u * 3.2)}
+	var d := dialog(s)
+	buttons = {"evac_yes": Rect2(d.position.x + p(16), d.end.y - p(54), p(180), p(40)), "evac_no": Rect2(d.position.x + p(204), d.end.y - p(54), p(120), p(40))}
 
 func cine(s: Vector2) -> void:
 	touch = {}
@@ -200,4 +256,5 @@ func cine(s: Vector2) -> void:
 
 func over(s: Vector2) -> void:
 	touch = {}
-	buttons = {"again": Rect2(s.x / 2.0 - u * 5.0, s.y / 2.0 + u * 1.5, u * 10.0, u * 3.2)}
+	var d := dialog(s)
+	buttons = {"again": Rect2(d.position.x + p(80), d.end.y - p(54), p(180), p(40))}

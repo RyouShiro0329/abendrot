@@ -69,8 +69,15 @@ func cases() -> void:
 	await wait(2)
 	say(not ed._bar.has("h+") and ed._bar.has("k+"), "受損圖沒有觸控範圍可以調", "")
 
-	# 觸控重疊
+	# 觸控重疊（先把剛才放大的左臂觸控範圍調回來：放大之後真的會碰到旁邊的彈種鍵，那時警告才是對的）
+	say(ed.overlaps().has("armL") and ed.overlaps().has("shell"), "左臂的觸控範圍放大到碰到彈種鍵，有警告", "、".join(ed.overlaps()))
+	_tap(l.rect_of("armL").get_center())
+	await wait(2)
+	for i in 3:
+		await _press("h-")
 	say(ed.overlaps().is_empty(), "沒有重疊時不警告", "、".join(ed.overlaps()))
+	for i in 3:
+		await _press("undo")                   # 回到放大的狀態，後面兩項要用
 	_drag(l.rect_of("armL").get_center(), l.rect_of("armR").get_center() - Vector2(l.rect_of("armR").size.x * 1.05, 0))
 	var apart := not l.rect_of("armL").intersects(l.rect_of("armR"))
 	say(apart and ed.overlaps().has("armL") and ed.overlaps().has("armR"), "看起來沒碰到、但觸控範圍疊在一起也會警告", "、".join(ed.overlaps()))

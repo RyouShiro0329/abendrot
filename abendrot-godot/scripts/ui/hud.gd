@@ -3,8 +3,10 @@ extends Control
 ## 戰場介面：搖桿、開火鍵、鎖定與部位鍵、羅盤、小地圖、耐久與速度、目標資訊、準星、戰場文字、橫幅、作戰失敗畫面。
 ## 按鍵擺哪裡由 ui/hud_layout.gd 算（含按鍵配置的預設組與自訂），自訂配置的編輯模式在 ui/layout_editor.gd。
 ## 全部自己畫（_draw），按鍵範圍交給 input/touch_controls.gd 判斷，這樣多指同時按不會互相干擾。
-## 版面單位 u＝螢幕短邊的 1/30（＝舊版 800×360 畫面的 12 像素，P() 換算舊版像素）。字型、配色、按鍵外觀照舊版：明體、
-## 方形鍵是深色漸層加底線（按著或開著變金色）、開火鍵是雙圈圓鍵（金色圈＝裝填進度）、搖桿有刻度、羅盤每 15 度一個數字。
+## 版面單位 u＝螢幕短邊的 1/30（＝舊版 800×360 畫面的 12 像素，P() 換算舊版像素）。
+## 外觀是「車內儀表板」（主人 2026-12-26 看樣張選的丙）：面板、按鍵、儀表的畫法在 ui/battle/cockpit.gd 與 gauges.gd，小地圖在 mini_map.gd，戰術地圖右欄在 tac_side.gd；
+## 這個檔決定「什麼時候畫哪一個、寫什麼字、亮不亮」。
+## **右上角的敵人命中螢幕（_draw_foe_view）不能改**：主人指定保留原樣，tests/foe-screen.gd 會拿換介面之前的畫面來比。
 ## 右上角是敵機受損圖（剛打中的那台顯示 2.5 秒，否則是鎖定的目標），下方中央是座機受損圖，兩個都是 ui/damage_view.gd 的小畫面，
 ## 用 TextureRect（_foe_disp、_self_disp）套描邊後製顯示，敵機受損圖上的字畫在更上層的 _over。
 ## 點小地圖或按 M 開戰術地圖（點任何地方關閉）；點左上的任務名稱展開、收起作戰目標。
@@ -27,7 +29,10 @@ var pilot: PlayerControl
 var combat: Combat
 var rig: CameraRig
 var map: GameMap
-var font: FontFile
+var font: FontFile                # 明體：只剩右上角的敵人命中螢幕用
+var face: FontFile                # 黑體：其他全部
+var _k: Cockpit                   # 儀表板的畫法
+var _mini := MiniMap.new()
 var mission: Mission
 var support: Support
 var theater: Theater
@@ -61,7 +66,6 @@ var editing := false:
 		if v and editor == null:
 			editor = LayoutEditor.new()
 			editor.layout = layout
-			editor.font = font
 			editor.changed.connect(_layout)
 			editor.done.connect(func(): edit_done.emit())
 			add_child(editor)
@@ -80,6 +84,7 @@ var _self_disp: TextureRect
 var _over := Control.new()          # 疊在受損圖上面的文字（機名、距離、剛才那一發）
 var _canvas: CanvasItem = self      # _text 畫在哪個節點上
 var _last_hit_at := -1.0
+var _fix_total := 0.0               # 這次大修一共要幾秒（畫進度用）
 var _report_t := 0.0                # 按住座機受損圖多久了
 var _fade := 1.0                    # 正在畫的這顆鍵的不透明度（自訂配置可以調，layout.fade）
 
@@ -87,6 +92,9 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	font = UiTheme.serif()
+	face = UiTheme.sans()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_k = Cockpit.new(self)
 	if map and map.terrain_data.ground:
 		_map_tex = MapArt.texture(map.key, map.terrain_data)
 		_tac_tex = MapArt.ground(map.terrain_data)            # 戰術地圖照舊版只畫地表（tacImg）
@@ -99,10 +107,13 @@ func _ready() -> void:
 	_tac.support = support
 	_tac.mission = mission
 	_tac.rig = rig
-	_tac.font = font
+	_tac.font = face
 	_tac.texture = _tac_tex
 	_tac.visible = false
 	_tac.cell_picked.connect(func(c: Vector2i): order_cell = c)
+	_mini.hud = self
+	_mini.texture = _map_tex
+	add_child(_mini)
 	add_child(_tac)
 	add_child(_foe_view)
 	add_child(_self_view)
@@ -213,6 +224,10 @@ func _layout() -> void:
 	layout.battle(s, extra, 4 if editing else which, editor.work if editing else Game.custom(which - 4), editing)
 	_u = layout.u
 	_fs = layout.fs
+	_k.unit = P(1)
+	var mr: Rect2 = layout.buttons.get("map", Rect2())
+	_mini.position = mr.position
+	_mini.size = mr.size
 	_foe_rect = layout.foe_rect
 	_self_rect = layout.self_rect
 	controls.stick_radius = P(52)                  # 舊版搖桿 104 像素寬
@@ -259,6 +274,8 @@ func _process(dt: float) -> void:
 	_tac.mission = mission
 	_pick_foe_view()
 	var shown := plain and not map_open and combat.player != null
+	_mini.visible = shown and _mini.size.x > 0.0
+	_mini.modulate.a = layout.fade("map")
 	_foe_disp.visible = shown and _foe_rect.size.x > 0.0 and _foe_view.subject != null and is_instance_valid(_foe_view.subject)
 	_self_disp.visible = shown and _self_rect.size.x > 0.0
 	_report_t = _report_t + dt if _self_disp.visible and not editing and controls.resting(_self_rect) else 0.0
@@ -295,10 +312,10 @@ func P(v: float) -> float:
 func _c(c: Color) -> Color:
 	return Color(c, c.a * _fade)
 
-## 一行字（明體，底下壓一層淡淡的陰影，照舊版 text-shadow）。spacing＝字距（舊版像素）
-func _text(p: Vector2, t: String, color := TEXT, size := 0, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0, spacing := 0.0) -> void:
+## 一行字（底下壓一層淡淡的陰影，照舊版 text-shadow）
+func _text(p: Vector2, t: String, color := TEXT, size := 0, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	var fs := size if size > 0 else _fs
-	var f: Font = font if spacing <= 0.0 else UiTheme.spaced(P(spacing))
+	var f: Font = font if _canvas == _over else face      # 敵人命中螢幕維持明體
 	_canvas.draw_string(f, p + Vector2(0, maxf(1.0, fs / 16.0)), t, align, width, fs, _c(Color(0, 0, 0, 0.7 * color.a)))
 	_canvas.draw_string(f, p, t, align, width, fs, _c(color))
 
@@ -327,97 +344,18 @@ func _marquee(p: Vector2, t: String, color: Color, fs: int, width: float, align 
 func _sz(css: float) -> int:
 	return maxi(10, roundi(P(css)))
 
-## 方形鍵的底：由下往上變淡的深色，底下一條細線；lit＝按著或開著（金褐色、底線變粗變亮）
-func _panel(r: Rect2, lit := false) -> void:
-	var top := Color8(22, 20, 17, 150) if lit else Color8(22, 20, 17, 136)
-	var bot := Color8(83, 62, 31, 207) if lit else Color8(17, 16, 13, 217)
-	draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [_c(top), _c(top), _c(bot), _c(bot)])
-	var lw := maxf(2.0, P(2)) if lit else maxf(1.0, P(1))
-	draw_rect(Rect2(r.position.x, r.end.y - lw, r.size.x, lw), _c(Color8(255, 220, 140) if lit else Color8(255, 229, 177, 140)))
-
-## 方形鍵：icon 有的話畫在字上面（鍵夠高才畫）；top 是上面的小字（例如「副武器」）
-func _button(name: String, top: String, main: String, bottom := "", icon := "", on := false) -> void:
+## 一顆鍵：圓的或方的由 HudLayout.ROUND 決定。on＝開著（綠燈色），off＝現在不能用，progress 0～1＝進行到哪
+func _button(name: String, icon: String, label: String, count := "", on := false, off := false, progress := -1.0, kind := "") -> void:
 	if not controls.buttons.has(name):
 		return                         # 自訂配置裡被隱藏的鍵
-	_fade = layout.fade(name)
-	_face(name, top, main, bottom, icon, on)
-	_fade = 1.0
-
-func _face(name: String, top: String, main: String, bottom: String, icon: String, on: bool) -> void:
+	_k.fade = layout.fade(name)
 	var r: Rect2 = controls.buttons[name]
-	var lit := on or controls.is_held(name)
-	_panel(r, lit)
-	var w := r.size.x
-	var col := Color8(255, 223, 162) if lit else Color8(255, 244, 221)
-	var fs := _sz(12.0 * clampf(r.size.y / P(44), 0.8, 1.5))
-	if icon != "" and r.size.y > P(38):
-		var ik := minf(P(19), r.size.y * 0.36)
-		_icon(icon, Vector2(r.get_center().x, r.position.y + r.size.y * 0.33), ik, _c(Color8(255, 223, 162)))
-		_text(Vector2(r.position.x, r.position.y + r.size.y * 0.8), main, col, fs, HORIZONTAL_ALIGNMENT_CENTER, w)
-		return
-	if top != "":
-		_text(Vector2(r.position.x, r.position.y + r.size.y * 0.42), top, Color8(247, 207, 139), _sz(10.56), HORIZONTAL_ALIGNMENT_CENTER, w, 0.7)
-		_text(Vector2(r.position.x, r.position.y + r.size.y * 0.78), main, col, _sz(12.24), HORIZONTAL_ALIGNMENT_CENTER, w, 0.7)
-		return
-	_text(Vector2(r.position.x, r.position.y + r.size.y * 0.5 + fs * 0.36), main, col, fs, HORIZONTAL_ALIGNMENT_CENTER, w)
-	if bottom != "":
-		_text(Vector2(r.position.x, r.position.y + r.size.y - fs * 0.3), bottom, col, fs, HORIZONTAL_ALIGNMENT_CENTER, w)
-
-## 鍵上的線條圖示（舊版 --icon）：lock 四角框中間菱形、part 左右箭頭、free 準星、target 循環箭頭
-func _icon(kind: String, c: Vector2, k: float, col: Color) -> void:
-	var w := maxf(1.0, k * 0.09)
-	var h := k / 2.0
-	match kind:
-		"lock":
-			for d: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				var o := c + d * h
-				draw_polyline([o - Vector2(d.x * h * 0.45, 0), o, o - Vector2(0, d.y * h * 0.45)], col, w)
-			draw_polyline([c + Vector2(0, -h * 0.42), c + Vector2(h * 0.42, 0), c + Vector2(0, h * 0.42), c + Vector2(-h * 0.42, 0), c + Vector2(0, -h * 0.42)], col, w, true)
-		"part":
-			for row: float in [-0.3, 0.3]:
-				var y := c.y + row * k
-				var dir := 1.0 if row < 0.0 else -1.0
-				draw_line(Vector2(c.x - h, y), Vector2(c.x + h, y), col, w, true)
-				var tip := Vector2(c.x + h * dir, y)
-				draw_polyline([tip + Vector2(-dir * h * 0.4, -h * 0.35), tip, tip + Vector2(-dir * h * 0.4, h * 0.35)], col, w, true)
-		"free":
-			draw_arc(c, h * 0.72, 0, TAU, 24, col, w, true)
-			for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-				draw_line(c + d * h * 0.38, c + d * h, col, w, true)
-			draw_circle(c, w * 0.9, col)
-		"target":
-			draw_arc(c, h * 0.8, -PI * 0.15, PI * 1.25, 24, col, w, true)
-			var tip := c + Vector2(cos(-PI * 0.15), sin(-PI * 0.15)) * h * 0.8
-			draw_polyline([tip + Vector2(-h * 0.45, -h * 0.05), tip, tip + Vector2(-h * 0.05, h * 0.45)], col, w, true)
-			draw_circle(c, w * 1.1, col)
-
-## 圓形開火鍵（舊版雙圈）：外圈深色陰影、細亮邊，裡面一圈金色是裝填進度（滿圈＝裝填好）
-func _round_button(name: String, top: String, main: String, count: String, reload: float, dead: bool) -> void:
-	if not controls.buttons.has(name):
-		return
-	_fade = layout.fade(name)
-	var r: Rect2 = controls.buttons[name]
-	var c := r.get_center()
-	var rad := r.size.x / 2.0
-	var held := controls.is_held(name)
-	draw_circle(c, rad + P(3), _c(Color8(15, 12, 8, 107)))
-	draw_circle(c, rad, _c(Color8(13, 11, 9, 170)))
-	draw_circle(c, rad * 0.8, _c(Color8(23, 19, 14, 150) if not held else Color8(70, 54, 28, 190)))
-	draw_arc(c, rad - maxf(0.5, P(0.5)), 0, TAU, 64, _c(Color8(255, 240, 203, 178)), maxf(1.0, P(1)), true)
-	var ring := rad - P(7)
-	var rw := maxf(2.0, P(2.6))
-	draw_arc(c, ring, 0, TAU, 64, _c(Color(1, 1, 1, 0.125)), rw, true)
-	var ready := 1.0 - clampf(reload, 0.0, 1.0)
-	if dead:
-		draw_arc(c, ring, 0, TAU, 64, _c(RED), rw, true)
-	elif ready > 0.0:
-		draw_arc(c, ring, -PI / 2.0, -PI / 2.0 + TAU * ready, 64, _c(Color8(235, 205, 145)), rw, true)
-	var w := r.size.x
-	var k := rad / P(42)
-	_text(Vector2(r.position.x, c.y - P(19) * k + _sz(11.4 * k) * 0.36), top, Color8(239, 203, 139), _sz(11.4 * k), HORIZONTAL_ALIGNMENT_CENTER, w, 2.5 * k)
-	_text(Vector2(r.position.x, c.y - P(3) * k + _sz(14.76 * k) * 0.36), main, RED if dead else Color8(255, 245, 220), _sz(14.76 * k), HORIZONTAL_ALIGNMENT_CENTER, w, 1.18 * k)
-	_text(Vector2(r.position.x, c.y + P(16) * k + _sz(16.8 * k) * 0.36), count, Color8(255, 245, 220), _sz(16.8 * k), HORIZONTAL_ALIGNMENT_CENTER, w)
-	_fade = 1.0
+	var state := "on" if on else ("dn" if controls.is_held(name) else "")
+	if HudLayout.ROUND.has(name):
+		_k.round_key(r, icon, label, count, state, off, progress)
+	else:
+		_k.plate_key(r, icon, label, state, off, kind, count, progress)
+	_k.fade = 1.0
 
 func _screen(world: Vector3) -> Vector2:
 	return view.to_screen(world)
@@ -437,27 +375,29 @@ func _draw() -> void:
 			_text(Vector2(0, s.y * 0.11 + _fs * 1.8), _banner, YELLOW, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 		_notes.draw(self)
 		if controls.buttons.has("skip"):
-			_button("skip", "", "跳過")
+			_button("skip", "skip", "跳過")
 		return
 	_vignette(s)
 	_notes.draw(self)
 	if over:
-		draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 0.45))
-		_text(Vector2(0, s.y / 2.0 - _u), "座機損毀　作戰目標已經達成" if mission and mission.completed() else "座機損毀　作戰失敗", RED, _fs * 2, HORIZONTAL_ALIGNMENT_CENTER, s.x)
-		_button("again", "", "返回基地")
+		draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 0.55))
+		var saved := mission and mission.completed()
+		_k.dialog(layout.dialog(s), "skull", "座機損毀", "作戰目標已經達成，這場算作戰勝利。" if saved else "作戰失敗。擊毀與已完成目標的補給券會保留，拿不到任務獎勵。", Cockpit.RED)
+		_button("again", "exit", "返回基地")
 		return
 	if asking_evac:
-		draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 0.45))
+		draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 0.55))
 		var all_done := mission != null and mission.completed()
-		_text(Vector2(0, s.y / 2.0 - _u * 2.0), "呼叫撤離", YELLOW, _fs * 2, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 		var blocked := evac_blocked()
-		var why := "附近還有交戰中的敵人，回收機無法降落。先脫離接觸（60 公尺內沒有交戰中的敵人）。" if blocked else ("作戰目標已全部完成，撤離後就是作戰勝利，並獲得任務獎勵。" if all_done else "作戰目標還沒全部完成，現在撤離拿不到任務獎勵；擊毀與目標取得的補給券會保留。")
-		_text(Vector2(0, s.y / 2.0), why, RED if blocked else TEXT, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
-		_button("evac_yes", "", "無法撤離" if blocked else "撤離返回基地")
-		_button("evac_no", "", "取消")
+		_k.dialog(layout.dialog(s), "evac", "呼叫撤離", "附近還有交戰中的敵人，回收機無法降落。先脫離接觸，60 公尺內不能有交戰中的敵人。" if blocked else ("作戰目標已全部完成，撤離後就是作戰勝利，並獲得任務獎勵。" if all_done else "作戰目標還沒全部完成，現在撤離拿不到任務獎勵。擊毀與已完成目標的補給券會保留。"),
+			Cockpit.AMBER, Cockpit.RED if blocked else Cockpit.INK)
+		_button("evac_yes", "evac", "現在不能撤離" if blocked else "撤離返回基地", "", false, blocked, -1.0, "" if blocked else "red")
+		_button("evac_no", "close", "取消")
 		return
 	if map_open:
-		_draw_tac_map(s)
+		draw_rect(Rect2(Vector2.ZERO, s), Color(0.03, 0.032, 0.033, 0.94))
+		_k.plate("plate", _tac_rect(s).grow(P(6)))
+		TacSide.draw(self, _k)
 		return
 	if rig.scope_k > 0.5:              # 推進瞄準鏡過一半才換成鏡框
 		_draw_scope(s)
@@ -469,125 +409,127 @@ func _draw() -> void:
 	TagMarks.draw(self, combat, view, _u)
 	if rig.watch == null:              # 看飛機的時候準星沒有意義，不畫
 		_draw_aim(s, player)
-	_draw_compass(s)
-	# 橫幅
+	# 羅盤：左邊讓開任務牌、右邊讓開敵人命中螢幕
 	var cx := s.x / 2.0
+	var brief: Rect2 = controls.buttons["brief"]
+	var foe_left := _foe_rect.position.x if _foe_rect.end.x > cx and _foe_rect.position.y < P(60) else s.x
+	Gauges.compass(_k, cx, clampf(minf(cx - brief.end.x, foe_left - cx) - P(14), P(46), P(128)), MapGeo.heading(rig.orbit))
+	# 橫幅
 	banner_box = Rect2()
 	if _banner_t > 0.0:
-		var bfs := _sz(10.2)
-		var bw := minf(s.x * 0.7, font.get_string_size(_banner, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x + P(60))
-		var br := Rect2(cx - bw / 2.0, P(62), bw, P(21))
-		banner_box = br
-		var dk := Color8(17, 15, 10, 222)
-		var cl := Color(dk, 0.0)
-		draw_polygon([br.position, Vector2(cx, br.position.y), Vector2(cx, br.end.y), Vector2(br.position.x, br.end.y)], [cl, dk, dk, cl])
-		draw_polygon([Vector2(cx, br.position.y), Vector2(br.end.x, br.position.y), br.end, Vector2(cx, br.end.y)], [dk, cl, cl, dk])
-		_text(Vector2(br.position.x, br.position.y + P(14.5)), _banner, Color8(255, 242, 204), bfs, HORIZONTAL_ALIGNMENT_CENTER, bw, 1.2)
+		var bw := minf(s.x * 0.7, _k.width(_banner, 10.6) + P(44))
+		var by := layout.goals(s, mission.objectives.size()).end.y + P(3) if brief_open and mission else P(60)
+		banner_box = Rect2(cx - bw / 2.0, by, bw, P(24))
+		_k.fade = clampf(_banner_t * 2.0, 0.0, 1.0)
+		_k.plate("panel", banner_box)
+		_k.text(banner_box.get_center() - Vector2(0, P(1)), _banner, 10.6, Color8(255, 222, 130), HORIZONTAL_ALIGNMENT_CENTER, bw - P(20))
+		_k.fade = 1.0
 	if controls.buttons.has("map"):
-		_draw_minimap(controls.buttons["map"])
-	# 左上：任務名稱、作戰目標、擊毀數
-	var brief: Rect2 = controls.buttons["brief"]
-	var bx := brief.position.x
-	_text(Vector2(bx, brief.position.y + P(19)), mission.title if mission and mission.title != "" else str(map.info.get("sn", "")), Color8(255, 244, 220), _sz(15), HORIZONTAL_ALIGNMENT_LEFT, -1, 1.65)
-	if mission:
-		_text(Vector2(bx, brief.position.y + P(41)), "目標達成　按「撤離」返回基地" if mission.completed() else "作戰目標　%d / %d %s" % [mission.done_count(), mission.objectives.size(), "︿" if brief_open else "﹀"], Color8(241, 206, 142), _sz(11.52), HORIZONTAL_ALIGNMENT_LEFT, -1, 0.8)
-	if not brief_open:
-		var kx := bx
-		_text(Vector2(kx, brief.position.y + P(70)), "擊毀", Color8(255, 242, 215), _sz(11.4), HORIZONTAL_ALIGNMENT_LEFT, -1, 0.46)
-		_text(Vector2(kx + P(28), brief.position.y + P(70)), str(kills), Color8(221, 191, 131), _sz(11.4))
-	_button("set", "", "設定")
+		_k.fade = layout.fade("map")
+		_k.plate("plate", (controls.buttons["map"] as Rect2).grow(P(5)))
+		_k.fade = 1.0
+	Gauges.brief(_k, brief, mission.title if mission and mission.title != "" else str(map.info.get("sn", "")), mission, kills, brief_open)
+	_button("set", "set", "")
 	_flight_button()
-	_evac_button()
-	# 耐久與速度（舊版：小字標題、大數字加單位、底下一條進度）
+	_button("evac", "evac", "撤離", "", false, false, -1.0, "red")
+	# 兩個圓儀表：車體耐久、行進速度
 	var hull := player.hull()
 	var hp := maxf(hull.hp, 0.0) / hull.max_hp
 	var kmh := player.vel.length() * 3.6
-	_stat(Vector2(cx - P(128), s.y - P(74)), "車體耐久", str(roundi(hp * 100.0)), "%", hp, RED if hp < 0.35 else Color8(255, 244, 220))
-	_stat(Vector2(cx + P(44), s.y - P(74)), "行進速度", str(roundi(kmh)), "km/h", clampf(kmh / 40.0, 0.0, 1.0), Color8(255, 244, 220))
-	_draw_stick(s)
+	Gauges.dial(_k, layout.gauges[0], "車體耐久", str(roundi(hp * 100.0)), "%", hp, true, hp < 0.35)
+	Gauges.dial(_k, layout.gauges[1], "行進速度", str(roundi(kmh)), "km/h", kmh / 40.0)
+	var held := controls.stick.length() > 0.0
+	_k.stick(controls.stick_origin if held else Vector2(s.x - P(84) if controls.stick_right else P(84), s.y - P(81)), controls.stick_radius, controls.stick)
 	# 按鍵
-	_button("free", "", "返回" if rig.free else "自由", "", "free", rig.free)
-	if controls.buttons.has("rng_up"):
-		_button("rng_up", "", "距離 ＋")
-		_button("rng_dn", "", "距離 －")
-	if controls.buttons.has("scope"):
-		_button("scope", "", "退出" if rig.scope else "瞄準鏡")
-	if controls.buttons.has("shoulder"):
-		_button("shoulder", "", "右肩 ⇄" if rig.shoulder > 0.0 else "左肩 ⇄")
-	_button("lock", "", "解鎖" if pilot.targeting.auto or pilot.targeting.foe != null else "鎖定", "", "lock", pilot.targeting.auto)
-	_button("part", "", "部位", "", "part")
-	_button("target", "", "換目標", "", "target")
-	for sl in pilot.slots:
-		var dead := sl.part == null or not sl.part.alive
-		var arm := "右臂" if sl.arm == "R" else "左臂"
-		var label := {"can": "88 長砲" if sl.long else "主砲", "gat": "機砲", "rkt": "火箭"}.get(sl.kind, sl.kind) as String
-		var count := str(int(sl.shells.get(pilot.shell, 0))) if sl.kind == "can" else str(sl.ammo)
-		var reload := 0.0 if sl.kind == "gat" else sl.cooldown / pilot.reload_time(sl)
-		var b := pilot.button_of(sl)
-		if controls.is_cancelling(b):
-			label = "取消"
-		elif controls.is_held(b) and not dead and sl.ammo > 0:
-			label = "連射" if sl.kind == "gat" else "放開射擊"
-		if not dead and not editing and not pilot.usable(sl):
-			var fixing := pilot.repair.busy(sl.part)
-			dead = not fixing
-			label = "修理中" if fixing else "停擺"
-			count = "%d s" % ceili(pilot.repair.left() if fixing else pilot.repair.patch_left(sl.part))
-			_round_button(b, arm, label, count, 1.0, dead)
-			continue
-		_round_button(b, arm, "損毀" if dead else ("彈盡" if sl.ammo <= 0 else label), count, reload, dead)
+	_button("free", "exit" if rig.free else "free", "返回" if rig.free else "自由", "", rig.free)
+	_button("rng_up", "plus", "距離")
+	_button("rng_dn", "minus", "距離")
+	_button("scope", "exit" if rig.scope else "scope", "退出" if rig.scope else "瞄準鏡")
+	_button("shoulder", "swap", "右肩" if rig.shoulder > 0.0 else "左肩")
+	_button("lock", "aim", "解鎖" if pilot.targeting.auto or pilot.targeting.foe != null else "鎖定", "", pilot.targeting.auto)
+	_button("part", "part", "部位")
+	_button("target", "next", "換目標")
+	_fire_keys()
 	_repair_button()
-	_button("shell", "", str(Arsenal.SHELLS[pilot.shell].name))
-	var back_names := {"msl": "飛彈", "how": "曲射砲", "rep": "維修背包", "amm": "彈藥背包"}
-	if pilot.back != "":
-		var state := "%.1f s" % pilot.back_cooldown if pilot.back_cooldown > 0.0 else str(pilot.back_ammo)
-		if pilot.back_charge > 0.0:
-			state = "進行中 %.1f" % pilot.back_charge
-		var usable := pilot.back_alive() and pilot.back_ammo > 0
-		if pilot.back == "rep":
-			state = "備件 %d" % pilot.repair.spares
-		if not pilot.back_alive():
-			state = "損毀"
-		elif pilot.back_ammo <= 0 and pilot.back_charge <= 0.0:
-			state = "用完"
-		_button("back", "副武器", "%s　%s" % [back_names.get(pilot.back, pilot.back), state])
-		if controls.buttons.has("back"):
-			var bk: Rect2 = controls.buttons["back"]
-			if not usable and pilot.back_charge <= 0.0:
-				draw_rect(bk, Color(0.05, 0.045, 0.04, 0.55 * layout.fade("back")))
-			elif pilot.back_progress() < 1.0:
-				draw_rect(Rect2(bk.position.x, bk.end.y - P(2), bk.size.x * pilot.back_progress(), P(2)), Color(YELLOW, layout.fade("back")))
+	_button("shell", {"ap": "ap", "he": "fB", "apds": "fA"}[pilot.shell], str(Arsenal.SHELLS[pilot.shell].name))
+	_back_button()
 	if controls.buttons.has("smoke"):
-		_button("smoke", "", "煙幕 %d" % pilot.smoke_left)
+		_button("smoke", "smoke", "煙幕", str(pilot.smoke_left), false, pilot.smoke_left <= 0)
 	if controls.buttons.has("store"):
 		var name := "左手補彈" if pilot.carried == "L" else "右手補彈"
 		if pilot.store_charge > 0.0:
 			name = "作業中 %.1f" % (3.0 - pilot.store_charge)
 		elif pilot.store_target() == null:
 			name = "物資待命"
-		_button("store", "", name)
+		_button("store", "crate", name, "", false, pilot.store_target() == null, pilot.store_charge / 3.0 if pilot.store_charge > 0.0 else -1.0)
 	if Game.settings.get("fps", false):
 		var fps := Engine.get_frames_per_second()
 		_text(Vector2(P(16), s.y - P(6)), "幀數 %d" % roundi(fps), RED if fps < 25.0 else DIM, _sz(9.5))
-	_draw_brief()
+	if brief_open and mission:         # 展開的作戰目標清單最後畫，蓋在按鍵上面
+		Gauges.goals(_k, layout.goals(s, mission.objectives.size()), mission)
 	if _report_t > 0.3:
 		_draw_report(s)
 
-## 「維修」鍵：上面寫備件數、下面寫免費大修要幾秒；修理中寫還要幾秒，再按一次就用備件（battle/repair.gd）
+## 兩顆開火鍵：主砲是紅的，機砲與火箭是黑的（兩臂都沒有主砲時，右臂那顆紅）
+func _fire_keys() -> void:
+	var cannon := pilot.slots.any(func(q) -> bool: return q.kind == "can")
+	for sl in pilot.slots:
+		var b := pilot.button_of(sl)
+		if not controls.buttons.has(b):
+			continue
+		var dead := sl.part == null or not sl.part.alive
+		var label := {"can": "88 長砲" if sl.long else "主砲", "gat": "機砲", "rkt": "火箭"}.get(sl.kind, sl.kind) as String
+		var count := str(int(sl.shells.get(pilot.shell, 0))) if sl.kind == "can" else str(sl.ammo)
+		var ready := 1.0 if sl.kind == "gat" else 1.0 - clampf(sl.cooldown / pilot.reload_time(sl), 0.0, 1.0)
+		var mode := "dn" if controls.is_held(b) else ""
+		if controls.is_cancelling(b):
+			label = "取消"
+		elif controls.is_held(b) and not dead and sl.ammo > 0:
+			label = "連射" if sl.kind == "gat" else "放開射擊"
+		if dead or sl.ammo <= 0:
+			label = "損毀" if dead else "彈盡"
+			mode = "off"
+		elif not editing and not pilot.usable(sl):
+			var fixing := pilot.repair.busy(sl.part)
+			label = "修理中" if fixing else "停擺"
+			count = "%d 秒" % ceili(pilot.repair.left() if fixing else pilot.repair.patch_left(sl.part))
+			mode = "" if fixing else "off"
+			ready = 0.0
+		_k.fade = layout.fade(b)
+		_k.fire_key(controls.buttons[b], sl.kind == "can" or (not cannon and sl.arm == "R"), "右臂" if sl.arm == "R" else "左臂",
+			{"can": "shells", "gat": "gun", "rkt": "rkt"}.get(sl.kind, "shells"), label, count, ready, mode)
+		_k.fade = 1.0
+
+## 背部掛載（飛彈、曲射砲、維修背包、彈藥背包）
+func _back_button() -> void:
+	if pilot.back == "":
+		return
+	var names := {"msl": ["msl", "飛彈"], "how": ["how", "曲射砲"], "rep": ["tools", "備件"], "amm": ["reserve", "補彈"]}
+	var it: Array = names.get(pilot.back, ["more", pilot.back])
+	var state := "%.1f 秒" % pilot.back_cooldown if pilot.back_cooldown > 0.0 else str(pilot.back_ammo)
+	if pilot.back_charge > 0.0:
+		state = "%.1f 秒" % pilot.back_charge
+	if pilot.back == "rep":
+		state = str(pilot.repair.spares)
+	var off := pilot.back_charge <= 0.0 and not (pilot.back_alive() and pilot.back_ammo > 0)
+	if not pilot.back_alive():
+		state = "損毀"
+	elif off:
+		state = "用完"
+	_button("back", it[0], it[1], state, false, off, pilot.back_progress() if not off else -1.0)
+
+## 「維修」鍵：平常寫備件數與免費大修要幾秒；修理中寫還要幾秒，再按一次就用備件（battle/repair.gd）
 func _repair_button() -> void:
 	if not controls.buttons.has("repair"):
 		return
 	var fix := pilot.repair
 	if not fix.working:
-		_button("repair", "備件 %d" % fix.spares, "維修" if editing else "維修 %ds" % ceili(fix.estimate()))
+		_fix_total = 0.0
+		_button("repair", "tools", "維修", "備件 %d" % fix.spares if editing or fix.spares > 0 else "%d 秒" % ceili(fix.estimate()))
 		return
-	var sec := ceili(fix.left())
-	if fix.quick:
-		_button("repair", "搶修中", "%d s" % sec, "", "", true)
-	elif fix.spares > 0:
-		_button("repair", "修理中 %d" % sec, "用備件 %d" % fix.spares, "", "", true)
-	else:
-		_button("repair", "修理中", "%d s" % sec, "", "", true)
+	_fix_total = maxf(_fix_total, fix.left())
+	var done := 1.0 - fix.left() / maxf(0.1, _fix_total)
+	_button("repair", "tools", "用備件 %d" % fix.spares if fix.spares > 0 and not fix.quick else ("搶修中" if fix.quick else "修理中"), "%d 秒" % ceili(fix.left()), true, false, done)
 
 ## 按住座機受損圖：每個受損的部位、還剩多少、扣掉哪些性能
 func _draw_report(s: Vector2) -> void:
@@ -595,172 +537,29 @@ func _draw_report(s: Vector2) -> void:
 	if rows.is_empty():
 		rows = [["手臂與腿沒有損壞", 0]]
 	rows.append(["備件　%d／%d 份" % [pilot.repair.spares, pilot.repair.room], 0])
-	var size := _sz(11.4)
-	var step := size * 1.45
+	var step := P(17)
 	var w := P(60)
 	for r: Array in rows:
-		w = maxf(w, font.get_string_size(str(r[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + P(20))
-	var h := step * rows.size() + P(10)
+		w = maxf(w, _k.width(str(r[0]), 10.8) + P(34))
+	var h := step * rows.size() + P(16)
 	var at := Vector2(clampf(_self_rect.get_center().x - w / 2.0, P(6), s.x - w - P(6)), _self_rect.position.y - h - P(6))
 	if at.y < P(6):
 		at.y = _self_rect.end.y + P(6)
-	var box := Rect2(at, Vector2(w, h))
-	draw_rect(box, Color(BG, 0.92))
-	draw_rect(box, Color(LINE, 0.6), false, maxf(1.0, P(1)))
+	_k.plate("panel", Rect2(at, Vector2(w, h)))
 	for i in rows.size():
-		_text(at + Vector2(P(10), P(5) + step * (i + 0.76)), str(rows[i][0]), [TEXT, TEXT, YELLOW, RED][rows[i][1]], size)
+		var y := at.y + P(6) + step * (i + 0.5)
+		_k.lamp(Vector2(at.x + P(12), y), P(8), ["", "g", "y", "r"][rows[i][1]])
+		_k.text(Vector2(at.x + P(22), y), str(rows[i][0]), 10.8, [Cockpit.INK, Cockpit.INK, Cockpit.AMBER, Cockpit.RED][rows[i][1]])
 
-## 上方中央的羅盤（舊版）：每 15 度一個數字（正方位寫北、東北…），每 5 度一根短刻度，中間一個小三角與「000°」
-func _draw_compass(s: Vector2) -> void:
-	var deg := MapGeo.heading(rig.orbit)
-	var cx := s.x / 2.0
-	var per := P(2.4)                  # 每度幾像素（舊版每 15 度 36 像素）
-	var half := P(162)
-	var names := {0: "北", 45: "東北", 90: "東", 135: "東南", 180: "南", 225: "西南", 270: "西", 315: "西北"}
-	var tick := Color8(235, 214, 173)
-	var lw := maxf(1.0, P(1))
-	for a in range(0, 360, 5):
-		var off := fposmod(a - deg + 180.0, 360.0) - 180.0
-		var x := cx + off * per
-		if absf(x - cx) > half:
-			continue
-		var fade := clampf((half - absf(x - cx)) / P(40), 0.0, 1.0)
-		var major := a % 15 == 0
-		draw_line(Vector2(x, P(28) if major else P(30)), Vector2(x, P(33)), Color(tick, fade * (0.95 if major else 0.6)), lw)
-		if major:
-			_text(Vector2(x - P(18), P(23)), str(names.get(a, a)), Color(Color8(255, 244, 220), fade), _sz(12), HORIZONTAL_ALIGNMENT_CENTER, P(36))
-	var mk := Vector2(cx, P(34))
-	draw_colored_polygon([mk, mk + Vector2(P(4), P(5)), mk + Vector2(-P(4), P(5))], Color8(255, 228, 171))
-	var box := Rect2(cx - P(28), P(39), P(56), P(20))
-	var dk := Color8(9, 9, 5, 173)
-	var cl := Color(dk, 0.0)
-	draw_polygon([box.position, Vector2(cx, box.position.y), Vector2(cx, box.end.y), Vector2(box.position.x, box.end.y)], [cl, dk, dk, cl])
-	draw_polygon([Vector2(cx, box.position.y), Vector2(box.end.x, box.position.y), box.end, Vector2(cx, box.end.y)], [dk, cl, cl, dk])
-	_text(Vector2(box.position.x, box.position.y + P(15)), "%03d°" % (roundi(deg) % 360), Color8(255, 228, 171), _sz(13.92), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 1.1)
-
-## 下方的數值（車體耐久、行進速度）：小字標題、大數字加單位、底下一條 84×3 的進度
-func _stat(p: Vector2, title: String, value: String, unit: String, frac: float, col: Color) -> void:
-	var w := P(84)
-	_text(Vector2(p.x, p.y + P(13)), title, Color8(241, 206, 142), _sz(12), HORIZONTAL_ALIGNMENT_CENTER, w, 1.2)
-	var big := _sz(24)
-	var small := _sz(12)
-	var vw := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
-	var uw := font.get_string_size(unit, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x + P(3)
-	var x0 := p.x + (w - vw - uw) / 2.0
-	_text(Vector2(x0, p.y + P(43)), value, col, big)
-	_text(Vector2(x0 + vw + P(3), p.y + P(43)), unit, Color8(241, 206, 142), small)
-	var bar := Rect2(p.x, p.y + P(53), w, maxf(2.0, P(3)))
-	draw_rect(bar, Color(1, 1, 1, 0.19))
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(frac, 0.0, 1.0), bar.size.y)), Color8(218, 196, 149) if col != RED else RED)
-
-## 撤離鍵（舊版）：左右淡出的深色帶，上下各一條淡金線
-func _evac_button() -> void:
-	if not controls.buttons.has("evac"):
-		return
-	_fade = layout.fade("evac")
-	var r: Rect2 = controls.buttons["evac"]
-	var held := controls.is_held("evac")
-	var dk := Color8(60, 48, 26, 200) if held else Color8(24, 21, 16, 170)
-	dk = _c(dk)
-	var cl := Color(dk, 0.0)
-	var cx := r.get_center().x
-	draw_polygon([r.position, Vector2(cx, r.position.y), Vector2(cx, r.end.y), Vector2(r.position.x, r.end.y)], [cl, dk, dk, cl])
-	draw_polygon([Vector2(cx, r.position.y), Vector2(r.end.x, r.position.y), r.end, Vector2(cx, r.end.y)], [dk, cl, cl, dk])
-	var line := _c(Color8(247, 222, 171, 114))
-	draw_rect(Rect2(r.position, Vector2(r.size.x, maxf(1.0, P(1)))), line)
-	draw_rect(Rect2(Vector2(r.position.x, r.end.y - maxf(1.0, P(1))), Vector2(r.size.x, maxf(1.0, P(1)))), line)
-	var fs := _sz(12.6 * clampf(r.size.y / P(36), 0.8, 1.5))
-	_text(Vector2(r.position.x + P(2), r.get_center().y + fs * 0.36), "撤離", Color8(255, 244, 220), fs, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 4.0)
-	_fade = 1.0
-
-## 「按住看」支援機：字的顏色照飛機還剩多少耐久變（照舊版）
+## 「按住看」支援機：下緣一條是飛機還剩多少耐久
 func _flight_button() -> void:
 	var f := support.nearest_flight()
-	if f == null or not controls.buttons.has("fly"):
-		return
-	var r: Rect2 = controls.buttons["fly"]
-	var left := clampf(f.hp / f.max_hp, 0.0, 1.0)
-	_panel(r, controls.is_held("fly"))
-	var fs := _sz(12.0)
-	_text(Vector2(r.position.x, r.get_center().y + fs * 0.36), "按住看 %s　%d / %d" % [str(Support.KINDS[f.kind].plane), ceili(maxf(f.hp, 0.0)), int(f.max_hp)],
-		Color8(255, 123, 102) if left < 0.3 else (Color8(240, 192, 76) if left < 0.6 else Color8(240, 223, 186)), fs, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	if f != null:
+		_button("fly", "plane", "按住看%s" % str(Support.KINDS[f.kind].plane), "", false, false, clampf(f.hp / f.max_hp, 0.0, 1.0))
 
-## 搖桿（舊版）：外圈深色環帶加 12 根金色刻度、虛線內圈，中間的握把有小金點；沒按的時候停在左下角
-func _draw_stick(s: Vector2) -> void:
-	var held := controls.stick.length() > 0.0
-	var R := controls.stick_radius
-	var rest := Vector2(s.x - P(84) if controls.stick_right else P(84), s.y - P(81))
-	var sc := controls.stick_origin if held else rest
-	draw_arc(sc, R + P(1), 0, TAU, 64, Color(0, 0, 0, 0.27), maxf(1.0, P(1)), true)
-	draw_arc(sc, R * 0.745, 0, TAU, 64, Color8(17, 16, 14, 102), R * 0.51, true)
-	draw_circle(sc, R * 0.49, Color8(9, 8, 7, 18))
-	draw_arc(sc, R, 0, TAU, 64, Color8(255, 230, 185, 145), maxf(1.0, P(1)), true)
-	var gold := Color8(240, 205, 140, 215)
-	for i in 12:
-		var a := -PI / 2.0 + i * TAU / 12.0
-		var d := Vector2(cos(a), sin(a))
-		draw_line(sc + d * R * (0.78 if i % 3 == 0 else 0.81), sc + d * R * 0.9, gold, maxf(1.0, P(1.6)), true)
-	for i in 36:                         # 虛線內圈
-		var a0 := i * TAU / 36.0
-		draw_arc(sc, R * 0.6, a0, a0 + TAU / 72.0, 3, Color8(255, 230, 185, 110), maxf(1.0, P(0.8)), true)
-	var n := R * 0.44
-	var np := sc + controls.stick * R
-	draw_circle(np, n + P(3), Color8(30, 24, 18, 119))
-	draw_circle(np, n, Color8(19, 18, 14, 189))
-	draw_circle(np, n * 0.86, Color8(40, 35, 25, 150))
-	draw_arc(np, n * 0.9, 0, TAU, 48, Color8(16, 15, 11, 102), maxf(1.0, P(3)), true)
-	draw_arc(np, n, 0, TAU, 48, Color8(255, 231, 175, 201), maxf(1.0, P(1)), true)
-	draw_circle(np, maxf(2.0, n * 0.12), Color8(243, 213, 158))
-
-## 展開的作戰目標清單（最後畫，蓋在按鍵上面）
-func _draw_brief() -> void:
-	if not (brief_open and mission):
-		return
-	var todo := mission.objectives.filter(func(ob: Mission.Objective): return not ob.done())
-	var box := Rect2((controls.buttons["brief"] as Rect2).position.x, (controls.buttons["brief"] as Rect2).position.y + P(48), _u * 16.0, _fs * (1.4 * todo.size() + 2.0))
-	draw_rect(box, Color(0.05, 0.045, 0.035, 0.92))
-	draw_rect(Rect2(box.position, Vector2(maxf(2.0, _u * 0.12), box.size.y)), YELLOW)
-	_text(box.position + Vector2(_u * 0.6, _fs * 1.3), "擊毀 %d" % kills, DIM)
-	for i in todo.size():
-		_text(box.position + Vector2(_u * 0.6, _fs * (2.7 + i * 1.4)), "・%s　剩 %d" % [todo[i].name, todo[i].left], TEXT)
-
-## 小地圖：整張戰區，白色箭頭是座機，紅點是附近還活著的敵人，灰點是殘骸，金色菱形是還沒完成的作戰目標
-## 小地圖上看不看得到這台敵人：46 公尺內，交戰中的小隊放寬到 75 公尺（照舊版），光學觀測與紅外線探照燈再放大；曳光指示標記中的不管多遠都看得到
+## 小地圖上看不看得到這台敵人（規則在 battle/mini_map.gd）
 func on_minimap(u: Unit) -> bool:
-	var b := combat.ai.brain(u) if combat.ai else null
-	return u.alive and (combat.tagged(u) or u.pos.distance_to(combat.player.pos) < (75.0 if b and b.squad.fighting else 46.0) * pilot.scan)
-
-func _draw_minimap(r: Rect2) -> void:
-	_fade = layout.fade("map")
-	draw_rect(r.grow(P(3)), _c(Color8(18, 15, 10, 119)))
-	draw_rect(r, _c(Color8(12, 11, 9)))
-	if _map_tex:
-		draw_texture_rect(_map_tex, r, false, _c(Color.WHITE))
-	var to_map := func(x: float, z: float) -> Vector2:
-		return r.position + MapGeo.on_map(x, z) * r.size
-	var player := combat.player
-	for u in combat.units:
-		if on_minimap(u):
-			draw_circle(to_map.call(u.pos.x, u.pos.z), maxf(1.5, _u * 0.12), _c(RED))
-			if combat.tagged(u):
-				draw_arc(to_map.call(u.pos.x, u.pos.z), maxf(2.5, _u * 0.24), 0, TAU, 16, _c(YELLOW), maxf(1.0, _u * 0.07))
-	for w in combat.wrecks:
-		if is_instance_valid(w):
-			draw_circle(to_map.call(w.pos.x, w.pos.z), maxf(1.2, _u * 0.09), _c(Color(0.55, 0.52, 0.47)))
-	if mission:
-		for ob in mission.objectives:
-			var at := ob.at
-			if at != Vector3.INF:
-				var q: Vector2 = to_map.call(at.x, at.z)
-				var m := maxf(2.5, _u * 0.24)
-				draw_colored_polygon([q + Vector2(0, -m), q + Vector2(m, 0), q + Vector2(0, m), q + Vector2(-m, 0)], _c(Color(0.94, 0.75, 0.3)))
-	var p: Vector2 = to_map.call(player.pos.x, player.pos.z)
-	var f := MapGeo.arrow(sin(rig.orbit), cos(rig.orbit))
-	var side := Vector2(-f.y, f.x)
-	var k := _u * 0.45
-	draw_colored_polygon([p + f * k, p - f * k * 0.7 + side * k * 0.6, p - f * k * 0.7 - side * k * 0.6], _c(Color.WHITE))
-	draw_rect(r, _c(Color8(228, 200, 144, 170)), false, maxf(1.0, P(1)))
-	_fade = 1.0
+	return _mini.shows(u)
 
 ## 瞄準鏡的框：中間一個圓是看得到的範圍，圓外壓暗（不是全黑，還看得到介面與周圍的動靜）；十字線留中間一段空白給散布圈；下面寫放大倍率。
 ## 分劃線有幾種樣式可以換（ui/scope_reticle.gd，系統設定「瞄準鏡分劃」）。
@@ -920,49 +719,13 @@ func _draw_foe_view(player: Unit) -> void:
 		_marquee(Vector2(r.end.x - P(4) - pw - lw, by), t, col, fs, lw + 0.5)
 		_text(Vector2(r.end.x - P(4) - pw, by), pct, col, fs)
 
-## 畫面四周壓暗（照舊版橫向版面）：下緣最深、上緣次之，左上角再多一塊
+## 畫面四周壓暗：儀表自己有底板，下緣只要淡淡一層；上緣照舊（敵人命中螢幕下面那條字是疊在這層上的，不能動）
 func _vignette(s: Vector2) -> void:
 	var dark := Color(0.035, 0.035, 0.03)
 	var clear := Color(dark, 0.0)
-	draw_polygon([Vector2(0, s.y), Vector2(s.x, s.y), Vector2(s.x, s.y * 0.73), Vector2(0, s.y * 0.73)], [Color(dark, 0.91), Color(dark, 0.91), clear, clear])
+	draw_polygon([Vector2(0, s.y), Vector2(s.x, s.y), Vector2(s.x, s.y * 0.78), Vector2(0, s.y * 0.78)], [Color(dark, 0.6), Color(dark, 0.6), clear, clear])
 	draw_polygon([Vector2(0, 0), Vector2(s.x, 0), Vector2(s.x, s.y * 0.28), Vector2(0, s.y * 0.28)], [Color(dark, 0.71), Color(dark, 0.71), clear, clear])
-	var pts := PackedVector2Array([Vector2.ZERO])
-	var cols := PackedColorArray([Color(dark, 0.8)])
-	for i in 9:
-		var a := PI / 2.0 * i / 8.0
-		pts.append(Vector2(cos(a) * s.x * 0.46, sin(a) * s.y * 0.55))
-		cols.append(clear)
-	draw_polygon(pts, cols)
 
 func _tac_rect(s: Vector2) -> Rect2:
 	var t := map.terrain_data
 	return layout.tac_rect(s, t.ground_size.x / t.ground_size.y)
-
-## 戰術地圖：整張戰區放大，每 100 公尺一格；紅點是還活著的敵人，金色菱形是還沒完成的作戰目標，黃色箭頭是座機
-func _draw_tac_map(s: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, s), Color(0.04, 0.04, 0.035, 0.95))
-	var r := _tac_rect(s)
-	var small := _sz(9.5)
-	var px := r.end.x + _u * 2.0
-	var line := 0
-	if mission:
-		_text(Vector2(px, r.position.y + _fs * 1.2), mission.title, YELLOW, _fs * 2)
-		_text(Vector2(px, r.position.y + _fs * 3.2), "作戰目標 %d／%d　擊毀 %d" % [mission.done_count(), mission.objectives.size(), kills], TEXT)
-		for ob in mission.objectives:
-			_text(Vector2(px, r.position.y + _fs * (4.8 + line * 1.2)), "%s %s" % ["◆" if not ob.done() else "－", ob.name] + ("　已完成" if ob.done() else "　剩 %d" % ob.left), DIM if ob.done() else TEXT)
-			line += 1
-	var y := r.position.y + _fs * 4.8             # 敵情在目標清單右邊，不壓到下面的派機鍵
-	if theater:
-		for l: Array in TacIntel.lines(combat, theater):
-			_text(Vector2(px + _u * 14.0, y), l[0], DIM if l[1] else Color(0.86, 0.72, 0.55), small)
-			y += _fs * 1.2
-	_text(Vector2(px, r.end.y - _u * 11.8), "友軍支援：選一種、點地圖上的格子、確認派機", DIM, small)
-	for key in ["drop", "recon", "bomb", "fix"]:
-		var kd: Dictionary = Support.KINDS[key]
-		_button("sup_" + key, "", "%s%s %d/%d" % ["● " if order == key else "", str(kd.n), int(support.left[key]), int(kd.quota)])
-	var ready := order != "" and order_cell.x >= 0
-	_button("sup_go", "", "確認派機　%s → %s" % [str(Support.KINDS[order].n), Support.cell_name(order_cell.x, order_cell.y)] if ready else "確認派機（先選支援與格子）")
-	_text(Vector2(px, r.end.y - _u * 4.2), "紅點 敵方　橘點 偵察到的敵方　◆ 作戰目標　▲ 座機　可拖曳、兩指縮放", DIM, small)
-	_button("map_close", "", "關閉地圖")
-	_button("tac_in", "", "＋")
-	_button("tac_out", "", "－")

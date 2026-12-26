@@ -17,7 +17,7 @@ const VIEWS := ["foe_view", "self_view"]      # 受損圖只是看的，沒有�
 const HISTORY := 80
 
 var layout: HudLayout            # 介面目前的版面（查每一項現在在哪）
-var font: FontFile
+var _k: Cockpit                  # 面板與按鍵的畫法和戰場同一套
 var work := {}                   # 名稱 → {x, y, k, h, a, hide}（中心在螢幕的比例位置、大小倍率、觸控範圍是外觀的幾倍、不透明度、隱藏）；"stick" → {right}
 var _past: Array[Dictionary] = []
 var _future: Array[Dictionary] = []
@@ -32,6 +32,7 @@ var _bar := {}                   # 面板上的鍵：名稱 → 範圍
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	work = Game.custom(Game.edit_slot).duplicate(true)
+	_k = Cockpit.new(self)
 
 ## 某一項現在的設定（只看，不會加進內容）
 func _look(name: String) -> Dictionary:
@@ -146,6 +147,7 @@ func _panel() -> Rect2:
 
 func _draw() -> void:
 	var u := layout.u
+	_k.unit = u / 12.0
 	var bad := overlaps()
 	for name: String in HudLayout.EDITABLE:
 		var r := layout.rect_of(name)
@@ -167,18 +169,17 @@ func _draw() -> void:
 		return
 	var box := _panel()
 	if _folded:
-		_key("fold", Rect2(box.get_center().x - u * 3.0, box.position.y, u * 6.0, u * 2.6), "展開")
+		_key("fold", Rect2(box.get_center().x - u * 3.0, box.position.y, u * 6.0, u * 2.6), "展開", "hand")
 		return
-	draw_rect(box, Color(Hud.BG, 0.9))
-	draw_rect(box, Color(Hud.LINE, 0.6), false, 1.0)
+	_k.plate("panel", box.grow(u * 0.35))
 	var x := box.position.x + u * 0.6
 	var y := box.position.y + u * 0.5
 	var w := box.size.x - u * 1.2
 	var slot := str(HudLayout.LAYOUTS[4 + Game.edit_slot][1])
-	_line(Vector2(x, y), w, "編輯%s　%s" % [slot, "選取：" + str(HudLayout.EDITABLE[_picked]) if _picked != "" else "點一項來選取，拖曳來搬動"], Hud.YELLOW)
+	_line(Vector2(x, y), w, "編輯%s　%s" % [slot, "選取：" + str(HudLayout.EDITABLE[_picked]) if _picked != "" else "點一項來選取，拖曳來搬動"], Cockpit.AMBER)
 	y += u * 1.6
 	var note := "觸控重疊：" + "、".join(bad.map(func(n: String) -> String: return HudLayout.EDITABLE[n])) if not bad.is_empty() else "紅框＝觸控重疊　虛線＝觸控範圍"
-	_line(Vector2(x, y), w, note, Hud.RED if not bad.is_empty() else Hud.DIM)
+	_line(Vector2(x, y), w, note, Cockpit.RED if not bad.is_empty() else Cockpit.DIM)
 	y += u * 1.6
 	var half := (w - u * 0.6) / 2.0
 	var i := 0
@@ -186,38 +187,32 @@ func _draw() -> void:
 		_dial(key, Rect2(x + (i % 2) * (half + u * 0.6), y + floorf(i / 2.0) * u * 2.7, half, u * 2.4))
 		i += 1
 	var hidden: bool = _picked != "" and _look(_picked).get("hide", false)
-	_key("hide", Rect2(x + half + u * 0.6, y + u * 2.7, half, u * 2.4), "取消隱藏" if hidden else "隱藏這一項", _picked != "")
+	_key("hide", Rect2(x + half + u * 0.6, y + u * 2.7, half, u * 2.4), "取消隱藏" if hidden else "隱藏這一項", "eye", _picked != "")
 	y += u * 5.4
-	var row := [["undo", "復原", not _past.is_empty()], ["redo", "重做", not _future.is_empty()], ["preset", "載入" + str(HudLayout.LAYOUTS[(_preset + 1) % 4][1]), true], ["fold", "收合", true]]
+	var row := [["undo", "復原", "left", not _past.is_empty()], ["redo", "重做", "right", not _future.is_empty()], ["preset", "載入" + str(HudLayout.LAYOUTS[(_preset + 1) % 4][1]), "hand", true], ["fold", "收合", "minus", true]]
 	var bw := (w - u * 1.8) / 4.0
 	for k in row.size():
-		_key(row[k][0], Rect2(x + k * (bw + u * 0.6), y, bw, u * 2.4), row[k][1], row[k][2])
+		_key(row[k][0], Rect2(x + k * (bw + u * 0.6), y, bw, u * 2.4), row[k][1], row[k][2], row[k][3])
 	y += u * 2.7
-	_key("cancel", Rect2(x, y, half, u * 2.4), "取消")
-	_key("save", Rect2(x + half + u * 0.6, y, half, u * 2.4), "儲存並套用")
+	_key("cancel", Rect2(x, y, half, u * 2.4), "取消", "close")
+	_key("save", Rect2(x + half + u * 0.6, y, half, u * 2.4), "儲存並套用", "check")
 
 ## 一組加減鍵：名稱、－、現在的百分比、＋
 func _dial(key: String, r: Rect2) -> void:
 	var u := layout.u
 	var on := _picked != "" and not (key == "h" and VIEWS.has(_picked))
 	var v := clampf(float(_look(_picked).get(key, 1.0)), DIALS[key][1], DIALS[key][2]) if on else 1.0
-	_line(r.position + Vector2(0, u * 0.45), u * 5.0, DIALS[key][0], Hud.TEXT if on else Hud.DIM)
-	_key(key + "-", Rect2(r.position.x + u * 5.0, r.position.y, u * 2.9, r.size.y), "－", on and v > float(DIALS[key][1]) + 0.01)
-	_line(Vector2(r.position.x + u * 7.9, r.position.y + u * 0.45), r.size.x - u * 10.8, "%d%%" % roundi(v * 100.0) if on else "—", Hud.TEXT if on else Hud.DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	_key(key + "+", Rect2(r.end.x - u * 2.9, r.position.y, u * 2.9, r.size.y), "＋", on and v < float(DIALS[key][2]) - 0.01)
+	_line(r.position + Vector2(0, u * 0.45), u * 5.0, DIALS[key][0], Cockpit.INK if on else Cockpit.DIM)
+	_key(key + "-", Rect2(r.position.x + u * 5.0, r.position.y, u * 2.9, r.size.y), "", "minus", on and v > float(DIALS[key][1]) + 0.01)
+	_k.digits(Rect2(r.position.x + u * 8.1, r.position.y + u * 0.3, r.size.x - u * 11.2, r.size.y - u * 0.7), "%d%%" % roundi(v * 100.0) if on else "—", 12.0, Cockpit.AMBER if on else Cockpit.DIM)
+	_key(key + "+", Rect2(r.end.x - u * 2.9, r.position.y, u * 2.9, r.size.y), "", "plus", on and v < float(DIALS[key][2]) - 0.01)
 
 ## 面板上的一顆鍵。on＝false 是現在不能按（變暗、也不收觸控）
-func _key(name: String, r: Rect2, text: String, on := true) -> void:
+func _key(name: String, r: Rect2, text: String, icon: String, on := true) -> void:
 	if on:
 		_bar[name] = r
-	draw_rect(r, Hud.BG)
-	draw_rect(r, Hud.LINE if on else Color(Hud.LINE, 0.3), false, maxf(1.0, layout.u * 0.08))
-	_line(r.position + Vector2(0, r.size.y * 0.5 - layout.u * 0.75), r.size.x, text, Hud.TEXT if on else Color(Hud.DIM, 0.6), HORIZONTAL_ALIGNMENT_CENTER)
+	_k.plate_key(r, icon, text, "", not on)
 
 ## 一行字：p 是這一行的左上角（行高 1.5 u），放不下就縮小
-func _line(p: Vector2, width: float, text: String, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	var fs := roundi(layout.u)
-	var full := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	if full > width:
-		fs = maxi(8, floori(fs * width / full))
-	draw_string(font, p + Vector2(0, layout.u * 0.75 + fs * 0.38), text, align, width, fs, col)
+func _line(p: Vector2, width: float, text: String, col: Color) -> void:
+	_k.text(p + Vector2(0, layout.u * 0.75), text, 12.0, col, HORIZONTAL_ALIGNMENT_LEFT, width)

@@ -28,6 +28,7 @@
 | `scripts/ui/settings_page.gd` | 系統設定的內容，選單與戰場共用 |
 | `scripts/ui/battle_settings.gd` | 戰場裡的「設定」：暫停、打開設定面板、關掉接著打 |
 | `scripts/ui/ui_theme.gd` | 選單共用的外觀：字型、面板、按鍵 |
+| `scripts/ui/icons.gd` | 全部圖示（圖集 `assets/ui/icons.png`，148 個），戰場與選單共用 |
 | `scripts/battle/mission.gd` | 作戰目標的追蹤與勝敗判定 |
 | `scenes/battle.tscn`、`scripts/battle/battle.gd` | 戰場：把畫面、地圖、鏡頭、操作、特效、單位、戰鬥規則組起來 |
 | `scripts/battle/part.gd` | 單位的一個部位：耐久、裝甲、種類、對應的模型與材質 |
@@ -79,7 +80,11 @@
 | `scripts/world/grass.gd`、`grass_data.gd` | 跟著座機走的草地 |
 | `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
 | `scripts/input/touch_controls.gd` | 觸控與鍵鼠輸入：多指各管各的（按鍵、搖桿、轉鏡頭）、開火鍵拖曳與取消；鍵盤用引擎的按鍵對應（InputMap）登記 |
-| `scripts/ui/hud.gd` | 戰場介面：搖桿、開火鍵、自由瞄準與鎖定鍵、羅盤、小地圖、戰術地圖、作戰目標、耐久與速度、準星、戰場文字、橫幅、四周壓暗、作戰失敗畫面 |
+| `scripts/ui/hud.gd` | 戰場介面的總管：更新資料、把各塊畫出來、準星、戰場文字、橫幅、右上角的敵人命中部位螢幕、作戰失敗畫面 |
+| `scripts/ui/battle/cockpit.gd` | 戰場畫面「車內儀表板」的零件：鐵板、圓鍵、開火鍵、指示燈、數字窗、對話框（材質在 `assets/ui/cockpit.png`） |
+| `scripts/ui/battle/gauges.gd` | 儀表：羅盤、速度與耐久錶、任務簡報條、作戰目標清單 |
+| `scripts/ui/battle/mini_map.gd` | 小地圖 |
+| `scripts/ui/battle/tac_side.gd` | 戰術地圖右邊那一欄：目標、支援、登陸點 |
 | `scripts/ui/hud_layout.gd` | 戰場介面的版面：每顆按鍵與受損圖的位置、按鍵配置的預設組與自訂 |
 | `scripts/ui/layout_editor.gd` | 自訂按鍵配置的編輯模式：拖曳、外觀大小、觸控範圍、不透明度、隱藏、復原重做、從現成配置開始、觸控重疊警告 |
 | `scripts/ui/tag_marks.gd` | 曳光指示（天賦）的標記：被機砲打中的敵人頭上的小三角 |
@@ -109,6 +114,9 @@
 | `assets/sfx/`、`assets/music/` | 音效取樣（由舊版 `snd.js` 匯出，CC0）與三首音樂（出處見 `assets/music/CREDITS.txt`） |
 | `assets/fonts/px.woff2` | 像素字型（Fusion Pixel 12px，和舊版同一套；授權見同資料夾的 px-LICENSE.txt） |
 | `assets/fonts/serif.woff2`、`serif-semibold.woff2` | 介面的明體（思源宋體，只收遊戲用到的字，由 `tools/bake_font.py` 產生，**產生出來的，不手改**；新增介面文字後要重跑；授權見 serif-LICENSE.txt） |
+| `assets/fonts/sans-bold.woff2` | 戰場儀表板的黑體粗體（思源黑體，同樣由 `tools/bake_font.py` 產生，不手改） |
+| `assets/ui/icons.png`、`icons.json` | 圖示圖集（`tools/bake_icons.py` 產生，不手改） |
+| `assets/ui/cockpit.png`、`cockpit.json`、`wrinkle.png`、`paper.webp` | 介面材質：儀表板鐵板與按鍵、漆面皺紋、米黃紙（`tools/bake_skins.py` 產生，不手改） |
 | `assets/models/*.res` | 419 個模型（由舊版 `bl.js` 轉成 Godot 原生網格，**產生出來的，不手改**） |
 | `assets/units/*.scn`、`catalog.json` | 座機、68 種單位的場景與清單；`pm_*.scn` 是座機各配備選項的模型（**產生出來的，不手改**） |
 | `assets/maps/brv/` | 等級一戰區：地面資料、各分區的場景物件、小地圖、地圖資料（小隊編成、任務、登陸點、道路、增援出發點）（**產生出來的，不手改**） |
@@ -125,6 +133,8 @@
 | `tools/bake_mods.mjs` | 把舊版整備改裝的選項說明轉成 `assets/data/mods.json`（**產生出來的，不手改**） |
 | `tools/bake_minimap.gd` | 照舊版做小地圖底圖 `assets/maps/<圖>/minimap.png`（樹籬、大型物件；**產生出來的，不手改**，地圖或場景物件更新時重跑） |
 | `tools/bake_font.py` | 收集程式與資料裡用到的字，做成介面明體字型子集 |
+| `tools/bake_icons.py` | 用程式畫出全部圖示，排成圖集 |
+| `tools/bake_skins.py` | 用程式算出介面材質（鐵板、按鍵、紙） |
 | `tools/bake_icon.py`、`assets/icon/` | 從封面圖 `assets/title/abendrot.webp` 裁出 Android App 圖示（圖檔**產生出來的，不手改**；換封面時重跑，並把 `boot.gd` 的 `SHELL` 加一） |
 | `tools/android_template.sh` | 裝 Android 的 Gradle 打包範本到 `android/`（不進倉庫）並編譯 Google 登入外掛；匯出 APK 前要先跑 |
 | `tools/bake_hq.mjs`、`tools/import_hq.gd` | 把舊版基地機庫場景轉成 `assets/maps/hq.scn` |

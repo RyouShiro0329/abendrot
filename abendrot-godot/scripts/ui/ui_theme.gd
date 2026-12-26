@@ -28,6 +28,7 @@ static var _font: FontFile
 static var _pad := 4.0           # 目前畫面的按鍵內距（make() 時記下來，select() 要用）
 static var _serif: FontFile
 static var _bold: FontFile
+static var _sans: FontFile
 
 ## 像素字型（戰場上的小數字、受損圖等仍用它）
 static func font() -> FontFile:
@@ -47,6 +48,14 @@ static func serif(semibold := false) -> FontFile:
 			f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 			f.hinting = TextServer.HINTING_LIGHT
 	return _bold if semibold else _serif
+
+## 黑體粗體：戰場畫面「車內儀表板」的刻字（ui/battle/cockpit.gd）
+static func sans() -> FontFile:
+	if _sans == null:
+		_sans = load("res://assets/fonts/sans-bold.woff2")
+		_sans.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+		_sans.hinting = TextServer.HINTING_LIGHT
+	return _sans
 
 ## 加了字距的明體（spacing＝每個字後面多空幾個像素，舊版的 letter-spacing）
 static func spaced(spacing: float, semibold := false) -> Font:
