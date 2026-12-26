@@ -1,64 +1,53 @@
 extends "res://tests/battle_case.gd"
-# 平常一直在冒的煙有沒有來源：崖坡草火要有火苗、有一整片焦地（不是從一個點冒白煙）；車輛從排氣管冒煙；引擎被打掉的車冒黑煙起火；火砲工事不冒。
-# 為什麼要查：2026-12-26 主人問「為什麼煙會從土裡面冒出來」，才發現草火搬漏了火苗，車輛的引擎煙整段漏搬，之前的檢查都沒抓到。
+# 煙只能有原因：沒受傷的車、火砲工事、地面都不會自己冒煙（主人 2026-12-26：「那些沒必要的煙霧就不用加了」）；引擎被打掉的車才冒黑煙起火，座機快不行時才冒煙。
+# 為什麼要查：2026-12-26 主人問「為什麼煙會從土裡面冒出來」。
 # 用法：godot --headless --fixed-fps 30 --path abendrot-godot -s tests/idle-smoke.gd -- --norotate --battle --nocine --at=-200,-640 --grace=99 --calm --seed=3
 
 func cases() -> void:
 	bt._ended = true
-	var gf: GrassFires = null
-	for c in bt.view.world.get_children():
-		if c is GrassFires:
-			gf = c
-	say(gf != null and gf.spots.size() >= 4, "崖坡上有草火", "%d 處" % (gf.spots.size() if gf else 0))
-	if gf == null:
-		return
-	var bad := 0
-	for s in gf.spots:
-		if not Gfx.terrain.data.surface(s.x, s.z) in [0, 1, 11]:
-			bad += 1
-		for u: Unit in bt.combat.units:
-			if Vector2(u.pos.x - s.x, u.pos.z - s.z).length() < 15.0 and u.is_static:
-				bad += 1
-	say(bad == 0, "草火燒在草地上，不貼著工事", "%d 處不對" % bad)
-
 	var me: Unit = bt.player
-	var at := gf.spots[0]
-	me.place(at.x, at.z - 20.0, 0.0)
-	var got := await _watch(at, 9.0, 90)
-	say(got.fire >= 60, "草火看得到火苗", "3 秒 %d 個" % got.fire)
-	say(got.smoke >= 8 and got.wide > 5.0, "煙從一整條火線升起，不是一個點", "3 秒 %d 口，散在 %.1f 公尺寬" % [got.smoke, got.wide])
-	say(got.under == 0, "煙和火都在地面上", "%d 顆在土裡" % got.under)
-
-	# 車輛：把其他單位藏起來，一次看一台
 	for u: Unit in bt.combat.units:
 		u.visible = false
+	# 崖坡上：以前草火冒煙的地方
+	for x: float in [-250.0, -120.0, 60.0, 200.0]:
+		me.place(x, MapGeo.cliff(x) + 40.0, 0.0)
+		await seconds(1.0)               # 等座機的腳站穩，落腳的塵土不算
+		var g := await _watch(me.pos, 120.0, 45)
+		say(g.smoke == 0 and g.fire == 0, "崖坡 x=%d 沒有從土裡冒出來的煙" % int(x), "1.5 秒煙 %d、火 %d" % [g.smoke, g.fire])
+	# 車輛：一次看一台
 	me.place(-400, 400, 0.0)
-	var spot := Vector3(-392, 0, 418)
+	var side := 0.0
 	for id: String in ["m_tm", "m_gs"]:
+		side -= 22.0
 		var u := nearest(id)
 		u.visible = true
 		u.vel = Vector3.ZERO
-		u.place(spot.x, spot.z, 0.0)
+		u.place(-385 + side, 418, 0.0)     # 錯開，免得量到前一台殘骸的煙
 		await wait(4)
-		var a := await _watch(Vector3.ZERO, 2.0, 60, func() -> Vector3: return u.body_point((u.data.exh as Array)[0]))
-		say(a.smoke >= 6 and a.fire == 0, id + " 從排氣管冒淡煙", "2 秒 %d 口，火 %d" % [a.smoke, a.fire])
+		var a := await _watch(Vector3.ZERO, 6.0, 60, func() -> Vector3: return u.pos)
+		say(a.high == 0 and a.fire == 0, id + " 沒受傷不冒煙", "2 秒車身上煙 %d、火 %d" % [a.high, a.fire])
+		var hull := u.hull()
+		var hp := hull.hp
 		bt.combat.break_part(u.parts["eng"], Vector3(0, 0, 1))
 		await wait(6)
 		var b := await _watch(Vector3.ZERO, 1.5, 40, func() -> Vector3: return u.body_point(u.data.fireP))
 		say(b.smoke >= 5 and b.fire >= 5, id + " 引擎打掉後冒煙起火", "1.3 秒煙 %d、火 %d" % [b.smoke, b.fire])
+		say(hp - hull.hp > 2.0, id + " 燒著的時候車體一直掉耐久", "掉了 %.1f" % (hp - hull.hp))
+		hull.hp = 1.0
+		await seconds(1.0)
+		say(not u.alive, id + " 燒完就報廢", "")
+		await seconds(1.6)
 		u.visible = false
-	var gun := nearest("h669")
-	gun.visible = true
-	me.place(gun.pos.x - 25.0, gun.pos.z, 0.0)
-	await wait(10)
-	var n := await _watch(gun.pos, 7.0, 60)
-	say(n.smoke == 0, "砲廓平常不冒煙", "2 秒 %d 口" % n.smoke)
+	me.place(-300, 480, 0.0)
+	await wait(6)
+	var h := me.hull()
+	h.hp = h.max_hp * 0.2
+	var low := await _watch(Vector3.ZERO, 4.0, 45, func() -> Vector3: return me.pos)
+	say(low.high >= 4, "座機車體剩兩成會冒煙", "1.5 秒 %d 口" % low.high)
 
-## 看 frames 幀，數這附近新產生的煙和火（粒子在下一幀才寫進池子，先從 _fresh 讀）。車會自己開走，所以 follow 每幀給位置
+## 看 frames 幀，數這附近新產生的煙和火（粒子在下一幀才寫進池子，先從 _fresh 讀）。high＝離地 0.8 公尺以上的煙（腳邊的塵土不算）。車會自己開走，所以 follow 每幀給位置
 func _watch(at: Vector3, radius: float, frames: int, follow := Callable()) -> Dictionary:
-	var r := {"smoke": 0, "fire": 0, "wide": 0.0, "under": 0}
-	var lo := Vector2.INF
-	var hi := -Vector2.INF
+	var r := {"smoke": 0, "fire": 0, "high": 0}
 	for i in frames:
 		await process_frame
 		if follow.is_valid():
@@ -66,13 +55,10 @@ func _watch(at: Vector3, radius: float, frames: int, follow := Callable()) -> Di
 		for d: Particles.Dot in bt.fx.particles._fresh:
 			if Vector2(d.pos.x - at.x, d.pos.z - at.z).length() > radius:
 				continue
-			if d.pos.y < Gfx.height(d.pos.x, d.pos.z):
-				r.under += 1
 			if d.kind == 3:
 				r.fire += 1
 			elif d.kind == 0:
 				r.smoke += 1
-				lo = lo.min(Vector2(d.pos.x, d.pos.z))
-				hi = hi.max(Vector2(d.pos.x, d.pos.z))
-	r.wide = (hi - lo).length() if r.smoke > 0 else 0.0
+				if d.pos.y > Gfx.height(d.pos.x, d.pos.z) + 0.8:
+					r.high += 1
 	return r

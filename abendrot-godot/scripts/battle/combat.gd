@@ -40,10 +40,12 @@ var player_rkt := 1.0                # 座機的爆風打在敵方腿與履帶�
 signal fitting_lost(what: String)
 var clock := 0.0
 var _small_label := 0.0              # 機砲命中的數字不要每發都跳
+var _tally := HitTally.new()          # 座機被小口徑打中的傷害字
 
 func _process(dt: float) -> void:
 	clock += dt
 	_small_label -= dt
+	_tally.step(dt, self)
 	var burning: Array[Unit] = wrecks.duplicate()
 	if player and not player.alive:
 		burning.append(player)
@@ -150,10 +152,13 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 		_kit_wear(d)
 		var lp := at + Vector3(0, 1.35, 0)
 		if ric:
-			if big:
-				noted.emit(lp, "跳彈 -" + str(roundi(d)), "g")
+			var said := "跳彈 -" + str(roundi(d)) if big else _tally.ricochet(d)
+			if said != "":
+				noted.emit(lp, said, "g")
 		elif big:
 			noted.emit(lp, ("致命一擊 " if crit else "") + p.label + " -" + str(roundi(d)), "r")
+		else:
+			_tally.add(p, d, at)
 	p.hp -= d
 	last_ricochet = ric
 	if from_player and big and not ric and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < Progress.rack_chance():
@@ -468,7 +473,7 @@ func kill(u: Unit, ammo: bool) -> void:
 				if _alive(u, k):
 					break_part(u.parts[k], Vector3.UP, true)
 	if not u.is_player:
-		noted.emit(c + Vector3(0, 2.5, 0), "擊毀" if ammo else "喪失戰鬥能力", "r")
+		noted.emit(c + Vector3(0, 2.5, 0), "擊毀" if ammo else "喪失戰鬥能力", "k")
 		units.erase(u)
 		wrecks.append(u)
 	killed.emit(u, ammo)
@@ -517,5 +522,6 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 			if map.props[j] != null and z.kind != "solid" and Vector2(z.x - p.x, z.z - p.z).length() < 2.5:
 				hit_prop(j, Vector3(z.x, 0.6, z.z), 60.0, true)
 	else:
+		Sound.i.tear(o)
 		fx.splinter(o, 30 if p.kind == "brick" else 16, col, 4.5, 0.36 if p.kind == "brick" else 0.28)
 		fx.dust(o, 12, 1.3, col)

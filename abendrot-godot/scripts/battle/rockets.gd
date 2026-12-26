@@ -12,6 +12,7 @@ class Shell:
 	var damage := 0.0            # 爆風傷害（0＝用預設）
 	var home: Part               # 追蹤的部位（沒有＝照拋物線飛）
 	var whistled := false        # 落下前的呼嘯聲播過了沒
+	var mark := Vector3.INF      # 座機自己打的曲射砲：落點在地上閃紅光，看得到會打在哪
 	var exclude: Array[RID] = []
 
 var combat: Combat
@@ -35,6 +36,8 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	s.home = home
 	if by:
 		s.exclude = by.hit_rids.duplicate()
+	if big and by and by.is_player:
+		s.mark = to
 	_shells.append(s)
 	if big:
 		return
@@ -81,6 +84,8 @@ func _process(dt: float) -> void:
 				_explode(s, at, from_player)
 			continue
 		_trail(s, dir, step, dt)
+		if s.mark != Vector3.INF and randf() < dt * 30.0:
+			fx.dot(s.mark + Vector3(0, 0.3, 0), Vector3.ZERO, 1.1, Color(1, 0.25, 0.15), 0.07, 1).fade = false
 		keep.append(s)
 	_shells = keep
 

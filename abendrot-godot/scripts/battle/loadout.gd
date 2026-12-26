@@ -85,6 +85,21 @@ func fix() -> void:
 	if int(mod.ap) + int(mod.he) + int(mod.apds) <= 0:
 		mod.ap = room
 
+## 配彈加減 n 發。載滿的時候加高爆彈或硬芯彈，會自動用穿甲彈的位置換；減掉的也補回穿甲彈（照舊版）
+func shift_shell(kind: String, n: int) -> void:
+	var free := capacity("can") - int(mod.ap) - int(mod.he) - int(mod.apds)
+	var swap := kind != "ap"
+	if n > 0:
+		n = mini(n, free + (int(mod.ap) if swap else 0))
+		if swap:
+			mod.ap = int(mod.ap) - maxi(0, n - free)
+	else:
+		n = maxi(n, -int(mod[kind]))
+		if swap:
+			mod.ap = int(mod.ap) - n
+	mod[kind] = int(mod[kind]) + n
+	fix()
+
 ## 國籍件與套件的倍率
 func factors() -> Dictionary:
 	return Fittings.factors(mod, Supply.kit_on)

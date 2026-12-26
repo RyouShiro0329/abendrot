@@ -3,6 +3,8 @@ extends Node3D
 ## 一台單位（座機、敵機、火砲、工事、載具）。節點樹與 data 由 tools/import_models.gd 從模型資料產生；
 ## 這裡負責材質、部位、命中外形、移動、身體姿勢與落腳。傷害規則在 battle/combat.gd，武器在 battle/ 底下，不寫在這個檔案。
 
+## 腿斷了或被擊毀，車體重重摔到地上的那一刻（飛機墜地在 battle/ai/air.gd）
+signal fell
 ## 腳踩到地上時發出（位置、腳掌朝向）
 signal stepped(at: Vector3, foot_yaw: float)
 
@@ -333,6 +335,10 @@ func _pose(dt: float) -> void:
 	if _drop < drop_target:        # 擊毀後車體往下掉
 		_drop_vel += 9.0 * dt
 		_drop = minf(drop_target, _drop + _drop_vel * dt)
+		if _drop >= drop_target:
+			if _drop_vel > 1.5 and drop_target > 1.0 and not data.get("air", false):
+				fell.emit()
+			_drop_vel = 0.0
 	_tilt = _tilt.lerp(tilt_target, minf(1.0, dt * 5.0))
 	var stride := 0.0
 	for l in _legs:

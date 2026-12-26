@@ -450,24 +450,22 @@ func _main_options(col: VBoxContainer) -> void:
 func _ammo_options(col: VBoxContainer) -> void:
 	var lo := Game.loadout
 	var room := lo.capacity("can")
-	col.add_child(_para("一門短砲最多 %d 發；88 長砲管照比例換算成 %d 發。戰場上按「彈種」切換。" % [room, lo.capacity("c88")], 11.0, Color8(188, 183, 169)))
+	col.add_child(_para("一門短砲最多 %d 發；88 長砲管照比例換算成 %d 發。載滿時加別種彈，會自動換掉穿甲彈。戰場上按「彈種」切換。" % [room, lo.capacity("c88")], 11.0, Color8(188, 183, 169)))
 	for k in ["ap", "he", "apds"]:
 		var open := Progress.unlocked("shell", k)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", roundi(P(3)))
-		var name := _txt("%s　%d 發%s" % [str(Arsenal.SHELLS[k].name), int(lo.mod[k]), "" if open else "（需天賦）"], 11.16, Color8(222, 216, 202) if open else UiTheme.OFF_TEXT)
+		var name := _txt("%s　%s" % [str(Arsenal.SHELLS[k].name), "%d 發" % int(lo.mod[k]) if open else "未解鎖"], 11.16, Color8(222, 216, 202) if open else UiTheme.OFF_TEXT)
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name.custom_minimum_size = Vector2(0, P(29))
 		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(name)
-		for step in [-5, 5]:
+		for step: int in [-5, -1, 1, 5]:
 			var b := _box_button("%+d" % step, func():
-				var total := int(lo.mod.ap) + int(lo.mod.he) + int(lo.mod.apds)
-				lo.mod[k] = clampi(int(lo.mod[k]) + step, 0, int(lo.mod[k]) + room - total)
-				lo.fix()
+				lo.shift_shell(k, step)
 				lo.save()
 				show_page(""), false, open, 10.5)
-			b.custom_minimum_size = Vector2(P(30), P(26))
+			b.custom_minimum_size = Vector2(P(26) if X(0.24) > P(225) else P(20.5), P(26))      # 16:9 的螢幕這一欄比較窄
 			row.add_child(b)
 		col.add_child(row)
 		col.add_child(_para(_mod_desc("ammo", k), 10.5, Color8(168, 160, 144)))

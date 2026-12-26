@@ -18,14 +18,7 @@ const TEXT := Color(0.91, 0.86, 0.75)
 const DIM := Color(0.62, 0.57, 0.48)
 const RED := Color(0.88, 0.29, 0.23)
 const YELLOW := Color(0.95, 0.78, 0.35)
-const STYLES := {"r": RED, "y": YELLOW, "g": Color(0.72, 0.72, 0.7), "w": Color(1, 1, 1), "o": Color(0.95, 0.6, 0.3)}
-
-## 一段浮在戰場上的文字
-class Note:
-	var at: Vector3
-	var text: String
-	var color: Color
-	var age := 0.0
+const STYLES := {"k": RED, "r": RED, "y": YELLOW, "g": Color(0.72, 0.72, 0.7), "w": Color(1, 1, 1), "o": Color(0.95, 0.6, 0.3)}
 
 var view: PixelView
 var controls: TouchControls
@@ -36,6 +29,7 @@ var map: GameMap
 var font: FontFile
 var mission: Mission
 var support: Support
+var theater: Theater
 var order := ""                  # 戰術地圖上選了哪種支援
 var order_cell := Vector2i(-1, -1)
 var _shown_extras := []          # 上次排版時有哪些臨時的鍵
@@ -45,9 +39,11 @@ var asking_evac := false         # 正在問要不要撤離
 
 var _u := 20.0
 var _fs := 12
-var _notes: Array[Note] = []
+var _notes := BattleNotes.new()
 var _banner := ""
 var _banner_t := 0.0
+var banner_box := Rect2()         # 橫幅現在佔的位置，浮在戰場上的字會避開（battle_notes.gd）
+var _banner_hold := 0.0          # 這段時間內，次要的橫幅不能蓋掉現在這一則
 var _map_tex: ImageTexture
 var cine := "":                  # 過場中（字幕）：只畫上下黑邊、字幕與跳過鍵
 	set(v):
@@ -93,11 +89,7 @@ func _ready() -> void:
 		_tac_tex = MapArt.ground(map.terrain_data)            # 戰術地圖照舊版只畫地表（tacImg）
 	combat.noted.connect(note)
 	combat.announced.connect(banner)
-	combat.killed.connect(func(u: Unit, _ammo: bool):
-		if u == combat.player:
-			over = true
-		else:
-			kills += 1)
+	combat.killed.connect(_on_killed)
 	_self_view.self_view = true
 	_tac.map = map
 	_tac.combat = combat
@@ -147,7 +139,16 @@ func _on_button(name: String, inside: bool) -> void:
 			if order != "" and order_cell.x >= 0 and support.send(order, order_cell.x, order_cell.y):
 				order = ""
 				order_cell = Vector2i(-1, -1)
+				map_open = false       # 派出去就關圖，才看得到「前往」「遭擊落」的橫幅
 		"brief": brief_open = not brief_open
+
+## 敵機被擊毀：擊毀數加一、出橫幅。座機被擊毀：留 1.5 秒看它垮下來，再出失敗畫面（照舊版）
+func _on_killed(u: Unit, ammo: bool) -> void:
+	if u != combat.player:
+		kills += 1
+		banner("敵機擊毀　彈藥殉爆" if ammo else "敵機失去戰力", true)
+		return
+	get_tree().create_timer(1.5, false).timeout.connect(func(): over = true)
 
 ## 過場結束：介面花 1.2 秒淡入
 func fade_in() -> void:
@@ -162,19 +163,21 @@ func evac_blocked() -> bool:
 			return true
 	return false
 
-## 在戰場某一點跳出一段文字
+## 在戰場某一點跳出一段文字（該不該顯示由 message_filter.gd 決定）。style "k"＝擊毀類的大字
 func note(at: Vector3, text: String, style: String) -> void:
-	var n := Note.new()
-	n.at = at
-	n.text = text
-	n.color = STYLES.get(style, TEXT)
-	_notes.append(n)
-	if _notes.size() > 10:
-		_notes.pop_front()
+	if not MessageFilter.shows(text):
+		return
+	_notes.add(at, text, STYLES.get(style, TEXT), style == "k")
+	if MessageFilter.warns(text):
+		banner(text)
 
-func banner(text: String) -> void:
+## 上方的橫幅。minor＝次要的（擊毀敵機），不會蓋掉剛出現的警告或任務訊息
+func banner(text: String, minor := false) -> void:
+	if not MessageFilter.shows(text) or (minor and _banner_hold > 0.0):
+		return
 	_banner = text
 	_banner_t = 4.0
+	_banner_hold = 0.0 if minor else 2.5
 
 ## 只有這一刻才有的鍵（位置在 hud_layout.gd）；和上次排版時不一樣就重排
 func _extras() -> Array:
@@ -234,10 +237,9 @@ func _layout() -> void:
 	controls.buttons = layout.buttons
 
 func _process(dt: float) -> void:
-	for n in _notes:
-		n.age += dt
-	_notes = _notes.filter(func(n: Note): return n.age < 1.6)
+	_notes.step(dt)
 	_banner_t -= dt
+	_banner_hold -= dt
 	if (cine != "") != controls.buttons.has("skip"):
 		_layout()
 	var plain := not over and not asking_evac and cine == ""
@@ -413,15 +415,15 @@ func _draw() -> void:
 			_text(Vector2(_u * 2.0, s.y * 0.89 - _u * 0.8), mission.title, TEXT)
 		if _banner_t > 0.0:
 			_text(Vector2(0, s.y * 0.11 + _fs * 1.8), _banner, YELLOW, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
-		_draw_notes()
+		_notes.draw(self)
 		if controls.buttons.has("skip"):
 			_button("skip", "", "跳過")
 		return
 	_vignette(s)
-	_draw_notes()
+	_notes.draw(self)
 	if over:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 0.45))
-		_text(Vector2(0, s.y / 2.0 - _u), "座機損毀　作戰失敗", RED, _fs * 2, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		_text(Vector2(0, s.y / 2.0 - _u), "座機損毀　作戰目標已經達成" if mission and mission.completed() else "座機損毀　作戰失敗", RED, _fs * 2, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 		_button("again", "", "返回基地")
 		return
 	if asking_evac:
@@ -449,10 +451,12 @@ func _draw() -> void:
 	_draw_compass(s)
 	# 橫幅
 	var cx := s.x / 2.0
+	banner_box = Rect2()
 	if _banner_t > 0.0:
 		var bfs := _sz(10.2)
 		var bw := minf(s.x * 0.7, font.get_string_size(_banner, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x + P(60))
 		var br := Rect2(cx - bw / 2.0, P(62), bw, P(21))
+		banner_box = br
 		var dk := Color8(17, 15, 10, 222)
 		var cl := Color(dk, 0.0)
 		draw_polygon([br.position, Vector2(cx, br.position.y), Vector2(cx, br.end.y), Vector2(br.position.x, br.end.y)], [cl, dk, dk, cl])
@@ -465,7 +469,7 @@ func _draw() -> void:
 	var bx := brief.position.x
 	_text(Vector2(bx, brief.position.y + P(19)), mission.title if mission and mission.title != "" else str(map.info.get("sn", "")), Color8(255, 244, 220), _sz(15), HORIZONTAL_ALIGNMENT_LEFT, -1, 1.65)
 	if mission:
-		_text(Vector2(bx, brief.position.y + P(41)), "作戰目標　%d / %d %s" % [mission.done_count(), mission.objectives.size(), "︿" if brief_open else "﹀"], Color8(241, 206, 142), _sz(11.52), HORIZONTAL_ALIGNMENT_LEFT, -1, 0.8)
+		_text(Vector2(bx, brief.position.y + P(41)), "目標達成　按「撤離」返回基地" if mission.completed() else "作戰目標　%d / %d %s" % [mission.done_count(), mission.objectives.size(), "︿" if brief_open else "﹀"], Color8(241, 206, 142), _sz(11.52), HORIZONTAL_ALIGNMENT_LEFT, -1, 0.8)
 	if not brief_open:
 		var kx := bx
 		_text(Vector2(kx, brief.position.y + P(70)), "擊毀", Color8(255, 242, 215), _sz(11.4), HORIZONTAL_ALIGNMENT_LEFT, -1, 0.46)
@@ -489,7 +493,7 @@ func _draw() -> void:
 		_button("scope", "", "退出" if rig.scope else "瞄準鏡")
 	if controls.buttons.has("shoulder"):
 		_button("shoulder", "", "右肩 ⇄" if rig.shoulder > 0.0 else "左肩 ⇄")
-	_button("lock", "", "解鎖" if pilot.targeting.auto else "鎖定", "", "lock", pilot.targeting.auto)
+	_button("lock", "", "解鎖" if pilot.targeting.auto or pilot.targeting.foe != null else "鎖定", "", "lock", pilot.targeting.auto)
 	_button("part", "", "部位", "", "part")
 	_button("target", "", "換目標", "", "target")
 	for sl in pilot.slots:
@@ -510,7 +514,18 @@ func _draw() -> void:
 		var state := "%.1f s" % pilot.back_cooldown if pilot.back_cooldown > 0.0 else str(pilot.back_ammo)
 		if pilot.back_charge > 0.0:
 			state = "進行中 %.1f" % pilot.back_charge
+		var usable := pilot.back_alive() and pilot.back_ammo > 0
+		if not pilot.back_alive():
+			state = "損毀"
+		elif pilot.back_ammo <= 0 and pilot.back_charge <= 0.0:
+			state = "用完"
 		_button("back", "副武器", "%s　%s" % [back_names.get(pilot.back, pilot.back), state])
+		if controls.buttons.has("back"):
+			var bk: Rect2 = controls.buttons["back"]
+			if not usable and pilot.back_charge <= 0.0:
+				draw_rect(bk, Color(0.05, 0.045, 0.04, 0.55))
+			elif pilot.back_progress() < 1.0:
+				draw_rect(Rect2(bk.position.x, bk.end.y - P(2), bk.size.x * pilot.back_progress(), P(2)), YELLOW)
 	if controls.buttons.has("smoke"):
 		_button("smoke", "", "煙幕 %d" % pilot.smoke_left)
 	if controls.buttons.has("store"):
@@ -633,15 +648,7 @@ func _draw_brief() -> void:
 	for i in todo.size():
 		_text(box.position + Vector2(_u * 0.6, _fs * (2.7 + i * 1.4)), "・%s　剩 %d" % [todo[i].name, todo[i].left], TEXT)
 
-func _draw_notes() -> void:
-	for n in _notes:
-		if not view.is_in_front(n.at):
-			continue
-		var p := _screen(n.at) - Vector2(0, n.age * _u * 1.6)
-		var c := Color(n.color, clampf(1.6 - n.age, 0.0, 1.0) * 1.6)
-		_text(p - Vector2(_u * 6.0, 0), n.text, c, _fs, HORIZONTAL_ALIGNMENT_CENTER, _u * 12.0)
-
-## 小地圖：整張戰區，白色箭頭是座機，紅點是附近還活著的敵人
+## 小地圖：整張戰區，白色箭頭是座機，紅點是附近還活著的敵人，灰點是殘骸，金色菱形是還沒完成的作戰目標
 func _draw_minimap(r: Rect2) -> void:
 	draw_rect(r.grow(P(3)), Color8(18, 15, 10, 119))
 	draw_rect(r, Color8(12, 11, 9))
@@ -655,6 +662,16 @@ func _draw_minimap(r: Rect2) -> void:
 		var b := combat.ai.brain(u) if combat.ai else null
 		if u.alive and u.pos.distance_to(player.pos) < (75.0 if b and b.squad.fighting else 46.0):   # 照舊版：46 公尺內，交戰中的小隊放寬到 75
 			draw_circle(to_map.call(u.pos.x, u.pos.z), maxf(1.5, _u * 0.12), RED)
+	for w in combat.wrecks:
+		if is_instance_valid(w):
+			draw_circle(to_map.call(w.pos.x, w.pos.z), maxf(1.2, _u * 0.09), Color(0.55, 0.52, 0.47))
+	if mission:
+		for ob in mission.objectives:
+			var at := ob.at
+			if at != Vector3.INF:
+				var q: Vector2 = to_map.call(at.x, at.z)
+				var m := maxf(2.5, _u * 0.24)
+				draw_colored_polygon([q + Vector2(0, -m), q + Vector2(m, 0), q + Vector2(0, m), q + Vector2(-m, 0)], Color(0.94, 0.75, 0.3))
 	var p: Vector2 = to_map.call(player.pos.x, player.pos.z)
 	var a := rig.orbit
 	var f := Vector2(sin(a), -cos(a))
@@ -852,6 +869,11 @@ func _draw_tac_map(s: Vector2) -> void:
 		for ob in mission.objectives:
 			_text(Vector2(px, r.position.y + _fs * (4.8 + line * 1.2)), "%s %s" % ["◆" if not ob.done() else "－", ob.name] + ("　已完成" if ob.done() else "　剩 %d" % ob.left), DIM if ob.done() else TEXT)
 			line += 1
+	var y := r.position.y + _fs * 4.8             # 敵情在目標清單右邊，不壓到下面的派機鍵
+	if theater:
+		for l: Array in TacIntel.lines(combat, theater):
+			_text(Vector2(px + _u * 14.0, y), l[0], DIM if l[1] else Color(0.86, 0.72, 0.55), small)
+			y += _fs * 1.2
 	_text(Vector2(px, r.end.y - _u * 11.8), "友軍支援：選一種、點地圖上的格子、確認派機", DIM, small)
 	for key in ["drop", "recon", "bomb"]:
 		var kd: Dictionary = Support.KINDS[key]

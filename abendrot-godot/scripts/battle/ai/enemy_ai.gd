@@ -147,8 +147,8 @@ func alert(u: Unit) -> void:
 		combat.shaken.emit(0.2)
 	for m in squad.alive_members():
 		combat.noted.emit(m.pos + Vector3(0, 3, 0), "伏擊" if ambush else "發現目標", "r")
-		if ambush and str(m.data.get("role", brain(m).spec.get("role", ""))) == "sn":
-			brain(m).cooldown = minf(brain(m).cooldown, 1.6)      # 伏擊的突擊砲第一發來得很快
+		if str(m.data.get("role", brain(m).spec.get("role", ""))) == "sn":
+			brain(m).cooldown = minf(brain(m).cooldown, 1.6)      # 突擊砲專打伏擊，一發現座機很快就開第一砲
 	for o in squads:
 		if o == squad or o.fighting or o.info.get("fixed", false) or o.info.get("amb", false):
 			continue

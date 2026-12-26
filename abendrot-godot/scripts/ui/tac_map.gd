@@ -1,13 +1,11 @@
 class_name TacMap
 extends Control
 ## 戰術地圖本體（戰場介面開地圖時顯示）：整張戰區的底圖、每 100 公尺一格的格線、五個分區框、敵方防空射程圈、
-## 地名、敵方單位（偵察到的是橘色）、作戰目標（金色菱形）、座機（黃色箭頭）、偵察過的範圍、選中的格子。
+## 地名、友軍支援機的航線與耐久（tac_support.gd）、敵方單位（偵察到的是橘色）、作戰目標（金色菱形）、座機（黃色箭頭）、偵察過的範圍、選中的格子。
 ## 可以縮放（1～3.5 倍：兩指捏合、滑鼠滾輪，或介面上的放大縮小鍵）與拖曳；輕點一格＝選那一格（友軍支援用）。
 ## 超出範圍的部分由節點自己裁掉，所以畫的時候不必一項一項檢查有沒有出界。
 
 signal cell_picked(cell: Vector2i)
-
-## 五個分區（舊版 L1.REG）：［西, 南, 東, 北, 顏色］
 
 var map: GameMap
 var combat: Combat
@@ -115,10 +113,7 @@ func _draw() -> void:
 		if inside:
 			draw_rect(zr, Color(Color(str(z[4])), 0.12))
 		draw_rect(zr, Color(Color(str(z[4])), 0.9 if inside else 0.55), false, 3.0 if inside else 1.0)
-	for e in combat.units:                 # 敵方防空的射程圈：支援機飛進去會被打
-		var eid := str(e.data.get("eid", ""))
-		if e.alive and Flak.GUNS.has(eid):
-			draw_circle(_at(e.pos.x, e.pos.z), float(Flak.GUNS[eid][0]) / t.ground_size.x * full.size.x, Color(0.88, 0.2, 0.15, 0.07 if eid == "flak88" else 0.045))
+	TacSupport.flak(self, full.size.x / t.ground_size.x)
 	for l: Array in map.info.get("labels", []):
 		_label(_at(float(l[1]), float(l[2])) - Vector2(u * 4.0, 0), str(l[0]), Color(0.94, 0.9, 0.8, 0.8), fs, u * 8.0)
 	var dot := maxf(3.0, u * 0.22) * (1.2 if zoom > 1.6 else 1.0)
@@ -129,7 +124,7 @@ func _draw() -> void:
 		draw_rect(Rect2(_at(c.x - 150.0, c.z + 150.0), cell * 3.0), Color(1, 0.62, 0.2, 0.8), false, 2.0)
 	if mission:
 		for ob in mission.objectives:
-			var w := mission.where(ob, combat.units, combat.ai)
+			var w := ob.at
 			if w != Vector3.INF:
 				var q := _at(w.x, w.z)
 				var k := u * (0.5 if zoom > 1.6 else 0.42)
@@ -137,6 +132,7 @@ func _draw() -> void:
 				draw_circle(q, k * 0.3, Color(1, 0.96, 0.76))
 	if order_cell.x >= 0:
 		draw_rect(Rect2(full.position + Vector2(order_cell) * cell, cell), Color(0.95, 0.78, 0.35), false, 3.0)
+	TacSupport.flights(self, cell, u)
 	var p := _at(here.x, here.z)
 	var f := Vector2(sin(rig.orbit), -cos(rig.orbit))
 	var side := Vector2(-f.y, f.x)

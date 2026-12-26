@@ -152,4 +152,9 @@ static func build(loadout: Dictionary) -> Unit:
 	if m.ad != "none":
 		_apply(unit, pristine, "pm_ad_%s" % m.ad, "ad")
 	pristine.free()
+	if m.get("arm", "") == "add":                    # 重裝甲：側面與正面的裝甲板看得出來比較厚（照舊版 1.6 倍，往外加厚）
+		for k: String in ["plL", "plR", "plF"]:
+			var plate := unit.get_node_or_null(unit.data.parts[k].mesh) as Node3D if (unit.data.parts as Dictionary).has(k) else null
+			if plate:
+				plate.scale = Vector3(1.0, 1.0, 1.6) if k == "plF" else Vector3(1.6, 1.0, 1.0)
 	return unit

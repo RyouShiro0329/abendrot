@@ -201,25 +201,30 @@ func _rail_length() -> float:
 		run += Vector2(RAIL[i][0], RAIL[i][1]).distance_to(Vector2(RAIL[i + 1][0], RAIL[i + 1][1]))
 	return run
 
-## 送葬列車：沿鐵軌走。平時來回巡 50 公尺；交戰時開到離座機最近的那一段，太遠就靠過去，進射程就停車開火。車輪被打掉就停
+## 送葬列車：沿鐵軌走。平時在整條線上來回巡邏；交戰時開到離座機最近的那一段，太遠就靠過去，進射程就停車開火。
+## 起步、煞車都很慢（每秒變 1.3 公尺，照舊版），所以會先滑一段才停。車輪被打掉就停
 func _rail(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> void:
 	var m := b.mem
 	var total := _rail_length()
 	if m.is_empty():
 		m.at = _rail_near(u.pos.x, u.pos.z)
-		m.home = m.at
 		m.dir = 1.0
+		m.v = 0.0
 	var wheels: Part = u.parts.get("whl")
-	var speed := 0.0
+	var want := 0.0
 	if (wheels == null or wheels.alive) and u.mobile:
 		if b.squad.fighting:
 			var goal := clampf(_rail_near(ai.combat.player.pos.x, ai.combat.player.pos.z), 20.0, total - 20.0)
 			if d > float(b.spec.get("rng", 110.0)) * 0.8 and absf(goal - float(m.at)) > 1.0:
-				speed = 5.0 * signf(goal - float(m.at))
+				want = 5.0 * signf(goal - float(m.at))
 		else:
-			if absf(float(m.at) - float(m.home)) > 50.0 or float(m.at) <= 20.0 or float(m.at) >= total - 20.0:
-				m.dir = -signf(float(m.at) - float(m.home)) if absf(float(m.at) - float(m.home)) > 1.0 else -float(m.dir)
-			speed = 3.0 * float(m.dir)
+			if float(m.at) <= 24.0:
+				m.dir = 1.0
+			elif float(m.at) >= total - 24.0:
+				m.dir = -1.0
+			want = 5.0 * float(m.dir)
+	m.v = move_toward(float(m.v), want, 1.3 * dt)
+	var speed := float(m.v)
 	m.at = clampf(float(m.at) + speed * dt, 0.0, total)
 	var q: Array = _rail_at(float(m.at))
 	var old_yaw := u.yaw

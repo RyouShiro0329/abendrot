@@ -3,6 +3,7 @@ extends Node
 ## 開場的登陸艇搶灘過場（照舊版 landStart）：座機搭登陸艇從外海 100 公尺開進來（7.5 秒），途中海岸砲會打登陸艇；
 ## 靠岸後放下跳板，座機自己走下船，走到沙灘上鏡頭才移回平常的位置、交出操作。全長約 15 秒，可以按「跳過」。
 ## 過場期間敵人不會發現座機；結束後還有 6 秒保護時間。
+## 基地的音樂在靠岸前淡出，跳板開始放下時戰場曲從頭播放。
 ## 靠岸前 2 秒灘頭的機槍坑升起來，跳板一放下就朝船頭掃射（ai/beach_fire.gd）。引擎聲一路低沉地響，靠岸後熄成怠速。
 ## 連線時每人一艘船的部分沒有搬（連線合作延後，見 docs/HANDOFF.md T-017）。
 
@@ -70,6 +71,8 @@ func _step(dt: float) -> void:
 		player.ride_y = craft.position.y + 0.9
 		player.vel = Vector3.ZERO
 	_engine_sound(dt, k)
+	if _t > APPROACH - 2.5 and k < 1.0:
+		Sound.i.music("")
 	if _t > APPROACH - 2.0:
 		battle.beach.raise(dt)
 	if _ramp_down and _t < APPROACH + 5.0:
@@ -85,12 +88,14 @@ func _step(dt: float) -> void:
 			var q := Vector3(_x + randf_range(-34, 34), 0.2, cz + randf_range(-8, 46))
 			if absf(q.x - _x) > 6.0 or absf(q.z - cz) > 10.0:
 				_column(q, 1.0)
+				Sound.i.boom(q, 0.35)
 		_shell -= dt
 		if _shell <= 0.0:
 			_shell = randf_range(1.8, 3.2)
 			_coastal_shot(cz)
 	else:
 		if not _ramp_down:
+			Sound.i.music("combat")
 			craft.ramp.rotation.x = minf(0.35, craft.ramp.rotation.x + 1.6 * dt)
 			if craft.ramp.rotation.x >= 0.349:
 				_ramp_down = true
@@ -111,6 +116,10 @@ func _step(dt: float) -> void:
 	if _end < 0.0:
 		var cam: Camera3D = battle.view.camera
 		cam.look_at_from_position(craft.global_transform * Vector3(9, 5.2, -19), craft.global_transform * Vector3(0, 2.2, 8))
+		battle.rig.shake *= exp(-dt * 8.0)          # 這時平常的鏡頭停著，震動在這裡處理
+		if Game.settings.get("shk", true):
+			var sk: float = battle.rig.shake
+			cam.position += Vector3(randf_range(-sk, sk), randf_range(-sk, sk), 0.0)
 	else:
 		_end += dt
 		player.vel = player.vel.lerp(Vector3.ZERO, minf(1.0, dt * 4.0))
@@ -142,13 +151,15 @@ func _column(at: Vector3, size: float) -> void:
 
 ## 海岸砲打登陸艇：射擊指揮所還在就打得準；落在船 5 公尺內座機車體受傷（不會低於三成）
 func _coastal_shot(cz: float) -> void:
-	var guns := 0
+	var guns: Array[Unit] = []
 	for u: Unit in battle.combat.units:
 		var b: EnemyAI.Brain = battle.ai.brain(u)
 		if u.alive and str(u.data.get("eid", "")) == "m272" and b and Spec.armed(u, b.reserve):
-			guns += 1
-	if guns == 0:
+			guns.append(u)
+	if guns.is_empty():
 		return
+	var gun: Unit = guns.pick_random()
+	Sound.i.artillery(gun.pos, 0.5)           # 遠方岬角上的砲聲，砲彈隨後才到
 	if not _warned:
 		_warned = true
 		battle.combat.announced.emit("瓦勒岬海岸砲正在打登陸艇")
@@ -160,10 +171,13 @@ func _coastal_shot(cz: float) -> void:
 			return
 		_column(at, 1.8)
 		Sound.i.boom(at, 1.0)
+		battle.rig.shake = maxf(battle.rig.shake, 0.25)
 		if Vector2(at.x - craft.position.x, at.z - craft.position.z).length() < 5.0:
 			var hull := player.hull()
 			hull.hp = maxf(hull.max_hp * 0.3, hull.hp - 48.0)
-			battle.rig.shake = 0.5
+			battle.rig.shake = 0.7
+			battle.fx.flash(at + Vector3(0, 1.5, 0), 3.0, 6.0)
+			Sound.i.hit(craft.position)
 			battle.combat.noted.emit(player.pos + Vector3(0, 4, 0), "登陸艇中彈", "r"))
 
 ## 跳過過場：直接站到沙灘上
@@ -179,6 +193,7 @@ func skip() -> void:
 
 func _finish() -> void:
 	active = false
+	Sound.i.music("combat")
 	_leave = 40.0
 	player.ride_y = NAN
 	player.vel = Vector3.ZERO

@@ -105,7 +105,6 @@ func _menu(page: String) -> void:
 
 func _battle(drop_zone: int) -> void:
 	Input.emulate_mouse_from_touch = false
-	Sound.i.music("combat")
 	Game.drop_zone = drop_zone
 	var b := BATTLE.instantiate()
 	b.finished.connect(func():

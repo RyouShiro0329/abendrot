@@ -16,6 +16,7 @@ func _init() -> void:
 	add_child(particles)
 	add_child(chips)
 	add_child(debris)
+	debris.fx = self
 
 func _process(dt: float) -> void:
 	_flash.w *= exp(-dt * 22.0)      # 閃光照亮周圍，很快熄掉
@@ -81,11 +82,18 @@ func fire(p: Vector3, size := 0.5) -> void:
 	d.grow = -0.6
 	particles.add(d)
 
-## 爆炸：火球、上竄的火、貼地衝擊波與揚塵、土柱、殘煙、濃煙
+## 某個地方猛然一震（爆炸、重砲開火、重物落地）。strength 是貼著震源時的幅度，reach 公尺外就感覺不到；由 battle.gd 換算成畫面震動
+signal jolted(at: Vector3, strength: float, reach: float)
+
+func jolt(at: Vector3, strength: float, reach := 70.0) -> void:
+	jolted.emit(at, strength, reach)
+
+## 爆炸：火球、上竄的火、貼地衝擊波與揚塵、土柱與土塊、焦痕、火花與拖尾的火星、殘煙、濃煙
 func boom(p: Vector3, scale := 1.0) -> void:
 	if Sound.i:
 		Sound.i.boom(p, scale)
 	flash(p, 3.6 * scale, 7.0 * scale)
+	jolt(p, 0.5 * scale, 50.0 + 55.0 * scale)      # 小爆炸 80 公尺內、最大的約 200 公尺內感覺得到
 	var s := scale
 	var q := minf(scale, 2.8)
 	var gy := Gfx.height(p.x, p.z)
@@ -123,6 +131,14 @@ func boom(p: Vector3, scale := 1.0) -> void:
 			var d := _dot(Vector3(p.x + randf_range(-1, 1) * s, gy + 0.3, p.z + randf_range(-1, 1) * s), Vector3(randf_range(-0.3, 0.3) + 0.3, randf_range(0.1, 0.4), randf_range(-0.3, 0.3) + 0.15), randf_range(0.8, 1.3) * s, Color(0.3, 0.28, 0.26), 0.7, randf_range(4.0, 6.5))
 			d.grow = 1.2; d.drag = 0.6; d.delay = randf_range(0.5, 1.0)
 			particles.add(d)
+		splinter(Vector3(p.x, gy + 0.3, p.z), int(8 * q), Color(0.42, 0.34, 0.24), 8.0 * sqrt(s), 0.24)
+		scorch(p, 1.6 + 1.7 * s)
+		scorch(p, 0.8 + 0.9 * s)
+	sparks(p, int(10 * q), Vector3.UP, 13.0)
+	for i in int(6 * q):                 # 往外拋的燃燒碎屑，拖著尾巴劃弧線落下
+		var d := _dot(p + Vector3(0, 0.3, 0), Vector3(randf_range(-1, 1), randf_range(0.6, 1.6), randf_range(-1, 1)).normalized() * randf_range(8, 15) * sqrt(s), 0.13, Color(1, 0.6, 0.2), 1.0, randf_range(0.8, 1.4))
+		d.kind = 2; d.stretch = 4.0; d.gravity = -14.0; d.drag = 0.3
+		particles.add(d)
 	for i in int(10 * q):
 		var d := _dot(p + Vector3(randf_range(-0.5, 0.5) * s, randf_range(0.5, 1.5) * s, randf_range(-0.5, 0.5) * s), Vector3(randf_range(-0.8, 0.8) + 0.4, randf_range(2, 4.2) * s, randf_range(-0.8, 0.8) + 0.2), randf_range(1.0, 1.6) * s, Color(0.2, 0.19, 0.18), 0.95, randf_range(2.6, 4.2))
 		d.grow = 2.2; d.drag = 1.1; d.delay = randf_range(0.12, 0.3)

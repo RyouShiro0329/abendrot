@@ -133,6 +133,8 @@ one_case 被擋住提示 aim-block --nocine --at=-400,400 --grace=99 --calm --al
 one_case 鎖定散布 aim-spread --nocine --at=-400,400 --grace=99 --calm --allopt &
 wait
 one_case 平常冒的煙 idle-smoke --nocine --at=-200,-640 --grace=99 --calm &
+one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=99 --calm --allopt &
+one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &
 one_case 觀測機 foe-moves --case=spotter --nocine --at=-100,-110 --grace=0 --calm --allopt &
 wait
 for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射 鎖定射擊 被擋住提示 鎖定散布 平常冒的煙 觀測機; do

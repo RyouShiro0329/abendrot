@@ -50,11 +50,13 @@ window.abCloud = {
   ghost: () => run('正在建立幽靈帳號…', async f => { await f.u.signInAnonymously(f.auth); return '已用幽靈帳號登入（換裝置或清除瀏覽器資料就找不回來）'; }),
   logout: () => run('正在登出…', async f => { await f.u.signOut(f.auth); return '已登出'; }),
   // 上傳：先讀回雲端最新內容，只改 ITEM 這一項，其餘欄位與項目原樣寫回
-  upload: text => run('正在上傳…', async f => {
+  // auto：回基地時自動上傳，雲端的進度比較多（在別台裝置玩過）就不蓋掉
+  upload: (text, auto) => run('正在上傳…', async f => {
     if (!f.auth.currentUser) return '請先登入';
     const snap = await f.d.getDoc(ref(f)), old = snap.exists() ? snap.data() : {};
     let map = {};
     if (old.payload) { try { map = JSON.parse(old.payload) || {}; } catch (e) { return '雲端存檔格式無法辨識，為了不蓋掉它，沒有上傳'; } }
+    if (auto && typeof map[ITEM] == 'string') { try { if ((JSON.parse(map[ITEM]).xp || 0) > (JSON.parse(text).xp || 0)) return '雲端的進度比這台裝置多，沒有自動上傳'; } catch (e) {} }
     map[ITEM] = text;
     const payload = JSON.stringify(map);
     if (payload.length > 200000) return '存檔資料過大（超過 200KB）';
@@ -126,12 +128,17 @@ static func call_js(action: String) -> void:
 static func snapshot() -> String:
 	return JSON.stringify({"v": 1, "at": Time.get_unix_time_from_system(), "xp": Progress.xp, "talents": Progress.talents, "loadout": Game.loadout.mod, "supply": Supply.snapshot()})
 
-static func upload() -> void:
+static func upload(auto := false) -> void:
 	start()
 	if _android():
-		CloudAndroid.get_instance().act("upload", snapshot())
+		CloudAndroid.get_instance().act("upload_auto" if auto else "upload", snapshot())
 		return
-	JavaScriptBridge.eval("abCloud.upload(%s)" % JSON.stringify(snapshot()), true)
+	JavaScriptBridge.eval("abCloud.upload(%s, %s)" % [JSON.stringify(snapshot()), "true" if auto else "false"], true)
+
+## 打完一場回基地時自動上傳（照舊版），只有登入了才做；雲端的進度比這台裝置多就不蓋掉
+static func auto_upload() -> void:
+	if available() and state().get("user"):
+		upload(true)
 
 ## 取走剛下載到的內容（沒有就是空字串）
 static func _take() -> String:

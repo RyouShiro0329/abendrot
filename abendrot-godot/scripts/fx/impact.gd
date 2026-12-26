@@ -159,7 +159,6 @@ static func shell(fx: Fx, at: Vector3, t: int) -> void:
 static func blast(fx: Fx, at: Vector3, radius: float, rocket: bool) -> void:
 	var k := clampf(radius * 0.24, 0.85, 2.8)      # 迫擊砲（7 公尺）1.7、大口徑（11 公尺）2.6，和舊版一樣大；塵環大約就吹到爆風半徑
 	fx.boom(at, k)
-	fx.scorch(at, 0.8 + 0.7 * k)
 	var ground := Gfx.height(at.x, at.z)
 	if at.y - ground > 2.5:                # 打在高處，沒有土可以掀
 		return
