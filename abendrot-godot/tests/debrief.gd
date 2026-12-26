@@ -121,6 +121,8 @@ func _settle() -> void:
 	(bt.player.parts.gat as Part).hp = 1.0
 	bt.pilot.carried = "L"
 	var stock := int(Supply.stock.ammo)
+	var kit: String = Game.loadout.mod.kit
+	Game.loadout.mod.kit = "de"      # 帶著野戰套件，才看得出熟練場次有沒有多算
 	Settlement.keep(bt)
 	var size := FileAccess.get_file_as_string(Settlement.PATH).length()
 	var t := Time.get_ticks_usec()
@@ -137,7 +139,10 @@ func _settle() -> void:
 	say(Supply.earned == earned, "已經拿到的補給券不會再發一次", "%d → %d" % [earned, Supply.earned])
 	say(not r.won and str(r.reason) == "作戰中途離開" and int(r.kills) == bt.hud.kills and r.stats.guns.size() > 0, "算作戰失敗，數據報告也還在", "%s、擊毀 %d" % [r.reason, r.kills])
 	say(int(Supply.stock.ammo) == stock + 1, "沒用掉的任務物資還回庫存", "%d → %d" % [stock, int(Supply.stock.ammo)])
-	say(Supply.sorties == sorties, "中途關掉不算帶著套件撤離一場", "")
+	say(Supply.sorties == sorties, "中途關掉不算帶著套件撤離一場", str(Supply.sorties))
+	Settlement.apply(Settlement.draft(bt, false, ""))
+	say(int(Supply.sorties.get("de", 0)) == int(sorties.get("de", 0)) + 1 and not Game.result.cut, "真的撤離才算一場", str(Supply.sorties))
+	Game.loadout.mod.kit = kit
 	spent = Supply.spent
 	say(not Settlement.settle() and Supply.spent == spent, "再開一次遊戲不會重複扣", "")
 	for bad: String in ["", "{\"v\":1", "[]", "{\"v\":99}", "{\"v\":1,\"bill\":{\"paid\":5}}"]:
