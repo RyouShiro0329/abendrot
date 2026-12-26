@@ -38,10 +38,17 @@
 | `scripts/battle/events.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機） |
 | `scripts/battle/support.gd` | 友軍支援：空投、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
 | `scripts/battle/flak.gd` | 敵方防空砲打友軍支援機：一門砲一次顧一個目標、要先轉過去、打前置點 |
-| `scripts/battle/landing.gd` | 開場的登陸艇搶灘過場 |
+| `scripts/battle/landing.gd` | 開場搶灘過場的流程：鏡頭的先後、座機上船與下船、跳過、結束後交出操作 |
+| `scripts/battle/landing_cams.gd` | 搶灘過場的鏡頭：站哪裡、看哪裡、視角、看多遠 |
+| `scripts/battle/landing_fleet.gd` | 搶灘過場裡旁邊一起衝灘的船隊、外海的軍艦、哪一艘中彈 |
+| `scripts/battle/landing_fire.gd` | 搶灘過場裡打過來的火力：海岸砲落彈、水柱、跳板放下後的機槍 |
+| `scripts/battle/landing_stage.gd` | 過場時從海上看不到的東西先不畫，結束後放回來 |
+| `scripts/battle/craft_run.gd` | 一艘登陸艇的全程：開進來、放跳板、推補給、退灘、掉頭離開；中彈就漂上岸變殘骸 |
 | `scripts/battle/mines.gd` | 灘頭的地雷 |
 | `scripts/battle/beach_ambience.gd` | 灘頭氣氛：落彈、燃燒殘骸、後續波次的登陸艇 |
-| `scripts/world/landing_craft.gd` | 登陸艇模型（積木拼成，跳板可以放下） |
+| `scripts/world/landing_craft.gd` | 登陸艇：載入模型、擺在水面上、收放跳板與鋼索、浪花、站在甲板上的高度、擱淺後擋路 |
+| `scripts/world/warships.gd` | 外海軍艦的剪影與齊射 |
+| `shaders/wake.gdshader` | 船頭浪與尾浪（畫在水面上） |
 | `scripts/render/model_kit.gd` | 用模型檔直接組出不是單位的東西（支援飛機、補給箱） |
 | `scripts/battle/ai/beach_fire.gd` | 灘頭預先標定火力：登陸時的機槍掃射與迫擊砲落彈 |
 | `scripts/battle/theater.gd` | 戰區連動：三座重砲陣地的砲擊、指揮中樞的加成 |
@@ -96,6 +103,7 @@
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
 | `tools/import_map.gd`、`bake_minimap.gd` | 把 `tools/map/build_map.py` 的成品轉成 Godot 的地圖檔；畫小地圖底圖 |
 | `tools/blender/kit.py` | Blender 建模共用工具（收集三角形、算法線與環境遮蔽、匯出） |
+| `tools/blender/boats.py` | 登陸艇（完好與殘骸）、跳板、補給雪橇、軍艦的模型；轉檔用 `tools/import_flora.gd -- boats`，成品在 `assets/boats/`（**產生出來的，不手改**） |
 | `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`railway.py`、`tools/import_flora.gd` | 植被、障礙物、房屋、鐵路與橋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/`、`assets/railway/`。每次產生都會跑模型檢查（面朝內、破口） |
 | `scripts/world/map_geo.gd` | 地圖的地理資料（低潮線、崖腳、谷口、鐵道、地雷、分區、戰術格）；各戰場程式都問它，不再各自寫死座標 |
 | `scripts/world/road_net.gd` | 道路網：把地圖的道路接成可以找路的圖 |
