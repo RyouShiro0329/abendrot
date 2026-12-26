@@ -9,7 +9,8 @@ class Objective:
 	var eid := ""                # 只算這種工事（空的＝整個小隊）
 	var total := 0
 	var left := 0
-	var at := Vector3.INF       # 剩下的單位的平均位置（地圖上的標記）；沒有剩下的是 INF
+	## 地圖上的標記：剩下的每一座各標一個，一定落在真的目標上。以前標平均位置，散得開的目標會標在空地上（灘頭砲廓差 49 公尺、指揮中樞差 530 公尺，主人 2026-12-26 回報找不到）
+	var spots: Array[Vector3] = []
 	func done() -> bool:
 		return total > 0 and left <= 0       # 開場時一台都沒有的目標不算完成（例如測試時不放敵人）
 
@@ -36,13 +37,12 @@ func _counts(u: Unit, ob: Objective, ai: EnemyAI) -> bool:
 func refresh(units: Array[Unit], ai: EnemyAI, first := false) -> void:
 	for ob in objectives:
 		var n := 0
-		var sum := Vector3.ZERO
+		ob.spots.clear()
 		for u in units:
 			if u.alive and _counts(u, ob, ai):
 				n += 1
-				sum += u.pos
+				ob.spots.append(u.pos)
 		ob.left = n
-		ob.at = sum / n if n > 0 else Vector3.INF
 		if first:
 			ob.total = n
 

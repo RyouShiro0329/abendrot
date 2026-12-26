@@ -3,7 +3,8 @@ extends Node
 ## 友軍支援（照舊版 support.js）：在戰術地圖上選一種支援、點一個 100 公尺的格子、確認派機。
 ## 每次出擊：空投 2 次、維修箱 1 次、偵察 2 次、轟炸 1 次，沒有冷卻。飛機從登陸點南方外海進場，直線飛到目標格，飛過頭 260 公尺後離開。
 ## 空投：補給托盤掛降落傘落下，走到 6 公尺內領取，全部武器補滿（不回耐久）。
-## 維修箱：同樣空投，走到旁邊備件補滿；有裝甲板或背部掛載脫落時箱子會留著，停在旁邊按「維修」裝回（battle/repair.gd）。
+## 維修箱：同樣空投，走到旁邊備件補滿；有裝甲板被打飛時箱子會留著，停在旁邊按「維修」換上新的（battle/repair.gd）。
+## 什麼都不缺的時候走過去不會領，箱子留著，需要時再來（_spare_it 只提醒一次）。
 ## 偵察：目標周圍 ±150 公尺的敵人在戰術地圖上標成橘點。轟炸：投 5 枚炸彈，24 公尺內的敵人受爆風，座機不受傷。
 ## 敵方防空（88 砲、Opel 卡車上的 3.7 公分砲、2 公分四聯裝）射程內會打飛機（battle/flak.gd），打掉就沒有效果。
 ## 飛行期間介面多一顆「按住看」鍵，鏡頭改看最近的那架（world/camera_rig.gd 的 watch）。
@@ -101,6 +102,11 @@ func supplies() -> Array:
 		out.append({"at": Vector3(p.x, float(c[1]), p.z), "kind": c[3], "falling": p.y > float(c[1])})
 	return out
 
+func _spare_it(node: Node3D, why: String) -> void:
+	if not node.has_meta("told"):
+		node.set_meta("told", true)
+		combat.announced.emit("%s　箱子先留著，需要時再來拿" % why)
+
 func can_send(kind: String) -> bool:
 	return int(left.get(kind, 0)) > 0 and combat.player.alive
 
@@ -152,7 +158,12 @@ func _process(dt: float) -> void:
 		elif combat.player.alive and combat.player.pos.distance_to(node.position) < 6.0:
 			if c[3] == "fix":
 				if not battle.pilot.repair.take_crate(node):
-					continue                       # 還有脫落的部位要裝：箱子留著
+					if battle.pilot.repair.crate != node:
+						_spare_it(node, "備件是滿的")
+					continue                       # 還有裝甲板要換，或什麼都不缺：箱子留著
+			elif battle.pilot.stocked():
+				_spare_it(node, "彈藥是滿的")
+				continue
 			else:
 				battle.pilot.resupply(1.0)
 				combat.announced.emit("空投補給已領取")

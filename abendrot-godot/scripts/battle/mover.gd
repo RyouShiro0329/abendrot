@@ -1,7 +1,11 @@
 class_name Mover
 extends RefCounted
 ## 擋路判定（照舊版）：地圖邊界、場景物件、其他單位、深水、爬不上去的陡坡。
+## 矮坎（反戰車壕、河岸）：履帶與輪子上不去，有腿的慢慢爬得上去。以前一律擋住，座機走下反戰車壕就出不來（主人 2026-12-26 回報）。
 ## 用法：單位這一幀移動完之後呼叫 Mover.block()，它會把單位推回可以站的位置。
+
+const BANK := 4.6                # 4 公尺內高低差在這以下算矮坎（反戰車壕連土堆最多 4.5 公尺，海崖 6～30 公尺）
+const CLIMB := 0.5               # 爬矮坎的速度剩幾成
 
 ## 上一次呼叫 block 時正頂著、還沒磨壞的線狀障礙物（樹籬、鐵絲網…）的序號；沒有是 -1
 static var pushed := -1
@@ -75,7 +79,7 @@ static func _wall(u: Unit, radius: float, p: Dictionary, dt: float, moving: floa
 	p.hp -= (90.0 if heavy else 60.0) * dt
 	return p.hp <= 0.0
 
-## 深水進不去；陡坡只擋往上走；太陡的坡（每公尺升高超過 1.1 公尺）沿著邊滑開
+## 深水進不去；陡坡只擋往上走；太陡的坡（每公尺升高超過 1.1 公尺）沿著邊滑開；矮坎有腿的慢慢爬
 static func _cliff(u: Unit, t: TerrainData) -> void:
 	var last := u.last_pos if u.last_pos != Vector3.INF else u.pos
 	var d := Vector2(u.pos.x - last.x, u.pos.z - last.z).length()
@@ -86,7 +90,12 @@ static func _cliff(u: Unit, t: TerrainData) -> void:
 		u.vel *= 0.3
 	if d > 0.0001 and d < 3.0:
 		var h0 := t.height(last.x, last.z)
-		if t.steep(u.pos.x, u.pos.z) and t.height(u.pos.x, u.pos.z) > h0 + 0.005:
+		var rise := t.height(u.pos.x, u.pos.z) - h0
+		var wall := rise > 0.005 and t.steep(u.pos.x, u.pos.z) or rise / d > 1.1
+		if wall and u.has_legs() and not MapGeo.on_seawall(u.pos.x, u.pos.z) and t.relief(u.pos.x, u.pos.z) <= BANK:
+			u.pos.x = lerpf(last.x, u.pos.x, CLIMB)
+			u.pos.z = lerpf(last.z, u.pos.z, CLIMB)
+		elif t.steep(u.pos.x, u.pos.z) and rise > 0.005:
 			u.pos.x = last.x
 			u.pos.z = last.z
 			u.vel *= 0.3

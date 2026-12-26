@@ -26,6 +26,7 @@ func cases() -> void:
 	await _hull_only()
 	await _crate()
 	await _spares()
+	await _back()
 	_bill()
 	await _screen()
 
@@ -40,8 +41,10 @@ func _fresh() -> void:
 	if fix.working:
 		fix.stop("")
 	fix.spares = fix.room
-	fix._lock = 0.0
+	fix._open = false
+	fix._hull_left = 0.0
 	fix.crate = null
+	pilot.controls.set_held("repair", false)
 	pilot.controls.stick = Vector2.ZERO
 	me.vel = Vector3.ZERO
 	pilot.bloom = 1.0
@@ -61,6 +64,14 @@ func _can() -> PlayerControl.Slot:
 
 func _gat() -> PlayerControl.Slot:
 	return pilot.slots.filter(func(s: PlayerControl.Slot) -> bool: return s.kind == "gat")[0]
+
+## 按住「維修」鍵 sec 秒再放開（真的按：先送按下，再按著）
+func _hold(sec := 0.8) -> void:
+	pilot.controls.button_down.emit("repair")
+	pilot.controls.set_held("repair", true)
+	await seconds(sec)
+	pilot.controls.set_held("repair", false)
+	await wait(2)
 
 ## 一直等到 done() 成立，回傳過了幾秒
 func _until(done: Callable, limit: float) -> float:
@@ -166,8 +177,10 @@ func _free() -> void:
 	pilot.controls.button_down.emit("repair")
 	var est := fix.left()
 	say(fix.working and fix.busy(me.parts.cannon) and fix.busy(me.parts.legL), "按下維修鍵：受損的手臂與腿一起修", "預計 %.1f 秒" % est)
-	fix.press()
-	say(not fix.quick and fix.spares == 2, "剛按下去的連點不會誤用備件", "")
+	for i in 24:
+		fix.press()
+		await wait(2)
+	say(fix.working and not fix.quick and fix.spares == 2, "連點 24 下不會用掉備件", "剩 %d 份" % fix.spares)
 	var ammo := _can().ammo
 	_can().cooldown = 0.0
 	_can().want = 1.0
@@ -195,20 +208,16 @@ func _quick() -> void:
 	_put("hull", 0.4)
 	_smash("cannon")
 	_put("hull", 0.4)
-	fix.press()
-	await seconds(1.0)
-	fix.press()
+	await _hold()
 	var total := await _until(func() -> bool: return not fix.working, 40.0)
-	say(total > 7.5 and total < 9.0 and fix.spares == 1 and absf(me.hull().ratio() - 0.65) < 0.01 and (me.parts.cannon as Part).ratio() >= 1.0, "用一份備件：約 8 秒修好，車體 +25%", "%.1f 秒，車體 40%% → %.0f%%" % [total, me.hull().ratio() * 100.0])
+	say(total > 7.5 and total < 9.0 and fix.spares == 1 and absf(me.hull().ratio() - 0.65) < 0.01 and (me.parts.cannon as Part).ratio() >= 1.0, "按住用一份備件：約 8 秒修好，車體 +25%", "%.1f 秒，車體 40%% → %.0f%%" % [total, me.hull().ratio() * 100.0])
 	Progress.talents = ["a5", "aY"]
 	pilot.mod.sup = "tools"
 	_put("hull", 0.3)
 	_smash("cannon")
 	_put("hull", 0.3)
 	say(absf(fix.patch_left(me.parts.cannon) - 11.25) < 0.05 and absf(fix.time_of(me.parts.cannon) - 25.0 * 0.5625) < 0.05, "損管長：應急與大修快 25%；快拆工具架：大修再快 25%", "%.1f、%.1f 秒" % [fix.patch_left(me.parts.cannon), fix.time_of(me.parts.cannon)])
-	fix.press()
-	await seconds(0.7)
-	fix.press()
+	await _hold()
 	await _until(func() -> bool: return not fix.working, 40.0)
 	say(absf(me.hull().ratio() - 0.62) < 0.01, "野戰補給：一份備件修回車體 32%", "%.0f%%" % (me.hull().ratio() * 100.0))
 	Progress.talents = []
@@ -217,13 +226,31 @@ func _quick() -> void:
 func _hull_only() -> void:
 	_fresh()
 	_put("hull", 0.5)
-	fix.press()
-	say(fix.working and fix.quick and fix.spares == 1, "只有車體受傷：按一下就直接用備件", "")
-	await seconds(4.0)
+	for i in 10:
+		fix.press()
+		await wait(3)
+	say(not fix.working and fix.spares == 2, "只有車體受傷：點幾下都不會用掉備件，只會提示要按住", "剩 %d 份" % fix.spares)
+	await _hold(3.0)
+	say(fix.working and fix.quick and fix.spares == 1, "按住才用；一直按著也只用一份", "剩 %d 份" % fix.spares)
+	await _until(func() -> bool: return absf(me.hull().ratio() - 0.625) < 0.005, 6.0)
 	pilot.controls.stick = Vector2(0, -1)
 	await seconds(0.3)
 	pilot.controls.stick = Vector2.ZERO
 	say(not fix.working and absf(me.hull().ratio() - 0.625) < 0.02, "修到一半離開：修了多少算多少", "%.0f%%" % (me.hull().ratio() * 100.0))
+	await _until(func() -> bool: return me.vel.length() < 0.3, 5.0)
+	fix.press()
+	say(fix.working and fix.quick and fix.spares == 1, "被打斷之後點一下：接著用剛才那份，不再扣", "剩 %d 份" % fix.spares)
+	await _until(func() -> bool: return not fix.working, 12.0)
+	say(absf(me.hull().ratio() - 0.75) < 0.01 and fix.spares == 1 and not fix.opened(), "兩次加起來剛好一份的量（50% → 75%）", "%.0f%%" % (me.hull().ratio() * 100.0))
+	# 修好的那一刻手還在點：以前車體還低於 70% 就會再吃一份
+	_put("hull", 0.3)
+	_put("legL", 0.6)
+	await _hold()
+	for i in 90:
+		fix.press()
+		await wait(4)
+	say(fix.spares == 0 and fix.used >= 2 and not fix.working, "修好的當下繼續連點也不會多扣", "剩 %d 份" % fix.spares)
+	_put("hull", 0.5)
 	fix.spares = 0
 	say(not fix.shown(), "沒有備件、又只有車體受傷：不出現維修鍵（免費大修修不了車體）", "")
 
@@ -232,7 +259,6 @@ func _crate() -> void:
 	await _until(func() -> bool: return me.vel.length() < 0.3, 5.0)
 	fix.spares = 0
 	_smash("plF")
-	_smash("podL")
 	me.alive = true
 	_put("hull", 0.95)
 	var plate: Part = me.parts.plF
@@ -250,8 +276,26 @@ func _crate() -> void:
 	var total := await _until(func() -> bool: return not fix.working, 40.0)
 	await wait(3)
 	var body := plate.meshes[0].get_node("Hit") as StaticBody3D
-	say(plate.alive and plate.meshes[0].is_visible_in_tree() and body.collision_layer == Gfx.HIT_UNIT and (me.parts.podL as Part).alive and total > 14.0 and total < 16.0, "停在旁邊大修：裝甲板與背部掛載裝回來，又能擋子彈", "%.1f 秒" % total)
+	say(plate.alive and plate.meshes[0].is_visible_in_tree() and body.collision_layer == Gfx.HIT_UNIT and total > 14.0 and total < 16.0, "停在旁邊大修：換上新的裝甲板，又能擋子彈", "%.1f 秒" % total)
 	say(bt.support._crates.is_empty(), "裝完箱子就用掉", "")
+	# 什麼都不缺：不會白白用掉
+	_fresh()
+	var spare := Node3D.new()
+	bt.view.world.add_child(spare)
+	spare.position = me.pos + Vector3(2, 0, 0)
+	bt.support._crates.append([spare, spare.position.y, null, "fix"])
+	pilot.resupply(1.0)
+	var ammo := Node3D.new()
+	bt.view.world.add_child(ammo)
+	ammo.position = me.pos + Vector3(-2, 0, 0)
+	bt.support._crates.append([ammo, ammo.position.y, null, "drop"])
+	await wait(5)
+	var kept: int = bt.support._crates.size()
+	fix.spares = 0
+	_can().shells.ap = 1
+	_can().ammo = 1
+	await wait(5)
+	say(kept == 2 and bt.support._crates.is_empty() and fix.spares == fix.room and pilot.stocked(), "備件和彈藥都滿的時候箱子留著，缺了再走過去才領", "滿的時候剩 %d 箱，缺了之後剩 %d 箱" % [kept, bt.support._crates.size()])
 	# 真的從戰術地圖叫一次：運輸機飛過來、降落傘落下、走過去領
 	_fresh()
 	fix.spares = 0
@@ -306,12 +350,48 @@ func _spares() -> void:
 	say(got == [5, 6, 4], "備件：維修背包 +3、損管長 +4、搶修備件 +2", str(got))
 	Progress.talents = []
 	pilot.carried = ""
-	var r2 := Repair.new()
-	pilot.back = "rep"
-	r2.setup(pilot)
-	r2._supplies()
-	say(r2.spares == 2 and r2.room == 2, "維修背包被打掉：裡面的備件沒了", "剩 %d" % r2.spares)
 	pilot.back = "msl"
+
+## 背部掛載：打壞是停擺，會自動應急、現場修得回來；只有裝甲板是一次性的（主人 2026-12-26）
+func _back() -> void:
+	_fresh()
+	var names := []
+	for k: String in me.parts:
+		if not Repair.mends(me.parts[k]):
+			names.append(k)
+	names.sort()
+	say(names == ["hull", "plF", "plL", "plR"], "現場修不了的只有裝甲板（車體靠備件）", str(names))
+	var l: Part = me.parts.podL
+	var r: Part = me.parts.podR
+	pilot.back_cooldown = 0.0
+	say(pilot.back_alive(), "飛彈架完好：能用", "")
+	_smash("podL")
+	_smash("podR")
+	say(l.down and l.alive and not l.torn and l.meshes[0].is_visible_in_tree() and not pilot.back_alive(), "飛彈架打壞：停擺、還掛在身上、不能發射", "")
+	var had := pilot.back_ammo
+	pilot._back_want = true
+	await wait(20)
+	say(pilot.back_ammo == had, "停擺的飛彈架打不出去", "")
+	var took := await _until(func() -> bool: return not l.down, 20.0)
+	say(took > 11.0 and took < 12.2 and absf(l.ratio() - 0.35) < 0.001 and pilot.back_alive(), "12 秒自動應急到 35%，又能用", "%.1f 秒" % took)
+	pilot.back_cooldown = 0.0
+	pilot._back_want = true
+	await wait(2)
+	var slow := pilot.back_cooldown
+	pilot.back_cooldown = 0.0
+	await seconds(1.5)
+	fix.press()
+	say(fix.working and fix.busy(l) and fix.busy(r), "停車點「維修」：背部跟著一起修", "")
+	await _until(func() -> bool: return not fix.working, 40.0)
+	pilot.back_cooldown = 0.0
+	pilot._back_want = true
+	await wait(2)
+	say(l.ratio() >= 1.0 and r.ratio() >= 1.0 and fix.spares == 2 and slow > pilot.back_cooldown * 1.1, "免費修到全滿；受損時裝填比較慢", "%.1f 秒 → %.1f 秒" % [slow, pilot.back_cooldown])
+	await seconds(1.5)
+	_smash("plF")
+	var rows := " / ".join(fix.report().map(func(q: Array) -> String: return q[0]))
+	fix.press()
+	say(not fix.working and rows.contains("一次性"), "裝甲板打飛了：現場修不回來，清單寫明是一次性", rows)
 
 func _bill() -> void:
 	_fresh()

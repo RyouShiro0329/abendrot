@@ -13,6 +13,7 @@ static var half_z := 950.0
 static var cols := 14                     # 戰術格（每格 100 公尺）的欄數、列數
 static var rows := 19
 static var bay := Vector2.ZERO            # 有沙灘的海灣東西範圍
+static var seawall := Vector2.ZERO         # 混凝土海堤的東西範圍（座機爬不過去）
 static var draws: Array = []              # 谷口：[中心 x, 寬度]
 static var beach_back := 0.0              # z 比這小的算灘頭區（灘頭火網、灘頭氣氛只算這一區的砲）
 static var rail: Array = []               # 裝甲列車走的路線
@@ -37,6 +38,7 @@ static func setup(info: Dictionary, data: TerrainData) -> void:
 	_tide = PackedFloat32Array(g.tide)
 	bay = Vector2(g.bay[0], g.bay[1])
 	draws = g.draws
+	seawall = Vector2(g.seawall[0], g.seawall[1])
 	beach_back = float(g.beach_back)
 	rail = g.rail
 	mines = g.mines
@@ -59,6 +61,10 @@ static func cliff(x: float) -> float:
 ## 潮間帶的寬度（低潮線到堤）
 static func tide(x: float) -> float:
 	return _line(_tide, x)
+
+## 混凝土海堤：直壁，有腿的也爬不上去，只能走谷口的道路（規劃時就是要擋住的）。其他壕溝、河岸是土坡，爬得上去
+static func on_seawall(x: float, z: float) -> bool:
+	return x > seawall.x - 6.0 and x < seawall.y + 6.0 and absf(z - shore(x) - tide(x)) < 6.0
 
 static func in_draw(x: float, margin := 0.0) -> bool:
 	for d: Array in draws:

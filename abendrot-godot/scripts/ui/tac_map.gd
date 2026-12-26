@@ -151,10 +151,10 @@ func _draw() -> void:
 		draw_rect(Rect2(_at(c.x + 150.0, c.z + 150.0), cell * 3.0), Color(1, 0.62, 0.2, 0.8), false, 2.0)
 	if mission:
 		for ob in mission.objectives:
-			var w := ob.at
-			if w != Vector3.INF:
+			for w in ob.spots:
 				var q := _at(w.x, w.z)
-				var k := u * (0.5 if zoom > 1.6 else 0.42)
+				var k := u * (0.5 if zoom > 1.6 else 0.36)
+				draw_colored_polygon([q + Vector2(0, -k * 1.35), q + Vector2(k * 1.35, 0), q + Vector2(0, k * 1.35), q + Vector2(-k * 1.35, 0)], Color(0.08, 0.06, 0.03, 0.85))
 				draw_colored_polygon([q + Vector2(0, -k), q + Vector2(k, 0), q + Vector2(0, k), q + Vector2(-k, 0)], Color(0.94, 0.75, 0.3))
 				draw_circle(q, k * 0.3, Color(1, 0.96, 0.76))
 	if order_cell.x >= 0:

@@ -54,7 +54,7 @@
 | `scripts/battle/events.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機） |
 | `scripts/battle/wreckage.gd` | 飛機墜毀：掉翅膀、折尾、機身躺在地上（貼地範圍 `assets/models/rest.json` 與斷開的模型 `*__cut0.res`… 由 `tools/bake_wreck.gd` 產生，**模型有更新時要重跑**） |
 | `scripts/battle/support.gd` | 友軍支援：空投、維修箱、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
-| `scripts/battle/repair.gd` | 座機的損壞與維修：各級扣多少性能、停擺後自動應急、停車大修、備件（數值都在檔頭的表） |
+| `scripts/battle/repair.gd` | 座機的損壞與維修：各級扣多少性能、停擺後自動應急、停車大修、按住用備件（數值都在檔頭的表） |
 | `scripts/battle/repair_bill.gd` | 回基地的維修帳單：各部位幾張補給券、最多收這場收入的一半 |
 | `scripts/battle/settlement.gd` | 一場作戰的結算：發獎勵、扣維修費；作戰中定時記下戰果，中途關掉遊戲就在下次開啟時補結算 |
 | `scripts/battle/battle_stats.gd` | 這一場的數據：各武器開火、命中、跳彈、傷害，座機被誰打、各目標幾分幾秒完成 |

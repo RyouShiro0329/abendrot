@@ -8,7 +8,6 @@ extends Node
 ## 煙霧彈（smoke 鍵）、任務物資的彈箱（store 鍵，停下來作業 3 秒）、靠近殘骸回收彈藥也在這裡。損壞、停擺與維修（repair 鍵）的規則在 battle/repair.gd。
 
 const SPEED := 5.4
-const LOCK_RANGE := 90.0
 
 ## 一隻手臂上的武器
 class Slot:
@@ -258,6 +257,8 @@ func _on_button_down(name: String) -> void:
 		"back":
 			if back == "rep":           # 維修背包：背部鍵等於維修鍵
 				repair.press()
+			elif back == "amm":         # 彈藥背包：按一下用一份，一直按著也不會接著用第二份
+				_back_want = true
 		"free": rig.set_free(not rig.free)
 		"rng_up": rig.sight_range = minf(rig.sight_range + ScopeReticle.STEP, minf(200.0, floorf(reach() / ScopeReticle.STEP) * ScopeReticle.STEP))
 		"rng_dn": rig.sight_range = maxf(Arsenal.ZERO, rig.sight_range - ScopeReticle.STEP)
@@ -267,7 +268,7 @@ func _on_button_down(name: String) -> void:
 				rig.shoulder = -rig.shoulder
 
 ## 點一下畫面：點到敵人就鎖定它，點到哪個部位就瞄哪個部位（照舊版 tap：點的位置附近上下左右 12、24 像素都試，手指不必點得很準）。
-## 自動鎖定開著也一樣，換過去之後就一直鎖著它，直到擊毀或跑出 140 公尺。
+## 自動鎖定開著也一樣，換過去之後就一直鎖著它，直到擊毀或跑出 170 公尺；離座機 150 公尺以上的鎖不到，會寫出距離。
 func tap(at: Vector2) -> bool:
 	if unit == null or not unit.alive or battle.hud.map_open or battle.hud.cine != "" or battle.hud.over or battle.hud.asking_evac:
 		return false
@@ -276,7 +277,7 @@ func tap(at: Vector2) -> bool:
 	var step := 12.0 * maxf(1.0, DisplayServer.screen_get_scale())
 	for o: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
 		var ray := view.screen_ray(at + o * step)
-		var q := PhysicsRayQueryParameters3D.create(ray[0], ray[0] + ray[1] * 200.0, Gfx.HIT_UNIT, unit.hit_rids)
+		var q := PhysicsRayQueryParameters3D.create(ray[0], ray[0] + ray[1] * 260.0, Gfx.HIT_UNIT, unit.hit_rids)
 		var hit := space.intersect_ray(q)
 		if hit.is_empty() or not (hit.collider as Object).has_meta("part"):
 			continue
@@ -284,9 +285,11 @@ func tap(at: Vector2) -> bool:
 		var u := part.unit
 		if u == null or u == unit or not u.alive or u.is_player:
 			continue
-		targeting.foe = u
-		targeting.part_key = part.key if part.alive else "hull"
-		targeting._fix_part()
+		var far := u.pos.distance_to(unit.pos)
+		if far > Targeting.PICK:
+			combat.announced.emit("太遠鎖不到　%d 公尺（%d 公尺內）" % [roundi(far), int(Targeting.PICK)])
+			return false
+		targeting.pick(u, part.key if part.alive else "hull")
 		Sound.i.click()
 		return true
 	return false
@@ -343,6 +346,15 @@ func _store(dt: float) -> void:
 	_fill(target)
 	combat.announced.emit("指定武器已補彈")
 	carried = ""
+
+## 全部武器都是滿的：這時候用掉彈藥箱、彈藥背包就浪費了
+func stocked() -> bool:
+	for s in slots:
+		if s.part and s.part.alive:
+			var full := loadout.ammo_for(s.kind, s.long)
+			if s.ammo < (int(full.ap) + int(full.he) + int(full.apds) if s.kind == "can" else int(full.n)):
+				return false
+	return not (back == "msl" or back == "how") or back_ammo >= _back_max
 
 ## 補給：每件武器補回載彈量的 share（1＝補滿）。背部的飛彈與曲射砲也補
 func resupply(share: float) -> void:
@@ -412,7 +424,7 @@ func _process(dt: float) -> void:
 	_move(dt)
 	_store(dt)
 	_salvage()
-	repair.step(dt)
+	repair.step(dt, controls.is_held("repair") or back == "rep" and controls.is_held("back"))
 	var aim := _aim_point()
 	aim_now = aim
 	_aim_state(dt)
@@ -709,13 +721,21 @@ func _rocket_pod(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> voi
 			rockets.launch(unit, s.muzzle.global_position, s.salvo_at + Vector3(randf_range(-1.3, 1.3), 0, randf_range(-1.3, 1.3)), 0.1, false, 0.0, 0.0, null, "火箭莢艙")
 			rig.shake = maxf(rig.shake, 0.12)
 
-## 背部武器或背包還在不在（飛彈架有左右兩個，剩一個就還能打）
-func back_alive() -> bool:
+## 背部掛載的部位（飛彈架有左右兩個）
+func back_parts() -> Array[Part]:
+	var out: Array[Part] = []
 	for k: String in {"msl": ["podL", "podR"], "how": ["how"]}.get(back, ["pack"]):
-		var p: Part = unit.parts.get(k)
-		if p and p.alive:
-			return true
-	return false
+		if unit.parts.has(k):
+			out.append(unit.parts[k])
+	return out
+
+## 這個背部掛載現在能不能用：沒有停擺，也不是正在修
+func _mounted(p: Part) -> bool:
+	return p.works() and not repair.busy(p)
+
+## 背部武器或背包能不能用（飛彈架剩一個就還能打）
+func back_alive() -> bool:
+	return back_parts().any(_mounted)
 
 ## 背部裝填或作業進行到幾成（0～1；1＝可以用）
 func back_progress() -> float:
@@ -726,7 +746,7 @@ func back_progress() -> float:
 	_back_total = maxf(_back_total, left)
 	return 1.0 - left / _back_total
 
-## 背部：飛彈一輪 4 發會追蹤鎖定的部位；曲射砲打到瞄準點；彈藥背包停下來按一下，不動 3 秒就會完成（維修背包只是多帶備件，見 battle/repair.gd）
+## 背部：飛彈一輪 4 發會追蹤鎖定的部位；曲射砲打到瞄準點；彈藥背包停下來按一下，不動 3 秒就會完成，彈藥全滿時不會用掉（維修背包只是多帶備件，見 battle/repair.gd）
 func _back(aim: Vector3, dt: float) -> void:
 	back_cooldown -= dt
 	var want := _back_want
@@ -735,12 +755,15 @@ func _back(aim: Vector3, dt: float) -> void:
 		return
 	if back == "amm":
 		var pack: Part = unit.parts.get("pack")
-		var live := pack != null and pack.alive and back_ammo > 0
+		var live := pack != null and _mounted(pack) and back_ammo > 0
 		if not live:
 			back_charge = 0.0
 			return
-		if controls.is_held("back") and back_charge <= 0.0 and back_cooldown <= 0.0:
-			back_charge = 3.0 * (0.75 if mod.sup == "tools" else 1.0)
+		if want and back_charge <= 0.0 and back_cooldown <= 0.0:
+			if stocked():
+				combat.noted.emit(unit.pos + Vector3(0, 4, 0), "彈藥是滿的", "g")
+				return
+			back_charge = 3.0 * (0.75 if mod.sup == "tools" else 1.0) * float(Repair.RELOAD[repair.back_level()])
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "補彈中，別移動", "y")
 		if back_charge > 0.0:
 			if unit.vel.length() > 1.2:
@@ -760,8 +783,8 @@ func _back(aim: Vector3, dt: float) -> void:
 	if back == "how":
 		var p: Part = unit.parts.get("how")
 		var muzzle := unit.get_node_or_null(unit.data.muzH) as Node3D
-		if p and p.alive and back_ammo > 0 and want and back_cooldown <= 0.0 and muzzle:
-			back_cooldown = 7.0 * (0.85 if Progress.has("fY") else 1.0) * float(kf.rel)
+		if p and _mounted(p) and back_ammo > 0 and want and back_cooldown <= 0.0 and muzzle:
+			back_cooldown = 7.0 * (0.85 if Progress.has("fY") else 1.0) * float(kf.rel) * float(Repair.RELOAD[repair.back_level()])
 			_noise(3.0)
 			back_ammo -= 1
 			var t := aim + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
@@ -776,12 +799,12 @@ func _back(aim: Vector3, dt: float) -> void:
 	var pods := []
 	for k in ["podL", "podR"]:
 		var q: Part = unit.parts.get(k)
-		if q and q.alive:
+		if q and _mounted(q):
 			pods.append(k)
 	if not pods.is_empty() and back_ammo > 0 and want and back_cooldown <= 0.0 and _back_salvo == 0:
 		_back_salvo = mini(4, back_ammo)
 		_back_tick = 0.0
-		back_cooldown = 9.0 * float(kf.rel)
+		back_cooldown = 9.0 * float(kf.rel) * float(Repair.RELOAD[repair.back_level()])
 		_noise(3.0)
 		_back_at = aim
 		_back_home = free_part if rig.free else targeting.part()

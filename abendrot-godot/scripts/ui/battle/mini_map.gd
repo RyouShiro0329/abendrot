@@ -1,6 +1,6 @@
 class_name MiniMap
 extends Control
-## 小地圖：整張戰區，白色箭頭是座機，紅點是附近還活著的敵人，灰點是殘骸，金色菱形是還沒完成的作戰目標，
+## 小地圖：整張戰區，白色箭頭是座機，紅點是附近還活著的敵人，灰點是殘骸，金色菱形是還沒打掉的作戰目標（每一座各一個），
 ## 綠色箱子是還沒領的空投物資，紅色機形是聽得到引擎聲的敵機（map_marks.gd）。外框由 hud.gd 畫。
 
 var hud: Hud
@@ -42,10 +42,10 @@ func _draw() -> void:
 				draw_arc(at.call(e.pos.x, e.pos.z), maxf(2.5, u * 0.24), 0, TAU, 16, Color(0.95, 0.78, 0.35), maxf(1.0, u * 0.07))
 	if hud.mission:
 		for ob in hud.mission.objectives:
-			if ob.at != Vector3.INF:
-				var q: Vector2 = at.call(ob.at.x, ob.at.z)
-				for pass_: Array in [[u * 0.36, Color(0.08, 0.06, 0.03, 0.85)], [u * 0.26, Color(0.98, 0.78, 0.3)]]:
-					var m := maxf(2.5, pass_[0])
+			for spot in ob.spots:
+				var q: Vector2 = at.call(spot.x, spot.z)
+				for pass_: Array in [[u * 0.27, Color(0.08, 0.06, 0.03, 0.85)], [u * 0.18, Color(0.98, 0.78, 0.3)]]:
+					var m := maxf(2.0, pass_[0])
 					draw_colored_polygon([q + Vector2(0, -m), q + Vector2(m, 0), q + Vector2(0, m), q + Vector2(-m, 0)], pass_[1])
 	for a: Dictionary in planes:
 		var foe: Unit = a.unit

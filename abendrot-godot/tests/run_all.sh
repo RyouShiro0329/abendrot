@@ -174,6 +174,9 @@ one_case 飛機殘骸 wreck --nocine --at=-400,-600 --grace=999 --calm &
 one_case 結算與數據報告 debrief --nocine --at=-400,400 --grace=999 --calm --allopt &
 cut_short &
 wait
+one_case 走不出來的地方 climb --nocine --nofoes --at=-400,400 --grace=999 --calm &
+one_case 目標標記與點選 goal-marks --nocine --at=-400,400 --grace=999 --calm &
+wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
 	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi

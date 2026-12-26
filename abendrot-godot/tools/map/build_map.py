@@ -880,7 +880,7 @@ json.dump({'slow_names': names}, open(os.path.join(OUT, 'masks.json'), 'w'), ens
 json.dump(props, open(os.path.join(OUT, 'props.json'), 'w')); open(os.path.join(OUT, 'props.bin'), 'wb').write(bytes(prop_bin))
 # 地理資料：給遊戲程式用（scripts/world/map_geo.gd），以前這些都寫死在各個程式裡
 rowc = GH // 2
-geo = dict(bay=[b0, b1], draws=[[d['x'], d['w'] * 2.0] for d in P.DRAWS], beach_back=CZ + 450,
+geo = dict(bay=[b0, b1], seawall=list(P.SEAWALL), draws=[[d['x'], d['w'] * 2.0] for d in P.DRAWS], beach_back=CZ + 450,
            foot=[round(float(v), 1) for v in (zw + foot)[rowc, M:-M]], tide=[round(float(v), 1) for v in tide[rowc, M:-M]],
            rail=[[float(a_), float(b_)] for a_, b_ in reversed(P.RAIL)], spur=[[float(a_), float(b_)] for a_, b_ in P.SPUR], mines=mines,
            zones=[[P.X0, P.Z0, P.X1, CZ + 430, 'c9c24a'], [P.X0, CZ + 430, -60, 60, '9ebf6b'], [-60, CZ + 430, P.X1, 60, '80b0bf'], [P.X0, 60, -60, 560, 'c7b8a1'], [-60, 60, P.X1, 560, 'e08a6b'], [P.X0, 560, P.X1, P.Z1, 'b79ad6']],

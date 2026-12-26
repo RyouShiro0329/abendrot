@@ -75,6 +75,7 @@ var editing := false:
 			controls.set_process_unhandled_input(false)      # 編輯時按鍵不作用
 			_layout()
 var map_open := false            # 戰術地圖開著
+var _page := ""                  # 現在是哪一組按鍵（戰場、戰術地圖、撤離確認…）
 var brief_open := false          # 作戰目標展開
 var _tac := TacMap.new()
 var _tac_tex: ImageTexture
@@ -263,6 +264,10 @@ func _layout() -> void:
 		layout.cine(s)
 	if over:
 		layout.over(s)
+	var page := "map" if map_open else ("evac" if asking_evac else ("cine" if cine != "" else ("over" if over else "")))
+	if page != _page:                              # 整組按鍵換掉了：連點的第二下不要落在新的按鍵上
+		_page = page
+		controls.swapped()
 	controls.buttons = layout.buttons
 	controls.touch = layout.touch
 	_self_disp.modulate.a = 0.65 * layout.fade("self_view")
@@ -534,30 +539,37 @@ func _back_button() -> void:
 		state = str(pilot.repair.spares)
 	var off := pilot.back_charge <= 0.0 and not (pilot.back_alive() and pilot.back_ammo > 0)
 	if not pilot.back_alive():
-		state = "損毀"
+		var stuck := pilot.back_parts().filter(func(p: Part) -> bool: return p.alive)
+		if stuck.any(pilot.repair.busy):
+			state = "%d 秒" % ceili(pilot.repair.left())
+		else:
+			state = "停擺 %d 秒" % ceili(stuck.map(pilot.repair.patch_left).min()) if not stuck.is_empty() else "損毀"
 	elif off:
 		state = "用完"
 	_button("back", it[0], it[1], state, false, off, pilot.back_progress() if not off else -1.0)
 
-## 「維修」鍵：平常寫備件數與免費大修要幾秒；修理中寫還要幾秒，再按一次就用備件（battle/repair.gd）
+## 「維修」鍵：點一下是免費大修，按住才用備件（battle/repair.gd）。平常寫備件數；修理中寫還要幾秒；按住時跑進度
 func _repair_button() -> void:
 	if not controls.buttons.has("repair"):
 		return
 	var fix := pilot.repair
+	if fix.holding() > 0.0:
+		_button("repair", "tools", "用備件", "剩 %d" % fix.spares, true, false, fix.holding())
+		return
 	if not fix.working:
 		_fix_total = 0.0
-		_button("repair", "tools", "維修", "備件 %d" % fix.spares if editing or fix.spares > 0 else "%d 秒" % ceili(fix.estimate()))
+		_button("repair", "tools", "按住維修" if fix.hull_only() and not editing else "維修", "備件 %d" % fix.spares if editing or fix.spares > 0 else "%d 秒" % ceili(fix.estimate()))
 		return
 	_fix_total = maxf(_fix_total, fix.left())
 	var done := 1.0 - fix.left() / maxf(0.1, _fix_total)
-	_button("repair", "tools", "用備件 %d" % fix.spares if fix.spares > 0 and not fix.quick else ("搶修中" if fix.quick else "修理中"), "%d 秒" % ceili(fix.left()), true, false, done)
+	_button("repair", "tools", "搶修中" if fix.quick else ("按住加快" if fix.spares > 0 else "修理中"), "%d 秒" % ceili(fix.left()), true, false, done)
 
 ## 按住座機受損圖：每個受損的部位、還剩多少、扣掉哪些性能
 func _draw_report(s: Vector2) -> void:
 	var rows := pilot.repair.report()
 	if rows.is_empty():
-		rows = [["手臂與腿沒有損壞", 0]]
-	rows.append(["備件　%d／%d 份" % [pilot.repair.spares, pilot.repair.room], 0])
+		rows = [["手臂、腿、背部沒有損壞", 0]]
+	rows.append(["備件　%d／%d 份%s" % [pilot.repair.spares, pilot.repair.room, "　另有一份用到一半" if pilot.repair.opened() else ""], 0])
 	var step := P(17)
 	var w := P(60)
 	for r: Array in rows:

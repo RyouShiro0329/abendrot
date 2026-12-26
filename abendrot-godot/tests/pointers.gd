@@ -83,6 +83,9 @@ func cases() -> void:
 		say(not hud._pointers._at.is_empty() or hud._pointers._visible(hud, Vector2(root.size), at + Vector3(0, 3, 0)), "40 公尺外：畫面上指得到箱子", "")
 		me.place(at.x, at.z, 0.0)
 		await seconds(1.0)
+		say(Pointers.supplies(sup, bt.events).size() == 1, "彈藥全滿時走過去：箱子留著，標記也還在", "")
+		(bt.pilot.slots.filter(func(s: PlayerControl.Slot) -> bool: return s.kind == "gat")[0] as PlayerControl.Slot).ammo -= 500
+		await seconds(1.0)
 		say(Pointers.supplies(sup, bt.events).is_empty() and hud._pointers._at.is_empty(), "領走之後標記消失", "")
 	bt.events._run("supply")
 	list = Pointers.supplies(sup, bt.events)
