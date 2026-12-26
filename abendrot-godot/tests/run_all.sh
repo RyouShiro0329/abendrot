@@ -21,6 +21,8 @@ say "一、規則與資料檢查"
 godot --headless --path . --import >/dev/null 2>&1
 OUT=$(godot --headless --path . -s tests/checks.gd 2>&1); echo "$OUT" | grep -E "^(通過|失敗|全部通過|有 )"
 echo "$OUT" | grep -q "^全部通過" || FAIL=1
+OUT=$(timeout 60 godot --headless --path . -s tests/glyphs.gd 2>&1); echo "$OUT" | grep -E "^字型 失敗|SCRIPT ERROR"
+if echo "$OUT" | grep -q "字型檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 介面字型沒有缺字（程式與資料用到的中文字和全形標點，三個字型都有）"; else echo "失敗 介面字型缺字"; FAIL=1; fi
 OUT=$(timeout 120 godot --headless --path . -s tests/shop.gd -- --norotate --menu=loadout 2>&1); echo "$OUT" | grep -E "^整備 失敗|SCRIPT ERROR"
 if echo "$OUT" | grep -q "^整備檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 整備頁點了只看、按鍵才買（$(echo "$OUT" | grep -c "^整備 通過") 項）"; else echo "失敗 整備頁點了只看、按鍵才買"; FAIL=1; fi
 OUT=$(timeout 60 godot --headless --path . -s tests/hud-layout.gd 2>&1); echo "$OUT" | grep -E "^按鍵重疊 失敗|SCRIPT ERROR" | head -8

@@ -2,7 +2,7 @@
 """選單用的明體（照舊版的 Noto Serif CJK TC）與戰場儀表板用的黑體（Noto Sans TC 粗體）：從 @fontsource 取出遊戲用到的字，做成三個小字型檔。
 用法：cd abendrot-godot && python3 tools/bake_font.py   （需要 fonttools、brotli、npm；新增介面文字後要重跑，不然新字會顯示不出來）
 輸出：assets/fonts/serif.woff2（400）、assets/fonts/serif-semibold.woff2（600）、assets/fonts/sans-bold.woff2（700）。授權都是 SIL OFL 1.1，見 assets/fonts/serif-LICENSE.txt。"""
-import glob, os, subprocess, tempfile
+import glob, os, subprocess, sys, tempfile
 from fontTools.ttLib import TTFont
 from fontTools import merge, subset
 
@@ -14,12 +14,14 @@ for pat in ['scripts/**/*.gd', 'assets/data/*.json', 'assets/maps/**/*.json', 'a
     for f in glob.glob(os.path.join(root, pat), recursive=True):
         txt |= set(open(f, encoding='utf-8').read())
 txt = {c for c in txt if c.isprintable() or c == '　'}
+# 來源版本要鎖住：6.0.0 把全形標點（，：；（）／！？）整區拿掉了，2026-12-26 沒鎖版本抓到新的，網頁版標點全變成方塊
+VERSION = '5.3.2'
 tmp = tempfile.mkdtemp()
 for pack, weight, out in [('noto-serif-tc', 400, 'serif.woff2'), ('noto-serif-tc', 600, 'serif-semibold.woff2'), ('noto-sans-tc', 700, 'sans-bold.woff2')]:
     src = os.path.join(tmp, pack)
     if not os.path.exists(src):
         os.makedirs(src)
-        subprocess.run(['npm', 'pack', '@fontsource/' + pack, '--silent'], cwd=src, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(['npm', 'pack', '@fontsource/' + pack + '@' + VERSION, '--silent'], cwd=src, check=True, stdout=subprocess.DEVNULL)
         subprocess.run('tar xzf *.tgz', shell=True, cwd=src, check=True)
     parts = []
     for i, f in enumerate(sorted(glob.glob(f'{src}/package/files/{pack}-*-{weight}-normal.woff2'))):
@@ -36,6 +38,9 @@ for pack, weight, out in [('noto-serif-tc', 400, 'serif.woff2'), ('noto-serif-tc
     s = subset.Subsetter(o)
     s.populate(unicodes=[ord(c) for c in txt])
     s.subset(font)
+    gone = sorted(c for c in txt if ord(c) not in font.getBestCmap() and ord(c) > 0x2E7F)      # 中文與全形標點一個都不能少
+    if gone:
+        sys.exit('%s 缺字，沒有寫入：%s' % (out, ''.join(gone)))
     font.flavor = 'woff2'
     dst = os.path.join(root, 'assets/fonts', out)
     font.save(dst)
