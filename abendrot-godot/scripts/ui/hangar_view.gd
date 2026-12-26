@@ -7,6 +7,7 @@ var view := PixelView.new()
 var unit: Unit
 var _t := 0.0
 var centered := false          # 整備與天賦頁：座機放在畫面正中
+var _shown := {}               # 模型現在是照哪一組配備組的
 
 func _ready() -> void:
 	add_child(view)
@@ -20,9 +21,7 @@ func _ready() -> void:
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		Gfx.dress(mi, surface, ident)
 	view.world.add_child(scene)
-	unit = PlayerBuilder.build(Game.loadout.mod)
-	view.world.add_child(unit)
-	unit.place(0, 0, 0)
+	show_mod(Game.loadout.mod)
 	view.camera.near = 1.0
 	view.camera.far = 170.0
 
@@ -36,10 +35,13 @@ func _process(dt: float) -> void:
 	unit.aim_yaw = sin(_t * 0.23) * 0.25
 	unit.pitch = 0.05 + sin(_t * 0.31) * 0.06
 
-## 配備改了：照目前的配備重新組一台座機。
-func refresh() -> void:
+## 照這一組配備重新組座機（和現在的一樣就不動）
+func show_mod(mod: Dictionary) -> void:
+	if unit and mod == _shown:
+		return
+	_shown = mod.duplicate()
 	if unit:
 		unit.queue_free()
-	unit = PlayerBuilder.build(Game.loadout.mod)
+	unit = PlayerBuilder.build(mod)
 	view.world.add_child(unit)
 	unit.place(0, 0, 0)

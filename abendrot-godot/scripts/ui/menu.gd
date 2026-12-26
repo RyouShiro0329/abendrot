@@ -3,7 +3,7 @@ extends CssPage
 ## 基地的各個畫面，版面與外觀照舊版網頁版（tpl.html 的 #hq、#mod、#set、#pan、#deb）：
 ## 主選單（home）：後面是 3D 機庫，左上 ABENDROT 與標題，左邊一排「— 出擊作戰」選單，右上軍階與補給券，下方據點名與機名。
 ## 出擊（sortie）：主選單不動，右邊一塊面板：等級分頁、作戰任務、任務說明、登陸地點地圖與出擊鍵。
-## 整備（loadout，含細部改裝、野戰套件、任務物資）與天賦（talents）：左上機名與兩個分頁，左邊分類清單，中間是機庫裡的座機，右邊是選項與說明、完成鍵。
+## 整備（loadout，含細部改裝、野戰套件、任務物資；內容在 ui/loadout_page.gd）與天賦（talents）：左上機名與兩個分頁，左邊分類清單，中間是機庫裡的座機，右邊是選項與說明、完成鍵。
 ## 系統設定（settings，含雲端存檔）：內容在 ui/settings_page.gd，和戰場裡的「設定」鍵共用。
 ## 戰地百科（book、unit）：整個畫面是模型檢視，上面篩選列，左邊部位，右邊單位清單。
 ## 任務結算（debrief）：主選單上面一個置中的小面板，再按「數據報告」看細節。內容在 ui/debrief_page.gd。
@@ -20,21 +20,18 @@ var _map := {}
 var _hangar: HangarView
 var _settings := SettingsPage.new(self)
 var _debrief := DebriefPage.new(self)
-var _cat := "armR"               # 整備頁選中的分類
+var _loadout := LoadoutPage.new(self)
 var _path := 0                   # 天賦頁選中的路線
 var _talent_pick := ""
-var _mods := {}
+var _reset_ask := false          # 「全部重置」按過一次，等第二次確認
 var _book_unit := ""
 var _book_part := "all"
 
 func _ready() -> void:
 	Game.load_settings()
 	_load_map()
-	_mods = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/mods.json"))
 	_book_unit = DevArgs.text("unit") if DevArgs.has("unit") else ""      # 開發用：--menu=unit --unit=代號 --part=部位
 	_book_part = DevArgs.text("part") if DevArgs.has("part") else "all"
-	if DevArgs.has("cat"):                                                 # 開發用：--menu=loadout --cat=分類
-		_cat = DevArgs.text("cat")
 	get_viewport().size_changed.connect(show_page.bind(""))
 	show_page(page)
 
@@ -43,10 +40,10 @@ func show_page(which: String) -> void:
 		page = which
 	if page == "fittings":
 		page = "loadout"
-		_cat = "muz"
+		_loadout.pick("muz")
 	elif page == "stores":
 		page = "loadout"
-		_cat = "store"
+		_loadout.pick("store")
 	elif page == "cloud":
 		page = "settings"
 	if page == "title" and which == "":
@@ -84,6 +81,7 @@ func show_page(which: String) -> void:
 		_hangar = null
 	if _hangar:
 		_hangar.centered = page == "loadout" or page == "talents"
+		_hangar.show_mod(_loadout.preview() if page == "loadout" else Game.loadout.mod)      # 整備頁看哪個選項，就先把它裝在模型上看樣子
 	_ui = Control.new()
 	_ui.size = _s
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -93,7 +91,7 @@ func show_page(which: String) -> void:
 		"home": _home()
 		"sortie": _home(); _sortie()
 		"debrief": _home(); _debrief.build()
-		"loadout": _mod_frame(); _loadout()
+		"loadout": _mod_frame(); _loadout.build()
 		"talents": _mod_frame(); _talents()
 		"settings": _settings.build()
 		"book", "unit": _book()
@@ -275,10 +273,7 @@ func _mod_frame() -> void:
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		done.add_theme_color_override(k, Color8(244, 212, 149))
 	done.pressed.connect(func(): if Sound.i: Sound.i.click())
-	done.pressed.connect(func():
-		if _hangar:
-			_hangar.refresh()
-		show_page("home"))
+	done.pressed.connect(show_page.bind("home"))
 	_put(done, X(0.72), _s.y - P(58), X(0.24), P(40))
 	for yy in [_s.y - P(58), _s.y - P(19)]:
 		var line := ColorRect.new()
@@ -295,278 +290,6 @@ func _right_head(text: String, y := 29.0) -> void:
 	var u := ColorRect.new()
 	u.color = Color8(84, 74, 56)
 	_put(u, X(0.72), P(y + 26), X(0.24), 1)
-
-## 右欄的一個選項：短橫線＋小方塊＋名稱，選中時金色
-func _option(col: VBoxContainer, text: String, on: bool, go: Callable, enabled := true) -> Button:
-	var b := UiTheme.item("", go, on, 0, 0.0, enabled)
-	b.custom_minimum_size = Vector2(0, P(29))
-	b.clip_text = true
-	col.add_child(b)
-	var dash := ColorRect.new()
-	dash.color = UiTheme.YELLOW if on else Color8(120, 108, 84)
-	dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_put(dash, 0, P(14.5), P(14), 1, b)
-	var ico := Panel.new()
-	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ico.add_theme_stylebox_override("panel", UiTheme.box(Color8(42, 36, 24), Color8(198, 162, 99)))
-	_put(ico, P(24), P(8.5), P(12), P(12), b)
-	var l := _txt(text, 11.16, UiTheme.YELLOW if on else (Color8(222, 216, 202) if enabled else UiTheme.OFF_TEXT), 1.0)
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	l.clip_text = true
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_put(l, P(44), 0, X(0.24) - P(46), P(29), b)
-	return b
-
-# ───────────── 整備改裝 ─────────────
-
-## 左邊分類清單（照舊版順序）：主要配備、主砲配彈、細部改裝六欄、野戰套件、任務物資
-func _categories() -> Array:
-	var list := []
-	for g: Array in Loadout.GROUPS:
-		list.append([g[0], g[1]])
-		if g[0] == "back":
-			list.append(["ammo", "主砲配彈"])
-	for sk in Fittings.SLOTS:
-		list.append([sk, str(Fittings.slot(sk).n)])
-	list.append(["kit", "野戰套件"])
-	list.append(["store", "任務物資"])
-	return list
-
-func _loadout() -> void:
-	var lo := Game.loadout
-	var cats := _categories()
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 0)
-	grid.add_theme_constant_override("v_separation", 0)
-	var cw := X(0.12)
-	for c: Array in cats:
-		var key: String = c[0]
-		var b := UiTheme.item(str(c[1]), func():
-			_cat = key
-			show_page(""), key == _cat, roundi(P(12.6)), P(1.13))
-		b.custom_minimum_size = Vector2(cw, P(36))
-		b.clip_text = true
-		var st := b.get_theme_stylebox("normal").duplicate() if key == _cat else StyleBoxEmpty.new()
-		st.content_margin_left = P(8)
-		for s in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-			b.add_theme_stylebox_override(s, st)
-		grid.add_child(b)
-		if key == _cat:          # 選中的分類左邊一條金線
-			var bar := ColorRect.new()
-			bar.color = Color8(198, 162, 99)
-			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_put(bar, 0, 0, maxf(2.0, P(1.5)), P(36), b)
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.scroll_deadzone = roundi(P(6))
-	_put(sc, P(24), P(126), cw * 2.0 + P(4), _s.y - P(134))
-	sc.add_child(grid)
-	_loadout_stats()
-	# 右欄
-	var head := ""
-	for c: Array in cats:
-		if c[0] == _cat:
-			head = c[1]
-	_right_head(head)
-	var col := _scroll(X(0.72), P(64), X(0.24), _s.y - P(64) - P(66), 0.0)
-	match _cat:
-		"ammo": _ammo_options(col)
-		"kit": _kit_options(col)
-		"store": _store_options(col)
-		_:
-			if Fittings.SLOTS.has(_cat):
-				_fitting_options(col)
-			else:
-				_main_options(col)
-
-## 下方中間的數值列：載重、功重比、速度、車體耐久、補給券
-func _loadout_stats() -> void:
-	var lo := Game.loadout
-	var w := lo.weights()
-	var d := lo.derive()
-	var x0 := X(0.26)
-	var ww := X(0.46)
-	_hgrad([[0.0, Color8(9, 8, 6, 0)], [0.13, Color8(9, 8, 6, 199)], [0.87, Color8(9, 8, 6, 199)], [1.0, Color8(9, 8, 6, 0)]], x0, _s.y - P(58), ww, P(47))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", roundi(P(24)))
-	var items := [["載重", "%.1f / %.0f 噸" % [w.total, w.cap], w.over], ["功重比", "%.1f 匹/噸" % w.power, false], ["速度", "%d%%" % roundi(float(d.speed) * 100.0), false], ["車體耐久", "%d%%" % roundi(float(d.hull) * 100.0), false], ["補給券", str(Supply.available()), false]]
-	for it: Array in items:
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 0)
-		var a := _txt(str(it[0]), 10.08, Color8(207, 187, 148))
-		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var b := _txt(str(it[1]), 11.16, UiTheme.RED if it[2] else Color8(255, 245, 221))
-		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(a)
-		v.add_child(b)
-		row.add_child(v)
-	_put(row, x0, _s.y - P(52), ww, P(36))
-	var warn := ""
-	if w.over:
-		warn = "超重，無法出擊"
-	elif w.no_arm:
-		warn = "手臂承重不足，無法出擊"
-	else:
-		for side in ["R", "L"]:
-			if w.arms[side].heavy:
-				warn = "%s臂吃力：散布 ×1.6、裝填 ×1.15" % ("右" if side == "R" else "左")
-	if warn != "":
-		var l := _txt(warn, 10.5, UiTheme.RED if w.blocked else UiTheme.YELLOW)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_put(l, x0, _s.y - P(74), ww, P(16))
-
-func _mod_desc(group: String, option: String) -> String:
-	var g: Dictionary = _mods.get(group, {})
-	var o: Dictionary = (g.get("o", {}) as Dictionary).get(option, {})
-	return str(o.get("d", ""))
-
-func _main_options(col: VBoxContainer) -> void:
-	var lo := Game.loadout
-	var group: Array = []
-	for g: Array in Loadout.GROUPS:
-		if g[0] == _cat:
-			group = g
-	if group.is_empty():
-		return
-	if _cat == "back" and lo.mod.eng != "std":
-		col.add_child(_para("大型引擎佔掉背部，不能掛背部裝備。", 11.84, Color8(188, 183, 169)))
-		return
-	var desc := ""
-	for o: Array in group[2]:
-		var on: bool = lo.mod[_cat] == o[0]
-		var open: bool = Progress.unlocked(_cat, str(o[0]))
-		_option(col, str(o[1]) + ("" if open else "（需天賦）"), on, func():
-			lo.mod[_cat] = o[0]
-			lo.fix()
-			lo.save()
-			if _hangar:
-				_hangar.refresh()
-			show_page(""), open)
-		if on:
-			desc = _mod_desc(_cat if _mods.has(_cat) else ("arm" + _cat.substr(2) if _cat.begins_with("am") else _cat), str(o[0]))
-	col.add_child(_gap(6))
-	col.add_child(_para(desc, 11.84, Color8(188, 183, 169)))
-
-func _ammo_options(col: VBoxContainer) -> void:
-	var lo := Game.loadout
-	var room := lo.capacity("can")
-	col.add_child(_para("一門短砲最多 %d 發；88 長砲管照比例換算成 %d 發。載滿時加別種彈，會自動換掉穿甲彈。戰場上按「彈種」切換。" % [room, lo.capacity("c88")], 11.0, Color8(188, 183, 169)))
-	for k in ["ap", "he", "apds"]:
-		var open := Progress.unlocked("shell", k)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", roundi(P(3)))
-		var name := _txt("%s　%s" % [str(Arsenal.SHELLS[k].name), "%d 發" % int(lo.mod[k]) if open else "未解鎖"], 11.16, Color8(222, 216, 202) if open else UiTheme.OFF_TEXT)
-		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name.custom_minimum_size = Vector2(0, P(29))
-		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(name)
-		for step: int in [-5, -1, 1, 5]:
-			var b := _box_button("%+d" % step, func():
-				lo.shift_shell(k, step)
-				lo.save()
-				show_page(""), false, open, 10.5)
-			b.custom_minimum_size = Vector2(P(26) if X(0.24) > P(225) else P(20.5), P(26))      # 16:9 的螢幕這一欄比較窄
-			row.add_child(b)
-		col.add_child(row)
-		col.add_child(_para(_mod_desc("ammo", k), 10.5, Color8(168, 160, 144)))
-
-func _fitting_options(col: VBoxContainer) -> void:
-	var lo := Game.loadout
-	var slot := Fittings.slot(_cat)
-	var desc := ""
-	for o: Dictionary in slot.o:
-		var id := str(o.id)
-		var on: bool = lo.mod[_cat] == id
-		var why := Supply.blocked(_cat, id)
-		var can_buy := why.ends_with("補給券") and Supply.available() >= int(o.cost)
-		var grade2 := int(Supply.grades.get(id, 1)) == 2
-		var text := str(o.n) + ("　二型" if grade2 else "")
-		if why != "":
-			text += "（%s）" % why
-		_option(col, text, on, func():
-			if why != "" and can_buy:
-				Sound.i.tone(660, 990, 0.12, 0.06, "square")
-			if why == "" or Supply.buy(_cat, id):
-				lo.mod[_cat] = id
-				lo.fix()
-				lo.save()
-				if _hangar:
-					_hangar.refresh()
-			show_page(""), why == "" or can_buy)
-		if on:
-			desc = str(o.d)
-			if id.begins_with("field_") and not grade2:
-				desc += "\n可改造為二型（%d 補給券）：第一項效果再強 25%%。" % Supply.GRADE_COST
-	col.add_child(_gap(6))
-	col.add_child(_para(desc, 11.84, Color8(188, 183, 169)))
-	var cur := str(lo.mod[_cat])
-	if cur.begins_with("field_") and int(Supply.grades.get(cur, 1)) != 2:
-		col.add_child(_box_button("改造為二型（%d 補給券）" % Supply.GRADE_COST, func():
-			Supply.grade(cur)
-			show_page(""), false, Supply.can_grade(cur), 11.0))
-
-func _kit_options(col: VBoxContainer) -> void:
-	var lo := Game.loadout
-	var desc := "不帶野戰套件。"
-	_option(col, "不裝野戰套件", lo.mod.kit == "none", func():
-		lo.mod.kit = "none"
-		lo.save()
-		if _hangar:
-			_hangar.refresh()
-		show_page(""))
-	for k: Dictionary in Fittings.data().kits:
-		var id := str(k.id)
-		var mark := Supply.kit_mark(id)
-		var on: bool = lo.mod.kit == id
-		var text := str(k.n)
-		var ok := true
-		if mark > 0:
-			text += "　%s型" % ["一", "二", "三"][mark - 1]
-		else:
-			text += "（%d 補給券）" % int(k.cost)
-			ok = Progress.rank() >= Fittings.kit_rank() and Supply.available() >= int(k.cost)
-		_option(col, text, on, func():
-			if mark > 0 or Supply.buy_kit(id):
-				lo.mod.kit = id
-				lo.fix()
-				lo.save()
-				if _hangar:
-					_hangar.refresh()
-			show_page(""), ok)
-		if on:
-			desc = "%s\n重 %s 噸。出擊熟練 %d 場。" % [str(k.d[maxi(mark, 1) - 1]), str(k.w[maxi(mark, 1) - 1]), int(Supply.sorties.get(id, 0))]
-	col.add_child(_gap(6))
-	col.add_child(_para("%s可買；帶著它撤離夠多場，升級半價。" % str(Progress.RANKS[Fittings.kit_rank()][0]), 10.5, Color8(168, 160, 144)))
-	col.add_child(_para(desc, 11.84, Color8(188, 183, 169)))
-	var cur := str(lo.mod.kit)
-	if cur != "none":
-		var mark := Supply.kit_mark(cur)
-		var cost := Supply.upgrade_cost(cur)
-		if mark > 0 and cost >= 0:
-			var need_rank := int(Fittings.data().mk_rank[mark + 1])
-			col.add_child(_box_button("升級到%s型（%d 補給券，%s可升）" % [["一", "二", "三"][mark], cost, str(Progress.RANKS[need_rank][0])], func():
-				Supply.upgrade_kit(cur)
-				show_page(""), false, Progress.rank() >= need_rank and Supply.available() >= cost, 10.5))
-
-func _store_options(col: VBoxContainer) -> void:
-	col.add_child(_para("用補給券兌換放進庫存，每次出擊帶一件。彈箱要停下來作業，移動會中斷；撤離可帶回未使用的物資。", 11.0, Color8(188, 183, 169)))
-	for key: String in Supply.STORES:
-		var st: Dictionary = Supply.STORES[key]
-		col.add_child(_txt("%s　庫存 %d" % [str(st.n), int(Supply.stock[key])], 12.0, UiTheme.HEAD))
-		col.add_child(_para(str(st.d), 10.5, Color8(168, 160, 144)))
-		col.add_child(_box_button("兌換一件（%d 補給券）" % int(st.cost), func():
-			Supply.exchange(key)
-			show_page(""), false, Supply.available() >= int(st.cost), 11.0))
-	col.add_child(_gap(6))
-	col.add_child(_txt("這次出擊攜帶", 12.0, UiTheme.HEAD))
-	for c: Array in Supply.CARRY:
-		_option(col, str(c[1]), str(Supply.stock.selected) == c[0], func():
-			Supply.stock.selected = c[0]
-			Supply.save()
-			show_page(""), Supply.can_carry(str(c[0])))
 
 # ───────────── 天賦 ─────────────
 
@@ -663,11 +386,16 @@ func _talents() -> void:
 				Progress.buy(id)
 				Sound.i.tone(660, 990, 0.12, 0.06, "square")
 				show_page(""), Progress.can_buy(id)))
-	det.add_child(_line_button("全部重置", func():
-		Progress.reset()
-		Game.loadout.fix()
-		Game.loadout.save()
-		show_page(""), Progress.spent() > 0, true))
+	var sure := _reset_ask
+	_reset_ask = false                       # 按了別的地方就不算
+	det.add_child(_line_button("再按一次，退還全部天賦" if sure else "全部重置", func():
+		if sure:
+			Progress.reset()
+			Game.loadout.fix()
+			Game.loadout.save()
+		else:
+			_reset_ask = true
+		show_page(""), Progress.spent() > 0, not sure))
 
 ## 天賦頁的細框按鍵（投入、全部重置）
 func _line_button(text: String, go: Callable, enabled := true, dim := false) -> Button:
