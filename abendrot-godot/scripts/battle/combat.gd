@@ -17,6 +17,7 @@ signal hit(unit: Unit)
 ## 座機最近一次打中敵人：{unit, text, style, at}（右上角受損圖用，顯示 2.5 秒）
 var last_hit := {}
 
+const SHOCK := 0.12                  # 打在外掛部位的傷害，另外有這麼多會傳到車體
 const STATIC_ARMOR := "agkqryoj"     # 這些種類的車體不分正面側面，一律用部位自己的裝甲值
 
 var fx: Fx
@@ -42,6 +43,7 @@ signal fitting_lost(what: String)
 var clock := 0.0
 var _small_label := 0.0              # 機砲命中的數字不要每發都跳
 var _tally := HitTally.new()          # 座機被小口徑打中的傷害字
+var stats := BattleStats.new()        # 命中率、傷害來源等數字，給戰後數據報告
 
 func _process(dt: float) -> void:
 	clock += dt
@@ -94,8 +96,9 @@ func _armor(p: Part, n: Vector3) -> float:
 		a = 60.0 if tank else 45.0
 	return a * (0.75 if u.data.get("hover", false) else 1.0)
 
-## 一發直射彈命中某個部位。pen 穿深、dmg 傷害、n 命中面的法線、dir 彈道方向、at 命中點、big＝主砲等級的大口徑
-func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, _by: Unit = null) -> void:
+## 一發直射彈命中某個部位。pen 穿深、dmg 傷害、n 命中面的法線、dir 彈道方向、at 命中點、big＝主砲等級的大口徑；
+## src＝誰打的（數據報告用：座機的武器名稱，或敵方單位、地雷等的名稱）
+func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, _by: Unit = null, src := "") -> void:
 	var u := p.unit
 	if not p.alive and u.alive and not u.is_player:
 		p = u.hull()
@@ -162,6 +165,11 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			noted.emit(lp, ("致命一擊 " if crit else "") + p.label + " -" + str(roundi(d)), "r")
 		else:
 			_tally.add(p, d, at)
+	var shock := SHOCK if u.alive and not p.main and not ric and big else 0.0      # 大口徑打穿外掛部位，震波也傷到車體
+	if u.is_player:
+		stats.took(src, d * (1.0 + shock))
+	elif from_player and u.alive:
+		stats.dealt(src, d * (1.0 + shock))
 	p.hp -= d
 	last_ricochet = ric
 	if p.down and big and not ric:
@@ -171,8 +179,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 		noted.emit(at + Vector3(0, 1.5, 0), "彈藥架命中", "r")
 	if not u.is_player and u.alive:
 		hit.emit(u)
-	if u.alive and not p.main and not ric and big:
-		u.hull().hp -= d * 0.12                       # 大口徑打穿外掛部位，震波也傷到車體
+	u.hull().hp -= d * shock
 	p.raise_burn((1.0 - maxf(p.hp, 0.0) / p.max_hp) * 0.5)
 	if u.alive:
 		if p.hp <= 0.0 and p.alive:
@@ -211,12 +218,16 @@ func _from_side(t: Unit, at: Vector3) -> bool:
 	var v := Vector2(at.x - t.pos.x, at.z - t.pos.z).rotated(t.aim_yaw)
 	return absf(v.x) > absf(v.y)
 
-## 爆風：半徑 radius 內還活著的部位都分到傷害，越近越重，裝甲會抵掉一部分
-func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null) -> void:
+## 爆風：半徑 radius 內還活著的部位都分到傷害，越近越重，裝甲會抵掉一部分。src 同 hurt()。回傳一共造成多少傷害
+func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null, src := "") -> float:
 	if t == null or not is_instance_valid(t):
-		return
+		return 0.0
+	var was_alive := t.alive
+	if t.is_player and was_alive:
+		stats.hit_by(src)                          # 要在扣血之前記：這一下可能就把座機打掉了
 	var any := false
 	var total := 0.0
+	var shaken_hull := 0.0                       # 外掛部位挨炸，震波分到車體的
 	var top: Part = null
 	var top_x := 0.0
 	var mesh := t.is_player and player_mesh > 0.0 and _from_side(t, at)
@@ -241,22 +252,27 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null) 
 		p.set_hit(0.6)
 		p.raise_burn((1.0 - maxf(p.hp, 0.0) / p.max_hp) * 0.5)
 		if not p.main and t.alive:
-			t.hull().hp -= x * 0.12
+			t.hull().hp -= x * SHOCK
+			shaken_hull += x * SHOCK
 		if p.hp <= 0.0 and t.alive:
 			var o := p.center() - t.pos
 			o.y = 0.4
 			break_part(p, o.normalized())
 	if not any:
-		return
+		return 0.0
 	t.wake()
 	if t.is_player:
 		_kit_wear(total)
+		stats.took(src, total + shaken_hull)
+	elif was_alive:
+		stats.dealt(src, total + shaken_hull)
 	if t.is_player and top and total >= 1.0:
 		noted.emit(t.pos + Vector3(0, 2.8, 0), "爆風 %s -%d" % [top.label, roundi(total)], "r" if total >= 25.0 else "o")
 	if t.alive and t.hull().hp <= 0.0:
 		break_part(t.hull(), Vector3.UP)
 	if t.is_player:
 		shaken.emit(0.4)
+	return total
 
 func _detach(p: Part, mi: MeshInstance3D, vel: Vector3) -> void:
 	if not is_instance_valid(mi) or not mi.is_inside_tree():
@@ -425,6 +441,8 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		if u.alive and not (u.is_player and Progress.has("a4")) and randf() < 0.55:
 			fx.boom(c, 0.8)
 			u.hull().hp -= 70.0
+			if u.is_player:
+				stats.took("背部彈藥殉爆", 70.0)
 			_later(0.25, func(): noted.emit(c, "火箭殉爆", "r"))
 			if u.hull().hp <= 0.0:
 				kill(u, true)
@@ -456,6 +474,7 @@ func _stall(p: Part, dir: Vector3) -> void:
 		return
 	p.down = true
 	p.fix = 0.0
+	stats.stalls += 1
 	var c := p.center()
 	fx.splinter(c, 5, _tone(p.unit), 4.0)
 	fx.sparks(c, 14, -dir)
@@ -577,7 +596,7 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 				for k in u.parts:
 					var q: Part = u.parts[k]
 					if q.kind == "leg" and q.alive:
-						hurt(q, 200.0, 45.0 * (1.0 - d / 6.0), Vector3.UP, Vector3.DOWN, q.center(), true)
+						hurt(q, 200.0, 45.0 * (1.0 - d / 6.0), Vector3.UP, Vector3.DOWN, q.center(), true, null, "油桶爆炸")
 		for j in map.props_near(p.x, p.z):
 			var z: Dictionary = map.prop_info[j]
 			if map.props[j] != null and z.kind != "solid" and Vector2(z.x - p.x, z.z - p.z).length() < 2.5:

@@ -9,8 +9,8 @@ const SETTINGS_PATH := "user://settings.json"
 const PIXEL_SIZES := [[320, "細"], [230, "中"], [150, "粗"]]
 const DITHERS := [[1.0, "原本"], [0.4, "弱"], [0.0, "關"]]
 
-## shk 畫面震動、lk 出擊時預設自動鎖定、brk 部位破壞音（pd_6～pd_9，主人還沒挑定，見 HANDOFF 的 D-001）
-const DEFAULTS := {"px": 320, "dith": 0.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true, "shk": true, "lk": true, "brk": "pd_6", "layout": 0, "customs": [{}, {}, {}], "raw": false, "scope": 0}
+## fps 戰場左下角顯示幀數、shk 畫面震動、lk 出擊時預設自動鎖定、brk 部位破壞音（pd_6～pd_9，主人還沒挑定，見 HANDOFF 的 D-001）
+const DEFAULTS := {"px": 320, "dith": 0.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true, "shk": true, "lk": true, "brk": "pd_6", "layout": 0, "customs": [{}, {}, {}], "raw": false, "scope": 0, "fps": false}
 static var settings := DEFAULTS.duplicate(true)
 const VOLUMES := [[0.25, "25%"], [0.5, "50%"], [0.75, "75%"], [1.0, "100%"]]
 const MUSIC_LEVELS := [[0.0, "關"], [0.25, "25%"], [0.5, "50%"], [0.75, "75%"], [1.0, "100%"]]
@@ -20,7 +20,7 @@ static var drop_zone := 0
 const MAP := "brv"                   # 出擊的地圖（assets/maps/ 底下的代號）。舊版戰區 l1n 已於 2026-12-25 依主人指示刪除
 static var edit_slot := 0            # 正在編輯第幾組自訂配置（0～2）
 static var edit_layout := false   # 這次進戰場是為了編輯按鍵配置（沒有敵人、不演過場，存好就回設定頁）
-static var result := {}          # 上一場：{won, reason, kills, time, objectives: [{n, done}]}
+static var result := {}          # 上一場的結算（battle/settlement.gd 寫的）：{won, reason, kills, time, objectives: [{n, done}], bill, stats…}
 static var _loaded := false
 
 static func load_settings() -> void:

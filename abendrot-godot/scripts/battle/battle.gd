@@ -4,7 +4,7 @@ extends Node
 
 var MAP := DevArgs.text("map") if DevArgs.has("map") else Game.MAP   # 開發用 --map=代號 可以指定
 
-## 這場作戰結束（結果已寫進 Game.result），要回基地看結算
+## 這場作戰結束（結果已寫進 Game.result，見 settlement.gd），要回基地看結算
 signal finished
 
 var view := PixelView.new()
@@ -31,6 +31,8 @@ var _clock := 0.0
 var _mission_tick := 0.0
 var _ended := false
 var ledger := BattleLedger.new()   # 這場得到的功勳與補給券
+var frames_log := FrameLog.new()   # 這場的幀數
+var _keep_tick := 0.0              # 再幾秒把目前的戰果寫下來（settlement.gd）
 var pilot := PlayerControl.new()
 var player: Unit
 var _trace_deck := -1
@@ -201,6 +203,8 @@ func _ready() -> void:
 		landing.start(dz.x, str(map.info.dz[Game.drop_zone].n))
 	else:
 		Sound.i.music("combat")          # 有登陸過場時，跳板放下才響（landing.gd）
+	frames_log.battle = self
+	add_child(frames_log)
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
 	if DevArgs.has("near"):            # 開發用（新舊畫面比對）：--near=單位代號或名稱，只留那一台不動地擺著，座機隱形站在它南邊 6 公尺
 		var key := DevArgs.text("near")
@@ -240,6 +244,7 @@ func clock() -> float:
 func _on_killed(u: Unit, _ammo: bool) -> void:
 	if u == player:
 		Sound.i.music("")                 # 座機被擊毀：音樂淡出
+		_keep_tick = 0.0                  # 馬上記下來：這時候關掉遊戲，維修費照付
 	if u != player:
 		ledger.kill(u)
 	if u == player and DevArgs.has("log"):
@@ -253,7 +258,7 @@ func _on_button(name: String, inside: bool) -> void:
 		"set": open_settings()
 		"again":
 			Sound.i.tone(392, 196, 0.5, 0.08, "square")
-			end(mission.completed(), "目標達成後座機被擊毀" if mission.completed() else "座機被擊毀")
+			end(mission.completed(), lost_text())
 		"evac": hud.asking_evac = true
 		"evac_no": hud.asking_evac = false
 		"evac_yes":
@@ -261,15 +266,31 @@ func _on_button(name: String, inside: bool) -> void:
 				return
 			end(mission.completed(), "已撤離" if mission.completed() else "作戰目標沒有全部完成就撤離")
 
-## 戰場裡的設定：暫停、疊上面板；關掉後按鍵配置可能換了，介面重排
-func open_settings() -> void:
-	if _ended or not player.alive or Game.edit_layout:
+## 座機被擊毀時結算頁要寫的原因
+func lost_text() -> String:
+	return "目標達成後座機被擊毀" if mission.completed() else "座機被擊毀"
+
+## 戰場裡的設定：暫停、疊上面板；關掉後按鍵配置可能換了，介面重排。notice＝面板標題旁邊的提示
+func open_settings(notice := "") -> void:
+	if _ended or not player.alive or Game.edit_layout or get_tree().paused:
 		return
 	controls.release_all()
 	var page := BattleSettings.new()
+	page.notice = notice
 	page.view = view
 	page.closed.connect(hud._layout)
 	add_child(page)
+
+## 切到背景、接電話、拉下通知欄：把目前的戰果記下來，並自動暫停，回來時按「繼續作戰」才接著打。
+## 這是單人才有的：日後連線時戰場在隊長手機上算、不能停（docs/DESIGN.md「一口氣打完」）。過場中不暫停（結束後本來就有保護時間）
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_APPLICATION_PAUSED and what != NOTIFICATION_APPLICATION_FOCUS_OUT and what != NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		return
+	if not is_node_ready() or _ended or Game.edit_layout:
+		return
+	Settlement.keep(self)
+	if not landing.active:
+		open_settings("剛才離開畫面，已自動暫停")
 
 ## 額外的功勳（偵察有發現）
 func add_xp(n: int) -> void:
@@ -280,22 +301,7 @@ func end(won: bool, reason: String) -> void:
 	if _ended:
 		return
 	_ended = true
-	var obs := []
-	for ob in mission.objectives:
-		obs.append({n = ob.name, done = ob.done()})
-	var ms: Dictionary = (map.info.get("ms", [{}]) as Array)[0]
-	if won:
-		ledger.victory(ms)
-	var bill := RepairBill.make(pilot.repair, int(ledger.tp.kill) + int(ledger.tp.goal) + int(ledger.tp.mission))
-	Supply.pay_repair(int(bill.paid))
-	if player.alive:                   # 活著回基地：沒用掉的任務物資帶回去；套件多一場熟練，被打掉的英系套件修好
-		Supply.give_back(pilot.repair.unused_item())
-		var kit := str(Game.loadout.mod.kit)
-		if kit != "none":
-			Supply.sorties[kit] = int(Supply.sorties.get(kit, 0)) + 1
-		Supply.kit_on = true
-		Supply.save()
-	Game.result = {mission = mission.title, won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs, xp = ledger.xp, vouchers = ledger.tp, bill = bill, rank = Progress.rank_name(), promoted = ledger.promoted()}
+	Settlement.apply(Settlement.draft(self, won, reason))
 	CloudSave.auto_upload()
 	finished.emit()
 
@@ -346,16 +352,23 @@ func _process(dt: float) -> void:
 	_mission_tick -= dt
 	if _mission_tick <= 0.0 and not _ended:        # 每半秒檢查一次作戰目標
 		_mission_tick = 0.5
+		combat.stats.hull_low = minf(combat.stats.hull_low, player.hull().ratio())
 		var todo := mission.objectives.filter(func(ob: Mission.Objective): return not ob.done())
 		mission.refresh(combat.units, ai)
 		for ob: Mission.Objective in todo:
 			if not ob.done():
 				continue
+			combat.stats.goals.append([ob.name, int(_clock)])
+			_keep_tick = 0.0
 			ledger.objective()
 			combat.announced.emit("作戰目標完成：%s　（%d／%d）" % [ob.name, mission.done_count(), mission.objectives.size()])
 			Sound.i.chime(mission.completed())
 			if mission.completed():            # 不會自己結束：想繼續打、回收彈藥都可以，按「撤離」才回基地（照舊版）
 				combat.announced.emit("作戰勝利　作戰目標全部完成　可以撤離")
+	_keep_tick -= dt
+	if _keep_tick <= 0.0 and not _ended and not Game.edit_layout:
+		_keep_tick = Settlement.EVERY
+		Settlement.keep(self)
 	map.grass.follow(player.pos)
 	var flight := support.nearest_flight() if controls.is_held("fly") else null
 	rig.watch = flight.node if flight else null

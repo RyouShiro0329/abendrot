@@ -163,7 +163,7 @@ func _process(dt: float) -> void:
 			Sound.i.boom(at, 1.2)
 			for u: Unit in combat.units.duplicate():
 				if u.alive and u.pos.distance_to(at) < 24.0:
-					combat.splash(u, at, 16.0, 95.0 * (1.06 if combat.tagged(u) else 1.0))
+					combat.splash(u, at, 16.0, 95.0 * (1.06 if combat.tagged(u) else 1.0), null, "友軍轟炸")
 			node.queue_free()
 			_bombs.erase(b)
 

@@ -566,6 +566,9 @@ func _draw() -> void:
 		elif pilot.store_target() == null:
 			name = "物資待命"
 		_button("store", "", name)
+	if Game.settings.get("fps", false):
+		var fps := Engine.get_frames_per_second()
+		_text(Vector2(P(16), s.y - P(6)), "幀數 %d" % roundi(fps), RED if fps < 25.0 else DIM, _sz(9.5))
 	_draw_brief()
 	if _report_t > 0.3:
 		_draw_report(s)

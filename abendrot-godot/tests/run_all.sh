@@ -119,7 +119,10 @@ need "近砲兵陣地斷電停擺" "變電所打掉後近砲兵陣地停擺"
 sim_moves() {
 say "二、戰場模擬：敵軍動作、支援機、戰場設定、鎖定射擊"
 # 直接讀單位的狀態來判斷（tests/battle_case.gd），分三批、每批三場同時跑
-one_case() { L=$1; F=$2; shift 2; timeout 300 godot --headless --fixed-fps 30 --path . -s tests/$F.gd -- --norotate --battle --seed=3 "$@" > "$CASES/$L" 2>&1; }
+# 每一場用自己的存檔資料夾：中途紀錄（user://battle.json）同時跑會互相蓋掉
+one_case() { L=$1; F=$2; shift 2; mkdir -p "$SAVE/$L"; XDG_DATA_HOME="$SAVE/$L" timeout 300 godot --headless --fixed-fps 30 --path . -s tests/$F.gd -- --norotate --battle --seed=3 "$@" > "$CASES/$L" 2>&1; }
+# 打到一半真的把遊戲砍掉，再用同一份存檔開一次
+cut_short() { mkdir -p "$SAVE/中途關掉"; for C in "play --battle --nocine --at=-400,400 --grace=99 --calm" back; do XDG_DATA_HOME="$SAVE/中途關掉" timeout 120 godot --headless --fixed-fps 30 --path . -s tests/cut-short.gd -- --norotate --seed=3 --case=$C >> "$CASES/中途關掉" 2>&1; done; }
 CASES=$(mktemp -d)
 one_case 觀測車雲梯 foe-moves --case=mast --nocine --at=-30,-600 --grace=0 --allopt --calm &
 one_case 飛機墜落 foe-moves --case=crash --nocine --at=-30,-700 --grace=0 --raid &
@@ -151,6 +154,9 @@ one_case 遠處掩體 far-cover --nocine --at=-400,400 --grace=99 --calm --nofoe
 one_case 天賦與改裝 upgrades --nocine --at=-400,400 --grace=99 --calm &
 one_case 座機維修 repair --nocine --at=-400,400 --grace=999 --calm --allopt &
 one_case 按鍵配置編輯 layout-edit --nocine --editlayout &
+wait
+one_case 結算與數據報告 debrief --nocine --at=-400,400 --grace=999 --calm --allopt &
+cut_short &
 wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"

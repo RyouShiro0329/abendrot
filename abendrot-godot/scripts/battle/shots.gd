@@ -5,6 +5,7 @@ extends Node
 
 class Shot:
 	var by: Unit
+	var src := ""                # 誰打的（數據報告用）：座機的武器名稱或敵方單位的名稱
 	var p: Vector3
 	var d: Vector3               # 現在的飛行方向
 	var speed: float             # 現在的速率
@@ -33,6 +34,9 @@ func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen
 	if show:
 		Gunfire.fire(fx, from, d, s.tier)
 	s.by = by; s.p = from; s.d = d; s.speed = speed; s.pen = pen; s.dmg = dmg; s.big = big; s.he = he; s.life = life; s.he_radius = he_radius
+	s.src = BattleStats.name_of(by) if by == null or not by.is_player else ("主砲" if big else "旋轉機砲")
+	if by and by.is_player:
+		combat.stats.fired(s.src)
 	if by:
 		s.exclude = by.hit_rids.duplicate()
 	_shots.append(s)
@@ -73,9 +77,12 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 	var body: Object = hit.collider
 	if body.has_meta("part"):
 		var part: Part = body.get_meta("part")
-		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.by)
+		var live := part.unit.alive
+		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.by, s.src)
+		if live and s.by and s.by.is_player:
+			combat.stats.landed(s.src, combat.last_ricochet)
 		if s.he > 0.0:
-			combat.splash(part.unit, at, s.he_radius, s.he, part)
+			combat.splash(part.unit, at, s.he_radius, s.he, part, s.src)
 			Impact.shell(fx, at, s.tier)
 	elif body.has_meta("prop"):
 		combat.hit_prop(int(body.get_meta("prop")), at, s.dmg, s.big)

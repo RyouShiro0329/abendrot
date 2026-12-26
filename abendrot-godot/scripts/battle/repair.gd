@@ -36,6 +36,7 @@ var working := false
 var quick := false               # 這次大修用了備件
 var crate: Node3D                # 旁邊的空投維修箱（battle/support.gd 放的），沒有是 null
 var used := 0                    # 用掉幾份（測試與結算看）
+var finished := 0                # 大修完成幾次（數據報告）
 var _jobs := {}                  # 正在修的部位 → [一共要幾秒, 修了幾秒, 開始時是不是停擺]
 var _hull_left := 0.0            # 車體還要修幾秒
 var _lock := 0.0                 # 剛按下去的這段時間不收第二次，免得連點兩下就用掉備件
@@ -236,6 +237,7 @@ func step(dt: float) -> void:
 	_weld(dt)
 	if _jobs.is_empty() and _hull_left <= 0.0:
 		stop("維修完成", "y")
+		finished += 1
 		Sound.i.tone(520, 780, 0.25, 0.05, "triangle")
 
 ## 修理的樣子：每半秒在其中一個部位濺一點焊接火花

@@ -4,6 +4,8 @@ extends Node
 
 class Shell:
 	var by: Unit
+	var src := ""                # 誰打的（數據報告用）：座機的武器名稱、敵方單位或砲兵陣地的名稱
+	var landed := false          # 直接打中還能動的敵人
 	var p: Vector3
 	var v: Vector3
 	var t := 0.0
@@ -20,8 +22,8 @@ var fx: Fx
 var world: Node3D
 var _shells: Array[Shell] = []
 
-## 發射。theta＝仰角（弧度），越大彈道越高
-func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, radius := 0.0, damage := 0.0, home: Part = null) -> void:
+## 發射。theta＝仰角（弧度），越大彈道越高。src＝數據報告上的名稱，沒給就用發射單位的名稱
+func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, radius := 0.0, damage := 0.0, home: Part = null, src := "") -> void:
 	var dx := to.x - from.x
 	var dz := to.z - from.z
 	var d := maxf(Vector2(dx, dz).length(), 0.01)
@@ -34,6 +36,9 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	s.radius = radius
 	s.damage = damage
 	s.home = home
+	s.src = src if src != "" else BattleStats.name_of(by)
+	if by and by.is_player:
+		combat.stats.fired(s.src)
 	if by:
 		s.exclude = by.hit_rids.duplicate()
 	if big and by and by.is_player:
@@ -75,7 +80,9 @@ func _process(dt: float) -> void:
 			if body.has_meta("prop"):
 				combat.hit_prop(int(body.get_meta("prop")), at, 40.0, true)
 			elif body.has_meta("part"):
-				combat.hurt(body.get_meta("part"), 110.0 if s.big else (100.0 if from_player else 80.0), 60.0 if s.big else (55.0 if from_player else 30.0), hit.normal, dir, at, true, s.by)
+				var part: Part = body.get_meta("part")
+				s.landed = part.unit.alive and not part.unit.is_player
+				combat.hurt(part, 110.0 if s.big else (100.0 if from_player else 80.0), 60.0 if s.big else (55.0 if from_player else 30.0), hit.normal, dir, at, true, s.by, s.src)
 		else:
 			s.p += dir * step
 			var ground := Gfx.height(s.p.x, s.p.z)
@@ -100,7 +107,9 @@ func _explode(s: Shell, at: Vector3, from_player: bool) -> void:
 	var targets: Array[Unit] = combat.units.duplicate() if from_player else ([combat.player] as Array[Unit])
 	for u in targets:
 		if is_instance_valid(u) and u.alive and u.pos.distance_to(at) < 16.0:
-			combat.splash(u, at, radius, damage)
+			s.landed = combat.splash(u, at, radius, damage, null, s.src) > 0.0 or s.landed
+	if from_player and s.landed:
+		combat.stats.landed(s.src)
 
 func _trail(s: Shell, dir: Vector3, step: float, dt: float) -> void:
 	if s.big:

@@ -93,7 +93,7 @@ func _process(dt: float) -> void:
 	if d < 30.0:
 		combat.shaken.emit(0.3 * (1.0 - d / 30.0))
 	if d < 6.0 and not ai.is_safe():
-		combat.splash(player, at, 6.0, 44.0)
+		combat.splash(player, at, 6.0, 44.0, null, "灘頭落彈")
 
 func _step_waves(dt: float, on_beach: bool) -> void:
 	var player := combat.player
