@@ -1,6 +1,6 @@
 extends "res://tests/battle_case.gd"
 # 敵軍動作檢查：--case=mast 觀測車的巡邏與雲梯、--case=crash 飛機被打掉怎麼墜落、--case=reinf 裝甲增援沿路開過來、
-# --case=landing 登陸過場時灘頭機槍掃射船頭
+# --case=landing 登陸過場時灘頭機槍掃射船頭、--case=spotter 觀測機發現座機後回報座標
 # 用法見 battle_case.gd；各項要的開場參數寫在 run_all.sh 的 sim_moves。
 
 func cases() -> void:
@@ -9,6 +9,7 @@ func cases() -> void:
 		"crash": await _crash()
 		"reinf": await _reinf()
 		"landing": await _landing()
+		"spotter": await _spotter()
 		_: say(false, "有指定項目", DevArgs.text("case"))
 
 ## 報喪人：沒交戰時照路線開；交戰後停車，升梯 8 秒，升到頂才看得到、才會回報座標
@@ -79,6 +80,27 @@ func _crash() -> void:
 	var rest := g.pos
 	await seconds(1.0)
 	say(g.pos.distance_to(rest) < 0.5, "落地後停住", "又滑了 %.2f 公尺" % g.pos.distance_to(rest))
+
+## 報死鳥：飛進發現距離（160 公尺）就要發現座機、連續看到 5 次（每 0.5 秒看一次，所以是 2～2.5 秒）就報座標，砲兵拿到的是座機的位置；還在遠處巡邏時不會憑空報
+## 以前放在 sim_zone，等 40 秒看它的巡邏路線有沒有剛好經過（跑好幾組種子，大約一半不會經過），是在碰運氣。
+func _spotter() -> void:
+	var u := nearest("tv")
+	if u == null:
+		say(false, "這個戰區有報死鳥", "找不到")
+		return
+	var told := []
+	bt.combat.announced.connect(func(text: String): if text.begins_with("報死鳥在頭上盤旋"): told.append(text))
+	var me: Unit = bt.player
+	u.pos = Vector3(me.pos.x + 230.0, u.pos.y, me.pos.z)
+	await seconds(1.0)
+	say(told.is_empty() and float(bt.ai.brain(u).mem.get("mark", 0.0)) == 0.0, "離 230 公尺還沒看到，不會報", "標定 %.1f" % float(bt.ai.brain(u).mem.get("mark", 0.0)))
+	u.pos = Vector3(me.pos.x + 140.0, u.pos.y, me.pos.z)
+	var t := 0.0
+	while told.is_empty() and t < 20.0:
+		await process_frame
+		t += 1.0 / 30.0
+	say(not told.is_empty() and t >= 1.99, "觀測機看到座機會報座標", "%.1f 秒後" % t if not told.is_empty() else "20 秒內沒有報")
+	say(bt.ai.report_pos.distance_to(me.pos) < 5.0, "報的是座機所在的位置", "差 %.1f 公尺" % bt.ai.report_pos.distance_to(me.pos))
 
 ## 登陸過場：靠岸前機槍坑把槍升起來，跳板放下後朝船頭掃射；過場結束交出操作
 func _landing() -> void:
