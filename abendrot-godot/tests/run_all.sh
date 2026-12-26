@@ -64,7 +64,7 @@ need "中了埋伏！林道伏擊組開火" "走進埋伏會被伏擊"
 sim --at=-190,-350 --orbit=0 --frames=900 --grace=0 --seed=3 --calm
 need "後撤" "誘餌小隊交戰後先後撤"
 sim --near=c677 --probe --frames=20
-need "［外形］\.\{16\}##\." "側射砲廓朝東時整座鏡像，命中外形也跟著（翼牆在 +x 側）"
+need "［外形］\.\{16\}##\." "側射砲廓朝 +x 時整座鏡像，命中外形也跟著（翼牆在 +x 側）"
 sim --at=-30,-740 --orbit=0 --frames=60 --grace=99 --seed=3 --tapfoe --look=0,-900
 need "［點選］.*成功" "點一下畫面上的敵人會換成鎖定它"
 need "俯角修正 -1.6" "往上拖畫面可以把鏡頭壓到最低、再抬頭（照舊版 -1.6）"
@@ -155,6 +155,9 @@ one_case 天賦與改裝 upgrades --nocine --at=-400,400 --grace=99 --calm &
 one_case 座機維修 repair --nocine --at=-400,400 --grace=999 --calm --allopt &
 one_case 按鍵配置編輯 layout-edit --nocine --editlayout &
 wait
+one_case 目標失去戰力 foe-down --nocine --at=-400,400 --grace=999 --calm --allopt &
+one_case 地圖左右 map-side --nocine --at=-30,-600 --grace=999 --calm &
+one_case 飛機殘骸 wreck --nocine --at=-400,-600 --grace=999 --calm &
 one_case 結算與數據報告 debrief --nocine --at=-400,400 --grace=999 --calm --allopt &
 cut_short &
 wait

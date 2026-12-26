@@ -205,7 +205,9 @@ func _sortie() -> void:
 	_put(zmap, c2x + P(12), P(35), c2w - P(24), map_h, panel)
 	var zr := HBoxContainer.new()
 	zr.add_theme_constant_override("separation", roundi(P(4)))
-	for k in dz.size():
+	var order := range(dz.size())            # 按鍵由左到右照地圖上的位置排（東邊在右，也就是 x 小的在右）
+	order.sort_custom(func(a: int, b: int) -> bool: return float(dz[a].p[0]) > float(dz[b].p[0]))
+	for k: int in order:
 		var b := _box_button(str(dz[k].n).get_slice("（", 0), func():
 			Game.drop_zone = k
 			show_page(""), k == Game.drop_zone, true, 9.23)

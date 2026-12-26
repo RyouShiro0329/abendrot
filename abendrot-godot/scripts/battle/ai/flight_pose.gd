@@ -60,10 +60,9 @@ static func fall(u: Unit, m: Dictionary, fx: Fx, dt: float) -> void:
 		if randf() < 0.5:
 			fx.fire(at, 0.9)
 
-## 落地：停下來，歪在地上
-static func land(u: Unit, m: Dictionary) -> void:
+## 落地：停下來（怎麼躺在 battle/wreckage.gd）
+static func land(u: Unit) -> void:
 	u.vel = Vector3.ZERO
-	u.tilt_target = Vector3(randf_range(0.05, 0.2), 0.0, float(m.get("roll", 0.5)) * 0.35)
 
 static func is_heli(u: Unit) -> bool:
 	return u.kind == "v" or str(u.data.get("mid", "")) == "th"

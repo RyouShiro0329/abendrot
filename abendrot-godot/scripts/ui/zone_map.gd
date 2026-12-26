@@ -26,7 +26,7 @@ func _rect() -> Rect2:
 
 func _at(x: float, z: float) -> Vector2:
 	var r := _rect()
-	return r.position + Vector2((x - _origin.x) / _size.x, 1.0 - (z - _origin.y) / _size.y) * r.size
+	return r.position + Vector2((_origin.x + _size.x - x) / _size.x, (_origin.y + _size.y - z) / _size.y) * r.size      # 東邊（-x）在右；選單裡沒有載入地圖，不能用 MapGeo.on_map
 
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:

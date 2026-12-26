@@ -52,17 +52,15 @@ func _rules() -> void:
 	hints.step(me, bt.combat, 0.03)
 	say(_count("移動變慢") == 1, "踏進慢速地形說明一次", str(notes))
 	me.place(-400, 400, 0.0)
-	# 鎖定的目標被擊毀後停一下
+	# 鎖定的目標被擊毀就馬上放掉（主人 2026-12-26；換到下一台的檢查在 foe-down.gd）
 	var foe := nearest("m_tm")
 	foe.place(-400, 440, 0.0)
 	bt.pilot.targeting.auto = false
 	bt.pilot.targeting.foe = foe
 	await wait(3)
 	bt.combat.kill(foe, false)
-	await seconds(1.3)
-	var held: bool = bt.pilot.targeting.foe == foe
-	await seconds(1.0)
-	say(held and bt.pilot.targeting.foe != foe, "目標擊毀後，準星停留 1.8 秒才換", "1.3 秒時還在：%s" % held)
+	await wait(2)
+	say(bt.pilot.targeting.foe == null, "自動鎖定關著時，自己點的目標被擊毀就放掉", "")
 	# 震動
 	var felt := []
 	for d: float in [5.0, 30.0, 70.0]:

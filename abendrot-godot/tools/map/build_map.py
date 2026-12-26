@@ -93,7 +93,7 @@ foot = tide + shelf                                                             
 base = 17 + 2.6 * noise(170, 1) + 1.2 * noise(60, 2) + .35 * noise(18, 3)
 for hx, hz, rx, rz, hh, _ in P.HILLS:
     base += hh * np.exp(-ellipse(hx, hz, rx, rz) ** 2 * 1.4)
-coast_h = 15 + 13 * sm(130, -270, X)                                               # 崖頂的高度：西高東低
+coast_h = 15 + 13 * sm(130, -270, X)                                               # 崖頂的高度：東高西低
 base = base + (coast_h - 17) * sm(260, 40, u - foot)                               # 靠海的台地跟著崖頂高度走
 h = base.copy()
 # 海灣的斷面：潮間帶 → 堤 → 堤後 → 崖
@@ -103,9 +103,9 @@ for k, ph in ((.36, 0.), (.66, 2.1)):                                           
 back = 3.6 + 1.9 * sm(0, shelf, u - tide) + .5 * noise(25, 4)                      # 堤後的草沙地
 bank = np.zeros_like(X)
 w_sh = 1 - sm(P.SEAWALL[0] - 6, P.SEAWALL[0] + 6, X); w_du = sm(P.SEAWALL[1] - 6, P.SEAWALL[1] + 6, X); w_wall = 1 - w_sh - w_du
-bank += w_sh * 2.4 * np.exp(-((u - tide) / 4.2) ** 2)                              # 西段：卵石堤（高 2.4，機甲爬不過）
+bank += w_sh * 2.4 * np.exp(-((u - tide) / 4.2) ** 2)                              # 東段：卵石堤（高 2.4，機甲爬不過）
 bank += w_wall * 2.4 * sm(-.8, .8, u - tide) * (1 - sm(0, 30, u - tide) * .0)      # 中段：海堤（一道直壁，壁頂是平的）
-bank += w_du * np.clip(1.6 + 2.2 * noise(9, 5) + 1.2 * noise(4, 6), .2, 4.2) * np.exp(-((u - tide - 12) / 14) ** 2)   # 東段：沙丘
+bank += w_du * np.clip(1.6 + 2.2 * noise(9, 5) + 1.2 * noise(4, 6), .2, 4.2) * np.exp(-((u - tide - 12) / 14) ** 2)   # 西段：沙丘
 prof = np.where(u < tide, flat, back) + bank
 rise = sm(0, RUN, u - foot)
 prof = prof * (1 - rise) + base * rise
@@ -255,7 +255,7 @@ at_ditch = d_at < 4.2
 # 種類編號照舊：0 草、1 田、2 沙、3 海、4 河與淺水、5 路、6 鐵道、7 混凝土、8 小徑與壕、9 鎮上鋪石、10 卵石、11 林地
 T = np.zeros((GH, GW), np.uint8)
 C = np.zeros((GH, GW, 3), np.float32); C[:] = (118, 138, 82)
-# 田塊：不規則的多邊形（最近的種子點），西邊樹籬區小塊、其他地方大塊
+# 田塊：不規則的多邊形（最近的種子點），東邊樹籬區小塊、其他地方大塊
 seeds = []
 for gz in range(P.Z0 - 40, P.Z1 + 40, 20):
     for gx in range(P.X0 - 40, P.X1 + 40, 20):
@@ -414,7 +414,7 @@ for kind, f0, f1, sp0, spj, skip in BELTS:
         elif kind == 'ramp':
             props.append(dict(model='obstacles/ramp', x=x, z=z, yaw=(j - .5) * .3, kind='tree', r=.5, hp=40, col=WOOD_C)); mines.append([round(x, 1), round(z, 1)])
         else: props.append(dict(model='obstacles/hedgehog_a' if j < .5 else 'obstacles/hedgehog_b', x=x, z=z, yaw=j * 6.28, kind='brick', r=.9, hp=90, col=STEEL_C, tilt=1))
-# 谷口：西谷口一道反戰車牆（路口留缺口，用比利時門與刺蝟堵住，打掉就能過）；東谷口兩排龍牙加雷區；堤後拉鐵絲網（谷口前不拉）
+# 谷口：東谷口一道反戰車牆（路口留缺口，用比利時門與刺蝟堵住，打掉就能過）；西谷口兩排龍牙加雷區；堤後拉鐵絲網（谷口前不拉）
 dW, dC, dE = P.DRAWS
 def zband(x, band, off): return band_z(x, band, off)
 x = dW['x'] - dW['w'] - 8.0; zwall = zband(dW['x'], 'foot', 10)
@@ -425,7 +425,7 @@ while x < dW['x'] + dW['w'] + 8:
         props.append(dict(model='obstacles/belgian_gate', x=x + 2, z=zwall - .5, yaw=0, kind='brick', r=1.6, hp=160, col=STEEL_C, block=1))
         for dx_ in (-1.6, 1.8): props.append(dict(model='obstacles/hedgehog_a', x=x + 2 + dx_, z=zwall - 3.2, yaw=dx_, kind='brick', r=.9, hp=90, col=STEEL_C, tilt=1, block=1))
         x += 8.0; continue
-    props.append(dict(model='obstacles/at_wall_a' if int(x) % 2 else 'obstacles/at_wall_b', x=x + 2, z=zwall, yaw=0, kind='brick', r=2.0, hp=700, col=CON_C, seg=[x, zwall, x + 4, zwall], block=1, grp='西谷口反戰車牆', level=1))
+    props.append(dict(model='obstacles/at_wall_a' if int(x) % 2 else 'obstacles/at_wall_b', x=x + 2, z=zwall, yaw=0, kind='brick', r=2.0, hp=700, col=CON_C, seg=[x, zwall, x + 4, zwall], block=1, grp='東谷口反戰車牆', level=1))
     x += 4.0
 for r_, zoff in enumerate((6.0, 9.4)):
     zt = zband(dE['x'], 'foot', zoff); x = dE['x'] - dE['w'] - 6.0 + r_ * 1.3
@@ -507,7 +507,7 @@ for ln in [rail[::-1], spur] + [sl_ for sl_ in sidings] + [sl_[::-1] for sl_ in 
     (ex, ez), (px_, pz_) = ln[-1], ln[-2]
     if P.Z0 + 10 < ez < P.Z1 - 10: thing('railway/buffer_stop', ex, ez, math.atan2(ex - px_, ez - pz_) + math.pi, r=1.0, col=0x9a4f3d, block=1)
 def rail_at(z):
-    """正線在這個緯度的位置與方向：(x, 切線x, 切線z, 法線x, 法線z)；法線指向西側（月台、站房那一側）"""
+    """正線在這個緯度的位置與方向：(x, 切線x, 切線z, 法線x, 法線z)；法線指向東側（月台、站房那一側）"""
     k = int(np.argmin(np.abs(rail_d[:, 1] - z))); a_, b_ = rail_d[max(k - 2, 0)], rail_d[min(k + 2, len(rail_d) - 1)]
     tx, tz = b_[0] - a_[0], b_[1] - a_[1]; L_ = math.hypot(tx, tz) or 1; tx, tz = tx / L_, tz / L_
     nx_, nz_ = (tz, -tx) if tz * 1 - 0 < 0 else (-tz, tx)
@@ -601,12 +601,12 @@ for k_ in range(-int(mhx // 4), int(mhx // 4) + 1):
         elif cell(T, mx0 + k_ * 4, wz_) not in (3, 4): thing('houses/stone_wall_a' if k_ % 2 else 'houses/stone_wall_b', mx0 + k_ * 4, wz_, 0, kind='brick', r=2.0, hp=260, grp='莊園圍牆', level=1)
 for k_ in range(-int(mhz // 4) + 1, int(mhz // 4)):
     for wx_ in (mx0 - mhx, mx0 + mhx):
-        if wx_ > mx0 and abs(k_) <= 1: continue                                                 # 東側留大門（朝公路）
+        if wx_ > mx0 and abs(k_) <= 1: continue                                                 # 西側留大門（朝公路）
         if way_hit(wx_, mz0 + k_ * 4, 2.4): wall_gaps.append(('莊園圍牆被路穿過', round(wx_), round(mz0 + k_ * 4)))
         else: thing('houses/stone_wall_a' if k_ % 2 else 'houses/stone_wall_b', wx_, mz0 + k_ * 4, math.pi / 2, kind='brick', r=2.0, hp=260, grp='莊園圍牆', level=1)
 for sgn in (-1, 1): thing('railway/gate_pillar', mx0 + mhx, mz0 + sgn * 6.4, 0, r=.7)
-# 莊園裡面（被徵用當指揮所的莊園，主屋朝南）：大門進來的碎石車道繞到屋前的噴水池前院；西北角是馬車房（當車庫），前面停卡車；
-# 大門內側是門房；屋前停軍官座車；北牆內一排白楊；西南角是果園。所有東西都在圍牆裡、不壓車道。
+# 莊園裡面（被徵用當指揮所的莊園，主屋朝南）：大門進來的碎石車道繞到屋前的噴水池前院；東北角是馬車房（當車庫），前面停卡車；
+# 大門內側是門房；屋前停軍官座車；北牆內一排白楊；東南角是果園。所有東西都在圍牆裡、不壓車道。
 MAN_FOUNT = (mx0, mz0 - 17); MAN_DRIVE = [(mx0 + mhx, mz0), (mx0 + 22, mz0), (mx0 + 14, mz0 - 12), (mx0 + 8, mz0 - 17)]
 MAN_BARN = (mx0 - 24, mz0 + 19); MAN_LODGE = (mx0 + 27, mz0 + 18)
 thing('manor/fountain', MAN_FOUNT[0], MAN_FOUNT[1], 0, r=2.9, grp='莊園前院', level=1)
@@ -619,13 +619,13 @@ for k_, mdl_ in enumerate(('manor/staff_car_a', 'manor/staff_car_b')):          
 thing('railway/crates_a', MAN_BARN[0] - 4, MAN_BARN[1] - 10.5, .4, kind='flat', col=0x6b5540)
 for k_ in range(5): thing('flora/poplar_a' if k_ % 2 else 'flora/poplar_b', mx0 - 4 + k_ * 6.5, mz0 + mhz - 3.5, k_ * 1.7, kind='tree', r=.5, col=0x6a7c3a)     # 北牆內的白楊
 for ix_ in range(3):
-    for iz_ in range(3): thing('flora/apple_a' if (ix_ + iz_) % 2 else 'flora/apple_b', mx0 - 30 + ix_ * 6.5, mz0 - 25 + iz_ * 6.5, ix_ * 2.1 + iz_, kind='tree', r=.45, col=0x6a7c3a)   # 西南角的果園
+    for iz_ in range(3): thing('flora/apple_a' if (ix_ + iz_) % 2 else 'flora/apple_b', mx0 - 30 + ix_ * 6.5, mz0 - 25 + iz_ * 6.5, ix_ * 2.1 + iz_, kind='tree', r=.45, col=0x6a7c3a)   # 東南角的果園
 for sx_ in (-1, 1): thing('flora/bush_a', mx0 + sx_ * 6.5, mz0 - 8.6, sx_, kind='bush', r=0, col=0x6a7c3a)     # 屋門兩側的灌木
 taken.append((mx0, mz0, max(mhx, mhz) + 4))
 print('鐵軌', n_track, '塊（連續網格）　橋', n_bridge, '座', [(b_[0], b_[1], '長 %.0f' % (b_[4] * 2)) for b_ in bridges])
 
 # 地標建築放在正本指定的位置
-LANDMARK = {'教堂鐘樓（觀測所）': ('houses/church', 10, 3.14), '河東村教堂（觀測所）': ('houses/church', 10, -1.57), '風車（觀測所）': ('houses/windmill', 4.5, 0), '嶺上墓園小教堂': ('houses/church', 10, 0)}
+LANDMARK = {'教堂鐘樓（觀測所）': ('houses/church', 10, 3.14), '河西村教堂（觀測所）': ('houses/church', 10, -1.57), '風車（觀測所）': ('houses/windmill', 4.5, 0), '嶺上墓園小教堂': ('houses/church', 10, 0)}
 for st_ in P.SITES:
     if st_['n'] in LANDMARK:
         mdl, r_, yw = LANDMARK[st_['n']]
@@ -893,7 +893,7 @@ print('裝甲增援的出發點', geo['reinforce'], '道路點數', sum(len(r) f
 labels = [[t['n'], t['p'][0], t['p'][1]] for t in P.TOWNS] + [[s['n'], s['p'][0], s['p'][1]] for s in P.SITES]
 dz = [{'n': n, 'p': [x, float(zw[0, int(x - GX0)]) + 4], 'land': 1} for n, x in P.LANDINGS]
 json.dump({'k': P.KEY, 'sn': '布雷瓦勒戰區', 'n': '布雷瓦勒戰區', 'thn': '布雷瓦勒戰區', 'lv': '等級一', 'rank': 0, 'th': 'L1U', 'intel': 1, 'uni': 1, 'half': P.Z1, 'hx': P.X1, 'grid': STEP, 'mir': 0, 'patrols': patrols, 'ms': [{'id': 'brvop', 'n': '布雷瓦勒戰役', 'th': '高', 'tp': 16, 'xp': 450, 'dz': 0, 'obj': '作戰目標', 'op': [dict({'n': n_, 'g': g_}, **({'e': e_} if e_ else {})) for n_, g_, e_ in P.OBJECTIVES], 'd': P.BRIEFING}], 'dz': dz, 'labels': labels, 'boxes': [], 'fog': 0, 'geo': geo}, open(os.path.join(OUT, 'map.json'), 'w'), ensure_ascii=False)
-# 俯視預覽：顏色加陰影（光從西北來），北在上
+# 俯視預覽：顏色加陰影（光從東北來），北在上
 shade = np.clip(.78 + (gxx - gy) * .55, .45, 1.25)[..., None]
 pv = np.clip(CG * shade, 0, 255).astype(np.uint8)
 im = Image.fromarray(pv[::-1]); dr = ImageDraw.Draw(im)

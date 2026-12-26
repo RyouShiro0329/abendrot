@@ -38,7 +38,7 @@ static func flights(map: TacMap, cell: Vector2, u: float) -> void:
 			var size := cell * (3.0 if f.kind == "recon" else 1.0)
 			map.draw_rect(Rect2(map._at(f.target.x, f.target.z) - size / 2.0, size), Color(0.8, 0.7, 0.51), false, 1.5)
 		var k := u * 0.075
-		var ahead := Vector2(f.dir.x, -f.dir.z).angle()
+		var ahead := MapGeo.arrow(f.dir.x, f.dir.z).angle()
 		var shape := PackedVector2Array()
 		for q: Vector2 in PLANE:
 			shape.append(p + (q * k).rotated(ahead))
