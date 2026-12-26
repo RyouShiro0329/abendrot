@@ -142,6 +142,13 @@ func _add_hit_body(mi: MeshInstance3D, part: Part) -> void:
 func clear_flag() -> void:
 	_ident.set_shader_parameter("flag", 0.0)
 
+## 車體、砲塔上的一點（模型座標）現在在世界的哪裡
+func body_point(local: Vector3) -> Vector3:
+	return (_body if _body else _root).global_transform * local
+
+func turret_point(local: Vector3) -> Vector3:
+	return (_tur if _tur else (_body if _body else _root)).global_transform * local
+
 func hull() -> Part:
 	return parts.get("hull")
 

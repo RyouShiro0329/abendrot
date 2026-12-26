@@ -134,7 +134,8 @@ one_case 鎖定射擊 aim-lock --nocine --at=-400,400 --grace=0 --calm --allopt 
 one_case 被擋住提示 aim-block --nocine --at=-400,400 --grace=99 --calm --allopt &
 one_case 鎖定散布 aim-spread --nocine --at=-400,400 --grace=99 --calm --allopt &
 wait
-for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射 鎖定射擊 被擋住提示 鎖定散布; do
+one_case 平常冒的煙 idle-smoke --nocine --at=-200,-640 --grace=99 --calm
+for L in 觀測車雲梯 飛機墜落 裝甲增援 支援機 戰場設定 登陸掃射 鎖定射擊 被擋住提示 鎖定散布 平常冒的煙; do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
 	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi
 done

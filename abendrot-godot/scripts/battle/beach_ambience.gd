@@ -2,7 +2,7 @@ class_name BeachAmbience
 extends Node
 ## 灘頭的氣氛（照舊版 beachAmb／beachDress／stepLC）。座機還在崖腳以南時才有：
 ## 落彈：海灘上還有能打的迫擊砲、火砲、海岸砲越多，落得越密；多半落在遠處，偶爾很近（6 公尺內會受傷）。
-## 擱淺燒毀的登陸艇 3～5 艘、崖坡上 4～6 處草火（每次出擊位置不同），靠近才冒煙。
+## 擱淺燒毀的登陸艇 3～5 艘（每次出擊位置不同），靠近才冒煙；崖坡上 4～6 處草火在 fx/grass_fires.gd。
 ## 後續波次的登陸艇：每 9～15 秒來一艘（同時最多 3 艘），靠岸放跳板、停 28 秒後倒退離開，有些靠岸前就中彈起火。只是畫面，不是單位。
 
 const GUNS := ["gw34", "tbmo", "h669", "c677", "m272", "lefh", "sfh", "nw41"]
@@ -21,7 +21,7 @@ var ai: EnemyAI
 var fx: Fx
 var theater: Theater
 var world: Node3D
-var _fires: Array = []           # [位置, 是不是殘骸（黑煙加火）]
+var _wrecks: Array[Vector3] = []  # 會冒煙的登陸艇殘骸
 var _shell := 2.0
 var _smoke := 0.0
 var _next_wave := 6.0
@@ -40,11 +40,12 @@ func _ready() -> void:
 		c.rotation = Vector3(randf_range(-0.04, 0.08), randf_range(-0.9, 0.9), randf_range(-0.12, 0.12))
 		world.add_child(c)
 		if randf() < 0.75:
-			_fires.append([c.position + Vector3(0, 2.0, 0), true])
-	for i in randi_range(4, 6):        # 崖坡草火
-		var x := randf_range(MapGeo.bay.x + 5.0, MapGeo.bay.y - 5.0)
-		var z := cliff(x) + randf_range(12.0, 70.0)
-		_fires.append([Vector3(x, Gfx.height(x, z) + 0.3, z), false])
+			_wrecks.append(c.position + Vector3(0, 2.0, 0))
+	var grass := GrassFires.new()
+	grass.fx = fx
+	grass.player = combat.player
+	world.add_child(grass)
+	grass.scatter(randi_range(4, 6), combat.units)
 
 func _on_beach() -> bool:
 	return combat.player.pos.z < cliff(combat.player.pos.x) + 30.0
@@ -57,14 +58,10 @@ func _process(dt: float) -> void:
 	_smoke -= dt
 	if _smoke <= 0.0:
 		_smoke = 0.12
-		for f in _fires:
-			var at: Vector3 = f[0]
-			var d := at.distance_to(player.pos)
-			if f[1] and d < 220.0:
+		for at in _wrecks:
+			if at.distance_to(player.pos) < 220.0:
 				fx.fire(at + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-3, 3)), 0.9)
 				fx.smoke(at + Vector3(0, 1.0, 0), 1, 1.3, Color(0.14, 0.13, 0.12), 3.0, 2.2)
-			elif not f[1] and d < 320.0:
-				fx.smoke(at, 1, 1.0, Color(0.72, 0.7, 0.66), 2.6, 1.6)
 		for w in _waves:
 			if w.burning:
 				fx.fire(w.craft.position + Vector3(randf_range(-1.5, 1.5), 2.0, randf_range(-4, 4)), 0.9)
@@ -142,7 +139,7 @@ func _step_waves(dt: float, on_beach: bool) -> void:
 					w.state = "out"
 					w.t = 14.0
 					if w.burning:          # 燒起來的就留在灘頭當殘骸
-						_fires.append([c.position + Vector3(0, 2.0, 0), true])
+						_wrecks.append(c.position + Vector3(0, 2.0, 0))
 						_waves.erase(w)
 			"out":
 				w.t -= dt

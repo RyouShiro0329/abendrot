@@ -21,6 +21,7 @@ var events := BattleEvents.new()
 var support := Support.new()
 var landing := Landing.new()
 var ambience := BeachAmbience.new()
+var engine_smoke := EngineSmoke.new()
 var mines := Mines.new()
 var beach := BeachFire.new()
 var hud := Hud.new()
@@ -101,6 +102,9 @@ func _ready() -> void:
 		combat.announced.connect(func(text: String): print("［橫幅］", text))
 	combat.shaken.connect(func(v: float): rig.shake = maxf(rig.shake, v))
 	add_child(combat)
+	engine_smoke.combat = combat
+	engine_smoke.fx = fx
+	add_child(engine_smoke)
 	shots.combat = combat
 	shots.fx = fx
 	shots.world = view.world
