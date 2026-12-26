@@ -1,14 +1,14 @@
 class_name LayoutEditor
 extends Control
-## 自訂按鍵配置的編輯模式（從系統設定進來，戰場上沒有敵人）：拖曳按鍵與兩個受損圖來搬動；選一項之後可以調外觀大小、觸控範圍、不透明度，或隱藏。
+## 自訂按鍵配置的編輯模式：從選單的系統設定進來是沒有敵人的戰場；戰鬥中從「設定」進來就在當下的戰場上改，遊戲暫停。拖曳按鍵與兩個受損圖來搬動；選一項之後可以調外觀大小、觸控範圍、不透明度，或隱藏。
 ## 可以從現成配置（三指、四指、左撇子…）開始改；每一步都能復原、重做；觸控範圍疊在一起會用紅框標出來。
 ## 「儲存並套用」把結果存成自訂配置（有三組，系統設定選要編輯哪一組）。編輯時戰場的按鍵不作用，觸控都由這裡接。
-## 面板擺在畫面中央沒有按鍵的地方，拖曳時自動讓開，也可以收合。版面怎麼照這份內容排，見 ui/hud_layout.gd 的 battle()。
+## 面板先找擋到最少東西的地方擺，拖曳按鍵時自動讓開，也可以收合，或拖著面板空白的地方搬到別處。版面怎麼照這份內容排，見 ui/hud_layout.gd 的 battle()。
 
 ## 內容變了，介面要重排
 signal changed
-## 編輯結束（存檔或取消）
-signal done
+## 編輯結束。saved＝有沒有存檔
+signal done(saved: bool)
 
 ## 可以加減的項目：內容裡的名稱 → 顯示名稱、最小、最大、沒調過時的值
 const DIALS := {"k": ["外觀大小", 0.5, 2.0], "h": ["觸控範圍", 0.6, 2.0], "a": ["不透明度", 0.2, 1.0]}
@@ -28,6 +28,9 @@ var _moved := false
 var _folded := false
 var _preset := 0                 # 上次載入的現成配置
 var _bar := {}                   # 面板上的鍵：名稱 → 範圍
+var _home := Vector2.INF         # 面板左上角（以 u 為單位）；INF＝還沒決定
+var _home_for := []              # 替哪個版面、哪種畫面大小決定的
+var _pulling := -1               # 正在搬面板的手指
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -62,14 +65,21 @@ func _gui_input(ev: InputEvent) -> void:
 				_action(b)
 				return
 		if not _folded and _panel().has_point(ev.position):
+			_pulling = ev.index
 			return
 		_picked = _at(ev.position)
 		if _picked != "":
 			_finger = ev.index
 			_grab = ev.position - layout.rect_of(_picked).get_center()
 			_moved = false
-	elif ev is InputEventScreenTouch and ev.index == _finger:
-		_finger = -1
+	elif ev is InputEventScreenTouch and not ev.pressed:
+		if ev.index == _finger:
+			_finger = -1
+		if ev.index == _pulling:
+			_pulling = -1
+	elif ev is InputEventScreenDrag and ev.index == _pulling:
+		var free := size / layout.u - PANEL
+		_home = (_home + ev.relative / layout.u).clamp(Vector2.ZERO, free.max(Vector2.ZERO))
 	elif ev is InputEventScreenDrag and ev.index == _finger:
 		if not _moved:
 			_edit(_picked)
@@ -116,9 +126,9 @@ func _action(what: String) -> void:
 			Game.settings.customs[Game.edit_slot] = work
 			Game.settings.layout = 4 + Game.edit_slot
 			Game.save_settings()
-			done.emit()
+			done.emit(true)
 		"cancel":
-			done.emit()
+			done.emit(false)
 		_:                                 # 加減鍵：「k+」「a-」…
 			var key := what.left(1)
 			if _picked != "" and DIALS.has(key) and not (key == "h" and VIEWS.has(_picked)):
@@ -141,9 +151,32 @@ func overlaps() -> Array[String]:
 func _process(_dt: float) -> void:
 	queue_redraw()
 
+const PANEL := Vector2(31.6, 14.4)      # 面板多大（以 u 為單位）
+
+## 面板的範圍。第一次（或畫面大小變了）先決定擺哪裡：整個畫面找壓到最少東西的位置，一樣少就選靠近正中間偏上的
 func _panel() -> Rect2:
 	var u := layout.u
-	return Rect2(size.x / 2.0 - u * 15.8, u * 7.6, u * 31.6, u * 14.4)
+	if _home_for != [layout, size]:
+		_home_for = [layout, size]
+		var free := (size / u - PANEL).max(Vector2.ZERO)
+		var best := Vector2(free.x / 2.0, minf(7.6, free.y))
+		var least := _covered(best)
+		_home = best
+		for i in ceili(free.x) + 1:
+			for j in ceili(free.y) + 1:
+				var at := Vector2(i, j).min(free)
+				var cost := _covered(at) + at.distance_to(best) * 0.05
+				if cost < least - 0.01:
+					least = cost
+					_home = at
+	return Rect2(_home * u, PANEL * u)
+
+## 面板擺在 at 會壓到多少東西（面積，以 u 為單位）
+func _covered(at: Vector2) -> float:
+	var sum := 0.0
+	for name: String in HudLayout.EDITABLE:
+		sum += Rect2(at * layout.u, PANEL * layout.u).intersection(layout.rect_of(name)).get_area()
+	return sum / (layout.u * layout.u)
 
 func _draw() -> void:
 	var u := layout.u
@@ -178,7 +211,7 @@ func _draw() -> void:
 	var slot := str(HudLayout.LAYOUTS[4 + Game.edit_slot][1])
 	_line(Vector2(x, y), w, "編輯%s　%s" % [slot, "選取：" + str(HudLayout.EDITABLE[_picked]) if _picked != "" else "點一項來選取，拖曳來搬動"], _k.hot)
 	y += u * 1.6
-	var note := "觸控重疊：" + "、".join(bad.map(func(n: String) -> String: return HudLayout.EDITABLE[n])) if not bad.is_empty() else "紅框＝觸控重疊　虛線＝觸控範圍"
+	var note := "觸控重疊：" + "、".join(bad.map(func(n: String) -> String: return HudLayout.EDITABLE[n])) if not bad.is_empty() else "紅框＝觸控重疊　虛線＝觸控範圍　面板空白處可以拖著搬"
 	_line(Vector2(x, y), w, note, _k.bad if not bad.is_empty() else _k.soft)
 	y += u * 1.6
 	var half := (w - u * 0.6) / 2.0

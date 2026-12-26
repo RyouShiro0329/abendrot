@@ -501,7 +501,7 @@ func _aim_point() -> Vector3:
 func _scout() -> void:
 	var use := slot_in_use()
 	if use and use.muzzle and use.kind != "rkt" and not rig.free:
-		targeting.scout(unit.get_world_3d().direct_space_state, use.muzzle.global_position, muzzle_speed(), _pen_of(use), unit.hit_rids, unit.get_process_delta_time())
+		targeting.scout(unit.get_world_3d().direct_space_state, WeakSpot.Eye.new(unit, use.muzzle.global_position), muzzle_speed(), _pen_of(use), unit.hit_rids, unit.get_process_delta_time())
 
 func _pen_of(s: Slot) -> float:
 	return float(cannon_stat(s).pen) if s.kind == "can" else float(stats.gatling.pen)

@@ -21,6 +21,7 @@ class Brain:
 	var muzzle2: Node3D
 	var turret: Node3D
 	var turret_home := Vector3.ZERO
+	var facing := NAN            # 露天砲位整門砲朝哪裡（NAN＝還在原本的方向），見 gunnery.gd 的 _lay
 	var reserve := 0             # 動力壞掉後還能打幾發
 	var cooldown := 2.0
 	var burst := 0.0             # 機槍：正的時候在掃射，負的是停火
@@ -272,7 +273,7 @@ func _step(frame_dt: float) -> void:
 				if dish and (ant == null or ant.alive):
 					dish.rotation.y += (1.1 if b.squad.fighting else 0.6) * dt
 			continue
-		var see := float(b.spec.get("see", 0))
+		var see := Spec.see(u)
 		if b.squad.info.get("amb", false) and u.kind != "e":
 			see = 50.0                     # 埋伏的小隊要等座機走到 50 公尺內才開火
 		if not b.squad.fighting and see > 0.0 and d < see * (0.8 if map.terrain_data.slow(player.pos.x, player.pos.z) > 0.5 else 1.0) * (0.8 if Progress.has("m4") else 1.0) * combat.player_loud and not _safe():

@@ -12,6 +12,20 @@ const AROUND := 0.35             # 瞄準點周圍多遠也看得到才算好打
 ## 關鍵機構 → 砲、控制櫃（打掉就喪失戰力） → 砲架、供彈、發電機（砲轉不動、停擺，擋在前面的也清掉了）
 const TIERS := [["key"], ["gun", "brain"], ["tur", "feed", "pow"]]
 
+## 從哪裡看出去：砲口「轉過去對準那一點之後」的位置，不是現在的位置。
+## 為什麼：砲口裝在會轉的上半身旁邊，瞄哪裡、砲口就跟著移到哪裡。用現在的位置找的話，瞄砲身時砲口移到看不見砲身的地方，改瞄砲架又移回看得見的地方，
+## 準星就每 0.25 秒來回換一次（主人 2026-12-26：站在海岸砲面前，自動瞄準一直瘋狂切換）。
+class Eye:
+	var pivot := Vector3.ZERO
+	var off := Vector3.ZERO      # 砲口相對座機的位置（座機朝正北時）
+
+	func _init(u: Unit, muzzle: Vector3) -> void:
+		pivot = u.pos
+		off = (muzzle - u.pos).rotated(Vector3.UP, -u.aim_yaw)
+
+	func to(at: Vector3) -> Vector3:
+		return pivot + off.rotated(Vector3.UP, atan2(at.x - pivot.x, at.z - pivot.z))
+
 ## 這種目標要不要找弱點
 static func needed(u: Unit) -> bool:
 	var hull := u.hull()
@@ -33,33 +47,39 @@ static func tiers(u: Unit) -> Array:
 static func _alive(u: Unit, keys: Array) -> Array:
 	return keys.filter(func(k: String) -> bool: return u.parts.has(k) and (u.parts[k] as Part).alive)
 
-## 從 from 以 speed 打過去，最值得瞄的弱點。now、now_at＝現在瞄的部位與世界座標：還打得到就不換點，準星才不會一直跳。
-## 回傳 {key, at}（at 世界座標），一個都看不到就回傳空的
-static func find(u: Unit, space: PhysicsDirectSpaceState3D, from: Vector3, speed: float, pen: float, own: Array[RID], now := "", now_at := Vector3.INF) -> Dictionary:
+## 從 eye 以 speed 打過去，最值得瞄的弱點。now、now_at＝現在瞄的部位與世界座標：還打得到就不換點，準星才不會一直跳。
+## skip＝先不考慮的部位。回傳 {key, at}（at 世界座標），一個都看不到就回傳空的
+static func find(u: Unit, space: PhysicsDirectSpaceState3D, eye: Eye, speed: float, pen: float, own: Array[RID], now := "", now_at := Vector3.INF, skip := {}) -> Dictionary:
 	var hidden := {}
 	var all := tiers(u)
 	for i in all.size():
 		var keys: Array = all[i]
-		if keys.has(now) and now_at.is_finite() and _hit(u.parts[now], space, from, now_at, speed, own).is_finite() and not _covered(u, space, from, now_at, speed, own):
+		if keys.has(now) and visible(u, now, space, eye, now_at, speed, own):
 			return {"key": now, "at": now_at}
 		var best := {}
 		var top := 0.0
 		for k: String in keys:
+			if skip.has(k):
+				continue
 			for q in _samples(u.parts[k]):
-				var at := _hit(u.parts[k], space, from, q, speed, own)
+				var at := _hit(u.parts[k], space, eye.to(q), q, speed, own)
 				if not at.is_finite():
 					continue
-				var s := _score(u, space, from, at, speed, pen, own)
+				var s := _score(u, space, eye.to(at), at, speed, pen, own)
 				if s > top:
 					top = s
 					best = {"key": k, "at": at}
 		if best.is_empty():
 			continue
-		if not _covered(u, space, from, best.at, speed, own):
+		if not _covered(u, space, eye.to(best.at), best.at, speed, own):
 			return best
 		if i < all.size() - 1 and hidden.is_empty():      # 最後一批（發電機那些）被擋住就算了，瞄它沒有意義
 			hidden = best
 	return hidden
+
+## 這個部位的這一點，從 eye 打不打得到
+static func visible(u: Unit, key: String, space: PhysicsDirectSpaceState3D, eye: Eye, at: Vector3, speed: float, own: Array[RID]) -> bool:
+	return at.is_finite() and _hit(u.parts[key], space, eye.to(at), at, speed, own).is_finite() and not _covered(u, space, eye.to(at), at, speed, own)
 
 static func _covered(u: Unit, space: PhysicsDirectSpaceState3D, from: Vector3, at: Vector3, speed: float, own: Array[RID]) -> bool:
 	return LineOfFire.blocked_at(space, from, at, speed, u, own).is_finite()

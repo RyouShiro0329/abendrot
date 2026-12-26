@@ -22,8 +22,14 @@ var _manual := false             # 現在這個部位是玩家自己挑的
 var _spot := Vector3.INF         # 弱點的瞄準點（相對 _spot_key 那個部位的第一塊模型）；INF＝照部位自己的瞄準點
 var _spot_key := ""
 var _scout_wait := 0.0
-var _misses := 0
+var _misses := 0                 # 連續幾次看不到現在瞄的弱點
+var _rise := 0                   # 連續幾次看到比現在更值得打的部位
+var _dropped := {}               # 剛才瞄著、後來看不到的部位 → 還有幾秒不換回去
+var _drops := {}                 # 站在差不多同一個地方，每個部位放掉過幾次
+var _stood := Vector3.INF        # 站在哪裡（走開了，看得到什麼就不一樣，上面兩個都重算）
 const SCOUT := 0.25              # 每隔幾秒找一次弱點
+const STAY := 3.0                # 看不到而放掉的部位，過這麼久才會再自動換回去；同一個地方又放掉一次就加倍，最多 12 秒
+const MOVED := 4.0               # 走開這麼多公尺，算是換了位置
 
 ## manual＝玩家自己按的
 func _candidates(player: Unit, facing: float, manual := false) -> Array[Unit]:
@@ -76,6 +82,9 @@ func _lock(u: Unit, key := "hull") -> void:
 	_spot = Vector3.INF
 	_scout_wait = 0.0
 	_misses = 0
+	_rise = 0
+	_dropped.clear()
+	_drops.clear()
 	no_spot = false
 	_fix_part()
 
@@ -119,26 +128,61 @@ func _fix_part() -> void:
 	var leg := "leg" + part_key.substr(2) if part_key.begins_with("sh") else ""
 	part_key = leg if keys.has(leg) else ("hull" if keys.has("hull") else (keys[0] if not keys.is_empty() else "hull"))
 
-## 每幀呼叫：鎖著打不穿的工事時找弱點。from 砲口、speed 初速、pen 穿深、own 自己的命中外形
-func scout(space: PhysicsDirectSpaceState3D, from: Vector3, speed: float, pen: float, own: Array[RID], dt: float) -> void:
+## 每幀呼叫：鎖著打不穿的工事時找弱點。eye 從哪裡看出去、speed 初速、pen 穿深、own 自己的命中外形
+## 換部位要有把握才換，免得在射口邊緣來回跳：看不到現在這個，連續兩次才放掉，放掉的一陣子不換回去；看到更值得打的，也要連續兩次才換過去。
+func scout(space: PhysicsDirectSpaceState3D, eye: WeakSpot.Eye, speed: float, pen: float, own: Array[RID], dt: float) -> void:
 	if foe == null or not foe.alive or not WeakSpot.needed(foe):
 		no_spot = false
 		return
+	if not _stood.is_finite() or _stood.distance_to(eye.pivot) > MOVED:
+		_stood = eye.pivot
+		_dropped.clear()
+		_drops.clear()
+	for k: String in _dropped.keys():
+		_dropped[k] -= dt
+		if _dropped[k] <= 0.0:
+			_dropped.erase(k)
 	_scout_wait -= dt
 	if _scout_wait > 0.0:
 		return
 	_scout_wait = SCOUT
-	var got := WeakSpot.find(foe, space, from, speed, pen, own, part_key, aim_point() if part_key != "hull" else Vector3.INF)
-	no_spot = got.is_empty()
+	var on := part_key != "hull"
+	var got := WeakSpot.find(foe, space, eye, speed, pen, own, part_key, aim_point() if on else Vector3.INF, _dropped)
 	if _manual:
+		no_spot = got.is_empty()
 		return
-	if got.is_empty():
+	if on and not got.is_empty() and got.key == part_key:
+		_misses = 0
+		_rise = 0
+		no_spot = false
+		_aim_spot(got)
+	elif on and WeakSpot.visible(foe, part_key, space, eye, aim_point(), speed, own):      # 現在這個還打得到，只是看到更值得打的
+		_misses = 0
+		_rise = _rise + 1 if not got.is_empty() else 0
+		if _rise >= 2:
+			_aim_spot(got)
+	elif not on and not got.is_empty():
+		_aim_spot(got)
+	else:
+		_rise = 0
 		_misses += 1
-		if part_key != "hull" and _misses >= 2 and foe.parts.has("hull"):      # 連續兩次都看不到才換回外殼，走過射口邊緣時不會來回跳
-			part_key = "hull"
-			_spot = Vector3.INF
-		return
+		if _misses < 2:
+			return
+		if on:
+			_dropped[part_key] = minf(12.0, STAY * pow(2.0, int(_drops.get(part_key, 0))))
+			_drops[part_key] = int(_drops.get(part_key, 0)) + 1
+		if not got.is_empty():
+			_aim_spot(got)
+		else:
+			no_spot = true
+			if on and foe.parts.has("hull"):
+				part_key = "hull"
+				_spot = Vector3.INF
+
+func _aim_spot(got: Dictionary) -> void:
 	_misses = 0
+	_rise = 0
+	no_spot = false
 	part_key = got.key
 	_spot_key = got.key
 	var p := part()

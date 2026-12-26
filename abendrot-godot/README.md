@@ -75,7 +75,7 @@
 | `scripts/render/model_kit.gd` | 用模型檔直接組出不是單位的東西（支援飛機、補給箱） |
 | `scripts/battle/ai/beach_fire.gd` | 灘頭預先標定火力：登陸時的機槍掃射與迫擊砲落彈 |
 | `scripts/battle/theater.gd` | 戰區連動：三座重砲陣地的砲擊、指揮中樞的加成 |
-| `scripts/battle/ai/spec.gd` | 工事與載具的規格判斷：零件作用、還能不能打 |
+| `scripts/battle/ai/spec.gd` | 工事與載具的規格判斷：零件作用、還能不能打；哪些是射界固定的砲廓；重榴彈砲近距離平射的數值 |
 | `scripts/battle/ai/squad.gd` | 小隊 |
 | `scripts/battle/mover.gd` | 擋路判定：邊界、場景物件、其他單位、深水、陡坡 |
 | `scripts/battle/player_control.gd` | 座機操控：移動、轉向、瞄準、兩臂武器開火 |
@@ -96,7 +96,7 @@
 | `scripts/ui/battle/mini_map.gd` | 小地圖 |
 | `scripts/ui/battle/tac_side.gd` | 戰術地圖右邊那一欄：目標、支援、登陸點 |
 | `scripts/ui/hud_layout.gd` | 戰場介面的版面：每顆按鍵與受損圖的位置、按鍵配置的預設組與自訂 |
-| `scripts/ui/layout_editor.gd` | 自訂按鍵配置的編輯模式：拖曳、外觀大小、觸控範圍、不透明度、隱藏、復原重做、從現成配置開始、觸控重疊警告 |
+| `scripts/ui/layout_editor.gd` | 自訂按鍵配置的編輯模式（選單進去是沒有敵人的戰場，戰鬥中進去就在當下的戰場上改）：拖曳、外觀大小、觸控範圍、不透明度、隱藏、復原重做、從現成配置開始、觸控重疊警告 |
 | `scripts/ui/tag_marks.gd` | 曳光指示（天賦）的標記：被機砲打中的敵人頭上的小三角 |
 | `scripts/ui/damage_view.gd` | 受損圖的小畫面（右上角敵機、下方座機）：只畫一台單位，各部位依耐久上色 |
 | `scripts/ui/title_screen.gd` | 開始畫面：封面、雨、閃電、標題與按鈕淡入 |

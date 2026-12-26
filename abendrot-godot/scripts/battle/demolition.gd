@@ -9,7 +9,7 @@ extends RefCounted
 
 const ROOM := 4
 const REACH := 5.0
-const TIME := 6.0
+const TIME := 3.0
 const FUSE := 8.0
 const DANGER := 15.0
 const BLAST := 170.0             # 炸藥的爆風傷害（最近的地方），越遠越小，裝甲會抵掉一部分
@@ -64,8 +64,7 @@ func gap(u: Unit) -> float:
 
 ## 座機在這座砲廓的射口正面，而且裡面的砲還在
 func in_front(u: Unit) -> bool:
-	var arc: Variant = Spec.of(u).get("arc")
-	if arc == null or not Pierce.masonry(u.hull()) or not Spec.armed(u, 0):
+	if not Spec.casemate(u) or not Spec.armed(u, 0):
 		return false
 	var f := (u.get_node(u.data.root) as Node3D).global_transform.basis.z
 	return absf(angle_difference(atan2(f.x, f.z), atan2(unit.pos.x - u.pos.x, unit.pos.z - u.pos.z))) < FRONT

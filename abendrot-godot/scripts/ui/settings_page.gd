@@ -2,7 +2,7 @@ class_name SettingsPage
 extends RefCounted
 ## 系統設定的內容（照舊版 #set）：一列一列的選項，改了立刻存檔。選單的「系統設定」與戰場裡的「設定」鍵共用這一份。
 ##   選單（ui/menu.gd）：整頁面板，左邊畫面預覽，下面儲存、還原預設、關閉。
-##   戰場（ui/battle_settings.gd）：遊戲暫停，面板只佔右邊，左邊直接看得到戰場的變化；要回基地才能做的項目不列。
+##   戰場（ui/battle_settings.gd）：遊戲暫停，面板只佔右邊，左邊直接看得到戰場的變化；要回基地才能做的項目不列；編輯按鍵配置就在當下的戰場上改。
 ## m＝借排版小工具的頁面（CssPage），另外要有 reload()（重排並停在原本捲到的位置）與 close_settings()。
 
 var m: CssPage
@@ -22,7 +22,7 @@ func build() -> void:
 	var w := m._s.x - gap * 2
 	var frame := m._panel(gap, gap, w, m._s.y - gap * 2, "deep")
 	var head := _title(frame, w)
-	var edit := m._box_button("編輯按鍵配置", m.edit_layout.bind(maxi(0, int(Game.settings.get("layout", 0)) - 4)), true, true, 12.48, 1.25)
+	var edit := m._box_button("編輯按鍵配置", m.edit_layout.bind(edit_slot()), true, true, 12.48, 1.25)
 	m._put(edit, w - m.P(120), m.P(8), m.P(108), m.P(38), head)
 	# 左：畫面預覽
 	var pv_w := (w - m.P(24)) * 0.42
@@ -49,9 +49,20 @@ func build_side() -> void:
 	_rows(m._scroll(m.P(12), m.P(62), w - m.P(24), frame.size.y - m.P(62) - m.P(62), 0.0, frame))
 	var foot := m._panel(0, frame.size.y - m.P(62), w, m.P(62), "deep", frame)
 	var fw := w - m.P(24)
-	m._put(m._box_button("繼續作戰", m.close_settings, true, true, 13.2), m.P(12), m.P(10), fw * 0.6, m.P(44), foot)
-	m._put(m._box_button("還原預設", _reset, false, true, 13.2), m.P(12) + fw * 0.6 + m.P(8), m.P(10), fw * 0.4 - m.P(8), m.P(44), foot)
+	m._put(m._box_button("繼續作戰", m.close_settings, true, true, 13.2), m.P(12), m.P(10), fw * 0.4, m.P(44), foot)
+	m._put(m._box_button("編輯按鍵", m.edit_layout.bind(edit_slot()), false, true, 13.2), m.P(12) + fw * 0.4 + m.P(8), m.P(10), fw * 0.3 - m.P(8), m.P(44), foot)
+	m._put(m._box_button("還原預設", _reset, false, true, 13.2), m.P(12) + fw * 0.7 + m.P(8), m.P(10), fw * 0.3 - m.P(8), m.P(44), foot)
 	_tag("遊戲暫停中　畫面選項會直接套用在這裡", gap, gap)
+
+## 「編輯按鍵配置」要編哪一組：正在用自訂的就編那一組，否則找還沒編過的（從現在用的配置開始改），都編過了就編第一組
+static func edit_slot() -> int:
+	var now := int(Game.settings.get("layout", 0))
+	if now >= 4:
+		return now - 4
+	for i in 3:
+		if Game.custom(i).is_empty():
+			return i
+	return 0
 
 func _title(frame: Control, w: float) -> Control:
 	var head := m._panel(0, 0, w, m.P(54), "deep", frame)
@@ -99,12 +110,12 @@ func _rows(col: VBoxContainer) -> void:
 	_set_head(col, "hand", "操作")
 	_set_choice(col, "自動鎖定", "開＝一定範圍內的敵人自動鎖定、目標被擊毀自動換下一個；隨時可按「解鎖」關掉。關＝出擊時預設不鎖定，要自己按或點敵人。", [[true, "開"], [false, "關"]], "lk")
 	_set_choice(col, "按鍵配置", "戰場按鍵的擺法。三指：左臂鍵移到左上、小地圖下移；四指：再把右臂鍵移到右上；左撇子：左右對調；自訂：自己拖曳。", HudLayout.LAYOUTS, "layout")
-	if in_battle:                      # 編輯配置、百科、匯入進度要回基地才能做
-		return
 	var edits := []
 	for slot in 3:
 		edits.append([false, "編輯" + str(HudLayout.LAYOUTS[4 + slot][1]), m.edit_layout.bind(slot)])
-	_set_row(col, "自訂配置", "進一個沒有敵人的戰場，拖曳每顆鍵與受損圖，調外觀大小、觸控範圍、不透明度，隱藏不用的；可以從三指、四指、左撇子開始改。存好後回到這裡。", edits, false)
+	_set_row(col, "自訂配置", ("就在現在這個戰場上改，遊戲暫停著；" if in_battle else "進一個沒有敵人的戰場，") + "拖曳每顆鍵、敵人命中螢幕與座機受損圖，調外觀大小、觸控範圍、不透明度，隱藏不用的；可以從三指、四指、左撇子開始改。存好後回到這裡。", edits, false)
+	if in_battle:                      # 百科、匯入進度要回基地才能做
+		return
 	_set_head(col, "more", "其他")
 	_set_row(col, "百科", "查看友軍與敵軍的機體說明。", [[false, "打開百科", func(): m.show_page("book")]], false)
 	if OldSave.available():

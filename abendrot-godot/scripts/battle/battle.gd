@@ -197,9 +197,14 @@ func _ready() -> void:
 		add_child(mines)
 	# 從登陸點出擊：先演登陸艇搶灘。開發用的 --at（指定位置）與 --nocine 不演
 	hud.editing = Game.edit_layout
-	hud.edit_done.connect(func():
-		_ended = true
-		finished.emit())
+	hud.edit_done.connect(func(saved: bool):
+		if Game.edit_layout:           # 從選單進來編輯的：回設定頁
+			_ended = true
+			finished.emit()
+			return
+		hud.editing = false            # 戰鬥中編輯的：回到戰場的設定，按「繼續作戰」才接著打
+		get_tree().paused = false
+		open_settings("按鍵配置改好了，按「繼續作戰」接著打" if saved else "按鍵配置沒有更動"))
 	if not DevArgs.has("at") and not DevArgs.has("nocine") and not Game.edit_layout and (map.info.dz[Game.drop_zone] as Dictionary).get("land", 0):
 		landing.start(dz.x, str(map.info.dz[Game.drop_zone].n))
 	else:
@@ -281,6 +286,9 @@ func open_settings(notice := "") -> void:
 	page.view = view
 	page.closed.connect(hud._layout)
 	page.restyled.connect(hud.restyle)
+	page.edit_asked.connect(func():
+		get_tree().paused = true
+		hud.editing = true)
 	add_child(page)
 
 ## 切到背景、接電話、拉下通知欄：把目前的戰果記下來，並自動暫停，回來時按「繼續作戰」才接著打。

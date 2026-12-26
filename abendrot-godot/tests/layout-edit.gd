@@ -88,7 +88,7 @@ func cases() -> void:
 	for i in 3:
 		await _press("preset")
 	var left := HudLayout.new()
-	left.battle(ed.size, ["repair"], 3, {})
+	left.battle(ed.size, HudLayout.SOMETIMES, 3, {})
 	var off := HudLayout.EDITABLE.keys().filter(func(n: String) -> bool: return not l.rect_of(n).is_equal_approx(left.rect_of(n)))
 	say(off.is_empty() and l.stick_right, "載入左撇子：每一項和現成的一樣，搖桿也在右邊", "、".join(off))
 	for i in 3:
