@@ -1,6 +1,7 @@
 class_name Combat
 extends Node
 ## 傷害規則（照舊版）：裝甲與跳彈、擊穿與致命一擊、爆風、部位破壞的後果、殉爆、擊毀、場景物件受擊。
+## 座機的手臂與腿打壞是停擺、不會掉（_stall），裝甲板與背部掛載會被打飛但裝得回來（_tear、refit）；怎麼修在 battle/repair.gd。
 ## 沒有做：連線同步、反應爐熔毀（諸神黃昏，等級一戰區用不到）。
 
 ## 戰場上要跳出的文字（位置、內容、樣式：r 紅、y 黃、g 灰、w 白、o 橘）。介面做好之前先由 battle.gd 印出來
@@ -163,6 +164,8 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			_tally.add(p, d, at)
 	p.hp -= d
 	last_ricochet = ric
+	if p.down and big and not ric:
+		p.fix = 0.0                                   # 停擺的部位又被大口徑打穿：應急從頭來
 	if from_player and big and not ric and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < Progress.rack_chance():
 		p.hp = 0.0                                    # 彈藥架獵手
 		noted.emit(at + Vector3(0, 1.5, 0), "彈藥架命中", "r")
@@ -258,6 +261,9 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null) 
 func _detach(p: Part, mi: MeshInstance3D, vel: Vector3) -> void:
 	if not is_instance_valid(mi) or not mi.is_inside_tree():
 		return
+	if p.unit.is_player:
+		_tear(p, mi, vel)
+		return
 	for c in mi.get_children():
 		if c is StaticBody3D:
 			p.unit.hit_rids.erase(c.get_rid())
@@ -266,13 +272,46 @@ func _detach(p: Part, mi: MeshInstance3D, vel: Vector3) -> void:
 			c.material_override = Gfx.ident_material(p.unit.obj, 0.0)
 	fx.debris.throw(mi, vel)
 
+## 座機的零件被打飛：飛出去的是一份複製品，本尊藏起來、不擋子彈，空投維修箱才裝得回來（refit）
+func _tear(p: Part, mi: MeshInstance3D, vel: Vector3) -> void:
+	p.torn = true
+	if not mi.is_visible_in_tree():                  # 上一層的零件已經帶著它飛走了
+		return
+	var bit := mi.duplicate(0) as MeshInstance3D
+	for c in bit.find_children("*", "StaticBody3D", true, false):
+		c.free()
+	for c: MeshInstance3D in bit.find_children("Ident", "MeshInstance3D", true, false):
+		c.material_override = Gfx.ident_material(p.unit.obj, 0.0)
+	mi.get_parent().add_child(bit)
+	bit.global_transform = mi.global_transform
+	fx.debris.throw(bit, vel)
+	mi.visible = false
+	_solid(mi, false)
+
+func _solid(mi: MeshInstance3D, on: bool) -> void:
+	for body: StaticBody3D in mi.find_children("*", "StaticBody3D", true, false):
+		body.collision_layer = Gfx.HIT_UNIT if on else 0
+
+## 把打飛的裝甲板或背部掛載裝回座機（全新的一塊）
+func refit(p: Part) -> void:
+	p.torn = false
+	p.alive = true
+	p.mend(1.0)
+	for mi in p.meshes:
+		if is_instance_valid(mi):
+			mi.visible = true
+			_solid(mi, true)
+
 ## 部位被打掉。依部位種類決定後果：腿斷裂、風扇墜落、履帶斷、彈藥殉爆、裝甲板脫落、砲塔癱瘓或殉爆、火箭莢艙殉爆、引擎起火…
 func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 	if not p.alive:
 		return
-	p.alive = false
-	p.hp = 0.0
 	var u := p.unit
+	p.hp = 0.0
+	if u.is_player and u.alive and (p.kind == "leg" or p.key == "cannon" or p.key == "gat"):
+		_stall(p, dir)
+		return
+	p.alive = false
 	u.wake()
 	var c := p.center()
 	var out := c - u.pos
@@ -291,14 +330,6 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			for m in q.meshes.duplicate():
 				_detach(q, m, vel.call())
 	if p.kind == "leg":
-		if u.is_player:                              # 座機的腿不會斷，只會跛（走得慢）
-			p.alive = true
-			p.hp = 1.0
-			p.lame = true
-			p.set_burn(0.5)
-			if not quiet:
-				noted.emit(c, p.label + " 受損", "r")
-			return
 		var shield: Part = u.parts.get("sh" + p.key.substr(3))
 		if shield and shield.alive:
 			shield.alive = false
@@ -418,8 +449,20 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		var mg: Part = u.parts.get("mg")
 		if not (mg and mg.alive) or not u.mobile:
 			kill(u, false)                            # 武器全壞：喪失戰鬥能力
-	if u.is_player and u.alive and not _alive(u, "cannon") and not _alive(u, "gat"):
-		kill(u, false)
+
+## 座機的手臂或腿停擺：還掛在身上但不能用，過幾秒自動應急（battle/repair.gd）。已經停擺的再中彈不會更糟
+func _stall(p: Part, dir: Vector3) -> void:
+	if p.down:
+		return
+	p.down = true
+	p.fix = 0.0
+	var c := p.center()
+	fx.splinter(c, 5, _tone(p.unit), 4.0)
+	fx.sparks(c, 14, -dir)
+	Sound.i.tear(c)
+	p.set_burn(0.6)
+	shaken.emit(0.35)
+	noted.emit(c, p.label + " 停擺", "r")
 
 func _alive(u: Unit, key: String) -> bool:
 	var p: Part = u.parts.get(key)

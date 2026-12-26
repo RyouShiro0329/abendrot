@@ -160,7 +160,7 @@ func _take_crate() -> void:
 	for k in combat.player.parts:
 		var p: Part = combat.player.parts[k]
 		if p.alive:
-			p.hp = minf(p.max_hp, p.hp + p.max_hp * 0.35)
+			p.mend(p.ratio() + 0.35)          # 停擺的也會恢復作用
 	battle.pilot.resupply(0.4)
 	combat.announced.emit("已回收友軍空投補給　耐久與彈藥補充")
 	Sound.i.tone(520, 780, 0.35, 0.06, "triangle")

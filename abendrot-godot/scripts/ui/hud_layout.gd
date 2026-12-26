@@ -7,7 +7,7 @@ extends RefCounted
 
 const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"], [4, "自訂一"], [5, "自訂二"], [6, "自訂三"]]
 ## 自訂配置可以搬動的項目（搖桿是按哪裡就出現在哪裡，不用搬）
-const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖",
+const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖", "repair": "維修",
 	"foe_view": "敵機受損圖", "self_view": "座機受損圖"}
 
 var u := 20.0
@@ -42,9 +42,9 @@ func fade(name: String) -> float:
 ## 把現成配置（LAYOUTS 的 0～3）換算成自訂配置的內容，編輯時拿來當起點。只列和雙指不同的項目
 static func as_custom(s: Vector2, which: int) -> Dictionary:
 	var base := HudLayout.new()
-	base.battle(s, [], 0, {})
+	base.battle(s, ["repair"], 0, {})
 	var l := HudLayout.new()
-	l.battle(s, [], which, {})
+	l.battle(s, ["repair"], which, {})
 	var out := {}
 	for name: String in EDITABLE:
 		var r := l.rect_of(name)
@@ -68,7 +68,7 @@ func move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
 	var size := rect_of(name).size * scale
 	_put(name, Rect2(Vector2(x, y) * s - size / 2.0, size))
 
-## 戰鬥中的版面。extra＝這一刻才有的鍵（smoke、store、shoulder、scope、rng_up／rng_dn、set、fly）；which＝按鍵配置；custom＝自訂配置的內容；
+## 戰鬥中的版面。extra＝這一刻才有的鍵（repair、smoke、store、shoulder、scope、rng_up／rng_dn、set、fly）；which＝按鍵配置；custom＝自訂配置的內容；
 ## keep_hidden＝被隱藏的項目也留著（編輯模式要看得到才能改回來）
 func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidden := false) -> void:
 	measure(s)
@@ -93,6 +93,8 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 		"map": Rect2(p(16), p(13), p(88), p(88)),
 		"brief": Rect2(p(120), p(11), p(168), p(50)),
 	}
+	if extra.has("repair"):          # 座機受傷才出現的「維修」：左臂鍵的左邊
+		buttons["repair"] = Rect2(s.x - p(273), s.y - p(94), p(62), p(46))
 	stick_right = which == 3 or (which >= 4 and bool((custom.get("stick", {}) as Dictionary).get("right", false)))
 	if which == 1 or which == 2:
 		move("armL", s, 0.075, 0.145)
@@ -102,12 +104,14 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 		move("armR", s, 0.922, 0.145)
 		move("foe_view", s, 0.718, 0.19, 0.8)
 	if which == 3:
-		for name in ["armR", "armL", "back", "shell", "free", "lock", "part", "target"]:
+		for name in ["armR", "armL", "back", "shell", "free", "lock", "part", "target", "repair"]:
+			if not buttons.has(name):
+				continue
 			var b: Rect2 = buttons[name]
 			buttons[name] = Rect2(Vector2(s.x - b.end.x, b.position.y), b.size)
 	if which >= 4:
 		for name: String in custom:
-			if EDITABLE.has(name):
+			if EDITABLE.has(name) and (buttons.has(name) or name.ends_with("_view")):
 				var c: Dictionary = custom[name]
 				move(name, s, float(c.x), float(c.y), float(c.k))
 				if c.get("hide", false) and not keep_hidden:      # 隱藏：不畫、也按不到
@@ -140,7 +144,7 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 	elif extra.has("scope"):           # 瞄準鏡裡：視野圓的左邊外側一顆「退出」
 		var view_r2 := minf(s.x, s.y) * 0.46
 		buttons["scope"] = Rect2(s.x / 2.0 - view_r2 * 0.78 - u * 5.4, s.y / 2.0 - u * 1.4, u * 5.4, u * 2.8)
-	_make_room(s, ["rng_up", "rng_dn", "scope", "shoulder", "set", "fly"])
+	_make_room(s, (["repair"] if not custom.has("repair") or which < 4 else []) + ["rng_up", "rng_dn", "scope", "shoulder", "set", "fly"])
 
 ## 臨時出現的鍵（距離＋／－、退出瞄準鏡、換肩、設定、按住看）不能壓到別的鍵或兩張受損圖，也不能蓋住畫面中央的準星與分劃
 ## （主人 2026-12-22：不要被其他的按鈕擋住）。按鍵配置有好幾種、還能自訂，固定位置一定會有撞到的時候，
@@ -183,7 +187,7 @@ func tac(s: Vector2, aspect: float) -> void:
 	var px := tr.end.x + u * 2.0
 	var bw := u * 7.0
 	buttons = {"tac_in": Rect2(px + (bw + u * 0.5) * 2.0, tr.end.y - u * 2.8, u * 3.2, u * 2.8), "tac_out": Rect2(px + (bw + u * 0.5) * 2.0 + u * 3.6, tr.end.y - u * 2.8, u * 3.2, u * 2.8),
-		"sup_drop": Rect2(px, tr.end.y - u * 11.4, bw, u * 2.6), "sup_recon": Rect2(px + bw + u * 0.5, tr.end.y - u * 11.4, bw, u * 2.6), "sup_bomb": Rect2(px + (bw + u * 0.5) * 2.0, tr.end.y - u * 11.4, bw, u * 2.6),
+		"sup_drop": Rect2(px, tr.end.y - u * 11.4, bw, u * 2.6), "sup_recon": Rect2(px + bw + u * 0.5, tr.end.y - u * 11.4, bw, u * 2.6), "sup_bomb": Rect2(px + (bw + u * 0.5) * 2.0, tr.end.y - u * 11.4, bw, u * 2.6), "sup_fix": Rect2(px + (bw + u * 0.5) * 3.0, tr.end.y - u * 11.4, bw, u * 2.6),
 		"sup_go": Rect2(px, tr.end.y - u * 8.2, bw * 2.0 + u * 0.5, u * 2.8), "map_close": Rect2(px, tr.end.y - u * 2.8, bw * 2.0 + u * 0.5, u * 2.8)}
 
 func evac(s: Vector2) -> void:

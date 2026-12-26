@@ -2,7 +2,7 @@ class_name Supply
 extends RefCounted
 ## 補給券與買來的東西（照舊版）。存在裝置上（user://supply.json）。
 ## 補給券怎麼來：擊毀敵方單位（每場作戰任務最多 8 張）、每完成一項作戰目標 10 張、任務完成並撤離的任務獎勵。
-## 補給券怎麼花：細部改裝與國籍件、國籍件改二型、各國野戰套件與升級、任務物資。主要配備與天賦不用補給券。
+## 補給券怎麼花：回基地的維修費（battle/repair_bill.gd）、細部改裝與國籍件、國籍件改二型、各國野戰套件與升級、任務物資。主要配備與天賦不用補給券。
 ## 細部改裝與套件的資料表在 battle/fittings.gd。
 
 const PATH := "user://supply.json"
@@ -11,7 +11,7 @@ const KILL := {"t": 2, "h": 3, "a": 2, "k": 2, "w": 3, "b": 2, "r": 3, "y": 2, "
 const KILL_CAP := 8              # 一場作戰任務的擊毀券上限
 const OBJECTIVE := 10            # 每完成一項作戰目標
 const GRADE_COST := 10           # 國籍件改二型
-const STORES := {"repair": {"n": "搶修備件", "cost": 10, "d": "停下來作業 3 秒，把傷得最重的一條腿修回 45% 耐久，並解除跛行。"},
+const STORES := {"repair": {"n": "搶修備件", "cost": 10, "d": "這次出擊多帶 2 份備件（基本 2 份）。停車大修時用一份備件，時間縮短到三成五，並修回車體 25%。用剩 2 份以上就算沒用到，會帶回庫存。"},
 	"ammo": {"n": "預備彈箱", "cost": 12, "d": "停下來作業 3 秒，把指定那隻手臂的武器補回出擊時的彈量。"}}
 ## 出擊攜帶的選項：repair 搶修備件、L 左手彈箱、R 右手彈箱（兩種彈箱都用預備彈箱的庫存）、空字串＝不帶
 const CARRY := [["", "不攜帶"], ["repair", "搶修備件"], ["L", "左手彈箱"], ["R", "右手彈箱"]]
@@ -139,6 +139,13 @@ static func upgrade_kit(id: String) -> bool:
 	kits[id] = next
 	save()
 	return true
+
+## 付維修費（金額由 battle/repair_bill.gd 算，不會超過這場賺到的一半）
+static func pay_repair(n: int) -> void:
+	load_all()
+	if n > 0:
+		spent += n
+		save()
 
 ## 兌換一件任務物資放進庫存
 static func exchange(store: String) -> bool:

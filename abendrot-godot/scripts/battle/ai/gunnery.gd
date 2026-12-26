@@ -41,7 +41,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 	var rng := float(s.get("rng", 0))
 	var mode := str(s.get("mode", ""))
 	var part: Part = player.parts.get(b.aim_part)
-	var tp := part.center() if part and part.alive else player.hull().center()
+	var tp := part.center() if part and part.works() else player.hull().center()
 	var crowd := sqrt(float(ai.fighting_near()))      # 同時交戰的越多，每台打得越慢
 	if live and d < maxf(rng, float(s.get("see", 0))) + 40.0:
 		u.wake()

@@ -11,12 +11,29 @@ var armor := 0.0
 var kind := ""                   # leg 腿、fan 風扇／旋翼、track 履帶、plate 裝甲板；空字串＝一般
 var main := false                # 車體本體：打穿就擊毀
 var alive := true
-var lame := false                # 座機的腿打壞後不會斷，只會跛
+var down := false                # 座機的手臂與腿：耐久歸零是「停擺」，還掛在身上、過幾秒會自動應急（battle/repair.gd）
+var fix := 0.0                   # 停擺之後過了幾秒
+var torn := false                # 座機的裝甲板與背部掛載被打飛了（模型藏起來，維修箱可以裝回）
 var info := {}                   # 其他旗標：ammo 彈藥、core 反應爐、cap 電容、rad 雷達、pod 火箭莢艙、crash、ax、z、side…
 var meshes: Array[MeshInstance3D] = []
 var materials: Array[ShaderMaterial] = []
 var leg: Leg
 var _aim := Vector3(NAN, 0, 0)   # 記在 aim.json 的瞄準點（相對第一塊模型）；INF＝沒有記，NAN＝還沒查
+
+## 能用：還在，而且沒有停擺
+func works() -> bool:
+	return alive and not down
+
+## 耐久剩幾成
+func ratio() -> float:
+	return clampf(hp / maxf(max_hp, 0.001), 0.0, 1.0)
+
+## 修到至少 share 成（只會變好），停擺的恢復作用
+func mend(share: float) -> void:
+	hp = maxf(hp, max_hp * minf(1.0, share))
+	down = false
+	fix = 0.0
+	set_burn((1.0 - ratio()) * 0.5)
 
 func flag(name: String) -> bool:
 	return bool(info.get(name, false))

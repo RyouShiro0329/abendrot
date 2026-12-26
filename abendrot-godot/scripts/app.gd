@@ -52,7 +52,8 @@ func _ready() -> void:
 		print("［匯入］", OldSave.import_all(), " → 經驗 ", Progress.xp, " 天賦 ", Progress.talents, " 配備 ", Game.loadout.mod, " 設定 ", Game.settings)
 	if DevArgs.has("menu"):                         # 開發用：--menu=頁名 --shot=檔名 拍選單畫面
 		if DevArgs.text("menu") == "debrief":
-			Game.result = {won = false, reason = "作戰目標沒有全部完成就撤離", kills = 7, time = 754.0, objectives = [{n = "灘頭砲廓", done = true}, {n = "海岸砲台", done = false}]}
+			Game.result = {won = false, reason = "作戰目標沒有全部完成就撤離", kills = 7, time = 754.0, objectives = [{n = "灘頭砲廓", done = true}, {n = "海岸砲台", done = false}],
+				vouchers = {kill = 14, goal = 8, mission = 0, evac = false}, bill = {lines = [["車體", 5], ["右臂主砲", 4], ["左臂旋轉機砲", 3], ["左側裝甲", 1], ["右腿", 3]], total = 16, paid = 11}}
 		_menu(DevArgs.text("menu"))
 	elif DevArgs.has("shot") or DevArgs.has("battle"):
 		_battle(int(DevArgs.number("dz", 0)))      # 開發用：直接進戰場

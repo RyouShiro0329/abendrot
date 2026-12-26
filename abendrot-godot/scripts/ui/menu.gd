@@ -549,7 +549,7 @@ func _kit_options(col: VBoxContainer) -> void:
 				show_page(""), false, Progress.rank() >= need_rank and Supply.available() >= cost, 10.5))
 
 func _store_options(col: VBoxContainer) -> void:
-	col.add_child(_para("用補給券兌換放進庫存，每次出擊帶一件。移動會中斷作業；撤離可帶回未使用的物資。", 11.0, Color8(188, 183, 169)))
+	col.add_child(_para("用補給券兌換放進庫存，每次出擊帶一件。彈箱要停下來作業，移動會中斷；撤離可帶回未使用的物資。", 11.0, Color8(188, 183, 169)))
 	for key: String in Supply.STORES:
 		var st: Dictionary = Supply.STORES[key]
 		col.add_child(_txt("%s　庫存 %d" % [str(st.n), int(Supply.stock[key])], 12.0, UiTheme.HEAD))
@@ -830,11 +830,18 @@ func _debrief() -> void:
 	var col := _scroll(P(14), P(10), w - P(28), h - P(70), 4.0, p)
 	col.add_child(_txt("作戰勝利" if won else "作戰失敗", 17.0, UiTheme.SEL_TEXT, 2.0))
 	var tp: Dictionary = r.get("vouchers", {})
-	var lines := "任務：%s　%s\n擊毀：%d　作戰時間 %d 分 %02d 秒\n補給券：+%d（作戰目標 %d、擊毀 %d、任務獎勵 %d）\n目前可用：%d\n功勳：+%d　軍階 %s%s" % [
+	var line := func(text: String, tint := Color8(227, 222, 211)) -> void: col.add_child(_para(text, 12.5, tint, 1.6))
+	line.call("任務：%s　%s\n擊毀：%d　作戰時間 %d 分 %02d 秒\n補給券：+%d（作戰目標 %d、擊毀 %d、任務獎勵 %d）" % [
 		str(r.get("mission", "")), str(r.get("reason", "")), int(r.get("kills", 0)), int(r.get("time", 0)) / 60, int(r.get("time", 0)) % 60,
-		int(tp.get("goal", 0)) + int(tp.get("kill", 0)) + int(tp.get("mission", 0)), int(tp.get("goal", 0)), int(tp.get("kill", 0)), int(tp.get("mission", 0)),
-		Supply.available(), int(r.get("xp", 0)), str(r.get("rank", Progress.rank_name())), "（晉升）" if r.get("promoted", false) else ""]
-	col.add_child(_para(lines, 12.5, Color8(227, 222, 211), 1.6))
+		int(tp.get("goal", 0)) + int(tp.get("kill", 0)) + int(tp.get("mission", 0)), int(tp.get("goal", 0)), int(tp.get("kill", 0)), int(tp.get("mission", 0))])
+	var bill: Dictionary = r.get("bill", {})               # 維修帳單（battle/repair_bill.gd）
+	if int(bill.get("total", 0)) > 0:
+		var cut := "（原價 %d，最多收這場的一半）" % int(bill.total) if int(bill.paid) < int(bill.total) else ""
+		var parts := "、".join((bill.lines as Array).map(func(l: Array) -> String: return "%s %d" % l))
+		line.call("維修費：-%d%s\n　%s" % [int(bill.paid), cut, parts], Color8(226, 178, 122))
+	elif not bill.is_empty():
+		line.call("維修費：0（座機沒有損壞）")
+	line.call("目前可用：%d\n功勳：+%d　軍階 %s%s" % [Supply.available(), int(r.get("xp", 0)), str(r.get("rank", Progress.rank_name())), "（晉升）" if r.get("promoted", false) else ""])
 	for o: Dictionary in r.get("objectives", []):
 		col.add_child(_txt(("◆ " if o.done else "◇ ") + str(o.n) + ("　完成" if o.done else "　未完成"), 12.0, Color8(227, 222, 211) if o.done else UiTheme.DIM))
 	if not won:

@@ -1,14 +1,16 @@
 class_name Support
 extends Node
 ## 友軍支援（照舊版 support.js）：在戰術地圖上選一種支援、點一個 100 公尺的格子、確認派機。
-## 每次出擊：空投 2 次、偵察 2 次、轟炸 1 次，沒有冷卻。飛機從登陸點南方外海進場，直線飛到目標格，飛過頭 260 公尺後離開。
+## 每次出擊：空投 2 次、維修箱 1 次、偵察 2 次、轟炸 1 次，沒有冷卻。飛機從登陸點南方外海進場，直線飛到目標格，飛過頭 260 公尺後離開。
 ## 空投：補給托盤掛降落傘落下，走到 6 公尺內領取，全部武器補滿（不回耐久）。
+## 維修箱：同樣空投，走到旁邊備件補滿；有裝甲板或背部掛載脫落時箱子會留著，停在旁邊按「維修」裝回（battle/repair.gd）。
 ## 偵察：目標周圍 ±150 公尺的敵人在戰術地圖上標成橘點。轟炸：投 5 枚炸彈，24 公尺內的敵人受爆風，座機不受傷。
 ## 敵方防空（88 砲、Opel 卡車上的 3.7 公分砲、2 公分四聯裝）射程內會打飛機（battle/flak.gd），打掉就沒有效果。
 ## 飛行期間介面多一顆「按住看」鍵，鏡頭改看最近的那架（world/camera_rig.gd 的 watch）。
 
 const KINDS := {
 	"drop": {"n": "空投", "plane": "運輸機", "quota": 2, "hp": 260.0, "speed": 32.0, "hull": "x_plane", "prop": "x_prop", "props": [Vector3(-2.3, 0.4775, 1.05), Vector3(-1.15, 0.44875, 1.05), Vector3(1.15, 0.44875, 1.05), Vector3(2.3, 0.4775, 1.05)], "spin": 31.0},
+	"fix": {"n": "維修箱", "plane": "運輸機", "quota": 1, "hp": 260.0, "speed": 32.0, "hull": "x_plane", "prop": "x_prop", "props": [Vector3(-2.3, 0.4775, 1.05), Vector3(-1.15, 0.44875, 1.05), Vector3(1.15, 0.44875, 1.05), Vector3(2.3, 0.4775, 1.05)], "spin": 31.0},
 	"recon": {"n": "偵察", "plane": "偵察機", "quota": 2, "hp": 110.0, "speed": 52.0, "hull": "xr_hull", "prop": "xr_prop", "props": [Vector3(0, 0, 1.2)], "spin": 38.0},
 	"bomb": {"n": "轟炸", "plane": "轟炸機", "quota": 1, "hp": 220.0, "speed": 38.0, "hull": "xb_hull", "prop": "xb_prop", "props": [Vector3(-0.88, 0.07, 0.96), Vector3(0.88, 0.07, 0.96)], "spin": 34.0},
 }
@@ -31,11 +33,11 @@ var battle: Node
 var combat: Combat
 var fx: Fx
 var world: Node3D
-var left := {"drop": 2, "recon": 2, "bomb": 1}
+var left := {"drop": 2, "fix": 1, "recon": 2, "bomb": 1}
 var marked := {}                 # 被偵察到的敵人（戰術地圖標成橘點）
 var recon_cells: Array = []      # 偵察過的格子中心
 var _flights: Array[Flight] = []
-var _crates: Array = []          # [節點, 目標高度, 降落傘節點]
+var _crates: Array = []          # [節點, 目標高度, 降落傘節點, 種類（drop 彈藥、fix 維修箱）]
 var _bombs: Array = []           # [節點, 速度]
 var flak := Flak.new()
 
@@ -100,7 +102,7 @@ func send(kind: String, col: int, row: int) -> bool:
 		combat.announced.emit("無法派機，請確認剩餘次數或另選目標格")
 		return false
 	var target := cell_center(col, row)
-	if kind == "drop":
+	if kind == "drop" or kind == "fix":
 		target = drop_spot(target)
 		if target == Vector3.INF:
 			combat.announced.emit("%s 格找不到能空投的平地，換一格再試" % cell_name(col, row))
@@ -140,8 +142,12 @@ func _process(dt: float) -> void:
 				node.rotation.z = 0.0
 				(c[2] as Node3D).queue_free()      # 落地，收掉降落傘
 		elif combat.player.alive and combat.player.pos.distance_to(node.position) < 6.0:
-			battle.pilot.resupply(1.0)
-			combat.announced.emit("空投補給已領取")
+			if c[3] == "fix":
+				if not battle.pilot.repair.take_crate(node):
+					continue                       # 還有脫落的部位要裝：箱子留著
+			else:
+				battle.pilot.resupply(1.0)
+				combat.announced.emit("空投補給已領取")
 			node.queue_free()
 			_crates.erase(c)
 	for b in _bombs.duplicate():
@@ -186,7 +192,7 @@ func _fly(f: Flight, dt: float) -> void:
 	if not f.done and along <= (30.0 if f.kind == "bomb" else 0.0):
 		f.done = true
 		match f.kind:
-			"drop":
+			"drop", "fix":
 				var crate := ModelKit.part("xc_crate")
 				var chute := ModelKit.part("xc_chute")
 				chute.position = Vector3(0, 0.88, 0)
@@ -194,7 +200,7 @@ func _fly(f: Flight, dt: float) -> void:
 				crate.scale = Vector3.ONE * 2.0
 				crate.position = Vector3(f.target.x, p.y, f.target.z)
 				world.add_child(crate)
-				_crates.append([crate, f.target.y, chute])
+				_crates.append([crate, f.target.y, chute, f.kind])
 			"recon":
 				var found := 0
 				for u in combat.units:

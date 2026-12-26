@@ -9,7 +9,8 @@ extends Control
 ## 用 TextureRect（_foe_disp、_self_disp）套描邊後製顯示，敵機受損圖上的字畫在更上層的 _over。
 ## 點小地圖或按 M 開戰術地圖（點任何地方關閉）；點左上的任務名稱展開、收起作戰目標。
 ## 戰術地圖的本體是另一個節點（ui/tac_map.gd，可以縮放拖曳），這裡只畫旁邊的資訊欄與按鍵。
-## 戰術地圖上可以呼叫友軍支援：先選空投／偵察／轟炸，點一個格子，再按確認派機（battle/support.gd）。
+## 按住下方的座機受損圖會列出每個部位的損壞與扣掉多少性能（_draw_report，內容來自 battle/repair.gd）。
+## 戰術地圖上可以呼叫友軍支援：先選空投／維修箱／偵察／轟炸，點一個格子，再按確認派機（battle/support.gd）。
 
 
 const BG := Color(0.08, 0.07, 0.055, 0.78)
@@ -79,6 +80,7 @@ var _self_disp: TextureRect
 var _over := Control.new()          # 疊在受損圖上面的文字（機名、距離、剛才那一發）
 var _canvas: CanvasItem = self      # _text 畫在哪個節點上
 var _last_hit_at := -1.0
+var _report_t := 0.0                # 按住座機受損圖多久了
 var _fade := 1.0                    # 正在畫的這顆鍵的不透明度（自訂配置可以調，layout.fade）
 
 func _ready() -> void:
@@ -133,7 +135,7 @@ func _on_button(name: String, inside: bool) -> void:
 			map_open = false
 			order = ""
 			order_cell = Vector2i(-1, -1)
-		"sup_drop", "sup_recon", "sup_bomb":
+		"sup_drop", "sup_recon", "sup_bomb", "sup_fix":
 			order = name.substr(4)
 		"sup_go":
 			if order != "" and order_cell.x >= 0 and support.send(order, order_cell.x, order_cell.y):
@@ -188,7 +190,9 @@ func _extras() -> Array:
 		extra.append("fly")
 	if pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until:
 		extra.append("smoke")
-	if pilot.carried != "":
+	if editing or pilot.repair.shown():
+		extra.append("repair")
+	if pilot.carried == "L" or pilot.carried == "R":
 		extra.append("store")
 	if rig.free and not rig.scope:
 		extra.append("shoulder")
@@ -257,6 +261,7 @@ func _process(dt: float) -> void:
 	var shown := plain and not map_open and combat.player != null
 	_foe_disp.visible = shown and _foe_rect.size.x > 0.0 and _foe_view.subject != null and is_instance_valid(_foe_view.subject)
 	_self_disp.visible = shown and _self_rect.size.x > 0.0
+	_report_t = _report_t + dt if _self_disp.visible and not editing and controls.resting(_self_rect) else 0.0
 	queue_redraw()
 	_over.queue_redraw()
 
@@ -523,7 +528,15 @@ func _draw() -> void:
 			label = "取消"
 		elif controls.is_held(b) and not dead and sl.ammo > 0:
 			label = "連射" if sl.kind == "gat" else "放開射擊"
+		if not dead and not editing and not pilot.usable(sl):
+			var fixing := pilot.repair.busy(sl.part)
+			dead = not fixing
+			label = "修理中" if fixing else "停擺"
+			count = "%d s" % ceili(pilot.repair.left() if fixing else pilot.repair.patch_left(sl.part))
+			_round_button(b, arm, label, count, 1.0, dead)
+			continue
 		_round_button(b, arm, "損毀" if dead else ("彈盡" if sl.ammo <= 0 else label), count, reload, dead)
+	_repair_button()
 	_button("shell", "", str(Arsenal.SHELLS[pilot.shell].name))
 	var back_names := {"msl": "飛彈", "how": "曲射砲", "rep": "維修背包", "amm": "彈藥背包"}
 	if pilot.back != "":
@@ -531,6 +544,8 @@ func _draw() -> void:
 		if pilot.back_charge > 0.0:
 			state = "進行中 %.1f" % pilot.back_charge
 		var usable := pilot.back_alive() and pilot.back_ammo > 0
+		if pilot.back == "rep":
+			state = "備件 %d" % pilot.repair.spares
 		if not pilot.back_alive():
 			state = "損毀"
 		elif pilot.back_ammo <= 0 and pilot.back_charge <= 0.0:
@@ -545,13 +560,52 @@ func _draw() -> void:
 	if controls.buttons.has("smoke"):
 		_button("smoke", "", "煙幕 %d" % pilot.smoke_left)
 	if controls.buttons.has("store"):
-		var name := "搶修腿部" if pilot.carried == "repair" else ("左手補彈" if pilot.carried == "L" else "右手補彈")
+		var name := "左手補彈" if pilot.carried == "L" else "右手補彈"
 		if pilot.store_charge > 0.0:
 			name = "作業中 %.1f" % (3.0 - pilot.store_charge)
 		elif pilot.store_target() == null:
 			name = "物資待命"
 		_button("store", "", name)
 	_draw_brief()
+	if _report_t > 0.3:
+		_draw_report(s)
+
+## 「維修」鍵：上面寫備件數、下面寫免費大修要幾秒；修理中寫還要幾秒，再按一次就用備件（battle/repair.gd）
+func _repair_button() -> void:
+	if not controls.buttons.has("repair"):
+		return
+	var fix := pilot.repair
+	if not fix.working:
+		_button("repair", "備件 %d" % fix.spares, "維修" if editing else "維修 %ds" % ceili(fix.estimate()))
+		return
+	var sec := ceili(fix.left())
+	if fix.quick:
+		_button("repair", "搶修中", "%d s" % sec, "", "", true)
+	elif fix.spares > 0:
+		_button("repair", "修理中 %d" % sec, "用備件 %d" % fix.spares, "", "", true)
+	else:
+		_button("repair", "修理中", "%d s" % sec, "", "", true)
+
+## 按住座機受損圖：每個受損的部位、還剩多少、扣掉哪些性能
+func _draw_report(s: Vector2) -> void:
+	var rows := pilot.repair.report()
+	if rows.is_empty():
+		rows = [["手臂與腿沒有損壞", 0]]
+	rows.append(["備件　%d／%d 份" % [pilot.repair.spares, pilot.repair.room], 0])
+	var size := _sz(11.4)
+	var step := size * 1.45
+	var w := P(60)
+	for r: Array in rows:
+		w = maxf(w, font.get_string_size(str(r[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + P(20))
+	var h := step * rows.size() + P(10)
+	var at := Vector2(clampf(_self_rect.get_center().x - w / 2.0, P(6), s.x - w - P(6)), _self_rect.position.y - h - P(6))
+	if at.y < P(6):
+		at.y = _self_rect.end.y + P(6)
+	var box := Rect2(at, Vector2(w, h))
+	draw_rect(box, Color(BG, 0.92))
+	draw_rect(box, Color(LINE, 0.6), false, maxf(1.0, P(1)))
+	for i in rows.size():
+		_text(at + Vector2(P(10), P(5) + step * (i + 0.76)), str(rows[i][0]), [TEXT, TEXT, YELLOW, RED][rows[i][1]], size)
 
 ## 上方中央的羅盤（舊版）：每 15 度一個數字（正方位寫北、東北…），每 5 度一根短刻度，中間一個小三角與「000°」
 func _draw_compass(s: Vector2) -> void:
@@ -902,7 +956,7 @@ func _draw_tac_map(s: Vector2) -> void:
 			_text(Vector2(px + _u * 14.0, y), l[0], DIM if l[1] else Color(0.86, 0.72, 0.55), small)
 			y += _fs * 1.2
 	_text(Vector2(px, r.end.y - _u * 11.8), "友軍支援：選一種、點地圖上的格子、確認派機", DIM, small)
-	for key in ["drop", "recon", "bomb"]:
+	for key in ["drop", "recon", "bomb", "fix"]:
 		var kd: Dictionary = Support.KINDS[key]
 		_button("sup_" + key, "", "%s%s %d/%d" % ["● " if order == key else "", str(kd.n), int(support.left[key]), int(kd.quota)])
 	var ready := order != "" and order_cell.x >= 0

@@ -29,6 +29,7 @@ var alive := true
 var mobile := true               # 還能不能移動
 var lost := 0                    # 斷了幾條腿／幾個風扇
 var burn := 0.0                  # 殘骸還要燒多久
+var burnt := false               # 彈藥殉爆、整台燒毀（拆不出備件，見 battle/repair.gd）
 var recoil := 0.0                # 開砲後座（車體後仰）
 var drop_target := 0.0           # 擊毀後車體要沉下去多少
 var tilt_target := Vector3.ZERO  # 擊毀或斷腿後車體要歪多少
@@ -170,6 +171,7 @@ func aim_at(target: Vector3, rate: float, dt: float) -> float:
 func wreck(ammo: bool) -> void:
 	alive = false
 	mobile = false
+	burnt = ammo
 	clear_flag()
 	for k in parts:
 		(parts[k] as Part).set_burn(0.8 if ammo else 0.35)

@@ -132,7 +132,7 @@ static func effect(u: Unit, key: String) -> String:
 		return "外掛裝甲板。先替車體擋彈，打掉後露出後面的車體。"
 	if p.kind == "leg" or p.leg != null:
 		if u.is_player:
-			return "腿。座機的腿不會斷，打壞後會跛、走得慢。"
+			return "腿。座機的腿不會斷：受損會變慢，打壞就停擺、速度少將近一半，約 8 秒後自動應急。"
 		return "腿。打斷後機身歪向那一邊；" + ("雙足機甲斷一條就倒下。" if u.data.get("biped", false) else "斷兩條就失去行動能力。")
 	# 以下照 battle/combat.gd 的 break_part()，一條一條對
 	if p.flag("ammo"):
@@ -143,6 +143,8 @@ static func effect(u: Unit, key: String) -> String:
 		return "電容。打掉會放電，車體再損失 80 耐久。"
 	if p.flag("pod"):
 		return "火箭莢艙。打掉後有一半多的機會殉爆，車體再損失 70 耐久。"
+	if u.is_player and (key == "cannon" or key == "gat"):
+		return "手臂武器。受損會讓裝填、射速或散布變差，打壞就停擺、不能開火，十幾秒後自動應急。"
 	if key == "tur":
 		return "砲塔，裡面是戰鬥室與待發彈。" + ("打穿後有七成五的機會彈藥殉爆，沒殉爆也會癱瘓起火。" if not u.is_player and "utm".contains(u.kind if u.kind != "" else "u") else "打穿後癱瘓起火。")
 	if key == "eng":
