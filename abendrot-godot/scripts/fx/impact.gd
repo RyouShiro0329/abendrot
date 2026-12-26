@@ -157,7 +157,7 @@ static func shell(fx: Fx, at: Vector3, t: int) -> void:
 
 ## 曲射彈、火箭落地：爆炸的大小照爆風半徑（公尺），看到多大的火球就代表多大的範圍會受傷。rocket＝火箭（火多煙白），否則是砲彈（掀土）
 static func blast(fx: Fx, at: Vector3, radius: float, rocket: bool) -> void:
-	var k := clampf(radius * 0.17, 0.7, 2.6)
+	var k := clampf(radius * 0.24, 0.85, 2.8)      # 迫擊砲（7 公尺）1.7、大口徑（11 公尺）2.6，和舊版一樣大；塵環大約就吹到爆風半徑
 	fx.boom(at, k)
 	fx.scorch(at, 0.8 + 0.7 * k)
 	var ground := Gfx.height(at.x, at.z)

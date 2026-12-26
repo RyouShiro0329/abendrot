@@ -35,7 +35,8 @@ vec3 px_shade(vec3 b, float n_up, float n_dot_sun, float shadow, vec3 n, vec3 w,
 	vec3 c = L < .5 ? mix(lo, b, clamp(L / .5, 0., 1.)) : mix(b, hi, clamp((L - .5) / .4, 0., 1.));
 	vec3 fd = px_flash.xyz - w; float r = max(length(fd), .05);
 	float f = px_flash.w > .002 && r < 80. ? px_flash.w * (.35 + .65 * max(dot(n, fd / r), 0.)) / (1. + r * r * .12) : 0.;
-	f = floor(f * 5. + mix(.5, bayer(fc), px_dither)) / 5.;
+	float steps = mix(24., 5., px_dither);      // 網點開：5 階加網點。網點關：階數要細，不然地上會出現一圈一圈的硬邊
+	f = floor(f * steps + mix(.5, bayer(fc), px_dither)) / steps;
 	return c + b * vec3(1.5, .95, .4) * f + vec3(.25, .12, 0.) * f * .4;
 }
 

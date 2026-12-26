@@ -37,26 +37,38 @@ void vertex() {
 			q = d * VERTEX.y * a.y * size * max(l, .06) + vec2(-d.y, d.x) * VERTEX.x * size;
 		} else { float c = cos(a.y), s = sin(a.y); q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); }
 		VERTEX = v.xyz + vec3(q, 0.);
+		if (kind > .5 && kind < 1.5) VERTEX *= 1. - min(size * .45, 1.5) / max(length(VERTEX), 3.);   // 閃光往鏡頭挪一點（畫面上的位置不變），不會被自己的火球蓋住
 	}
+}
+
+// 淡出：不透明度 al 降到「這個像素的門檻」以下就挖掉。
+//   網點開：門檻是 4×4 網點（舊版的樣子）。
+//   網點關：門檻是一片不規則的雜訊，邊緣先破——煙會碎成一縷一縷散掉、火舌從外圍開始斷。
+//   （以前網點關的時候門檻固定是 0.5：半透明的煙從頭到尾看不到，其他的到一半就整團突然消失。）
+float fade_cut(vec2 fc, float d) {
+	float n = ns(vec3(v_u * 4.2, v_m.z + 9.)) * .58 + ns(vec3(v_u * 11., v_m.z + 3.)) * .42;      // 大塊決定哪裡先破，細的那層把邊緣撕成絲
+	float torn = smoothstep(.24, .76, n) * .68 + clamp(d, 0., 1.) * .3;
+	return mix(torn, bayer(fc), px_dither);
 }
 
 // 回傳 false 表示這個像素要挖掉；c 會被改成這個像素的顏色
 bool particle_pixel(vec2 fc, inout vec3 c) {
 	if (bayer(fc) > v_thin) return false;      // 擋在座機前面的煙塵：固定用網點鏤空，和設定裡的網點開關無關
-	float d = length(v_u), al = v_c.a, cut = mix(.5, bayer(fc), px_dither);
+	float d = length(v_u), al = v_c.a;
 	if (v_m.y < .5) {
-		d += (ns(vec3(v_u * 2.1, v_m.z)) - .5) * .75; if (d > .95 || al < cut) return false;
+		d += (ns(vec3(v_u * 2.1, v_m.z)) - .5) * .75; if (d > .95 || al < fade_cut(fc, d)) return false;
 		float l = v_u.y * .5 + v_u.x * .35 + (ns(vec3(v_u * 3., v_m.z + 5.)) - .5) * .8; c *= l > .28 ? 1.35 : l < -.22 ? .68 : 1.;
 	} else if (v_m.y < 1.5) {
 		float an = atan(v_u.y, v_u.x); float s = .45 + .55 * pow(abs(cos(an * 3. + v_m.z)), 3.) + (ns(vec3(v_u * 4., v_m.z)) - .5) * .5;
-		if (d > s || al < cut) return false;
+		if (d > s || al < fade_cut(fc, d)) return false;
 		c = d < s * .45 ? vec3(1., .98, .85) : d < s * .75 ? vec3(1., .82, .36) : c;
 	} else if (v_m.y < 2.5) {
-		float w = mix(.25, 1., clamp(v_u.y * .5 + .5, 0., 1.)); if (abs(v_u.x) > w || al < cut) return false;
+		float w = mix(.25, 1., clamp(v_u.y * .5 + .5, 0., 1.)); if (abs(v_u.x) > w || al < fade_cut(fc, abs(v_u.y))) return false;
 		c = abs(v_u.x) < .5 * w && v_u.y > -.3 ? vec3(1., .96, .74) : c;
-	} else {
-		d += (ns(vec3(v_u * 2.6, v_m.z)) - .5) * .5; if (d > .95 || al < cut) return false;
-		c = d < .35 ? vec3(1., .93, .6) : d < .62 ? vec3(.98, .66, .22) : vec3(.78, .3, .12);
+	} else {   // 火焰：剛噴出來是白熱的，越冷亮的部分越小、外圍轉成暗紅
+		d += (ns(vec3(v_u * 2.6, v_m.z)) - .5) * .5; if (d > .95 || al < fade_cut(fc, d)) return false;
+		float hot = clamp(al, 0., 1.);
+		c = d < .06 + .38 * hot ? vec3(1., .94, .66) : d < .16 + .56 * hot ? vec3(1., .74, .27) : d < .4 + .5 * hot ? vec3(.95, .47, .14) : vec3(.7, .27, .11);
 	}
 	return true;
 }
