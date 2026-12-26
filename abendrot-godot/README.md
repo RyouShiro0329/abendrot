@@ -142,7 +142,7 @@
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
 | `tools/bake_mods.mjs` | 把舊版整備改裝的選項說明轉成 `assets/data/mods.json`（**產生出來的，不手改**） |
 | `tools/bake_minimap.gd` | 照舊版做小地圖底圖 `assets/maps/<圖>/minimap.png`（樹籬、大型物件；**產生出來的，不手改**，地圖或場景物件更新時重跑） |
-| `tools/bake_font.py` | 收集程式與資料裡用到的字，做成介面明體字型子集 |
+| `tools/bake_font.py`、`unit_words.gd` | 收集程式、資料、單位模型檔裡用到的字，做成介面字型子集（`unit_words.gd` 由引擎讀出單位與部位名稱） |
 | `tools/bake_icons.py` | 用程式畫出全部圖示，排成圖集 |
 | `tools/bake_thumbs.py`、`tools/thumbs.gd` | 用遊戲的模型拍出整備縮圖與百科線描圖，排成圖集 |
 | `tools/bake_skins.py` | 用程式算出介面材質（鐵板、按鍵、紙） |

@@ -45,6 +45,18 @@ func cases() -> void:
 	Game.settings.layout = 0
 	root.size = Vector2i(1600, 720)
 	hud._layout()
+	# 遠處的敵人被擊毀時，「擊毀」大字會出現在畫面最上面：不能疊在羅盤與橫幅上
+	hud.banner("敵機擊毀　彈藥殉爆")
+	await wait(3)
+	var over := []
+	var tried := 0
+	for y in range(0, 300, 4):
+		for x in range(300, 1300, 50):
+			tried += 1
+			var note := BattleNotes.clear_of(Rect2(x - 50.0, y, 100.0, 34.0), [hud.compass_box, hud.banner_box], 6.0)
+			if note.intersects(hud.compass_box) or note.intersects(hud.banner_box) or note.position.y < y:
+				over.append(Vector2(x, y))
+	say(over.is_empty() and hud.compass_box.size.x > 100.0 and hud.banner_box.size.x > 50.0, "「擊毀」大字不疊在羅盤與橫幅上", "%d 個位置，疊到的 %s" % [tried, str(over).left(200)])
 	# 三、空投箱：派機之後地圖資料裡有它，還在傘下時標「落下中」，走到旁邊領走就沒有了
 	var sup: Support = bt.support
 	say(Pointers.supplies(sup, bt.events).is_empty(), "還沒空投時沒有標記", "")
