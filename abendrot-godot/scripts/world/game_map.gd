@@ -42,6 +42,9 @@ func build(map_key: String) -> void:
 			props.append(p)
 			prop_info.append(info)
 	_has_body.resize(props.size())
+	for p in props:
+		if p is MeshInstance3D and (p as MeshInstance3D).mesh:
+			_shape((p as MeshInstance3D).mesh)
 	add_child(grass)
 	grass.build(terrain_data)
 
@@ -60,6 +63,7 @@ func add_prop(node: Node3D, info: Dictionary) -> void:
 	props.append(node)
 	prop_info.append(info)
 	_has_body.append(0)
+	_line_ready.clear()
 
 ## 附近的物件序號（所在格子與周圍 radius 格）
 func props_near(x: float, z: float, radius := 1) -> PackedInt32Array:
@@ -77,25 +81,64 @@ func ensure_bodies(x: float, z: float, budget := 24) -> void:
 	for i in props_near(x, z, 7):
 		if _has_body[i] != 0 or props[i] == null:
 			continue
-		_has_body[i] = 1
-		var p := props[i]
-		var meshes: Array = p.find_children("*", "MeshInstance3D", true, false)
-		if p is MeshInstance3D:
-			meshes.append(p)
-		for mi: MeshInstance3D in meshes:
-			if mi.name == "Ident" or mi.mesh == null:
-				continue
-			var body := StaticBody3D.new()
-			body.collision_layer = Gfx.HIT_PROP
-			body.collision_mask = 0
-			body.set_meta("prop", i)
-			var cs := CollisionShape3D.new()
-			cs.shape = mi.mesh.create_trimesh_shape()
-			body.add_child(cs)
-			mi.add_child(body)
+		_make_body(i)
 		budget -= 1
 		if budget <= 0:
 			return
+
+## 幫 a 到 b 這條線經過的物件建好命中外形。座機周圍 7 格是平常就建好的，再遠的地方只在有砲彈飛過、有人要看過去時才建。
+## 所有呼叫加起來一幀最多建 LINE_BUDGET 個：沒建完的下一幀接著建（砲彈會提早問前面 LOOK_AHEAD 公尺，飛到以前就建好了）
+const LINE_BUDGET := 30
+const LOOK_AHEAD := 36.0
+var _line_ready := {}            # 這一格與周圍八格都建好了
+var _line_left := 0
+var _line_frame := -1
+
+func ensure_line(a: Vector3, b: Vector3) -> void:
+	var length := Vector2(b.x - a.x, b.z - a.z).length()
+	var steps := ceili(length / CELL)
+	for k in steps + 1:
+		var q := a.lerp(b, float(k) / maxi(1, steps))
+		var c := _cell(q.x, q.z)
+		if _line_ready.has(c):
+			continue
+		if _line_frame != Engine.get_process_frames():
+			_line_frame = Engine.get_process_frames()
+			_line_left = LINE_BUDGET
+		for i in props_near(q.x, q.z):
+			if _has_body[i] != 0 or props[i] == null:
+				continue
+			if _line_left <= 0:
+				return
+			_make_body(i)
+			_line_left -= 1
+		_line_ready[c] = true
+
+## 同一種網格共用一份命中外形：全圖四千多個物件只有九十幾種網格，各建各的一個要 1 毫秒，一次建一批就會頓一下。載入地圖時先全部算好
+var _shapes := {}
+
+func _shape(mesh: Mesh) -> Shape3D:
+	if not _shapes.has(mesh):
+		_shapes[mesh] = mesh.create_trimesh_shape()
+	return _shapes[mesh]
+
+func _make_body(i: int) -> void:
+	_has_body[i] = 1
+	var p := props[i]
+	var meshes: Array = p.find_children("*", "MeshInstance3D", true, false)
+	if p is MeshInstance3D:
+		meshes.append(p)
+	for mi: MeshInstance3D in meshes:
+		if mi.name == "Ident" or mi.mesh == null:
+			continue
+		var body := StaticBody3D.new()
+		body.collision_layer = Gfx.HIT_PROP
+		body.collision_mask = 0
+		body.set_meta("prop", i)
+		var cs := CollisionShape3D.new()
+		cs.shape = _shape(mi.mesh)
+		body.add_child(cs)
+		mi.add_child(body)
 
 ## 拿掉一個物件（被打壞）。回傳它的節點，呼叫的人決定要刪掉還是當成飛出去的殘骸
 func take_prop(i: int) -> Node3D:

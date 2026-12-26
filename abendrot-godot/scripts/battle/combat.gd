@@ -1,7 +1,7 @@
 class_name Combat
 extends Node
 ## 傷害規則（照舊版）：裝甲與跳彈、擊穿與致命一擊、爆風、部位破壞的後果、殉爆、擊毀、場景物件受擊。
-## 還沒搬：連線同步、天賦與各國套件的修正、座機的反應裝甲與側裙網、反應爐熔毀（諸神黃昏）、油罐車。
+## 沒有做：連線同步、反應爐熔毀（諸神黃昏，等級一戰區用不到）。
 
 ## 戰場上要跳出的文字（位置、內容、樣式：r 紅、y 黃、g 灰、w 白、o 橘）。介面做好之前先由 battle.gd 印出來
 signal noted(at: Vector3, text: String, style: String)
@@ -108,6 +108,8 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			d *= 1.1                                  # 弱點分析
 		if not big and Progress.has("sX") and ai and ai.brain(u):
 			ai.brain(u).suppressed_until = clock + 3.0   # 壓制射擊
+		if not big and Progress.has("s4"):
+			u.tagged_until = clock + TAG_TIME            # 曳光指示
 	var crit := not ric and big and randf() < 0.12
 	var size := Gunfire.tier(dmg, big)                # 口徑等級，決定火花與聲音的大小
 	p.set_hit(1.0 if big else 0.55)
@@ -179,6 +181,12 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	if u.is_player:
 		shaken.emit(0.45 if big else 0.06)
 
+## 曳光指示：被座機機砲打中的敵人標記 TAG_TIME 秒。標記中的敵人不管多遠小地圖都看得到（ui/hud.gd），支援轟炸對它的傷害 +6%（battle/support.gd）
+const TAG_TIME := 8.0
+
+func tagged(u: Unit) -> bool:
+	return u.alive and clock < u.tagged_until
+
 func _mesh_check() -> void:
 	if player_mesh <= 0.0:
 		player_mesh = 0.0
@@ -195,6 +203,11 @@ func _kit_wear(d: float) -> void:
 		noted.emit(player.pos + Vector3(0, 3.5, 0), "野戰套件被打掉", "r")
 		fitting_lost.emit("kit")
 
+## 炸點在座機的側面（左右兩邊各 90 度）還是前後。裝甲板與側裙跟著上半身轉，所以看上半身的朝向
+func _from_side(t: Unit, at: Vector3) -> bool:
+	var v := Vector2(at.x - t.pos.x, at.z - t.pos.z).rotated(t.aim_yaw)
+	return absf(v.x) > absf(v.y)
+
 ## 爆風：半徑 radius 內還活著的部位都分到傷害，越近越重，裝甲會抵掉一部分
 func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null) -> void:
 	if t == null or not is_instance_valid(t):
@@ -203,6 +216,7 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null) 
 	var total := 0.0
 	var top: Part = null
 	var top_x := 0.0
+	var mesh := t.is_player and player_mesh > 0.0 and _from_side(t, at)
 	for k in t.parts:
 		var p: Part = t.parts[k]
 		if not p.alive or p == skip:
@@ -211,8 +225,8 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null) 
 		if d > radius:
 			continue
 		var x := dmg * (1.0 - d / radius) * 60.0 / (60.0 + p.armor) * randf_range(0.85, 1.15)
-		if t.is_player and player_mesh > 0.0:
-			x *= 0.7                              # 側裙鐵絲網讓爆風提前引爆
+		if mesh:
+			x *= 0.7                              # 側裙鐵絲網：從側面來的火箭、飛彈提前引爆
 		elif not t.is_player and (p.kind == "leg" or p.kind == "track"):
 			x *= player_rkt
 		p.hp -= x

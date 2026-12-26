@@ -76,12 +76,16 @@ const AIM_TIME := 1.7            # 從最大縮到最準大約要幾秒（立體
 const BLOOM_MOVE := 1.3          # 全速行走時散布多幾倍（1.3＝變成 2.3 倍）
 const BLOOM_TURN := 0.7          # 砲塔全速轉動時多幾倍
 const BLOOM_SHOT := 1.2          # 主砲每開一發多幾倍
-const BLOOM_NEW := 1.3           # 鎖定換到另一個目標：重新量距離、標定，先撐大再縮回來
+const BLOOM_NEW := 1.3           # 鎖定換到另一個目標：重新量距離、標定，先撐大再縮回來（德系套件只撐大一半）
+## 站在斜坡上主砲散布變大：四公尺內高低差超過 SLOPE_FREE 公尺才開始算，每多一公尺 +50%，最多 +50%（地圖上八成五的地方不受影響）
+const SLOPE_FREE := 0.35
+const SLOPE_SPREAD := 0.5
 ## 鎖定射擊的前置量是估出來的（主人 2026-12-25：鎖定模式的散布調整得合理一點）：砲彈飛到之前目標橫向移動幾公尺，就乘上這個比例當成誤差，加進散布。
 ## 目標停著不動就沒有誤差；機砲看得到曳光、邊打邊修，誤差比主砲小；「火控計算機」（天賦 f5）把誤差降到三分之一
 const LEAD_ERROR := {"can": 0.25, "gat": 0.12}
 const LEAD_ERROR_MAX := 1.5      # 誤差最多幾公尺（飛機飛太快，不設上限的話準圈會大到沒有意義）
 var bloom := 1.0
+var scan := 1.0                  # 小地圖揭露範圍的倍率（光學觀測、紅外線探照燈）
 var aim_now := Vector3.ZERO      # 這一幀的瞄準點
 var pen_hint := 0                # 0＝準星沒有對到敵方部位，1＝會擊穿，2＝不一定，3＝會跳彈
 var blocked_at := Vector3.INF    # 鎖定時彈道會先撞到東西：撞在哪裡（INF＝打得到）。準星的「被擋住」用
@@ -94,6 +98,7 @@ func setup() -> void:
 	stats = loadout.derive()
 	mod = loadout.mod.duplicate()
 	kf = stats.k
+	scan = (1.4 if Progress.has("m3") else 1.0) * (1.2 if mod.fc == "ir" else 1.0)
 	combat.player_loud = float(stats.loud)
 	combat.player_mesh = 40.0 if mod.skirt == "mesh" else 0.0
 	combat.player_kit_hp = float(kf.kitHp) if Supply.kit_on else 0.0
@@ -160,11 +165,9 @@ func cannon_stat(s: Slot) -> Dictionary:
 	var sp := float(sh.sp) * (0.8 if Progress.has("f3") else 1.0) * (0.6 if moving and Progress.has("m2") else 1.0) * (0.8 if s.long else 1.0) * (1.6 if s.heavy else 1.0)
 	sp *= (1.05 if mod.muz == "flash" else 1.0) * (0.9 if mod.fc == "stereo" and not moving else 1.0) * float(kf.sp) * (float(kf.mvSp) if moving else 1.0)
 	sp *= (0.95 if Progress.has("m5") and targeting.foe else 1.0) * (1.0 + recoil * (0.03 if mod.muz == "brake" else 0.04) * float(kf.rcl)) * (1.15 if combat.clock < combat.player_smoke_until else 1.0)
-	if float(kf.slope) > 0.0:          # 站在斜坡上散布變大（舊版只有瑞系套件會算這一項，套件把它減輕）
-		var p := unit.pos
-		var tilt := absf(Gfx.height(p.x + 2.0, p.z) - Gfx.height(p.x - 2.0, p.z)) + absf(Gfx.height(p.x, p.z + 2.0) - Gfx.height(p.x, p.z - 2.0))
-		if tilt > 0.35:
-			sp *= 1.0 + (tilt - 0.35) * float(kf.slope)
+	var p := unit.pos                  # 站在斜坡上散布變大；瑞系套件把變大的部分減輕
+	var tilt := absf(Gfx.height(p.x + 2.0, p.z) - Gfx.height(p.x - 2.0, p.z)) + absf(Gfx.height(p.x, p.z + 2.0) - Gfx.height(p.x, p.z - 2.0))
+	sp *= 1.0 + clampf(tilt - SLOPE_FREE, 0.0, 1.0) * SLOPE_SPREAD * float(kf.slope)
 	var he := float(sh.he) > 0.0
 	return {"sp": sp,
 		"cd": float(sh.cd) * (0.92 if Progress.has("f1") else 1.0) * (1.35 if s.long else 1.0) * (1.15 if s.heavy else 1.0) * (0.9 if mod.breech == "ram" else 1.0) * (1.05 if mod.breech == "rack" else 1.0) * float(kf.cd),
@@ -511,6 +514,7 @@ func _free_ray() -> void:
 	var from := rig.view.camera.global_position
 	var d := rig.aim_dir
 	free_part = null
+	map.ensure_line(from, from + d * 200.0)
 	var hit := unit.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + d * 200.0, Gfx.HIT_UNIT | Gfx.HIT_PROP, unit.hit_rids))
 	var far := 200.0
 	if not hit.is_empty():
@@ -549,7 +553,7 @@ func _aim_state(dt: float) -> void:
 		_block_last = Vector3.INF
 		blocked_at = Vector3.INF
 		if foe:
-			bloom = maxf(bloom, 1.0 + BLOOM_NEW)
+			bloom = maxf(bloom, 1.0 + BLOOM_NEW * (0.5 if float(kf.lock) > 0.0 else 1.0))
 	var want := 1.0 + move * BLOOM_MOVE * (1.5 if rig.scope else 1.0) + turn * BLOOM_TURN      # 在瞄準鏡裡走路更不準
 	if bloom < want:
 		bloom = minf(want, bloom + dt * 6.0)            # 撐大很快
@@ -569,6 +573,7 @@ func _check_block(dt: float) -> void:
 	var part := targeting.part()
 	var now := Vector3.INF
 	if not rig.free and part and use and use.muzzle and use.kind != "rkt":
+		map.ensure_line(use.muzzle.global_position, aim_now)
 		now = LineOfFire.blocked_at(unit.get_world_3d().direct_space_state, use.muzzle.global_position, aim_now, muzzle_speed(), part.unit, unit.hit_rids)
 	if now.is_finite() == _block_last.is_finite():
 		blocked_at = now

@@ -20,6 +20,8 @@ func _init() -> void:
 	_terrain()
 	_mission()
 	_supply()
+	_no_duds()
+	_morse()
 	_meshes()
 	print("全部通過" if _fail == 0 else "有 %d 項失敗" % _fail)
 	quit(1 if _fail else 0)
@@ -333,6 +335,73 @@ func _supply() -> void:
 	Supply.restore(keep)
 	Progress.save()                    # 檢查過程會存檔，最後把原本的內容存回去
 	Supply.save()
+
+## 花點數、花補給券的東西不可以沒有作用：每個天賦、每個細部改裝、套件的每一項數值，程式裡都要有地方真的用到
+## （2026-12-26 查到曳光指示、光學觀測、德系「鎖定切換更快」買了完全沒有效果，瑞系「坡地較穩」反而變差）。
+## 這裡只看有沒有用到；用了之後數值對不對，看上面幾段與 tests/upgrades.gd。
+func _no_duds() -> void:
+	var code := ""
+	var todo := ["res://scripts"]
+	while not todo.is_empty():
+		var dir: String = todo.pop_back()
+		for d in DirAccess.get_directories_at(dir):
+			todo.append(dir + "/" + d)
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				code += FileAccess.get_file_as_string(dir + "/" + f)
+	var dud: Array[String] = []
+	var need: Array = Progress.UNLOCKS.values().map(func(g: Dictionary) -> Array: return g.values()).reduce(func(a: Array, b: Array) -> Array: return a + b, [])
+	for b: Dictionary in Progress.tree():
+		for n: Dictionary in b.nodes:
+			if not code.contains("Progress.has(\"%s\")" % n.id) and not need.has(n.id):
+				dud.append("天賦「%s」" % n.n)
+	var used := {}
+	for sl: Dictionary in Fittings.data().slots:
+		for o: Dictionary in sl.o:
+			for e: Array in (o.fx if o.fx != null else []):
+				used[e[0]] = o.n
+			if o.id != "none" and o.fx == null and not code.contains("mod.%s == \"%s\"" % [sl.k, o.id]) and not code.contains("mod.%s != \"%s\"" % [sl.k, o.id]) and not (sl.k == "breech" and code.contains("\"%s\": [" % o.id)) and o.id != "radio":      # 增程無線電只有連線用得到，說明裡寫明「單人沒有效果」
+				dud.append("細部改裝「%s」" % o.n)
+	for k: Dictionary in Fittings.data().kits:
+		for m: Dictionary in k.mk:
+			for stat: String in m:
+				used[stat] = k.n
+	for stat: String in used:
+		if not Fittings.BASE.has(stat) or not (code.contains("k.%s)" % stat) or code.contains("kf.%s)" % stat) or code.contains("factors().%s)" % stat)):
+			dud.append("「%s」的 %s" % [used[stat], stat])
+	ok("每個天賦、細部改裝、套件都有作用", dud.is_empty(), "、".join(dud) if not dud.is_empty() else "36 個天賦、%d 種數值" % used.size())
+
+## 敵方無線電：把算出來的波形當成錄音，量每一聲有多長，再查表翻回字母，要和發的內容一樣（節拍、間隔、編碼都對才翻得回來）
+func _morse() -> void:
+	var back := {}
+	for c: String in Morse.CODE:
+		back[Morse.CODE[c]] = c
+	ok("摩斯電碼 36 個字各不相同", back.size() == 36, str(back.size()))
+	var bad: Array[String] = []
+	for text: String in [Morse.CONTACT, Morse.ROGER, Morse.POSITION, Morse.READY, "PARIS 0123456789"]:
+		var s := Morse.samples(text, 700.0)
+		var unit := Morse.DOT * Morse.RATE
+		var got := ""
+		var sign := ""
+		var on := 0                    # 這一聲響了多久
+		var off := 0                   # 停了多久
+		for v in s:
+			if absf(v) > 0.05:
+				if off > unit * 0.5 and on > 0:
+					sign += "-" if on > unit * 2.0 else "."
+					on = 0
+					if off > unit * 2.0:
+						got += str(back.get(sign, "?")) + (" " if off > unit * 5.0 else "")
+						sign = ""
+				on += off + 1 if off <= unit * 0.5 else 1
+				off = 0
+			else:
+				off += 1
+		sign += "-" if on > unit * 2.0 else "."
+		got += str(back.get(sign, "?"))
+		if got != text or absf(s.size() / float(Morse.RATE) - Morse.seconds(text)) > 0.01:
+			bad.append("%s→%s" % [text, got])
+	ok("把電報的波形聽寫回來，內容一樣", bad.is_empty(), "、".join(bad) if not bad.is_empty() else "%s（%.1f 秒）等 5 段" % [Morse.CONTACT, Morse.seconds(Morse.CONTACT)])
 
 ## 模型的頂點資訊（色鍵、零件編號、材質種類、環境遮蔽）要存成四個小數。
 ## 存成四個位元組的話，相容性算繪器只讀得到第一個，板縫、鉚釘、鏽斑、石牆紋路、零件之間的內輪廓線全部畫不出來（2026-12-21 主人發現畫面變陽春，查到的原因）。

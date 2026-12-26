@@ -44,6 +44,7 @@ func _process(dt: float) -> void:
 	var keep: Array[Shot] = []
 	for s in _shots:
 		var step := s.speed * dt
+		combat.map.ensure_line(s.p, s.p + s.d * GameMap.LOOK_AHEAD)
 		var q := PhysicsRayQueryParameters3D.create(s.p, s.p + s.d * step, Gfx.HIT_UNIT | Gfx.HIT_PROP, s.exclude)
 		var hit := space.intersect_ray(q)
 		s.t += dt

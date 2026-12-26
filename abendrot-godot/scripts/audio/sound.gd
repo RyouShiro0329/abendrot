@@ -5,6 +5,7 @@ extends Node
 ## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
 ## 取樣檔在 assets/sfx/（由舊版 snd.js 匯出，CC0）；音樂在 assets/music/（出處見 CREDITS.txt）。
 ## 提示音與引擎聲是現場算出來的短波形（tone、noise，照舊版的頻率、長度、音量、波形），算過的會留著重複用。
+## 敵方無線電的摩斯電碼在 audio/morse.gd 產生，這裡用自己的播放器播（混在一般音效裡會被槍聲擠掉）。
 ## 部位破壞音有四種（pd_6～pd_9），在系統設定選。
 
 const SAMPLES := {
@@ -19,6 +20,7 @@ var listener := Vector3.INF          # 鏡頭位置；INF＝不做距離衰減�
 var _streams := {}                   # 名稱 → [AudioStream…]
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
+var _radio := AudioStreamPlayer.new()   # 敵方無線電
 var _music := {}                     # 名稱 → AudioStreamPlayer
 var _music_gain := {}                # 名稱 → 目前音量（0～1）
 var _music_want := ""
@@ -50,6 +52,8 @@ func _ready() -> void:
 		p.bus = "Sfx"
 		add_child(p)
 		_pool.append(p)
+	_radio.bus = "Sfx"
+	add_child(_radio)
 	for k in ["base", "combat", "win"]:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Music"
@@ -225,6 +229,17 @@ func _start_raw(stream: AudioStream, gain: float) -> void:
 	p.volume_db = linear_to_db(minf(gain, 2.0))
 	p.pitch_scale = 1.0
 	p.play()
+
+func clock() -> float:
+	return _clock
+
+## 敵方無線電收到的一段電報（內容見 audio/morse.gd，同一時間只有一段，由那邊排隊）
+func radio(stream: AudioStream, volume: float, delay: float) -> void:
+	get_tree().create_timer(maxf(delay, 0.01)).timeout.connect(func():
+		played["電報"] = int(played.get("電報", 0)) + 1
+		_radio.stream = stream
+		_radio.volume_db = linear_to_db(volume * 3.0)
+		_radio.play())
 
 ## 兩聲上揚的提示音：完成一項目標、任務達成
 func chime(twice := false) -> void:

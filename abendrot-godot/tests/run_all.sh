@@ -76,6 +76,7 @@ sim_zone() {
 say "二、戰場模擬：布雷瓦勒戰區的機制、瞄準"
 sim --at=-30,-740 --orbit=0 --frames=900 --grace=0 --seed=3 --allopt --nocine
 need "發現目標" "敵方會發現座機"
+need '"電報": [1-9]' "敵方無線電會用摩斯電碼通報"
 need "車體 -\|跳彈 -\|爆風" "敵方開火會打到座機"
 sim --at=-172.0,-807.4 --orbit=0 --walk=5.4 --frames=240 --grace=99 --calm --nocine
 need "踩到地雷" "地雷會爆（位置由地圖資料給）"
@@ -146,6 +147,10 @@ one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=9
 one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &
 one_case 觀測機 foe-moves --case=spotter --nocine --at=-100,-110 --grace=0 --calm --allopt &
 wait
+one_case 遠處掩體 far-cover --nocine --at=-400,400 --grace=99 --calm --nofoes &
+one_case 天賦與改裝 upgrades --nocine --at=-400,400 --grace=99 --calm &
+one_case 按鍵配置編輯 layout-edit --nocine --editlayout &
+wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
 	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi
@@ -159,7 +164,7 @@ drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 8
 [ "$(drag --back)" = "結果 選單" ] && echo "通過 拖動捲動設定清單，放開不會按到手指下的鍵" || { echo "失敗 拖動捲動設定清單會按到手指下的鍵"; FAIL=1; }
 [ "$(drag --tap)" = "結果 戰場" ] && echo "通過 點一下按鍵仍然有效" || { echo "失敗 點一下按鍵沒有反應"; FAIL=1; }
 # 所有滑動逐項檢查（tests/swipes.gd）：戰場四種按鍵配置（轉鏡頭、捏合、搖桿、自由瞄準、瞄準鏡、戰術地圖），選單每一頁的清單（從按鍵上開始拖也要捲得動）與模型預覽
-swipe() { OUT=$(timeout 200 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/swipes.gd -- --norotate "$@" 2>&1); if echo "$OUT" | grep -q "^滑動檢查 全部通過"; then echo "通過 $LABEL（$(echo "$OUT" | grep -c "^滑動 通過") 項）"; else echo "失敗 $LABEL"; echo "$OUT" | grep -E "^滑動 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi; }
+swipe() { OUT=$(timeout 200 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/swipes.gd -- --norotate "$@" 2>&1); if echo "$OUT" | grep -q "^滑動檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 $LABEL（$(echo "$OUT" | grep -c "^滑動 通過") 項）"; else echo "失敗 $LABEL"; echo "$OUT" | grep -E "^滑動 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi; }
 for L in 0 1 2 3; do LABEL="滑動：戰場，按鍵配置 $L"; swipe --battle --at=-246,-722 --orbit=0.1 --grace=99 --calm --nofoes --nocine --layout=$L; done
 for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：選單 $PG 頁"; swipe --menu=$PG; done
 }

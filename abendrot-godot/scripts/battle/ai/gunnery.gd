@@ -68,7 +68,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		if live and d < float(s.get("see", 0)) and turn > 0.0:
 			u.aim_at(tp, turn, dt)
 		return
-	if mode == "how":                 # 重砲：只把砲口轉過來，開火由戰區連動決定（還沒搬）
+	if mode == "how":                 # 重砲：只把砲口轉過來，開火由戰區連動決定（battle/theater.gd）
 		if ai.now() - ai.report_time < 10.0 and turn > 0.0:
 			u.aim_yaw = rotate_toward(u.aim_yaw, bearing, turn * dt)
 		return

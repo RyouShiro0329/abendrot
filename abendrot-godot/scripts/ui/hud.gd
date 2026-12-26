@@ -79,6 +79,7 @@ var _self_disp: TextureRect
 var _over := Control.new()          # 疊在受損圖上面的文字（機名、距離、剛才那一發）
 var _canvas: CanvasItem = self      # _text 畫在哪個節點上
 var _last_hit_at := -1.0
+var _fade := 1.0                    # 正在畫的這顆鍵的不透明度（自訂配置可以調，layout.fade）
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -105,7 +106,6 @@ func _ready() -> void:
 	add_child(_self_view)
 	_foe_disp = _foe_view.display()
 	_self_disp = _self_view.display()
-	_self_disp.modulate.a = 0.65
 	add_child(_foe_disp)
 	add_child(_self_disp)
 	_over.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -235,6 +235,10 @@ func _layout() -> void:
 	if over:
 		layout.over(s)
 	controls.buttons = layout.buttons
+	controls.touch = layout.touch
+	_self_disp.modulate.a = 0.65 * layout.fade("self_view")
+	_foe_disp.modulate.a = layout.fade("foe_view")
+	_over.modulate.a = layout.fade("foe_view")
 
 func _process(dt: float) -> void:
 	_notes.step(dt)
@@ -282,12 +286,16 @@ func _pick_foe_view() -> void:
 func P(v: float) -> float:
 	return v * _u / 12.0
 
+## 照正在畫的這顆鍵的不透明度調淡
+func _c(c: Color) -> Color:
+	return Color(c, c.a * _fade)
+
 ## 一行字（明體，底下壓一層淡淡的陰影，照舊版 text-shadow）。spacing＝字距（舊版像素）
 func _text(p: Vector2, t: String, color := TEXT, size := 0, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0, spacing := 0.0) -> void:
 	var fs := size if size > 0 else _fs
 	var f: Font = font if spacing <= 0.0 else UiTheme.spaced(P(spacing))
-	_canvas.draw_string(f, p + Vector2(0, maxf(1.0, fs / 16.0)), t, align, width, fs, Color(0, 0, 0, 0.7 * color.a))
-	_canvas.draw_string(f, p, t, align, width, fs, color)
+	_canvas.draw_string(f, p + Vector2(0, maxf(1.0, fs / 16.0)), t, align, width, fs, _c(Color(0, 0, 0, 0.7 * color.a)))
+	_canvas.draw_string(f, p, t, align, width, fs, _c(color))
 
 ## 限寬的一行字：放得下就照 align 畫；放不下就跑馬燈（主人 2026-12-22：名字常常超出框，要看得到被藏住的部分）。
 ## 一個字一個字畫，只畫落在範圍裡的字，靠近兩端的字淡出；開頭停 1.2 秒，整行跑完接著從右邊再進來。p 是這一行的基線左端，width 是可用的寬度。
@@ -318,14 +326,19 @@ func _sz(css: float) -> int:
 func _panel(r: Rect2, lit := false) -> void:
 	var top := Color8(22, 20, 17, 150) if lit else Color8(22, 20, 17, 136)
 	var bot := Color8(83, 62, 31, 207) if lit else Color8(17, 16, 13, 217)
-	draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [top, top, bot, bot])
+	draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [_c(top), _c(top), _c(bot), _c(bot)])
 	var lw := maxf(2.0, P(2)) if lit else maxf(1.0, P(1))
-	draw_rect(Rect2(r.position.x, r.end.y - lw, r.size.x, lw), Color8(255, 220, 140) if lit else Color8(255, 229, 177, 140))
+	draw_rect(Rect2(r.position.x, r.end.y - lw, r.size.x, lw), _c(Color8(255, 220, 140) if lit else Color8(255, 229, 177, 140)))
 
 ## 方形鍵：icon 有的話畫在字上面（鍵夠高才畫）；top 是上面的小字（例如「副武器」）
 func _button(name: String, top: String, main: String, bottom := "", icon := "", on := false) -> void:
 	if not controls.buttons.has(name):
 		return                         # 自訂配置裡被隱藏的鍵
+	_fade = layout.fade(name)
+	_face(name, top, main, bottom, icon, on)
+	_fade = 1.0
+
+func _face(name: String, top: String, main: String, bottom: String, icon: String, on: bool) -> void:
 	var r: Rect2 = controls.buttons[name]
 	var lit := on or controls.is_held(name)
 	_panel(r, lit)
@@ -334,7 +347,7 @@ func _button(name: String, top: String, main: String, bottom := "", icon := "", 
 	var fs := _sz(12.0 * clampf(r.size.y / P(44), 0.8, 1.5))
 	if icon != "" and r.size.y > P(38):
 		var ik := minf(P(19), r.size.y * 0.36)
-		_icon(icon, Vector2(r.get_center().x, r.position.y + r.size.y * 0.33), ik, Color8(255, 223, 162))
+		_icon(icon, Vector2(r.get_center().x, r.position.y + r.size.y * 0.33), ik, _c(Color8(255, 223, 162)))
 		_text(Vector2(r.position.x, r.position.y + r.size.y * 0.8), main, col, fs, HORIZONTAL_ALIGNMENT_CENTER, w)
 		return
 	if top != "":
@@ -377,27 +390,29 @@ func _icon(kind: String, c: Vector2, k: float, col: Color) -> void:
 func _round_button(name: String, top: String, main: String, count: String, reload: float, dead: bool) -> void:
 	if not controls.buttons.has(name):
 		return
+	_fade = layout.fade(name)
 	var r: Rect2 = controls.buttons[name]
 	var c := r.get_center()
 	var rad := r.size.x / 2.0
 	var held := controls.is_held(name)
-	draw_circle(c, rad + P(3), Color8(15, 12, 8, 107))
-	draw_circle(c, rad, Color8(13, 11, 9, 170))
-	draw_circle(c, rad * 0.8, Color8(23, 19, 14, 150) if not held else Color8(70, 54, 28, 190))
-	draw_arc(c, rad - maxf(0.5, P(0.5)), 0, TAU, 64, Color8(255, 240, 203, 178), maxf(1.0, P(1)), true)
+	draw_circle(c, rad + P(3), _c(Color8(15, 12, 8, 107)))
+	draw_circle(c, rad, _c(Color8(13, 11, 9, 170)))
+	draw_circle(c, rad * 0.8, _c(Color8(23, 19, 14, 150) if not held else Color8(70, 54, 28, 190)))
+	draw_arc(c, rad - maxf(0.5, P(0.5)), 0, TAU, 64, _c(Color8(255, 240, 203, 178)), maxf(1.0, P(1)), true)
 	var ring := rad - P(7)
 	var rw := maxf(2.0, P(2.6))
-	draw_arc(c, ring, 0, TAU, 64, Color(1, 1, 1, 0.125), rw, true)
+	draw_arc(c, ring, 0, TAU, 64, _c(Color(1, 1, 1, 0.125)), rw, true)
 	var ready := 1.0 - clampf(reload, 0.0, 1.0)
 	if dead:
-		draw_arc(c, ring, 0, TAU, 64, RED, rw, true)
+		draw_arc(c, ring, 0, TAU, 64, _c(RED), rw, true)
 	elif ready > 0.0:
-		draw_arc(c, ring, -PI / 2.0, -PI / 2.0 + TAU * ready, 64, Color8(235, 205, 145), rw, true)
+		draw_arc(c, ring, -PI / 2.0, -PI / 2.0 + TAU * ready, 64, _c(Color8(235, 205, 145)), rw, true)
 	var w := r.size.x
 	var k := rad / P(42)
 	_text(Vector2(r.position.x, c.y - P(19) * k + _sz(11.4 * k) * 0.36), top, Color8(239, 203, 139), _sz(11.4 * k), HORIZONTAL_ALIGNMENT_CENTER, w, 2.5 * k)
 	_text(Vector2(r.position.x, c.y - P(3) * k + _sz(14.76 * k) * 0.36), main, RED if dead else Color8(255, 245, 220), _sz(14.76 * k), HORIZONTAL_ALIGNMENT_CENTER, w, 1.18 * k)
 	_text(Vector2(r.position.x, c.y + P(16) * k + _sz(16.8 * k) * 0.36), count, Color8(255, 245, 220), _sz(16.8 * k), HORIZONTAL_ALIGNMENT_CENTER, w)
+	_fade = 1.0
 
 func _screen(world: Vector3) -> Vector2:
 	return view.to_screen(world)
@@ -446,6 +461,7 @@ func _draw() -> void:
 		ScopeReticle.draw(self, _reticle(), s / 2.0, minf(s.x, s.y) * 0.22, _u, _scope_cfg(s), func(at: Vector2, t: String, fs: int): _text(at, t, TEXT, fs), small)
 		if _ranging():
 			_text(s / 2.0 + Vector2(minf(s.x, s.y) * 0.16, minf(s.x, s.y) * 0.17), "裝定 %d 公尺" % int(rig.sight_range), YELLOW, _sz(10.5))
+	TagMarks.draw(self, combat, view, _u)
 	if rig.watch == null:              # 看飛機的時候準星沒有意義，不畫
 		_draw_aim(s, player)
 	_draw_compass(s)
@@ -523,9 +539,9 @@ func _draw() -> void:
 		if controls.buttons.has("back"):
 			var bk: Rect2 = controls.buttons["back"]
 			if not usable and pilot.back_charge <= 0.0:
-				draw_rect(bk, Color(0.05, 0.045, 0.04, 0.55))
+				draw_rect(bk, Color(0.05, 0.045, 0.04, 0.55 * layout.fade("back")))
 			elif pilot.back_progress() < 1.0:
-				draw_rect(Rect2(bk.position.x, bk.end.y - P(2), bk.size.x * pilot.back_progress(), P(2)), YELLOW)
+				draw_rect(Rect2(bk.position.x, bk.end.y - P(2), bk.size.x * pilot.back_progress(), P(2)), Color(YELLOW, layout.fade("back")))
 	if controls.buttons.has("smoke"):
 		_button("smoke", "", "煙幕 %d" % pilot.smoke_left)
 	if controls.buttons.has("store"):
@@ -584,18 +600,21 @@ func _stat(p: Vector2, title: String, value: String, unit: String, frac: float, 
 func _evac_button() -> void:
 	if not controls.buttons.has("evac"):
 		return
+	_fade = layout.fade("evac")
 	var r: Rect2 = controls.buttons["evac"]
 	var held := controls.is_held("evac")
 	var dk := Color8(60, 48, 26, 200) if held else Color8(24, 21, 16, 170)
+	dk = _c(dk)
 	var cl := Color(dk, 0.0)
 	var cx := r.get_center().x
 	draw_polygon([r.position, Vector2(cx, r.position.y), Vector2(cx, r.end.y), Vector2(r.position.x, r.end.y)], [cl, dk, dk, cl])
 	draw_polygon([Vector2(cx, r.position.y), Vector2(r.end.x, r.position.y), r.end, Vector2(cx, r.end.y)], [dk, cl, cl, dk])
-	var line := Color8(247, 222, 171, 114)
+	var line := _c(Color8(247, 222, 171, 114))
 	draw_rect(Rect2(r.position, Vector2(r.size.x, maxf(1.0, P(1)))), line)
 	draw_rect(Rect2(Vector2(r.position.x, r.end.y - maxf(1.0, P(1))), Vector2(r.size.x, maxf(1.0, P(1)))), line)
 	var fs := _sz(12.6 * clampf(r.size.y / P(36), 0.8, 1.5))
 	_text(Vector2(r.position.x + P(2), r.get_center().y + fs * 0.36), "撤離", Color8(255, 244, 220), fs, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 4.0)
+	_fade = 1.0
 
 ## 「按住看」支援機：字的顏色照飛機還剩多少耐久變（照舊版）
 func _flight_button() -> void:
@@ -649,36 +668,44 @@ func _draw_brief() -> void:
 		_text(box.position + Vector2(_u * 0.6, _fs * (2.7 + i * 1.4)), "・%s　剩 %d" % [todo[i].name, todo[i].left], TEXT)
 
 ## 小地圖：整張戰區，白色箭頭是座機，紅點是附近還活著的敵人，灰點是殘骸，金色菱形是還沒完成的作戰目標
+## 小地圖上看不看得到這台敵人：46 公尺內，交戰中的小隊放寬到 75 公尺（照舊版），光學觀測與紅外線探照燈再放大；曳光指示標記中的不管多遠都看得到
+func on_minimap(u: Unit) -> bool:
+	var b := combat.ai.brain(u) if combat.ai else null
+	return u.alive and (combat.tagged(u) or u.pos.distance_to(combat.player.pos) < (75.0 if b and b.squad.fighting else 46.0) * pilot.scan)
+
 func _draw_minimap(r: Rect2) -> void:
-	draw_rect(r.grow(P(3)), Color8(18, 15, 10, 119))
-	draw_rect(r, Color8(12, 11, 9))
+	_fade = layout.fade("map")
+	draw_rect(r.grow(P(3)), _c(Color8(18, 15, 10, 119)))
+	draw_rect(r, _c(Color8(12, 11, 9)))
 	if _map_tex:
-		draw_texture_rect(_map_tex, r, false)
+		draw_texture_rect(_map_tex, r, false, _c(Color.WHITE))
 	var t := map.terrain_data
 	var to_map := func(x: float, z: float) -> Vector2:
 		return r.position + Vector2((x - t.ground_origin.x) / t.ground_size.x, 1.0 - (z - t.ground_origin.y) / t.ground_size.y) * r.size
 	var player := combat.player
 	for u in combat.units:
-		var b := combat.ai.brain(u) if combat.ai else null
-		if u.alive and u.pos.distance_to(player.pos) < (75.0 if b and b.squad.fighting else 46.0):   # 照舊版：46 公尺內，交戰中的小隊放寬到 75
-			draw_circle(to_map.call(u.pos.x, u.pos.z), maxf(1.5, _u * 0.12), RED)
+		if on_minimap(u):
+			draw_circle(to_map.call(u.pos.x, u.pos.z), maxf(1.5, _u * 0.12), _c(RED))
+			if combat.tagged(u):
+				draw_arc(to_map.call(u.pos.x, u.pos.z), maxf(2.5, _u * 0.24), 0, TAU, 16, _c(YELLOW), maxf(1.0, _u * 0.07))
 	for w in combat.wrecks:
 		if is_instance_valid(w):
-			draw_circle(to_map.call(w.pos.x, w.pos.z), maxf(1.2, _u * 0.09), Color(0.55, 0.52, 0.47))
+			draw_circle(to_map.call(w.pos.x, w.pos.z), maxf(1.2, _u * 0.09), _c(Color(0.55, 0.52, 0.47)))
 	if mission:
 		for ob in mission.objectives:
 			var at := ob.at
 			if at != Vector3.INF:
 				var q: Vector2 = to_map.call(at.x, at.z)
 				var m := maxf(2.5, _u * 0.24)
-				draw_colored_polygon([q + Vector2(0, -m), q + Vector2(m, 0), q + Vector2(0, m), q + Vector2(-m, 0)], Color(0.94, 0.75, 0.3))
+				draw_colored_polygon([q + Vector2(0, -m), q + Vector2(m, 0), q + Vector2(0, m), q + Vector2(-m, 0)], _c(Color(0.94, 0.75, 0.3)))
 	var p: Vector2 = to_map.call(player.pos.x, player.pos.z)
 	var a := rig.orbit
 	var f := Vector2(sin(a), -cos(a))
 	var side := Vector2(-f.y, f.x)
 	var k := _u * 0.45
-	draw_colored_polygon([p + f * k, p - f * k * 0.7 + side * k * 0.6, p - f * k * 0.7 - side * k * 0.6], Color.WHITE)
-	draw_rect(r, Color8(228, 200, 144, 170), false, maxf(1.0, P(1)))
+	draw_colored_polygon([p + f * k, p - f * k * 0.7 + side * k * 0.6, p - f * k * 0.7 - side * k * 0.6], _c(Color.WHITE))
+	draw_rect(r, _c(Color8(228, 200, 144, 170)), false, maxf(1.0, P(1)))
+	_fade = 1.0
 
 ## 瞄準鏡的框：中間一個圓是看得到的範圍，圓外壓暗（不是全黑，還看得到介面與周圍的動靜）；十字線留中間一段空白給散布圈；下面寫放大倍率。
 ## 分劃線有幾種樣式可以換（ui/scope_reticle.gd，系統設定「瞄準鏡分劃」）。

@@ -103,7 +103,7 @@ func _rows(col: VBoxContainer) -> void:
 	var edits := []
 	for slot in 3:
 		edits.append([false, "編輯" + str(HudLayout.LAYOUTS[4 + slot][1]), m.edit_layout.bind(slot)])
-	_set_row(col, "自訂配置", "進一個沒有敵人的戰場，拖曳每顆鍵與受損圖、調大小、隱藏不用的，存好後回到這裡。", edits, false)
+	_set_row(col, "自訂配置", "進一個沒有敵人的戰場，拖曳每顆鍵與受損圖，調外觀大小、觸控範圍、不透明度，隱藏不用的；可以從三指、四指、左撇子開始改。存好後回到這裡。", edits, false)
 	_set_head(col, "其他")
 	_set_row(col, "百科", "查看友軍與敵軍的機體說明。", [[false, "打開百科", func(): m.show_page("book")]], false)
 	if OldSave.available():

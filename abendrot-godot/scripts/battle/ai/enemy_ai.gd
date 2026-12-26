@@ -8,7 +8,8 @@ extends Node
 ## 小隊層級的規則在 _squads()：離座機夠遠一陣子就回復警戒；固定陣地聽到附近交戰會「收到座標」加入。
 ## 特殊走位在 driving._special_goal()：誘餌小隊先後撤把座機引向伏擊組、安魂彌撒繞到側面、卡住時繞路。Opel 卡車會開車換位置（_truck）。
 ## 會動的外觀各自一個檔：感測罩掃視 units/sensor_eye.gd、報喪人雲梯 units/mast.gd、螺旋槳與旋翼 units/rotor.gd、飛行姿勢 flight_pose.gd。
-## 還沒搬：等級一以外單位（掘墓者、送葬者等）的行為（布雷瓦勒戰區用不到）。
+## 小隊之間用無線電通報時，座機聽得到摩斯電碼（audio/morse.gd）。
+## 沒有做：等級一以外單位（掘墓者、送葬者等）的行為（布雷瓦勒戰區用不到）。
 
 ## 每台單位的行為狀態
 class Brain:
@@ -141,6 +142,7 @@ func alert(u: Unit) -> void:
 	squad.fighting = true
 	squad.calm = 0.0
 	squad.fight_time = _time
+	Morse.send(Morse.CONTACT, squad.name)
 	var ambush: bool = squad.info.get("amb", false)
 	if ambush:
 		combat.announced.emit("中了埋伏！%s開火" % squad.name)
@@ -160,6 +162,7 @@ func alert(u: Unit) -> void:
 				if not o.fighting and combat.player.alive:
 					o.fighting = true
 					o.helping = true
+					Morse.send(Morse.ROGER, o.name)
 					for m in o.alive_members():
 						combat.noted.emit(m.pos + Vector3(0, 3, 0), "趕來支援", "y"))
 
@@ -193,6 +196,7 @@ func line_of_sight(a: Vector3, b: Vector3) -> bool:
 		s += 2.0
 	if length <= 2.5:
 		return true
+	map.ensure_line(a, b)
 	var hit := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, a + d * ((length - 2.0) / length), Gfx.HIT_PROP))
 	if hit.is_empty():
 		return true
@@ -350,6 +354,7 @@ func _squads(dt: float, tick: bool) -> void:
 				sq.fighting = true
 				sq.fight_time = _time
 				combat.announced.emit("%s收到座標" % sq.name)
+				Morse.send(Morse.ROGER, sq.name)
 
 func observer_alive(eid: String) -> bool:
 	for u in combat.units:
