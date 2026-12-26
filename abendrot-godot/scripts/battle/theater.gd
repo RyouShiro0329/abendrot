@@ -144,6 +144,6 @@ func _process(dt: float) -> void:
 			var t := Vector3(center.x + cos(a) * r, 0, center.z + sin(a) * r)
 			t.y = Gfx.height(t.x, t.z)
 			var back := Vector2(origin.x - t.x, origin.z - t.z).normalized()
-			rockets.launch(null, Vector3(t.x + back.x * 160.0, 60.0, t.z + back.y * 160.0), t, 0.85, true, 14.8, 98.0)
+			rockets.launch(null, Vector3(t.x + back.x * 160.0, 60.0, t.z + back.y * 160.0), t, 0.85, true, 14.8, 98.0, null, title(src.grp, src.n))
 			Sound.i.artillery(t, 0.6)
 			combat.noted.emit(t + Vector3(0, 1, 0), "砲擊落點", "r"))

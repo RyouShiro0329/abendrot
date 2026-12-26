@@ -6,6 +6,7 @@ extends CssPage
 signal closed
 
 var view: PixelView              # 戰場的畫面：改了像素大小、描邊等選項立刻套用
+var notice := ""                 # 打開時標題旁邊的提示（切到背景自動暫停時）
 var _page := SettingsPage.new(self, true)
 
 func _ready() -> void:
@@ -14,6 +15,7 @@ func _ready() -> void:
 	get_tree().paused = true
 	Input.emulate_mouse_from_touch = true
 	get_viewport().size_changed.connect(reload)
+	_page.notice = notice
 	reload()
 
 func reload() -> void:

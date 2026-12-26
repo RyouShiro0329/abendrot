@@ -706,7 +706,7 @@ func _rocket_pod(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> voi
 			s.salvo_tick = 0.1
 			s.salvo -= 1
 			s.ammo -= 1
-			rockets.launch(unit, s.muzzle.global_position, s.salvo_at + Vector3(randf_range(-1.3, 1.3), 0, randf_range(-1.3, 1.3)), 0.1)
+			rockets.launch(unit, s.muzzle.global_position, s.salvo_at + Vector3(randf_range(-1.3, 1.3), 0, randf_range(-1.3, 1.3)), 0.1, false, 0.0, 0.0, null, "火箭莢艙")
 			rig.shake = maxf(rig.shake, 0.12)
 
 ## 背部武器或背包還在不在（飛彈架有左右兩個，剩一個就還能打）
@@ -766,7 +766,7 @@ func _back(aim: Vector3, dt: float) -> void:
 			back_ammo -= 1
 			var t := aim + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
 			t.y = Gfx.height(t.x, t.z)
-			rockets.launch(unit, muzzle.global_position, t, 0.85, true)
+			rockets.launch(unit, muzzle.global_position, t, 0.85, true, 0.0, 0.0, null, "曲射砲")
 			Sound.i.cannon(muzzle.global_position, 1.1, false)
 			Gunfire.lob(fx, muzzle.global_position, (t - muzzle.global_position + Vector3(0, muzzle.global_position.distance_to(t), 0)).normalized(), "how")
 			rig.shake = maxf(rig.shake, 0.25)
@@ -794,5 +794,5 @@ func _back(aim: Vector3, dt: float) -> void:
 			back_ammo -= 1
 			var muzzle := unit.get_node_or_null((unit.data.muzP as Dictionary).get(k, ^"")) as Node3D
 			if muzzle:
-				rockets.launch(unit, muzzle.global_position, _back_at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 0.5, false, 0.0, 0.0, _back_home if _back_home and _back_home.alive else null)
+				rockets.launch(unit, muzzle.global_position, _back_at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 0.5, false, 0.0, 0.0, _back_home if _back_home and _back_home.alive else null, "飛彈")
 			rig.shake = maxf(rig.shake, 0.1)

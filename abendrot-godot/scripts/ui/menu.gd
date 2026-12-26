@@ -6,7 +6,7 @@ extends CssPage
 ## 整備（loadout，含細部改裝、野戰套件、任務物資）與天賦（talents）：左上機名與兩個分頁，左邊分類清單，中間是機庫裡的座機，右邊是選項與說明、完成鍵。
 ## 系統設定（settings，含雲端存檔）：內容在 ui/settings_page.gd，和戰場裡的「設定」鍵共用。
 ## 戰地百科（book、unit）：整個畫面是模型檢視，上面篩選列，左邊部位，右邊單位清單。
-## 任務結算（debrief）：主選單上面一個置中的小面板。
+## 任務結算（debrief）：主選單上面一個置中的小面板，再按「數據報告」看細節。內容在 ui/debrief_page.gd。
 ## 尺寸都用 UiTheme.px（舊版 800×360 畫面上的 CSS 像素，以畫面高換算），左右位置用畫面寬的比例。
 ## 內容放不下的地方都可以拖曳捲動。
 
@@ -19,6 +19,7 @@ var page := "home"
 var _map := {}
 var _hangar: HangarView
 var _settings := SettingsPage.new(self)
+var _debrief := DebriefPage.new(self)
 var _cat := "armR"               # 整備頁選中的分類
 var _path := 0                   # 天賦頁選中的路線
 var _talent_pick := ""
@@ -67,7 +68,7 @@ func show_page(which: String) -> void:
 				c.queue_free()
 			var title := TitleScreen.new()
 			add_child(title)
-			title.start.connect(show_page.bind("home"))
+			title.start.connect(func(): show_page("debrief" if Settlement.unread else "home"))      # 上一場沒打完：先看補算的結算
 			title.book.connect(show_page.bind("book"))
 		return
 	for c in get_children():
@@ -91,7 +92,7 @@ func show_page(which: String) -> void:
 	match page:
 		"home": _home()
 		"sortie": _home(); _sortie()
-		"debrief": _home(); _debrief()
+		"debrief": _home(); _debrief.build()
 		"loadout": _mod_frame(); _loadout()
 		"talents": _mod_frame(); _talents()
 		"settings": _settings.build()
@@ -818,32 +819,3 @@ func _book_dev() -> void:
 		_book_page.stage.yaw = DevArgs.number("bookyaw", 2.5)
 	if DevArgs.has("bookpitch"):
 		_book_page.stage.pitch = DevArgs.number("bookpitch", 0.42)
-
-# ───────────── 任務結算 ─────────────
-
-func _debrief() -> void:
-	var r := Game.result
-	var won: bool = r.get("won", false)
-	var w := maxf(P(300), X(0.42))
-	var h := P(250)
-	var p := _panel((_s.x - w) / 2.0, (_s.y - h) / 2.0, w, h, Color8(14, 15, 14, 245), Color8(139, 121, 86))
-	var col := _scroll(P(14), P(10), w - P(28), h - P(70), 4.0, p)
-	col.add_child(_txt("作戰勝利" if won else "作戰失敗", 17.0, UiTheme.SEL_TEXT, 2.0))
-	var tp: Dictionary = r.get("vouchers", {})
-	var line := func(text: String, tint := Color8(227, 222, 211)) -> void: col.add_child(_para(text, 12.5, tint, 1.6))
-	line.call("任務：%s　%s\n擊毀：%d　作戰時間 %d 分 %02d 秒\n補給券：+%d（作戰目標 %d、擊毀 %d、任務獎勵 %d）" % [
-		str(r.get("mission", "")), str(r.get("reason", "")), int(r.get("kills", 0)), int(r.get("time", 0)) / 60, int(r.get("time", 0)) % 60,
-		int(tp.get("goal", 0)) + int(tp.get("kill", 0)) + int(tp.get("mission", 0)), int(tp.get("goal", 0)), int(tp.get("kill", 0)), int(tp.get("mission", 0))])
-	var bill: Dictionary = r.get("bill", {})               # 維修帳單（battle/repair_bill.gd）
-	if int(bill.get("total", 0)) > 0:
-		var cut := "（原價 %d，最多收這場的一半）" % int(bill.total) if int(bill.paid) < int(bill.total) else ""
-		var parts := "、".join((bill.lines as Array).map(func(l: Array) -> String: return "%s %d" % l))
-		line.call("維修費：-%d%s\n　%s" % [int(bill.paid), cut, parts], Color8(226, 178, 122))
-	elif not bill.is_empty():
-		line.call("維修費：0（座機沒有損壞）")
-	line.call("目前可用：%d\n功勳：+%d　軍階 %s%s" % [Supply.available(), int(r.get("xp", 0)), str(r.get("rank", Progress.rank_name())), "（晉升）" if r.get("promoted", false) else ""])
-	for o: Dictionary in r.get("objectives", []):
-		col.add_child(_txt(("◆ " if o.done else "◇ ") + str(o.n) + ("　完成" if o.done else "　未完成"), 12.0, Color8(227, 222, 211) if o.done else UiTheme.DIM))
-	if not won:
-		col.add_child(_para("沒完成任務：已經拿到的擊毀與目標補給券保留，拿不到任務獎勵。", 11.5, UiTheme.DIM))
-	_put(_box_button("確認", func(): show_page("home"), true, true, 13.2), P(14), h - P(56), w - P(28), P(44), p)

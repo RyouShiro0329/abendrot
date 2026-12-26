@@ -85,6 +85,7 @@ func _rows(col: VBoxContainer) -> void:
 	_set_choice(col, "描邊", "機體和物件外圍的深色輪廓線。", [[true, "開"], [false, "關"]], "line")
 	_set_choice(col, "原始 3D", "關掉所有像素後製，看原本的 3D 畫面（測試用）。", [[false, "關"], [true, "開"]], "raw")
 	_set_choice(col, "畫面震動", "中彈、爆炸、開砲時鏡頭晃動。", [[true, "開"], [false, "關"]], "shk")
+	_set_choice(col, "顯示幀數", "戰場左下角顯示每秒畫幾格畫面。關著也會記錄，打完可以在結算頁的「數據報告」看。", [[false, "關"], [true, "開"]], "fps")
 	_set_choice(col, "瞄準分劃", "自由瞄準時準星的樣子。預設：乾淨的圓圈。美式：下方有各距離的線，把對應距離的線壓在目標上。德式與蘇式照真品要先裝定距離：用「距離＋／－」調，瞄準記號會跟著移動。彈道都一樣。", ScopeReticle.STYLES, "scope")
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	_set_row(col, "全螢幕", "", [[full, "離開全螢幕" if full else "進入全螢幕", func():

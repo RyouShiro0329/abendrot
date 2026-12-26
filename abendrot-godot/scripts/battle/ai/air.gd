@@ -74,7 +74,7 @@ func tick(dt: float) -> void:
 		ai.fx.boom(at, 2.4 if big else 0.8)
 		Sound.i.boom(at, 1.3 if big else 0.5)
 		if big and c.player.alive and c.player.pos.distance_to(u.pos) < 9.0:
-			c.splash(c.player, at, 8.0, 60.0)
+			c.splash(c.player, at, 8.0, 60.0, null, BattleStats.name_of(u) + " 墜機")
 		if u.alive:
 			c.kill(u, false)
 

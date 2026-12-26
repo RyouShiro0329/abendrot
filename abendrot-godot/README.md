@@ -20,7 +20,8 @@
 | `scripts/supply.gd` | 補給券與買來的東西：細部改裝、國籍件、野戰套件、任務物資的購買規則與存檔 |
 | `scripts/battle/fittings.gd` | 細部改裝、國籍件、野戰套件的資料與倍率（資料檔 `assets/data/fittings.json`） |
 | `scripts/ui/css_page.gd` | 整頁介面共用的底：照舊版比例排版的小工具、清單捲動（選單與戰場設定都從這裡長出來） |
-| `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、整備改裝、天賦、戰地百科、任務結算 |
+| `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、整備改裝、天賦、戰地百科 |
+| `scripts/ui/debrief_page.gd` | 結算頁與「數據報告」 |
 | `scripts/ui/settings_page.gd` | 系統設定的內容，選單與戰場共用 |
 | `scripts/ui/battle_settings.gd` | 戰場裡的「設定」：暫停、打開設定面板、關掉接著打 |
 | `scripts/ui/ui_theme.gd` | 選單共用的外觀：字型、面板、按鍵 |
@@ -40,6 +41,9 @@
 | `scripts/battle/support.gd` | 友軍支援：空投、維修箱、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
 | `scripts/battle/repair.gd` | 座機的損壞與維修：各級扣多少性能、停擺後自動應急、停車大修、備件（數值都在檔頭的表） |
 | `scripts/battle/repair_bill.gd` | 回基地的維修帳單：各部位幾張補給券、最多收這場收入的一半 |
+| `scripts/battle/settlement.gd` | 一場作戰的結算：發獎勵、扣維修費；作戰中定時記下戰果，中途關掉遊戲就在下次開啟時補結算 |
+| `scripts/battle/battle_stats.gd` | 這一場的數據：各武器開火、命中、跳彈、傷害，座機被誰打、各目標幾分幾秒完成 |
+| `scripts/battle/frame_log.gd` | 這一場的幀數：平均、最差的 1%、最慢的 10 秒在哪裡、卡頓 |
 | `scripts/battle/flak.gd` | 敵方防空砲打友軍支援機：一門砲一次顧一個目標、要先轉過去、打前置點 |
 | `scripts/battle/landing.gd` | 開場搶灘過場的流程：鏡頭的先後、座機上船與下船、跳過、結束後交出操作 |
 | `scripts/battle/landing_cams.gd` | 搶灘過場的鏡頭：站哪裡、看哪裡、視角、看多遠 |
@@ -145,7 +149,7 @@ Android APK：正式版由 GitHub Actions 打包（`.github/workflows/android-ap
 
 本機看畫面（直接進戰場）：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 -- --shot=輸出.png`（跑 90 幀後存圖結束；可加 `--frames=數字`、`--walk`、`--fx`、`--orbit=`、`--zoom=`、`--debug=`）。
 
-拍選單畫面：加 `--menu=home`（或 `sortie`、`loadout`、`talents`、`settings`、`book`、`debrief`）與 `--shot=輸出.png`。拍整個流程：`--battle --evac --flowshot=輸出.png --frames=140`。
+拍選單畫面：加 `--menu=home`（或 `sortie`、`loadout`、`talents`、`settings`、`book`、`debrief`；`debrief` 再加 `--report` 直接看數據報告）與 `--shot=輸出.png`。拍整個流程：`--battle --evac --flowshot=輸出.png --frames=140`。
 
 檢查全部單位：`xvfb-run godot --path abendrot-godot --rendering-driver opengl3 res://scenes/gallery.tscn -- --page=0 --shot=輸出.png`，`--page` 從 0 到 11。
 
