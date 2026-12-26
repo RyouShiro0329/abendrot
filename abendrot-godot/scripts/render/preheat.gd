@@ -36,7 +36,8 @@ func _ready() -> void:
 	foe.place(5.0, 2.0, 2.5)
 	var craft := LandingCraft.new()
 	_view.world.add_child(craft)
-	craft.position = Vector3(0, 0, 14)
+	craft.float_at(Vector3(0, 0, 14))
+	craft.set_wake(1.0)            # 浪花有自己的著色器
 	_view.world.add_child(_fx)
 	_fx.particles.warm(true)
 	_fx.decals.warm(true)

@@ -133,6 +133,14 @@ one_case 鎖定射擊 aim-lock --part=rest --nocine --at=-400,400 --grace=0 --ca
 one_case 被擋住提示 aim-block --nocine --at=-400,400 --grace=99 --calm --allopt &
 one_case 鎖定散布 aim-spread --nocine --at=-400,400 --grace=99 --calm --allopt &
 wait
+one_case 登陸過場 landing-scene --case=scene --dz=0 &
+one_case 登陸艇退灘 landing-scene --case=leave --dz=1 &
+one_case 海岸砲威脅 landing-scene --case=odds --nofoes &
+wait
+one_case 海面跳過過場 landing-scene --case=skip --at_scene=sea --dz=0 &
+one_case 岸上跳過過場 landing-scene --case=skip --at_scene=shore --dz=1 &
+one_case 下船時跳過過場 landing-scene --case=skip --at_scene=walk --dz=2 &
+wait
 one_case 平常冒的煙 idle-smoke --nocine --at=-200,-640 --grace=99 --calm &
 one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=99 --calm --allopt &
 one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &

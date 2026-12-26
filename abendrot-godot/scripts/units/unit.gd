@@ -32,7 +32,7 @@ var burn := 0.0                  # 殘骸還要燒多久
 var recoil := 0.0                # 開砲後座（車體後仰）
 var drop_target := 0.0           # 擊毀後車體要沉下去多少
 var tilt_target := Vector3.ZERO  # 擊毀或斷腿後車體要歪多少
-var ride_y := NAN                # 站在別的東西上（登陸艇的甲板）：腳下的高度由外面指定，NAN＝踩地面
+var floor_at := Callable()       # 站在別的東西上（登陸艇的甲板、跳板）：給 x、z，回傳腳下的高度。沒設定＝踩地面
 var mirrored := false             # 整座左右鏡像（側射砲廓：翼牆一定要朝海那一面，見 place()）
 var lean_rate := 0.018           # 走得多快車身就前傾多少（飛行單位的姿勢由 battle/ai/flight_pose.gd 決定，設成 0）
 var fly_height := -1.0           # 飛行單位現在離地多高（-1＝用資料裡的 bodyH；由 battle/ai/air.gd 控制）
@@ -205,10 +205,7 @@ func place(x: float, z: float, facing: float) -> void:
 	mirrored = bool(sp.get("wing", false)) and sin(facing) > 0.0
 	if _body:
 		_body.scale.x = -1.0 if mirrored else 1.0
-	for l in _legs:
-		l.foot = _home(l)
-		l.yaw = yaw
-		l.t = 1.0
+	_plant()
 	last_pos = pos
 	_pose(0.0)
 	set_process(not is_static)
@@ -223,7 +220,9 @@ func _process(dt: float) -> void:
 func _tick(dt: float) -> void:
 	_time += dt
 	# 位置由操控它的程式更新（座機：battle/player_control.gd；敵方：battle/ai/enemy_ai.gd），因為移動完要先做擋路判定
-	if is_nan(ride_y) or vel.length() > 0.1:   # 搭在登陸艇上被載著走的時候不邁步
+	if riding() and vel.length() < 0.1:        # 搭在登陸艇上被載著走：不邁步，腳跟著甲板走
+		_plant()
+	else:
 		_walk(dt)
 	_pose(dt)
 	var flashing := false
@@ -236,6 +235,19 @@ func _tick(dt: float) -> void:
 				m.set_shader_parameter("hit", maxf(0.0, h - dt * 9.0))
 	if is_static and not flashing and burn <= 0.0 and absf(_drop - drop_target) < 0.01:
 		set_process(false)         # 固定工事沒事做就不必每幀更新；被打到時 wake() 會叫醒
+
+func riding() -> bool:
+	return floor_at.is_valid()
+
+func _ground(x: float, z: float) -> float:
+	return floor_at.call(x, z) if riding() else Gfx.height(x, z)
+
+## 每隻腳都放到車體目前位置下該踩的地方
+func _plant() -> void:
+	for l in _legs:
+		l.foot = _home(l)
+		l.yaw = yaw
+		l.t = 1.0
 
 ## 固定工事平常不更新，中彈或被擊毀時叫醒它
 func wake() -> void:
@@ -255,7 +267,7 @@ func burn_tick(dt: float) -> bool:
 ## 這條腿在車體目前位置下該踩的地方
 func _home(l: Leg) -> Vector3:
 	var p := pos - vel * _behind + Vector3(l.home.x, 0.0, l.home.z).rotated(Vector3.UP, yaw)
-	p.y = Gfx.height(p.x, p.z)
+	p.y = _ground(p.x, p.z)
 	return p
 
 ## 跨一步要多久：走得快，步頻就跟著變快，腳才不會落後到腿拉不住（一條腿踩著的時候，其他幾組要輪流跨完）
@@ -293,7 +305,7 @@ func _gait(dt: float) -> void:
 			moving_t = maxf(moving_t, l.t)
 		var e := l.t * l.t * (3.0 - 2.0 * l.t)
 		var to := _home(l) + lead
-		to.y = Gfx.height(to.x, to.z)
+		to.y = _ground(to.x, to.z)
 		l.to = to
 		l.foot = l.from.lerp(to, e)
 		l.foot.y += sin(l.t * PI) * step_lift
@@ -329,7 +341,7 @@ func _gait(dt: float) -> void:
 ## 身體高度、前傾、砲塔與火砲角度，再解出每條腿的關節
 func _pose(dt: float) -> void:
 	if dt > 0.0:
-		pos.y = ride_y if not is_nan(ride_y) else lerpf(pos.y, Gfx.height(pos.x, pos.z), minf(1.0, dt * 6.0))
+		pos.y = _ground(pos.x, pos.z) if riding() else lerpf(pos.y, Gfx.height(pos.x, pos.z), minf(1.0, dt * 6.0))
 	_bob *= exp(-dt * 7.0)
 	recoil *= exp(-dt * 6.0)
 	if _drop < drop_target:        # 擊毀後車體往下掉

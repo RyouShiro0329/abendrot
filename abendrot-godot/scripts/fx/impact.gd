@@ -145,6 +145,25 @@ static func scenery(fx: Fx, at: Vector3, t: int, col: Color, soft := false) -> v
 			fx.smoke(at, int(3 * k), 0.7 * k, c, 1.4 * k)
 			fx.splinter(at, int((9 if soft else 6) * k), col, 4.5 * k, 0.2)
 
+const FOAM := Color(0.92, 0.95, 0.95)
+
+## 砲彈落海：中間一股往上衝、再落下來的水柱，底下一圈往外推的水花。size 1＝迫擊砲，2＝海岸砲
+static func water(fx: Fx, at: Vector3, size: float) -> void:
+	var p := Vector3(at.x, maxf(at.y, 0.1), at.z)
+	for i in int(11 * size):
+		var up := randf_range(3.5, 9.5) * sqrt(size)
+		var d := fx.dot(p + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)) * size, Vector3(randf_range(-0.8, 0.8), up, randf_range(-0.8, 0.8)) * size ** 0.4,
+			randf_range(0.6, 1.1) * size * (1.15 - up * 0.04), FOAM.darkened(randf() * 0.14), 0.5 + up * 0.12, 0)
+		d.gravity = -9.8
+		d.drag = 0.25
+		d.grow = 0.7
+	for i in int(7 * size):
+		var w := randf() * TAU
+		var d := fx.dot(p, Vector3(cos(w) * 3.4, 1.6, sin(w) * 3.4) * sqrt(size), 0.5 * size, FOAM.darkened(0.08), randf_range(0.45, 0.8), 0)
+		d.gravity = -6.0
+		d.drag = 1.8
+		d.grow = 1.2
+
 ## 被車體輾過、撞開的東西：只有塵土和碎塊，沒有火光
 static func crush(fx: Fx, at: Vector3, big: bool, col: Color) -> void:
 	fx.dust(at, 6 if big else 1, 0.9 if big else 0.4, Color(col.r * 0.95, col.g * 0.95, col.b * 0.95))

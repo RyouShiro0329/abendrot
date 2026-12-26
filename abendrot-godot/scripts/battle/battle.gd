@@ -314,6 +314,10 @@ func _on_step(at: Vector3, foot_yaw: float, u: Unit) -> void:
 	if u.kind == "z" or u.kind == "n":     # 自爆車、自走蜘蛛很輕：只有一小撮塵土
 		fx.dust(at, 1, 0.3)
 		return
+	if u.riding():                         # 踩在登陸艇的鋼板上：沒有塵土和腳印
+		Sound.i.step(at, 1.2)
+		Sound.i.play("hit", 0.14, 0.55, at)
+		return
 	fx.dust(at, 4 if u.is_player else 6, 0.55 if u.is_player else 0.8)
 	fx.footprint(at, foot_yaw, u.is_player)
 	Sound.i.step(at, 1.0 if u.is_player else 1.25)
