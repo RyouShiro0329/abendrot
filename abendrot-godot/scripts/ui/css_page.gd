@@ -139,6 +139,19 @@ func _vgrad(stops: Array, x: float, y: float, w: float, h: float) -> void:
 func _hgrad(stops: Array, x: float, y: float, w: float, h: float) -> void:
 	_put(UiTheme.gradient(stops), x, y, w, h)
 
+## 清單裡的小標題：圖示、金色字、下面一條細線
+func _section(col: Container, icon: String, text: String, size := 12.0) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", roundi(P(5)))
+	if icon != "":
+		row.add_child(Icons.node(icon, P(size * 1.15), Color8(221, 191, 131)))
+	row.add_child(_txt(text, size, Color8(221, 191, 131), 0.0, true))
+	col.add_child(row)
+	var u := ColorRect.new()
+	u.color = Color8(87, 80, 63)
+	u.custom_minimum_size = Vector2(0, 1)
+	col.add_child(u)
+
 func _gap(h: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(0, P(h))

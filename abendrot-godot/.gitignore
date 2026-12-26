@@ -2,3 +2,5 @@
 /data/
 web/*.import
 *.import
+# 介面圖集的匯入設定要進版本庫：自動打包的機器用預設值匯入會少掉縮小用的平滑層（mipmaps），圖示會變鋸齒
+!assets/ui/*.import

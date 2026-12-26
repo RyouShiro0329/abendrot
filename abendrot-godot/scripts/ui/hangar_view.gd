@@ -6,7 +6,7 @@ extends Node
 var view := PixelView.new()
 var unit: Unit
 var _t := 0.0
-var centered := false          # 整備與天賦頁：座機放在畫面正中
+var centered := false          # 整備頁：座機放在畫面正中
 var _shown := {}               # 模型現在是照哪一組配備組的
 
 func _ready() -> void:

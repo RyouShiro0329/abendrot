@@ -29,6 +29,8 @@ menu_home|--menu=home
 menu_loadout|--menu=loadout
 menu_sortie|--menu=sortie
 menu_settings|--menu=settings
+menu_talents|--menu=talents --ownall
+menu_book|--menu=book --unit=grabwaechter
 '
 one() {   # 拍一個鏡位並比對，結果寫進自己的檔案（同時拍好幾個，最後照順序印）
 	rm -f $O/$NAME.png

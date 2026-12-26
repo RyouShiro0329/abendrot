@@ -12,7 +12,7 @@ extends CssPage
 
 signal sortie(drop_zone: int)
 
-const NAV := [["sortie", "出擊作戰"], ["loadout", "整備改裝"], ["talents", "天賦"], ["book", "戰地百科"], ["settings", "系統設定"]]
+const NAV := [["sortie", "出擊作戰", "aim"], ["loadout", "整備改裝", "tools"], ["talents", "天賦", "rank"], ["book", "戰地百科", "book"], ["settings", "系統設定", "set"]]
 const MECH := "鐵鷲　二型"
 
 var page := "home"
@@ -21,9 +21,7 @@ var _hangar: HangarView
 var _settings := SettingsPage.new(self)
 var _debrief := DebriefPage.new(self)
 var _loadout := LoadoutPage.new(self)
-var _path := 0                   # 天賦頁選中的路線
-var _talent_pick := ""
-var _reset_ask := false          # 「全部重置」按過一次，等第二次確認
+var _talent := TalentPage.new(self)
 var _book_unit := ""
 var _book_part := "all"
 
@@ -80,7 +78,8 @@ func show_page(which: String) -> void:
 		_hangar.queue_free()
 		_hangar = null
 	if _hangar:
-		_hangar.centered = page == "loadout" or page == "talents"
+		_hangar.centered = page == "loadout"
+		_hangar.view.rest(page == "talents")      # 天賦頁整面是紙，後面的機庫看不到，停下來省電
 		_hangar.show_mod(_loadout.preview() if page == "loadout" else Game.loadout.mod)      # 整備頁看哪個選項，就先把它裝在模型上看樣子
 	_ui = Control.new()
 	_ui.size = _s
@@ -91,8 +90,8 @@ func show_page(which: String) -> void:
 		"home": _home()
 		"sortie": _home(); _sortie()
 		"debrief": _home(); _debrief.build()
-		"loadout": _mod_frame(); _loadout.build()
-		"talents": _mod_frame(); _talents()
+		"loadout": _loadout.build()
+		"talents": _talent.build()
 		"settings": _settings.build()
 		"book", "unit": _book()
 	if not keep.is_empty():
@@ -110,26 +109,19 @@ func _home() -> void:
 	_put(roman, X(0.05), 10.0 * h, X(0.4), 4.0 * h)
 	var title := _txt("往日餘暉", 7.6 * 3.6, Color8(241, 233, 215), 7.6 * 3.6 * 0.18, true)
 	_put(title, X(0.05), 15.5 * h, X(0.45), 10.0 * h)
-	# 右上：軍階、功勳、補給券
-	var next := Progress.RANKS[mini(Progress.rank() + 1, Progress.RANKS.size() - 1)][1] as int
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override("separation", roundi(P(6)))
-	for part: Array in [["軍階", Color8(238, 232, 218)], [Progress.rank_name(), Color8(255, 223, 159)], ["功勳 %d／%d" % [Progress.xp, next], Color8(238, 232, 218)], ["｜", Color8(173, 152, 108)], ["補給券", Color8(238, 232, 218)], [str(Supply.available()), Color8(255, 223, 159)]]:
-		row.add_child(_txt(str(part[0]), 3.35 * 3.6, part[1]))
-	if page == "home":          # 開了右邊面板就藏起來（舊版被面板蓋掉）
-		_hgrad([[0.0, Color(0, 0, 0, 0)], [1.0, Color8(9, 9, 9, 136)]], X(0.5), 4.0 * h, X(0.47), 6.5 * h)
-		_put(row, X(0.5), 4.6 * h, X(0.46), 5.5 * h)
-	else:
-		row.free()
-	# 左邊選單：每項前面一條短橫線，選中的字變金色、底是往右淡出的金色
+	# 右上：軍階、功勳、補給券。開了右邊面板就藏起來（舊版被面板蓋掉）
+	if page == "home":
+		var purse := TopBar.wallet(self, TopBar.GOLD)
+		_hgrad([[0.0, Color(0, 0, 0, 0)], [1.0, Color8(9, 9, 9, 150)]], _s.x - P(40) - float(purse[1]) - X(0.04), 4.0 * h, float(purse[1]) + P(56), 6.5 * h)
+		_put(purse[0], X(0.96) - float(purse[1]), 4.0 * h, purse[1], 6.5 * h)
+	# 左邊選單：每項前面一個圖示，選中的字變金色、底是往右淡出的金色
 	var top := 32.0 * h
 	var item_h := (100.0 - 32.0 - 14.0) / 6.0 * h
 	var lit := page if page != "home" and page != "debrief" else "sortie"
 	for i in NAV.size():
 		var key: String = NAV[i][0]
 		var on := key == lit
-		_nav_item(str(NAV[i][1]), on, X(0.05), top + i * item_h, X(0.23), item_h, func(): show_page(key))
+		_nav_item(str(NAV[i][1]), str(NAV[i][2]), on, X(0.05), top + i * item_h, X(0.23), item_h, func(): show_page(key))
 	var foot := _txt("前進基地　／　灰鴉", 3.15 * 3.6, Color8(192, 180, 153), 3.15 * 3.6 * 0.15)
 	_put(foot, X(0.05), _s.y - 5.0 * h - 4.0 * h, X(0.4), 4.0 * h)
 	if page == "home" or page == "debrief":
@@ -140,7 +132,7 @@ func _home() -> void:
 		bar.color = Color8(201, 172, 107)
 		_put(bar, X(0.96) - P(2), _s.y - 10.0 * h, P(2), 5.0 * h)
 
-func _nav_item(text: String, on: bool, x: float, y: float, w: float, h: float, go: Callable) -> void:
+func _nav_item(text: String, icon: String, on: bool, x: float, y: float, w: float, h: float, go: Callable) -> void:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	var lit := UiTheme.fade_box(Color8(172, 133, 55, 46))
@@ -149,11 +141,13 @@ func _nav_item(text: String, on: bool, x: float, y: float, w: float, h: float, g
 	b.pressed.connect(func(): if Sound.i: Sound.i.click())
 	b.pressed.connect(go)
 	_put(b, x, y, w, h)
-	var dash := ColorRect.new()
-	dash.color = Color8(255, 218, 145) if on else Color8(152, 133, 98)
-	dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fs := 4.25 * 3.6
-	_put(dash, 0, h / 2.0, P(fs * 1.3), maxf(1.0, P(0.8)), b)
+	_put(Icons.node(icon, P(17), Color8(255, 218, 145) if on else Color8(178, 152, 104)), P(5), h / 2.0 - P(8.5), P(17), P(17), b)
+	if on:
+		var bar := ColorRect.new()
+		bar.color = Color8(198, 162, 99)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_put(bar, 0, 0, maxf(2.0, P(1.6)), h, b)
 	var l := _txt(text, fs, Color8(255, 218, 145) if on else Color8(222, 217, 202), fs * 0.22)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_put(l, P(fs * 2.3), 0, w - P(fs * 2.3), h, b)
@@ -187,7 +181,7 @@ func _sortie() -> void:
 	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_put(info, c1w * 0.4, 0, c1w * 0.6 - P(9), P(36), mb)
 	var desc := _scroll(pad, P(102), c1w, panel.size.y - P(102) - pad, 4.0, panel)
-	desc.add_child(_para(str(ms.get("d", "")), 12.24, Color8(211, 207, 195)))
+	_brief(desc, ms)
 	# 右欄：登陸地點地圖、地點按鍵、出擊
 	_put(_txt("登陸地點", 10.92, UiTheme.HEAD, 0.87), c2x, P(14), c2w, P(15), panel)
 	var dz: Array = _map.get("dz", [])
@@ -222,285 +216,52 @@ func _sortie() -> void:
 	var go := _box_button(why, func(): sortie.emit(Game.drop_zone), true, not w.blocked, 13.23 if not w.blocked else 10.0, 4.63 if not w.blocked else 0.0)
 	_put(go, c2x, panel.size.y - pad - P(44), c2w, P(44), panel)
 
+const BRIEF_ICON := {"灘頭": "anchor", "內陸": "map", "可以打的設施": "facility"}
+
+## 任務說明：開場一段，七項作戰目標一項一列（圖示、名稱、內容），其餘照「標題：內容」分段。
+## 文字正本是地圖資料的任務說明（ms.d），這裡只負責拆段；拆不出來就整段照原樣寫
+func _brief(col: VBoxContainer, ms: Dictionary) -> void:
+	var goals: Array = ms.get("op", [])
+	for para in str(ms.get("d", "")).split("\n", false):
+		var head := para.get_slice("：", 0) if para.find("：") in range(1, 9) else ""
+		if head == "作戰目標" and not goals.is_empty():
+			_section(col, "star", "作戰目標　%d 項" % goals.size())
+			var i := 0
+			for line in para.substr(5).split("。", false):
+				if i < goals.size() and line.find("、") == 1:
+					col.add_child(_goal_row(str(goals[i].n), line.substr(2).trim_prefix("摧毀")))
+					i += 1
+				else:
+					col.add_child(_para(line + "。", 11.4, UiTheme.DIM))
+			col.add_child(_gap(4))
+		elif head != "":
+			_section(col, BRIEF_ICON.get(head, "info"), head)
+			col.add_child(_para(para.substr(head.length() + 1), 11.6, Color8(211, 207, 195)))
+			col.add_child(_gap(4))
+		else:
+			col.add_child(_para(para, 11.8, Color8(211, 207, 195)))
+			col.add_child(_gap(4))
+
+func _goal_row(name: String, what: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", roundi(P(7)))
+	var ico := Icons.node(Icons.goal(name), P(20), Color8(222, 184, 112))
+	ico.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(ico)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 0)
+	words.add_child(_txt(name, 12.0, UiTheme.SEL_TEXT, 0.0, true))
+	words.add_child(_para(what + "。", 10.8, Color8(196, 190, 174), 1.25))
+	row.add_child(words)
+	return row
+
 ## 讀出擊頁要顯示的地圖資料
 func _load_map() -> void:
 	_map = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/%s/map.json" % Game.MAP))
 	Game.drop_zone = mini(Game.drop_zone, maxi(0, (_map.get("dz", []) as Array).size() - 1))
 
 # ───────────── 整備與天賦共用的外框 ─────────────
-
-func _mod_frame() -> void:
-	# 兩邊壓暗：左邊清單、右邊說明欄下面，中間留給機庫裡的座機
-	_hgrad([[0.0, Color8(9, 8, 6, 245)], [0.62, Color8(9, 8, 6, 215)], [1.0, Color8(9, 8, 6, 0)]], 0, 0, X(0.36), _s.y)
-	_hgrad([[0.0, Color8(9, 8, 6, 0)], [0.3, Color8(9, 8, 6, 215)], [1.0, Color8(9, 8, 6, 245)]], X(0.66), 0, X(0.34), _s.y)
-	_put(_txt("ABENDROT", 8.5, UiTheme.GOLD, 4.5), P(32), P(18), X(0.3), P(12))
-	_put(_txt(MECH, 20.16, Color8(243, 235, 217), 4.23), P(32), P(30), X(0.3), P(34))
-	var rule := ColorRect.new()
-	rule.color = Color8(120, 104, 72, 150)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_put(rule, P(32), P(115), P(176), 1)
-	var tabs := [["loadout", "改裝與配彈"], ["talents", "天賦"]]
-	var x := P(32)
-	for t: Array in tabs:
-		var on: bool = page == t[0]
-		var l := _txt(str(t[1]), 13.14, UiTheme.YELLOW if on else Color8(222, 216, 202), 1.18)
-		var w := _tw(str(t[1]), 13.14, 1.18) + P(4)
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-		b.pressed.connect(func(): if Sound.i: Sound.i.click())
-		b.pressed.connect(show_page.bind(str(t[0])))
-		_put(b, x, P(76), w, P(40))
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_put(l, 0, 0, w, P(40), b)
-		if on:
-			var u := ColorRect.new()
-			u.color = UiTheme.YELLOW
-			u.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_put(u, 0, P(39), w, 1, b)
-		x += w + P(12)
-	# 右下：完成　→
-	var done := Button.new()
-	done.focus_mode = Control.FOCUS_NONE
-	var st := UiTheme.fade_box(Color8(198, 157, 71, 38), 0.0, true)
-	for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		done.add_theme_stylebox_override(s, st)
-	done.text = "完　成　　→"
-	done.add_theme_font_size_override("font_size", roundi(P(14.4)))
-	done.add_theme_font_override("font", UiTheme.spaced(P(4.32)))
-	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		done.add_theme_color_override(k, Color8(244, 212, 149))
-	done.pressed.connect(func(): if Sound.i: Sound.i.click())
-	done.pressed.connect(show_page.bind("home"))
-	_put(done, X(0.72), _s.y - P(58), X(0.24), P(40))
-	for yy in [_s.y - P(58), _s.y - P(19)]:
-		var line := ColorRect.new()
-		line.color = Color8(189, 159, 96, 92)
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_put(line, X(0.72), yy, X(0.24), 1)
-
-## 右欄標題：小方塊圖示＋名稱＋底線
-func _right_head(text: String, y := 29.0) -> void:
-	var ico := Panel.new()
-	ico.add_theme_stylebox_override("panel", UiTheme.box(Color8(42, 36, 24), Color8(198, 162, 99)))
-	_put(ico, X(0.72), P(y + 2), P(17), P(17))
-	_put(_txt(text, 18.0, Color8(243, 235, 217), 3.06), X(0.72) + P(25), P(y - 3), X(0.24) - P(25), P(26))
-	var u := ColorRect.new()
-	u.color = Color8(84, 74, 56)
-	_put(u, X(0.72), P(y + 26), X(0.24), 1)
-
-# ───────────── 天賦 ─────────────
-
-const PATH_ICON := [Color8(230, 153, 89), Color8(230, 153, 89), Color8(138, 106, 58), Color8(91, 124, 153)]
-
-func _talents() -> void:
-	var tree := Progress.tree()
-	_path = clampi(_path, 0, tree.size() - 1)
-	# 左：四條路線
-	for i in tree.size():
-		var b: Dictionary = tree[i]
-		var spent := 0
-		for n: Dictionary in b.nodes:
-			if Progress.has(str(n.id)):
-				spent += 1
-		var on := i == _path
-		var btn := UiTheme.item("", func():
-			_path = i
-			_talent_pick = ""
-			show_page(""), on)
-		_put(btn, P(32), P(130) + i * P(44), P(160), P(40))
-		if on:
-			var bar := ColorRect.new()
-			bar.color = Color8(198, 162, 99)
-			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_put(bar, 0, 0, maxf(2.0, P(1.5)), P(40), btn)
-		var ico := _icon(i % 4, PATH_ICON[i % 4], P(16 if i % 4 == 3 else 14))
-		_put(ico, P(8), P(20) - ico.custom_minimum_size.y / 2.0, ico.custom_minimum_size.x, ico.custom_minimum_size.y, btn)
-		var nm := str(b.n)
-		if nm.length() > 4 and nm.find("與") > 0:      # 舊版太長的路線名斷在「與」前面，兩行置中
-			nm = nm.replace("與", "\n與")
-		var name := _txt(nm, 14.04, UiTheme.YELLOW if on else Color8(222, 216, 202), 1.26)
-		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		name.add_theme_constant_override("line_spacing", roundi(-P(2)))
-		name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_put(name, P(28), 0, P(88), P(40), btn)
-		var cnt := _txt("%d/%d" % [spent, (b.nodes as Array).size()], 12.96, Color8(181, 154, 113))
-		cnt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		cnt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_put(cnt, P(118), 0, P(36), P(40), btn)
-	# 中：這條路線的節點（照層級由上往下）
-	var nodes: Array = (tree[_path].nodes as Array).duplicate()
-	nodes.sort_custom(func(a: Dictionary, b: Dictionary): return int(a.tier) < int(b.tier))
-	if _talent_pick == "" and not nodes.is_empty():
-		_talent_pick = str(nodes[0].id)
-	var col := _scroll(X(0.28), P(29), X(0.4), _s.y - P(37), 6.0)
-	for n: Dictionary in nodes:
-		col.add_child(_talent_row(n))
-	# 右：點數與說明
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", roundi(P(4)))
-	for part: Array in [["投入", Color8(227, 222, 211)], [str(Progress.spent()), Color8(221, 191, 131)], ["／", Color8(227, 222, 211)], [str(Progress.cap()), Color8(221, 191, 131)], ["　剩", Color8(227, 222, 211)], [str(Progress.cap() - Progress.spent()), Color8(221, 191, 131)]]:
-		head.add_child(_txt(str(part[0]), 12.96, part[1]))
-	head.add_child(_txt("　%s　可重置" % Progress.rank_name(), 10.37, Color8(190, 178, 154)))
-	_put(head, X(0.72), P(27), X(0.26), P(20))
-	var line := ColorRect.new()
-	line.color = Color8(84, 74, 56)
-	_put(line, X(0.72), P(58), X(0.24), 1)
-	var n := Progress.node(_talent_pick)
-	var det := _scroll(X(0.72), P(66), X(0.24), _s.y - P(66) - P(66), 6.0)
-	if not n.is_empty():
-		var id := str(n.id)
-		var own := Progress.has(id)
-		var hr := HBoxContainer.new()
-		hr.add_theme_constant_override("separation", roundi(P(7)))
-		hr.add_child(_icon(0, PATH_ICON[_path % 4], P(22)))
-		var t := _txt(str(n.n), 18.36, Color8(244, 233, 212), 2.2)
-		t.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hr.add_child(t)
-		det.add_child(hr)
-		det.add_child(_para(str(n.d), 12.96, Color8(201, 192, 162)))
-		var extra := "花費 %d 點" % int(n.c)
-		var need := []
-		for r in n.r:
-			need.append(str(Progress.node(str(r)).get("n", r)))
-		if not need.is_empty():
-			extra += "\n前置：" + ("擇一 " if int(n.get("any", 0)) == 1 else "") + "、".join(need)
-		if str(n.ex) != "":
-			extra += "\n和「%s」二選一" % str(Progress.node(str(n.ex)).get("n", n.ex))
-		if int(n.get("core", 0)) == 1:
-			extra += "\n核心天賦"
-		det.add_child(_para(extra, 12.0, Color8(168, 159, 132)))
-		if own:
-			det.add_child(_line_button("退還（靠它當前置的也會一起退）", func():
-				Progress.refund(id)
-				Game.loadout.fix()
-				Game.loadout.save()
-				show_page("")))
-		else:
-			det.add_child(_line_button("投入（%d 點）" % int(n.c), func():
-				Progress.buy(id)
-				Sound.i.tone(660, 990, 0.12, 0.06, "square")
-				show_page(""), Progress.can_buy(id)))
-	var sure := _reset_ask
-	_reset_ask = false                       # 按了別的地方就不算
-	det.add_child(_line_button("再按一次，退還全部天賦" if sure else "全部重置", func():
-		if sure:
-			Progress.reset()
-			Game.loadout.fix()
-			Game.loadout.save()
-		else:
-			_reset_ask = true
-		show_page(""), Progress.spent() > 0, not sure))
-
-## 天賦頁的細框按鍵（投入、全部重置）
-func _line_button(text: String, go: Callable, enabled := true, dim := false) -> Button:
-	var b := _box_button(text, go, false, enabled, 12.96, 1.17)
-	var st := UiTheme.box(Color(0, 0, 0, 0), Color8(105, 86, 55), P(4))
-	for s in ["normal", "hover", "pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(s, st)
-	b.add_theme_stylebox_override("disabled", UiTheme.box(Color(0, 0, 0, 0), Color8(60, 52, 38), P(4)))
-	if dim:
-		b.add_theme_color_override("font_color", Color8(145, 139, 125))
-	b.custom_minimum_size = Vector2(0, P(36))
-	return b
-
-## 一個天賦節點：可以投入的是金色底，已投入的圖示填滿，二選一、核心在右邊標出
-func _talent_row(n: Dictionary) -> Button:
-	var id := str(n.id)
-	var own := Progress.has(id)
-	var can := Progress.can_buy(id)
-	var pick := id == _talent_pick
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, P(32))
-	var bg := Color8(52, 43, 25) if can or own else Color8(19, 18, 15, 250)
-	var st := UiTheme.box(bg, Color8(147, 129, 93, 217))
-	if pick:                   # 選中的節點：框線加粗變金色，上面再一條細線（舊版的雙線）
-		st = UiTheme.box(Color8(74, 62, 34) if can or own else Color8(40, 35, 24), Color8(194, 165, 105), 0.0, maxi(1, roundi(P(1))))
-		st.expand_margin_top = P(4)
-		st.border_width_top = maxi(1, roundi(P(0.6)))
-	for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		b.add_theme_stylebox_override(s, st)
-	b.pressed.connect(func(): if Sound.i: Sound.i.click())
-	b.pressed.connect(func():
-		_talent_pick = id
-		show_page(""))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", roundi(P(6)))
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(row)
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_right = -P(70)
-	row.add_child(_icon(0, PATH_ICON[_path % 4] if own or can else Color8(120, 92, 52), P(11)))
-	var ab := _txt(str(n.get("ab", "")), 12.24, UiTheme.YELLOW if pick or can else Color8(222, 216, 202), 1.1)
-	ab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(ab)
-	var name := _txt(str(n.n), 11.16, Color8(222, 215, 197), 0.67)
-	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var em := StyleBoxFlat.new()
-	em.bg_color = Color8(21, 19, 15, 245)
-	em.content_margin_left = P(3)
-	em.content_margin_right = P(3)
-	name.add_theme_stylebox_override("normal", em)
-	row.add_child(name)
-	var tag := "%d 點" % int(n.c)
-	if str(n.ex) != "":
-		tag += "　二選一"
-	if int(n.get("core", 0)) == 1:
-		tag += "　核心"
-	if own:
-		tag = "已投入　" + tag
-	var t := _txt(tag, 10.77, Color8(138, 130, 112), 1.1)
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	b.add_child(t)
-	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	t.offset_right = -P(9)
-	return b
-
-## 舊版的小圖示：0 方塊（金框、深底、裡面填色）、1 圓（圈裡一個點）、2 五角、3 菱形
-func _draw_icon(c: Control, kind: int, fill: Color, size: float) -> void:
-	var line := Color8(198, 162, 99)
-	var r := Rect2(Vector2.ZERO, c.size)
-	var m := r.size / 2.0
-	var w := maxf(1.0, size / 12.0)
-	match kind:
-		0:
-			c.draw_rect(r, Color8(26, 22, 16))
-			c.draw_rect(r.grow(-w * 2.2), fill)
-			c.draw_rect(r.grow(-w * 0.5), line, false, w)
-		1:
-			c.draw_circle(m, m.x, Color8(26, 22, 16))
-			c.draw_circle(m, m.x * 0.42, fill)
-			c.draw_arc(m, m.x - w * 0.5, 0, TAU, 32, line, w, true)
-		2:
-			var pts := PackedVector2Array()
-			for i in 5:
-				var a := -PI / 2 + i * TAU / 5
-				pts.append(m + Vector2(cos(a), sin(a)) * m.x * 1.05)
-			c.draw_colored_polygon(pts, fill)
-		3:
-			var pts := PackedVector2Array([Vector2(m.x, 0), Vector2(r.size.x, m.y), Vector2(m.x, r.size.y), Vector2(0, m.y)])
-			c.draw_colored_polygon(pts, fill)
-			pts.append(pts[0])
-			c.draw_polyline(pts, line, w, true)
-
-func _icon(kind: int, fill: Color, size: float) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(size, size)
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.draw.connect(_draw_icon.bind(c, kind, fill, size))
-	return c
-
-# ───────────── 系統設定（內容在 ui/settings_page.gd）─────────────
 
 func reload() -> void:
 	show_page("")
@@ -518,6 +279,8 @@ func _process(dt: float) -> void:
 	super(dt)
 	if page == "settings":
 		_settings.tick(dt)
+	elif (page == "book" or page == "unit") and _book_page:
+		_book_page.tick()
 
 # ───────────── 戰地百科 ─────────────
 ## 資料在 assets/data/book.json（手寫的正本）。整個畫面是可以轉的模型；

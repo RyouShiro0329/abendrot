@@ -219,3 +219,28 @@ static func trial(cat: String, id: String) -> Loadout:
 		if str(l.mod.eng) != "std":
 			l.mod.back = "none"
 	return l
+
+## 清單上寫的重量（沒有重量可寫的回傳空字串）
+static func weight_text(cat: String, id: String) -> String:
+	var w := -1.0
+	match cat:
+		"armR", "armL": w = Loadout.WEIGHT.w[id]
+		"amR", "amL": w = Loadout.WEIGHT.am[id]
+		"arm", "ad", "leg", "eng", "back": w = Loadout.WEIGHT[cat][id]
+		"kit":
+			var k := Fittings.kit(id)
+			w = float(k.w[maxi(Supply.kit_mark(id), 1) - 1]) if not k.is_empty() else 0.0
+		_:
+			if Fittings.SLOTS.has(cat):
+				w = float(Fittings.option(cat, id).get("w", 0.0))
+	return "" if w < 0.0 else ("不佔重量" if w == 0.0 else "%.1f 噸" % w)
+
+## 武器與手臂配不配：扛不動不能出擊，吃力是散布與裝填變差（規則在 Loadout.weights）。沒問題就回傳空字串
+static func arm_warning(cat: String, id: String) -> String:
+	if not (cat in ["armR", "armL", "amR", "amL"]):
+		return ""
+	var arm: Dictionary = trial(cat, id).weights().arms[cat.right(1)]
+	var gun := cat.begins_with("arm")
+	if arm.no:
+		return "要重型臂" if gun else "扛不動"
+	return "手臂吃力" if arm.heavy else ""

@@ -31,6 +31,8 @@ static var _bold: FontFile
 static var _sans: FontFile
 
 ## 像素字型（戰場上的小數字、受損圖等仍用它）
+const BAR_W := 6.0               # 捲軸佔的寬度（含左邊留白）；清單裡自己算寬度的列要先扣掉
+
 static func font() -> FontFile:
 	if _font == null:
 		_font = (load("res://assets/fonts/px.woff2") as FontFile).duplicate()
@@ -133,12 +135,17 @@ static func make(screen: Vector2) -> Theme:
 	# 捲軸：細細一條，舊版是 3px 金色
 	var bar := StyleBoxFlat.new()
 	bar.bg_color = Color8(166, 150, 113, 140)
+	bar.border_color = Color(0, 0, 0, 0)         # 左邊留一條透明的邊：右對齊的字才不會貼著捲軸
+	bar.border_width_left = roundi(px(screen, 4.0))
 	bar.content_margin_left = px(screen, 1.5)
 	bar.content_margin_right = px(screen, 1.5)
 	t.set_stylebox("grabber", "VScrollBar", bar)
 	t.set_stylebox("grabber_highlight", "VScrollBar", bar)
 	t.set_stylebox("grabber_pressed", "VScrollBar", bar)
-	t.set_stylebox("scroll", "VScrollBar", StyleBoxEmpty.new())
+	var track := StyleBoxEmpty.new()         # 捲軸要有寬度才看得到：清單超出畫面時，看得出下面還有東西
+	track.content_margin_left = px(screen, BAR_W / 2.0)
+	track.content_margin_right = px(screen, BAR_W / 2.0)
+	t.set_stylebox("scroll", "VScrollBar", track)
 	return t
 
 static func label(text: String, color := BODY, size := 0) -> Label:
