@@ -157,8 +157,8 @@ func _ready() -> void:
 	pilot.map = map
 	pilot.combat = combat
 	add_child(pilot)
+	pilot.carried = Supply.issue()     # 從庫存拿出這次要帶的任務物資（要在 setup 之前：搶修備件算進備件數）
 	pilot.setup()
-	pilot.carried = Supply.issue()     # 從庫存拿出這次要帶的任務物資
 	support.battle = self
 	support.combat = combat
 	support.fx = fx
@@ -286,14 +286,16 @@ func end(won: bool, reason: String) -> void:
 	var ms: Dictionary = (map.info.get("ms", [{}]) as Array)[0]
 	if won:
 		ledger.victory(ms)
+	var bill := RepairBill.make(pilot.repair, int(ledger.tp.kill) + int(ledger.tp.goal) + int(ledger.tp.mission))
+	Supply.pay_repair(int(bill.paid))
 	if player.alive:                   # 活著回基地：沒用掉的任務物資帶回去；套件多一場熟練，被打掉的英系套件修好
-		Supply.give_back(pilot.carried)
+		Supply.give_back(pilot.repair.unused_item())
 		var kit := str(Game.loadout.mod.kit)
 		if kit != "none":
 			Supply.sorties[kit] = int(Supply.sorties.get(kit, 0)) + 1
 		Supply.kit_on = true
 		Supply.save()
-	Game.result = {mission = mission.title, won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs, xp = ledger.xp, vouchers = ledger.tp, rank = Progress.rank_name(), promoted = ledger.promoted()}
+	Game.result = {mission = mission.title, won = won, reason = reason, kills = hud.kills, time = _clock, objectives = obs, xp = ledger.xp, vouchers = ledger.tp, bill = bill, rank = Progress.rank_name(), promoted = ledger.promoted()}
 	CloudSave.auto_upload()
 	finished.emit()
 

@@ -4,7 +4,7 @@ extends Node
 ## 按鍵的位置由介面（ui/hud.gd）告訴這裡：buttons＝名稱 → 螢幕上的範圍。
 ## 開火鍵（aim_buttons）可以按住拖曳：拖曳量交給鏡頭（aimed），拖出去再拖回起點附近放開＝取消這次射擊（照舊版）。
 ## 電腦（按鍵照舊版，登記在引擎的按鍵對應裡，見 ACTIONS）：方向鍵或 WASD 移動，按住滑鼠拖曳轉鏡頭（滑鼠會被當成一根手指），空白鍵或 J 兩臂開火、K 或左 Shift 左臂、L 背部、
-## R 換彈種、Tab 換目標、Q 換部位、E 鎖定開關、F 自由瞄準、C 換肩、M 戰術地圖、V 按住看支援機、Esc 設定。
+## R 換彈種、Tab 換目標、Q 換部位、E 鎖定開關、F 自由瞄準、C 換肩、M 戰術地圖、X 維修、V 按住看支援機、Esc 設定。
 ## 點一下畫面上的敵人＝鎖定它（點到哪個部位就瞄哪個部位）；兩指捏合或滑鼠滾輪縮放鏡頭；按住轉鏡頭的手指要移動超過 8 像素才開始轉（照舊版）。
 
 signal looked(delta: Vector2)
@@ -62,6 +62,7 @@ const ACTIONS := {
 	"ab_scope": {"keys": [KEY_Z], "buttons": ["scope"]},
 	"ab_map": {"keys": [KEY_M], "buttons": ["map"]},
 	"ab_smoke": {"keys": [KEY_G], "buttons": ["smoke"]},
+	"ab_repair": {"keys": [KEY_X], "buttons": ["repair"]},
 	"ab_watch": {"keys": [KEY_V], "buttons": ["fly"]},
 	"ab_settings": {"keys": [KEY_ESCAPE], "buttons": ["set"]},
 }
@@ -93,6 +94,13 @@ func is_keyed(name: String) -> bool:
 
 func is_held(name: String) -> bool:
 	return _held.get(name, false)
+
+## 有沒有一根手指按在 r 裡面沒有移動（長按座機受損圖看損壞清單用）。只看轉鏡頭的手指，拖曳照樣是轉鏡頭
+func resting(r: Rect2) -> bool:
+	for i: int in _owner:
+		if _owner[i] == "look" and float(_moved.get(i, 0.0)) < TAP_SLOP and r.has_point(_start.get(i, Vector2.INF)):
+			return true
+	return false
 
 ## 這顆開火鍵現在放開會不會取消射擊
 func is_cancelling(name: String) -> bool:
@@ -182,6 +190,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				stick_origin = ev.position
 			else:
 				_owner[ev.index] = "look"
+				_start[ev.index] = ev.position
 				_moved[ev.index] = 0.0
 				_pinch = 0.0
 		else:
