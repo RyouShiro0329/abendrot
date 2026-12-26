@@ -84,24 +84,36 @@ func tick(dt: float) -> void:
 		Wreckage.crash(u, ai.fx, 0.7)
 		u.vel = Vector3.ZERO
 
+## 引擎聲聽得到多遠（公尺）。畫面邊緣的紅色方位箭頭也用這個距離：聽得到聲音，才知道它在哪個方向（ui/battle/pointers.gd）
+static func hear_range(u: Unit) -> float:
+	return 110.0 if u.kind == "v" else (100.0 if str(u.data.get("mid", "")) == "th" else 140.0)
+
+static func is_heli(u: Unit) -> bool:
+	return u.kind == "v" or str(u.data.get("mid", "")) == "th"
+
+## 是不是正在攻擊座機：俯衝、低空衝過來掃射、火箭鎖定中
+static func attacking(b: EnemyAI.Brain) -> bool:
+	return b != null and (["dive", "run"].has(str(b.mem.get("state", ""))) or float(b.mem.get("lock", -1.0)) >= 0.0 or int(b.mem.get("salvo", 0)) > 0)
+
 ## 引擎聲：一連串很短的低音（直升機是「噗噗噗」的三角波，定翼機是比較尖的鋸齒波），離座機越近越大聲
 func _engine(u: Unit, m: Dictionary, dt: float, d: float, mid: String) -> void:
 	m.eng = float(m.get("eng", 0.0)) - dt
 	if float(m.eng) > 0.0:
 		return
 	var at := _body(u)
+	var far := hear_range(u)
 	if u.kind == "v":
 		m.eng = 0.12
-		if d < 110.0:
-			Sound.i.tone(64, 44, 0.07, 0.05 * clampf(1.2 - d / 110.0, 0.0, 1.0), "triangle", at)
+		if d < far:
+			Sound.i.tone(64, 44, 0.07, 0.05 * clampf(1.2 - d / far, 0.0, 1.0), "triangle", at)
 	elif mid == "th":
 		m.eng = 0.13
-		if d < 100.0:
-			Sound.i.tone(58, 42, 0.08, 0.045 * clampf(1.2 - d / 100.0, 0.0, 1.0), "triangle", at)
+		if d < far:
+			Sound.i.tone(58, 42, 0.08, 0.045 * clampf(1.2 - d / far, 0.0, 1.0), "triangle", at)
 	else:
 		m.eng = 0.07
-		if d < 140.0:
-			Sound.i.tone(randf_range(95.0, 110.0), 80, 0.06, 0.03 * clampf(1.2 - d / 140.0, 0.0, 1.0), "sawtooth", at)
+		if d < far:
+			Sound.i.tone(randf_range(95.0, 110.0), 80, 0.06, 0.03 * clampf(1.2 - d / far, 0.0, 1.0), "sawtooth", at)
 
 ## 定翼機的飛法：慢慢轉向目標點，速度與高度逐漸靠過去（爬升每秒最多 6 公尺、下降 10 公尺）
 func _fly(u: Unit, b: EnemyAI.Brain, tx: float, tz: float, alt: float, v: float, rate: float, dt: float) -> void:

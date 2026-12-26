@@ -59,11 +59,13 @@ static func draw(h: Hud, k: Cockpit) -> void:
 	# 圖例：照地圖上實際的記號畫
 	var y := (b["map_close"] as Rect2).position.y - k.P(11)
 	var x := at.x + k.P(6)
-	for q: Array in [["dot", Color(1, 0.35, 0.27), "敵方"], ["dot", Color(1, 0.62, 0.2), "偵察到的"], ["dia", Color(0.94, 0.75, 0.3), "作戰目標"], ["me", Color(1, 0.88, 0.41), "座機"]]:
+	for q: Array in [["dot", Color(1, 0.35, 0.27), "敵方"], ["dot", Color(1, 0.62, 0.2), "偵察到的"], ["dia", Color(0.94, 0.75, 0.3), "作戰目標"], ["me", Color(1, 0.88, 0.41), "座機"], ["air", Pointers.FOE, "敵機"], ["box", Pointers.FRIEND, "空投物資"]]:
 		var c := Vector2(x, y)
 		var n := k.P(4)
 		match q[0]:
 			"dot": k.on.draw_rect(Rect2(c - Vector2(n, n) * 0.6, Vector2(n, n) * 1.2), q[1])
+			"air": MapMarks.aircraft(k.on, c, Vector2(0, -1), n * 0.13, false)
+			"box": MapMarks.supply(k.on, c, n * 0.8, false)
 			"dia": k.on.draw_colored_polygon([c + Vector2(0, -n), c + Vector2(n, 0), c + Vector2(0, n), c + Vector2(-n, 0)], q[1])
 			"me": k.on.draw_colored_polygon([c + Vector2(0, -n * 1.1), c + Vector2(n * 0.8, n), c + Vector2(-n * 0.8, n)], q[1])
 		k.text(c + Vector2(k.P(8), 0), q[2], 8.8, Cockpit.DIM)

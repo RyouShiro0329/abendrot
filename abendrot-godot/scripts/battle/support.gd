@@ -93,6 +93,14 @@ func drop_spot(center: Vector3) -> Vector3:
 				return Vector3(x, y, z)
 	return Vector3.INF
 
+## 還沒領的空投箱（地圖標記、畫面上的方位提示用）：[{at 落點, kind, falling 還在傘下}]
+func supplies() -> Array:
+	var out := []
+	for c in _crates:
+		var p := (c[0] as Node3D).position
+		out.append({"at": Vector3(p.x, float(c[1]), p.z), "kind": c[3], "falling": p.y > float(c[1])})
+	return out
+
 func can_send(kind: String) -> bool:
 	return int(left.get(kind, 0)) > 0 and combat.player.alive
 

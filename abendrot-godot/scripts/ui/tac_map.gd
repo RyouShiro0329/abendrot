@@ -1,7 +1,7 @@
 class_name TacMap
 extends Control
 ## 戰術地圖本體（戰場介面開地圖時顯示）：整張戰區的底圖、每 100 公尺一格的格線、五個分區框、敵方防空射程圈、
-## 地名、友軍支援機的航線與耐久（tac_support.gd）、敵方單位（偵察到的是橘色）、作戰目標（金色菱形）、座機（黃色箭頭）、偵察過的範圍、選中的格子。
+## 地名、友軍支援機的航線與耐久（tac_support.gd）、敵方單位（偵察到的是橘色，飛機與直升機畫成機形）、還沒領的空投物資（綠色箱子與名稱）、作戰目標（金色菱形）、座機（黃色箭頭）、偵察過的範圍、選中的格子。
 ## 可以縮放（1～3.5 倍：兩指捏合、滑鼠滾輪，或介面上的放大縮小鍵）與拖曳；輕點一格＝選那一格（友軍支援用）。
 ## 超出範圍的部分由節點自己裁掉，所以畫的時候不必一項一項檢查有沒有出界。
 
@@ -10,6 +10,7 @@ signal cell_picked(cell: Vector2i)
 var map: GameMap
 var combat: Combat
 var support: Support
+var events: BattleEvents
 var mission: Mission
 var rig: CameraRig
 var font: FontFile
@@ -142,7 +143,9 @@ func _draw() -> void:
 	_places(fs)
 	var dot := maxf(3.0, u * 0.22) * (1.2 if zoom > 1.6 else 1.0)
 	for e in combat.units:
-		if e.alive:
+		if e.alive and e.data.get("air", false) and e.mobile:
+			MapMarks.aircraft(self, _at(e.pos.x, e.pos.z), MapGeo.arrow(sin(e.yaw), cos(e.yaw)), u * 0.05, AirAI.is_heli(e))
+		elif e.alive:
 			draw_rect(Rect2(_at(e.pos.x, e.pos.z) - Vector2.ONE * dot / 2.0, Vector2.ONE * dot), Color(1, 0.62, 0.2) if support.marked.has(e) else Color(1, 0.35, 0.27))
 	for c: Vector3 in support.recon_cells:     # 偵察過的範圍：3×3 格
 		draw_rect(Rect2(_at(c.x + 150.0, c.z + 150.0), cell * 3.0), Color(1, 0.62, 0.2, 0.8), false, 2.0)
@@ -157,6 +160,10 @@ func _draw() -> void:
 	if order_cell.x >= 0:
 		draw_rect(Rect2(full.position + Vector2(order_cell) * cell, cell), Color(0.95, 0.78, 0.35), false, 3.0)
 	TacSupport.flights(self, cell, u)
+	for c: Dictionary in Pointers.supplies(support, events):
+		var q := _at(c.at.x, c.at.z)
+		MapMarks.supply(self, q, u * 0.3, c.falling)
+		_label(q + Vector2(-u * 3.0, u * 0.5 + fs), Pointers.NAMES[c.kind], Pointers.FRIEND, fs, u * 6.0)
 	var p := _at(here.x, here.z)
 	var f := MapGeo.arrow(sin(rig.orbit), cos(rig.orbit))
 	var side := Vector2(-f.y, f.x)
