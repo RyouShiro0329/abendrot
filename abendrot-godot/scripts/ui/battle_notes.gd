@@ -49,7 +49,7 @@ func draw(hud: Hud) -> void:
 		p.x = clampf(p.x, hud._u * 4.0, width - hud._u * 4.0)
 		var fade := clampf((n.life() - n.age) * 1.6, 0.0, 1.0)
 		if n.big:
-			var w := hud.font.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + fs
+			var w := hud.face.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + fs
 			var box := Rect2(p.x - w / 2.0, p.y - fs * 1.15, w, fs * 1.6)
 			if hud.banner_box.intersects(box):           # 不要和上方的橫幅疊在一起
 				p.y = hud.banner_box.end.y + fs * 1.5

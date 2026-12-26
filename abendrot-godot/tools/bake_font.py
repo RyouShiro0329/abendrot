@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""選單與戰場介面用的明體（照舊版的 Noto Serif CJK TC）：從 @fontsource/noto-serif-tc 取出遊戲用到的字，做成兩個小字型檔。
+"""選單用的明體（照舊版的 Noto Serif CJK TC）與戰場儀表板用的黑體（Noto Sans TC 粗體）：從 @fontsource 取出遊戲用到的字，做成三個小字型檔。
 用法：cd abendrot-godot && python3 tools/bake_font.py   （需要 fonttools、brotli、npm；新增介面文字後要重跑，不然新字會顯示不出來）
-輸出：assets/fonts/serif.woff2（400）、assets/fonts/serif-semibold.woff2（600）。授權 SIL OFL 1.1，見 assets/fonts/serif-LICENSE.txt。"""
+輸出：assets/fonts/serif.woff2（400）、assets/fonts/serif-semibold.woff2（600）、assets/fonts/sans-bold.woff2（700）。授權都是 SIL OFL 1.1，見 assets/fonts/serif-LICENSE.txt。"""
 import glob, os, subprocess, tempfile
 from fontTools.ttLib import TTFont
 from fontTools import merge, subset
@@ -15,15 +15,18 @@ for pat in ['scripts/**/*.gd', 'assets/data/*.json', 'assets/maps/**/*.json', 'a
         txt |= set(open(f, encoding='utf-8').read())
 txt = {c for c in txt if c.isprintable() or c == '　'}
 tmp = tempfile.mkdtemp()
-subprocess.run(['npm', 'pack', '@fontsource/noto-serif-tc', '--silent'], cwd=tmp, check=True, stdout=subprocess.DEVNULL)
-subprocess.run('tar xzf *.tgz', shell=True, cwd=tmp, check=True)
-for weight, out in [(400, 'serif.woff2'), (600, 'serif-semibold.woff2')]:
+for pack, weight, out in [('noto-serif-tc', 400, 'serif.woff2'), ('noto-serif-tc', 600, 'serif-semibold.woff2'), ('noto-sans-tc', 700, 'sans-bold.woff2')]:
+    src = os.path.join(tmp, pack)
+    if not os.path.exists(src):
+        os.makedirs(src)
+        subprocess.run(['npm', 'pack', '@fontsource/' + pack, '--silent'], cwd=src, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run('tar xzf *.tgz', shell=True, cwd=src, check=True)
     parts = []
-    for i, f in enumerate(sorted(glob.glob(f'{tmp}/package/files/noto-serif-tc-*-{weight}-normal.woff2'))):
+    for i, f in enumerate(sorted(glob.glob(f'{src}/package/files/{pack}-*-{weight}-normal.woff2'))):
         t = TTFont(f)
         if set(chr(c) for c in t.getBestCmap()) & txt:
             t.flavor = None
-            p = f'{tmp}/{weight}-{i}.ttf'
+            p = f'{tmp}/{pack}-{weight}-{i}.ttf'
             t.save(p)
             parts.append(p)
     font = merge.Merger().merge(parts)

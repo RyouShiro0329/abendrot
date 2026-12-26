@@ -2,7 +2,7 @@
 # Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3、xvfb-run
 #   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_rules sim_zone sim_moves menu book update_web visual）
 # 一、rules 規則與資料檢查   二、sim_rules／sim_zone 戰場模擬（不開畫面，看戰場訊息）   sim_moves 敵軍動作、支援機、戰場設定（直接讀單位狀態）   menu 選單操作與滑動   book 戰地百科逐台檢查
-# 三、update_web 遊戲內更新與網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、visual 特效看不看得到（tests/fx-look.gd）、畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
+# 三、update_web 遊戲內更新與網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、visual 特效看不看得到（tests/fx-look.gd）、敵人命中螢幕不能變（tests/foe-screen.gd）、畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
 # 各段彼此獨立，分兩輪同時跑：第一輪是照固定步長算的（模擬、畫面比對），機器忙也不影響結果；
 # 第二輪是看真實時間的（觸控、瀏覽器），只同時跑兩段，免得太忙造成假失敗。每段的輸出先存起來，最後照順序印。
 # 不包含 web-cloud.mjs（會讀寫正式的 Firebase 專案，只在主人同意時另外跑）。
@@ -23,6 +23,8 @@ OUT=$(godot --headless --path . -s tests/checks.gd 2>&1); echo "$OUT" | grep -E 
 echo "$OUT" | grep -q "^全部通過" || FAIL=1
 OUT=$(timeout 120 godot --headless --path . -s tests/shop.gd -- --norotate --menu=loadout 2>&1); echo "$OUT" | grep -E "^整備 失敗|SCRIPT ERROR"
 if echo "$OUT" | grep -q "^整備檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 整備頁點了只看、按鍵才買（$(echo "$OUT" | grep -c "^整備 通過") 項）"; else echo "失敗 整備頁點了只看、按鍵才買"; FAIL=1; fi
+OUT=$(timeout 60 godot --headless --path . -s tests/hud-layout.gd 2>&1); echo "$OUT" | grep -E "^按鍵重疊 失敗|SCRIPT ERROR" | head -8
+if echo "$OUT" | grep -q "^按鍵重疊 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰場按鍵互不重疊$(echo "$OUT" | grep -o "（[0-9]* 種排法）")"; else echo "失敗 戰場按鍵互相壓到"; FAIL=1; fi
 for F in 60 12; do
 	OUT=$(timeout 60 godot --headless --fixed-fps $F --path . -s tests/fx-gait.gd 2>&1); echo "$OUT" | grep -E "^特效步態 失敗|SCRIPT ERROR"
 	if echo "$OUT" | grep -q "^特效步態檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 特效與步態，每秒 $F 幀（$(echo "$OUT" | grep -c "^特效步態 通過") 項）"; else echo "失敗 特效與步態，每秒 $F 幀"; FAIL=1; fi
@@ -209,6 +211,9 @@ say "四、特效與畫面比對（固定鏡位的比對只提醒，不算失敗
 # 特效：真的畫出來數像素（網點關時火光、硝煙、砲彈煙尾看不看得到、照在地上的光有沒有硬邊），這一項不過就算失敗
 OUT=$(timeout 150 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1600x720 --fixed-fps 60 -s tests/fx-look.gd -- --norotate --battle --nocine --nofoes --calm --grace=99 --seed=3 --at=-400,400 --orbit=0 2>&1); echo "$OUT" | grep "^戰場檢查 [通失]" | sed 's/^戰場檢查 //'
 if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then :; else echo "失敗 特效看不看得到"; FAIL=1; fi
+# 右上角的敵人命中螢幕：主人指定不能改，和換介面之前（第 151 版）拍的圖比，不一樣就算失敗
+D=$(mktemp -d); OUT=$(timeout 100 xvfb-run -a -s "-screen 0 1600x720x24" godot --path . --fixed-fps 30 --rendering-driver opengl3 --resolution 1600x720 -s tests/foe-screen.gd -- --norotate --battle --nocine --nofoes --seed=3 --grace=99 --out="$D" 2>&1); echo "$OUT" | grep "^戰場檢查 [通失]" | sed 's/^戰場檢查 //'
+if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then :; else echo "失敗 敵人命中螢幕被改到了"; FAIL=1; fi
 OUT=$(sh tests/visual.sh 2>&1); echo "$OUT" | grep "^失敗\|^不同"
 echo "$OUT" | grep -q "^失敗" && FAIL=1
 N=$(echo "$OUT" | grep -c "^不同")
