@@ -21,6 +21,8 @@ say "一、規則與資料檢查"
 godot --headless --path . --import >/dev/null 2>&1
 OUT=$(godot --headless --path . -s tests/checks.gd 2>&1); echo "$OUT" | grep -E "^(通過|失敗|全部通過|有 )"
 echo "$OUT" | grep -q "^全部通過" || FAIL=1
+OUT=$(timeout 120 godot --headless --path . -s tests/shop.gd -- --norotate --menu=loadout 2>&1); echo "$OUT" | grep -E "^整備 失敗|SCRIPT ERROR"
+if echo "$OUT" | grep -q "^整備檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 整備頁點了只看、按鍵才買（$(echo "$OUT" | grep -c "^整備 通過") 項）"; else echo "失敗 整備頁點了只看、按鍵才買"; FAIL=1; fi
 for F in 60 12; do
 	OUT=$(timeout 60 godot --headless --fixed-fps $F --path . -s tests/fx-gait.gd 2>&1); echo "$OUT" | grep -E "^特效步態 失敗|SCRIPT ERROR"
 	if echo "$OUT" | grep -q "^特效步態檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 特效與步態，每秒 $F 幀（$(echo "$OUT" | grep -c "^特效步態 通過") 項）"; else echo "失敗 特效與步態，每秒 $F 幀"; FAIL=1; fi

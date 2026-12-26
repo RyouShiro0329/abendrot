@@ -20,7 +20,10 @@
 | `scripts/supply.gd` | 補給券與買來的東西：細部改裝、國籍件、野戰套件、任務物資的購買規則與存檔 |
 | `scripts/battle/fittings.gd` | 細部改裝、國籍件、野戰套件的資料與倍率（資料檔 `assets/data/fittings.json`） |
 | `scripts/ui/css_page.gd` | 整頁介面共用的底：照舊版比例排版的小工具、清單捲動（選單與戰場設定都從這裡長出來） |
-| `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、整備改裝、天賦、戰地百科 |
+| `scripts/loadout_shop.gd` | 整備頁每個選項的狀態與動作：看、裝上、購買、升級的規則都在這裡，版面不管錢 |
+| `scripts/ui/menu.gd` | 基地的選單畫面：主選單、出擊、天賦、戰地百科 |
+| `scripts/ui/loadout_page.gd` | 整備頁的版面 |
+| `scripts/ui/roll_label.gd` | 限寬的一行字：放不下就跑馬燈（選單用；戰場上的在 `hud.gd`） |
 | `scripts/ui/debrief_page.gd` | 結算頁與「數據報告」 |
 | `scripts/ui/settings_page.gd` | 系統設定的內容，選單與戰場共用 |
 | `scripts/ui/battle_settings.gd` | 戰場裡的「設定」：暫停、打開設定面板、關掉接著打 |
