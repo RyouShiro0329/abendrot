@@ -10,13 +10,28 @@ var ai: EnemyAI
 func _smoke(u: Unit) -> float:
 	return 1.8 if ai.combat.clock < ai.combat.player_smoke_until and u.pos.distance_to(ai.combat.player.pos) < 28.0 else 1.0
 
+const HEAVE := 0.5               # 整門砲轉向的速度是砲架轉速的幾倍（要抬架尾、挪槍架，比搖方向輪慢，繞到側面還是佔便宜）
+
+func _facing(u: Unit, b: EnemyAI.Brain) -> float:
+	return u.yaw if is_nan(b.facing) else b.facing
+
 func _clamp_arc(u: Unit, b: EnemyAI.Brain) -> void:
 	if b.spec.get("arc") != null:
 		var arc := float(b.spec.arc)
-		u.aim_yaw = u.yaw + clampf(angle_difference(u.yaw, u.aim_yaw), -arc, arc)
+		var f := _facing(u, b)
+		u.aim_yaw = f + clampf(angle_difference(f, u.aim_yaw), -arc, arc)
 
+## 打不打得到那個方向。只有從射口往外打的砲廓會打不到；露天的砲位可以整門轉過去
 func _in_arc(u: Unit, b: EnemyAI.Brain, bearing: float) -> bool:
-	return b.spec.get("arc") == null or absf(angle_difference(u.yaw, bearing)) < float(b.spec.arc) + 0.05
+	return b.spec.get("arc") == null or not Spec.casemate(u) or absf(angle_difference(u.yaw, bearing)) < float(b.spec.arc) + 0.05
+
+## 露天的砲位：目標在砲架轉得到的範圍外，就把整門砲慢慢轉過去（主人 2026-12-26：沙包後面的機槍明明很空曠卻不會轉過來射）
+func _lay(u: Unit, b: EnemyAI.Brain, bearing: float, turn: float, dt: float) -> void:
+	if b.spec.get("arc") == null or Spec.casemate(u):
+		return
+	var f := _facing(u, b)
+	if absf(angle_difference(f, bearing)) > float(b.spec.arc) * 0.9:
+		b.facing = rotate_toward(f, bearing, turn * HEAVE * dt)
 
 ## 打一發之後：動力壞了就扣存量，扣完就失去戰力
 func _used(u: Unit, b: EnemyAI.Brain) -> void:
@@ -24,6 +39,18 @@ func _used(u: Unit, b: EnemyAI.Brain) -> void:
 		b.reserve -= 1
 		if not Spec.armed(u, b.reserve):
 			ai.combat.kill(u, false)
+
+## 瞄得準：被壓制時和觀測鏡壞掉一樣打不準
+func _eye(u: Unit, b: EnemyAI.Brain) -> bool:
+	return Spec.role_ok(u, "eye") and ai.combat.clock >= b.suppressed_until
+
+## 供彈機構壞了，裝填變慢
+func _feed(u: Unit) -> float:
+	return 1.0 if Spec.role_ok(u, "feed") else 2.5
+
+## 同時交戰的越多，每台打得越慢
+func _crowd() -> float:
+	return sqrt(float(ai.fighting_near()))
 
 func _muzzle(u: Unit, b: EnemyAI.Brain) -> Vector3:
 	return b.muzzle.global_position if b.muzzle else u.pos + Vector3(0, 2, 0)
@@ -36,14 +63,15 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		return
 	var live := b.squad.fighting
 	var turn := float(s.get("tr", 0)) if Spec.role_ok(u, "tur") else 0.0
-	var eye := Spec.role_ok(u, "eye") and ai.combat.clock >= b.suppressed_until   # 被壓制時和觀測鏡壞掉一樣打不準
-	var feed := 1.0 if Spec.role_ok(u, "feed") else 2.5
-	var rng := float(s.get("rng", 0))
+	var eye := _eye(u, b)
+	var feed := _feed(u)
 	var mode := str(s.get("mode", ""))
+	var near := Spec.direct(u)
+	var rng := float(near.get("rng", s.get("rng", 0)))
 	var part: Part = player.parts.get(b.aim_part)
 	var tp := part.center() if part and part.works() else player.hull().center()
-	var crowd := sqrt(float(ai.fighting_near()))      # 同時交戰的越多，每台打得越慢
-	if live and d < maxf(rng, float(s.get("see", 0))) + 40.0:
+	var crowd := _crowd()
+	if live and d < maxf(rng, Spec.see(u)) + 40.0:
 		u.wake()
 	# 托布魯克坑：武器裝在升降柱上，交戰時才升出坑口，升到頂才能射擊
 	if s.has("lift") and b.turret:
@@ -68,68 +96,19 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		if live and d < float(s.get("see", 0)) and turn > 0.0:
 			u.aim_at(tp, turn, dt)
 		return
-	if mode == "how":                 # 重砲：只把砲口轉過來，開火由戰區連動決定（battle/theater.gd）
-		if ai.now() - ai.report_time < 10.0 and turn > 0.0:
+	if mode == "how":                 # 重砲：座機走到跟前就放平直接打；遠的只把砲口轉過去，開火由戰區連動決定（battle/theater.gd）
+		if live and not near.is_empty() and d < rng + 15.0:
+			_gun(u, b, near, dt, d, bearing, float(near.tr) if turn > 0.0 else 0.0)
+		elif ai.now() - ai.report_time < 10.0 and turn > 0.0:
 			u.aim_yaw = rotate_toward(u.aim_yaw, bearing, turn * dt)
 		return
 	if mode == "gun" or mode == "auto":
-		if not live or d > rng + 15.0 or not _in_arc(u, b, bearing):
-			return
-		var big: bool = s.get("big", false)
-		var t := tp + player.vel * (d / float(s.spd)) * randf_range(0.3, 0.9)
-		u.aim_at(t, turn, dt)
-		_clamp_arc(u, b)
-		if big or mode == "auto":
-			u.pitch = maxf(u.pitch, -0.15)
-		var off := absf(angle_difference(u.aim_yaw, atan2(t.x - u.pos.x, t.z - u.pos.z)))
-		b.cooldown -= dt
-		if d > rng:
-			return
-		if b.cooldown < 1.3 and not b.warned and off < 0.4:
-			b.warned = true
-			ai.combat.noted.emit(_muzzle(u, b), "反戰車砲瞄準" if big else "瞄準中", "r" if big else "y")
-		var m := _muzzle(u, b)
-		if mode == "auto":
-			if b.cooldown > 0.0 or off > 0.12:
-				return
-			b.tick -= dt
-			if b.tick > 0.0:
-				return
-			b.tick = float(s.get("mt", 0.15))
-			if b.clip < 0:
-				b.clip = int(s.get("clip", 6))
-			b.clip -= 1
-			ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg))
-			Gunfire.sound(m, Gunfire.tier(float(s.dmg), false))
-			if b.clip <= 0:
-				b.clip = int(s.get("clip", 6))
-				b.cooldown = float(s.cd) * feed * crowd
-				b.warned = false
-				_used(u, b)
-			return
-		if b.cooldown <= 0.0 and off < (0.06 if big else 0.1):
-			if d > 60.0 and not ai.line_of_sight(m, tp):
-				b.cooldown = 0.8
-				return
-			b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.15) * crowd
-			b.warned = false
-			b.aim_part = ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"][randi() % 8]
-			ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true)
-			Gunfire.sound(m, Gunfire.tier(float(s.dmg), true))
-			if float(s.get("har", 0)) < 100.0:
-				u.recoil = 1.5 if big else 1.1
-			if s.has("shift"):
-				b.shots += 1
-				if b.shots % 2 == 0:
-					b.shift_to = clampf(b.shift_at + (-1.0 if randf() < 0.5 else 1.0) * randf_range(3.0, float(s.shift)), -float(s.shift), float(s.shift))
-					ai.combat.noted.emit(m + Vector3(0, 1.5, 0), "換陣地", "y")
-			if d < 50.0:
-				ai.combat.shaken.emit(0.1)
-			_used(u, b)
+		_gun(u, b, s, dt, d, bearing, turn)
 		return
 	if mode == "mg":
 		if not live or d > rng or not _in_arc(u, b, bearing):
 			return
+		_lay(u, b, bearing, turn, dt)
 		u.aim_at(tp, turn, dt)
 		_clamp_arc(u, b)
 		var off := absf(angle_difference(u.aim_yaw, bearing))
@@ -257,6 +236,72 @@ func _fall_point(base: Vector3, exact: bool, scatter: float) -> Vector3:
 	t.z += sin(q) * r
 	t.y = Gfx.height(t.x, t.z)
 	return t
+
+## 直射砲與機關砲：轉過去、算提前量、等裝填、開火。s 規格（平時就是單位的規格表，榴彈砲平射時是 Spec.DIRECT）、turn 轉速
+func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing: float, turn: float) -> void:
+	var auto := str(s.get("mode", "")) == "auto"
+	var player := ai.combat.player
+	var rng := float(s.get("rng", 0))
+	if not b.squad.fighting or d > rng + 15.0 or not _in_arc(u, b, bearing):
+		return
+	var part: Part = player.parts.get(b.aim_part)
+	var tp := part.center() if part and part.works() else player.hull().center()
+	var eye := _eye(u, b)
+	var feed := _feed(u)
+	var crowd := _crowd()
+	var big: bool = s.get("big", false)
+	var t := tp + player.vel * (d / float(s.spd)) * randf_range(0.3, 0.9)
+	_lay(u, b, bearing, turn, dt)
+	u.aim_at(t, turn, dt)
+	_clamp_arc(u, b)
+	if big or auto:
+		u.pitch = maxf(u.pitch, -0.15)
+	var at := b.turret.global_position if b.turret else u.pos       # PaK 40 會往旁邊挪，從砲現在的位置算才知道對準了沒
+	var off := absf(angle_difference(u.aim_yaw, atan2(t.x - at.x, t.z - at.z)))
+	b.cooldown -= dt
+	if d > rng:
+		return
+	if b.cooldown < 1.3 and not b.warned and off < 0.4:
+		b.warned = true
+		ai.combat.noted.emit(_muzzle(u, b), "反戰車砲瞄準" if big else "瞄準中", "r" if big else "y")
+	var m := _muzzle(u, b)
+	if auto:
+		if b.cooldown > 0.0 or off > 0.12:
+			return
+		b.tick -= dt
+		if b.tick > 0.0:
+			return
+		b.tick = float(s.get("mt", 0.15))
+		if b.clip < 0:
+			b.clip = int(s.get("clip", 6))
+		b.clip -= 1
+		ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg))
+		Gunfire.sound(m, Gunfire.tier(float(s.dmg), false))
+		if b.clip <= 0:
+			b.clip = int(s.get("clip", 6))
+			b.cooldown = float(s.cd) * feed * crowd
+			b.warned = false
+			_used(u, b)
+		return
+	if b.cooldown <= 0.0 and off < (0.06 if big else 0.1):
+		if d > 60.0 and not ai.line_of_sight(m, tp):
+			b.cooldown = 0.8
+			return
+		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.15) * crowd
+		b.warned = false
+		b.aim_part = ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"][randi() % 8]
+		ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true)
+		Gunfire.sound(m, Gunfire.tier(float(s.dmg), true))
+		if float(s.get("har", 0)) < 100.0:
+			u.recoil = 1.5 if big else 1.1
+		if s.has("shift"):
+			b.shots += 1
+			if b.shots % 2 == 0:
+				b.shift_to = clampf(b.shift_at + (-1.0 if randf() < 0.5 else 1.0) * randf_range(3.0, float(s.shift)), -float(s.shift), float(s.shift))
+				ai.combat.noted.emit(m + Vector3(0, 1.5, 0), "換陣地", "y")
+		if d < 50.0:
+			ai.combat.shaken.emit(0.1)
+		_used(u, b)
 
 ## 噴火載具：30 公尺內往座機噴，一次噴 2.5 秒、停 2 秒（泵浦補壓）
 func _flame(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:

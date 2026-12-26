@@ -90,7 +90,7 @@ func _use() -> void:
 	var front := 0
 	var let := []
 	for w: Unit in bt.combat.units.duplicate():
-		if w.alive and Spec.of(w).get("arc") != null and Pierce.masonry(w.hull()) and Spec.armed(w, 0):
+		if w.alive and Spec.casemate(w) and Spec.armed(w, 0):
 			await _beside(w, 0.0, 2.0)
 			if demo.target() != w:
 				continue
@@ -103,7 +103,7 @@ func _use() -> void:
 	await _beside(u, PI, 3.0)
 	say(demo.target() == u and bt.hud._extras().has("charge") and not demo.in_front(u), "繞到背後就能裝，介面出現爆破鍵", "離牆 %.1f 公尺" % demo.gap(u))
 	pilot.controls.button_down.emit("charge")
-	await seconds(2.0)
+	await seconds(1.5)
 	say(demo.working and not pilot.slots.any(pilot.usable), "裝的時候武器不能開火", "還要 %.1f 秒" % demo.left_time())
 	pilot.controls.stick = Vector2(0, 1)
 	await wait(3)

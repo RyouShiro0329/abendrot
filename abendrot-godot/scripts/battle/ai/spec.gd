@@ -3,7 +3,28 @@ extends RefCounted
 ## 接管火砲、工事、機動載具的規格判斷。規格表在單位資料的 sp 裡（照舊版 emplace.js、mobile.js）：
 ## mode 射擊方式、see 發現距離、rng 射程、min 最小射程、arc 射界、tr 轉速、cd 裝填、pen 穿深、dmg 傷害、spd 彈速、sp 散布、
 ## he［爆風半徑, 爆風傷害］、sc 落彈散布、P 零件表［鑰匙, 名稱, 耐久, 裝甲, 作用］。
+## arc 有兩種意思：混凝土砲廓的射口（CASEMATES）打不出這個範圍；露天的砲位只是砲架本身轉得到的範圍，超出就整門轉過去（gunnery.gd 的 _lay）。
 ## 零件的作用：tur 方向機構、gun 武器、brain 控制櫃、eye 觀測鏡、pow 動力、feed 供彈、key 關鍵機構、deco 附屬物。
+
+## 從射口往外打的混凝土砲廓：站到射口側面或背後就打不到（資料的 eid）
+const CASEMATES := ["c677", "h669", "r667", "m272"]
+## 榴彈砲近距離平射（主人 2026-12-26：圓形砲坑裡的重砲很空曠卻不會轉過來打）。戰區連動的曲射打不到 160 公尺內（battle/theater.gd），走到跟前時改成放平直接打。
+## 依據：德軍榴彈砲配有錐形裝藥反戰車彈（15 cm Gr 39 Hl/A，彈重約 25 公斤、初速約 460 公尺、500 公尺穿深資料寫 160～185 公釐），射速每分鐘 4 發。
+## 換算照 docs/DESIGN.md「換算規則」；射程、傷害（錐形裝藥穿過去之後破壞力比同重的實心彈小，取和 8.8 公分相近）與轉速是判斷值。
+const DIRECT := {
+	"sfh": {"rng": 120.0, "see": 70.0, "tr": 0.3, "cd": 12.0, "pen": 160.0, "dmg": 130.0, "spd": 42.0, "sp": 0.012, "big": 1, "har": 40.0},
+}
+
+static func casemate(u: Unit) -> bool:
+	return CASEMATES.has(str(u.data.get("eid", "")))
+
+## 近距離平射的數值，不會平射的回傳空的
+static func direct(u: Unit) -> Dictionary:
+	return DIRECT.get(str(u.data.get("eid", "")), {})
+
+## 發現距離
+static func see(u: Unit) -> float:
+	return float(direct(u).get("see", of(u).get("see", 0)))
 
 static func of(u: Unit) -> Dictionary:
 	var s: Variant = u.data.get("sp")

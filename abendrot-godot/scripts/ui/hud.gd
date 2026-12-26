@@ -60,20 +60,38 @@ var cine := "":                  # 過場中（字幕）：只畫上下黑邊、
 		if is_inside_tree():
 			_layout()
 ## 編輯完成（存檔或取消），要回設定頁
-signal edit_done
+signal edit_done(saved: bool)
 var layout := HudLayout.new()
 var editor: LayoutEditor         # 正在編輯自訂按鍵配置時才有
 var editing := false:
 	set(v):
+		if v == editing:
+			return
 		editing = v
-		if v and editor == null:
+		controls.set_process_unhandled_input(not v)      # 編輯時按鍵不作用
+		process_mode = Node.PROCESS_MODE_ALWAYS if v else Node.PROCESS_MODE_INHERIT      # 戰鬥中編輯時遊戲是暫停的，介面要照畫、照收觸控
+		if v:
+			brief_open = false
+			map_open = false
+			asking_evac = false
 			editor = LayoutEditor.new()
 			editor.layout = layout
+			var now := int(Game.settings.get("layout", 0))
+			if editor.work.is_empty() and now >= 1 and now <= 3:      # 還沒編過的那一組：從現在用的配置開始改，畫面不會突然換成別的樣子
+				editor.work = HudLayout.as_custom(get_viewport_rect().size, now)
 			editor.changed.connect(_layout)
-			editor.done.connect(func(): edit_done.emit())
+			editor.done.connect(edit_done.emit)
 			add_child(editor)
-			controls.set_process_unhandled_input(false)      # 編輯時按鍵不作用
-			_layout()
+		else:
+			editor.queue_free()
+			editor = null
+			if _sample_box:
+				_sample_box.queue_free()
+				_sample_box = null
+				_sample = null
+		_layout()
+var _sample_box: SubViewport     # 編輯時沒有鎖定敵人：拿一台範例給敵人命中螢幕顯示，才看得到它在哪、多大
+var _sample: Unit
 var map_open := false            # 戰術地圖開著
 var _page := ""                  # 現在是哪一組按鍵（戰場、戰術地圖、撤離確認…）
 var brief_open := false          # 作戰目標展開
@@ -205,14 +223,16 @@ func banner(text: String, minor := false) -> void:
 
 ## 只有這一刻才有的鍵（位置在 hud_layout.gd）；和上次排版時不一樣就重排
 func _extras() -> Array:
+	if editing:
+		return ["repair", "smoke", "charge"]       # 編輯時：能搬的全部擺出來，不能搬的臨時鍵都收起來
 	var extra := []
-	if not editing and not brief_open:             # 展開作戰目標時，那個位置讓給清單
+	if not brief_open:             # 展開作戰目標時，那個位置讓給清單
 		extra.append("set")
 	if support.nearest_flight() != null:
 		extra.append("fly")
 	if pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until:
 		extra.append("smoke")
-	if editing or pilot.repair.shown():
+	if pilot.repair.shown():
 		extra.append("repair")
 	if pilot.demolition.shown():
 		extra.append("charge")
@@ -277,6 +297,8 @@ func _layout() -> void:
 	_over.modulate.a = layout.fade("foe_view")
 
 func _process(dt: float) -> void:
+	if get_tree().paused:            # 戰鬥中編輯按鍵：訊息停在原本的樣子
+		dt = 0.0
 	_notes.step(dt)
 	_banner_t -= dt
 	_banner_hold -= dt
@@ -311,6 +333,8 @@ func _pick_foe_view() -> void:
 		who = h.unit
 	elif pilot.targeting.foe and pilot.targeting.foe.pos.distance_to(player.pos) < 170.0:
 		who = pilot.targeting.foe
+	if who == null and editing:
+		who = _sample_foe(player)
 	if who == null and DevArgs.has("foeview"):      # 開發用：--foeview 沒鎖定也顯示最近的敵人（拍受損圖用）
 		for u in combat.units:
 			if u != player and u.alive and (who == null or u.pos.distance_to(player.pos) < who.pos.distance_to(player.pos)):
@@ -320,6 +344,19 @@ func _pick_foe_view() -> void:
 	if not h.is_empty() and h.unit == who and float(h.at) != _last_hit_at and h.has("pos"):   # 新的一發打中它：命中點閃光
 		_last_hit_at = float(h.at)
 		_foe_view.flash(h.pos)
+
+## 編輯按鍵配置時給敵人命中螢幕看的範例：放在自己的小世界裡，戰場上看不到、也打不到
+func _sample_foe(player: Unit) -> Unit:
+	if _sample == null:
+		_sample_box = SubViewport.new()
+		_sample_box.own_world_3d = true
+		_sample_box.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_sample_box.process_mode = Node.PROCESS_MODE_DISABLED
+		add_child(_sample_box)
+		_sample = UnitCatalog.make("grabwaechter")
+		_sample_box.add_child(_sample)
+		_sample.pos = player.pos + Vector3(12, 0, 32)
+	return _sample
 
 ## 舊版 800×360 畫面上的 v 個 CSS 像素
 func P(v: float) -> float:
@@ -416,15 +453,18 @@ func _draw() -> void:
 		_k.plate("map", _tac_rect(s).grow(P(6)))
 		TacSide.draw(self, _k)
 		return
-	if rig.scope_k > 0.5:              # 推進瞄準鏡過一半才換成鏡框
+	if editing:
+		pass                           # 編輯按鍵配置：準星、分劃、標記、橫幅都不畫，免得擋住要搬的東西
+	elif rig.scope_k > 0.5:            # 推進瞄準鏡過一半才換成鏡框
 		_draw_scope(s)
 	elif rig.free and _reticle() != 0:      # 自由瞄準：選了歷史分劃就畫在準星上（預設＝只有乾淨的散布圈）
 		var small := _sz(8.5)
 		ScopeReticle.draw(self, _reticle(), s / 2.0, minf(s.x, s.y) * 0.22, _u, _scope_cfg(s), func(at: Vector2, t: String, fs: int): _text(at, t, TEXT, fs), small)
 		if _ranging():
 			_text(s / 2.0 + Vector2(minf(s.x, s.y) * 0.16, minf(s.x, s.y) * 0.17), "裝定 %d 公尺" % int(rig.sight_range), YELLOW, _sz(10.5))
-	TagMarks.draw(self, combat, view, _u)
-	if rig.watch == null:              # 看飛機的時候準星沒有意義，不畫
+	if not editing:
+		TagMarks.draw(self, combat, view, _u)
+	if rig.watch == null and not editing:              # 看飛機的時候準星沒有意義，不畫
 		_draw_aim(s, player)
 	# 羅盤：左邊讓開任務牌、右邊讓開敵人命中螢幕
 	var cx := s.x / 2.0
@@ -435,7 +475,7 @@ func _draw() -> void:
 	Gauges.compass(_k, cx, span, MapGeo.heading(rig.orbit))
 	# 橫幅
 	banner_box = Rect2()
-	if _banner_t > 0.0:
+	if _banner_t > 0.0 and not editing:
 		var bw := minf(s.x * 0.7, _k.width(_banner, 10.6) + P(44))
 		var by := layout.goals(s, mission.objectives.size()).end.y + P(3) if brief_open and mission else P(60)
 		banner_box = Rect2(cx - bw / 2.0, by, bw, P(24))
@@ -473,7 +513,7 @@ func _draw() -> void:
 	_button("shell", {"ap": "ap", "he": "fB", "apds": "fA"}[pilot.shell], str(Arsenal.SHELLS[pilot.shell].name))
 	_back_button()
 	if controls.buttons.has("smoke"):
-		_button("smoke", "smoke", "煙幕", str(pilot.smoke_left), false, pilot.smoke_left <= 0)
+		_button("smoke", "smoke", "煙幕", str(pilot.smoke_left), false, pilot.smoke_left <= 0 and not editing)
 	if controls.buttons.has("store"):
 		var name := "左手補彈" if pilot.carried == "L" else "右手補彈"
 		if pilot.store_charge > 0.0:
@@ -580,7 +620,7 @@ func _charge_button() -> void:
 	elif d.fuse() > 0.0:
 		_button("charge", "charge", "快退開", "%d 秒" % ceili(d.fuse()), true, false, d.fuse() / Demolition.FUSE, "red")
 	else:
-		_button("charge", "charge", "爆破", "剩 %d" % d.left, false, d.left <= 0 or d.target() == null or d.in_front(d.target()))
+		_button("charge", "charge", "爆破", "剩 %d" % d.left, false, not editing and (d.left <= 0 or d.target() == null or d.in_front(d.target())))
 
 ## 按住座機受損圖：每個受損的部位、還剩多少、扣掉哪些性能
 func _draw_report(s: Vector2) -> void:

@@ -8,7 +8,8 @@ extends RefCounted
 const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"], [4, "自訂一"], [5, "自訂二"], [6, "自訂三"]]
 ## 自訂配置可以搬動的項目（搖桿是按哪裡就出現在哪裡，不用搬）
 const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖", "repair": "維修",
-	"foe_view": "敵機受損圖", "self_view": "座機受損圖"}
+	"smoke": "煙幕", "charge": "爆破", "foe_view": "敵人命中螢幕", "self_view": "座機受損圖"}
+const SOMETIMES := ["repair", "smoke", "charge"]      # 可以搬、但平常不一定出現的鍵
 
 ## 畫成圓鍵的（其他是方鍵）。圓鍵的範圍是正方形，按得到的也是整個正方形
 const ROUND := ["back", "shell", "target", "lock", "part", "free", "repair", "smoke", "charge", "set"]
@@ -47,9 +48,9 @@ func fade(name: String) -> float:
 ## 把現成配置（LAYOUTS 的 0～3）換算成自訂配置的內容，編輯時拿來當起點。只列和雙指不同的項目
 static func as_custom(s: Vector2, which: int) -> Dictionary:
 	var base := HudLayout.new()
-	base.battle(s, ["repair"], 0, {})
+	base.battle(s, SOMETIMES, 0, {})
 	var l := HudLayout.new()
-	l.battle(s, ["repair"], which, {})
+	l.battle(s, SOMETIMES, which, {})
 	var out := {}
 	for name: String in EDITABLE:
 		var r := l.rect_of(name)
@@ -114,21 +115,10 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 				continue
 			var b: Rect2 = buttons[name]
 			buttons[name] = Rect2(Vector2(s.x - b.end.x, b.position.y), b.size)
-	if which >= 4:
-		for name: String in custom:
-			if EDITABLE.has(name) and (buttons.has(name) or name.ends_with("_view")):
-				var c: Dictionary = custom[name]
-				move(name, s, float(c.x), float(c.y), float(c.k))
-				if c.get("hide", false) and not keep_hidden:      # 隱藏：不畫、也按不到
-					_put(name, Rect2())
-					buttons.erase(name)
-					continue
-				if c.has("a"):
-					fades[name] = clampf(float(c.a), 0.2, 1.0)
-				if c.has("h") and buttons.has(name):       # 觸控範圍是外觀的幾倍，中心不變
-					var b: Rect2 = buttons[name]
-					var area := b.size * clampf(float(c.h), 0.6, 2.0)
-					touch[name] = Rect2(b.get_center() - area / 2.0, area)
+	if which < 4:
+		custom = {}
+	for name: String in custom:
+		_customize(name, s, custom, keep_hidden)
 	_place_gauges(s)
 	if extra.has("set"):             # 任務牌下面的「設定」
 		buttons["set"] = _disc(p(134), p(83), p(38))
@@ -137,9 +127,11 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 	if extra.has("smoke"):
 		var by: Rect2 = buttons.get("shell", _disc(s.x - p(116), s.y - p(138), p(53)))      # 跟著彈種鍵，擺在靠畫面中央的那一側（左撇子、自訂配置也對）
 		buttons["smoke"] = _disc(by.get_center().x + p(59) * (1.0 if by.get_center().x < s.x / 2.0 else -1.0), by.get_center().y, p(53))
+		_customize("smoke", s, custom, keep_hidden)
 	if extra.has("charge"):          # 站在工事旁邊才出現的「爆破」：彈種鍵再往畫面中央過去一格（隔著煙幕鍵的位置）
 		var by2: Rect2 = buttons.get("shell", _disc(s.x - p(116), s.y - p(138), p(53)))
 		buttons["charge"] = _disc(by2.get_center().x + p(118) * (1.0 if by2.get_center().x < s.x / 2.0 else -1.0), by2.get_center().y, p(55))
+		_customize("charge", s, custom, keep_hidden)
 	if extra.has("store"):
 		buttons["store"] = Rect2(u, s.y * 0.44, u * 7.6, u * 2.6)
 	if extra.has("rng_up"):          # 瞄準鏡裝定距離（德式、蘇式分劃）：視野圓的右下外側，上下兩顆
@@ -154,7 +146,24 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 	elif extra.has("scope"):           # 瞄準鏡裡：視野圓的左邊外側一顆「退出」
 		var view_r2 := minf(s.x, s.y) * 0.46
 		buttons["scope"] = Rect2(s.x / 2.0 - view_r2 * 0.78 - u * 5.4, s.y / 2.0 - u * 1.4, u * 5.4, u * 2.8)
-	_make_room(s, (["repair"] if not custom.has("repair") or which < 4 else []) + ["smoke", "charge", "store", "rng_up", "rng_dn", "scope", "shoulder", "set", "fly"])
+	_make_room(s, SOMETIMES.filter(func(n: String) -> bool: return not custom.has(n)) + ["store", "rng_up", "rng_dn", "scope", "shoulder", "set", "fly"])
+
+## 某一項照自訂配置的內容擺（內容裡沒有這一項、或這一刻沒有這顆鍵，就不動）
+func _customize(name: String, s: Vector2, custom: Dictionary, keep_hidden: bool) -> void:
+	if not custom.has(name) or not EDITABLE.has(name) or not (buttons.has(name) or name.ends_with("_view")):
+		return
+	var c: Dictionary = custom[name]
+	move(name, s, float(c.x), float(c.y), float(c.k))
+	if c.get("hide", false) and not keep_hidden:      # 隱藏：不畫、也按不到
+		_put(name, Rect2())
+		buttons.erase(name)
+		return
+	if c.has("a"):
+		fades[name] = clampf(float(c.a), 0.2, 1.0)
+	if c.has("h") and buttons.has(name):       # 觸控範圍是外觀的幾倍，中心不變
+		var b: Rect2 = buttons[name]
+		var area := b.size * clampf(float(c.h), 0.6, 2.0)
+		touch[name] = Rect2(b.get_center() - area / 2.0, area)
 
 ## 臨時出現的鍵（煙幕、爆破、任務物資、距離＋／－、退出瞄準鏡、換肩、設定、按住看）不能壓到別的鍵或兩張受損圖，也不能蓋住畫面中央的準星與分劃
 ## （主人 2026-12-22：不要被其他的按鈕擋住）。按鍵配置有好幾種、還能自訂，固定位置一定會有撞到的時候，

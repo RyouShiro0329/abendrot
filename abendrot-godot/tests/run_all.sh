@@ -185,6 +185,10 @@ for P in walk use; do one_case 貼牆爆破$P demolition --part=$P --nocine --at
 wait
 for P in c677,h669 r667 m272; do one_case 砲廓弱點$P weak-spot --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
+for P in fmg,tbmg,fv38,flak88 pak40,tbr35 pak43,c677,h669,r667 sfh; do one_case 露天砲位轉向$P gun-turn --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
+wait
+for P in m272 c677,r667 h669; do one_case 準星停得住$P aim-steady --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
+wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
 	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi
@@ -200,6 +204,9 @@ drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 8
 # 所有滑動逐項檢查（tests/swipes.gd）：戰場四種按鍵配置（轉鏡頭、捏合、搖桿、自由瞄準、瞄準鏡、戰術地圖），選單每一頁的清單（從按鍵上開始拖也要捲得動）與模型預覽
 swipe() { OUT=$(timeout 200 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/swipes.gd -- --norotate "$@" 2>&1); if echo "$OUT" | grep -q "^滑動檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 $LABEL（$(echo "$OUT" | grep -c "^滑動 通過") 項）"; else echo "失敗 $LABEL"; echo "$OUT" | grep -E "^滑動 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi; }
 for L in 0 1 2 3; do LABEL="滑動：戰場，按鍵配置 $L"; swipe --battle --at=-246,-722 --orbit=0.1 --grace=99 --calm --nofoes --nocine --layout=$L; done
+# 戰鬥中按「設定」→「編輯按鍵」（tests/layout-live.gd）：遊戲停著、敵人命中螢幕看得到也拖得動、存好接著打就生效
+OUT=$(timeout 200 xvfb-run -a -s "-screen 0 1600x720x24" godot --fixed-fps 30 --rendering-driver opengl3 --resolution 1600x720 --path . -s tests/layout-live.gd -- --norotate --battle --seed=3 --nocine --at=-400,400 --grace=999 --calm 2>&1)
+if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰鬥中編輯按鍵（$(echo "$OUT" | grep -c "^戰場檢查 通過") 項）"; else echo "失敗 戰鬥中編輯按鍵"; echo "$OUT" | grep -E "^戰場檢查 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi
 for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：選單 $PG 頁"; swipe --menu=$PG; done
 }
 
