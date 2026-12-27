@@ -93,8 +93,8 @@ func _ready() -> void:
 			_wire(u)
 			combat.units.append(u)
 			ai.enlist(u, f)
-		Pits.dig(combat.units)             # 迫擊砲坑、托布魯克坑這類挖在地裡的工事：照坑口把地面剪開
-		map.terrain.open_pits()
+		if not DevArgs.has("near"):        # 只留一台的拍照模式：等別台拿掉之後再挖，不然地上會留著空的洞
+			_dig(combat.units)
 
 	rig.view = view
 	rig.target = player
@@ -235,6 +235,7 @@ func _ready() -> void:
 				u.queue_free()
 		combat.units.clear()
 		if target:
+			_dig([target])
 			if target.data.get("air", false):
 				target.fly_height = 0.0
 			player.place(target.pos.x, target.pos.z - 6.0, 0.0)
@@ -255,6 +256,11 @@ func _ready() -> void:
 					var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 30, 0), at - Vector3(0, 5, 0), Gfx.HIT_UNIT)
 					row += "#" if space.intersect_ray(q) else "."
 				print("［外形］", row)
+
+## 迫擊砲坑、托布魯克坑這類挖在地裡的工事：照坑口把地面剪開
+func _dig(units: Array) -> void:
+	Pits.dig(units)
+	map.terrain.open_pits()
 
 func clock() -> float:
 	return combat.clock

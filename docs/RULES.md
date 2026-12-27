@@ -45,6 +45,7 @@
 - **改到 3D 模型（`abendrot-game/*.py` 或 `blender/*.py`）一定要跑懸空零件出廠檢查**：`blender --background --python tests/check-floating.py`（或 `-- 腳本名.py` 聚焦單支），確認無新增懸空／脫離零件，並親眼看截圖（含像素解析度下小底座是否顯空）。
 - **可旋轉砲塔／武器出廠必查（主人 2026-12-27）**：
   - **360° 旋轉穿模掃掠**：凡是有可轉砲塔的單位，改完模型都要跑 `blender/check_turret_sweep.py`（每 5° 掃掠 72 個角度）確認不會穿模或撞到車體固定件。
+  - **連俯仰一起查、打掉部位也要查**：露天砲架用 `blender/check_gun_sweep.py`，從射口伸出去的用 `check_aim_sweep.py`，哨站用 `check_wach.py`，大黃蜂用 `check_hornet.py`，雙旋翼直升機用 `tests/check-heli.py -- th`（或 `thp`）；用法寫在各檔開頭。遊戲裡打掉一個部位後有沒有東西浮在半空，由 `abendrot-godot/tests/air-break.gd` 把關，有就補進 `scripts/battle/hanging.gd`。
   - **百科射界與轉車身檢查**：確認無砲塔／固定戰鬥室載具（如 `fallbeil`、`mob_gh`、`mob_gf`、`mob_tk`）在 `book_demo.gd` 的 `_gun_arc()`／`_hull_turn_demo()` 有正確限制射界並改以轉車身示意，不可因缺 `sp.arc` 或空虛擬砲塔節點掉回 `±1.2 rad` 亂甩砲管。
   - **武器攻擊類型與砲口位置檢查**：逐台核對主／副武器的射擊類型（直射 `gun`、曲射 `lob`、噴火 `flame`、機槍 `mg`、火箭 `salvo`；固定車體副砲須沿 `unit.yaw` 發射），並比對 `muz`／`muz2`／`muzH` 是否對齊砲管／發射框前端（`bb.end.z`），避免從網格中段或奇怪位置噴出特效。
   - **百科縮圖同步更新**：凡是模型有改動，必須重跑 `python3 abendrot-godot/tools/bake_thumbs.py` 更新 `assets/ui/book.png`／`gear.png`，再跑 `tests/book-figure.gd --acts` 與 `tests/run_all.sh rules`。
