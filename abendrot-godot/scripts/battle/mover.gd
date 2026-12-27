@@ -118,7 +118,7 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 			continue
 		if _is_building_unit(o) and o.data.get("root") is NodePath:
 			var rnode := o.get_node_or_null(o.data.root) as Node3D
-			if rnode and rnode.is_inside_tree() and o.pos.distance_to(u.pos) < 35.0:
+			if rnode and rnode.is_inside_tree() and o.pos.distance_to(u.pos) < 42.0:
 				for entry: Array in _unit_boxes(o):
 					var pk: String = entry[0]
 					if pk != "hull" and o.parts.has(pk) and not (o.parts[pk] as Part).alive:

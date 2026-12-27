@@ -61,9 +61,23 @@ func _airfield_left() -> int:
 func _raid_alive() -> bool:
 	return _raid_squad != null and not _raid_squad.alive_members().is_empty()
 
-## 機場空襲的倒數：機場離座機 220 公尺以內時暫停（太近，飛機來不及編隊）；場上還有空襲機時不派下一批
+var _air_stock := 2              # 機庫備機數量（由 fab 組裝滑軌製造補充）
+var _fab_timer := 0.0
+
+## 機場空襲的倒數：機庫必須還有電（gen 存活）才能製造、填彈、維修與起飛；
+##   fab 全毀：停止製造新機，只能靠現有備機出擊
+##   ammo 全毀：人工填彈慢 ×1.45，且不派重型大黃蜂護航
+##   crane 全毀：無法維修，起飛的飛機只有 75% 耐久
 func _raid_step() -> void:
-	if _airfield_left() <= 0 or _raid_alive():
+	var st := theater.hangar_stats()
+	if int(st.powered) <= 0:
+		return
+	if int(st.can_fab) > 0 and _air_stock < 4:
+		_fab_timer += 0.4 * float(st.can_fab)
+		if _fab_timer >= 28.0:
+			_fab_timer = 0.0
+			_air_stock = mini(4, _air_stock + 1)
+	if _airfield_left() <= 0 or _raid_alive() or _air_stock <= 0:
 		return
 	var field := theater.where("機場設施")
 	if Vector2(field.x - combat.player.pos.x, field.z - combat.player.pos.z).length() < 220.0:
@@ -71,13 +85,18 @@ func _raid_step() -> void:
 	_raid -= 0.4
 	if _raid > 0.0:
 		return
-	_raid = randf_range(70.0, 95.0) * ai.command
-	_send_raid([18, 15] if _airfield_left() >= 3 else [18], 200.0)
+	var reload_mult := 1.0 if int(st.can_reload) > 0 else 1.45
+	_raid = randf_range(70.0, 95.0) * ai.command * reload_mult
+	var heavy := int(st.can_reload) > 0 and _airfield_left() >= 3 and _air_stock >= 2
+	var ids := [18, 15] if heavy else [18]
+	_air_stock = maxi(0, _air_stock - ids.size())
+	var hp_mult := 1.0 if int(st.can_repair) > 0 else 0.75
+	_send_raid(ids, 200.0, hp_mult)
 	combat.announced.emit("勒弗雷機場起飛的空襲機隊來襲")
 	Sound.i.tone(660, 330, 0.6, 0.06, "square")
 
 ## 從座機往機場方向 dist 公尺的地方生出空襲機，直接交戰
-func _send_raid(ids: Array, dist: float) -> void:
+func _send_raid(ids: Array, dist: float, hp_mult := 1.0) -> void:
 	var player := combat.player
 	var field := theater.where("機場設施")
 	var dir := Vector2(field.x - player.pos.x, field.z - player.pos.z).normalized()
@@ -86,6 +105,10 @@ func _send_raid(ids: Array, dist: float) -> void:
 	_raid_squad.helping = true
 	for i in ids.size():
 		var u: Unit = battle.spawn(int(ids[i]), player.pos.x + dir.x * dist + i * 14.0, player.pos.z + dir.y * dist, atan2(-dir.x, -dir.y))
+		if hp_mult < 0.99:
+			for pk in u.parts:
+				var p: Part = u.parts[pk]
+				p.hp = maxf(1.0, p.max_hp * hp_mult)
 		combat.units.append(u)
 		ai.join(u, _raid_squad)
 

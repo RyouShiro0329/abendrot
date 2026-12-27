@@ -40,6 +40,33 @@ func title(grp: String, fallback: String) -> String:
 			return str(o.get("n", fallback))
 	return fallback
 
+func _part_alive(u: Unit, key: String) -> bool:
+	if not u.parts.has(key):
+		return true
+	return (u.parts[key] as Part).alive
+
+## 儲油站是否仍在供油（油槽、泵房、管架都完好才能輸油）
+func fuel_depot_active(u: Unit) -> bool:
+	return u.alive and _part_alive(u, "tank") and _part_alive(u, "pump") and _part_alive(u, "pipe")
+
+## 機庫各子系統存活統計：total 存活機庫、powered 有電、can_fab 可製造新機、can_repair 可維修、can_reload 可自動填彈
+func hangar_stats() -> Dictionary:
+	var st := {"total": 0, "powered": 0, "can_fab": 0, "can_repair": 0, "can_reload": 0}
+	for u in combat.units:
+		var b := ai.brain(u)
+		if b == null or b.squad.name != "機場設施" or str(u.data.get("sub", "")) != "H":
+			continue
+		st.total = int(st.total) + 1
+		if _part_alive(u, "gen"):
+			st.powered = int(st.powered) + 1
+			if _part_alive(u, "fab"):
+				st.can_fab = int(st.can_fab) + 1
+			if _part_alive(u, "crane"):
+				st.can_repair = int(st.can_repair) + 1
+			if _part_alive(u, "ammo"):
+				st.can_reload = int(st.can_reload) + 1
+	return st
+
 func _facilities() -> void:
 	var left := {}                # 還在的：效果 → 數量
 	var seen := {}
@@ -47,7 +74,7 @@ func _facilities() -> void:
 		var k := str(sq.info.get("hit", ""))
 		if k != "" and k != "供電":
 			seen[k] = true
-			left[k] = int(left.get(k, 0)) + _count(sq.name)
+			left[k] = int(left.get(k, 0)) + (_count_fuel(sq.name) if k == "油料" else _count(sq.name))
 	for i in ai.map.prop_info.size():   # 場景物件組成的設施（彈藥掩體）與觀測所
 		var p: Dictionary = ai.map.prop_info[i]
 		if p.has("hit"):
@@ -62,6 +89,14 @@ func _facilities() -> void:
 			lost[k] = true
 			combat.announced.emit("%s已經摧毀　%s" % ["林中油料堆棧" if k == "油料" else ("採石場彈藥庫" if k == "彈藥" else "裝甲預備隊"), str(LOST_TEXT.get(k, ""))])
 	ai.fuel_short = lost.has("油料")
+
+func _count_fuel(grp: String) -> int:
+	var n := 0
+	for u in combat.units:
+		var b := ai.brain(u)
+		if b and b.squad.name == grp and fuel_depot_active(u):
+			n += 1
+	return n
 
 func _count(grp: String) -> int:
 	var n := 0

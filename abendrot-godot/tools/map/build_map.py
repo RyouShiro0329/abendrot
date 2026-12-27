@@ -181,7 +181,7 @@ BASE = {'emp_c677': ('casemate', 5.8, 9.6, -10.8, 6.2), 'emp_h669': ('casemate',
         'emp_tbmg': ('flush', 4.5), 'emp_tbmo': ('flush', 4.5), 'emp_tbr35': ('flush', 4.5),
         'emp_fmg': ('pit', 7.2), 'emp_gw34': ('pit', 6.4), 'emp_fv38': ('pit', 8.4), 'emp_opel': ('pit', 8.0),
         'emp_pak40': ('pit', 8.0), 'emp_pak43': ('pit', 10.5), 'emp_flak88': ('pit', 11.5), 'emp_sfh': ('pit', 10.0), 'emp_nw41': ('pit', 9.0),
-        'emp_battgen': ('flush', 9.0), 'flugzeughalle': ('flush', 26.0), 'treibstofflager': ('flush', 10.0), 'gefechtsstand': ('flush', 18.0), 'radarstation': ('flush', 8.0), 'mob_ms': ('flush', 0.1)}   # flush＝整平成地坪
+        'emp_battgen': ('flush', 9.0), 'flugzeughalle': ('flush', 28.0), 'treibstofflager': ('flush', 13.0), 'gefechtsstand': ('flush', 18.0), 'radarstation': ('flush', 8.0), 'mob_ms': ('flush', 0.1)}   # flush＝整平成地坪
 
 def stamp(h, x, z, yaw, spec):
     R = 34; i0, j0 = int(x - GX0), int(z - GZ0)

@@ -393,6 +393,64 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		shaken.emit(0.3)
 		if not quiet:
 			noted.emit(c, p.label + " 斷裂　無法移動", "r")
+	elif p.flag("fuel_tank"):
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		fx.boom(c, 2.4)
+		Sound.i.boom(c, 1.4)
+		shaken.emit(0.65)
+		if u.alive:
+			noted.emit(c, "油槽殉爆", "r")
+			for other in units.duplicate() + ([player] if player and player.alive else []):
+				if other != u and is_instance_valid(other) and other.pos.distance_to(c) < 18.0:
+					splash(other, c, 18.0, 110.0, null, "油槽殉爆")
+			kill(u, true)
+			return
+	elif p.flag("mag"):
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		fx.boom(c, 1.5)
+		Sound.i.boom(c, 1.0)
+		shaken.emit(0.45)
+		if u.alive:
+			noted.emit(c, "彈藥庫殉爆　自動填彈停擺", "r")
+			u.hull().hp -= 180.0
+			if u.hull().hp <= 0.0:
+				kill(u, true)
+				return
+	elif p.flag("power"):
+		p.set_burn(0.85)
+		fx.boom(c, 0.75)
+		fx.sparks(c, 24, out, 14.0)
+		u.burn = maxf(u.burn, 8.0)
+		if not quiet:
+			noted.emit(c, "發電機摧毀　機庫斷電停擺", "r")
+	elif p.flag("repair"):
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		if not quiet:
+			noted.emit(c, "維修天車摧毀　無法維修飛機", "y")
+	elif p.flag("fab"):
+		p.set_burn(0.75)
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		if not quiet:
+			noted.emit(c, "組裝滑軌摧毀　停止製造新機", "y")
+	elif p.flag("pump"):
+		p.set_burn(0.8)
+		fx.boom(c, 0.65)
+		fx.sparks(c, 18, out, 12.0)
+		if not quiet:
+			noted.emit(c, "電動泵房摧毀　停止供油", "y")
+	elif p.flag("pipe"):
+		for m in p.meshes.duplicate():
+			_detach(p, m, vel.call())
+		fx.fire(c, 1.4)
+		u.burn = maxf(u.burn, 12.0)
+		if u.alive:
+			u.hull().hp -= 60.0
+		if not quiet:
+			noted.emit(c, "輸油管架破裂　油料起火", "r")
 	elif p.flag("ammo"):
 		for m in p.meshes.duplicate():
 			_detach(p, m, vel.call())
