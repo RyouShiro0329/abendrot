@@ -8,7 +8,7 @@ extends RefCounted
 ## 由 player_control.gd 每幀呼叫 step()；介面（ui/hud.gd）讀 shown()、working、left_time()、fuse()、target()。
 
 const ROOM := 12
-const REACH := 5.0
+const REACH := 6.0
 const TIME := 3.0
 const FUSE := 8.0
 const DANGER := 15.0
