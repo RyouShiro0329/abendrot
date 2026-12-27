@@ -332,170 +332,159 @@ def hangar():
         box(m, (.44, .48, .26), (sx * 4.6, y_front - .42, door_h + .44), RUST, kind=ARM)
         box(m, (.76, .30, .22), (sx * 3.1, y_front - .40, door_h + .54), LITE, kind=GLOW)
 
-    # === 5. 機庫內部自動化 AI 接管與整備系統（從正面大門清晰可見！） ===
+    # === 5. 全無人 AI 接管自動化機庫（零人類設施：無人機組裝生產線＋雙軌焊接機械臂＋自動掛彈輸送帶＋自動加油探管＋旋轉備料倉） ===
     m.new_body(link=True)
-    # (a) 橋式黃色天車：雙立柱、縱向軌道、雙主樑 + 格柵檢修走道 + 護欄
+    # (a) 自動化黃色橋式天車（取消給人類爬的護欄走道，改為雙主樑供電滑軌＋雙捲揚鼓＋掛彈夾爪）
     for sx in (-1, 1):
         for cy in (y_front + 2.8, y_front + 7.2):
-            box(m, (.30, .32, 4.45), (sx * 5.85, cy, 2.42), STEEL, kind=ARM)
+            box(m, (.32, .34, 4.45), (sx * 5.85, cy, 2.42), STEEL, kind=ARM)
             rod(m, (sx * 5.85, cy, 3.45), (sx * 4.95, cy, 4.48), .07, STEEL, kind=STL, n=6)
-        box(m, (.28, 8.8, .30), (sx * 5.85, y_front + 5.2, 4.60), STEEL, kind=ARM)
-    for dy in (-.26, .26):
-        box(m, (12.1, .34, .46), (0, y_front + 3.0 + dy, 4.68), YEL, kind=ARM)
-    box(m, (11.6, .64, .08), (0, y_front + 3.0, 4.92), STEEL, kind=GRL)
-    for rx in (-5.0, -2.5, 0.0, 2.5, 5.0):
-        rod(m, (rx, y_front + 3.30, 4.92), (rx, y_front + 3.30, 5.45), .035, STEEL, kind=STL, n=6)
-    rod(m, (-5.0, y_front + 3.30, 5.45), (5.0, y_front + 3.30, 5.45), .035, YEL, kind=STL, n=6)
-    # 捲揚台車＋雙捲筒＋多節液壓機械維修臂
-    box(m, (1.45, 1.05, .40), (1.55, y_front + 3.0, 4.28), STEEL, kind=ARM)
-    _cyl(m, (1.20, y_front + 3.0, 4.02), (1.20, y_front + 3.0, 3.60), .24, .24, RUST, n=14, kind=ARM, smooth=True)
-    _cyl(m, (1.90, y_front + 3.0, 4.02), (1.90, y_front + 3.0, 3.60), .20, .20, STEEL, n=14, kind=ARM, smooth=True)
-    rod(m, (1.55, y_front + 3.0, 3.58), (.65, y_front + 2.25, 2.70), .13, YEL, kind=STL, n=10)
-    rod(m, (1.82, y_front + 3.0, 3.82), (.98, y_front + 2.48, 3.02), .06, BRASS, kind=STL, n=8)
-    _cyl(m, (.65, y_front + 2.08, 2.70), (.65, y_front + 2.42, 2.70), .18, .18, STEEL, n=12, kind=ARM, smooth=True)
-    rod(m, (.65, y_front + 2.25, 2.70), (-.20, y_front + 1.92, 2.22), .10, STEEL, kind=STL, n=10)
-    box(m, (.42, .42, .28), (-.20, y_front + 1.92, 2.18), RUST, kind=ARM)
-    for jx in (-.14, .14):
-        rod(m, (-.20 + jx, y_front + 1.92, 2.04), (-.20 + jx * 1.4, y_front + 1.72, 1.78), .04, STEEL, kind=STL, n=6)
-    # (b) 入口上方中央懸掛式 AI 光學追蹤吊艙（招牌遮雨紅眼圓穹＋雙短天線）
+        box(m, (.28, 8.8, .32), (sx * 5.85, y_front + 5.2, 4.60), STEEL, kind=ARM)
+    for dy in (-.28, .28):
+        box(m, (12.1, .34, .48), (0, y_front + 3.6 + dy, 4.68), YEL, kind=ARM)
+    # 天車供電黃銅匯流排（無人機電驅動）
+    rod(m, (-5.75, y_front + 3.16, 4.78), (5.75, y_front + 3.16, 4.78), .055, BRASS, kind=STL, n=8)
+    # 自動化掛彈捲揚台車（正對中央無人機機體上方，吊掛一枚黃銅環航空炸彈／飛彈準備掛載！）
+    box(m, (1.55, 1.15, .42), (0.0, y_front + 3.6, 4.26), STEEL, kind=ARM)
+    _cyl(m, (-.38, y_front + 3.6, 4.00), (-.38, y_front + 3.6, 3.58), .22, .22, RUST, n=14, kind=ARM, smooth=True)
+    _cyl(m, (.38, y_front + 3.6, 4.00), (.38, y_front + 3.6, 3.58), .22, .22, STEEL, n=14, kind=ARM, smooth=True)
+    for sx in (-1, 1):
+        rod(m, (sx * .28, y_front + 3.6, 3.58), (sx * .28, y_front + 3.6, 2.72), .035, STEEL, kind=STL, n=6)
+    # 掛彈夾爪橫樑＋吊掛中的無人機彈藥（黃銅彈箍＋尾翼＋紅頭尋標器）
+    box(m, (.92, .34, .18), (0.0, y_front + 3.6, 2.72), YEL, kind=ARM)
+    for sx in (-1, 1):
+        rod(m, (sx * .36, y_front + 3.6, 2.66), (sx * .20, y_front + 3.6, 2.38), .04, STEEL, kind=STL, n=6)
+    _cyl(m, (0, y_front + 3.05, 2.38), (0, y_front + 4.35, 2.38), .19, .18, CAMO[0], n=16, kind=ARM, smooth=True)
+    _cyl(m, (0, y_front + 3.05, 2.38), (0, y_front + 2.75, 2.38), .19, .05, RED, n=16, kind=GLOW)
+    _cap_ring(m, (0, y_front + 3.35, 2.38), (0, y_front + 3.45, 2.38), .21, .21, BRASS, n=16, kind=STL)
+    _cap_ring(m, (0, y_front + 3.95, 2.38), (0, y_front + 4.05, 2.38), .21, .21, BRASS, n=16, kind=STL)
+    box(m, (.56, .28, .05), (0, y_front + 4.24, 2.38), STEEL, kind=ARM)
+    box(m, (.05, .28, .56), (0, y_front + 4.24, 2.38), STEEL, kind=ARM)
+
+    # (b) 入口上方中央 AI 總控光學感測吊艙（平滑圓穹＋遮雨罩＋紅眼＋雙微天線）
     box(m, (.36, .36, .72), (0, y_front + 1.45, 4.95), STEEL, kind=ARM)
-    _cyl(m, (0, y_front + 1.45, 4.22), (0, y_front + 1.45, 4.62), .44, .38, STEEL, n=18, kind=ARM, smooth=True)
-    box(m, (.84, .74, .10), (0, y_front + 1.34, 4.64), STEEL, kind=ARM)
-    _cyl(m, (0, y_front + 1.06, 4.40), (0, y_front + .88, 4.40), .21, .19, BRASS, n=14, kind=STL)
-    _cyl(m, (0, y_front + .88, 4.40), (0, y_front + .80, 4.40), .14, .14, RED, n=14, kind=GLOW)
+    _cyl(m, (0, y_front + 1.45, 4.22), (0, y_front + 1.45, 4.62), .46, .38, STEEL, n=18, kind=ARM, smooth=True)
+    box(m, (.86, .76, .10), (0, y_front + 1.34, 4.64), STEEL, kind=ARM)
+    _cyl(m, (0, y_front + 1.06, 4.40), (0, y_front + .86, 4.40), .22, .19, BRASS, n=14, kind=STL)
+    _cyl(m, (0, y_front + .86, 4.40), (0, y_front + .78, 4.40), .14, .14, RED, n=14, kind=GLOW)
     for ax_ in (-.36, .36):
-        rod(m, (ax_, y_front + 1.45, 4.62), (ax_, y_front + 1.45, 5.10), .028, BRASS, kind=STL, n=6)
-    # (c) 內部四道暖白工作燈排
+        rod(m, (ax_, y_front + 1.45, 4.62), (ax_, y_front + 1.45, 5.14), .028, BRASS, kind=STL, n=6)
+
+    # (c) 內部三道暖白作業燈排（打亮整條無人機組裝線）
     for sy in (y_front + 2.2, y_front + 4.8, y_front + 7.4):
-        box(m, (6.2, .34, .14), (0, sy, 5.12), LITE, kind=GLOW)
-    # (d) 左牆 4 座 AI 控制機櫃（裝甲板 + 格柵 + CRT + 狀態燈）與黃銅線管橋
+        box(m, (6.4, .34, .14), (0, sy, 5.12), LITE, kind=GLOW)
+
+    # (d) 中央軌道自動組裝生產線：AGV 電動托架＋環形夾具＋組裝中的「AI 無人攔截機」機體（無人類駕駛艙！）
+    ey = y_front + 5.2
+    # 內凹供電作業溝槽（黃黑邊條＋格柵底）
+    for sx in (-1, 1):
+        box(m, (.16, 5.2, .08), (sx * 1.52, ey, .24), YEL, kind=STL)
+    for sy in (ey - 2.6, ey + 2.6):
+        box(m, (3.20, .16, .08), (0, sy, .24), YEL, kind=STL)
+    box(m, (2.88, 5.04, .05), (0, ey, .22), DARK, kind=GRL)
+    # 軌道式電動 AGV 生產載台
+    box(m, (1.85, 3.85, .26), (0, ey, .44), STEEL, kind=ARM)
+    box(m, (1.92, 3.92, .08), (0, ey, .58), YEL, kind=STL)
+    for wx_ in (-.85, .85):
+        for wy_ in (ey - 1.45, ey, ey + 1.45):
+            _cyl(m, (wx_ - .08, wy_, .30), (wx_ + .08, wy_, .30), .14, .14, DARK, n=10, kind=STL)
+    # 前後環形裝配夾具座（夾住正在製造的無人機機身）
+    for cy_ in (ey - 1.25, ey + 1.05):
+        box(m, (1.42, .22, .68), (0, cy_, .92), YEL, kind=ARM)
+        _cap_ring(m, (0, cy_ - .12, 1.38), (0, cy_ + .12, 1.38), .72, .72, STEEL, n=18, kind=ARM)
+    # 組裝中的 AI 無人攔截機機體（無座艙罩！平滑機身＋紅眼 AI 鼻錐＋短翼根樑＋尾段噴口）
+    _cyl(m, (0, ey - 2.05, 1.38), (0, ey - 1.15, 1.38), .22, .52, SLATE, n=20, kind=ARM, smooth=True)
+    _cyl(m, (0, ey - 2.22, 1.38), (0, ey - 2.05, 1.38), .10, .22, BRASS, n=16, kind=STL, smooth=True)
+    _cyl(m, (0, ey - 2.28, 1.38), (0, ey - 2.20, 1.38), .085, .085, RED, n=14, kind=GLOW)   # 無人機紅眼 AI 尋標鼻錐
+    _cyl(m, (0, ey - 1.15, 1.38), (0, ey + 1.55, 1.38), .52, .44, CAMO[0], n=20, kind=ARM, smooth=True)
+    _cyl(m, (0, ey + 1.55, 1.38), (0, ey + 2.35, 1.38), .44, .28, STEEL, n=18, kind=ARM, smooth=True)
+    _cyl(m, (0, ey + 2.35, 1.38), (0, ey + 2.52, 1.38), .24, .20, DARK, n=14, kind=STL)     # 噴射/推進尾口
+    # 機脊裝甲 AI 運算瘤（取代人類玻璃座艙！）
+    box(m, (.42, 1.25, .28), (0, ey - .25, 1.90), STEEL, kind=ARM)
+    box(m, (.24, .18, .12), (0, ey - .88, 1.94), RED, kind=GLOW)
+    # 左右半裝配機翼根樑（呈現正在組裝的半成品感）
+    for sx in (-1, 1):
+        box(m, (1.45, .95, .14), (sx * 1.15, ey - .05, 1.36), CAMO[1], kind=ARM)
+        box(m, (.88, .16, .10), (sx * 1.48, ey + .15, 1.46), BRASS, kind=STL)
+    # 垂直尾翼
+    box(m, (.12, .72, .92), (0, ey + 1.92, 2.02), CAMO[1], kind=ARM)
+
+    # (e) 兩側軌道式雙關節 AI 焊接／組裝機械臂（同步對準中央無人機機身施工！）
+    for sx in (-1, 1):
+        ax0 = sx * 2.95; ay0 = ey - .35
+        # 地面鋼製直線滑軌＋螺栓底座
+        box(m, (.58, 4.6, .16), (ax0, ey, .30), STEEL, kind=ARM)
+        box(m, (.44, .58, .38), (ax0, ay0, .54), YEL, kind=ARM)
+        _cyl(m, (ax0, ay0, .72), (ax0, ay0, 1.05), .32, .28, STEEL, n=14, kind=ARM, smooth=True)
+        # 下臂＋黃銅液壓缸＋肘關節鼓＋上臂＋發光焊接/校正探頭
+        p_sh = (ax0, ay0, 1.02)
+        p_el = (ax0 - sx * .58, ay0 - .18, 2.22)
+        p_wr = (sx * .82, ey - .10, 1.72)
+        rod(m, p_sh, p_el, .13, YEL, kind=STL, n=10)
+        rod(m, (ax0 + sx * .14, ay0, 1.10), (p_el[0] + sx * .12, p_el[1], p_el[2] - .18), .055, BRASS, kind=STL, n=8)
+        _cyl(m, (p_el[0], p_el[1] - .18, p_el[2]), (p_el[0], p_el[1] + .18, p_el[2]), .18, .18, STEEL, n=12, kind=ARM, smooth=True)
+        rod(m, p_el, p_wr, .095, STEEL, kind=STL, n=10)
+        box(m, (.28, .28, .22), p_wr, RUST, kind=ARM)
+        # 發光電漿焊接／雷射校正頭
+        _cyl(m, p_wr, (p_wr[0] - sx * .18, p_wr[1], p_wr[2] - .12), .055, .035, LITE if sx < 0 else RED, n=10, kind=GLOW)
+
+    # (f) 左牆：4 座 AI 主控計算機櫃＋高壓軌道變電櫃（取代人類 GPU 手推車與氣瓶架）
     for iy in (y_front + 2.8, y_front + 4.3, y_front + 5.8, y_front + 7.3):
-        box(m, (1.02, 1.28, 2.55), (-4.95, iy, 1.48), STEEL, kind=ARM)
-        box(m, (.10, 1.02, .96), (-4.42, iy, 1.08), DOOR, kind=GRL)
-        box(m, (.12, .96, .52), (-4.42, iy, 2.08), DARK, kind=0)
-        box(m, (.14, .22, .14), (-4.40, iy - .22, 2.48), RED, kind=GLOW)
-        box(m, (.14, .22, .14), (-4.40, iy + .22, 2.48), LITE, kind=GLOW)
-    rod(m, (-4.65, y_front + 2.8, 2.82), (-4.65, y_front + 1.45, 4.58), .10, BRASS, kind=STL, n=8)
+        box(m, (1.06, 1.28, 2.62), (-4.95, iy, 1.52), STEEL, kind=ARM)
+        box(m, (.10, 1.02, 1.00), (-4.40, iy, 1.08), DOOR, kind=GRL)
+        box(m, (.12, .96, .54), (-4.40, iy, 2.12), DARK, kind=0)
+        box(m, (.14, .22, .14), (-4.38, iy - .22, 2.52), RED, kind=GLOW)
+        box(m, (.14, .22, .14), (-4.38, iy + .22, 2.52), LITE, kind=GLOW)
+    # 頂部黃銅控制纜線橋（從 AI 主控機櫃分接給總控吊艙、天車與雙機械臂）
+    rod(m, (-4.65, y_front + 2.8, 2.90), (-4.65, y_front + 1.45, 4.58), .10, BRASS, kind=STL, n=8)
     rod(m, (-4.65, y_front + 1.45, 4.58), (-.36, y_front + 1.45, 4.58), .085, BRASS, kind=STL, n=8)
-    rod(m, (-4.65, y_front + 7.3, 2.82), (-4.65, y_front + 2.8, 2.82), .085, BRASS, kind=STL, n=8)
-    # (e) 右牆自動加油與彈藥掛載台＋雙閥錶盤＋彈藥箱
-    box(m, (1.28, 2.8, 1.42), (4.85, y_front + 4.6, .92), YEL, kind=ARM)
-    box(m, (1.08, 2.46, 1.00), (4.85, y_front + 4.6, 2.08), DOOR, kind=ARM)
-    box(m, (.12, 1.65, .58), (4.28, y_front + 4.6, 2.08), STEEL, kind=GRL)
-    rod(m, (4.55, y_front + 3.6, 2.25), (3.45, y_front + 2.55, 2.55), .095, BRASS, kind=STL, n=8)
-    rod(m, (5.45, y_front + 4.6, 1.95), (W / 2 - .35, y_front + 4.6, 1.95), .11, BRASS, kind=STL, n=8)
-    for cy in (y_front + 7.2, y_front + 8.3):
-        box(m, (.92, .92, .68), (4.85, cy, .56), CAMO[0], kind=ARM)
-        box(m, (.96, .96, .12), (4.85, cy, .92), STEEL, kind=ARM)
+    rod(m, (-4.65, y_front + 7.3, 2.90), (-4.65, y_front + 2.8, 2.90), .085, BRASS, kind=STL, n=8)
+    rod(m, (-4.65, ey - .35, 2.90), (-2.95, ey - .35, 1.02), .06, BRASS, kind=STL, n=8)
+    # 軌道供電變電櫃（緊貼左牆前端，粗黃銅匯流排直接進地板供電溝槽）
+    box(m, (.95, 1.35, 1.45), (-4.78, y_front + 1.45, .94), CAMO[0], kind=ARM)
+    box(m, (.12, .98, .72), (-4.28, y_front + 1.45, .94), STEEL, kind=GRL)
+    box(m, (.16, .24, .14), (-4.26, y_front + 1.45, 1.46), LITE, kind=GLOW)
+    rod(m, (-4.30, y_front + 1.45, .42), (-1.58, y_front + 2.8, .32), .065, YEL, kind=STL, n=8)
 
-    # (f) 中央地面檢修坑（黃黑警戒圍緣 + 凹陷格柵地板 + 4 座飛機頂高支架）
-    for sx in (-1, 1):
-        box(m, (.18, 4.6, .08), (sx * 1.48, y_front + 4.9, .24), YEL, kind=STL)
-    for sy in (y_front + 2.6, y_front + 7.2):
-        box(m, (3.14, .18, .08), (0, sy, .24), YEL, kind=STL)
-    box(m, (2.78, 4.4, .05), (0, y_front + 4.9, .22), DARK, kind=GRL)
-    for jx, jy in ((-2.0, y_front + 3.4), (2.0, y_front + 3.4), (-2.0, y_front + 6.4), (2.0, y_front + 6.4)):
-        _cyl(m, (jx, jy, .22), (jx, jy, .98), .07, .06, YEL, n=8, kind=STL)
-        _cyl(m, (jx, jy, .98), (jx, jy, 1.10), .13, .13, STEEL, n=10, kind=ARM)
-        for k in range(3):
-            a = k * math.tau / 3
-            rod(m, (jx, jy, .55), (jx + math.cos(a) * .30, jy + math.sin(a) * .30, .22), .035, STEEL, kind=STL, n=6)
+    # (g) 右牆：自動化彈藥輸送帶（滾輪軌＋3 枚待機黃銅箍航彈）＋自動加油探管基座（取代人類木桌與工具車）
+    # 電動彈藥輸送帶（從後方彈藥隔門一路送到前方機械臂旁）
+    cx_ = 4.55
+    box(m, (.88, 6.8, .18), (cx_, y_front + 5.6, .88), STEEL, kind=ARM)
+    for leg_y in (y_front + 2.6, y_front + 5.6, y_front + 8.6):
+        box(m, (.82, .22, .68), (cx_, leg_y, .52), YEL, kind=ARM)
+    # 輸送帶上的滾輪
+    for ri in range(12):
+        ry_ = y_front + 2.55 + ri * .55
+        _cyl(m, (cx_ - .36, ry_, .99), (cx_ + .36, ry_, .99), .045, .045, STEEL, n=8, kind=STL)
+    # 輸送帶上排隊等待掛載的 3 枚無人機飛彈／炸彈（黃銅箍＋紅頭感測）
+    for by_ in (y_front + 3.4, y_front + 5.3, y_front + 7.2):
+        _cyl(m, (cx_, by_ - .52, 1.24), (cx_, by_ + .52, 1.24), .17, .16, CAMO[0], n=14, kind=ARM, smooth=True)
+        _cyl(m, (cx_, by_ - .52, 1.24), (cx_, by_ - .74, 1.24), .17, .05, RED, n=14, kind=GLOW)
+        _cap_ring(m, (cx_, by_ - .26, 1.24), (cx_, by_ - .18, 1.24), .19, .19, BRASS, n=14, kind=STL)
+        _cap_ring(m, (cx_, by_ + .24, 1.24), (cx_, by_ + .32, 1.24), .19, .19, BRASS, n=14, kind=STL)
+    # 右牆自動化高壓加油泵站＋剛性對接輸油探臂（直通側面動力工作間）
+    box(m, (1.10, 1.85, 1.65), (5.05, y_front + 2.4, 1.04), YEL, kind=ARM)
+    box(m, (.96, 1.62, .92), (5.05, y_front + 2.4, 2.28), DOOR, kind=ARM)
+    box(m, (.12, 1.25, .52), (4.55, y_front + 2.4, 2.28), STEEL, kind=GRL)
+    rod(m, (4.72, y_front + 2.2, 2.38), (3.45, y_front + 2.45, 2.15), .09, BRASS, kind=STL, n=8)
+    rod(m, (5.55, y_front + 2.4, 1.85), (W / 2 - .35, y_front + 2.4, 1.85), .11, BRASS, kind=STL, n=8)
 
-    # (g) 中央引擎吊裝測試台（輪式黃色托架 + 倒 V12 航空發動機＋排氣管＋整流錐，正對天車機械臂！）
-    ey = y_front + 5.5
-    box(m, (1.65, 2.25, .14), (0, ey, .44), YEL, kind=ARM)
-    for wx_ in (-.72, .72):
-        for wy_ in (ey - .92, ey + .92):
-            _cyl(m, (wx_ - .08, wy_, .32), (wx_ + .08, wy_, .32), .14, .14, DARK, n=10, kind=STL)
-        rod(m, (wx_, ey - .85, .50), (wx_, ey - .45, 1.18), .05, STEEL, kind=STL, n=6)
-        rod(m, (wx_, ey + .85, .50), (wx_, ey + .45, 1.18), .05, STEEL, kind=STL, n=6)
-    # 引擎曲軸箱、V 型雙汽缸排、排氣短管、黃銅供油管與螺旋槳整流錐
-    _cyl(m, (0, ey - .82, 1.28), (0, ey + .78, 1.28), .40, .38, STEEL, n=14, kind=ARM, smooth=True)
-    for sx in (-1, 1):
-        box(m, (.36, 1.38, .48), (sx * .36, ey, 1.34), SLATE, kind=ARM)
-        for p in range(5):
-            py_ = ey - .52 + p * .26
-            rod(m, (sx * .52, py_, 1.36), (sx * .78, py_ + .04, 1.52), .045, RUST, kind=STL, n=6)
-    _cyl(m, (0, ey - .82, 1.28), (0, ey - 1.28, 1.28), .36, .10, CAMO[0], n=14, kind=ARM, smooth=True)
-    _cyl(m, (0, ey - .90, 1.28), (0, ey - .82, 1.28), .42, .42, YEL, n=14, kind=STL)
-    rod(m, (-.38, ey + .3, 1.65), (.38, ey + .3, 1.65), .045, BRASS, kind=STL, n=6)
-
-    # (h) 活動式黃色維修工作梯架（Rollgerüst，二戰機庫招牌配備）
-    sx0, sy0 = 2.85, y_front + 6.4
-    for lx in (sx0 - .62, sx0 + .62):
-        for ly in (sy0 - .85, sy0 + .85):
-            _cyl(m, (lx, ly, .20), (lx, ly, .36), .08, .08, DARK, n=8, kind=STL)
-            rod(m, (lx, ly, .34), (lx, ly, 2.25), .042, YEL, kind=STL, n=6)
-        rod(m, (lx, sy0 - .85, 2.25), (lx, sy0 + .85, 2.25), .04, YEL, kind=STL, n=6)
-        rod(m, (lx, sy0 - .85, 2.25), (lx, sy0 - .85, 3.05), .035, YEL, kind=STL, n=6)
-        rod(m, (lx, sy0 + .85, 2.25), (lx, sy0 + .85, 3.05), .035, YEL, kind=STL, n=6)
-        rod(m, (lx, sy0 - .85, 3.05), (lx, sy0 + .85, 3.05), .035, YEL, kind=STL, n=6)
-    box(m, (1.30, 1.76, .08), (sx0, sy0, 2.25), STEEL, kind=GRL)
-    # 傾斜攀爬階梯
-    for k in range(6):
-        t = (k + .5) / 6.0
-        box(m, (.96, .18, .05), (sx0, sy0 - 1.55 + t * .70, .42 + t * 1.78), YEL, kind=STL)
-    for lx in (sx0 - .48, sx0 + .48):
-        rod(m, (lx, sy0 - 1.62, .22), (lx, sy0 - .85, 2.25), .035, STEEL, kind=STL, n=6)
-
-    # (i) 地面電源車（GPU 啟動車＋黃色臍帶電纜連往 AI 線管）
-    gx, gy = -2.85, y_front + 2.85
-    box(m, (1.15, 1.75, .95), (gx, gy, .82), CAMO[0], kind=ARM)
-    box(m, (.88, .12, .52), (gx, gy - .88, .82), STEEL, kind=GRL)
-    box(m, (.48, .12, .32), (gx, gy - .88, 1.12), DARK, kind=0)
-    box(m, (.12, .12, .10), (gx - .14, gy - .92, 1.16), RED, kind=GLOW)
-    box(m, (.12, .12, .10), (gx + .14, gy - .92, 1.16), LITE, kind=GLOW)
-    for wx_ in (gx - .60, gx + .60):
-        for wy_ in (gy - .62, gy + .62):
-            _cyl(m, (wx_ - .07, wy_, .32), (wx_ + .07, wy_, .32), .18, .18, DARK, n=10, kind=STL)
-    rod(m, (gx, gy - .88, .48), (gx, gy - 1.48, .38), .038, STEEL, kind=STL, n=6)
-    _cyl(m, (gx + .28, gy + .55, 1.28), (gx + .28, gy + .55, 1.68), .07, .06, RUST, n=8, kind=ARM)
-    rod(m, (gx - .35, gy + .45, 1.28), (-4.45, gy + .45, 2.45), .05, YEL, kind=STL, n=6)
-
-    # (j) 壓縮氣體／氧氣鋼瓶架（4 支高壓鋼瓶＋黃銅調壓閥）
-    box(m, (1.65, .72, .12), (-4.55, y_front + 8.8, .26), STEEL, kind=ARM)
-    for i in range(4):
-        bx_ = -5.12 + i * .38
-        col_ = rgb(0x3f5e6e) if i < 2 else CAMO[1]
-        _cyl(m, (bx_, y_front + 8.8, .32), (bx_, y_front + 8.8, 1.68), .14, .14, col_, n=12, kind=ARM, smooth=True)
-        _cyl(m, (bx_, y_front + 8.8, 1.68), (bx_, y_front + 8.8, 1.84), .14, .05, col_, n=12, kind=ARM, smooth=True)
-        _cyl(m, (bx_, y_front + 8.8, 1.84), (bx_, y_front + 8.8, 1.98), .045, .045, BRASS, n=8, kind=STL)
-    for hz in (.88, 1.42):
-        rod(m, (-5.32, y_front + 8.62, hz), (-3.78, y_front + 8.62, hz), .03, YEL, kind=STL, n=6)
-
-    # (k) 內隔牆左右重型零件與彈藥貨架（塞滿木箱、備料筒與炸彈掛載罐）
+    # (h) 內隔牆左右：自動化垂直旋轉備料倉（存放沖壓機翼板與引擎整流環，從後方地庫不斷拉出組裝！）
     for side in (-1, 1):
-        rx0 = side * 3.85
-        ry0 = y_mid - 1.15
-        for px_ in (rx0 - 1.05, rx0 + 1.05):
-            for py_ in (ry0 - .42, ry0 + .42):
-                rod(m, (px_, py_, .22), (px_, py_, 2.55), .04, STEEL, kind=STL, n=6)
-        for sz in (.32, 1.08, 1.84, 2.48):
-            box(m, (2.22, .92, .08), (rx0, ry0, sz), STEEL, kind=ARM)
-        # 貨架上的木箱／彈藥箱／備用油桶／掛載彈體
-        box(m, (.76, .62, .56), (rx0 - .55, ry0, .64), WOOD, kind=WD)
-        box(m, (.72, .58, .48), (rx0 + .48, ry0, .60), CAMO[0], kind=ARM)
-        box(m, (.84, .60, .54), (rx0 + .35, ry0, 1.39), RUST, kind=ARM)
-        _cyl(m, (rx0 - .58, ry0, 1.12), (rx0 - .58, ry0, 1.72), .22, .22, CAMO[1], n=12, kind=ARM, smooth=True)
-        for k in range(2):
-            _cyl(m, (rx0 - .65 + k * 1.15, ry0 - .32, 2.08), (rx0 - .65 + k * 1.15, ry0 + .32, 2.08), .16, .14, BRASS if side > 0 else SLATE, n=12, kind=ARM, smooth=True)
+        rx0 = side * 3.85; ry0 = y_mid - .98
+        box(m, (2.15, .96, 2.65), (rx0, ry0, 1.52), STEEL, kind=ARM)
+        box(m, (1.88, .12, 2.25), (rx0, ry0 - .48, 1.52), DOOR, kind=GRL)
+        box(m, (1.92, .20, .18), (rx0, ry0 - .50, 2.74), YEL, kind=STL)
+        box(m, (.22, .16, .16), (rx0, ry0 - .54, 2.74), RED if side < 0 else LITE, kind=GLOW)
+        # 伸出的預製備料件（機翼板／環形殼體）
+        if side < 0:
+            for k in range(3):
+                box(m, (1.35, .52, .08), (rx0, ry0 - .62, .95 + k * .56), CAMO[k % 2], kind=ARM)
+        else:
+            for k in range(2):
+                _cap_ring(m, (rx0 - .48 + k * .96, ry0 - .68, 1.38), (rx0 - .48 + k * .96, ry0 - .44, 1.38), .34, .34, SLATE, n=16, kind=ARM)
 
-    # (l) 右牆工作台、紅色工具車、桌燈與消防水帶箱
-    wbx, wby = 4.95, y_front + 2.0
-    box(m, (1.05, 1.95, .10), (wbx, wby, 1.05), WOOD, kind=WD)
-    for lx in (wbx - .46, wbx + .46):
-        for ly in (wby - .88, wby + .88):
-            rod(m, (lx, ly, .22), (lx, ly, 1.04), .04, STEEL, kind=STL, n=6)
-    box(m, (.88, 1.72, .06), (wbx, wby, .42), STEEL, kind=ARM)
-    box(m, (.68, .76, .58), (wbx, wby - .38, .68), RED, kind=ARM)
-    box(m, (.24, .30, .20), (wbx - .22, wby + .42, 1.20), STEEL, kind=ARM)
-    rod(m, (wbx + .32, wby + .65, 1.10), (wbx + .15, wby + .45, 1.62), .03, STEEL, kind=STL, n=6)
-    box(m, (.22, .22, .14), (wbx + .12, wby + .42, 1.62), LITE, kind=GLOW)
-    # 消防水帶櫃
-    box(m, (.36, .78, .88), (wbx + .35, y_front + 9.25, 1.48), RED, kind=ARM)
-    _cyl(m, (wbx + .16, y_front + 9.25, 1.48), (wbx + .06, y_front + 9.25, 1.48), .26, .26, STEEL, n=12, kind=ARM)
-
-    # (m) 拱頂內兩條大型鍍鋅鋼通風風管
+    # (i) 拱頂內兩條大型鍍鋅鋼通風／排煙風管
     for sx in (-1, 1):
         dx = sx * 4.55; dz = 5.35
         box(m, (.62, BAY_D - 1.2, .48), (dx, y_front + BAY_D / 2, dz), SLATE, kind=ARM)
