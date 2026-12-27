@@ -316,7 +316,8 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 			return
 		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.15) * crowd
 		b.warned = false
-		b.aim_part = ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"][randi() % 8]
+		# 十幾秒才一發的重榴彈砲平射時瞄車體正中央，不賭手臂這種小目標；裝填快的砲才輪流挑部位打
+		b.aim_part = "hull" if not Spec.direct(u).is_empty() else ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"][randi() % 8]
 		ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true)
 		Gunfire.sound(m, Gunfire.tier(float(s.dmg), true))
 		if float(s.get("har", 0)) < 100.0:
