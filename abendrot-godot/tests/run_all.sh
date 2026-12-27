@@ -195,7 +195,16 @@ for P in fmg,tbmg,fv38,flak88 pak40,tbr35 pak43,c677,h669,r667 sfh; do one_case 
 wait
 for P in run fight leave,map bend,ring; do one_case 武裝列車$P armored-train --case=$P --nocine --at=40,420 --grace=999 --allopt & done
 wait
-one_case 隨機事件 random-events --nocine --at=-400,400 --grace=0 --calm
+one_case 隨機事件 random-events --nocine --at=-400,400 --grace=0 --calm &
+for P in deck muzzle; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --calm & done
+wait
+for P in fight home; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --allopt & done
+one_case 探照燈哨站 searchlight --nocine --at=-284,380 --grace=0 --calm --allopt &
+one_case 工事的坑 pits --nocine --at=-400,400 --grace=999 --calm &
+wait
+for P in emp mob air; do one_case 百科示範攻擊$P book-attack --part=$P --nocine --nofoes --at=-330,60 --grace=0 & done
+one_case 火箭砲連 rocket-battery --nocine --at=0,120 --grace=0 &
+wait
 for P in m272 c677,r667 h669; do one_case 準星停得住$P aim-steady --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 wait
 for P in 0 1 2; do one_case 打壞部位後換瞄$P next-part --half=$P --nocine --at=-400,400 --grace=999 --calm & done

@@ -281,6 +281,11 @@ func _observe(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> bool:
 			b.warned = false
 	return stop or b.lift > 0.0
 
+## 火箭車快裝填好、有人回報座標、座機在射程內：該停車對準了（不然倒車卡到樹籬去繞路的時候，會一路背對著目標開走，整輪不打）
+func _laying(u: Unit, b: EnemyAI.Brain, d: float) -> bool:
+	var s := b.spec
+	return str(s.get("mode", "")) == "rock" and (b.salvo > 0 or b.cooldown < 4.0) and Spec.in_reach(s, d) and ai.reported() and Spec.armed(u, b.reserve)
+
 ## 機動載具：保持距離、邊走邊打
 func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> void:
 	var s := b.spec
@@ -298,8 +303,15 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 		b.weave_tick = randf_range(3.0, 7.0)
 		b.weave = -1.0 if randf() < 0.5 else 1.0
 	_unstick(u, b, dt)
-	var special := _special_goal(u, b, d) if go else Vector3.INF
-	if special != Vector3.INF:            # 特殊走位：先轉向那個點再開過去（安魂彌撒包抄時跑得比較快）
+	var lay := go and _laying(u, b, d)
+	if lay:
+		b.detour = Vector3.INF
+	var special := _special_goal(u, b, d) if go and not lay else Vector3.INF
+	if lay:                               # 火箭車：停下來把車頭對準，齊射完再走
+		var before := u.yaw
+		u.yaw = rotate_toward(u.yaw, bearing, 0.5 * dt)
+		u.aim_yaw += u.yaw - before
+	elif special != Vector3.INF:            # 特殊走位：先轉向那個點再開過去（安魂彌撒包抄時跑得比較快）
 		var heading := atan2(special.x - u.pos.x, special.z - u.pos.z)
 		var v := float(s.get("v", 3.0)) * (0.7 if ai.fuel_short else 1.0) * (1.3 if str(s.get("role", "")) == "hu" and b.detour == Vector3.INF else 1.0)
 		if u.data.get("fod", false):
