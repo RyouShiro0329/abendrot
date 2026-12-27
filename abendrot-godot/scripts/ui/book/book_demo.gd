@@ -136,17 +136,47 @@ func _move(dt: float) -> void:
 	unit.vel = Vector3(sin(_angle), 0, cos(_angle)) * speed
 
 ## 瞄準：角度照戰場上真正的來（主人 2026-12-23：碉堡裡的砲往天空打、砲管穿出去——原本自己編了仰角）
-##   方向：左右掃，範圍是規格表的射界 arc；沒寫射界的，有砲塔就掃一百四十度，沒有砲塔的固定砲只打正前方
+##   方向：左右掃，範圍是規格表的射界 arc；沒有全向砲塔的固定戰鬥室／無砲塔載具不亂甩砲管，改用轉車身示意。
 ##   仰角：照 ai/gunnery.gd——火箭砲 0.7、海岸砲 0.25、其餘（直射砲、迫擊砲、榴彈砲）都是平的
+func _gun_arc() -> float:
+	var mode := str(_spec.get("mode", ""))
+	if mode == "rock" and str(_spec.get("tg", "")) == "":
+		return 0.0                          # 固定火箭架（輓歌 mob_tk 等）：鎖死在車體兩側，只靠轉車身
+	if _spec.get("arc") != null:
+		return float(_spec.arc)
+	if unit.kind == "h":                    # 斷頭台（Fallbeil）固定戰鬥室重型驅逐戰車：無 sp.arc，限制在 ±9°
+		return 0.16
+	if unit.kind == "g" or unit.kind == "z":
+		return 0.35                         # 固定機槍碉堡／刺蝟
+	if unit.is_static and str(_spec.get("tg", "")) == "":
+		return 0.0
+	if unit.data.get("tur") is NodePath:
+		var tur := unit.get_node_or_null(unit.data.tur)
+		if tur and tur.get_child_count() == 1 and not (tur.get_child(0) is MeshInstance3D) and tur.get_child(0).get_child_count() == 0:
+			return 0.0                      # 空的虛擬砲塔節點（沒有實際可轉的砲塔／砲盾）
+	return 1.2
+
+func _hull_turn_demo() -> bool:
+	if move_kind(unit) != "drive":
+		return false
+	if unit.kind == "h":
+		return true                         # 斷頭台固定戰鬥室
+	if _spec.get("arc") != null and float(_spec.arc) <= 0.65:
+		return true                         # 墳丘（0.20）、墓穴（0.24）、輓歌（0.60）等有限射界／固定架載具
+	return false
+
 func _aim(dt: float, firing: bool) -> void:
 	var mode := str(_spec.get("mode", ""))
-	var arc := 1.2
-	if _spec.get("arc") != null:
-		arc = float(_spec.arc)
-	elif unit.is_static and not (unit.data.get("tur") is NodePath):
-		arc = 0.0
-	var sweep := sin(_t * (0.35 if firing else 0.7)) * minf(arc, 1.2)
-	unit.aim_yaw = rotate_toward(unit.aim_yaw, unit.yaw + sweep, dt * 2.0)
+	var arc := _gun_arc()
+	var phase := _t * (0.35 if firing else 0.7)
+	if _hull_turn_demo():
+		var hull_want := sin(phase) * 0.45  # 約 ±26° 轉動車身瞄準
+		unit.yaw = rotate_toward(unit.yaw, _angle + hull_want, dt * (0.65 if firing else 0.9))
+		var gun_sweep := sin(phase * 1.4) * minf(arc, 0.24) if arc > 0.0 else 0.0
+		unit.aim_yaw = rotate_toward(unit.aim_yaw, unit.yaw + gun_sweep, dt * 1.2)
+	else:
+		var sweep := sin(phase) * minf(arc, 1.2)
+		unit.aim_yaw = rotate_toward(unit.aim_yaw, unit.yaw + sweep, dt * 2.0)
 	var want := 0.7 if mode == "rock" else (0.25 if mode == "coast" else 0.0)
 	unit.pitch = lerpf(unit.pitch, want, minf(1.0, dt * 2.5))
 
