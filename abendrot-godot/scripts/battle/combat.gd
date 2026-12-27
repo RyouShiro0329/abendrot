@@ -325,6 +325,26 @@ func refit(p: Part) -> void:
 			mi.visible = true
 			_solid(mi, true)
 
+## 整個部位飛出去，掛在它身上的東西跟著一起掉（battle/hanging.gd）
+func _come_off(p: Part, vel: Callable) -> void:
+	for m in Hanging.loose(p):                       # 不算部位的零件：飛出去的是複製品，本尊藏起來（和裝甲板一樣，敵人命中螢幕照著本尊的位置畫）
+		fx.debris.throw(Wreckage.copy(m, m.mesh, p.unit.obj), vel.call())
+		m.visible = false
+	for q: Part in [p] + Hanging.parts(p):
+		q.alive = false
+		q.hp = 0.0
+		for m in q.meshes.duplicate():
+			_detach(q, m, vel.call())
+
+## 還架著砲的砲架：燒黑、卡死在原地，不再擋砲彈（後面的砲、控制櫃才打得到）
+func _seize(p: Part) -> void:
+	p.set_burn(0.85)
+	for m in p.meshes:
+		for b in m.get_children():
+			if b is StaticBody3D:
+				p.unit.hit_rids.erase(b.get_rid())
+				b.queue_free()
+
 ## 部位被打掉。依部位種類決定後果：腿斷裂、風扇墜落、履帶斷、彈藥殉爆、裝甲板脫落、砲塔癱瘓或殉爆、火箭莢艙殉爆、引擎起火…
 func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 	if not p.alive:
@@ -372,16 +392,15 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		shaken.emit(0.4)
 		if not quiet:
 			noted.emit(c, p.label + " 斷裂", "r")
-	elif p.kind == "fan":
-		for m in p.meshes.duplicate():
-			_detach(p, m, vel.call())
+	elif p.kind == "fan" or Hanging.lifts(p):
+		_come_off(p, vel)
 		u.lost += 1
 		u.tilt_target.x += 0.12 if float(p.info.get("z", 0)) > 0.0 else -0.12
 		u.tilt_target.z += -0.12 if float(p.info.get("side", 0)) > 0.0 else 0.12
 		shaken.emit(0.35)
 		if not quiet:
 			noted.emit(c, p.label + " 摧毀", "r")
-		if u.lost > 1 or p.flag("crash"):
+		if u.lost > 1 or p.flag("crash") or Hanging.lifts(p):
 			u.mobile = false
 			u.drop_target = (u.body_height() if u.data.get("air", false) else float(u.data.get("bodyH", 1.0))) - Wreckage.rest(u)
 			if not quiet:
@@ -527,8 +546,10 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 					noted.emit(u.hull().center(), "油料起火　殉爆", "r")
 					kill(u, true))
 	else:
-		for m in p.meshes.duplicate():
-			_detach(p, m, vel.call())
+		if Hanging.carries_gun(p):
+			_seize(p)
+		else:
+			_come_off(p, vel)
 		if not quiet:
 			noted.emit(c, p.label + " 摧毀", "r")
 	if not u.is_player and u.alive and not _armed(u):

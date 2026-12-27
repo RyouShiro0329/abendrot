@@ -53,7 +53,7 @@ static func crash(u: Unit, fx: Fx, speed: float) -> void:
 		if pieces.is_empty():
 			continue
 		for mesh: Mesh in pieces.slice(1):
-			var bit := _copy(mi, mesh, u.obj)
+			var bit := copy(mi, mesh, u.obj)
 			fx.debris.throw(bit, _push(bit, u.pos, u.vel * speed * 0.6))
 		_wear(mi, pieces[0])
 	lie(u)
@@ -95,7 +95,7 @@ static func _pieces(mesh: Mesh) -> Array:
 static func _throw(mi: MeshInstance3D, fx: Fx, from: Vector3, vel: Vector3, obj: int) -> void:
 	var pieces := _pieces(mi.mesh)
 	for mesh: Mesh in pieces:
-		var bit := _copy(mi, mesh, obj)
+		var bit := copy(mi, mesh, obj)
 		fx.debris.throw(bit, _push(bit, from, vel))
 	if pieces.is_empty():
 		for c in mi.find_children("Ident", "MeshInstance3D", true, false):
@@ -111,7 +111,7 @@ static func _push(mi: MeshInstance3D, from: Vector3, vel: Vector3) -> Vector3:
 	return vel * randf_range(0.6, 1.0) + out * randf_range(1.5, 4.0) + Vector3(randf_range(-1, 1), randf_range(2.0, 4.5), randf_range(-1, 1))
 
 ## 同一個零件的另一塊：位置、材質照原本的
-static func _copy(mi: MeshInstance3D, mesh: Mesh, obj: int) -> MeshInstance3D:
+static func copy(mi: MeshInstance3D, mesh: Mesh, obj: int) -> MeshInstance3D:
 	var bit := MeshInstance3D.new()
 	bit.mesh = mesh
 	Gfx.dress(bit, mi.material_override, Gfx.ident_material(obj, 0.0))

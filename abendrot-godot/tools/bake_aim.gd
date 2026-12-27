@@ -5,8 +5,11 @@ extends SceneTree
 # 埋在地面以下的不算（迫擊砲坑）。外框正中間分數夠好的就不記，照舊瞄正中間。
 # 地面單位從水平方向看；飛行單位是從地面抬頭打，所以改從下方往上 30 度看。
 # 另外看瞄準點本身那條線打不打得到（佔 25 分）：三腳架這種細長的東西，周圍打得到、正中間卻是空的。
+# 車頂的小感測罩這種東西，只求「打得到車」會瞄到底下的砲塔，鎖著它卻永遠打不到它：
+#   選出來的點要是 12 個方向裡不到 FEW 個會先打到那個部位，就改用嚴格的算法重選（正中間那條線要打到選定的部位才算分）。會彎的腳不用嚴格算法，太計較反而一動就落空。
 # 用法：godot --headless --path abendrot-godot -s tools/bake_aim.gd      （全部約 5 分鐘；單位模型有更新時重跑；產生出來的，不手改）
 #       後面加 -- 檔名 檔名… 只重算那幾種，其他保留原樣
+#       要快就分四份同時跑：-- share=0/4 … share=3/4（各自寫到 data/aim_0.json…），全部跑完再跑一次 -- merge=4 合起來
 
 const DIRS := 12
 const R := 0.5            # 散布圈大約的半徑（主砲在 40 公尺左右）
@@ -17,6 +20,8 @@ const FULL := 6           # 候選點在外框各方向切幾格
 var _cell := 0.1
 var _r := R
 const AIR_PITCH := 0.52   # 打飛機的仰角（弧度）
+const FEW := 3
+var _strict := false      # 正在用嚴格的算法
 var _grids: Array = []    # 每個方向：{r, up, o0, y0, w, h, cells}
 
 func _initialize() -> void:
@@ -25,10 +30,23 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var only := OS.get_cmdline_user_args()
-	var out: Dictionary = {} if only.is_empty() else JSON.parse_string(FileAccess.get_file_as_string("res://assets/units/aim.json"))
+	var target := "res://assets/units/aim.json"
+	var share := PackedStringArray()
+	if only.size() == 1 and only[0].begins_with("merge="):
+		_merge(int(only[0].trim_prefix("merge=")), target)
+		return
+	if only.size() == 1 and only[0].begins_with("share="):
+		share = only[0].trim_prefix("share=").split("/")
+		target = "res://data/aim_%s.json" % share[0]
+		only = PackedStringArray()
+	var out: Dictionary = {} if only.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(target))
 	var n := 0
+	var turn := -1
 	for e: Dictionary in UnitCatalog.all():
 		var file := str(e.file)
+		turn += 1
+		if not share.is_empty() and turn % int(share[1]) != int(share[0]):
+			continue
 		if not only.is_empty() and not only.has(file):
 			continue
 		out.erase(file)
@@ -46,11 +64,19 @@ func _run() -> void:
 			if part.meshes.is_empty():
 				continue
 			var c := part.center()
+			_strict = false
 			var id := keys.find(k) + 1
 			var base := _score(c, id)
 			if base >= GOOD:
 				continue
 			var best := _search(part, id, c)
+			var spot: Vector3 = best[0] if best[1] > base + 0.05 else c
+			if _direct(spot, id) < FEW and not k.begins_with("leg"):
+				_strict = true
+				var firm := _search(part, id, c)
+				if _direct(firm[0], id) > _direct(spot, id):
+					best = firm
+					base = 0.0
 			if best[1] > base + 0.05:
 				var p: Vector3 = part.meshes[0].global_transform.affine_inverse() * (best[0] as Vector3)
 				if not out.has(file):
@@ -59,10 +85,22 @@ func _run() -> void:
 				n += 1
 				print("%s %s %s：%.2f → %.2f，中心高 %.2f → %.2f" % [file, u.data.get("name", ""), part.label, base, best[1], c.y - u.pos.y, best[0].y - u.pos.y])
 		u.free()
-	var f := FileAccess.open("res://assets/units/aim.json", FileAccess.WRITE)
+	_save(out, target)
+	print("寫好 %s：%d 種單位、%d 個部位" % [target.get_file(), out.size(), n])
+	quit()
+
+func _save(out: Dictionary, target: String) -> void:
+	var f := FileAccess.open(target, FileAccess.WRITE)
 	f.store_string(JSON.stringify(out, "", true) + "\n")
 	f.close()
-	print("寫好 aim.json：%d 種單位、%d 個部位" % [out.size(), n])
+
+## 分份算的結果合成一份
+func _merge(count: int, target: String) -> void:
+	var out := {}
+	for i in count:
+		out.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/aim_%d.json" % i)))
+	_save(out, target)
+	print("寫好 aim.json：%d 種單位" % out.size())
 	quit()
 
 func _box(meshes: Array) -> AABB:
@@ -128,9 +166,19 @@ func _score(p: Vector3, id: int) -> float:
 					continue
 				var v: int = g.cells[y * int(g.w) + x]
 				got += weight * (1.0 if v == id else (0.5 if v > 0 else 0.0))
-		var straight: bool = cx >= 0 and cy >= 0 and cx < int(g.w) and cy < int(g.h) and g.cells[cy * int(g.w) + cx] > 0
-		sum += 0.75 * got / total + (0.25 if straight else 0.0)
+		var v := _at(g, cx, cy)
+		sum += 0.75 * got / total + (0.25 if v == id or (v > 0 and not _strict) else 0.0)
 	return sum / DIRS
+
+func _at(g: Dictionary, x: int, y: int) -> int:
+	return g.cells[y * int(g.w) + x] if x >= 0 and y >= 0 and x < int(g.w) and y < int(g.h) else 0
+
+## 從幾個方向照著 p 打過去，會先打到那個部位
+func _direct(p: Vector3, id: int) -> int:
+	var n := 0
+	for g: Dictionary in _grids:
+		n += int(_at(g, roundi((p.dot(g.r) - float(g.o0)) / _cell), roundi((p.dot(g.up) - float(g.y0)) / _cell)) == id)
+	return n
 
 ## 外框裡切格子找分數最高的點；差不多好的（97% 以上）挑離正中間最近的，免得瞄準點跑到邊邊
 func _search(part: Part, id: int, c: Vector3) -> Array:

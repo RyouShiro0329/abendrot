@@ -121,6 +121,8 @@ static func effect(u: Unit, key: String) -> String:
 		return ""
 	if p.main:
 		return "本體。耐久歸零就是擊毀。" + ("裝甲分正面、側面、背面、頂面，繞到側後方比較好打穿。" if _faced(u, p) else "")
+	if Hanging.lifts(p):
+		return "升力來源。打掉就失去升力，墜毀。"
 	var role := role_of(u, key)
 	if EFFECT.has(role):
 		return EFFECT[role]

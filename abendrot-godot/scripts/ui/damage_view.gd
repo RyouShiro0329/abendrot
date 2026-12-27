@@ -192,7 +192,7 @@ func _process(dt: float) -> void:
 		return
 	var inv := _still()
 	for c in _clones:
-		var mi: MeshInstance3D = c[0]
+		var mi: Variant = c[0]           # 飛出去的零件太多會被清掉（fx/debris.gd 最多留 40 件），這時本尊已經不在了
 		var part: Part = c[2]
 		var m: ShaderMaterial = c[3]
 		var on := part == null or part.alive
