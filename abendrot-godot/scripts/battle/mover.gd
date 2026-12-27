@@ -11,25 +11,32 @@ const CLIMB := 0.5               # 爬矮坎的速度剩幾成
 static var pushed := -1
 
 const BUILDING_EIDS := ["c677", "h669", "r667", "m272", "fcp", "ost", "battgen"]
+const SOLID_PARTS := ["hull", "annex", "gen", "sw", "comp"]
 
-static func _unit_box(u: Unit) -> AABB:
-	if u.has_meta("_obb"):
-		return u.get_meta("_obb")
-	var bb := AABB()
-	var first := true
+## 回傳建築／碉堡每個實體部位各自的本地外殼 [[part_key, AABB], ...]：主體與室外機／發電機房／配電箱各有獨立緊密碰撞框，不合併成一塊空氣牆
+static func _unit_boxes(u: Unit) -> Array:
+	if u.has_meta("_obbs"):
+		return u.get_meta("_obbs")
+	var out: Array = []
+	var by_part := {}
 	var root := u.get_node_or_null(u.data.root) as Node3D if u.data.get("root") is NodePath else null
-	var hull_part := u.hull()
-	var src: Array = hull_part.meshes if hull_part != null and not hull_part.meshes.is_empty() else []
 	if root:
 		var to_root := root.global_transform.affine_inverse()
-		for mi in src:
-			if not is_instance_valid(mi) or not (mi is MeshInstance3D) or not (mi as MeshInstance3D).mesh or not mi.is_inside_tree():
+		for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
+			if not is_instance_valid(mi) or not mi.mesh or not mi.is_inside_tree():
 				continue
-			var b := to_root * (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).mesh.get_aabb()
-			bb = b if first else bb.merge(b)
-			first = false
-	u.set_meta("_obb", bb)
-	return bb
+			var pk := str(mi.get_meta("part", ""))
+			if not SOLID_PARTS.has(pk):
+				continue
+			var b := to_root * mi.global_transform * mi.mesh.get_aabb()
+			if by_part.has(pk):
+				by_part[pk] = (by_part[pk] as AABB).merge(b)
+			else:
+				by_part[pk] = b
+	for pk: String in by_part:
+		out.append([pk, by_part[pk]])
+	u.set_meta("_obbs", out)
+	return out
 
 ## 把 u 推出旋轉矩形外殼（OBB，只在水平 XZ 平面處理）。在框內也沿最近那面牆推回外面。
 static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
@@ -106,14 +113,17 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 			continue
 		u.pos.x += dx / d * (m - d)
 		u.pos.z += dz / d * (m - d)
-	for o: Unit in units:                            # 其他單位、建築、工事與殘骸
+	for o: Unit in units:                            # 其他單位、建築、工事、室外機與殘骸
 		if o == u or not is_instance_valid(o) or (o.data.get("air", false) and o.alive) or (flying and u.alive):
 			continue
 		if _is_building_unit(o) and o.data.get("root") is NodePath:
 			var rnode := o.get_node_or_null(o.data.root) as Node3D
 			if rnode and rnode.is_inside_tree() and o.pos.distance_to(u.pos) < 35.0:
-				if _obb_push(u, radius, rnode.global_transform, _unit_box(o)):
-					continue
+				for entry: Array in _unit_boxes(o):
+					var pk: String = entry[0]
+					if pk != "hull" and o.parts.has(pk) and not (o.parts[pk] as Part).alive:
+						continue                     # 已被打爆的室外機／發電機不再擋路
+					_obb_push(u, radius, rnode.global_transform, entry[1] as AABB)
 				continue
 		var dx := u.pos.x - o.pos.x
 		var dz := u.pos.z - o.pos.z
