@@ -85,6 +85,9 @@ func _ready() -> void:
 			if is_nan(yaw):
 				yaw = -PI / 2.0 if u.kind == "a" or u.kind == "g" or u.kind == "k" else 0.0
 			u.place(x, z, yaw)
+			if u.kind == "y" and u.hull() and not u.hull().meshes.is_empty():
+				var hb := u.hull().meshes[0].mesh.get_aabb()
+				map.grass.clear_rect(u.pos, u.yaw, maxf(absf(hb.position.x), absf(hb.end.x)) + 0.8, maxf(absf(hb.position.z), absf(hb.end.z)) + 0.8)
 			_wire(u)
 			combat.units.append(u)
 			ai.enlist(u, f)

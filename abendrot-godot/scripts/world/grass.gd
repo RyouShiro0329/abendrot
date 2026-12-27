@@ -13,6 +13,24 @@ var terrain: TerrainData
 var _mm := MultiMesh.new()
 var _at := Vector2.INF
 var _now := PackedVector2Array()         # 每一叢目前種在哪裡
+var _keepouts: Array = []                # 建築物地坪排除區：[cx, cz, cos_y, sin_y, hx, hz]
+
+## 排除一個旋轉矩形範圍內的草叢（機庫、油槽、指揮所等混凝土底座）
+func clear_rect(center: Vector3, yaw: float, half_x: float, half_z: float) -> void:
+	_keepouts.append([center.x, center.z, cos(-yaw), sin(-yaw), half_x, half_z])
+	_at = Vector2.INF
+
+func _in_keepout(x: float, z: float) -> bool:
+	for k: Array in _keepouts:
+		var dx := x - float(k[0])
+		var dz := z - float(k[1])
+		var c := float(k[2])
+		var s := float(k[3])
+		var lx := dx * c - dz * s
+		var lz := dx * s + dz * c
+		if absf(lx) <= float(k[4]) and absf(lz) <= float(k[5]):
+			return true
+	return false
 
 func build(terrain_data: TerrainData) -> void:
 	terrain = terrain_data
@@ -47,6 +65,7 @@ func follow(p: Vector3) -> void:
 		_now[i] = Vector2(x, z)
 		var w := terrain.slow(x, z)
 		var kind := terrain.surface(x, z)
-		var s := (0.7 + (i % 7) * 0.12) * (1.0 + w * 0.9) if kind == 0 or kind == 1 or kind == 11 else 0.0
+		var ok := (kind == 0 or kind == 1 or kind == 11) and not _in_keepout(x, z)
+		var s := (0.7 + (i % 7) * 0.12) * (1.0 + w * 0.9) if ok else 0.0
 		_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s * (1.0 + w * 0.8), s)), Vector3(x, terrain.height(x, z) - 0.02, z)))
 		_mm.set_instance_color(i, REED if w > 0.5 else COLORS[data.tints[i]])
