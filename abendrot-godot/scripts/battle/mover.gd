@@ -10,18 +10,22 @@ const CLIMB := 0.5               # 爬矮坎的速度剩幾成
 ## 上一次呼叫 block 時正頂著、還沒磨壞的線狀障礙物（樹籬、鐵絲網…）的序號；沒有是 -1
 static var pushed := -1
 
+const BUILDING_EIDS := ["c677", "h669", "r667", "m272", "fcp", "ost", "battgen"]
+
 static func _unit_box(u: Unit) -> AABB:
 	if u.has_meta("_obb"):
 		return u.get_meta("_obb")
 	var bb := AABB()
 	var first := true
 	var root := u.get_node_or_null(u.data.root) as Node3D if u.data.get("root") is NodePath else null
+	var hull_part := u.hull()
+	var src: Array = hull_part.meshes if hull_part != null and not hull_part.meshes.is_empty() else []
 	if root:
 		var to_root := root.global_transform.affine_inverse()
-		for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
-			if not is_instance_valid(mi) or not mi.mesh or not mi.is_inside_tree():
+		for mi in src:
+			if not is_instance_valid(mi) or not (mi is MeshInstance3D) or not (mi as MeshInstance3D).mesh or not mi.is_inside_tree():
 				continue
-			var b := to_root * mi.global_transform * mi.mesh.get_aabb()
+			var b := to_root * (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).mesh.get_aabb()
 			bb = b if first else bb.merge(b)
 			first = false
 	u.set_meta("_obb", bb)
@@ -58,7 +62,7 @@ static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
 	return true
 
 static func _is_building_unit(o: Unit) -> bool:
-	return o.is_static or (o.kind != "" and "ygoj".contains(o.kind))
+	return (o.kind != "" and "ygoj".contains(o.kind)) or BUILDING_EIDS.has(str(o.data.get("eid", "")))
 
 ## 回傳被硬擠而耗盡耐久的樹籬／鐵絲網／沙包／石牆的物件序號（沒有就是空的），呼叫的人負責把它打壞
 static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float) -> PackedInt32Array:
