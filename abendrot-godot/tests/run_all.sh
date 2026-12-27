@@ -201,6 +201,7 @@ one_case 鐵路網 rail-net --nocine --nofoes --at=-400,330 --grace=999 --calm &
 wait
 for P in mort rock,coast,how; do one_case 砲兵射程$P arty-range --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 one_case 建築毀損與牆 buildings --nocine --nofoes --at=-400,330 --grace=999 --calm &
+one_case 全圖實走 walk-map --nocine --at=-400,400 --grace=999 --calm &
 wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
@@ -259,6 +260,8 @@ say "四、特效與畫面比對（固定鏡位的比對只提醒，不算失敗
 # 特效：真的畫出來數像素（網點關時火光、硝煙、砲彈煙尾看不看得到、照在地上的光有沒有硬邊），這一項不過就算失敗
 OUT=$(timeout 150 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1600x720 --fixed-fps 60 -s tests/fx-look.gd -- --norotate --battle --nocine --nofoes --calm --grace=99 --seed=3 --at=-400,400 --orbit=0 2>&1); echo "$OUT" | grep "^戰場檢查 [通失]" | sed 's/^戰場檢查 //'
 if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then :; else echo "失敗 特效看不看得到"; FAIL=1; fi
+# 著色器寫錯只有開畫面才會報（開場時 render/preheat.gd 會把戰場用到的全部畫一次）
+if echo "$OUT" | grep -q "SHADER ERROR"; then echo "失敗 著色器編不過"; echo "$OUT" | grep -A3 "SHADER ERROR" | head -8; FAIL=1; else echo "通過 戰場用到的著色器都編得過"; fi
 # 右上角的敵人命中螢幕：主人指定不能改，選哪一種介面風格都要和換介面之前（第 151 版）拍的圖一樣，不一樣就算失敗
 for K in gold cockpit paper; do echo "（介面風格 $K）"
 D=$(mktemp -d); OUT=$(timeout 100 xvfb-run -a -s "-screen 0 1600x720x24" godot --path . --fixed-fps 30 --rendering-driver opengl3 --resolution 1600x720 -s tests/foe-screen.gd -- --norotate --battle --nocine --nofoes --seed=3 --grace=99 --skin=$K --out="$D" 2>&1); echo "$OUT" | grep "^戰場檢查 [通失]" | sed 's/^戰場檢查 //'

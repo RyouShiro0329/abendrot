@@ -49,7 +49,10 @@
 | `drone.py` | 空中雜魚無人機 `d_hull`（機身與導管）、`d_prop`（槳葉，四組共用）、`d_gun` |
 | `bomber.py` | 俯衝轟炸無人機 `b_hull`、`b_wingL`／`b_wingR`（含尾桁）、`b_prop`、`b_bomb` |
 | `spider.py` | 地面雜魚四足爬蟲 `n_body`、`n_tur`、`n_gun`、腿 `n_up`／`n_lo`／`n_ft` |
-| `train.py` | 武裝導彈列車 `r_loco`、`r_ltur`、`r_lgun`、車廂底盤 `r_deck`（三節共用）、砲車 `r_gtur`／`r_ggun`、導彈車 `r_ers`／`r_rkt`、防空車 `r_ftur`／`r_fgun`、燃料庫 `y_dep` |
+| `train.py` | 燃料庫 `y_dep`（列車已搬到 `pzug.py`） |
+| `pzug.py` | 武裝列車（2026-12-27 整列重做，每節獨立車體）：機關車 `r_loco`、機槍塔 `r_ltur`／`r_lgun`；砲車 `r_gdeck`、`r_gtur`、`r_ggun`；防空車 `r_fdeck`、`r_ftur`、`r_fgun`；導彈車 `r_mdeck`、`r_ers`（豎起架）、`r_rkt`（導彈） |
+| `tz.py` | 送葬列車（整台重做）：鐵軌 `tz_rail`、車體 `tz_body`、輪軸 `tz_whl`、砲塔 `tz_tur`、機砲 `tz_gun` |
+| `../blender/rkit.py` | 鐵道車輛共用零件：裝甲殼、側板、有輪緣的車輪、轉向架、車端緩衝器與連結器、車底構架 |
 | `silo.py` | 導彈基地 `o_silo`、`o_door`（井蓋）、`o_rkt`（彈道導彈）、雷達站 `j_mast`、`j_dish` |
 | `gen4.py` | 第四代 Götterdämmerung：`g4_hull`、`g4_core`（反應爐）、`g4_rtur`、`g4_rail`（軌道砲）、`g4_cap`（電容組）、`g4_rad`（散熱片）、`g4_beam`（光束砲）、`g4_up/lo/ft` |
 | `longgun.py` | 座機 88 長砲管 `p_c88`（機匣）、`p_b88`（砲管）；手臂種類肩部 `p_shHR`／`p_shHL`（重型臂）、`p_shLR`／`p_shLL`（輕型臂） |

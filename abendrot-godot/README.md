@@ -59,6 +59,8 @@
 | `scripts/battle/wreckage.gd` | 飛機墜毀：掉翅膀、折尾、機身躺在地上（貼地範圍 `assets/models/rest.json` 與斷開的模型 `*__cut0.res`… 由 `tools/bake_wreck.gd` 產生，**模型有更新時要重跑**） |
 | `scripts/battle/support.gd` | 友軍支援：空投、維修箱、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
 | `scripts/battle/repair.gd` | 座機的損壞與維修：各級扣多少性能、停擺後自動應急、停車大修、按住用備件（數值都在檔頭的表） |
+| `scripts/battle/engine_fire.gd`、`hanging.gd` | 引擎被打掉後持續燃燒；掛在別的部位上的東西跟著掉落 |
+| `scripts/battle/hit_tally.gd`、`ledger.gd`、`move_hints.gd` | 連射時傷害字合併成一段跳；當下就入帳的功勳與補給券；走路時的地形提示 |
 | `scripts/battle/demolition.gd` | 貼牆爆破：哪些目標能裝、安裝、倒數、引爆、份數（數值都在檔頭） |
 | `scripts/battle/repair_bill.gd` | 回基地的維修帳單：各部位幾張補給券、最多收這場收入的一半 |
 | `scripts/battle/settlement.gd` | 一場作戰的結算：發獎勵、扣維修費；作戰中定時記下戰果，中途關掉遊戲就在下次開啟時補結算 |
@@ -104,6 +106,13 @@
 | `scripts/ui/tag_marks.gd` | 曳光指示（天賦）的標記：被機砲打中的敵人頭上的小三角 |
 | `scripts/ui/damage_view.gd` | 受損圖的小畫面（右上角敵機、下方座機）：只畫一台單位，各部位依耐久上色 |
 | `scripts/ui/title_screen.gd` | 開始畫面：封面、雨、閃電、標題與按鈕淡入 |
+| `scripts/ui/title_scene.gd`、`title_account.gd` | 標題畫面會動的背景；左下的雲端帳號區（綁定 Google 後要顯示已綁定） |
+| `scripts/ui/apk_updater.gd`、`settings_preview.gd` | Android 版的遊戲內更新；設定頁的畫面預覽 |
+| `scripts/ui/battle_notes.gd`、`message_filter.gd` | 浮在戰場上的字；哪些戰場訊息要顯示（DESIGN「戰場提示」） |
+| `scripts/ui/scope_reticle.gd` | 瞄準鏡的各國分劃 |
+| `scripts/ui/battle/map_marks.gd`、`scripts/ui/tac_intel.gd`、`tac_support.gd` | 小地圖與戰術地圖共用的標記；戰術地圖右欄的敵情；友軍支援的航線與防空圈 |
+| `scripts/ui/book/book_data.gd`、`book_demo.gd` | 戰地百科的分類資料；動作展示 |
+| `scripts/fx/damage_smoke.gd` | 受損單位冒的煙與火（主人：煙只留給受損單位） |
 | `scripts/ui/tac_map.gd` | 戰術地圖本體：底圖、格線、分區、敵我標記，可以縮放拖曳、點格子 |
 | `scripts/ui/zone_map.gd` | 出擊頁的地點小地圖 |
 | `scripts/ui/hangar_view.gd` | 主選單後面的 3D 機庫與座機 |
@@ -143,12 +152,17 @@
 | `tools/blender/boats.py` | 登陸艇（完好與殘骸）、跳板、補給雪橇、軍艦的模型；轉檔用 `tools/import_flora.gd -- boats`，成品在 `assets/boats/`（**產生出來的，不手改**） |
 | `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`railway.py`、`tools/import_flora.gd` | 植被、障礙物、房屋、鐵路與橋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/`、`assets/railway/`。每次產生都會跑模型檢查（面朝內、破口） |
 | `tools/blender/turntable.py` | 列車砲轉車台會轉的鋼梁橋；轉檔用 `tools/import_flora.gd -- turntable`，成品在 `assets/turntable/`（**產生出來的，不手改**） |
+| `tools/blender/manor.py` | 指揮所莊園的座車、卡車、噴水池 |
 | `scripts/world/map_geo.gd` | 地圖的地理資料（低潮線、崖腳、谷口、鐵道、地雷、分區、戰術格）與地圖方位換算（`on_map`、`arrow`、`heading`：-x 是東）；各戰場程式都問它，不再各自寫死座標 |
 | `scripts/world/road_net.gd` | 道路網：把地圖的道路接成可以找路的圖 |
 | `tools/blender/buildings.py`、`tools/import_buildings.gd` | 任務目標建築（機庫、油庫、指揮所、雷達站）的新外形，換進 `assets/units/` 的單位檔；重新轉單位後要再跑一次 |
 | `tools/map/plan.py`、`tools/map/build_map.py` | 新地圖（代號 brv）的正本與產生工具：地形、工事地基、射界檢查、障礙物、民房與植被的擺放 |
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
 | `tools/bake_mods.mjs` | 把舊版整備改裝的選項說明轉成 `assets/data/mods.json`（**產生出來的，不手改**） |
+| `tools/bake_specs.mjs`、`tools/import_specs.gd` | 只更新單位的規格數字（射程、裝填、耐久），模型不動 |
+| `tools/map/rails.py` | 鐵路網的線形、縱坡與列車路線（`build_map.py` 呼叫；路線正本在 `plan.py`） |
+| `tools/next_version.sh` | 算出合併後會是第幾版（100＋Android 自動打包的次數），匯出時寫進遊戲 |
+| `tools/title/title_art.py` | 標題封面的前處理 |
 | `tools/bake_minimap.gd` | 照舊版做小地圖底圖 `assets/maps/<圖>/minimap.png`（樹籬、大型物件；**產生出來的，不手改**，地圖或場景物件更新時重跑） |
 | `tools/bake_font.py`、`unit_words.gd` | 收集程式、資料、單位模型檔裡用到的字，做成介面字型子集（`unit_words.gd` 由引擎讀出單位與部位名稱） |
 | `tools/bake_icons.py` | 用程式畫出全部圖示，排成圖集 |
@@ -191,6 +205,7 @@ Android APK：正式版由 GitHub Actions 打包（`.github/workflows/android-ap
 ```sh
 cd abendrot-godot/tools && node bake.mjs          # 需要 abendrot-game 的 node_modules
 godot --headless --path abendrot-godot -s tools/import_models.gd
+godot --headless --path abendrot-godot -s tools/import_models.gd -- --only=panzerlok,mob_tz     # 只換這幾台（檔名看 assets/units/catalog.json），別的單位不動，下面兩支補丁也不用跑
 godot --headless --path abendrot-godot -s tools/open_embrasure.gd    # H669 砲廓的射口在舊版模型裡被一片混凝土封住，每次重新轉檔都要挖開
 ```
 

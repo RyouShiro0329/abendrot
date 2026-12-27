@@ -189,14 +189,35 @@ func wreck(ammo: bool) -> void:
 	clear_flag()
 	for k in parts:
 		(parts[k] as Part).set_burn(0.8 if ammo else 0.35)
-	var body_h := body_height()
-	var floats: bool = data.get("air", false) or data.get("hover", false)          # 飛機與漂浮型：機腹貼到地面為止
-	drop_target = 1.15 if is_player else (body_h - Wreckage.rest(self) if floats else (2.4 if data.get("biped", false) else (1.25 if not _legs.is_empty() else 0.04)))
-	tilt_target = Vector3(randf_range(-0.14, 0.14), 0, randf_range(-0.14, 0.14))
+	_come_down()
 	burn = 30.0 if ammo else 12.0
 	if not data.get("air", false):          # 飛行中被打掉的照原本的速度往前掉（battle/ai/flight_pose.gd）
 		vel = Vector3.ZERO
 	set_process(true)
+
+## 擊毀後車體往下掉多少、歪多少。建築、工事、火砲陣地是蓋在地上的，不是車輛：留在原地，不沉也不歪（主人 2026-12-27）
+func _come_down() -> void:
+	drop_target = 0.0
+	tilt_target = Vector3.ZERO
+	if is_static:
+		return
+	if on_rails():                                    # 車輪還卡在鐵軌上：只往旁邊歪一點，不會車頭插進地裡
+		tilt_target.z = 0.03 if randf() < 0.5 else -0.03
+		return
+	tilt_target = Vector3(randf_range(-0.14, 0.14), 0, randf_range(-0.14, 0.14))
+	if is_player:
+		drop_target = 1.15
+	elif data.get("air", false) or data.get("hover", false):          # 飛機與漂浮型：機腹貼到地面為止
+		drop_target = body_height() - Wreckage.rest(self)
+	elif data.get("biped", false):
+		drop_target = 2.4
+	else:
+		drop_target = 0.04 if _legs.is_empty() else 1.25
+
+## 在鐵軌上跑的（武裝列車、送葬列車）
+func on_rails() -> bool:
+	var sp: Dictionary = data.get("sp", {}) if data.get("sp") is Dictionary else {}
+	return kind == "r" or sp.get("mv", "") == "rail"
 
 ## 車體離地的高度
 func body_height() -> float:

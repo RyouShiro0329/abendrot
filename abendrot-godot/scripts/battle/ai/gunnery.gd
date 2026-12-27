@@ -200,14 +200,10 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			scatter = minf(scatter, 3.0)
 		var t := _fall_point(base, exact, scatter * (1.0 if eye else 2.0))
 		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.2) * crowd
-		var heavy: bool = s.get("blast", false)           # 陵寢列車砲
-		ai.rockets.launch(u, m, t, 0.9 if heavy else 1.15, true, float(he[0]), float(he[1]))
-		Sound.i.artillery(m, 1.8) if heavy else Sound.i.cannon(m, 0.7)
-		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t), 0)).normalized(), "coast" if heavy else "mort")
+		ai.rockets.launch(u, m, t, 1.15, true, float(he[0]), float(he[1]))
+		Sound.i.cannon(m, 0.7)
+		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t), 0)).normalized(), "mort")
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), str(s.get("lbl", "迫擊砲落點")), "r")
-		if heavy:
-			ai.combat.shaken.emit(0.1)
-			ai.combat.announced.emit("陵寢列車砲開火：注意紅色落點")
 		_used(u, b)
 	elif mode == "coast":
 		var control := ai.observer_alive("fcp")     # 射擊指揮所還在，海岸砲才打得準

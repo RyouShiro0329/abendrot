@@ -1,6 +1,6 @@
 extends "res://tests/battle_case.gd"
 # 建築與工事毀掉以後（主人 2026-12-27：機庫壞掉的時候整個沉下去，檢查其他建築物是不是也會這樣）：
-# 一、每一種固定的建築、工事打掉後留在原地：不下沉、不歪斜，而且燒黑到看得出毀了。
+# 一、每一種不會動的東西（建築、工事、火砲陣地）打掉後留在原地：不下沉、不歪斜，而且燒黑到看得出毀了。
 #     第 168 版機庫沉 2.34 公尺、歪 7 度，指揮所沉 0.86，雷達站 0.48，油庫 0.30。
 # 二、機庫的牆就是牆：座機從四面走過去，停在牆面前面，不會隔著一大段空氣就被擋住，也不會穿進去。
 # 用法見 battle_case.gd；開場參數寫在 run_all.sh 的 sim_moves。
@@ -12,38 +12,61 @@ func cases() -> void:
 	await _fall()
 	_walls()
 
+## 三種毀法同時來：彈藥殉爆、失去戰力（沒有殉爆）、先把每個部位都打掉再擊毀。量的是車體模型本身有沒有動，不是外層節點。
+## 鐵道車輛順便一起量：車輪還在鐵軌上，只能歪一點點，不能車頭插進地裡（以前最多歪 10 度，10 公尺長的車廂等於插進去 0.9 公尺）
+const WAYS := ["殉爆", "失去戰力", "拆光部位"]
+
 func _fall() -> void:
 	for u: Unit in bt.combat.units.duplicate():
 		bt.combat.units.erase(u)
 	bt.player.place(-400.0, 330.0, 0.0)
 	var line := []
 	var bad := []
+	var rail := []
+	var off := []
 	for e: Dictionary in UnitCatalog.all():
-		if str(e.file).begins_with("pm_") or str(e.file).begins_with("player"):
-			continue
-		var u: Unit = bt.spawn(str(e.file), -400.0, 400.0, 0.3)
-		if not u.is_building() and u.kind != "e":
-			u.queue_free()
+		var set_: Array[Unit] = []
+		for k in WAYS.size():
+			set_.append(bt.spawn(str(e.file), -400.0 + 45.0 * k, 400.0, 0.3))
+		var u := set_[0]
+		if not u.is_static and not u.on_rails():
+			for x in set_:
+				x.queue_free()
 			continue
 		await wait(4)
-		var root_node := u.get_node(u.data.root) as Node3D
-		var y := root_node.global_position.y
-		var up := root_node.global_basis.y.normalized()
-		bt.combat.units.append(u)
-		bt.combat.kill(u, true)
-		await seconds(3.0)
-		var sink := y - root_node.global_position.y
-		var lean := rad_to_deg(up.angle_to(root_node.global_basis.y.normalized()))
-		var burn := 0.0
-		for m in u.hull().materials:
-			burn = maxf(burn, float(m.get_shader_parameter("burn")))
-		line.append(u.data.name)
-		if absf(sink) > 0.05 or lean > 0.5 or burn < 0.6:
-			bad.append("%s 沉 %.2f 公尺、歪 %.1f 度、燒黑 %.2f" % [u.data.name, sink, lean, burn])
+		var was := []
+		for x in set_:
+			var m := x.hull().meshes[0] as Node3D
+			was.append([m.global_position.y, m.global_basis.y.normalized()])
+			bt.combat.units.append(x)
+		for k in WAYS.size():
+			if k == 2:
+				for key: String in set_[k].parts:
+					var part: Part = set_[k].parts[key]
+					if part.alive and part != set_[k].hull():
+						bt.combat.break_part(part, Vector3.UP, true)
+			bt.combat.kill(set_[k], k == 0)
+		await seconds(4.0)
+		for k in WAYS.size():
+			var x := set_[k]
+			var m := x.hull().meshes[0] as Node3D
+			var sink: float = was[k][0] - m.global_position.y
+			var lean := rad_to_deg((was[k][1] as Vector3).angle_to(m.global_basis.y.normalized()))
+			var burn := 0.0
+			for mat in x.hull().materials:
+				burn = maxf(burn, float(mat.get_shader_parameter("burn")))
+			var what := "%s（%s）沉 %.2f 公尺、歪 %.1f 度、燒黑 %.2f" % [x.data.name, WAYS[k], sink, lean, burn]
+			if u.is_static and (absf(sink) > 0.05 or lean > 0.5 or burn < 0.3):
+				bad.append(what)
+			elif not u.is_static and (absf(sink) > 0.1 or lean > 3.0):
+				off.append(what)
+		(line if u.is_static else rail).append(u.data.name)
 		bt.combat.wrecks.clear()
-		u.queue_free()
+		for x in set_:
+			x.queue_free()
 		await wait(1)
-	say(line.size() >= 20 and bad.is_empty(), "建築與工事毀掉後留在原地、看得出燒毀", "%d 種%s" % [line.size(), "都沒有下沉、歪斜" if bad.is_empty() else "，有問題：" + "　".join(bad)])
+	say(line.size() >= 27 and bad.is_empty(), "建築、工事、砲位毀掉後留在原地、看得出燒毀", "%d 種、三種毀法%s" % [line.size(), "都沒有下沉、歪斜" if bad.is_empty() else "，有問題：" + "　".join(bad)])
+	say(rail.size() >= 5 and off.is_empty(), "鐵道車輛毀掉後還在鐵軌上", "%d 種%s" % [rail.size(), "都沒有插進地裡" if off.is_empty() else "，有問題：" + "　".join(off)])
 
 ## 機庫外牆（公尺，建築自己的座標）：左右 17.0（右側有彈藥庫、左側有發電機屋再往外）、前 13.1、後 11.7
 func _walls() -> void:
