@@ -53,6 +53,8 @@
 | `scripts/battle/ai/rail_gun.gd` | 陵寢列車砲：開場沿鐵軌開到轉車台、連同鋼梁一起轉向目標、照偵察機的座標砲擊（數值都在檔頭） |
 | `scripts/battle/ai/flight_pose.gd` | 飛行單位的姿勢與墜落 |
 | `scripts/battle/events.gd`、`event_deck.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機、武裝列車）；多久抽一次、輪到誰在 `event_deck.gd` |
+| `scripts/battle/air_raid.gd` | 機場空襲派哪幾架來：四種雙機編隊輪流、待太久返航、飛回機庫補備機 |
+| `scripts/battle/searchlight.gd` | 哨站的探照燈：左右掃、照住座機、連續照住就把座標報給砲兵；光柱的樣子在 `shaders/searchlight.gdshader` |
 | `scripts/battle/armored_train.gd`、`rail_path.gd`、`rail_traffic.gd`、`train_guns.gd` | 武裝列車巡邏：怎麼開、脫鉤、離場；路線的幾何；鐵軌上有沒有被佔住、從哪裡進場；車廂的武器規格 |
 | `scripts/battle/gun_recon.gd` | 替列車砲標定座標的偵察機：什麼時候派、怎麼飛、什麼時候返航 |
 | `scripts/battle/fall_mark.gd` | 敵方大口徑砲彈的紅色落點圈（目前只有列車砲用） |
@@ -94,6 +96,7 @@
 | `scripts/world/game_map.gd` | 一張作戰地圖：載入地面、場景物件、草叢與地圖資料；排出每次出擊的敵方編成；命中外形同一種網格共用一份，座機附近平常就建好，遠處在有砲彈飛過或有人要看過去時才建 |
 | `scripts/world/terrain_data.gd` | 地面資料與查詢：高度、地表種類、減速、深水、陡坡 |
 | `scripts/world/terrain.gd` | 把地面畫出來（切成一塊塊，看不到的不畫） |
+| `scripts/world/pits.gd` | 工事挖在地裡的坑：坑口在哪（規格表的 `dig`）、把地面剪開、不讓座機走進去、砲彈飛得進去 |
 | `scripts/world/grass.gd`、`grass_data.gd` | 跟著座機走的草地 |
 | `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
 | `scripts/input/touch_controls.gd` | 觸控與鍵鼠輸入：多指各管各的（按鍵、搖桿、轉鏡頭）、開火鍵拖曳與取消；鍵盤用引擎的按鍵對應（InputMap）登記 |
@@ -112,6 +115,8 @@
 | `scripts/ui/scope_reticle.gd` | 瞄準鏡的各國分劃 |
 | `scripts/ui/battle/map_marks.gd`、`scripts/ui/tac_intel.gd`、`tac_support.gd` | 小地圖與戰術地圖共用的標記；戰術地圖右欄的敵情；友軍支援的航線與防空圈 |
 | `scripts/ui/book/book_data.gd`、`book_demo.gd` | 戰地百科的分類資料；動作展示 |
+| `scripts/ui/book/book_arms.gd`、`book_fire.gd` | 百科開火示範：每種單位有哪些武器（數值一律讀戰場的規格，兩邊才會一樣）；怎麼播 |
+| `scripts/fx/beam.gd` | 第四代的軌道砲、光束砲與充能的光 |
 | `scripts/fx/damage_smoke.gd` | 受損單位冒的煙與火（主人：煙只留給受損單位） |
 | `scripts/ui/tac_map.gd` | 戰術地圖本體：底圖、格線、分區、敵我標記，可以縮放拖曳、點格子 |
 | `scripts/ui/zone_map.gd` | 出擊頁的地點小地圖 |

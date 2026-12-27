@@ -37,9 +37,9 @@
 | `undertaker.py` | 送葬者低矮砲塔 `u_tur`、火箭莢艙 `u_pod` |
 | `tank_art.py` | 守墓人 `t_*`、喪鐘榴彈砲 `a_*` |
 | `rkmount.py` | 座機火箭莢艙臂座 `p_rkmR`、`p_rkmL` |
-| `fort.py` | 機槍碉堡 `g_hull`、`g_mg` |
+| `fort.py` | 機槍碉堡 `g_hull`、`g_mg`（Godot 版 2026-12-28 起改用 `mgb.py`） |
 | `newunits.py` | 八八型反戰車砲 `k_*`、斷頭台 `h_*`、肩掛飛彈 `s_pod`、座機背部飛彈架 `p_msl` |
-| `quad.py` | 四聯裝防空機槍 `q_*` |
+| `quad.py` | 四聯裝防空機槍 `q_*`（Godot 版 2026-12-28 起改用 `q151.py`） |
 | `indep.py` | 拆掉共用：坦克專用砲塔與主砲 `t_tur`／`t_gun`／`t_opt`／`t_mg`、榴彈砲測距儀 `a_opt`、送葬者專用車體與腿 `u_*` |
 | `backgun.py` | 敵方背掛榴彈砲 `b_how`、座機背掛曲射砲 `p_how` |
 | `igel.py` | 雜魚刺蝟自爆輪 `z_whl`（輪胎，遊戲內滾動）、`z_hub`（炸藥艙） |
@@ -59,6 +59,12 @@
 | `addon.py` | 座機加掛裝甲 `p_adF`（正面）、`p_adSR`／`p_adSL`（兩側） |
 | `scout.py` | 偵察型窺伺者（氣墊偵察艇）`s_hull`、`s_fan`、`s_prop`、`s_tur`、`s_gun`、`s_mast` |
 | `plane.py` | 空投運輸機 `x_plane`、螺旋槳 `x_prop`（1/5 比例建模，`hq.js` 的 `transport()` 放大 5 倍；配色 `PAL.air`） |
+| `tv.py`、`rb.py`、`th.py` | 第一代飛機翻新（2026-12-28）：報死鳥觀測機 `tv_*`、渡鴉攻擊機 `rb_*`、鬼臉天蛾雙旋翼直升機 `th_*` |
+| `tvp.py`、`thp.py` | 報死鳥、鬼臉天蛾的「試做版本」`tvp_*`、`thp_*`：歸第三代，先只放百科 |
+| `opel.py` | 3.7 公分 FlaK 36 的 Opel 卡車 `op_*`（千斤頂 `op_jack` 獨立，開車時往上收） |
+| `q151.py`、`mgb.py` | Flakvierling 151 四聯機槍 `qv_*`；MG-Bunker 環形射口機槍碉堡 `mb_*` |
+| `wach.py` | 哨站 `wt_*`：木造塔、武器、屋頂探照燈、發電機 |
+| `../blender/check_*.py` | 出廠檢查：砲塔 360 度掃掠、碉堡與四聯機槍的射口、Opel 的俯仰、哨站、大黃蜂 |
 
 ## 其他
 
