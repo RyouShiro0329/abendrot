@@ -57,6 +57,8 @@ func _process(dt: float) -> void:
 	var keep: Array[Shell] = []
 	for s in _shells:
 		s.t += dt
+		if s.home and not s.home.alive and s.home.unit.alive:      # 追蹤的部位半路上被打掉了：改追本體，不要還往壞掉的地方飛
+			s.home = s.home.unit.hull()
 		if s.home and s.t > 0.35 and s.home.alive and s.home.unit.alive:   # 飛彈：發射 0.35 秒後轉向追蹤鎖定的部位
 			var want := (s.home.aim_point() - s.p).normalized() * maxf(34.0, s.v.length())
 			s.v = s.v.lerp(want, minf(1.0, dt * 3.2))

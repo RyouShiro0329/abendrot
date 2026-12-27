@@ -20,14 +20,14 @@ static func ground(t: TerrainData) -> ImageTexture:
 	img.flip_x()                                   # 底圖第一欄是 -x，也就是東邊
 	return ImageTexture.create_from_image(img)
 
-static var _tracks := {}                          # 地圖代號 → 鐵路折線（正線、支線、側線）
+static var _tracks := {}                          # 地圖代號 → 每條鐵路的折線
 
 ## 在地圖上標出鐵路：黑底白段的鐵路圖例（主人 2026-12-27：看不出地圖上有鐵軌）。at 把世界的 x、z 換成畫面位置，w 是線寬（像素）
 static func railway(on: CanvasItem, map_key: String, at: Callable, w: float) -> void:
 	if not _tracks.has(map_key):
 		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/%s/map.json" % map_key))
 		var geo: Dictionary = info.get("geo", {})
-		_tracks[map_key] = [geo.get("rail", []), geo.get("spur", [])] + geo.get("sidings", [])
+		_tracks[map_key] = geo.get("tracks", [])
 	for line: Array in _tracks[map_key]:
 		var pts := PackedVector2Array()
 		for p: Array in line:

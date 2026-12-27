@@ -11,6 +11,7 @@ from scipy.spatial import cKDTree
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plan as P
+import rails as RL
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'map', P.KEY)
 os.makedirs(OUT, exist_ok=True)
@@ -50,25 +51,17 @@ def ellipse(cx, cz, rx, rz):
 
 # ================= 道路與鐵道（先算好：後面的橋、擺放、檢查都要用） =================
 roads = [dict(r, q=smooth_line(r['p'])) for r in P.ROADS]
-rail = smooth_line(P.RAIL); spur = smooth_line(P.SPUR)
+lines = RL.lay(P.TRACKS, smooth_line)                                              # 鐵路網：{線名: 每公尺一點的曲線}（rails.py）
 d_road = np.full((GH, GW), 999.); w_road = np.full((GH, GW), 2.4)
 for rd in roads:
     d_ = dist_to([rd['q']]); nearer = d_ < d_road
     w_road = np.where(nearer, rd['w'], w_road); d_road = np.minimum(d_road, d_)
-def side_line(z0, z1, off):
-    """和正線平行的側線：取正線在 z0～z1 之間的那一段往旁邊平移 off 公尺，兩頭各用一小段斜線接回正線（道岔）。"""
-    sg = np.hypot(np.diff(rail[:, 0]), np.diff(rail[:, 1])); s_ = np.concatenate([[0], np.cumsum(sg)]); t_ = np.arange(0, s_[-1], 1.0)
-    fine = np.stack([np.interp(t_, s_, rail[:, 0]), np.interp(t_, s_, rail[:, 1])], 1)          # 正線每公尺一點（岔出去的曲線才會順）
-    seg = fine[(fine[:, 1] >= z0) & (fine[:, 1] <= z1)]; out = []
-    for i, (x, z) in enumerate(seg):
-        a_, b_ = seg[max(i - 3, 0)], seg[min(i + 3, len(seg) - 1)]; tx, tz = b_[0] - a_[0], b_[1] - a_[1]; L_ = math.hypot(tx, tz) or 1
-        k = float(sm(0.0, 1.0, min(1.0, i / 34.0, (len(seg) - 1 - i) / 34.0)))                   # 兩頭 34 公尺內用平滑的曲線岔出去（不能有折角）
-        sgn = 1 if tz >= 0 else -1
-        out.append((x + tz / L_ * off * k * sgn, z - tx / L_ * off * k * sgn))
-    return np.array(out)
-sidings = [side_line(sd['z'][0], sd['z'][1], sd['off']) for sd in P.SIDINGS]
-d_rail = dist_to([rail, spur] + sidings)
-on_way = (d_road < w_road + 2.8) | (d_rail < 3.4)                                  # 路面與路基（含路肩）。多留一點：距離是從格子算的，斜向的路會有將近一公尺的誤差，留太少橋邊的護欄會掉到橋面外
+d_rail = dist_to(lines.values())
+TT = P.TURNTABLE; tt_ln = lines[TT['on']]; tt_k = RL.near(tt_ln, TT['at']); TX, TZ = tt_ln[tt_k]      # 列車砲的轉車台
+d_tt = np.hypot(X - TX, Z - TZ)
+d_rail = np.where(d_tt < TT['r'] + 1.5, np.minimum(d_rail, np.maximum(0, d_tt - TT['r'])), d_rail)      # 轉車台整塊都算鐵道：上面不能放東西
+on_road = d_road < w_road + 2.8
+on_way = on_road | (d_rail < 3.4)                                  # 路面與路基（含路肩）。多留一點：距離是從格子算的，斜向的路會有將近一公尺的誤差，留太少橋邊的護欄會掉到橋面外
 def cell(a, x, z): return a[int(np.clip(z - GZ0, 0, GH - 1)), int(np.clip(x - GX0, 0, GW - 1))]
 def way_hit(x, z, r):
     """這個位置（半徑 r）有沒有壓到道路或鐵道。回傳壓到的是哪一種，沒壓到回傳空字串。"""
@@ -135,15 +128,16 @@ on_land = (u > -4)
 h_dry = h.copy()
 h = np.where(on_land, np.minimum(h, valley), h)
 h = np.where(on_land, h * (1 - marsh) + np.minimum(h, wl + .15 + .25 * noise(8, 10)) * marsh, h)
-# 橋與堤道：道路、鐵道跨過河和沼澤的地方，路基不挖掉——橋面比水面高 1.8 公尺（沼澤上的堤道高 0.9），兩頭順著接回岸上
-span = on_way & on_land & (d_riv < wr + 9)                                        # 河上的橋身（含兩岸橋台）：橋面是平的
-bridge = on_way & on_land & ((d_riv < wr + 9) | (marsh > .15))
+# 橋與堤道：道路跨過河和沼澤的地方（鐵路橋的高度照縱坡，另外算），路基不挖掉——橋面比水面高 1.8 公尺（沼澤上的堤道高 0.9），兩頭順著接回岸上
+span = on_road & on_land & (d_riv < wr + 9)                                        # 河上的橋身（含兩岸橋台）：橋面是平的
+bridge = on_road & on_land & ((d_riv < wr + 9) | (marsh > .15))
 deck = wl + np.where(d_riv < wr + 9, 1.8, .9)
-k_app = sm(34.0, 9.0, d_riv - wr) * (on_way & on_land)                             # 引道：離河 9～34 公尺之間，從原本的地面慢慢接到橋面高度
-h = np.where(on_way & on_land & ~span, h * (1 - k_app) + np.maximum(h, np.minimum(h_dry, deck) * 0 + (wl + 1.8)) * k_app * (h_dry < wl + 1.8) + h * k_app * (h_dry >= wl + 1.8), h)
+k_app = sm(34.0, 9.0, d_riv - wr) * (on_road & on_land)                             # 引道：離河 9～34 公尺之間，從原本的地面慢慢接到橋面高度
+h = np.where(on_road & on_land & ~span, h * (1 - k_app) + np.maximum(h, np.minimum(h_dry, deck) * 0 + (wl + 1.8)) * k_app * (h_dry < wl + 1.8) + h * k_app * (h_dry >= wl + 1.8), h)
 span_open = span & (d_riv < wr + 1.6)                                               # 橋下：河道不填，橋面是另外的模型（遊戲裡這塊範圍的高度算橋面）
 h = np.where(span & ~span_open, wl + 1.8, h)                                         # 兩岸的橋台
 h = np.where(bridge & ~span, np.maximum(h, np.minimum(h_dry, deck)), h)
+rail_open = (d_rail < 3.4) & on_land & (d_riv < wr + 1.6)                           # 鐵路橋下：河道不填
 # 小溪：窄而淺，走得過去但會慢
 stream = smooth_line(P.STREAM)
 d_str = dist_to([stream])
@@ -321,8 +315,8 @@ turf = (dh > .3) & land_ok; C[turf] = (106, 122, 72); T[turf] = 0
 dug = (dh < -.3) & land_ok; C[dug] = (116, 100, 74); T[dug] = 8
 C[at_ditch] = (104, 86, 64); T[at_ditch] = 8
 T[creek | pond] = 4; C[creek] = (96, 118, 116); C[pond] = (84, 108, 112)
-riv = (d_riv < wr) & on_land & ~bridge
-riv_under = (d_riv < wr) & on_land & span_open                                        # 橋下的河面（畫面上是水，遊戲規則上是橋）
+riv = (d_riv < wr) & on_land & ~bridge & ~rail_open
+riv_under = (d_riv < wr) & on_land & (span_open | rail_open)                                        # 橋下的河面（畫面上是水，遊戲規則上是橋）
 ford = np.zeros_like(riv)
 for fz in P.FORDS: ford |= riv & (np.abs(Z - fz) < 9)
 T[riv | riv_under] = 4; C[riv | riv_under] = (86, 112, 124); C[ford] = (112, 122, 110)
@@ -334,16 +328,17 @@ C = np.clip(C, 0, 255)
 feat = np.full((GH, GW, 3), 255, np.uint8); feat[..., 1] = 0
 feat[..., 2] = np.where(on_land, np.clip(d_riv * 10, 0, 250), 255).astype(np.uint8)
 TG = T.copy(); CG = C.copy()                                                         # 給遊戲規則用的底圖：道路也畫上去
-TG[span_open] = 5; CG[span_open] = (122, 116, 104)                                    # 橋面算路
-water = (T == 3) | ((T == 4) & (d_riv < wr) & ~span_open)
-for lines, w, kind, typ, col in [([r['q'] for r in roads if not r['pv'] and r['w'] > 2], 2.4, 1, 5, (128, 104, 78)), ([r['q'] for r in roads if not r['pv'] and r['w'] <= 2], 1.8, 1, 5, (128, 104, 78)),
+TG[span_open | rail_open] = 5; CG[span_open | rail_open] = (122, 116, 104)                                    # 橋面算路
+water = (T == 3) | ((T == 4) & (d_riv < wr) & ~span_open & ~rail_open)
+for lns, w, kind, typ, col in [([r['q'] for r in roads if not r['pv'] and r['w'] > 2], 2.4, 1, 5, (128, 104, 78)), ([r['q'] for r in roads if not r['pv'] and r['w'] <= 2], 1.8, 1, 5, (128, 104, 78)),
                                  ([r['q'] for r in roads if r['pv'] and r['w'] < 3], 2.6, 2, 5, (122, 116, 104)), ([r['q'] for r in roads if r['pv'] and r['w'] >= 3], 3.2, 2, 5, (122, 116, 104)),
-                                 ([rail, spur] + sidings, 2.6, 3, 6, (96, 88, 80)), (ditches, 3.6, 5, 8, (104, 86, 64))]:
-    if not lines: continue
-    d = dist_to(lines); v = np.clip(d / w * 100, 0, 255)
+                                 (list(lines.values()), 2.6, 3, 6, (96, 88, 80)), (ditches, 3.6, 5, 8, (104, 86, 64))]:
+    if not lns: continue
+    d = dist_to(lns); v = np.clip(d / w * 100, 0, 255)
     take = (v < 250) & ~water & ((feat[..., 1] == 0) | (v < feat[..., 0]))
     feat[..., 0][take] = v[take].astype(np.uint8); feat[..., 1][take] = kind
     on = (d <= w) & ~water; TG[on] = typ; CG[on] = col
+    if kind == 3: continue                                                          # 鐵路的高度照縱坡另外整（下一段）
     # 路面整平：橫斷面拉平，路才不會斜一邊
     hs = ndimage.gaussian_filter(h, 5)
     k = sm(w + 5, w, d) * (~water) * (kind != 5) * (~ndimage.binary_dilation(bridge, iterations=8))    # 橋與堤道不整：不然橋面邊緣會被旁邊低的河面拉下去
@@ -353,38 +348,77 @@ for lines, w, kind, typ, col in [([r['q'] for r in roads if not r['pv'] and r['w
 # 鐵路不能跟著地面的小起伏走：沿線取高度、拉成平滑的縱坡，路基照縱坡整平；站場（月台、站房、貨棚、側線）整塊壓成同一個高度。
 def hgt(x, z):
     return ndimage.map_coordinates(h, [np.atleast_1d(np.asarray(z, float)) - GZ0 - .5, np.atleast_1d(np.asarray(x, float)) - GX0 - .5], order=1, mode='nearest')
-def dense(ln):                                           # 折線重新取樣成每公尺一點
-    seg = np.hypot(np.diff(ln[:, 0]), np.diff(ln[:, 1])); s_ = np.concatenate([[0], np.cumsum(seg)]); t = np.arange(0, s_[-1], 1.0)
-    return np.stack([np.interp(t, s_, ln[:, 0]), np.interp(t, s_, ln[:, 1])], 1)
-rail_d = dense(rail); spur_d = dense(spur); sidings_d = [dense(sl_) for sl_ in sidings]
-def profile(ln, start=None):
-    """縱坡：沿線的地面高度反覆平滑；每一輪都把站場壓回水平、把起點釘在指定高度（支線接正線），這樣邊界是慢慢接過去的，不會有落差。坡度超過 2.5% 就繼續平滑。"""
-    pr = hgt(ln[:, 0], ln[:, 1]).astype(float); pins = []
+main = lines['正線']                                     # 站場、月台、機務段都在正線上
+# 一條一條排：先排的線高度定了，後排的線在接點附近（離不到 4 公尺）要一樣高；站場、轉車台壓成水平；過河的地方至少比水面高 3.2 公尺、橋面是平的。
+lines_p = {}; yard_lv = {}
+for nm, ln in lines.items():
+    g_ = hgt(ln[:, 0], ln[:, 1]); at_ = lambda a_: np.array([cell(a_, x_, z_) for x_, z_ in ln])
+    over = at_(d_riv) < at_(wr) + 9; wl_ = at_(wl); pins = []
+    if over.any(): i_ = np.arange(len(ln)); g_ = np.where(over, np.interp(i_, i_[~over], g_[~over]), g_)          # 河床不算地面
+    if lines_p:
+        kn_xy = np.concatenate([lines[k_] for k_ in lines_p]); kn_y = np.concatenate(list(lines_p.values())); dk, ik = cKDTree(kn_xy).query(ln)
+        for k_ in np.nonzero(dk < (6.5 if nm.endswith('側線') else 4))[0]: pins.append((np.arange(len(ln)) == k_, float(kn_y[ik[k_]])))
     for yd in P.YARDS:
-        m_ = np.abs(ln[:, 1] - yd['z']) < yd['half'] + 4
-        if m_.any(): pins.append((m_, float(pr[m_].mean())))
-    for it in range(4000):
-        pr = ndimage.gaussian_filter1d(pr, 8, mode='nearest')
-        for m_, lv in pins: pr[m_] = lv
-        if start is not None: pr[0] = start
-        if it > 20 and np.abs(np.diff(pr)).max() < .024: break
-    return pr
-rail_p = profile(rail_d)
-spur_p = profile(spur_d, start=float(rail_p[np.argmin(np.hypot(rail_d[:, 0] - spur_d[0, 0], rail_d[:, 1] - spur_d[0, 1]))]))   # 支線起點接正線的高度
-yard_lv = {yd['n']: float(rail_p[np.abs(rail_d[:, 1] - yd['z']) < yd['half']].mean()) for yd in P.YARDS}
-all_pts = np.concatenate([rail_d, spur_d]); all_pr = np.concatenate([rail_p, spur_p])
-dd_, ii_ = cKDTree(all_pts).query(np.stack([X.ravel(), Z.ravel()], 1), distance_upper_bound=14)
-near_pr = np.where(ii_ < len(all_pr), all_pr[np.minimum(ii_, len(all_pr) - 1)], 0).reshape(GH, GW)
-k_r = sm(9.0, 3.4, d_rail) * (dd_.reshape(GH, GW) < 14)
-h = h * (1 - k_r) + near_pr * k_r
-rz_sorted = rail_d[::-1] if rail_d[0, 1] > rail_d[-1, 1] else rail_d
-RX = np.interp(Z, rz_sorted[:, 1], rz_sorted[:, 0])     # 每一格同緯度的正線 x
+        m_ = (np.abs(ln[:, 1] - yd['z']) < yd['half'] + 4) & (np.abs(ln[:, 0] - np.interp(ln[:, 1], main[::-1, 1], main[::-1, 0])) < 1)
+        if nm == '正線': yard_lv[yd['n']] = float(g_[m_].mean()); pins.append((m_, yard_lv[yd['n']]))
+    tr_ = [t_ for t_ in P.TRACKS if t_['n'] == nm][0]
+    limit = [(RL.near(ln, a_), float(lines_p[o_][RL.near(lines[o_], b_)]), 60 * RL.GRADE) for a_, o_, b_ in tr_.get('tie', [])]
+    floor = np.where(over, wl_ + tr_.get('deck', 3.2), np.nan)
+    pr, clash = RL.profile(g_, pins, floor)
+    for k_, lv_, d_ in limit:                             # 先看自然的高度，差太多才拉近
+        if abs(pr[k_] - lv_) > d_: pins.append((np.arange(len(ln)) == k_, lv_ + math.copysign(d_, pr[k_] - lv_)))
+    if nm == TT['on']: m_ = np.abs(np.arange(len(ln)) - tt_k) < TT['r'] + 6; pins.append((m_, float(pr[m_].mean())))
+    if over.any(): pins.append((over, max(float(pr[over].mean()), float((wl_[over] + tr_.get('deck', 3.2)).max()))))
+    pr, clash = RL.profile(g_, pins, floor)
+    lines_p[nm] = pr
+    print('  %s：%d 公尺　最深的路塹 %.1f　最高的路堤 %.1f%s' % (nm, len(ln), float((g_ - pr).max()), float((pr - g_).max()), '　接點高度湊不攏 %.1f' % clash if clash > .05 else ''))
+all_pts = np.concatenate(list(lines.values())); all_pr = np.concatenate([lines_p[k_] for k_ in lines])
+dd_, ii_ = cKDTree(all_pts).query(np.stack([X.ravel(), Z.ravel()], 1), distance_upper_bound=60)
+near_pr = np.where(ii_ < len(all_pr), all_pr[np.minimum(ii_, len(all_pr) - 1)], 0).reshape(GH, GW); dd_ = dd_.reshape(GH, GW)
+tt_y = float(lines_p[TT['on']][tt_k])
+SIDE = .5                                                # 路堤、路塹的邊坡：一比二，座機走得上去
+def graded(a, lv, d, slope=SIDE):
+    """把地面 a 修成：離線 d＝0 的地方等於 lv，往外的邊坡不超過 slope；原本就在範圍內的地面不動"""
+    return np.clip(a, lv - slope * d, lv + slope * d)
+h_wild = h.copy()                                        # 還沒動鐵路土方的地面（平交道的引道要接回這個高度）
+near_l = dd_ < 60
+cut = np.where(near_l, graded(h, near_pr, np.maximum(0, dd_ - 3.4)), h)
+bank_top = np.where(dd_ > 4.4, np.maximum(h, wl + .2 + 1.2 * np.maximum(0, d_riv - wr - 1.6)), 1e3)      # 橋台兩側的填土往河邊收下去，不會在河岸上豎一道土牆
+h = np.where(on_land & (d_riv < wr + 1.6), h, np.minimum(cut, np.maximum(bank_top, h)))
+h = graded(h, tt_y, np.maximum(0, d_tt - TT['r'] - 3))   # 轉車台周圍整平
+# 平交道：路面順著一成的緩坡接到軌面，鐵路兩邊不會有一道擋路的土坎
+ROAD_G = .1
+crossings = []                                           # [線名, 起點序號, 終點序號]：鐵軌被道路穿過的那一段
+for nm, ln in lines.items():
+    on_ = np.array([cell(d_road, x_, z_) < cell(w_road, x_, z_) + .4 for x_, z_ in ln]); k_ = 0
+    while k_ < len(ln):
+        if not on_[k_]: k_ += 1; continue
+        e_ = k_
+        while e_ + 1 < len(ln) and on_[e_ + 1]: e_ += 1
+        crossings.append((nm, k_, e_)); k_ = e_ + 1
+rp_xy, rp_y = [], []
+for rd in roads:
+    q_ = RL.dense(rd['q']); y0 = hgt(q_[:, 0], q_[:, 1]) * 0 + ndimage.map_coordinates(h_wild, [q_[:, 1] - GZ0 - .5, q_[:, 0] - GX0 - .5], order=1, mode='nearest')
+    dr_ = np.array([cell(dd_, x_, z_) for x_, z_ in q_]); lv_ = np.array([cell(near_pr, x_, z_) for x_, z_ in q_]); hit_ = dr_ < 4.2
+    if not hit_.any(): continue
+    lo_ = np.where(hit_, lv_, -1e3); hi_ = np.where(hit_, lv_, 1e3)
+    for r_ in (range(1, len(q_)), range(len(q_) - 2, -1, -1)):
+        for i_ in r_:
+            j_ = i_ - r_.step; lo_[i_] = max(lo_[i_], lo_[j_] - ROAD_G); hi_[i_] = min(hi_[i_], hi_[j_] + ROAD_G)
+    y1 = np.clip(y0, lo_, np.maximum(lo_, hi_)); mv = (np.abs(y1 - y0) > .02) | (dr_ < 9)
+    rp_xy.append(q_[mv]); rp_y.append(y1[mv])
+    if (np.abs(y1 - y0) > 1.5).any(): print('  平交道的引道最多墊高或挖低 %.1f 公尺（%d, %d）' % (float(np.abs(y1 - y0).max()), *q_[int(np.abs(y1 - y0).argmax())]))
+if rp_xy:
+    rp_xy = np.concatenate(rp_xy); rp_y = np.concatenate(rp_y); d2_, i2_ = cKDTree(rp_xy).query(np.stack([X.ravel(), Z.ravel()], 1), distance_upper_bound=26)
+    d2_ = d2_.reshape(GH, GW); ry_ = np.where(i2_ < len(rp_y), rp_y[np.minimum(i2_, len(rp_y) - 1)], 0).reshape(GH, GW); keep_ = (d2_ < 26) & (dd_ > 3.4) & ~(d_riv < wr + 11)
+    h = np.where(keep_, graded(h, ry_, np.maximum(0, d2_ - w_road - 1.2)), h)
+RX = np.interp(Z, main[::-1, 1], main[::-1, 0])          # 每一格同緯度的正線 x
 for yd in P.YARDS:
     out_ = np.maximum(np.maximum(np.abs(Z - yd['z']) - yd['half'], 0), np.maximum(np.maximum((RX - 24) - X, X - (RX + 13)), 0))
     k_y = sm(7.0, 0.0, out_)
     h = h * (1 - k_y) + yard_lv[yd['n']] * k_y
 
-h_game = np.where(span_open, wl + 1.8, h)
+h_game = np.where(rail_open, near_pr, np.where(span_open, wl + 1.8, h))
 gy, gxx = np.gradient(h_game)
 steep = np.hypot(gxx, gy) > .75                                                     # 坡度超過約 37 度
 # ================= 灘頭的障礙物 =================
@@ -485,18 +519,21 @@ def add_mesh(tris, origin, **kw):
 def quad(tris, a_, b_, c_, d_, col, gid, kind): tris.append(((a_, b_, c_), col, gid, kind)); tris.append(((a_, c_, d_), col, gid, kind))
 SHINE_F, RUST_F, WOOD_F, WOOD_F2 = (0.70, 0.71, 0.70), (0.36, 0.25, 0.185), (0.365, 0.29, 0.212), (0.29, 0.227, 0.165)
 n_track = 0
-for ln in [rail_d, spur_d] + sidings_d:
-    ys = hgt(ln[:, 0], ln[:, 1])
+for nm, ln in lines.items():
+    ys = np.maximum(hgt(ln[:, 0], ln[:, 1]), lines_p[nm])
+    skip = np.abs(np.arange(len(ln)) - tt_k) < TT['r'] - .5 if nm == TT['on'] else np.zeros(len(ln), bool)      # 轉車台中間的鐵軌裝在會轉的鋼梁上（砲車的程式畫）
     tan = np.gradient(ln, axis=0); tan /= np.maximum(np.hypot(tan[:, 0], tan[:, 1]), 1e-9)[:, None]; nor = np.stack([tan[:, 1], -tan[:, 0]], 1)
     for c0 in range(0, len(ln) - 1, 48):                                 # 每 48 公尺一塊（看不到的塊不會畫）
         c1 = min(c0 + 48, len(ln) - 1); tris = []
         for sd in (-.75, .75):                                           # 兩條鋼軌：頂面與兩個側面
             for i in range(c0, c1):
+                if skip[i]: continue
                 pt = lambda k, o, y: (ln[k, 0] + nor[k, 0] * (sd + o), ys[k] + y, ln[k, 1] + nor[k, 1] * (sd + o))
                 quad(tris, pt(i, -.10, .32), pt(i, .10, .32), pt(i + 1, .10, .32), pt(i + 1, -.10, .32), SHINE_F, 40, 0)
                 quad(tris, pt(i, .10, .14), pt(i + 1, .10, .14), pt(i + 1, .10, .32), pt(i, .10, .32), RUST_F, 41, 0)
                 quad(tris, pt(i + 1, -.10, .14), pt(i, -.10, .14), pt(i, -.10, .32), pt(i + 1, -.10, .32), RUST_F, 41, 0)
         for i in range(c0, c1):                                          # 枕木：每公尺一根，垂直於鋼軌
+            if skip[i]: continue
             for f_ in (.5,):
                 cx_ = ln[i] + (ln[i + 1] - ln[i]) * f_; cy_ = ys[i] + (ys[i + 1] - ys[i]) * f_; t_, n_ = tan[i], nor[i]
                 cn = lambda a_, b_, y: (cx_[0] + n_[0] * a_ + t_[0] * b_, cy_ + y, cx_[1] + n_[1] * a_ + t_[1] * b_)
@@ -505,16 +542,35 @@ for ln in [rail_d, spur_d] + sidings_d:
                 quad(tris, cn(-1.3, .15, 0), cn(-1.3, .15, .14), cn(1.3, .15, .14), cn(1.3, .15, 0), col, 90, 5)
                 quad(tris, cn(1.3, -.15, 0), cn(1.3, -.15, .14), cn(-1.3, -.15, .14), cn(-1.3, -.15, 0), col, 90, 5)
         add_mesh(tris, (ln[c0, 0], ys[c0], ln[c0, 1]), bare=1); n_track += 1      # bare：和地面算同一個東西、不描邊（鋼軌只有一像素寬，描邊會把它整條蓋掉）
-for ln in [rail[::-1], spur] + [sl_ for sl_ in sidings] + [sl_[::-1] for sl_ in sidings]:      # 每條線的盡頭一座止衝擋（正線的北端出地圖，不用）
-    (ex, ez), (px_, pz_) = ln[-1], ln[-2]
-    if P.Z0 + 10 < ez < P.Z1 - 10: thing('railway/buffer_stop', ex, ez, math.atan2(ex - px_, ez - pz_) + math.pi, r=1.0, col=0x9a4f3d, block=1)
+for tr in P.TRACKS:                                                       # 盡頭線的止衝擋
+    if not tr.get('stop'): continue
+    (ex, ez), (px_, pz_) = lines[tr['n']][-1], lines[tr['n']][-4]
+    thing('railway/buffer_stop', ex, ez, math.atan2(ex - px_, ez - pz_) + math.pi, r=1.0, col=0x9a4f3d, block=1)
+# 平交道的鋪板：鋼軌之間與兩側鋪木板，和軌面齊平
+def plank(tris, ln, ys, i0, i1, o0, o1, col):
+    t_ = np.gradient(ln, axis=0); t_ /= np.maximum(np.hypot(t_[:, 0], t_[:, 1]), 1e-9)[:, None]; pt = lambda k, o, y: (ln[k, 0] + t_[k, 1] * o, ys[k] + y, ln[k, 1] - t_[k, 0] * o)
+    for i in range(i0, i1): quad(tris, pt(i, o0, .3), pt(i, o1, .3), pt(i + 1, o1, .3), pt(i + 1, o0, .3), col, 90, 5)
+for nm, i0, i1 in crossings:
+    ln = lines[nm]; ys = np.maximum(hgt(ln[:, 0], ln[:, 1]), lines_p[nm]); i0, i1 = max(i0 - 1, 0), min(i1 + 1, len(ln) - 1); tris = []
+    if not (P.X0 < ln[i0, 0] < P.X1 and P.Z0 < ln[i0, 1] < P.Z1): continue
+    for o0, o1, c_ in ((-.6, -.22, WOOD_F), (-.19, .19, WOOD_F2), (.22, .6, WOOD_F), (-1.4, -.9, WOOD_F2), (.9, 1.4, WOOD_F2)): plank(tris, ln, ys, i0, i1, o0, o1, c_)
+    add_mesh(tris, (ln[i0, 0], ys[i0], ln[i0, 1]), bare=1)
+# 轉車台固定的部分：混凝土圓盤、外圈的環形軌、中央的支座（主梁與上面的鐵軌跟著砲車轉，由遊戲程式畫）
+tris = []; n_ = 48; CON_F, CON_F2 = (0.6, 0.585, 0.53), (0.52, 0.505, 0.455)
+ring = lambda r0, r1, y0, y1, col, gid, kind: [quad(tris, *[(TX + r_ * math.cos(a_), tt_y + y_, TZ + r_ * math.sin(a_)) for r_, a_, y_ in ((r1, a0, y1), (r0, a0, y0), (r0, a1, y0), (r1, a1, y1))], col, gid, kind)
+                                               for a0, a1 in ((2 * math.pi * k2 / n_, 2 * math.pi * (k2 + 1) / n_) for k2 in range(n_))]
+TR = TT['r']
+ring(0, TR + .9, .05, .05, CON_F, 30, 5); ring(TR + .9, TR + 1.1, .05, -.3, CON_F2, 30, 5)
+ring(TR - 1.1, TR - .9, .16, .16, SHINE_F, 40, 0); ring(TR - .9, TR - .88, .16, .05, RUST_F, 41, 0); ring(TR - 1.12, TR - 1.1, .05, .16, RUST_F, 41, 0)
+ring(0, 1.5, .2, .2, CON_F2, 31, 5); ring(1.5, 1.52, .2, .05, CON_F2, 31, 5)
+add_mesh(tris, (TX, tt_y, TZ), bare=1)
 def rail_at(z):
     """正線在這個緯度的位置與方向：(x, 切線x, 切線z, 法線x, 法線z)；法線指向東側（月台、站房那一側）"""
-    k = int(np.argmin(np.abs(rail_d[:, 1] - z))); a_, b_ = rail_d[max(k - 2, 0)], rail_d[min(k + 2, len(rail_d) - 1)]
+    k = int(np.argmin(np.abs(main[:, 1] - z))); a_, b_ = main[max(k - 2, 0)], main[min(k + 2, len(main) - 1)]
     tx, tz = b_[0] - a_[0], b_[1] - a_[1]; L_ = math.hypot(tx, tz) or 1; tx, tz = tx / L_, tz / L_
     nx_, nz_ = (tz, -tx) if tz * 1 - 0 < 0 else (-tz, tx)
     if nx_ > 0: nx_, nz_ = -nx_, -nz_
-    return float(rail_d[k, 0]), tx, tz, nx_, nz_
+    return float(main[k, 0]), tx, tz, nx_, nz_
 def rail_x(z): return rail_at(z)[0]
 for yd in P.YARDS:
     zc = yd['z']; g_ = yd['n']
@@ -533,10 +589,11 @@ for yd in P.YARDS:
     thing('railway/crates_a', xs_ + nxs * 7.5, zc - 20 + nzs * 7.5, .4, kind='brick', r=1.8, hp=60, col=0x6b5540, grp=g_, level=1); thing('railway/crates_b', xs_ + nxs * 12.5, zc - 24, 2.1, kind='brick', r=1.8, hp=60, col=0x6b5540, grp=g_, level=1)
 wt = [s_['p'] for s_ in P.SITES if '水塔' in s_['n']][0]
 thing('railway/water_tower', rail_x(wt[1]) - 7.5, wt[1], 0, r=3.0)
-for sl_ in sidings:                                                                            # 側線上停幾節貨車廂
+for tr in P.TRACKS:                                                                             # 側線上停幾節貨車廂
+    if not tr.get('wagons'): continue
     k_ = 0
-    for x, z, tx, tz in along(sl_[5:-5], 9.4):
-        if k_ in (1, 2, 3, 5): thing(('railway/wagon_box_a', 'railway/wagon_flat', 'railway/wagon_box_b', 'railway/wagon_flat')[k_ % 4], x, z, math.atan2(tx, tz), r=2.4, col=0x6a5a48, block=1)
+    for x, z, tx, tz in along(lines[tr['n']][19:-19], 9.4):
+        if k_ in (0, 1, 2, 4): thing(('railway/wagon_flat', 'railway/wagon_box_a', 'railway/wagon_flat', 'railway/wagon_box_a', 'railway/wagon_box_b')[k_], x, z, math.atan2(tx, tz), r=2.4, col=0x6a5a48, block=1)
         k_ += 1
 # ---------- 橋：石拱橋的側牆與護欄；沼澤堤道的木欄；溪上的矮石欄 ----------
 # 橋身是照每座橋的跨度現做的網格：橋面板、兩側的石拱與橋墩、護欄。橋下是真的橋洞，河從下面流過。
@@ -546,16 +603,16 @@ def face(tris, pts, outward, col, gid, kind):
     if float(np.dot(n_, outward)) < 0: pts = pts[::-1]
     quad(tris, pts[0], pts[1], pts[2], pts[3], col, gid, kind)
 bridges = []; n_bridge = 0
-for rd in roads:
+for way, w_way, open_, deck_y in [(rd['q'], rd['w'], span_open, None) for rd in roads] + [(ln, 1.4, rail_open, lines_p[nm]) for nm, ln in lines.items()]:
     run = []
-    pts_ = [(x, z, tx, tz) for x, z, tx, tz in along(rd['q'], 1.0)]
+    pts_ = [(x, z, tx, tz) for x, z, tx, tz in along(way, 1.0)]
     for k_, pt_ in enumerate(pts_ + [None]):
-        inside = pt_ is not None and P.X0 + 8 < pt_[0] < P.X1 - 8 and P.Z0 + 8 < pt_[1] < P.Z1 - 8 and bool(cell(span_open, pt_[0], pt_[1]))
+        inside = pt_ is not None and P.X0 + 8 < pt_[0] < P.X1 - 8 and P.Z0 + 8 < pt_[1] < P.Z1 - 8 and bool(cell(open_, pt_[0], pt_[1]))
         if inside: run.append(pts_[k_]); continue
         if len(run) < 6: run = []; continue
         (ax_, az_), (bx_, bz_) = run[0][:2], run[-1][:2]; run = []
         cx_, cz_ = (ax_ + bx_) / 2, (az_ + bz_) / 2; L_ = math.hypot(bx_ - ax_, bz_ - az_); ux, uz = (bx_ - ax_) / L_, (bz_ - az_) / L_; vx, vz = uz, -ux
-        hl = L_ / 2 + 2.2; hw = rd['w'] + 1.5; y = float(cell(wl, cx_, cz_)) + 1.8; bed = float(cell(wl, cx_, cz_)) - 1.6
+        hl = L_ / 2 + 2.2; hw = w_way + 1.5; y = float(cell(wl, cx_, cz_)) + 1.8 if deck_y is None else float(deck_y[RL.near(way, (cx_, cz_))]); bed = float(cell(wl, cx_, cz_)) - 1.6
         bridges.append([round(cx_, 2), round(cz_, 2), round(ux, 4), round(uz, 4), round(hl, 2), round(hw, 2), round(y, 2)])
         W3 = lambda u_, v_, yy: (cx_ + ux * u_ + vx * v_, yy, cz_ + uz * u_ + vz * v_)
         U, Vv, UP = np.array((ux, 0, uz)), np.array((vx, 0, vz)), np.array((0, 1.0, 0))
@@ -808,7 +865,7 @@ for g in patrols:
         if hit: blocked.append((hit, g['n'], round(x), round(z)))
 print('擋到道路或鐵道的物件：', len(blocked), '個', blocked[:12])
 need_bridge = []
-for nm, ln in [('道路', rd['q']) for rd in roads] + [('鐵道', rail), ('鐵道', spur)]:
+for nm, ln in [('道路', rd['q']) for rd in roads] + [(nm, ln) for nm, ln in lines.items()]:
     prev = False
     for x, z in ln:
         wet = (P.X0 < x < P.X1 and P.Z0 < z < P.Z1) and (cell(TG, x, z) == 4)
@@ -825,14 +882,16 @@ for e in props:
     if e.get('level'): grp_h.setdefault(e['grp'], []).append(float(hgt(e['x'], e['z'])[0]))
 for g_, hs in grp_h.items():
     if max(hs) - min(hs) > .1: uneven.append((g_, len(hs), round(max(hs) - min(hs), 2)))
-for nm, ln, pr in (('正線', rail_d, None), ('列車砲支線', spur_d, None)) + tuple(('側線', sl_, None) for sl_ in sidings_d):
-    ys_ = hgt(ln[:, 0], ln[:, 1]); grade = np.abs(np.diff(ys_)).max() * 100
+for nm, ln in lines.items():
+    ys_ = np.where([bool(cell(rail_open, x_, z_)) for x_, z_ in ln], lines_p[nm], hgt(ln[:, 0], ln[:, 1])); off_ = np.abs(ys_ - lines_p[nm]) * np.array([cell(d_riv, x_, z_) > cell(wr, x_, z_) + 4 for x_, z_ in ln]); drift = float(off_.max())      # 橋頭那幾公尺蓋在橋身底下，不算
+    if drift > .12: uneven.append((nm, '路基和軌面差 %.2f 公尺' % drift, tuple(float(v_) for v_ in ln[int(off_.argmax())].round()))) 
+    ys_ = lines_p[nm]; grade = np.abs(np.diff(ys_)).max() * 100
     ang = np.degrees(np.abs(np.diff(np.unwrap(np.arctan2(np.diff(ln[:, 0]), np.diff(ln[:, 1])))))).max() if len(ln) > 2 else 0
     if grade > 3.0 or ang > 3.0: uneven.append((nm, '最大坡度 %.1f%%' % grade, '最大折角 %.1f 度' % ang))
     else: print('  %s：最大坡度 %.1f%%　最大折角 %.1f 度' % (nm, grade, ang))
 for e in props:
     if e.get('rail_gap'):
-        dgap = float(np.hypot(rail_d[:, 0] - e['x'], rail_d[:, 1] - e['z']).min())
+        dgap = float(np.hypot(main[:, 0] - e['x'], main[:, 1] - e['z']).min())
         if abs(dgap - e['rail_gap']) > .3: uneven.append(('月台離鐵軌', round(e['x']), round(e['z']), round(dgap, 2)))
 # 四、橋：橋面兩頭要和橋台、路面接平（橋頭外 1、4 公尺處的地面和橋面差超過 15 公分就列出來）；橋下要真的是空的（河心的地面比橋面低至少 2 公尺）。
 for bx, bz, bux, buz, bhl, bhw, by in bridges:
@@ -885,7 +944,8 @@ rowc = GH // 2
 def track(q, step=2): return [[round(float(a_), 2), round(float(b_), 2)] for a_, b_ in list(q)[:-1:step] + [q[-1]]]
 geo = dict(bay=[b0, b1], seawall=list(P.SEAWALL), draws=[[d['x'], d['w'] * 2.0] for d in P.DRAWS], beach_back=CZ + 450,
            foot=[round(float(v), 1) for v in (zw + foot)[rowc, M:-M]], tide=[round(float(v), 1) for v in tide[rowc, M:-M]],
-           rail=track(rail[::-1]), spur=track(spur), sidings=[track(sl_, 6) for sl_ in sidings], mines=mines,      # 鐵路照鋪好的曲線（不是正本的直折線，不然列車在彎道會離開鐵軌一公尺多）
+           rail=track(RL.route(lines, [P.PATROL]), 3), tracks=[track(ln, 4) for ln in lines.values()], mines=mines,      # 鐵路照鋪好的曲線（不是正本的直折線，不然列車在彎道會離開鐵軌一公尺多）
+           routes=[dict(n=r_['n'], q=track(RL.route(lines, r_['p']), 3)) for r_ in P.ROUTES], turntable=[round(float(TX), 2), round(float(TZ), 2), TT['r']], gun_track=track(tt_ln[tt_k:][::-1], 2),
            zones=[[P.X0, P.Z0, P.X1, CZ + 430, 'c9c24a'], [P.X0, CZ + 430, -60, 60, '9ebf6b'], [-60, CZ + 430, P.X1, 60, '80b0bf'], [P.X0, 60, -60, 560, 'c7b8a1'], [-60, 60, P.X1, 560, 'e08a6b'], [P.X0, 560, P.X1, P.Z1, 'b79ad6']],
            bridges=bridges, observer_route=[[-250, 900], [200, 500]],
            roads=[[[round(float(a_), 1), round(float(b_), 1)] for a_, b_ in list(r['q'])[:-1:2] + [r['q'][-1]]] for r in roads])      # 道路折線，每 8 公尺一點（沿路行軍用）
@@ -900,7 +960,7 @@ json.dump({'k': P.KEY, 'sn': '布雷瓦勒戰區', 'n': '布雷瓦勒戰區', 't
 shade = np.clip(.78 + (gxx - gy) * .55, .45, 1.25)[..., None]
 pv = np.clip(CG * shade, 0, 255).astype(np.uint8)
 im = Image.fromarray(pv[::-1]); dr = ImageDraw.Draw(im)
-for q, col in [(rail, (20, 20, 20)), (spur, (20, 20, 20))]:
+for q, col in [(ln, (20, 20, 20)) for ln in lines.values()]:
     dr.line([(x - GX0, GH - (z - GZ0)) for x, z in q], fill=col, width=2)
 for s in P.SITES:
     x, z = s['p'][0] - GX0, GH - (s['p'][1] - GZ0); c = (214, 60, 40) if s.get('goal') else ((232, 186, 60) if s.get('hit') else (236, 236, 228))
