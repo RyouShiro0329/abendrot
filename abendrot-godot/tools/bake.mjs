@@ -166,7 +166,8 @@ const TY = [[P.slate, 'Totengräber Ausf.A', ''], [P.rust, 'Totengräber Ausf.B'
   [P.slate, 'Panzerlok', 'r', {sub: 'L'}], [P.slate, 'Geschützwagen', 'r', {sub: 'G'}], [P.slate, 'Raketenwagen', 'r', {sub: 'M'}], [P.slate, 'Flakwagen', 'r', {sub: 'F'}],
   [P.conc, 'Treibstofflager', 'y'], [P.conc, 'Raketensilo', 'o'], [P.slate, 'Radarstation', 'j'], [P.slate, 'Götterdämmerung', 'i'], [P.conc, 'Flugzeughalle', 'y', {sub: 'H'}], [P.conc, 'Gefechtsstand', 'y', {sub: 'L'}],
   ...['c677', 'h669', 'r667', 'tbmg', 'tbmo', 'tbr35', 'fmg', 'gw34', 'ost', 'm272', 'fcp', 'pak43', 'pak40', 'nw41', 'fv38', 'opel', 'flak88', 'lefh', 'sfh', 'battgen'].map(id => [P.conc, EMP[id].n, 'e', {id}]),
-  ...Object.keys(MOB).map(id => [P.slate, MOB[id].n.split(' ')[0], 'm', {id}])];
+  ...Object.keys(MOB).map(id => [P.slate, MOB[id].n.split(' ')[0], 'm', {id}]),
+  [P.conc, EMP.wachp.n, 'e', {id: 'wachp'}]];
 const make = (s, [C, n, k, o]) =>
   k == 'i' ? MD.goetter(s, C, n) : k == 'o' ? MD.silo(s, C, n) : k == 'j' ? MD.radar(s, C, n) : k == 'r' ? MD.zugCar(s, C, n, o.sub)
   : k == 'y' ? (o && o.sub == 'H' ? MD.hangar(s, C, n) : o && o.sub == 'L' ? MD.leitstand(s, C, n) : MD.depot(s, C, n))

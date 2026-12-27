@@ -226,11 +226,11 @@ LATE_GROUPS = [
     dict(n='勒韋火箭砲連', units=[A('emp_nw41', -628, 168), A('emp_nw41', -612, 204), A('emp_nw41', -632, 240)]),
     dict(n='機場門口哨站', units=[A('emp_wach', -284, 318)]),
     dict(n='莊園大門哨站', units=[A('emp_wach', 26, 246)]),
-    dict(n='石橋哨站', units=[A('emp_wach', 412, -138, W)]),
+    dict(n='石橋哨站', units=[A('emp_wachp', 412, -138, W)]),
     dict(n='河口橋哨站', units=[A('emp_wach', 368, -528, W)]),
     dict(n='探照燈哨站', units=[A('emp_wach', -126, 394)]),
-    dict(n='鎮口哨站', units=[A('emp_wach', 96, 546)]),
-    dict(n='近砲兵陣地哨站', units=[A('emp_wach', -472, -130)]),
+    dict(n='鎮口哨站', units=[A('emp_wachp', 96, 546)]),
+    dict(n='近砲兵陣地哨站', units=[A('emp_wachp', -472, -130)]),
 ]
 # 作戰目標（顯示名稱、小隊）
 OBJECTIVES = [('灘頭砲廓', '灘頭砲廓群', None), ('海岸砲台', '瓦勒岬砲台', 'm272'), ('近砲兵陣地', '甲砲兵陣地', None), ('中砲兵陣地', '乙砲兵陣地', None), ('遠砲兵陣地', '丙砲兵陣地', None), ('勒弗雷機場', '機場設施', None), ('指揮中樞', '指揮中樞', None)]

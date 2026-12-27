@@ -57,8 +57,11 @@ func _one(file: String) -> bool:
 	var seen := {}                         # 攻擊方式 → {"at": [第幾幀], "off": 離砲口最遠多少, "from": 用過的砲口}
 	var known := {}
 	var frame := 0
-	var last := 0                          # 全部都看到之後再多看 8 秒，才量得到一串的間隔
-	while frame < LONG / DT and (last == 0 or frame < last + 8.0 / DT):
+	var more := 8.0                        # 全部都看到之後再多看幾秒：至少 8 秒，而且要看完一整輪，才量得到間隔與每一個砲口
+	for a in arms:
+		more = maxf(more, float(a.get("gap", 0.0)) * int(a.get("count", 1)) + 1.0)
+	var last := 0
+	while frame < LONG / DT and (last == 0 or frame < last + more / DT):
 		frame += 1
 		if last == 0 and seen.size() >= arms.size():
 			last = frame

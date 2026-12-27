@@ -175,7 +175,7 @@ def band_z(x, band, off):
 BASE = {'emp_c677': ('casemate', 5.8, 9.6, -10.8, 6.2), 'emp_h669': ('casemate', 6.6, 7.6, -8.4, 5.2), 'emp_r667': ('casemate', 4.8, 4.0, -12.0, 5.0), 'emp_m272': ('casemate', 6.6, 6.8, -9.8, 5.6),
         'emp_fcp': ('casemate', 5.6, 4.2, -7.4, 4.0), 'emp_ost': ('casemate', 4.0, 3.2, -6.6, 3.0),
         'emp_tbmg': ('flush', 6.0), 'emp_tbmo': ('flush', 6.0), 'emp_tbr35': ('flush', 6.0),      # 後面的坑道長 5.6 公尺，整塊都要平
-        'emp_wach': ('flush', 5.0), 'emp_mgb': ('flush', 5.0), 'emp_q151': ('pit', 5.6),
+        'emp_wach': ('flush', 5.0), 'emp_wachp': ('flush', 5.0), 'emp_mgb': ('flush', 5.0), 'emp_q151': ('pit', 5.6),
         'emp_fmg': ('pit', 7.2), 'emp_gw34': ('pit', 6.4), 'emp_fv38': ('pit', 8.4), 'emp_opel': ('pit', 8.0),
         'emp_pak40': ('pit', 8.0), 'emp_pak43': ('pit', 10.5), 'emp_flak88': ('pit', 11.5), 'emp_sfh': ('pit', 10.0), 'emp_nw41': ('pit', 9.0),
         'emp_battgen': ('flush', 9.0), 'flugzeughalle': ('flush', 26.0), 'treibstofflager': ('flush', 10.0), 'gefechtsstand': ('flush', 18.0), 'radarstation': ('flush', 8.0), 'mob_ms': ('flush', 0.1)}   # flush＝整平成地坪

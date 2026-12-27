@@ -387,6 +387,7 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 		var hit := bite(u)
 		ai.shots.fire(u, from, player.hull().center() + player.vel * (d / float(k.spd) * float(k.lead)), float(k.sp), float(k.spd), float(hit.pen), float(hit.dmg))
 		Gunfire.sound(from, Gunfire.tier(float(hit.dmg), false))
+		b.next_barrel()                # 大黃蜂的機砲是兩管，輪流打
 	if u.kind != "v":
 		return
 	# 大黃蜂的火箭莢艙：鎖定 2.6 秒後齊射 6 發

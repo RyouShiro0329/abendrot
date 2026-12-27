@@ -58,11 +58,17 @@ func _run() -> void:
 			_say(acts.has("move"), "會動的有移動鍵", str(e.file))
 		if acts.has("fire"):
 			with_fire += 1
+		_say(acts.has("lamp") == BookLamp.has(u), "有探照燈的才有照明鍵", str(e.file))
 		for a: String in acts:
 			page._pick_act(a)
 			await _wait(8)
+			if a == "lamp":
+				_say(page.demo.lamp._look.beam.visible, "按照明就看得到光柱", str(e.file))
 			_say(is_finite(u.pos.x) and is_finite(u.pos.z) and is_finite(u.aim_yaw) and is_finite(u.pitch), "動作播完位置與姿勢是有效的數字", "%s／%s" % [e.file, a])
 		page._pick_act("stop")
+		if BookLamp.has(u):
+			await _wait(2)
+			_say(not page.demo.lamp._look.beam.visible, "靜止時燈是熄的", str(e.file))
 		for k: String in page._buttons.part:
 			page._pick_part(k)
 			await _wait(2)

@@ -10,7 +10,7 @@ const CLIMB := 0.5               # 爬矮坎的速度剩幾成
 ## 上一次呼叫 block 時正頂著、還沒磨壞的線狀障礙物（樹籬、鐵絲網…）的序號；沒有是 -1
 static var pushed := -1
 
-const BUILDING_EIDS := ["c677", "h669", "r667", "m272", "fcp", "ost", "battgen", "mgb", "wach"]
+const BUILDING_EIDS := ["c677", "h669", "r667", "m272", "fcp", "ost", "battgen", "mgb", "wach", "wachp"]
 const SOLID_PARTS := ["hull", "annex", "gen", "sw", "comp"]
 
 ## 回傳建築／碉堡每個實體部位各自的本地外殼 [[part_key, AABB], ...]：主體與室外機／發電機房／配電箱各有獨立緊密碰撞框，不合併成一塊空氣牆

@@ -6,6 +6,7 @@ extends Node
 ##   瞄準：砲塔左右掃、火砲上下擺（工事照它的射界；曲射的迫擊砲、榴彈砲、火箭砲抬高砲口）。
 ##   開火：每件武器各照自己的節奏與聲音，攻擊方式和戰場上一樣（武器清單 book_arms.gd、怎麼播 book_fire.gd）。沒有武器的（觀測所、設施）沒有這顆鍵。
 ##   升梯：報喪人觀測車的雲梯，放支腳 → 抬起 → 伸出三節 → 掃視，停一下再收回來（units/mast.gd，和戰場同一份）。
+##   照明：哨站的探照燈左右掃（book_lamp.gd，光柱和戰場同一份）；瞄準與開火時也亮著。
 ##   展示：瞄準 → 開火 → 移動，循環播放。感測罩（units/sensor_eye.gd）播任何動作時都會左右掃視。
 ## 單位照常由 units/unit.gd 自己算步態與姿勢，這裡只是扮演「操控它的人」，餵位置、速度、砲塔角度進去。
 
@@ -17,6 +18,7 @@ var _lift := 0.0                 # 雲梯升到哪（0 收好、1 到頂）
 var _angle := 0.0                # 繞圈走到哪裡
 var _spec := {}
 var guns := BookFire.new()       # 開火示範
+var lamp := BookLamp.new()       # 探照燈示範
 var test_speed := 0.0            # 測試用：指定行走速度
 
 func attach(u: Unit) -> void:
@@ -24,6 +26,7 @@ func attach(u: Unit) -> void:
 	_spec = Spec.of(u)
 	guns.stage = stage
 	guns.arm(u)
+	lamp.arm(u, stage.fx)
 	play("stop")
 
 ## 這台單位怎麼移動：legs 行走、drive 行駛、fly 飛行、rail 列車，空字串＝不會動
@@ -54,6 +57,8 @@ func actions() -> Array:
 		list.append(["fire", "開火"])
 	if Mast.has(unit):
 		list.append(["mast", "升梯"])
+	if BookLamp.has(unit):
+		list.append(["lamp", "照明"])
 	if _can_fire():
 		list.append(["show", "展示"])
 	return list
@@ -78,6 +83,7 @@ func _process(dt: float) -> void:
 		guns.fly(dt)
 	if unit == null or not is_instance_valid(unit):
 		return
+	lamp.step(unit, action != "stop", _t, dt)
 	if action == "stop":
 		guns.pose(1.0, false)
 		return
