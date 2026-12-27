@@ -75,27 +75,40 @@ static func _depth(poly: PackedVector2Array, p: Vector2) -> float:
 ## 把站在坑口（含 pad 公尺以內）的單位推出去
 static func block(u: Unit, pad: float) -> void:
 	for i: int in _near(u.pos.x, u.pos.z):
-		var poly := all[i]
 		var p := Vector2(u.pos.x, u.pos.z)
-		var inside := _depth(poly, p) < 0.0
-		var best := INF
-		var at := p
-		for k in poly.size():
-			var q := Geometry2D.get_closest_point_to_segment(p, poly[k], poly[(k + 1) % poly.size()])
-			if q.distance_to(p) < best:
-				best = q.distance_to(p)
-				at = q
-		if not inside and best >= pad:
+		var depth := _depth(all[i], p)
+		if depth >= pad:
 			continue
-		var away := (at - p if inside else p - at).normalized()
-		if best < 0.001:
-			var mid := Vector2.ZERO
-			for q in poly:
-				mid += q / poly.size()
-			away = (at - mid).normalized()
-		p = at + away * pad
+		p = _out(all[i], p, pad) if depth < 0.0 else _off(all[i], p, pad)
 		u.pos.x = p.x
 		u.pos.z = p.y
+
+## 站在坑口外面、太靠近坑邊：往外推到離坑邊 pad 公尺
+static func _off(poly: PackedVector2Array, p: Vector2, pad: float) -> Vector2:
+	var at := p
+	var best := INF
+	for k in poly.size():
+		var q := Geometry2D.get_closest_point_to_segment(p, poly[k], poly[(k + 1) % poly.size()])
+		if q.distance_to(p) < best:
+			best = q.distance_to(p)
+			at = q
+	if best >= pad:
+		return p
+	return at + (p - at).normalized() * pad if best > 0.001 else _out(poly, p, pad)
+
+## 已經在坑口裡面：從最近的一邊出去。砲位和坑道連在一起時，那一邊外面可能是另一個坑口，就換下一邊
+static func _out(poly: PackedVector2Array, p: Vector2, pad: float) -> Vector2:
+	var ways := []
+	for k in poly.size():
+		var a := poly[k]
+		var e := poly[(k + 1) % poly.size()] - a
+		var q := Geometry2D.get_closest_point_to_segment(p, a, a + e) + Vector2(e.y, -e.x).normalized() * pad
+		ways.append([q.distance_to(p), q])
+	ways.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	for w: Array in ways:
+		if not has(w[1].x, w[1].y):
+			return w[1]
+	return ways[0][1]
 
 ## 把一個三角形（頂點 xyz）扣掉所有碰得到的坑口，回傳剩下的三角形頂點（每三個一組，繞向不變）
 static func carve(tri: PackedVector3Array, near: Array) -> PackedVector3Array:
@@ -108,7 +121,8 @@ static func carve(tri: PackedVector3Array, near: Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for poly in left:
 		for k in range(1, poly.size() - 1):
-			out.append_array([poly[0], poly[k], poly[k + 1]])
+			if (poly[k] - poly[0]).cross(poly[k + 1] - poly[0]).length() > 0.0001:      # 坑角剛好在格線上會剪出面積是零的碎片，不要
+				out.append_array([poly[0], poly[k], poly[k + 1]])
 	return out
 
 ## 凸多邊形減凸多邊形：沿著坑口每條邊切一刀，外側的留下來，內側的再給下一刀切
