@@ -388,6 +388,120 @@ def hangar():
         box(m, (.92, .92, .68), (4.85, cy, .56), CAMO[0], kind=ARM)
         box(m, (.96, .96, .12), (4.85, cy, .92), STEEL, kind=ARM)
 
+    # (f) 中央地面檢修坑（黃黑警戒圍緣 + 凹陷格柵地板 + 4 座飛機頂高支架）
+    for sx in (-1, 1):
+        box(m, (.18, 4.6, .08), (sx * 1.48, y_front + 4.9, .24), YEL, kind=STL)
+    for sy in (y_front + 2.6, y_front + 7.2):
+        box(m, (3.14, .18, .08), (0, sy, .24), YEL, kind=STL)
+    box(m, (2.78, 4.4, .05), (0, y_front + 4.9, .22), DARK, kind=GRL)
+    for jx, jy in ((-2.0, y_front + 3.4), (2.0, y_front + 3.4), (-2.0, y_front + 6.4), (2.0, y_front + 6.4)):
+        _cyl(m, (jx, jy, .22), (jx, jy, .98), .07, .06, YEL, n=8, kind=STL)
+        _cyl(m, (jx, jy, .98), (jx, jy, 1.10), .13, .13, STEEL, n=10, kind=ARM)
+        for k in range(3):
+            a = k * math.tau / 3
+            rod(m, (jx, jy, .55), (jx + math.cos(a) * .30, jy + math.sin(a) * .30, .22), .035, STEEL, kind=STL, n=6)
+
+    # (g) 中央引擎吊裝測試台（輪式黃色托架 + 倒 V12 航空發動機＋排氣管＋整流錐，正對天車機械臂！）
+    ey = y_front + 5.5
+    box(m, (1.65, 2.25, .14), (0, ey, .44), YEL, kind=ARM)
+    for wx_ in (-.72, .72):
+        for wy_ in (ey - .92, ey + .92):
+            _cyl(m, (wx_ - .08, wy_, .32), (wx_ + .08, wy_, .32), .14, .14, DARK, n=10, kind=STL)
+        rod(m, (wx_, ey - .85, .50), (wx_, ey - .45, 1.18), .05, STEEL, kind=STL, n=6)
+        rod(m, (wx_, ey + .85, .50), (wx_, ey + .45, 1.18), .05, STEEL, kind=STL, n=6)
+    # 引擎曲軸箱、V 型雙汽缸排、排氣短管、黃銅供油管與螺旋槳整流錐
+    _cyl(m, (0, ey - .82, 1.28), (0, ey + .78, 1.28), .40, .38, STEEL, n=14, kind=ARM, smooth=True)
+    for sx in (-1, 1):
+        box(m, (.36, 1.38, .48), (sx * .36, ey, 1.34), SLATE, kind=ARM)
+        for p in range(5):
+            py_ = ey - .52 + p * .26
+            rod(m, (sx * .52, py_, 1.36), (sx * .78, py_ + .04, 1.52), .045, RUST, kind=STL, n=6)
+    _cyl(m, (0, ey - .82, 1.28), (0, ey - 1.28, 1.28), .36, .10, CAMO[0], n=14, kind=ARM, smooth=True)
+    _cyl(m, (0, ey - .90, 1.28), (0, ey - .82, 1.28), .42, .42, YEL, n=14, kind=STL)
+    rod(m, (-.38, ey + .3, 1.65), (.38, ey + .3, 1.65), .045, BRASS, kind=STL, n=6)
+
+    # (h) 活動式黃色維修工作梯架（Rollgerüst，二戰機庫招牌配備）
+    sx0, sy0 = 2.85, y_front + 6.4
+    for lx in (sx0 - .62, sx0 + .62):
+        for ly in (sy0 - .85, sy0 + .85):
+            _cyl(m, (lx, ly, .20), (lx, ly, .36), .08, .08, DARK, n=8, kind=STL)
+            rod(m, (lx, ly, .34), (lx, ly, 2.25), .042, YEL, kind=STL, n=6)
+        rod(m, (lx, sy0 - .85, 2.25), (lx, sy0 + .85, 2.25), .04, YEL, kind=STL, n=6)
+        rod(m, (lx, sy0 - .85, 2.25), (lx, sy0 - .85, 3.05), .035, YEL, kind=STL, n=6)
+        rod(m, (lx, sy0 + .85, 2.25), (lx, sy0 + .85, 3.05), .035, YEL, kind=STL, n=6)
+        rod(m, (lx, sy0 - .85, 3.05), (lx, sy0 + .85, 3.05), .035, YEL, kind=STL, n=6)
+    box(m, (1.30, 1.76, .08), (sx0, sy0, 2.25), STEEL, kind=GRL)
+    # 傾斜攀爬階梯
+    for k in range(6):
+        t = (k + .5) / 6.0
+        box(m, (.96, .18, .05), (sx0, sy0 - 1.55 + t * .70, .42 + t * 1.78), YEL, kind=STL)
+    for lx in (sx0 - .48, sx0 + .48):
+        rod(m, (lx, sy0 - 1.62, .22), (lx, sy0 - .85, 2.25), .035, STEEL, kind=STL, n=6)
+
+    # (i) 地面電源車（GPU 啟動車＋黃色臍帶電纜連往 AI 線管）
+    gx, gy = -2.85, y_front + 2.85
+    box(m, (1.15, 1.75, .95), (gx, gy, .82), CAMO[0], kind=ARM)
+    box(m, (.88, .12, .52), (gx, gy - .88, .82), STEEL, kind=GRL)
+    box(m, (.48, .12, .32), (gx, gy - .88, 1.12), DARK, kind=0)
+    box(m, (.12, .12, .10), (gx - .14, gy - .92, 1.16), RED, kind=GLOW)
+    box(m, (.12, .12, .10), (gx + .14, gy - .92, 1.16), LITE, kind=GLOW)
+    for wx_ in (gx - .60, gx + .60):
+        for wy_ in (gy - .62, gy + .62):
+            _cyl(m, (wx_ - .07, wy_, .32), (wx_ + .07, wy_, .32), .18, .18, DARK, n=10, kind=STL)
+    rod(m, (gx, gy - .88, .48), (gx, gy - 1.48, .38), .038, STEEL, kind=STL, n=6)
+    _cyl(m, (gx + .28, gy + .55, 1.28), (gx + .28, gy + .55, 1.68), .07, .06, RUST, n=8, kind=ARM)
+    rod(m, (gx - .35, gy + .45, 1.28), (-4.45, gy + .45, 2.45), .05, YEL, kind=STL, n=6)
+
+    # (j) 壓縮氣體／氧氣鋼瓶架（4 支高壓鋼瓶＋黃銅調壓閥）
+    box(m, (1.65, .72, .12), (-4.55, y_front + 8.8, .26), STEEL, kind=ARM)
+    for i in range(4):
+        bx_ = -5.12 + i * .38
+        col_ = rgb(0x3f5e6e) if i < 2 else CAMO[1]
+        _cyl(m, (bx_, y_front + 8.8, .32), (bx_, y_front + 8.8, 1.68), .14, .14, col_, n=12, kind=ARM, smooth=True)
+        _cyl(m, (bx_, y_front + 8.8, 1.68), (bx_, y_front + 8.8, 1.84), .14, .05, col_, n=12, kind=ARM, smooth=True)
+        _cyl(m, (bx_, y_front + 8.8, 1.84), (bx_, y_front + 8.8, 1.98), .045, .045, BRASS, n=8, kind=STL)
+    for hz in (.88, 1.42):
+        rod(m, (-5.32, y_front + 8.62, hz), (-3.78, y_front + 8.62, hz), .03, YEL, kind=STL, n=6)
+
+    # (k) 內隔牆左右重型零件與彈藥貨架（塞滿木箱、備料筒與炸彈掛載罐）
+    for side in (-1, 1):
+        rx0 = side * 3.85
+        ry0 = y_mid - 1.15
+        for px_ in (rx0 - 1.05, rx0 + 1.05):
+            for py_ in (ry0 - .42, ry0 + .42):
+                rod(m, (px_, py_, .22), (px_, py_, 2.55), .04, STEEL, kind=STL, n=6)
+        for sz in (.32, 1.08, 1.84, 2.48):
+            box(m, (2.22, .92, .08), (rx0, ry0, sz), STEEL, kind=ARM)
+        # 貨架上的木箱／彈藥箱／備用油桶／掛載彈體
+        box(m, (.76, .62, .56), (rx0 - .55, ry0, .64), WOOD, kind=WD)
+        box(m, (.72, .58, .48), (rx0 + .48, ry0, .60), CAMO[0], kind=ARM)
+        box(m, (.84, .60, .54), (rx0 + .35, ry0, 1.39), RUST, kind=ARM)
+        _cyl(m, (rx0 - .58, ry0, 1.12), (rx0 - .58, ry0, 1.72), .22, .22, CAMO[1], n=12, kind=ARM, smooth=True)
+        for k in range(2):
+            _cyl(m, (rx0 - .65 + k * 1.15, ry0 - .32, 2.08), (rx0 - .65 + k * 1.15, ry0 + .32, 2.08), .16, .14, BRASS if side > 0 else SLATE, n=12, kind=ARM, smooth=True)
+
+    # (l) 右牆工作台、紅色工具車、桌燈與消防水帶箱
+    wbx, wby = 4.95, y_front + 2.0
+    box(m, (1.05, 1.95, .10), (wbx, wby, 1.05), WOOD, kind=WD)
+    for lx in (wbx - .46, wbx + .46):
+        for ly in (wby - .88, wby + .88):
+            rod(m, (lx, ly, .22), (lx, ly, 1.04), .04, STEEL, kind=STL, n=6)
+    box(m, (.88, 1.72, .06), (wbx, wby, .42), STEEL, kind=ARM)
+    box(m, (.68, .76, .58), (wbx, wby - .38, .68), RED, kind=ARM)
+    box(m, (.24, .30, .20), (wbx - .22, wby + .42, 1.20), STEEL, kind=ARM)
+    rod(m, (wbx + .32, wby + .65, 1.10), (wbx + .15, wby + .45, 1.62), .03, STEEL, kind=STL, n=6)
+    box(m, (.22, .22, .14), (wbx + .12, wby + .42, 1.62), LITE, kind=GLOW)
+    # 消防水帶櫃
+    box(m, (.36, .78, .88), (wbx + .35, y_front + 9.25, 1.48), RED, kind=ARM)
+    _cyl(m, (wbx + .16, y_front + 9.25, 1.48), (wbx + .06, y_front + 9.25, 1.48), .26, .26, STEEL, n=12, kind=ARM)
+
+    # (m) 拱頂內兩條大型鍍鋅鋼通風風管
+    for sx in (-1, 1):
+        dx = sx * 4.55; dz = 5.35
+        box(m, (.62, BAY_D - 1.2, .48), (dx, y_front + BAY_D / 2, dz), SLATE, kind=ARM)
+        for vy in (y_front + 2.4, y_front + 6.2):
+            box(m, (.68, .82, .16), (dx, vy, dz - .28), STEEL, kind=GRL)
+
     # === 6. 後方強化山牆（4 道對齊扶壁、3 座百葉窗、防雨門簷、變電箱、雙 AI 感測柱） ===
     box(m, (W - .2, .24, .28), (0, y_back + .09, EAVE + .08), STEEL, kind=ARM)
     for sx in (-1, 1):
