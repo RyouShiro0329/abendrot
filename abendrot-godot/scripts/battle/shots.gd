@@ -61,7 +61,7 @@ func _process(dt: float) -> void:
 			var v := s.d * s.speed + Vector3(0, -Arsenal.GRAVITY * dt, 0)      # 下墜
 			s.speed = v.length()
 			s.d = v / s.speed
-			var ground := Gfx.height(s.p.x, s.p.z)
+			var ground := Gfx.bottom(s.p.x, s.p.z)
 			if s.p.y < ground:
 				dead = true
 				s.p.y = ground + 0.1

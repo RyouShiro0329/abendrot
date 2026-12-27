@@ -34,7 +34,14 @@ func _one(file: String) -> bool:
 	if mode == "how":
 		return false
 	var me: Vector3 = bt.player.pos
-	var away: float = 90.0 if AirRaid.NAMES.has(file) else AWAY.get(mode, 45.0)
+	var away: float = 90.0 if AirRaid.NAMES.has(file) else (45.0 if file == "emp_tbmo" else AWAY.get(mode, 45.0))
+	var home := me
+	if file == "mob_tz":                   # 送葬列車只在鐵軌上走：座機站到鐵軌旁邊
+		var q: Array = bt.ai.driving._rail_at(bt.ai.driving._rail_length() * 0.5)
+		me = Vector3(q[0].x + cos(q[1]) * 45.0, 0.0, q[0].y - sin(q[1]) * 45.0)
+		me.y = Gfx.height(me.x, me.z)
+		bt.player.pos = me
+		away = 0.0
 	var u: Unit = bt.spawn(file, me.x, me.z + away, PI)
 	TrainGuns.fit(u)
 	bt.combat.units.append(u)
@@ -50,8 +57,11 @@ func _one(file: String) -> bool:
 	var seen := {}                         # 攻擊方式 → {"at": [第幾幀], "off": 離砲口最遠多少, "from": 用過的砲口}
 	var known := {}
 	var frame := 0
-	while frame < LONG / DT and (seen.size() < arms.size() or frame < 14.0 / DT):
+	var last := 0                          # 全部都看到之後再多看 8 秒，才量得到一串的間隔
+	while frame < LONG / DT and (last == 0 or frame < last + 8.0 / DT):
 		frame += 1
+		if last == 0 and seen.size() >= arms.size():
+			last = frame
 		squad.fighting = true
 		bt.ai.report_time = bt.ai.now()    # 曲射的要有人回報座標
 		bt.ai.report_pos = me
@@ -93,6 +103,7 @@ func _one(file: String) -> bool:
 	_away(u)
 	bt.shots._shots.clear()
 	bt.rockets._shells.clear()
+	bt.player.pos = home
 	await wait(3)
 	return true
 

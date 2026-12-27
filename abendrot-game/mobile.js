@@ -49,7 +49,12 @@ export const MOB={
  tz:{n:'Trauerzug 送葬列車',role:'fs',cat:'鐵道裝甲車',pre:'tz_',mv:'rail',v:5,see:110,rr:[40,80],mode:'auto',rng:110,clip:20,mt:.2,cd:4,pen:32,dmg:10,spd:70,sp:.02,tr:1.2,arc:null,
   H:['裝甲車體與引擎',480,30],P:[['tur','2 公分機砲砲塔與換匣臂',140,25,'tur'],['gun','2 公分機砲與同軸機槍',60,12,'gun'],['whl','鐵道車輪',120,20,'trk']],tg:'tur',ag:'gun'},
  ms:{n:'Mausoleum 陵寢',role:'fs',cat:'列車砲',pre:'ms_',mv:'rail',spur:1,stat:1,v:0,see:0,rr:[0,0],mode:'mort',end:1,blast:1,rng:2400,min:200,cd:45,he:[16,120],sc:16,tr:3,arc:null,lbl:'列車砲落點',wl:'列車砲裝填',
-  H:['車架、裝填平台與發電機',900,40],P:[['gun','28 公分 K5 砲身',300,40,'gun'],['bog','前後轉向架',220,40,'trk']],tg:null,ag:null}};
+  H:['車架、裝填平台與發電機',900,40],P:[['gun','28 公分 K5 砲身',300,40,'gun'],['bog','前後轉向架',220,40,'trk']],tg:null,ag:null},
+ // 第三代飛機（主人 2026-12-28：重做版報死鳥與鬼臉天蛾收成第三代，名字就叫試做版本，先放百科，之後的地圖用）。fly＝照哪一種的飛法（battle/ai/air.gd）；排在最後，前面的單位序號才不會變
+ tvp:{n:'Totenvogel-V1 報死鳥（試做版本）',role:'sc',cat:'觀測機',pre:'tvp_',mv:'air',fly:'tv',v:15,alt:34,see:190,rr:[60,90],mode:'obs',spot:'hull',
+  H:['機身、引擎與尾翼',260,12],P:[['wingL','左翼',130,8,'deco'],['wingR','右翼',130,8,'deco'],['eye','機腹感測吊艙',70,8,'key'],['prop','螺旋槳',45,6,'rot']],tg:null,ag:null},
+ thp:{n:'Totenkopfschwärmer-V1 鬼臉天蛾（試做版本）',role:'ar',cat:'攻擊直升機',pre:'thp_',mv:'heli',fly:'th',v:11,alt:10,see:110,rr:[25,45],mode:'heli',bomb:2,pen:30,dmg:4,
+  H:['裝甲機身、短翼與尾桁',300,16],P:[['gun','下巴槍塔與 13 公釐機槍',60,10,'gun',['gunb','gun']],['eng','雙排星形引擎',110,10,'eng'],['r1','左旋翼',75,8,'rot'],['r2','右旋翼',75,8,'rot']],tg:'gunb',ag:'gun'}};
 const SKIP=new Set(['tgc_gnd','tz_rail','ms_rail']);
 // 組裝：回傳和其他單位相同結構的 M（parts、root、body、tur、arm、muz…），kind 'm'
 export function vehicle(scene,C,name,id){const S=MOB[id],md=MODELS.find(m=>m.id==id);
@@ -87,6 +92,8 @@ export function vehicle(scene,C,name,id){const S=MOB[id],md=MODELS.find(m=>m.id=
  if(M.air)M.up=1;
  // 左右各一具的武器莢艙（渡鴉）：各有自己的砲口，打掉一邊就只剩另一邊開火
  {const L=S.P.filter(x=>x[4]=='gun'&&/[LR]$/.test(x[0])&&M.parts[x[0]]);if(L.length>1){M.muzP={};for(const[k]of L){const m=M.parts[k].mesh,q=new T.Object3D();q.position.copy(tips(m.geometry,1)[0]);m.add(q);M.muzP[k]=q}M.muz=M.muzP[L[0][0]]}}
+ // 炸彈掛架：左右各一枚的彈體中心（bq，公尺），投彈從這裡掉下去
+ if(S.bq)M.bombQ=[1,-1].map(q=>{const o=new T.Object3D();o.position.set(q*S.bq[0]/2,S.bq[1]/2,S.bq[2]/2);sc.add(o);return o});
  // 螺旋槳與旋翼：零件的父群組（螺旋槳繞 z、旋翼繞 y）
  if(by[S.pre+'prop']&&M.air)M.propM=by[S.pre+'prop'][0].parent;
  if(by[S.pre+'r1'])M.rotG=[by[S.pre+'r1'][0].parent,by[S.pre+'r2'][0].parent];

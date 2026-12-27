@@ -6,6 +6,8 @@ const CHUNK := 40                # 每塊幾格
 const SEA_OUT := 700.0           # 海面往地圖外再畫多遠（公尺）：從海灘往外看才有海平面
 
 var data: TerrainData
+var _chunks: Array[MeshInstance3D] = []
+var _where: Array[Vector4i] = []       # 每一塊從第幾格開始、幾格寬、幾格長
 
 func build(terrain_data: TerrainData) -> void:
 	data = terrain_data
@@ -28,12 +30,23 @@ func build(terrain_data: TerrainData) -> void:
 	for cj in range(0, data.nz - 1, CHUNK):
 		for ci in range(0, data.nx - 1, CHUNK):
 			var mi := MeshInstance3D.new()
-			mi.mesh = _chunk(ci, cj, mini(CHUNK, data.nx - 1 - ci), mini(CHUNK, data.nz - 1 - cj))
+			var at := Vector4i(ci, cj, mini(CHUNK, data.nx - 1 - ci), mini(CHUNK, data.nz - 1 - cj))
+			mi.mesh = _chunk(at.x, at.y, at.z, at.w)
+			_chunks.append(mi)
+			_where.append(at)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # 地面只接收陰影、不投影（照舊版），這樣陰影的偏移可以設小，零件之間的細部陰影才出得來
 			add_child(mi)
 			Gfx.dress(mi, mat, ident)
 	if data.ground:
 		_open_sea(mat, ident)
+
+## 照坑口（world/pits.gd）把地面剪開：只重做碰得到坑的那幾塊
+func open_pits() -> void:
+	for i in _chunks.size():
+		var w := _where[i]
+		var near := Pits.touching(Rect2(data.origin + Vector2(w.x, w.y) * data.cell, Vector2(w.z, w.w) * data.cell))
+		if not near.is_empty():
+			_chunks[i].mesh = _chunk(w.x, w.y, w.z, w.w, near)
 
 func height(x: float, z: float) -> float:
 	return data.height(x, z)
@@ -63,7 +76,7 @@ func _open_sea(mat: Material, ident: Material) -> void:
 func _h(i: int, j: int) -> float:
 	return data.heights[clampi(j, 0, data.nz - 1) * data.nx + clampi(i, 0, data.nx - 1)]
 
-func _chunk(i0: int, j0: int, w: int, h: int) -> ArrayMesh:
+func _chunk(i0: int, j0: int, w: int, h: int, pits := []) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var idx := PackedInt32Array()
@@ -79,7 +92,17 @@ func _chunk(i0: int, j0: int, w: int, h: int) -> ArrayMesh:
 			var a := j * (w + 1) + i
 			var b := a + 1
 			var c := a + w + 1
-			idx.append_array([a, b, c, b, c + 1, c])
+			var near := _pits_at(verts[a], verts[c + 1], pits)
+			if near.is_empty():
+				idx.append_array([a, b, c, b, c + 1, c])
+				continue
+			for t: Array in [[a, b, c], [b, c + 1, c]]:      # 有坑：剪開，剩下的三角形另外加頂點（在同一個平面上，和旁邊的地面接得起來）
+				for p in Pits.carve(PackedVector3Array([verts[t[0]], verts[t[1]], verts[t[2]]]), near):
+					var u := clampf((p.x - verts[a].x) / data.cell.x, 0.0, 1.0)
+					var v := clampf((p.z - verts[a].z) / data.cell.y, 0.0, 1.0)
+					idx.append(verts.size())
+					verts.append(p)
+					norms.append(norms[a].lerp(norms[b], u).lerp(norms[c].lerp(norms[c + 1], u), v).normalized())
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
@@ -88,3 +111,12 @@ func _chunk(i0: int, j0: int, w: int, h: int) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
+
+## 這一格（從 a 到 b 兩個對角）碰得到哪些坑
+func _pits_at(a: Vector3, b: Vector3, pits: Array) -> Array:
+	var cell := Rect2(a.x, a.z, b.x - a.x, b.z - a.z)
+	return pits.filter(func(i: int) -> bool:
+		var box := Rect2(Pits.all[i][0], Vector2.ZERO)
+		for p in Pits.all[i]:
+			box = box.expand(p)
+		return box.intersects(cell))

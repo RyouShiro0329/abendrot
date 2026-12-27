@@ -4,7 +4,7 @@
 # 做法：全部在每格 1 公尺的格子上算（含地圖外 20 公尺），線狀地物用「到線的距離」，所以邊緣是連續的。
 # 目前做到：海岸與灘頭、崖與谷口、丘陵、河谷與沼澤、森林、田塊、機場整平、道路與鐵路的底圖。
 # 工事地基、場景物件（樹籬、樹、房屋、障礙物）的擺放、射界與邏輯檢查也在這支；敵軍配置與任務寫在 plan.py。
-import os, sys, json, struct, math
+import os, sys, json, struct, math, subprocess
 import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
@@ -174,7 +174,8 @@ def band_z(x, band, off):
 # 數字是實際尺寸（模型在遊戲裡放大 2 倍）：半寬、前緣、後緣、高度
 BASE = {'emp_c677': ('casemate', 5.8, 9.6, -10.8, 6.2), 'emp_h669': ('casemate', 6.6, 7.6, -8.4, 5.2), 'emp_r667': ('casemate', 4.8, 4.0, -12.0, 5.0), 'emp_m272': ('casemate', 6.6, 6.8, -9.8, 5.6),
         'emp_fcp': ('casemate', 5.6, 4.2, -7.4, 4.0), 'emp_ost': ('casemate', 4.0, 3.2, -6.6, 3.0),
-        'emp_tbmg': ('flush', 4.5), 'emp_tbmo': ('flush', 4.5), 'emp_tbr35': ('flush', 4.5),
+        'emp_tbmg': ('flush', 6.0), 'emp_tbmo': ('flush', 6.0), 'emp_tbr35': ('flush', 6.0),      # 後面的坑道長 5.6 公尺，整塊都要平
+        'emp_wach': ('flush', 5.0), 'emp_mgb': ('flush', 5.0), 'emp_q151': ('pit', 5.6),
         'emp_fmg': ('pit', 7.2), 'emp_gw34': ('pit', 6.4), 'emp_fv38': ('pit', 8.4), 'emp_opel': ('pit', 8.0),
         'emp_pak40': ('pit', 8.0), 'emp_pak43': ('pit', 10.5), 'emp_flak88': ('pit', 11.5), 'emp_sfh': ('pit', 10.0), 'emp_nw41': ('pit', 9.0),
         'emp_battgen': ('flush', 9.0), 'flugzeughalle': ('flush', 26.0), 'treibstofflager': ('flush', 10.0), 'gefechtsstand': ('flush', 18.0), 'radarstation': ('flush', 8.0), 'mob_ms': ('flush', 0.1)}   # flush＝整平成地坪
@@ -236,6 +237,7 @@ for o in P.BEACH_OPTIONAL:
 for g in P.MOBILE_GROUPS:                             # 機動部隊：只記編成與巡邏路線
     patrols.append(dict(n=g['n'], t=[CAT[u_] for u_ in g['u']], r=[list(q_) for q_ in g['r']], **{k: g[k] for k in ('opt', 'amb', 'lure', 'hit') if g.get(k)}))
 for g in GSITE.groups(): place(g['n'], g['units'], **{k: g[k] for k in ('hit',) if g.get(k)})      # 列車砲陣地的發電機與防空（排在最後，前面各隊的序號才不會變）
+for g in P.LATE_GROUPS: place(g['n'], g['units'])
 # 採石場：往山裡挖一個平底坑（坑底和最低的那一側等高，所以一邊開口、三邊是坑壁）
 qx, qz = P.QUARRY['p']; qr = P.QUARRY['r']
 dq = np.hypot(X - qx, Z - qz) + 2.5 * noise(12, 41)
@@ -479,6 +481,23 @@ while x < b1 - 20:
         za, zb_ = zband(x, 'bank', 9), zband(x + 6, 'bank', 9)
         props.append(dict(model='obstacles/wire_a' if int(x) % 12 < 6 else 'obstacles/wire_b', x=x + 3, z=(za + zb_) / 2, yaw=math.atan2(zb_ - za, 6.0) * -1, kind='wire', r=0, hp=35, col=0x5d5a52, seg=[x, za, x + 6, zb_]))
     x += 6.0
+# 工事的坑口與槍口前面不擺障礙物：坑的形狀在 abendrot-game/emplace.js 的 dig（遊戲照它把地面剪開，scripts/world/pits.gd）
+DIG = json.loads(subprocess.check_output(['node', '--no-warnings', '--input-type=module', '-e', "import {EMP} from '%s';console.log(JSON.stringify(Object.fromEntries(Object.entries(EMP).map(([k,v])=>['emp_'+k,v.dig||[]]))))" % os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', 'abendrot-game', 'emplace.js'))]))
+def on_pit(e, pad=.6):
+    """這個物件有沒有壓在哪座工事的坑口上"""
+    if e.get('seg'): (a_, b_, c_, d_) = e['seg']; ps_ = [(a_ + (c_ - a_) * k / 12, b_ + (d_ - b_) * k / 12) for k in range(13)]
+    elif 'wall' in e.get('model', ''): ps_ = [(e['x'] + math.cos(e['yaw']) * k * .5, e['z'] - math.sin(e['yaw']) * k * .5) for k in range(-4, 5)]
+    else: ps_ = [(e['x'], e['z'])]; pad = max(pad, min(float(e.get('r') or 0), 6))
+    for g in patrols:
+        if not g.get('fixed'): continue
+        for (sx, sz), uid, yw in zip(g['p'], g['t'], g['y']):
+            if abs(sx - ps_[0][0]) > 24 or abs(sz - ps_[0][1]) > 24: continue
+            for px, pz in ps_:
+                dx, dz_ = px - sx, pz - sz; lx, lz = dx * math.cos(yw) - dz_ * math.sin(yw), dx * math.sin(yw) + dz_ * math.cos(yw)
+                for s in DIG.get(ID2FILE_EARLY[uid], []):
+                    if (math.hypot(lx - s[0], lz - s[1]) < s[2] + pad) if len(s) == 3 else (abs(lx - s[0]) < s[2] / 2 + pad and abs(lz - s[1]) < s[3] / 2 + pad): return g['n']
+    return None
+props = [e for e in props if e.get('kind') == 'flat' or not on_pit(e)]
 print('障礙物', len(props), '個　地雷', len(mines), '顆')
 n_obst = len(props)
 
@@ -870,7 +889,7 @@ for g in patrols:
     if not g.get('fixed'): continue
     for (x, z), uid in zip(g['p'], g['t']):
         if ID2FILE_EARLY[uid] == 'mob_ms': continue      # 列車砲本來就在鐵道上
-        hit = road_hit(x, z, {'casemate': 7.0, 'pit': 6.0, 'flush': 2.0}.get(BASE.get(ID2FILE_EARLY[uid], ('', 0))[0], 4.0))
+        hit = road_hit(x, z, {'casemate': 7.0, 'pit': 6.0, 'flush': 4.0}.get(BASE.get(ID2FILE_EARLY[uid], ('', 0))[0], 4.0))
         if hit: blocked.append((hit, g['n'], round(x), round(z)))
 # 轉車台：砲車連同鋼梁轉一圈會掃到的範圍再加兩公尺，裡面不能有任何有體積的東西（貼地的窄軌、蓋板不算）。線狀的看最近的一點，其他的看中心減半徑
 def tt_gap(e):
@@ -878,6 +897,8 @@ def tt_gap(e):
     (ax_, az_, bx_, bz_) = e['seg']; L2_ = (bx_ - ax_) ** 2 + (bz_ - az_) ** 2; t_ = min(1.0, max(0.0, ((TX - ax_) * (bx_ - ax_) + (TZ - az_) * (bz_ - az_)) / L2_)); return math.hypot(ax_ + (bx_ - ax_) * t_ - TX, az_ + (bz_ - az_) * t_ - TZ)
 for e in props:
     if e['kind'] != 'flat' and tt_gap(e) < TT['r'] + GS.CLEAR: blocked.append(('轉車台的轉動範圍', e.get('model', e['kind']), round(e['x']), round(e['z'])))
+for e in props:
+    if e['kind'] != 'flat' and on_pit(e, .3): blocked.append(('坑口：' + on_pit(e, .3), e.get('model', e['kind']), round(e['x']), round(e['z'])))
 for (sx_, sz_) in site_xy:
     if math.hypot(sx_ - TX, sz_ - TZ) < TT['r'] + GS.CLEAR + 5: blocked.append(('轉車台的轉動範圍', '工事', round(sx_), round(sz_)))
 print('擋到道路或鐵道的物件：', len(blocked), '個', blocked[:12])

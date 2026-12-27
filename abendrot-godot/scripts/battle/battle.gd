@@ -65,6 +65,7 @@ func _ready() -> void:
 	player.place(dz.x, dz.z, dz.yaw)
 	_wire(player)
 	fx.jolted.connect(_on_jolt)
+	Pits.clear()
 	if not (DevArgs.has("nofoes") or Game.edit_layout):
 		ai.map = map
 		if DevArgs.has("seed"):
@@ -92,6 +93,8 @@ func _ready() -> void:
 			_wire(u)
 			combat.units.append(u)
 			ai.enlist(u, f)
+		Pits.dig(combat.units)             # 迫擊砲坑、托布魯克坑這類挖在地裡的工事：照坑口把地面剪開
+		map.terrain.open_pits()
 
 	rig.view = view
 	rig.target = player

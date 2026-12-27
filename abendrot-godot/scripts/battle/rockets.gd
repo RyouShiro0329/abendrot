@@ -93,7 +93,7 @@ func _process(dt: float) -> void:
 				combat.hurt(part, 110.0 if s.big else (100.0 if from_player else 80.0), 60.0 if s.big else (55.0 if from_player else 30.0), hit.normal, dir, at, true, s.by, s.src, true)
 		else:
 			s.p += dir * step
-			var ground := Gfx.height(s.p.x, s.p.z)
+			var ground := Gfx.bottom(s.p.x, s.p.z)
 			if s.p.y < ground:
 				at = Vector3(s.p.x, ground + 0.1, s.p.z)
 		if at != Vector3.INF or s.t > (25.0 if s.big else 6.0):

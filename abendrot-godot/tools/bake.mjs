@@ -160,8 +160,8 @@ function dumpUnit(file, make) {
 const {EMP, emplace} = await import('../../abendrot-game/emplace.js');
 const {MOB, vehicle} = await import('../../abendrot-game/mobile.js');
 const P = MD.PAL;
-const TY = [[P.slate, 'Totengräber Ausf.A', ''], [P.rust, 'Totengräber Ausf.B', ''], [P.moss, 'Bestatter', 'u'], [P.slate, 'Grabwächter', 't'], [P.rust, 'Totenglocke', 'a'], [P.conc, 'MG-Bunker', 'g'],
-  [P.rust, 'Totengräber Ausf.C', '', {msl: 1}], [P.slate, 'Grabwächter Ausf.R', 't', {msl: 1}], [P.moss, 'Fallbeil', 'h'], [P.slate, 'Pak 88', 'k'], [P.slate, 'Flakvierling', 'q'], [P.moss, 'Totengräber Ausf.D', '', {how: 1}],
+const TY = [[P.slate, 'Totengräber Ausf.A', ''], [P.rust, 'Totengräber Ausf.B', ''], [P.moss, 'Bestatter', 'u'], [P.slate, 'Grabwächter', 't'], [P.conc, EMP.wach.n, 'e', {id: 'wach'}], [P.conc, EMP.mgb.n, 'e', {id: 'mgb'}],
+  [P.rust, 'Totengräber Ausf.C', '', {msl: 1}], [P.slate, 'Grabwächter Ausf.R', 't', {msl: 1}], [P.moss, 'Fallbeil', 'h'], [P.slate, 'Pak 88', 'k'], [P.slate, EMP.q151.n, 'e', {id: 'q151'}], [P.moss, 'Totengräber Ausf.D', '', {how: 1}],
   [P.moss, 'Späher', 's'], [P.rust, 'Igel', 'z'], [P.slate, 'Dirigent', 'c'], [P.slate, 'Hornisse', 'v'], [P.moss, 'Dreizack', 'w'], [P.rust, 'Mücke', 'd'], [P.slate, 'Geier', 'b'], [P.moss, 'Spinne', 'n'],
   [P.slate, 'Panzerlok', 'r', {sub: 'L'}], [P.slate, 'Geschützwagen', 'r', {sub: 'G'}], [P.slate, 'Raketenwagen', 'r', {sub: 'M'}], [P.slate, 'Flakwagen', 'r', {sub: 'F'}],
   [P.conc, 'Treibstofflager', 'y'], [P.conc, 'Raketensilo', 'o'], [P.slate, 'Radarstation', 'j'], [P.slate, 'Götterdämmerung', 'i'], [P.conc, 'Flugzeughalle', 'y', {sub: 'H'}], [P.conc, 'Gefechtsstand', 'y', {sub: 'L'}],

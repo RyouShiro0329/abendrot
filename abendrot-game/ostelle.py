@@ -9,6 +9,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from pitline import *
 from vkit import dome,dmount
 random.seed(120)
 FY=-1.3;CY=1.0;RT=2.25      # 室內地板、室內天花板、屋頂頂面
@@ -16,7 +17,7 @@ def hole(w,h,d,c):return box('cut',w,h,d,c,b=0)
 # ================= 本體（階梯式牆體＋深埋地基） =================
 cur[0]='os_shell'
 # 深埋地基（避免在斜坡上懸空）
-reg(box('fnd',6.4,1.65,5.6,(0,-.8,-.2),b=.04),'a',30)
+fd=box('fnd',6.4,1.65,5.6,(0,-.8,-.2),b=.04);cut(fd,hole(3.5,2,2.6,(0,FY+1,-.2)));cut(fd,hole(1.1,2,2.2,(1.1,FY+1,-2.4)));reg(fd,'a',30)      # 室內與門口挖空：以前是實心的，門有一半埋在裡面
 # 主牆體（厚實混凝土）
 sh=box('sh',5.8,CY-FY+.3,4.8,(0,(CY+FY-.3)/2+.1,-.2),b=.06)
 cut(sh,hole(3.5,CY-FY+.6,2.6,(0,(CY+FY)/2+.25,-.2)))
@@ -47,6 +48,8 @@ for i in range(6):
     reg(box('st',1.1,.14,.42,(1.1,FY+.07+i*.26,-3.05-i*.42),b=.01),'b',30)
 for s in(-1,1):
     reg(box('rw',.22,1.65,2.85,(1.1+s*.66,-.58,-4.15),b=.03),'a',30)
+# 台階底下的土坡與坑道內襯（地形會照 emplace.js 的 dig 開出坑道）
+slope(1.1,1.1,-2.75,FY-.01,-5.4,-.08);reg(box('ew',1.54,.6,.1,(1.1,-.3,-5.6),b=0),'w',kind=6,id=88)
 # 左側通風百葉窗
 reg(box('vfr',.16,.72,.92,(-2.9,.35,-.4),b=.02),'d',id=66)
 for i in range(5):

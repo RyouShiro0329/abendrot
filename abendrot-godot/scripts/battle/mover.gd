@@ -147,6 +147,8 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 		if d < m:
 			u.pos.x += dx / d * (m - d)
 			u.pos.z += dz / d * (m - d)
+	if not flying:
+		Pits.block(u, radius * 0.7)              # 工事的坑口：走不進去，也就不會掉下去卡住
 	_cliff(u, map.terrain_data)
 	return broken
 

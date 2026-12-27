@@ -46,7 +46,7 @@ func step(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> voi
 	if not u.mobile or not u.alive:
 		return                         # 正在墜落，由 tick() 處理
 	Rotor.spin(u, dt)
-	var mid := str(u.data.get("mid", ""))
+	var mid := flies_as(u)
 	_engine(u, m, dt, d, mid)
 	if not b.squad.fighting or ai.is_safe():
 		_idle(u, b, dt, mid == "th" or u.kind == "v")
@@ -61,7 +61,7 @@ func step(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> voi
 	elif u.kind == "b":
 		_diver(u, b, dt, d, bearing, true)
 	elif mid == "th" or u.kind == "v":
-		_heli(u, b, dt, d, bearing, HELI["th" if mid == "th" else "v"])
+		_heli(u, b, dt, d, bearing, HELI["v" if u.kind == "v" else "th"])
 	else:
 		_orbit(u, b, ai.combat.player.pos, 40.0, 0.6, u.fly_height, 8.0, 0.7, dt)
 
@@ -100,10 +100,18 @@ func tick(dt: float) -> void:
 
 ## 引擎聲聽得到多遠（公尺）。畫面邊緣的紅色方位箭頭也用這個距離：聽得到聲音，才知道它在哪個方向（ui/battle/pointers.gd）
 static func hear_range(u: Unit) -> float:
-	return 110.0 if u.kind == "v" else (100.0 if str(u.data.get("mid", "")) == "th" else 140.0)
+	return 110.0 if u.kind == "v" else (100.0 if flies_as(u) == "th" else 140.0)
 
 static func is_heli(u: Unit) -> bool:
-	return u.kind == "v" or str(u.data.get("mid", "")) == "th"
+	return u.kind == "v" or flies_as(u) == "th"
+
+## 直升機機槍的穿深與傷害（pen、dmg）：有自己規格的照規格，大黃蜂照上面的表
+static func bite(u: Unit) -> Dictionary:
+	return HELI.v if u.kind == "v" else Spec.of(u)
+
+## 照哪一種的飛法：報死鳥與鬼臉天蛾的試做版本（第三代）沿用原本的行為，規格另計（abendrot-game/mobile.js 的 fly）
+static func flies_as(u: Unit) -> String:
+	return str(Spec.of(u).get("fly", u.data.get("mid", "")))
 
 ## 是不是正在攻擊座機：俯衝、低空衝過來掃射、火箭鎖定中
 static func attacking(b: EnemyAI.Brain) -> bool:
@@ -376,8 +384,9 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 		m.tick = float(k.gap)
 		m.burst = int(m.burst) - 1
 		var from := b.muzzle.global_position
-		ai.shots.fire(u, from, player.hull().center() + player.vel * (d / float(k.spd) * float(k.lead)), float(k.sp), float(k.spd), float(k.pen), float(k.dmg))
-		Gunfire.sound(from, Gunfire.tier(float(k.dmg), false))
+		var hit := bite(u)
+		ai.shots.fire(u, from, player.hull().center() + player.vel * (d / float(k.spd) * float(k.lead)), float(k.sp), float(k.spd), float(hit.pen), float(hit.dmg))
+		Gunfire.sound(from, Gunfire.tier(float(hit.dmg), false))
 	if u.kind != "v":
 		return
 	# 大黃蜂的火箭莢艙：鎖定 2.6 秒後齊射 6 發

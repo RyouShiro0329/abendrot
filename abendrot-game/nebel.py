@@ -6,6 +6,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from pitline import *
 random.seed(41)
 # ================= 陣地：淺坑、土牆、燒焦地面、彈箱、掩體坑 =================
 cur[0]='nw_pos'
@@ -14,6 +15,9 @@ cut(gd,lathe('pit',[(-.5,3.0),(1,3.0)],(0,0,0),'y',24))
 cut(gd,box('dug',2.6,1.6,2.0,(4.6,-.3,-2.6),b=0))
 cut(gd,box('tr',1.0,1.6,3.0,(3.0,-.3,-2.6),(0,1.2,0),b=0))
 reg(gd,'d',30,kind=0,id=70)
+# 淺坑、掩體坑、交通壕的內襯（地形會照 emplace.js 的 dig 開出坑口）
+line([round_pit(0,0,3.02,-.5),trench(4.6,-2.6,2.6,2.0,-1.1),trench(3.0,-2.6,1.0,3.0,-1.1,rot=1.2)])
+floor_disc(0,0,3.0,-.5);floor_rect(4.6,-2.6,2.58,1.98,-1.09);floor_rect(3.0,-2.6,.98,2.98,-1.095,rot=1.2)
 for k in range(28):
     a=2*pi*k/28
     if math.sin(a)>.75:continue          # 前方開口

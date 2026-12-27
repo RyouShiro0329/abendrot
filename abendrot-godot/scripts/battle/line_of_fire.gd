@@ -24,7 +24,7 @@ static func blocked_at(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vect
 			return hit.position
 		for k: float in [0.5, 1.0]:
 			var g := p.lerp(q, k)
-			if from.distance_to(g) < total - NEAR and g.y < Gfx.height(g.x, g.z):
+			if from.distance_to(g) < total - NEAR and g.y < Gfx.bottom(g.x, g.z):
 				return Vector3(g.x, Gfx.height(g.x, g.z), g.z)
 		p = q
 		v.y -= Arsenal.GRAVITY * STEP

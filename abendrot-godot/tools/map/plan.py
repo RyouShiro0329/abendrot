@@ -138,7 +138,7 @@ BEACH_GROUPS = [
     dict(n='西谷口據點', units=[dict(u='emp_tbmg', x=122, band='foot', off=-6, dir=SEA), dict(u='emp_tbmo', x=166, band='foot', off=30, dir=SEA), dict(u='emp_fmg', x=176, band='top', off=14, dir=(-.4, -.9))]),
     dict(n='崖頂機槍線', units=[dict(u='emp_fmg', x=x, band='top', off=10, dir=SEA) for x in (-262, -118, 58, 212)]),
     dict(n='崖後迫擊砲', units=[dict(u='emp_gw34', x=-104, band='top', off=84, dir=SEA), dict(u='emp_gw34', x=62, band='top', off=92, dir=SEA)]),
-    dict(n='崖頂防空陣地', units=[dict(u='emp_opel', x=-150, band='top', off=46, dir=SEA), dict(u='emp_fv38', x=-6, band='top', off=52, dir=SEA), dict(u='emp_fv38', x=124, band='top', off=44, dir=SEA)]),
+    dict(n='崖頂防空陣地', units=[dict(u='emp_opel', x=-150, band='top', off=46, dir=SEA), dict(u='emp_fv38', x=-6, band='top', off=52, dir=SEA), dict(u='emp_q151', x=124, band='top', off=44, dir=SEA)]),
     # 海岸砲台：東邊兩座朝海；西邊兩座放在岬的西緣俯瞰海灣（放在岬中間會被岬本身的地面擋住，看不到灘頭；潮間帶中段只有它們和兩端的側射砲廓打得到）
     dict(n='瓦勒岬砲台', units=[dict(u='emp_m272', band='abs', p=(-570, -770), dir=(.3, -.95)), dict(u='emp_m272', band='abs', p=(-510, -752), dir=(.34, -.94)),
                               dict(u='emp_m272', band='abs', p=(-340, -748), dir=(.95, -.3)), dict(u='emp_m272', band='abs', p=(-348, -692), dir=(.97, -.24)),
@@ -158,37 +158,37 @@ def A(u, x, z, d=SEA): return dict(u=u, band='abs', p=(x, z), dir=d)
 N, E, W = (0, 1), (1, 0), (-1, 0)
 INLAND_GROUPS = [
     # 第二道防線：反戰車壕北岸。反戰車砲守著壕溝的三個道路缺口，機槍與砲塔坑在中間，迫擊砲在後面
-    dict(n='第二防線東段', units=[A('emp_fmg', -560, 84), A('emp_tbmg', -440, 62), A('emp_pak40', -290, 84, (-.15, -1)), A('emp_fmg', -200, 100)]),
-    dict(n='第二防線中段', units=[A('emp_pak40', 14, 122, (-.1, -1)), A('emp_tbr35', -50, 116), A('emp_fmg', 96, 138), A('emp_pak43', -70, 176, (.2, -1))]),
-    dict(n='第二防線西段', units=[A('emp_pak40', 176, 164, (.1, -1)), A('emp_tbmg', 150, 150), A('emp_fmg', 262, 204)]),
+    dict(n='第二防線東段', units=[A('emp_mgb', -560, 84), A('emp_tbmg', -440, 62), A('emp_pak40', -290, 84, (-.15, -1)), A('emp_fmg', -200, 100)]),
+    dict(n='第二防線中段', units=[A('emp_pak40', 14, 122, (-.1, -1)), A('emp_tbr35', -50, 116), A('emp_mgb', 96, 138), A('emp_pak43', -70, 176, (.2, -1))]),
+    dict(n='第二防線西段', units=[A('emp_pak40', 176, 164, (.1, -1)), A('emp_tbmg', 150, 150), A('emp_mgb', 262, 204)]),
     dict(n='防線迫擊砲', units=[A('emp_gw34', -380, 136), A('emp_gw34', -110, 186), A('emp_gw34', 226, 250)]),
     dict(n='勒韋農莊據點', units=[A('emp_fmg', -500, 120), A('emp_tbmg', -444, 110)]),
     # 三座砲兵陣地（作戰目標）與各自的防空
     dict(n='甲砲兵陣地', goal=1, units=[A('emp_sfh', -436, -84, (.42, -.9)), A('emp_sfh', -402, -74, (.42, -.9)), A('emp_sfh', -368, -84, (.42, -.9))]),
-    dict(n='甲砲兵陣地防空', units=[A('emp_fv38', -456, -44), A('emp_opel', -346, -46), A('emp_tbmg', -420, -160), A('emp_fmg', -338, -150)]),
+    dict(n='甲砲兵陣地防空', units=[A('emp_q151', -456, -44), A('emp_opel', -346, -46), A('emp_tbmg', -420, -160), A('emp_fmg', -338, -150)]),
     dict(n='乙砲兵陣地', goal=1, units=[A('emp_sfh', 520, 268, (-.5, -.87)), A('emp_sfh', 548, 244, (-.5, -.87)), A('emp_sfh', 574, 218, (-.5, -.87))]),
     dict(n='乙砲兵陣地防空', units=[A('emp_flak88', 590, 290), A('emp_fv38', 500, 220), A('emp_opel', 600, 180), A('emp_tbmg', 506, 196, W), A('emp_fmg', 568, 168)]),
     dict(n='丙砲兵陣地', goal=1, units=[A('emp_sfh', -290, 852, (.15, -1)), A('emp_sfh', -250, 858, (.15, -1)), A('emp_sfh', -210, 850, (.15, -1))]),
     dict(n='丙砲兵陣地防空', units=[A('emp_flak88', -300, 900), A('emp_flak88', -200, 900), A('emp_fv38', -330, 830), A('emp_opel', -170, 826), A('emp_tbmg', -250, 812)]),
     # 機場：機庫與油庫在跑道北側的林緣（作戰目標），防空環繞跑道，88 高砲連在西北
     dict(n='機場設施', goal=1, units=[A('flugzeughalle', -560, 396), A('flugzeughalle', -470, 398), A('flugzeughalle', -380, 396), A('treibstofflager', -300, 394), A('treibstofflager', -262, 398)]),
-    dict(n='機場防空', units=[A('emp_fv38', -656, 320), A('emp_fv38', -420, 306), A('emp_fv38', -200, 318), A('emp_opel', -540, 300), A('emp_opel', -322, 304), A('emp_fv38', -236, 420)]),
+    dict(n='機場防空', units=[A('emp_fv38', -656, 320), A('emp_q151', -420, 306), A('emp_q151', -200, 318), A('emp_opel', -540, 300), A('emp_opel', -322, 304), A('emp_fv38', -236, 420)]),
     dict(n='機場 88 高砲連', units=[A('emp_flak88', -150, 420), A('emp_flak88', -110, 446), A('emp_flak88', -150, 472), A('emp_flak88', -96, 410)]),
     # 指揮中樞（作戰目標）：路口莊園的指揮所＋西岸高地的雷達站
     dict(n='指揮中樞', goal=1, units=[A('gefechtsstand', -40, 238), A('radarstation', 520, -662)]),
-    dict(n='指揮所守備', units=[A('emp_tbmg', -76, 214), A('emp_fv38', -88, 250), A('emp_pak40', -18, 206, (.1, -1))]),
+    dict(n='指揮所守備', units=[A('emp_tbmg', -90, 212), A('emp_q151', -94, 250), A('emp_pak40', -18, 194, (.1, -1))]),
     dict(n='觀測岬', units=[A('emp_ost', 566, -716), A('emp_fv38', 470, -610), A('emp_tbmg', 520, -676), A('emp_fmg', 440, -660, W)]),
     # 可以打、打掉有效果的設施
     dict(n='林中油料堆棧', hit='油料', units=[A('treibstofflager', 124, 176), A('treibstofflager', 138, 196)]),
     dict(n='砲兵連發電機', hit='供電', units=[A('emp_battgen', 180, 886)]),
-    dict(n='變電所守備', units=[A('emp_fv38', 206, 910), A('emp_tbmg', 196, 862)]),
+    dict(n='變電所守備', units=[A('emp_q151', 206, 910), A('emp_tbmg', 196, 862)]),
     # 橋與渡口的守備
-    dict(n='河口橋守備', units=[A('emp_pak40', 340, -520, W), A('emp_tbmg', 330, -578, W)]),
+    dict(n='河口橋守備', units=[A('emp_pak40', 340, -520, W), A('emp_mgb', 330, -578, W)]),
     dict(n='石橋守備', units=[A('emp_pak43', 440, -176, (-.95, -.3)), A('emp_tbmg', 428, -214, W)]),
     dict(n='聖阿芒橋守備', units=[A('emp_pak40', 398, 634, W)]),
     dict(n='西岸火箭砲連', units=[A('emp_nw41', 620, -260), A('emp_nw41', 640, -220), A('emp_nw41', 624, -180)]),
-    dict(n='鎮口碉堡', units=[A('emp_tbmg', 60, 560), A('emp_tbmg', 150, 566), A('emp_pak40', 112, 572, (-.1, -1))]),
-    dict(n='補給站守備', units=[A('emp_fv38', -20, 700), A('emp_tbmg', 34, 606)]),
+    dict(n='鎮口碉堡', units=[A('emp_mgb', 60, 560), A('emp_tbmg', 150, 566), A('emp_pak40', 112, 572, (-.1, -1))]),
+    dict(n='補給站守備', units=[A('emp_q151', -20, 700), A('emp_tbmg', 34, 606)]),
     dict(n='陵寢列車砲', units=[A('mob_ms', 286, 866, W)]),
 ]
 # 機動部隊：r＝巡邏路線（兩個點來回）。opt＝出場機率，amb＝埋伏，lure＝誘餌（交戰後退往 to）。
@@ -218,6 +218,19 @@ MOBILE_GROUPS = [
     dict(n='砲兵觀測組', u=['mob_lb'], r=[(60, -300), (150, -120)], opt=.8),
     dict(n='補給站裝甲', u=['mob_gw4c', 'mob_gs'], r=[(-30, 520), (60, 720)]),
     dict(n='鐵道巡邏', u=['mob_tz'], r=[(56, 320), (56, 320)]),          # 裝甲列車：沿鐵道在車站與前進卸貨場之間來回
+]
+# 哨站（主人 2026-12-28：「再增加一個哨站 武裝有機槍跟探照燈」）與第二個火箭砲連：排在最後，前面各隊的序號才不會變。
+# 哨站放在必經的路口、橋頭與設施門口；探照燈照到座機就等於有人報座標（battle/searchlight.gd）。
+# 東側火箭砲連：西岸那一連打不到地圖東半邊（主人 2026-12-28：「火箭基地除了一開始好像後面幾乎沒有再被他打過」）
+LATE_GROUPS = [
+    dict(n='勒韋火箭砲連', units=[A('emp_nw41', -628, 168), A('emp_nw41', -612, 204), A('emp_nw41', -632, 240)]),
+    dict(n='機場門口哨站', units=[A('emp_wach', -284, 318)]),
+    dict(n='莊園大門哨站', units=[A('emp_wach', 26, 246)]),
+    dict(n='石橋哨站', units=[A('emp_wach', 412, -138, W)]),
+    dict(n='河口橋哨站', units=[A('emp_wach', 368, -528, W)]),
+    dict(n='探照燈哨站', units=[A('emp_wach', -126, 394)]),
+    dict(n='鎮口哨站', units=[A('emp_wach', 96, 546)]),
+    dict(n='近砲兵陣地哨站', units=[A('emp_wach', -472, -130)]),
 ]
 # 作戰目標（顯示名稱、小隊）
 OBJECTIVES = [('灘頭砲廓', '灘頭砲廓群', None), ('海岸砲台', '瓦勒岬砲台', 'm272'), ('近砲兵陣地', '甲砲兵陣地', None), ('中砲兵陣地', '乙砲兵陣地', None), ('遠砲兵陣地', '丙砲兵陣地', None), ('勒弗雷機場', '機場設施', None), ('指揮中樞', '指揮中樞', None)]
