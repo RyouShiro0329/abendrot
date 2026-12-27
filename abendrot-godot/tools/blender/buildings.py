@@ -46,18 +46,50 @@ def _cap_ring(m, p0, p1, r0, r1, col, n=14, kind=2):
     """閉合斜面收邊環（油槽穹頂法蘭與漆帶）。"""
     _cyl(m, p0, p1, r0, r1, col, n=n, kind=kind, smooth=False, vary=.05)
 
-def hangar():
-    """拱頂機庫（翻新）：寬 18、深 21、頂高 8.0。鋼筋混凝土機坪與警示標線、16 段迷彩拱頂＋外露弧形鋼肋、屋脊採光天窗與通風器、分色直條鋼板山牆、深陷門洞＋半開加強肋推拉大門＋燈具、後方扶壁山牆與 AI 紅燈天線、側面獨立工作間＋煙囪＋油桶與黃銅電纜管。"""
-    m = Model('flugzeughalle_hull'); W, L, EAVE, RISE, n = 18.0, 21.0, 2.2, 5.6, 16
-    YEL = rgb(0xc4a448); LITE = rgb(0xf0cb72); DOOR = rgb(0x52574d)
-    box(m, (W + 1.4, L + 1.4, .46), (0, 0, -.03), CON[1], kind=CN)
-    box(m, (W + 1.6, .35, .18), (0, -L / 2 - .55, .20), CON[0], kind=CN)
+def _framed_louver(m, cx, y, cz, w, h, face_dir, frame_col, slat_col, kind_f=2, kind_s=2):
+    """帶鋼框與百葉斜板的通風窗（取代假黑洞）。face_dir=+1 朝 +y（後方），-1 朝 -y（前方）。"""
+    fd = face_dir
+    box(m, (w, .14, h), (cx, y + fd * .04, cz), frame_col, kind=kind_f)
+    # 內凹灰底板（不是純黑）
+    box(m, (w - .24, .10, h - .22), (cx, y + fd * .07, cz), rgb(0x3a3d40), kind=0)
+    # 四邊窗框
+    box(m, (w + .10, .18, .12), (cx, y + fd * .08, cz + h / 2), frame_col, kind=kind_f)
+    box(m, (w + .10, .18, .12), (cx, y + fd * .08, cz - h / 2), frame_col, kind=kind_f)
     for sx in (-1, 1):
-        box(m, (.22, 4.2, .05), (sx * 5.6, -L / 2 - .35, .22), YEL, kind=CN)
+        box(m, (.12, .18, h), (cx + sx * w / 2, y + fd * .08, cz), frame_col, kind=kind_f)
+    # 水平百葉片
+    ns = max(3, int(h / .24))
+    for i in range(ns):
+        sz = cz - h / 2 + .20 + i * (h - .40) / max(1, ns - 1)
+        box(m, (w - .22, .14, .06), (cx, y + fd * .10, sz), slat_col, kind=kind_s)
+
+def hangar():
+    """拱頂機庫（重做）：寬 18、深 21、頂高 8.0。真正 9.2m 內凹機庫空間（不再用假黑板擋門）、內部鋼骨拱肋與牽引軌道、黃色自動化天車與雙軸機械維修臂、AI 紅眼感測器吊艙、左牆自動化控制機櫃與黃銅電纜管、右牆自動加油掛載座、半開淺灰綠肋板推拉門＋頂/底導軌與照明燈；後方重做成無漏洞混凝土山牆＋鋼框百葉通風窗＋防雨門簷＋對齊扶壁。"""
+    m = Model('flugzeughalle_hull'); W, L, EAVE, RISE, n = 18.0, 21.0, 2.2, 5.6, 16
+    YEL = rgb(0xc8a43e); LITE = rgb(0xf6d87e); DOOR = rgb(0x5c6457); BRASS = rgb(0xb89642)
+    IN_WALL = rgb(0x6e6c62); BAY_FLOOR = rgb(0x7c796e); BAY_D = 9.2
+    y_front = -L / 2          # -10.5
+    y_mid = y_front + BAY_D   # -1.3（內部隔牆位置）
+    y_back = L / 2            # +10.5
+    door_w = 11.2; door_h = 4.65; thk = 0.65
+
+    # === 1. 機坪混凝土底座、黃色警示線與牽引軌道 ===
+    box(m, (W + 1.4, L + 1.4, .44), (0, 0, -.04), CON[1], kind=CN)
+    box(m, (W + 1.6, .34, .18), (0, y_front - .55, .19), CON[0], kind=CN)
+    # 內凹機庫地坪（略淺混凝土）＋進庫雙導軌＋黃色警戒線
+    box(m, (W - 1.2, BAY_D + .6, .08), (0, y_front + BAY_D / 2, .19), BAY_FLOOR, kind=CN)
+    for sx in (-1, 1):
+        box(m, (.22, 8.6, .05), (sx * 5.2, y_front + 4.0, .22), YEL, kind=CN)
+        box(m, (.18, 8.8, .06), (sx * 2.1, y_front + 4.0, .22), STEEL, kind=STL)
+    # 入口橫向黃黑警戒條
+    for i in range(9):
+        bx = -4.8 + i * 1.2
+        box(m, (.72, .28, .05), (bx, y_front + .08, .22), YEL if i % 2 == 0 else DARK, kind=CN)
     m.links.add(m.body); m.new_body()
-    # 拱頂外殼（16 段迷彩波浪鐵皮，前後山牆用獨立頂點放進同一個閉合零件：零破口且無放射陰影）
+
+    # === 2. 後半段實體拱頂外殼（y_mid ~ y_back，閉合無破口） ===
     vs = []; cols = []; fs = []
-    for ky, y in enumerate((-L / 2, L / 2)):
+    for ky, y in enumerate((y_mid, y_back)):
         for k in range(n + 1):
             a = math.pi * k / n
             vs.append(V((math.cos(a) * W / 2, y, EAVE + math.sin(a) * RISE)))
@@ -65,75 +97,217 @@ def hangar():
     for k in range(n):
         fs += [[k, n + 1 + k, k + 1], [k + 1, n + 1 + k, n + 2 + k]]
     c0, c1 = 2 * n + 2, 2 * n + 3
-    vs.append(V((0, -L / 2, EAVE))); cols.append(CON[0])
-    vs.append(V((0, L / 2, EAVE))); cols.append(CON[0])
+    vs.append(V((0, y_mid, EAVE))); cols.append(CON[0])
+    vs.append(V((0, y_back, EAVE))); cols.append(CON[0])
     fs += [[0, c0, c1], [0, c1, n + 1], [c0, n, 2 * n + 1], [c0, 2 * n + 1, c1]]
-    for ky, y in enumerate((-L / 2, L / 2)):
+    # 前後山牆（獨立頂點避免放射陰影，放同一 m.add 保持閉合）
+    for ky, y in enumerate((y_mid, y_back)):
         base = len(vs)
-        vs.append(V((0, y, EAVE))); cols.append(CON[0])
+        vs.append(V((0, y, EAVE))); cols.append(IN_WALL if ky == 0 else CON[0])
         for k in range(n + 1):
             a = math.pi * k / n
             vs.append(V((math.cos(a) * W / 2, y, EAVE + math.sin(a) * RISE)))
-            cols.append(CON[k % 2])
+            cols.append(IN_WALL if ky == 0 else CON[k % 2])
         for k in range(n):
             fs.append([base, base + 1 + k, base + 2 + k] if ky == 0 else [base, base + 2 + k, base + 1 + k])
     m.add(vs, fs, cols, CV, smooth=False)
-    # 水平鋼製山牆腰線
-    for ky, y in enumerate((-L / 2, L / 2)):
-        box(m, (W - .2, .18, .22), (0, y + (-0.06 if ky == 0 else 0.06), EAVE + .08), STEEL, kind=STL)
-    # 兩側矮牆與混凝土扶壁柱
+    # 後半段實體下部牆體（y_mid ~ y_back，z=0..EAVE）
+    box(m, (W - .08, y_back - y_mid, EAVE + .24), (0, (y_mid + y_back) / 2, EAVE / 2 + .06), CON[0], kind=CN)
+    # 內部隔牆下半部（寬 13.0 嚴格收在拱頂弧內不穿出屋頂；面向機庫開口＋中央裝甲內門）
+    box(m, (13.0, .35, EAVE + 2.6), (0, y_mid - .18, (EAVE + 2.6) / 2 + .18), IN_WALL, kind=CN)
+    box(m, (3.2, .22, 3.0), (0, y_mid - .38, 1.70), DOOR, kind=STL)
+    box(m, (3.4, .28, .22), (0, y_mid - .40, 3.25), STEEL, kind=STL)
+    box(m, (.55, .18, .20), (-1.9, y_mid - .40, 2.55), YEL, kind=STL)
+    box(m, (.55, .18, .20), (1.9, y_mid - .40, 2.55), YEL, kind=STL)
+
+    # === 3. 前半段空心厚拱頂殼（y_front ~ y_mid，真正鏤空出 9.2m 內部空間） ===
+    hvs = []; hcols = []; hfs = []
+    # 每圈 2*(n+1) 點：外弧 0..n，內弧 n+1..2n+1
+    def _ring(y):
+        b = len(hvs)
+        for k in range(n + 1):
+            a = math.pi * k / n
+            hvs.append(V((math.cos(a) * W / 2, y, EAVE + math.sin(a) * RISE)))
+            hcols.append(CAMO[(k * 2 // 3 + (0 if k < n / 2 else 1)) % 3])
+        for k in range(n + 1):
+            a = math.pi * k / n
+            hvs.append(V((math.cos(a) * (W / 2 - thk), y, EAVE + math.sin(a) * (RISE - thk))))
+            hcols.append(IN_WALL)
+        return b
+    r0 = _ring(y_front)
+    r1 = _ring(y_mid)
+    off = n + 1
+    for k in range(n):
+        # 外殼
+        hfs += [[r0 + k, r1 + k, r0 + k + 1], [r0 + k + 1, r1 + k, r1 + k + 1]]
+        # 內殼（法線朝內空間）
+        hfs += [[r0 + off + k, r0 + off + k + 1, r1 + off + k], [r0 + off + k + 1, r1 + off + k + 1, r1 + off + k]]
+        # 前端面
+        hfs += [[r0 + k, r0 + k + 1, r0 + off + k], [r0 + k + 1, r0 + off + k + 1, r0 + off + k]]
+        # 後端面
+        hfs += [[r1 + k, r1 + off + k, r1 + k + 1], [r1 + k + 1, r1 + off + k, r1 + off + k + 1]]
+    # 兩側底緣封口
+    hfs += [[r0, r0 + off, r1], [r1, r0 + off, r1 + off]]
+    hfs += [[r0 + n, r1 + n, r0 + off + n], [r1 + n, r1 + off + n, r0 + off + n]]
+    m.add(hvs, hfs, hcols, CV, smooth=False)
+
+    # 兩側矮牆與混凝土扶壁柱（全棟統一對齊）
     for sx in (-1, 1):
-        box(m, (.55, L, EAVE + .25), (sx * (W / 2 - .12), 0, EAVE / 2 + .05), CON[0], kind=CN)
+        box(m, (.65, L, EAVE + .25), (sx * (W / 2 - .32), 0, EAVE / 2 + .06), CON[0], kind=CN)
         for ry in (-9.0, -4.5, 0.0, 4.5, 9.0):
-            box(m, (.42, .62, EAVE + .35), (sx * (W / 2 + .18), ry, EAVE / 2 + .05), CON[2], kind=CN)
+            box(m, (.42, .62, EAVE + .38), (sx * (W / 2 + .18), ry, EAVE / 2 + .06), CON[2], kind=CN)
     # 外露弧形鋼筋拱肋（每 4.5 公尺一道）
     for ry in (-9.0, -4.5, 0.0, 4.5, 9.0):
         pts = [(math.cos(math.pi * k / 12) * (W / 2 + .10), ry, EAVE + math.sin(math.pi * k / 12) * (RISE + .12)) for k in range(13)]
         for k in range(12):
             rod(m, pts[k], pts[k + 1], .13, STEEL, kind=STL, n=5)
+    # 內部鋼骨拱肋（在開放機庫內清楚可見）
+    for ry in (-7.2, -4.2):
+        pts = [(math.cos(math.pi * k / 10) * (W / 2 - thk - .12), ry, EAVE + math.sin(math.pi * k / 10) * (RISE - thk - .12)) for k in range(11)]
+        for k in range(10):
+            rod(m, pts[k], pts[k + 1], .14, STEEL, kind=STL, n=5)
+
     # 屋脊採光天窗、三座百葉通風器
     box(m, (1.8, L - 3.0, .48), (0, 0, EAVE + RISE + .14), STEEL, kind=STL)
     for y in (-6.5, 0.0, 6.5):
         box(m, (1.35, 1.85, .82), (0, y, EAVE + RISE + .44), DOOR, kind=STL)
         box(m, (1.60, 2.05, .14), (0, y, EAVE + RISE + .90), STEEL, kind=STL)
-    # 正面門洞（深色內凹）、鋼製門楣導軌、兩扇半開肋板推拉門與照明燈具
-    box(m, (11.6, .16, 4.7), (0, -L / 2 - .03, 2.38), DARK, kind=0)
-    box(m, (.28, .12, 4.6), (-3.8, -L / 2 - .08, 2.32), STEEL, kind=STL)
-    box(m, (.28, .12, 4.6), (3.8, -L / 2 - .08, 2.32), STEEL, kind=STL)
-    box(m, (W - 1.2, .45, .42), (0, -L / 2 - .22, 4.92), STEEL, kind=STL)
+
+    # === 4. 正面門牆（左右實牆 + 上方半圓額牆，中央真正開口無黑板） ===
+    # 左右門柱牆（x = ±(door_w/2 .. W/2 - 0.1)）
+    pier_w = (W - door_w) / 2
     for sx in (-1, 1):
-        px = sx * 5.65
-        box(m, (3.8, .32, 4.68), (px, -L / 2 - .26, 2.36), DOOR, kind=STL)
-        for bx in (-1.3, 0.0, 1.3):
-            box(m, (.12, .38, 4.55), (px + bx, -L / 2 - .28, 2.36), STEEL, kind=STL)
-        for bz in (1.2, 2.6, 4.0):
-            box(m, (3.75, .38, .12), (px, -L / 2 - .28, bz), STEEL, kind=STL)
-        box(m, (.42, .44, .26), (sx * 4.4, -L / 2 - .34, 4.86), RUST, kind=STL)
-        box(m, (.46, .28, .22), (sx * 3.1, -L / 2 - .36, 5.22), LITE, kind=3)
-    # 後方山牆：扶壁、高窗、雙開裝甲檢修門、百葉通風口與頂部 AI 接管紅燈＋天線
+        box(m, (pier_w, .60, door_h + .30), (sx * (door_w / 2 + pier_w / 2), y_front + .24, (door_h + .30) / 2 + .06), CON[1], kind=CN)
+        # 門洞垂直鋼框
+        box(m, (.28, .66, door_h + .10), (sx * (door_w / 2 + .06), y_front + .22, door_h / 2 + .12), STEEL, kind=STL)
+    # 門楣上方實牆（用梯形/扇形填補 door_h ~ 拱頂內弧，讓正面像真實裝甲機庫）
+    fvs = []; fcols = []; ffs = []
+    # 上緣沿拱頂（k=0..n，只取高於 door_h 的部分）
+    z_top = door_h + .22
+    top_pts = []
+    for k in range(n + 1):
+        a = math.pi * k / n
+        px = math.cos(a) * (W / 2 - .08)
+        pz = EAVE + math.sin(a) * (RISE - .08)
+        if pz >= z_top:
+            top_pts.append((px, pz))
+    # 建前額牆薄盒（厚度 0.55，從 y_front 到 y_front + 0.55）
+    x_l = top_pts[-1][0]; x_r = top_pts[0][0]
+    bot_pts = [(x_r - (x_r - x_l) * i / (len(top_pts) - 1), z_top) for i in range(len(top_pts))]
+    nt = len(top_pts)
+    for ky, yy in enumerate((y_front, y_front + .55)):
+        for i in range(nt):
+            fvs.append(V((top_pts[i][0], yy, top_pts[i][1]))); fcols.append(CON[i % 2])
+        for i in range(nt):
+            fvs.append(V((bot_pts[i][0], yy, bot_pts[i][1]))); fcols.append(CON[0])
+    s = 2 * nt
+    for i in range(nt - 1):
+        # 前面
+        ffs += [[i, i + 1, nt + i], [i + 1, nt + i + 1, nt + i]]
+        # 後面
+        ffs += [[s + i, s + nt + i, s + i + 1], [s + i + 1, s + nt + i, s + nt + i + 1]]
+        # 上緣與下緣
+        ffs += [[i, s + i, i + 1], [i + 1, s + i, s + i + 1]]
+        ffs += [[nt + i, nt + i + 1, s + nt + i], [nt + i + 1, s + nt + i + 1, s + nt + i]]
+    ffs += [[0, nt, s], [s, nt, s + nt]]
+    ffs += [[nt - 1, s + nt - 1, 2 * nt - 1], [2 * nt - 1, s + nt - 1, s + 2 * nt - 1]]
+    m.add(fvs, ffs, fcols, CN, smooth=False)
+    # 額牆中央上方鋼製通風百葉＋鋼製門楣導軌箱＋兩盞工作燈
+    _framed_louver(m, 0, y_front - .02, 6.05, 3.4, 1.05, -1, STEEL, DOOR)
+    box(m, (W - .8, .55, .44), (0, y_front - .22, door_h + .22), STEEL, kind=STL)
+    box(m, (W - .6, .26, .14), (0, y_front - .40, door_h + .02), YEL, kind=STL)
     for sx in (-1, 1):
-        box(m, (.65, .48, 3.8), (sx * 4.8, L / 2 + .22, 1.9), CON[2], kind=CN)
-        box(m, (2.2, .10, .95), (sx * 4.6, L / 2 + .04, 4.2), GLASS, kind=0)
-    box(m, (2.2, .14, 2.4), (0, L / 2 + .05, 1.25), DOOR, kind=STL)
-    box(m, (1.6, .16, .95), (0, L / 2 + .06, 4.2), STEEL, kind=STL)
-    box(m, (.55, .55, .32), (0, L / 2 - .6, EAVE + RISE + .22), STEEL, kind=STL)
-    box(m, (.22, .22, .22), (0, L / 2 - .6, EAVE + RISE + .48), RED, kind=3)
-    rod(m, (-1.8, L / 2 - .6, EAVE + RISE - .1), (-1.8, L / 2 - .6, EAVE + RISE + 3.6), .06, STEEL, kind=STL, n=5)
-    # 側面獨立工作間（與主牆留 0.15m 淨距）
+        # 兩扇半開淺灰綠加強肋推拉門（清楚停在兩側，露出整個內部空間）
+        px = sx * 5.85
+        box(m, (3.4, .28, door_h - .10), (px, y_front - .26, door_h / 2 + .14), DOOR, kind=STL)
+        box(m, (3.4, .32, .36), (px, y_front - .28, .44), YEL, kind=STL)
+        for bx in (-1.2, 0.0, 1.2):
+            box(m, (.12, .36, door_h - .18), (px + bx, y_front - .28, door_h / 2 + .14), STEEL, kind=STL)
+        for bz in (1.4, 2.75, 4.05):
+            box(m, (3.35, .36, .12), (px, y_front - .28, bz), STEEL, kind=STL)
+        # 門楣照明燈具
+        box(m, (.42, .44, .24), (sx * 4.3, y_front - .38, door_h + .40), RUST, kind=STL)
+        box(m, (.62, .26, .20), (sx * 2.8, y_front - .36, door_h + .48), LITE, kind=3)
+
+    # === 5. 機庫內部自動化 AI 接管與維修系統（從正面大門清晰可見！） ===
+    m.new_body(link=True)
+    # (a) 黃色自動化天車橫樑與兩側鋼柱軌道
+    for sx in (-1, 1):
+        box(m, (.28, .30, 4.05), (sx * 5.25, y_front + 2.8, 2.22), STEEL, kind=STL)
+        box(m, (.26, 7.6, .26), (sx * 5.25, y_front + 4.9, 4.20), STEEL, kind=STL)
+    box(m, (10.9, .46, .42), (0, y_front + 2.8, 4.25), YEL, kind=STL)
+    # 天車行走台車與雙軸機械維修臂
+    box(m, (1.15, .82, .34), (1.35, y_front + 2.8, 3.92), STEEL, kind=STL)
+    _cyl(m, (1.35, y_front + 2.8, 3.75), (1.35, y_front + 2.8, 3.25), .20, .20, RUST, n=8, kind=STL, smooth=False)
+    rod(m, (1.35, y_front + 2.8, 3.25), (.55, y_front + 2.15, 2.45), .12, YEL, kind=STL, n=6)
+    rod(m, (.55, y_front + 2.15, 2.45), (-.15, y_front + 1.85, 2.10), .09, STEEL, kind=STL, n=6)
+    box(m, (.36, .36, .26), (-.15, y_front + 1.85, 2.05), RUST, kind=STL)
+    # (b) 入口上方中央懸掛式 AI 光學／追蹤感測吊艙（紅眼鏡頭）
+    box(m, (.30, .30, .75), (0, y_front + 1.35, 4.55), STEEL, kind=STL)
+    _cyl(m, (0, y_front + 1.35, 3.92), (0, y_front + 1.35, 4.26), .46, .38, STEEL, n=8, kind=STL, smooth=False)
+    _cyl(m, (0, y_front + 1.00, 4.06), (0, y_front + .84, 4.06), .20, .18, BRASS, n=8, kind=STL, smooth=False)
+    _cyl(m, (0, y_front + .84, 4.06), (0, y_front + .76, 4.06), .13, .13, RED, n=8, kind=3, smooth=False)
+    # (c) 機庫內照明燈排（沿拱頂內側兩條暖白燈帶）
+    for sy in (y_front + 2.2, y_front + 5.6):
+        box(m, (5.2, .32, .16), (0, sy, 4.62), LITE, kind=3)
+    # (d) 左牆 AI 控制機櫃與黃銅控制線管（清楚連往天車與感測器）
+    for iy in (y_front + 3.6, y_front + 5.1, y_front + 6.6):
+        box(m, (.95, 1.25, 2.45), (-4.45, iy, 1.42), STEEL, kind=STL)
+        box(m, (.12, .92, .45), (-3.95, iy, 2.05), DARK, kind=0)
+        box(m, (.14, .22, .16), (-3.92, iy - .22, 2.38), RED, kind=3)
+        box(m, (.14, .22, .16), (-3.92, iy + .22, 2.38), LITE, kind=3)
+    rod(m, (-4.2, y_front + 3.6, 2.68), (-4.2, y_front + 1.35, 4.22), .09, BRASS, kind=STL, n=6)
+    rod(m, (-4.2, y_front + 1.35, 4.22), (-.32, y_front + 1.35, 4.22), .08, BRASS, kind=STL, n=6)
+    # (e) 右牆自動加油與掛載基座＋短懸臂（接往側面動力間）
+    box(m, (1.15, 2.4, 1.35), (4.25, y_front + 4.4, .88), YEL, kind=STL)
+    box(m, (.95, 2.1, .92), (4.25, y_front + 4.4, 1.98), DOOR, kind=STL)
+    rod(m, (4.0, y_front + 3.6, 2.15), (3.1, y_front + 2.7, 2.40), .09, BRASS, kind=STL, n=6)
+    rod(m, (4.8, y_front + 4.4, 1.85), (W / 2 - .35, y_front + 4.4, 1.85), .10, BRASS, kind=STL, n=6)
+
+    # === 6. 後方山牆（重新設計：對齊扶壁、鋼框百葉窗、防雨門簷、零黑洞零穿模） ===
+    # 鋼製水平腰線
+    box(m, (W - .2, .20, .24), (0, y_back + .08, EAVE + .08), STEEL, kind=STL)
+    # 左右鋼筋混凝土扶壁柱（x = ±3.8，與百葉窗完全錯開不重疊！）
+    for sx in (-1, 1):
+        box(m, (.62, .48, 4.85), (sx * 3.8, y_back + .24, 2.52), CON[2], kind=CN)
+        box(m, (.70, .54, .18), (sx * 3.8, y_back + .25, 4.98), CON[0], kind=CN)
+        # 鋼框百葉高窗（移到 x = ±6.15，遠離扶壁柱，有完整灰框與百葉片）
+        _framed_louver(m, sx * 6.05, y_back + .01, 3.45, 2.15, 1.05, +1, STEEL, DOOR)
+    # 中央雙開裝甲檢修門＋鋼框＋防雨簷篷
+    box(m, (2.35, .16, 2.45), (0, y_back + .08, 1.38), DOOR, kind=STL)
+    box(m, (2.55, .20, .14), (0, y_back + .10, 2.66), STEEL, kind=STL)
+    box(m, (2.75, .72, .16), (0, y_back + .36, 2.80), SLATE, kind=STL)
+    box(m, (.08, .18, 2.38), (0, y_back + .14, 1.38), STEEL, kind=STL)
+    for sx in (-1, 1):
+        box(m, (.22, .18, .22), (sx * 1.45, y_back + .12, 2.30), LITE, kind=3)
+    # 屋脊上方中央百葉排氣口
+    _framed_louver(m, 0, y_back + .01, 4.45, 2.4, .95, +1, STEEL, DOOR)
+    # 後方屋脊 AI 接管感測底座＋紅燈＋雙天線＋沿牆纜線管
+    box(m, (.82, .82, .36), (0, y_back - .8, EAVE + RISE + .20), STEEL, kind=STL)
+    _cyl(m, (0, y_back - .8, EAVE + RISE + .38), (0, y_back - .8, EAVE + RISE + .66), .18, .16, RED, n=8, kind=3, smooth=False)
+    rod(m, (-1.8, y_back - .8, EAVE + RISE - .08), (-1.8, y_back - .8, EAVE + RISE + 3.6), .06, STEEL, kind=STL, n=5)
+    rod(m, (1.6, y_back - .8, EAVE + RISE - .08), (1.6, y_back - .8, EAVE + RISE + 2.2), .05, BRASS, kind=STL, n=5)
+
+    # === 7. 側面獨立動力工作間（與主牆留 0.15m 淨距，並以纜線管橋相連） ===
     m.new_body()
     wx = W / 2 + 2.25
     box(m, (3.6, 9.4, 3.25), (wx, 2.8, 1.68), CON[2], kind=CN)
     box(m, (3.95, 9.75, .24), (wx, 2.8, 3.40), SLATE, kind=WD)
     box(m, (4.05, 9.85, .14), (wx, 2.8, 3.55), STEEL, kind=STL)
+    # 帶鋼框與窗欞的側面工業窗（不留假黑洞）
     for y in (0.1, 2.8, 5.5):
-        box(m, (.10, 1.25, 1.05), (wx + 1.82, y, 2.0), GLASS, kind=0)
-        box(m, (.20, 1.45, .14), (wx + 1.86, y, 1.44), CON[0], kind=CN)
-    box(m, (1.1, .12, 2.15), (wx, -1.94, 1.15), DOOR, kind=STL)
+        box(m, (.12, 1.32, 1.12), (wx + 1.82, y, 2.0), STEEL, kind=STL)
+        box(m, (.10, 1.12, .92), (wx + 1.85, y, 2.0), rgb(0x3b4449), kind=0)
+        box(m, (.14, 1.16, .07), (wx + 1.86, y, 2.0), STEEL, kind=STL)
+        box(m, (.14, .07, .96), (wx + 1.86, y, 2.0), STEEL, kind=STL)
+        box(m, (.22, 1.48, .14), (wx + 1.86, y, 1.40), CON[0], kind=CN)
+    box(m, (1.15, .14, 2.18), (wx, -1.94, 1.18), DOOR, kind=STL)
+    box(m, (1.35, .52, .14), (wx, -2.14, 2.34), STEEL, kind=STL)
     _cyl(m, (wx + .65, 6.2, 3.35), (wx + .65, 6.2, 6.55), .30, .24, RUST, n=8, kind=STL, smooth=False)
     _cyl(m, (wx + .65, 6.2, 6.72), (wx + .65, 6.2, 6.84), .42, .08, STEEL, n=8, kind=STL, smooth=False)
-    box(m, (.36, .62, .72), (wx - 1.90, 2.8, 1.8), rgb(0xb89642), kind=STL)
+    box(m, (.36, .62, .72), (wx - 1.90, 2.8, 1.8), BRASS, kind=STL)
     m.new_body(link=True)
-    rod(m, (W / 2 + .05, 2.8, 1.85), (wx - 1.85, 2.8, 1.85), .09, RUST, kind=STL, n=5)
+    rod(m, (W / 2 + .05, 2.8, 1.85), (wx - 1.85, 2.8, 1.85), .09, BRASS, kind=STL, n=5)
     m.new_body()
     for oy in (-3.2, -4.3):
         _cyl(m, (W / 2 + 1.35, oy, .20), (W / 2 + 1.35, oy, 1.22), .38, .38, RUST if oy < -3.8 else CAMO[0], n=10, kind=STL, smooth=False)
