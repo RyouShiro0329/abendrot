@@ -17,6 +17,7 @@ ALLOWED = {
     'drone.py': {'duct', 'hubm'},
     'hornet.py': {'duct', 'strut', 'hub'},
     'quad.py': {'foot', 'ammo', 'ammo2', 'sheet', 'slit'},
+    'th.py': {'bl', 'hub', 'cuff', 'dmp'},                # 旋翼：獨立模型，遊戲裡裝在旋翼桅上
 }
 
 def clear_scene():
