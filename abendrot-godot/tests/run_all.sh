@@ -143,7 +143,7 @@ one_case() { L=$1; F=$2; shift 2; mkdir -p "$SAVE/$L"; XDG_DATA_HOME="$SAVE/$L" 
 cut_short() { mkdir -p "$SAVE/中途關掉"; for C in "play --battle --nocine --at=-400,400 --grace=99 --calm" back; do XDG_DATA_HOME="$SAVE/中途關掉" timeout 120 godot --headless --fixed-fps 30 --path . -s tests/cut-short.gd -- --norotate --seed=3 --case=$C >> "$CASES/中途關掉" 2>&1; done; }
 CASES=$(mktemp -d)
 one_case 觀測車雲梯 foe-moves --case=mast --nocine --at=-30,-600 --grace=0 --allopt --calm &
-one_case 飛機墜落 foe-moves --case=crash --nocine --at=-30,-700 --grace=0 --raid &
+one_case 飛機墜落 foe-moves --case=crash --nocine --at=-30,-700 --grace=0 --raid=geier &
 one_case 裝甲增援 foe-moves --case=reinf --nocine --at=-600,560 --grace=0 --calm --event=reinf &
 wait
 one_case 支援機 support-planes --nocine --at=-30,-600 --grace=99 --calm &
@@ -169,6 +169,8 @@ one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=9
 one_case 觀測機 foe-moves --case=spotter --nocine --at=-100,-110 --grace=0 --calm --allopt &
 wait
 for P in ride fire recon; do one_case 列車砲$P rail-gun --part=$P --nocine --at=60,760 --grace=999 --allopt & done
+wait
+for P in place walk hit; do one_case 列車砲陣地$P gun-site --part=$P --nocine --at=60,760 --grace=999 --allopt & done
 wait
 one_case 遠處掩體 far-cover --nocine --at=-400,400 --grace=99 --calm --nofoes &
 one_case 天賦與改裝 upgrades --nocine --at=-400,400 --grace=99 --calm &

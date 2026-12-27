@@ -23,7 +23,7 @@ func cases() -> void:
 	for u: Unit in bt.combat.units.duplicate():      # 只留列車砲和機場，其他的不讓它們插手
 		if bt.ai.brain(u).squad.name == "機場設施":
 			field.append(u)
-		elif u != gun.unit:
+		elif u != gun.unit and bt.ai.brain(u).squad.name != "列車砲陣地發電機":      # 發電機房也要留：沒有它轉車台會變慢（gun-site.gd 另外測）
 			bt.combat.units.erase(u)
 	bt.events.set_process(false)
 	bt.beach.set_process(false)
@@ -147,6 +147,12 @@ func _open(p: Vector2) -> Vector2:
 				return q
 	return p
 
+## 砲彈照現在的速度落到地面的位置。不能只記最後一刻在哪裡：直接打中座機（高 5.5 公尺）的那一發在半空就炸了，離紅圈中心會差好幾公尺
+func _landing(m: Rockets.Shell) -> Vector3:
+	var high := m.p.y - Gfx.height(m.p.x, m.p.z)
+	var t := (m.v.y + sqrt(maxf(0.0, m.v.y * m.v.y + 19.6 * high))) / 9.8
+	return m.p + Vector3(m.v.x, 0, m.v.z) * t
+
 func _fire() -> void:
 	var u := gun.unit
 	fly = false
@@ -170,7 +176,7 @@ func _fire() -> void:
 			if not gun.marks.list.is_empty():
 				log.t = float(log.t) + DT
 				log.mark = gun.marks.list[0].at
-				log.last = gun.marks.list[0].shell.p
+				log.last = _landing(gun.marks.list[0].shell)
 				return false
 			return true)
 		var d := Vector2(at.x - u.pos.x, at.y - u.pos.z)

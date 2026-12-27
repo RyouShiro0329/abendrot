@@ -152,11 +152,13 @@
 | `tools/blender/boats.py` | 登陸艇（完好與殘骸）、跳板、補給雪橇、軍艦的模型；轉檔用 `tools/import_flora.gd -- boats`，成品在 `assets/boats/`（**產生出來的，不手改**） |
 | `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`railway.py`、`tools/import_flora.gd` | 植被、障礙物、房屋、鐵路與橋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/`、`assets/railway/`。每次產生都會跑模型檢查（面朝內、破口） |
 | `tools/blender/turntable.py` | 列車砲轉車台會轉的鋼梁橋；轉檔用 `tools/import_flora.gd -- turntable`，成品在 `assets/turntable/`（**產生出來的，不手改**） |
+| `tools/blender/gunsite.py` | 列車砲陣地的配套設施（彈體庫、裝藥庫、送彈台車、吊臂、配電房、射擊指揮掩體、照明桿、偽裝網、備用砲管、沙包、庫房殘骸）；轉檔用 `tools/import_flora.gd -- gunsite`，成品在 `assets/gunsite/`（**產生出來的，不手改**） |
 | `tools/blender/manor.py` | 指揮所莊園的座車、卡車、噴水池 |
 | `scripts/world/map_geo.gd` | 地圖的地理資料（低潮線、崖腳、谷口、鐵道、地雷、分區、戰術格）與地圖方位換算（`on_map`、`arrow`、`heading`：-x 是東）；各戰場程式都問它，不再各自寫死座標 |
 | `scripts/world/road_net.gd` | 道路網：把地圖的道路接成可以找路的圖 |
 | `tools/blender/buildings.py`、`tools/import_buildings.gd` | 任務目標建築（機庫、油庫、指揮所、雷達站）的新外形，換進 `assets/units/` 的單位檔；重新轉單位後要再跑一次 |
 | `tools/map/plan.py`、`tools/map/build_map.py` | 新地圖（代號 brv）的正本與產生工具：地形、工事地基、射界檢查、障礙物、民房與植被的擺放 |
+| `tools/map/gunsite.py` | 列車砲陣地的配置：設施、守備單位、窄軌與電纜溝、整地與地表，由 `build_map.py` 引用；位置照轉車台中心與支線方向算，轉車台搬家會跟著走 |
 | `tools/bake_data.mjs` | 把舊版 `prog.js` 的天賦、細部改裝、套件資料轉成 `assets/data/*.json`（只在舊版資料有更新時才跑） |
 | `tools/bake_mods.mjs` | 把舊版整備改裝的選項說明轉成 `assets/data/mods.json`（**產生出來的，不手改**） |
 | `tools/bake_specs.mjs`、`tools/import_specs.gd` | 只更新單位的規格數字（射程、裝填、耐久），模型不動 |

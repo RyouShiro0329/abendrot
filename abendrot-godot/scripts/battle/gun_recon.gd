@@ -8,7 +8,7 @@ extends Node
 const FIRST := [12.0, 20.0]      # 列車砲到定位後，第一架隔幾秒出發
 const GAP := [70.0, 95.0]        # 上一架離場（或被打下來）之後隔幾秒再派，和機場空襲同樣的間隔
 const STAY := 80.0               # 在座機上空待多久就返航：夠列車砲打兩發，不會永遠賴著不走
-const CLEAR := 200.0             # 起飛、降落都要離座機這麼遠，不在眼前憑空出現或消失
+const CLEAR := AirAI.CLEAR       # 起飛、降落都要離座機這麼遠，不在眼前憑空出現或消失
 const FERRY := 24.0              # 往返的速度（公尺／秒）；盤旋時照報死鳥自己的速度
 const HIGH := 30.0
 const NEAR := 110.0              # 離座機這麼近就開始盤旋標定
@@ -107,21 +107,14 @@ func _flat(a: Vector3, b: Vector3) -> float:
 func _field() -> Vector3:
 	return Vector3(float(_squad.info.r[0][0]), 0, float(_squad.info.r[0][1]))
 
-## 返航要去哪：起飛的地方；座機正好在那附近，就往座機的反方向飛到看不見
+## 返航要去哪：起飛的地方
 func _exit() -> Vector3:
-	var me := combat.player.pos
-	if _flat(_field(), me) > CLEAR + 30.0:
-		return _field()
-	var way := plane.pos - me
-	way.y = 0.0
-	return me + way.normalized() * (CLEAR + 60.0)
+	return ai.air.exit_point(plane, _field())
 
 ## 回到機場，收進機庫
 func _dismiss() -> void:
-	combat.units.erase(plane)
-	ai._brains.erase(plane)
+	ai.air.remove(plane)
 	ai.squads.erase(_squad)
-	plane.queue_free()
 	plane = null
 
 ## 怎麼飛（ai/air.gd 每幀叫）

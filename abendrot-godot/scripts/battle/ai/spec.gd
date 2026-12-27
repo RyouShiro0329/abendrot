@@ -51,6 +51,12 @@ static func _all_alive(u: Unit, role: String) -> bool:
 			return false
 	return true
 
+static func _any_alive(u: Unit, role: String) -> bool:
+	for x: Array in of(u).get("P", []):
+		if str(x[4]) == role and _alive(u, str(x[0])):
+			return true
+	return false
+
 ## 還能不能打：有關鍵機構就看它；否則武器、控制櫃、底座都要在，動力壞了還有幾發存量（res）
 static func armed(u: Unit, reserve: int) -> bool:
 	var s := of(u)
@@ -60,6 +66,8 @@ static func armed(u: Unit, reserve: int) -> bool:
 			has_key = true
 	if has_key:
 		return _all_alive(u, "key")
+	if u.data.get("air", false):          # 飛機：還有一具武器能用、或還掛著炸彈就還能打
+		return int(s.get("bomb", 0)) > 0 or _any_alive(u, "gun")
 	var ctl := not u.parts.has("ctl") or _alive(u, "ctl")
 	if str(s.get("mode", "")) == "how":
 		return _all_alive(u, "gun") and ctl

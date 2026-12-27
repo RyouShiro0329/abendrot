@@ -48,6 +48,7 @@ func engage(plane: Object, at: Vector3, vel: Vector3, dt: float) -> void:
 		var miss := Vector3(randf_range(-6, 6), randf_range(-3, 3), randf_range(-6, 6))
 		Gunfire.fire(fx, from, (lead - from).normalized(), tier)
 		Gunfire.sound(from, tier)
+		b.next_barrel()
 		u.recoil = 0.6 if tier >= Gunfire.LIGHT else u.recoil
 		_rounds.append({"from": from, "to": lead + miss, "t": 0.0, "time": time, "tier": tier, "dmg": float(g[2]), "at": plane})
 

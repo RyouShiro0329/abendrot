@@ -7,6 +7,8 @@ extends RefCounted
 ## 座標只認機場派來的那架偵察機（battle/gun_recon.gd）標定的位置：把偵察機打下來它就停火。
 ##   為什麼不吃小隊的回報：交戰中幾乎一直有人在回報（實測 98% 的時間），那樣打下偵察機就沒有意義了。
 ## 轉向架被打壞：不能走也不能轉，等於廢了（停在原地，不開火，機場也不再派偵察機）。砲身被打掉就是喪失戰鬥能力。
+## 陣地的配套設施打得壞（theater.gd 看著，擺放在 tools/map/gunsite.py）：發電機房沒了，轉車台只剩車上那台小發電機，轉得很慢；彈體庫、裝藥庫沒了，每一發要等更久。
+##   依據：K5 車上本來就有一台發電機；真的陣地旁邊有好幾座彈藥庫。所以是變慢，不是停擺。
 ## 地圖沒有轉車台的資料（MapGeo.turntable、gun_track）時不接手，照原本的規則停在原地打（gunnery.gd）。
 ## 射程、安全距離、裝填、爆風、散布都讀規格表（b.spec，正本在舊版 mobile.js）；下面的常數是上了轉車台才有的部分。
 
@@ -15,6 +17,8 @@ const START := 0.3               # 起步每秒加速多少：兩百多噸，八
 const BRAKE := 0.2               # 煞車每秒減多少（從全速到停要滑 15 公尺）
 const LOCK := 4.0                # 停穩之後把砲車固定在鋼梁上的時間
 const TURN := deg_to_rad(4.0)    # 轉車台每秒轉幾度。史實更慢（一圈好幾分鐘），太慢的話偵察機在的時間轉不到位；4 度＝轉半圈 45 秒
+const TURN_WEAK := deg_to_rad(1.0)      # 發電機房被打掉之後每秒轉幾度：轉半圈要三分鐘，偵察機待不了那麼久，繞到它側面、背後就安全得多
+const SCARCE := 1.6             # 彈體庫、裝藥庫每少一座，裝填時間乘幾倍
 const TURN_UP := deg_to_rad(1.2) # 轉動起步與停下的快慢（每秒每秒幾度）
 const AIMED := deg_to_rad(0.6)   # 差多少度以內算對準
 const LAY := deg_to_rad(50.0)    # 射擊仰角（K5 的最大仰角）
@@ -36,6 +40,8 @@ var at := 0.0                    # 車中心走到路線的第幾公尺
 var speed := 0.0
 var reload := 6.0                # 還要幾秒裝填好
 var shots := 0                   # 打了幾發
+var power := true                # 陣地的發電機房還在（theater.gd 設定）
+var short := 0                   # 彈體庫、裝藥庫少了幾座（theater.gd 設定）
 var marks := FallMark.new()
 var bridge: Node3D               # 會轉的鋼梁橋
 var _looked := false
@@ -64,6 +70,10 @@ func owns(u: Unit) -> bool:
 ## 到定位、砲和轉向架都還能用：機場才會派偵察機
 func ready() -> bool:
 	return phase == "ready" and unit.alive
+
+## 還能打的列車砲在場上（開過來的路上也算）
+func working() -> bool:
+	return unit != null and is_instance_valid(unit) and unit.alive and phase != "stuck"
 
 ## 偵察機標定了座機的位置（每半秒一次）
 func report(pos: Vector3) -> void:
@@ -230,7 +240,7 @@ func _build_bridge() -> void:
 ## 慢慢轉向 bearing（NAN＝不轉，停下來）。回傳還差多少弧度
 func _turn(bearing: float, dt: float) -> float:
 	var off := 0.0 if is_nan(bearing) else angle_difference(unit.yaw, bearing)
-	var want := signf(off) * minf(TURN, sqrt(2.0 * TURN_UP * absf(off)))
+	var want := signf(off) * minf(TURN if power else TURN_WEAK, sqrt(2.0 * TURN_UP * absf(off)))
 	_turning = move_toward(_turning, want, TURN_UP * 1.5 * dt)
 	if absf(_turning) < 0.0005 and absf(off) < 0.002:
 		_turning = 0.0
@@ -248,7 +258,7 @@ func _turn(bearing: float, dt: float) -> float:
 
 func _serve(dt: float) -> void:
 	unit.vel = Vector3.ZERO
-	reload -= dt                     # 不看附近有幾台在交戰，沒座標時也照樣裝填：打幾發由偵察機待多久決定
+	reload -= dt / pow(SCARCE, short)      # 庫房被打掉，正在裝的這一發也一起變慢。不看附近有幾台在交戰，沒座標時也照樣裝填：打幾發由偵察機待多久決定
 	var b := ai.brain(unit)
 	_pace = _pace.lerp(ai.combat.player.vel, minf(1.0, dt * 0.8))
 	var aim := Vector3.ZERO
@@ -272,8 +282,7 @@ func _fire(b: EnemyAI.Brain, aim: Vector3) -> void:
 	reload = float(s.get("cd", 45.0)) * ai.gunnery._feed(unit) * randf_range(0.9, 1.15)
 	_ahead = randf_range(0.3, 1.0)
 	shots += 1
-	ai.rockets.launch(unit, from, to, LAY, true, float(he[0]), float(he[1]))
-	var shell: Rockets.Shell = ai.rockets._shells.back()
+	var shell := ai.rockets.launch(unit, from, to, LAY, true, float(he[0]), float(he[1]))
 	# 發射的公式沒有把砲口和落點的高低差算準（砲口比灘頭高 20 多公尺時會近落十幾公尺，掉在紅圈外面）：照拋物線重算初速
 	var flat := Vector2(to.x - from.x, to.z - from.z)
 	var time := flat.length() / (sqrt(9.8 * flat.length() / sin(2.0 * LAY)) * cos(LAY))
@@ -285,7 +294,7 @@ func _fire(b: EnemyAI.Brain, aim: Vector3) -> void:
 	_kick = 1.0
 	unit.wake()
 	var dir := (_barrel.global_transform.basis.z if _barrel and is_instance_valid(_barrel) else Vector3.UP).normalized()
-	Gunfire.lob(ai.fx, from, dir, "coast")
+	Gunfire.lob(ai.fx, from, dir, Gunfire.lob_style(s))
 	Sound.i.artillery(from, 1.8)
 	ai.combat.noted.emit(to + Vector3(0, 1, 0), str(s.get("lbl", "列車砲落點")), "r")
 	ai.combat.announced.emit("陵寢列車砲開火：注意地上的紅圈")

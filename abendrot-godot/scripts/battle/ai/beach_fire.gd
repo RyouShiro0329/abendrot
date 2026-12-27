@@ -144,5 +144,6 @@ func _fire_queue(dt: float) -> void:
 			continue
 		var m := b.muzzle.global_position
 		shots.fire(q.by, m, q.at, 0.003, 180.0, 15.0, q.damage, false, 0.0, 3.5)
+		b.next_barrel()
 		Sound.i.gatling(m, false)
 	_queue = keep

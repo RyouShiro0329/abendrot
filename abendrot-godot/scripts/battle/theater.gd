@@ -28,11 +28,14 @@ var _gen_down := false
 ##   彈藥 → 各砲兵陣地齊射的間隔 ×1.6
 ##   供電 → 靠電的砲兵陣地停擺
 ##   預備隊 → 裝甲增援不會來
+##   轉台供電 → 轉車台只剩列車砲自己帶的小發電機，轉得很慢
+##   列車砲彈體、列車砲裝藥 → 列車砲每一發要等更久（兩座都沒了更久）；庫房殉爆會炸傷旁邊（combat.gd 的 hit_prop）
 ## 觀測所（教堂鐘樓、風車…）被打掉，它指揮的那座砲兵陣地就打不準（散布 ×1.8）。
 var lost := {}
 var blind := {}                  # 失去觀測所的砲兵陣地（作戰目標的顯示名稱）
-const PLACE := {"油料": "林中油料堆棧", "彈藥": "採石場彈藥庫", "預備隊": "裝甲預備隊"}
-const LOST_TEXT := {"油料": "敵方車輛缺油，行動變慢，裝甲增援不會來", "彈藥": "各砲兵陣地彈藥不繼，齊射間隔拉長", "預備隊": "敵方失去裝甲預備隊，增援不會來"}
+const PLACE := {"油料": "林中油料堆棧", "彈藥": "採石場彈藥庫", "預備隊": "裝甲預備隊", "轉台供電": "轉車台發電機房", "列車砲彈體": "列車砲彈體庫", "列車砲裝藥": "列車砲裝藥庫"}
+const LOST_TEXT := {"油料": "敵方車輛缺油，行動變慢，裝甲增援不會來", "彈藥": "各砲兵陣地彈藥不繼，齊射間隔拉長", "預備隊": "敵方失去裝甲預備隊，增援不會來",
+	"轉台供電": "轉車台只剩車上的小發電機，轉得很慢", "列車砲彈體": "砲彈接不上，每一發要等更久", "列車砲裝藥": "發射藥接不上，每一發要等更久"}
 
 ## 小隊在這張地圖上的顯示名稱（甲／乙／丙砲兵陣地顯示成近／中／遠）
 func title(grp: String, fallback: String) -> String:
@@ -91,8 +94,11 @@ func _facilities() -> void:
 	for k: String in seen:
 		if int(left.get(k, 0)) == 0 and not lost.has(k):
 			lost[k] = true
-			combat.announced.emit("%s%s　%s" % [PLACE.get(k, k), "停止供油" if k == "油料" and standing > 0 else "已經摧毀", str(LOST_TEXT.get(k, ""))])
+			var why := str(LOST_TEXT.get(k, "")) if not (k == "轉台供電" or k.begins_with("列車砲")) or ai.rail_gun.working() else ""      # 列車砲已經被打掉，就不用再說它會怎樣
+			combat.announced.emit("%s%s%s" % [PLACE.get(k, k), "停止供油" if k == "油料" and standing > 0 else "已經摧毀", "　" + why if why != "" else ""])
 	ai.fuel_short = lost.has("油料")
+	ai.rail_gun.power = not lost.has("轉台供電")
+	ai.rail_gun.short = int(lost.has("列車砲彈體")) + int(lost.has("列車砲裝藥"))
 
 func _count_fuel(grp: String) -> int:
 	var n := 0

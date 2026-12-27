@@ -671,6 +671,8 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 	var node := map.take_prop(i)
 	for b in node.find_children("*", "StaticBody3D", true, false):
 		b.queue_free()
+	if p.has("ruin"):
+		_leave_ruin(node, p)
 	if p.kind == "tree":
 		fx.debris.throw(node, Vector3(randf_range(-1, 1), 2, randf_range(-1, 1)))
 	else:
@@ -691,7 +693,32 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 			var z: Dictionary = map.prop_info[j]
 			if map.props[j] != null and z.kind != "solid" and Vector2(z.x - p.x, z.z - p.z).length() < 2.5:
 				hit_prop(j, Vector3(z.x, 0.6, z.z), 60.0, true)
+	elif p.has("boom"):
+		_cook_off(o + Vector3(0, 1.0, 0), float(p.boom[0]), float(p.boom[1]), col)
 	else:
 		Sound.i.tear(o)
 		fx.splinter(o, 30 if p.kind == "brick" else 16, col, 4.5, 0.36 if p.kind == "brick" else 0.28)
 		fx.dust(o, 12, 1.3, col)
+
+## 建築炸掉之後換成殘骸（物件資料的 ruin 是模型路徑）：照樣擋路、擋砲彈，但打不壞
+func _leave_ruin(old: Node3D, p: Dictionary) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = load("res://assets/%s.res" % str(p.ruin))
+	mi.transform = old.transform
+	Gfx.dress(mi, Gfx.surface_material([0, 0, 0, 0, 0, 0, 0, 0]), Gfx.ident_material(Gfx.next_obj(), 0.0))
+	old.get_parent().add_child(mi)
+	map.add_prop(mi, {"kind": "solid", "r": p.r, "col": p.col, "x": p.x, "z": p.z})
+
+## 彈藥庫殉爆（物件資料的 boom＝[範圍, 傷害]）：不分敵我，越近越重；範圍七成以內的東西一起炸掉（偽裝網、台車、照明桿）
+func _cook_off(at: Vector3, radius: float, dmg: float, col: Color) -> void:
+	fx.boom(at, 2.8)
+	fx.splinter(at, 40, col, 11.0, 0.42)
+	fx.sparks(at, 30, Vector3.UP)
+	_later(0.35, func(): fx.boom(at + Vector3(randf_range(-2, 2), 0.5, randf_range(-2, 2)), 1.7))
+	for u: Unit in [player] + units.duplicate():
+		if u != null and is_instance_valid(u) and u.alive and u.pos.distance_to(at) < radius + 8.0:
+			splash(u, at, radius, dmg, null, "彈藥庫殉爆")
+	for j in map.props_near(at.x, at.z):
+		var z: Dictionary = map.prop_info[j]
+		if map.props[j] != null and z.has("hp") and not z.has("hit") and Vector2(z.x - at.x, z.z - at.z).length() < radius * 0.7:
+			hit_prop(j, Vector3(z.x, Gfx.height(z.x, z.z) + 0.6, z.z), 9999.0, true)

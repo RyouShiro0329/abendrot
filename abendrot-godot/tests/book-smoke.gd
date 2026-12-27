@@ -113,8 +113,8 @@ func _run() -> void:
 	page._pick_cat("leg")
 	page._pick_unit("totengraeber_ausf_a")
 	await _wait(2)
-	var ws: Array = page.demo._weapons
-	_say(ws.size() == 2 and ws[0].kind == "gun" and ws[1].kind == "burst", "主砲和機槍是兩件各自的武器", str(ws.map(func(w: BookDemo.Weapon) -> String: return w.kind)))
+	var ws: Array = page.demo.guns.weapons
+	_say(ws.size() == 2 and ws[0].kind == "gun" and ws[1].kind == "burst", "主砲和機槍是兩件各自的武器", str(ws.map(func(w: BookFire.Weapon) -> String: return w.kind)))
 	page._pick_act("fire")
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 6000:

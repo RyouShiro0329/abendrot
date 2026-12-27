@@ -126,6 +126,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 				var m := _muzzle(u, b)
 				ai.shots.fire(u, m, tp, float(s.sp) * _smoke(u) * (1.0 if eye else 2.0), 70.0, float(s.pen), float(s.dmg))
 				Sound.i.gatling(m, false)
+				b.next_barrel()
 				b.shots += 1
 				if b.shots % 40 == 0:
 					_used(u, b)
@@ -167,6 +168,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			var m := _muzzle(u, b)
 			ai.rockets.launch(u, m, _fall_point(base, exact, scatter * (1.0 if eye else 2.0)), 0.7, false, float(he[0]), float(he[1]))
 			ai.fx.smoke(m, 8, 1.4, Color(0.8, 0.78, 0.72), 3.0, 1.0, 1.6, 0.9)
+			b.next_barrel()
 			if b.salvo == 0:
 				b.cooldown = float(s.cd) * crowd if Spec.role_ok(u, "feed") else 1e9
 				_used(u, b)
@@ -202,7 +204,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.2) * crowd
 		ai.rockets.launch(u, m, t, 1.15, true, float(he[0]), float(he[1]))
 		Sound.i.cannon(m, 0.7)
-		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t), 0)).normalized(), "mort")
+		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t), 0)).normalized(), Gunfire.lob_style(s))
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), str(s.get("lbl", "迫擊砲落點")), "r")
 		_used(u, b)
 	elif mode == "coast":
@@ -211,7 +213,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		b.cooldown = float(s.cd) * feed * randf_range(0.95, 1.25) * 1.3
 		ai.rockets.launch(u, m, t, 0.32, true, float(he[0]), float(he[1]))
 		Sound.i.artillery(m, 1.6)
-		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t) * 0.3, 0)).normalized(), "coast")
+		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t) * 0.3, 0)).normalized(), Gunfire.lob_style(s))
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), "海岸砲落點", "r")
 		_used(u, b)
 
@@ -280,6 +282,7 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 		b.clip -= 1
 		ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg))
 		Gunfire.sound(m, Gunfire.tier(float(s.dmg), false))
+		b.next_barrel()
 		if b.clip <= 0:
 			b.clip = int(s.get("clip", 6))
 			b.cooldown = float(s.cd) * feed * crowd

@@ -110,9 +110,9 @@ func case_can() -> void:
 		await _beat()
 		say(not ev.busy(k) and ev.can("reinf"), "%s的敵人打光了，又可以" % k, "")
 	# 上一批是機場固定的空襲，不是事件叫來的
-	ev._send_raid([18], 210.0)
+	ev.raid.send(["geier"], ev.theater.where("機場設施"), 210.0)
 	say(not ev.can("strafe") and ev.can("reinf"), "機場派來的飛機還在：低空空襲不成立，別種照樣可以", "")
-	for u: Unit in ev._raid_squad.alive_members():
+	for u: Unit in ev.raid.squad.alive_members():
 		bt.combat.kill(u, true)
 	say(ev.can("strafe"), "飛機打掉之後又可以", "")
 	# 機庫全部斷電（發電機被打掉），但跑道旁的設施還在

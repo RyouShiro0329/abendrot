@@ -1,7 +1,7 @@
 class_name BattleEvents
 extends Node
 ## 戰場上會發生的事（等級一戰區，照舊版 game.js）：
-## 機場空襲：機場設施還在時，每隔一陣子從機場方向飛來禿鷲轟炸無人機與大黃蜂攻擊直升機（機場快被打光時只剩禿鷲）。
+## 機場空襲：機場設施還在時，每隔一陣子從機場方向飛來一批（派哪些飛機、待多久在 air_raid.gd；這裡管多久一次、機庫的條件）。
 ## 隨機事件：離開海灘後每隔一段時間抽一件（多久抽、輪到誰在 event_deck.gd），整場持續：
 ##   敵軍裝甲增援、低空空襲、濃霧（50 秒，砲兵落點散布 ×1.5）、友軍空投補給箱、敵方砲兵觀測機、武裝列車巡邏（armored_train.gd）。
 ##   同一種還沒結束不會再來一次；事件叫來的敵人還有一批沒解決，就不再叫新的敵人來，免得越疊越多。條件不成立的直接改抽別的，不出聲。
@@ -27,10 +27,13 @@ var _train: ArmoredTrain
 var _way_in := {}                # 列車從哪裡進場（can 算好的，免得找路線找兩次）
 var _fog_left := 0.0
 var _crate: Node3D
-var _raid_squad: Squad
+var raid := AirRaid.new()
 
 func _ready() -> void:
-	if DevArgs.has("event"):           # 開發用：--event=代號 開場 3 秒後直接發生（條件不成立就不會）；--raid 立刻空襲
+	raid.battle = battle
+	raid.combat = combat
+	raid.ai = ai
+	if DevArgs.has("event"):           # 開發用：--event=代號 開場 3 秒後直接發生（條件不成立就不會）；--raid 立刻空襲，--raid=geier,mob_rb 指定派哪些
 		_deck.only(DevArgs.text("event"), 3.0)
 		if DevArgs.text("event") == "train":      # 送葬列車還在跑的時候不會有第二列，先請它讓開
 			for u: Unit in combat.units.filter(RailTraffic.moving):
@@ -56,6 +59,7 @@ func _process(dt: float) -> void:
 			fog = false
 			view.set_fog(-1.0, -1.0)
 			combat.announced.emit("濃霧逐漸散去　能見度恢復正常")
+	_air_stock = mini(STOCK, _air_stock + raid.watch(0.4))
 	if ai.is_safe() or player.pos.z < theater.shore(player.pos.x) + SHORE_MARGIN:
 		return
 	if _deck.tick(0.4):
@@ -72,7 +76,7 @@ func can(kind: String) -> bool:
 		return false
 	match kind:
 		"reinf": return not theater.lost.has("油料") and not theater.lost.has("預備隊")      # 車輛沒有油、預備隊已經被殲滅：沒有人可以來
-		"strafe": return _airfield_left() > 0 and int(theater.hangar_stats().powered) > 0 and not _raid_alive()      # 機庫沒電就不能起飛（和機場空襲同一個條件）
+		"strafe": return _airfield_left() > 0 and int(theater.hangar_stats().powered) > 0 and not raid.alive()      # 機庫沒電就不能起飛（和機場空襲同一個條件）
 		"weather": return not fog
 		"supply": return _crate == null
 		"spotter": return true
@@ -92,26 +96,24 @@ func busy(kind: String) -> bool:
 func _airfield_left() -> int:
 	return int(theater.alive.get("air", 0))
 
-func _raid_alive() -> bool:
-	return _raid_squad != null and not _raid_squad.alive_members().is_empty()
-
-var _air_stock := 2              # 機庫備機數量（由 fab 組裝滑軌製造補充）
+const STOCK := 4                 # 機庫最多停幾架備機
+var _air_stock := 2              # 機庫備機數量（由 fab 組裝滑軌製造補充，返航的也算）
 var _fab_timer := 0.0
 
 ## 機場空襲的倒數：機庫必須還有電（gen 存活）才能製造、填彈、維修與起飛；
 ##   fab 全毀：停止製造新機，只能靠現有備機出擊
-##   ammo 全毀：人工填彈慢 ×1.45，且不派重型大黃蜂護航
+##   ammo 全毀：人工填彈慢 ×1.45，一次只派得出一架，大黃蜂的火箭掛不上、不出動
 ##   crane 全毀：無法維修，起飛的飛機只有 75% 耐久
 func _raid_step() -> void:
 	var st := theater.hangar_stats()
 	if int(st.powered) <= 0:
 		return
-	if int(st.can_fab) > 0 and _air_stock < 4:
+	if int(st.can_fab) > 0 and _air_stock < STOCK:
 		_fab_timer += 0.4 * float(st.can_fab)
 		if _fab_timer >= 28.0:
 			_fab_timer = 0.0
-			_air_stock = mini(4, _air_stock + 1)
-	if _airfield_left() <= 0 or _raid_alive() or _air_stock <= 0:
+			_air_stock = mini(STOCK, _air_stock + 1)
+	if _airfield_left() <= 0 or raid.alive() or _air_stock <= 0:
 		return
 	var field := theater.where("機場設施")
 	if Vector2(field.x - combat.player.pos.x, field.z - combat.player.pos.z).length() < 220.0:
@@ -122,29 +124,11 @@ func _raid_step() -> void:
 	var reload_mult := 1.0 if int(st.can_reload) > 0 else 1.45
 	_raid = randf_range(70.0, 95.0) * ai.command * reload_mult
 	var heavy := int(st.can_reload) > 0 and _airfield_left() >= 3 and _air_stock >= 2
-	var ids := [18, 15] if heavy else [18]
-	_air_stock = maxi(0, _air_stock - ids.size())
-	var hp_mult := 1.0 if int(st.can_repair) > 0 else 0.75
-	_send_raid(ids, 200.0, hp_mult)
-	combat.announced.emit("勒弗雷機場起飛的空襲機隊來襲")
+	var crew := raid.pick(AirRaid.PAIRS if heavy else AirRaid.SINGLES)
+	_air_stock = maxi(0, _air_stock - crew.size())
+	raid.send(crew, field, 200.0, 1.0 if int(st.can_repair) > 0 else 0.75)
+	combat.announced.emit("勒弗雷機場的空襲機隊來襲　" + AirRaid.names(crew))
 	Sound.i.tone(660, 330, 0.6, 0.06, "square")
-
-## 從座機往機場方向 dist 公尺的地方生出空襲機，直接交戰
-func _send_raid(ids: Array, dist: float, hp_mult := 1.0) -> void:
-	var player := combat.player
-	var field := theater.where("機場設施")
-	var dir := Vector2(field.x - player.pos.x, field.z - player.pos.z).normalized()
-	_raid_squad = ai.new_squad("空襲機隊", {"raid": true, "r": [[player.pos.x, player.pos.z]]})
-	_raid_squad.fighting = true
-	_raid_squad.helping = true
-	for i in ids.size():
-		var u: Unit = battle.spawn(int(ids[i]), player.pos.x + dir.x * dist + i * 14.0, player.pos.z + dir.y * dist, atan2(-dir.x, -dir.y))
-		if hp_mult < 0.99:
-			for pk in u.parts:
-				var p: Part = u.parts[pk]
-				p.hp = maxf(1.0, p.max_hp * hp_mult)
-		combat.units.append(u)
-		ai.join(u, _raid_squad)
 
 ## 增援的出發點：照地圖資料的順序挑第一個離座機 200 公尺以上的（不然會憑空出現在眼前），都太近就挑最遠的
 func _reinforce_from(at: Vector3) -> Array:
@@ -177,9 +161,10 @@ func _run(kind: String) -> void:
 			Sound.i.tone(520, 260, 0.45, 0.06, "sawtooth")
 			Morse.send(Morse.READY, squad.name, 0.6)
 		"strafe":
-			_send_raid([18, 15], 210.0)
-			_parties[kind] = _raid_squad
-			combat.announced.emit("低空空襲警報　敵機編隊突襲")
+			var crew := raid.pick(AirRaid.LOW)
+			raid.send(crew, theater.where("機場設施"), 210.0)
+			_parties[kind] = raid.squad
+			combat.announced.emit("低空空襲警報　%s突襲" % AirRaid.names(crew))
 			Sound.i.tone(700, 350, 0.6, 0.06, "square")
 		"weather":
 			fog = true

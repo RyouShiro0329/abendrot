@@ -168,6 +168,16 @@ static func shell_trail(fx: Fx, p: Vector3, v: Vector3, step: float) -> void:
 	fx.dot(p, Vector3.ZERO, 0.3 if falling else 0.24, Color(1, 0.6, 0.2), 0.06, 3)
 	_smoke_line(fx, p, v.normalized(), step, 0.36, 0.27, Color(0.72, 0.7, 0.66, 0.72), 1.8, 3.0)
 
+## 炸彈往下掉，每幀叫一次：一枚暗色的彈體，沒有尾焰也不發光
+static func bomb_fall(fx: Fx, p: Vector3, v: Vector3, size: float, dt: float) -> void:
+	var d := fx.dot(p, v.normalized(), size, Color(0.12, 0.12, 0.13), dt * 1.01, 2)
+	d.stretch = 2.6
+	d.fade = false
+
+## 這種曲射武器開火長什麼樣（lob() 的 kind）：迫擊砲 mort、榴彈砲 how、海岸砲與 28 公分列車砲 coast。s＝單位規格表
+static func lob_style(s: Dictionary) -> String:
+	return "coast" if s.get("mode", "") == "coast" or s.get("blast", false) else ("mort" if s.get("mode", "") == "mort" else "how")
+
 ## 火箭、飛彈飛行中，每幀叫一次：彈尾一直燒，白煙比砲彈粗
 static func rocket_trail(fx: Fx, p: Vector3, dir: Vector3, step: float, dt: float) -> void:
 	var head := fx.dot(p, -dir, 0.2, Color(1, 0.8, 0.4), dt * 1.01, 2)

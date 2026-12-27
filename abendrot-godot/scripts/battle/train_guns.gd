@@ -26,13 +26,10 @@ static func fit(u: Unit) -> void:
 	s["steady"] = s.sp               # 停著時的散布
 	u.data["sp"] = s
 
-## 每幀：照車速調整散布，雙管的輪流開火
+## 每幀：照車速調整散布
 static func step(u: Unit, b: EnemyAI.Brain, speed: float) -> void:
 	b.spec["sp"] = float(b.spec.get("steady", 0.03)) * (1.0 + SHAKE * absf(speed))
 	u.recoil = minf(u.recoil, KICK)
-	var twin: Variant = u.data.get("muzQ")
-	if twin is Array and not (twin as Array).is_empty():
-		b.muzzle = u.get_node_or_null(twin[b.shots % (twin as Array).size()]) as Node3D
 
 ## 砲塔或砲管被打掉，這節車廂就沒有用了（車頭不算：機槍沒了照樣拉車）
 static func spent(u: Unit) -> bool:

@@ -13,6 +13,7 @@ class Shell:
 	var radius := 0.0            # 爆風半徑（0＝用預設）
 	var damage := 0.0            # 爆風傷害（0＝用預設）
 	var home: Part               # 追蹤的部位（沒有＝照拋物線飛）
+	var bomb := 0.0              # 炸彈的大小（0＝不是炸彈）：飛機丟下來的，沒有尾焰與曳光
 	var whistled := false        # 落下前的呼嘯聲播過了沒
 	var mark := Vector3.INF      # 座機自己打的曲射砲：落點在地上閃紅光，看得到會打在哪
 	var exclude: Array[RID] = []
@@ -23,7 +24,7 @@ var world: Node3D
 var _shells: Array[Shell] = []
 
 ## 發射。theta＝仰角（弧度），越大彈道越高。src＝數據報告上的名稱，沒給就用發射單位的名稱
-func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, radius := 0.0, damage := 0.0, home: Part = null, src := "") -> void:
+func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, radius := 0.0, damage := 0.0, home: Part = null, src := "") -> Shell:
 	var dx := to.x - from.x
 	var dz := to.z - from.z
 	var d := maxf(Vector2(dx, dz).length(), 0.01)
@@ -45,10 +46,11 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 		s.mark = to
 	_shells.append(s)
 	if big:
-		return
+		return s
 	Sound.i.missile(from)
 	Sound.i.noise(1800, 0.3, 0.12, "bandpass", 380, from)
 	Gunfire.rocket(fx, from, s.v.normalized())
+	return s
 
 ## 這一發還在飛嗎
 func flying(s: Shell) -> bool:
@@ -118,7 +120,9 @@ func _explode(s: Shell, at: Vector3, from_player: bool) -> void:
 		combat.stats.landed(s.src)
 
 func _trail(s: Shell, dir: Vector3, step: float, dt: float) -> void:
-	if s.big:
+	if s.bomb > 0.0:
+		Gunfire.bomb_fall(fx, s.p, s.v, s.bomb, dt)
+	elif s.big:
 		Gunfire.shell_trail(fx, s.p, s.v, step)
 	else:
 		Gunfire.rocket_trail(fx, s.p, dir, step, dt)

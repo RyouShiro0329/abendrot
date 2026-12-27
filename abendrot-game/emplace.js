@@ -18,7 +18,7 @@ export const EMP={
   H:['shell','roof','earth','floor'],har:300,hhp:4000,P:[['car','尾輪台車與砲架',220,30,'tur'],['gun','砲身與開閂臂',140,35,'gun'],['drum','六發彈鼓',70,15,'feed'],['mag','彈架與吊車',80,15,'deco'],['ctl','控制櫃',90,20,'brain'],['peri','觀測鏡',40,10,'eye'],['annex','發電機附屋',160,25,'deco'],['aroof','附屋屋頂',80,25,'deco'],['gen','柴油發電機',120,15,'pow'],['exh','排氣管',40,10,'deco']],tg:'car',ag:'gun'},
  r667:{n:'R667 小砲廓',cat:'小砲廓',mode:'gun',see:70,far:105,arc:.52,tr:.5,rng:65,cd:3.2,pen:47,dmg:57,spd:58,sp:.015,
   H:['shell','roof','earth'],har:300,hhp:4000,P:[['car','砲架',180,30,'tur'],['gun','5 公分砲',110,30,'gun'],['mag','鏈式彈庫',80,15,'feed'],['ctl','控制櫃',80,20,'brain'],['rf','圓頂感測罩',40,10,'eye'],['gen','發電機箱',100,10,'pow']],tg:'car',ag:'gun'},
- tbmg:{lift:1.1,n:'托布魯克坑（雙聯 MG 42）',cat:'機槍',mode:'mg',see:55,far:105,arc:null,tr:1.4,rng:50,mt:.05,pen:15,dmg:2.4,sp:.035,
+ tbmg:{lift:1.1,n:'托布魯克坑（雙聯 MG 42）',cat:'機槍',mode:'mg',see:55,far:105,arc:null,tr:1.4,rng:50,mt:.05,brl:2,pen:15,dmg:2.4,sp:.035,
   H:['pit','top','earth','mgf'],har:250,hhp:3000,P:[['mg','雙聯 MG 42',70,15,'gun'],['pow','電纜與蓄電池',60,8,'pow']],tg:'mg',ag:null},
  tbmo:{n:'托布魯克坑（5 公分迫擊砲）',cat:'迫擊砲',mode:'mort',see:70,far:105,arc:null,tr:.8,rng:70,min:20,cd:5,he:[4.4,30],sc:6,
   H:['pit','top','earth','mof'],har:250,hhp:3000,P:[['mo','迫擊砲與彈鼓',70,15,'gun'],['moarm','投彈臂',40,8,'gun'],['pow','電纜與蓄電池',60,8,'pow']],tg:'mo',ag:null},
@@ -38,9 +38,9 @@ export const EMP={
   H:['pos'],har:60,hhp:500,P:[['car','十字砲架與彈藥拖車',260,30,'tur'],['gun','8.8 公分砲身',150,35,'gun']],tg:'car',ag:'gun'},
  pak40:{shift:5,n:'PaK 40',cat:'反戰車砲',mode:'gun',see:90,far:105,arc:.57,tr:.6,rng:100,cd:3.4,pen:96,dmg:104,spd:70,sp:.01,big:1,
   H:['pos'],har:10,hhp:300,P:[['car','砲架與輪轂馬達',200,25,'tur'],['gun','7.5 公分砲身',120,30,'gun']],tg:'car',ag:'gun'},
- nw41:{n:'Nebelwerfer 41 六管火箭砲',cat:'火箭砲',mode:'rock',see:0,far:930,arc:null,tr:.3,rng:920,min:90,salvo:6,st:1.7,cd:72,he:[12.2,81],sc:16,
+ nw41:{n:'Nebelwerfer 41 六管火箭砲',cat:'火箭砲',mode:'rock',see:0,far:930,arc:null,tr:.3,rng:920,min:90,salvo:6,brl:[0,3,1,4,2,5].map(i=>[Math.cos(i*Math.PI/3+Math.PI/6)*.1,Math.sin(i*Math.PI/3+Math.PI/6)*.1+.125]),st:1.7,cd:72,he:[12.2,81],sc:16,
   H:['pos'],har:30,hhp:400,P:[['l','轉盤與砲架',160,20,'tur'],['tubes','六管發射管束',110,15,'gun'],['jib','懸臂吊架',60,10,'feed']],tg:'l',ag:'tubes'},
- fv38:{n:'Flakvierling 38',cat:'防空砲',mode:'mg',see:70,far:125,arc:null,tr:1.5,rng:65,mt:.075,pen:20,dmg:3,sp:.03,quad:1,
+ fv38:{n:'Flakvierling 38',cat:'防空砲',mode:'mg',see:70,far:125,arc:null,tr:1.5,rng:65,mt:.075,pen:20,dmg:3,sp:.03,brl:4,
   H:['pos'],har:20,hhp:300,P:[['car','四聯砲與換匣器',160,15,'gun']],tg:'car',ag:null},
  opel:{drive:1,n:'3.7 公分 FlaK 36（Opel 卡車）',cat:'防空砲',mode:'auto',see:110,far:115,arc:null,tr:1,rng:110,clip:8,mt:.36,cd:2.5,pen:35,dmg:14,spd:65,sp:.02,
   H:['truck'],har:15,hhp:420,P:[['car','砲座與彈夾漏斗',120,15,'tur'],['gun','3.7 公分砲',70,15,'gun']],tg:'car',ag:'gun'},
@@ -58,6 +58,12 @@ export function noGround(k,c){const g=blGeo(k,c),id=g.uuid;if(NG.has(id))return 
  const gnd=v=>Math.round(I.getX(v))==70&&Math.round(I.getY(v))==0;
  for(let i=0;i<ix.length;i+=3)if(!(gnd(ix[i])&&gnd(ix[i+1])&&gnd(ix[i+2])))keep.push(ix[i],ix[i+1],ix[i+2]);
  let o=g;if(keep.length<ix.length){o=g.clone();o.setIndex(keep);const P=g.getAttribute('position'),bb=new T.Box3(),q=new T.Vector3();for(const i of keep)bb.expandByPoint(q.fromBufferAttribute(P,i));o.boundingBox=bb;o.boundingSphere=bb.getBoundingSphere(new T.Sphere())}NG.set(id,o);return o}
+// 砲管前端的位置：最前面那一圈頂點照左右上下分堆，每一堆的中心就是一根砲管的砲口（不能用外框的正中間：兩管、四管的正中間是空的）。n＝應該有幾根，對不上就停下來
+export function tips(g,n,back=.06,gap=.045){const P=g.getAttribute('position'),q=new T.Vector3(),ix=g.index?new Set(g.index.array):[...Array(P.count).keys()];let far=-1e9;for(const i of ix)far=Math.max(far,P.getZ(i));
+ const L=[];for(const i of ix)if(P.getZ(i)>far-back)L.push(q.fromBufferAttribute(P,i).clone());
+ const C=[];for(const p of L){const hit=C.filter(c=>c.some(o=>Math.hypot(o.x-p.x,o.y-p.y)<gap));if(!hit.length)C.push([p]);else{hit[0].push(p);for(const c of hit.slice(1)){hit[0].push(...c);C.splice(C.indexOf(c),1)}}}
+ const out=C.map(c=>{const b=new T.Box3().setFromPoints(c);return new T.Vector3((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,far)}).sort((a,b)=>b.x-a.x||b.y-a.y);
+ if(out.length!=n)throw new Error('砲口數不對：要 '+n+' 根，量到 '+out.length+' 根');return out}
 const MG=new Map();
 function mirGeo(g){if(MG.has(g.uuid))return MG.get(g.uuid);const o=g.clone();for(const k of['position','normal']){const a=o.getAttribute(k).clone();for(let i=0;i<a.count;i++)a.setX(i,-a.getX(i));o.setAttribute(k,a)}
  const ix=Array.from(o.index.array);for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}o.setIndex(ix);
@@ -90,7 +96,7 @@ export function emplace(scene,C,name,id,yaw=0){const S=EMP[id],md=MODELS.find(m=
  const g=S.ag&&RM[S.ag]||S.P.find(x=>x[4]=='gun')&&RM[S.P.find(x=>x[4]=='gun')[0]];
  if(g){g.geometry.computeBoundingBox();const b=g.geometry.boundingBox;M.muz=new T.Object3D();M.muz.position.set((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2+(S.mode=='mort'?b.max.y-(b.min.y+b.max.y)/2:0),S.mode=='mort'||S.mode=='rock'?(b.min.z+b.max.z)/2:b.max.z);g.add(M.muz)}else{M.muz=new T.Object3D();M.muz.position.set(0,1,0);M.body.add(M.muz)}
  M.muz2=M.muz;M.mgH=M.tur;
- if(S.quad){M.muzQ=[0,1,2,3].map(()=>M.muz)}
+ if(S.brl){g.geometry.computeBoundingBox();M.muzQ=(Array.isArray(S.brl)?S.brl.map(([x,y])=>new T.Vector3(x,y,g.geometry.boundingBox.max.z)):tips(g.geometry,S.brl)).map(p=>{const q=new T.Object3D();q.position.copy(p);g.add(q);return q});M.muz=M.muzQ[0]}      // 多管：每根砲管各有砲口，輪流開火。brl＝幾根（管子彼此貼著、量不出來的直接寫每根的左右與高低）
  M.res=S.res??3;return M}
 export const empArmed=M=>{const a=M.parts,S=M.sp,k=S.P.filter(x=>x[4]=='key').map(x=>x[0]),gn=S.P.filter(x=>x[4]=='gun').map(x=>x[0]);
  if(k.length)return k.every(x=>a[x]&&a[x].alive);if(S.mode=='how')return gn.every(x=>a[x]&&a[x].alive)&&(!a.ctl||a.ctl.alive);

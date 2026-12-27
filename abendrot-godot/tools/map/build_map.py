@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plan as P
 import rails as RL
+import gunsite as GS
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'map', P.KEY)
 os.makedirs(OUT, exist_ok=True)
@@ -59,6 +60,7 @@ for rd in roads:
 d_rail = dist_to(lines.values())
 TT = P.TURNTABLE; tt_ln = lines[TT['on']]; tt_k = RL.near(tt_ln, TT['at']); TX, TZ = tt_ln[tt_k]      # 列車砲的轉車台
 d_tt = np.hypot(X - TX, Z - TZ)
+GSITE = GS.Site(TX, TZ, *(np.array(tt_ln[tt_k + 6]) - np.array(tt_ln[tt_k - 6])))      # 列車砲陣地的配套設施（gunsite.py）：支線往砲車開進來的那一頭當基準
 d_rail = np.where(d_tt < TT['r'] + 1.5, np.minimum(d_rail, np.maximum(0, d_tt - TT['r'])), d_rail)      # 轉車台整塊都算鐵道：上面不能放東西
 on_road = d_road < w_road + 2.8
 on_way = on_road | (d_rail < 3.4)                                  # 路面與路基（含路肩）。多留一點：距離是從格子算的，斜向的路會有將近一公尺的誤差，留太少橋邊的護欄會掉到橋面外
@@ -233,6 +235,7 @@ for o in P.BEACH_OPTIONAL:
         place('%s %d' % (o['n'], k + 1), [dict(u=o['u'], x=x, band=o['band'], off=o['off'], dir=P.SEA)], opt=.6, **({o['flag']: True} if o.get('flag') else {}))
 for g in P.MOBILE_GROUPS:                             # 機動部隊：只記編成與巡邏路線
     patrols.append(dict(n=g['n'], t=[CAT[u_] for u_ in g['u']], r=[list(q_) for q_ in g['r']], **{k: g[k] for k in ('opt', 'amb', 'lure', 'hit') if g.get(k)}))
+for g in GSITE.groups(): place(g['n'], g['units'], **{k: g[k] for k in ('hit',) if g.get(k)})      # 列車砲陣地的發電機與防空（排在最後，前面各隊的序號才不會變）
 # 採石場：往山裡挖一個平底坑（坑底和最低的那一側等高，所以一邊開口、三邊是坑壁）
 qx, qz = P.QUARRY['p']; qr = P.QUARRY['r']
 dq = np.hypot(X - qx, Z - qz) + 2.5 * noise(12, 41)
@@ -386,6 +389,7 @@ cut = np.where(near_l, graded(h, near_pr, np.maximum(0, dd_ - 3.4)), h)
 bank_top = np.where(dd_ > 4.4, np.maximum(h, wl + .2 + 1.2 * np.maximum(0, d_riv - wr - 1.6)), 1e3)      # 橋台兩側的填土往河邊收下去，不會在河岸上豎一道土牆
 h = np.where(on_land & (d_riv < wr + 1.6), h, np.minimum(cut, np.maximum(bank_top, h)))
 h = graded(h, tt_y, np.maximum(0, d_tt - TT['r'] - 3))   # 轉車台周圍整平
+h = graded(h, tt_y, GSITE.pads(X, Z)); bank_ = GSITE.banks(X, Z); h = np.where(bank_ > 0, np.maximum(h, tt_y + bank_), h)      # 配套設施的地坪與防爆土堤
 # 平交道：路面順著一成的緩坡接到軌面，鐵路兩邊不會有一道擋路的土坎
 ROAD_G = .1
 crossings = []                                           # [線名, 起點序號, 終點序號]：鐵軌被道路穿過的那一段
@@ -564,6 +568,7 @@ ring(0, TR + .9, .05, .05, CON_F, 30, 5); ring(TR + .9, TR + 1.1, .05, -.3, CON_
 ring(TR - 1.1, TR - .9, .16, .16, SHINE_F, 40, 0); ring(TR - .9, TR - .88, .16, .05, RUST_F, 41, 0); ring(TR - 1.12, TR - 1.1, .05, .16, RUST_F, 41, 0)
 ring(0, 1.5, .2, .2, CON_F2, 31, 5); ring(1.5, 1.52, .2, .05, CON_F2, 31, 5)
 add_mesh(tris, (TX, tt_y, TZ), bare=1)
+GSITE.props(thing); GSITE.flats(tt_y, quad, add_mesh)                                         # 列車砲陣地的配套設施
 def rail_at(z):
     """正線在這個緯度的位置與方向：(x, 切線x, 切線z, 法線x, 法線z)；法線指向東側（月台、站房那一側）"""
     k = int(np.argmin(np.abs(main[:, 1] - z))); a_, b_ = main[max(k - 2, 0)], main[min(k + 2, len(main) - 1)]
@@ -825,6 +830,10 @@ for st_ in P.SITES:
         fx_, fz_ = st_['p']; repaint((np.abs(X - fx_ + 1) < 18.5 + yard_n) & (np.abs(Z - fz_ - 1) < 17.5 + yard_n), (148, 132, 100))
 repaint((np.abs(X - ox_) < 50 + 3 * yard_n) & (Z > oz_ + 16) & (Z < oz_ + 88 + 3 * yard_n) & (T == 1), (120, 138, 84))
 
+# 列車砲陣地：轉車台圓盤與卸貨坪是混凝土，台車與車輛走的地方是碎石（主人 2026-12-27：混凝土上不該長草；圓盤原本只是蓋在草地上的網格，草從底下穿出來）
+gs_con, gs_grav, gs_turf = GSITE.ground(X, Z)
+repaint(gs_turf & (T == 1), (124, 140, 84)); repaint(gs_grav & (d_road > w_road + 1), (146, 139, 120), 10); repaint(gs_con, (146, 142, 132), 7)
+
 # ================= 邏輯檢查：東西有沒有擺在不該擺的地面上 =================
 odd = list(wall_gaps)
 FIELD, ROADT, RAILT, CONC = 1, 5, 6, 7
@@ -863,6 +872,14 @@ for g in patrols:
         if ID2FILE_EARLY[uid] == 'mob_ms': continue      # 列車砲本來就在鐵道上
         hit = road_hit(x, z, {'casemate': 7.0, 'pit': 6.0, 'flush': 2.0}.get(BASE.get(ID2FILE_EARLY[uid], ('', 0))[0], 4.0))
         if hit: blocked.append((hit, g['n'], round(x), round(z)))
+# 轉車台：砲車連同鋼梁轉一圈會掃到的範圍再加兩公尺，裡面不能有任何有體積的東西（貼地的窄軌、蓋板不算）。線狀的看最近的一點，其他的看中心減半徑
+def tt_gap(e):
+    if not e.get('seg'): return math.hypot(e['x'] - TX, e['z'] - TZ) - float(e.get('r') or 0)
+    (ax_, az_, bx_, bz_) = e['seg']; L2_ = (bx_ - ax_) ** 2 + (bz_ - az_) ** 2; t_ = min(1.0, max(0.0, ((TX - ax_) * (bx_ - ax_) + (TZ - az_) * (bz_ - az_)) / L2_)); return math.hypot(ax_ + (bx_ - ax_) * t_ - TX, az_ + (bz_ - az_) * t_ - TZ)
+for e in props:
+    if e['kind'] != 'flat' and tt_gap(e) < TT['r'] + GS.CLEAR: blocked.append(('轉車台的轉動範圍', e.get('model', e['kind']), round(e['x']), round(e['z'])))
+for (sx_, sz_) in site_xy:
+    if math.hypot(sx_ - TX, sz_ - TZ) < TT['r'] + GS.CLEAR + 5: blocked.append(('轉車台的轉動範圍', '工事', round(sx_), round(sz_)))
 print('擋到道路或鐵道的物件：', len(blocked), '個', blocked[:12])
 need_bridge = []
 for nm, ln in [('道路', rd['q']) for rd in roads] + [(nm, ln) for nm, ln in lines.items()]:

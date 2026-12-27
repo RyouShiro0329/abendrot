@@ -398,14 +398,14 @@ export const MODELS=[
   ['trkL','左履帶與前輪','左側交錯路輪履帶與前輪。【弱點】打斷趴窩。'],
   ['trkR','右履帶與前輪','右側交錯路輪履帶與前輪。【弱點】打斷趴窩。']]}}},
 {id:'tv',n:'報死鳥 Totenvogel（觀測機）',build(root,add,PAL){
- const C=PAL.slate,M={};M.body=add('tv_body',C);M.wing=add('tv_wing',C);
+ const C=PAL.slate,M={};for(const k of['body','wingL','wingR','eye'])M[k]=add('tv_'+k,C);
  const pr=new T.Group();pr.position.set(0,.875,1.35);root.add(pr);M.prop=add('tv_prop',C,pr);
  return {M,tgt:[0,1,-.5],dist:26,inside:[],anim:t=>{pr.rotation.z=t*25},
   INFO:[['body','機身、引擎與感測吊艙','接管的鸛式輕型觀測機：飛得非常慢（幾乎能在空中停住），一塊樹籬田就能起降。原本是大玻璃座艙，AI 全部焊上鋼板、只留觀察縫和機頭一顆紅眼。機腹吊艙下倒掛一顆小圓頂感測罩，罩內光學頭往下轉著看、替砲兵測距，座艙頂拉一條天線線到尾翼。機頭是倒 V8 氣冷引擎（前方進氣口、整流罩散熱縫、汽缸朝下所以排氣短管在兩側下方）。長長的油壓緩衝起落架，能在坑坑疤疤的田裡落地。它在你頭上慢慢繞圈，替砲兵和陵寢列車砲報座標：它在天上，砲彈就準。【弱點】引擎；機身只是鋼管和布，機砲一串就掉。'],
   ['wing','大機翼','又長又寬的高翼，整條前緣都是縫翼、後緣是開縫襟翼和副翼（所以才能飛那麼慢），V 形斜撐桿。座艙到垂直尾翼拉著一條收發天線，用無線電發報（摩斯密碼）替地面砲兵報座標。'],
   ['prop','螺旋槳','雙葉木槳。']]}}},
 {id:'rb',n:'渡鴉 Rabe（反戰車俯衝機）',build(root,add,PAL){
- const C=PAL.slate,M={};for(const k of['body','wing','gun'])M[k]=add('rb_'+k,C);
+ const C=PAL.slate,M={};for(const k of['body','wingL','wingR','gunL','gunR'])M[k]=add('rb_'+k,C);
  const pr=new T.Group();pr.position.set(0,.975,1.725);root.add(pr);M.prop=add('rb_prop',C,pr);
  return {M,tgt:[0,1,-.3],dist:26,inside:[],anim:t=>{pr.rotation.z=t*25},
   INFO:[['gun','兩門 3.7 公分機砲莢艙','兩翼下各一門 3.7 公分機砲，史實就是專門從上面打戰車的。AI 在每個莢艙後段外側加了一具自動換彈夾機（黃銅色是待換的彈夾），每夾 6 發，莢艙下方有拋殼口。它從高空俯衝下來，專打你頭頂最薄的裝甲，一次俯衝打一兩夾。【弱點】莢艙：打掉一邊，它就打不準。'],
@@ -413,7 +413,8 @@ export const MODELS=[
   ['wing','倒鷗翼與起落架','招牌的倒鷗翼（內翼下折、外翼上反），後緣是容克斯式的雙翼襟副翼，外翼下有俯衝減速板。固定式起落架包著大整流罩。右腿上一具俯衝汽笛：AI 照樣留著，俯衝時那聲尖嘯就是它要來了的警報（也算是摩斯的長音）。'],
   ['prop','螺旋槳','三葉螺旋槳。']]}}},
 {id:'th',n:'鬼臉天蛾 Totenkopfschwärmer（雙旋翼直升機）',build(root,add,PAL){
- const C=PAL.slate,M={};M.body=add('th_body',C);
+ const C=PAL.slate,M={};M.body=add('th_body',C);M.eng=add('th_eng',C);
+ const gt=new T.Group();gt.position.set(0,.25,.55);root.add(gt);M.gunb=add('th_gunb',C,gt);const gp=new T.Group();gp.position.set(0,-.025,.075);gt.add(gp);M.gun=add('th_gun',C,gp);   // 機頭槍塔：方向群組 → 俯仰群組
  const r1=new T.Group();r1.position.set(-.175,1.375,-.35);r1.rotation.z=.22;root.add(r1);const a=new T.Group();r1.add(a);M.r1=add('th_r1',C,a);
  const r2=new T.Group();r2.position.set(.175,1.375,-.35);r2.rotation.z=-.22;root.add(r2);const b=new T.Group();r2.add(b);M.r2=add('th_r2',C,b);b.rotation.y=Math.PI/2;
  return {M,tgt:[0,1.2,-.5],dist:30,inside:[],anim:t=>{a.rotation.y=t*9;b.rotation.y=-t*9+Math.PI/2;root.position.y=Math.max(0,Math.sin(t*.4))*1.5},

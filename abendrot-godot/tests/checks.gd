@@ -272,7 +272,7 @@ func _mission() -> void:
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/brv/map.json"))
 	var m := Mission.new()
 	m.setup((info.ms as Array)[0])
-	ok("布雷瓦勒戰區有 7 項作戰目標、3 個登陸點、73 個小隊", m.objectives.size() == 7 and (info.dz as Array).size() == 3 and (info.patrols as Array).size() == 73)
+	ok("布雷瓦勒戰區有 7 項作戰目標、3 個登陸點、75 個小隊", m.objectives.size() == 7 and (info.dz as Array).size() == 3 and (info.patrols as Array).size() == 75)
 	ok("第一項目標是灘頭砲廓群、第二項只算海岸砲廓", m.objectives[0].squad == "灘頭砲廓群" and m.objectives[1].eid == "m272")
 
 ## 補給券、細部改裝、國籍件、野戰套件、任務物資（數值照舊版 prog.js 與 game.js）

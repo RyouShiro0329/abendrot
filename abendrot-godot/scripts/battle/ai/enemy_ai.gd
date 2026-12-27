@@ -19,6 +19,7 @@ class Brain:
 	var lod_slot := 0            # 輪到第幾幀更新（錯開，不要全部擠在同一幀）
 	var spec := {}
 	var muzzle: Node3D
+	var barrels: Array[Node3D] = []      # 多管砲：每根砲管的砲口（四聯裝機砲、雙聯機槍、六管火箭），一發換一根
 	var muzzle2: Node3D
 	var muzzle_h: Node3D
 	var turret: Node3D
@@ -55,6 +56,11 @@ class Brain:
 	var wants := 0.0             # 這一幀想走多快（卡住判定用）
 	var flanked := false         # 側翼包抄到位了
 	var flank_said := false
+
+	## 打完一發，下一發換下一根砲管
+	func next_barrel() -> void:
+		if barrels.size() > 1:
+			muzzle = barrels[(barrels.find(muzzle) + 1) % barrels.size()]
 
 var combat: Combat
 var shots: Shots
@@ -113,6 +119,11 @@ func join(u: Unit, squad: Squad) -> void:
 	b.spec = Spec.of(u)
 	b.lod_slot = _brains.size() % FAR_EVERY
 	b.muzzle = u.get_node_or_null(u.data.get("muz", ^"")) if u.data.get("muz") is NodePath else null
+	if u.data.get("muzQ") is Array:
+		for path: Variant in u.data.muzQ:
+			var tip := u.get_node_or_null(path) as Node3D if path is NodePath else null
+			if tip and not b.barrels.has(tip):
+				b.barrels.append(tip)
 	b.muzzle2 = u.get_node_or_null(u.data.get("muz2", ^"")) if u.data.get("muz2") is NodePath else null
 	b.muzzle_h = u.get_node_or_null(u.data.get("muzH", ^"")) if u.data.get("muzH") is NodePath else null
 	b.turret = u.get_node_or_null(u.data.get("tur", ^"")) if u.data.get("tur") is NodePath else null
@@ -300,7 +311,7 @@ func _step(frame_dt: float) -> void:
 			report_time = _time
 			report_pos = player.pos
 		if u.data.get("air", false):
-			if u.mobile and not Spec.role_ok(u, "rot"):    # 螺旋槳或旋翼被打掉：墜落
+			if u.mobile and not (Spec.role_ok(u, "rot") and Spec.role_ok(u, "eng")):    # 螺旋槳、旋翼或引擎被打掉：墜落
 				u.mobile = false
 				u.drop_target = u.body_height() - Wreckage.rest(u)
 				combat.noted.emit(u.pos + Vector3(0, u.body_height(), 0), "墜落", "r")
