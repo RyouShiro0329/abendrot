@@ -40,7 +40,8 @@ func _fresh() -> void:
 		p.mend(1.0)
 	if fix.working:
 		fix.stop("")
-	fix.spares = fix.room
+	bt.combat.wrecks.clear()           # 前一段留在腳邊的重型殘骸會自動拆出備件，數量就不準了
+	fix.spares = Repair.BASE           # 出擊時帶 2 份；最多放得下 5 份（拆殘骸、領維修箱補上去的）
 	fix._open = false
 	fix._hull_left = 0.0
 	fix.crate = null
@@ -285,6 +286,7 @@ func _crate() -> void:
 	spare.position = me.pos + Vector3(2, 0, 0)
 	bt.support._crates.append([spare, spare.position.y, null, "fix"])
 	pilot.resupply(1.0)
+	fix.spares = fix.room
 	var ammo := Node3D.new()
 	bt.view.world.add_child(ammo)
 	ammo.position = me.pos + Vector3(-2, 0, 0)
@@ -316,7 +318,9 @@ func _crate() -> void:
 
 func _spares() -> void:
 	_fresh()
-	say(fix.room == 2, "基本 2 份備件", "")
+	var plain := Repair.new()
+	plain.setup(pilot)
+	say(plain.spares == 2 and plain.room == 5, "出擊帶 2 份備件，最多放 5 份", "帶 %d 份、最多 %d 份" % [plain.spares, plain.room])
 	var heavy := foe
 	var light := nearest("m_ir")
 	var fort: Unit = bt.combat.units.filter(func(u: Unit) -> bool: return u.is_static)[0]
@@ -334,6 +338,10 @@ func _spares() -> void:
 	var one := fix.spares
 	await wait(10)
 	say(one == 1 and fix.spares == 1, "一具殘骸拆 1 份，不能一直拆", "%d 份" % fix.spares)
+	fix.spares = fix.room
+	fix._stripped.clear()
+	await wait(5)
+	say(fix.spares == fix.room, "已經放滿 5 份就不再拆", "%d 份" % fix.spares)
 	# 維修背包、損管長、搶修備件：換一套配備重算
 	var got := []
 	for c: Array in [["rep", [], ""], ["rep", ["aY"], ""], ["msl", [], "repair"]]:
@@ -342,12 +350,12 @@ func _spares() -> void:
 		Progress.talents = c[1]
 		pilot.carried = c[2]
 		r.setup(pilot)
-		got.append(r.room)
+		got.append([r.spares, r.room])
 		if c[2] == "repair":
 			say(r.unused_item() == "repair", "搶修備件沒用到會帶回庫存", "")
 			r.spares = 1
 			say(r.unused_item() == "", "用到剩不滿一件就不帶回", "")
-	say(got == [5, 6, 4], "備件：維修背包 +3、損管長 +4、搶修備件 +2", str(got))
+	say(got == [[5, 5], [6, 6], [4, 5]], "出擊帶的備件：維修背包 +3、損管長 +4、搶修備件 +2；上限 5 份，帶得比較多就照帶的", str(got))
 	Progress.talents = []
 	pilot.carried = ""
 	pilot.back = "msl"

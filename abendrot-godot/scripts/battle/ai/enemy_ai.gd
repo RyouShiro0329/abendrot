@@ -9,6 +9,7 @@ extends Node
 ## 特殊走位在 driving._special_goal()：誘餌小隊先後撤把座機引向伏擊組、安魂彌撒繞到側面、卡住時繞路。Opel 卡車會開車換位置（_truck）。
 ## 會動的外觀各自一個檔：感測罩掃視 units/sensor_eye.gd、報喪人雲梯 units/mast.gd、螺旋槳與旋翼 units/rotor.gd、飛行姿勢 flight_pose.gd。
 ## 小隊之間用無線電通報時，座機聽得到摩斯電碼（audio/morse.gd）。
+## 陵寢列車砲開上轉車台、全方位砲擊在 rail_gun.gd（每幀算，不走下面那串分派）。
 ## 沒有做：等級一以外單位（掘墓者、送葬者等）的行為（布雷瓦勒戰區用不到）。
 
 ## 每台單位的行為狀態
@@ -71,6 +72,7 @@ var spotter_time := -1e9         # 最近一次有會飛或升高的觀測單位
 var air := AirAI.new()
 var gunnery := Gunnery.new()
 var driving := Driving.new()
+var rail_gun := RailGun.new()
 
 var _brains := {}                # Unit → Brain
 var _time := 0.0
@@ -128,6 +130,7 @@ func _ready() -> void:
 	air.ai = self
 	gunnery.ai = self
 	driving.ai = self
+	rail_gun.ai = self
 	combat.hit.connect(func(u: Unit): alert(u))
 
 func now() -> float:
@@ -247,6 +250,7 @@ func _step(frame_dt: float) -> void:
 				_cells[c] = []
 			(_cells[c] as Array).append(o)
 	air.tick(frame_dt)
+	rail_gun.tick(frame_dt)
 	_squads(frame_dt, report)
 	for u in list:
 		var b := brain(u)
@@ -294,6 +298,8 @@ func _step(frame_dt: float) -> void:
 				u.drop_target = u.body_height() - Wreckage.rest(u)
 				combat.noted.emit(u.pos + Vector3(0, u.body_height(), 0), "墜落", "r")
 			air.step(u, b, dt, d, bearing)
+		elif rail_gun.owns(u):
+			pass                           # 走鐵軌、轉向、開火都在 rail_gun.gd（上面的 tick）
 		elif b.spec.get("drive", false):
 			if not driving._truck(u, b, dt, d):    # 開車途中不射擊
 				gunnery._emplacement(u, b, dt, d, bearing)

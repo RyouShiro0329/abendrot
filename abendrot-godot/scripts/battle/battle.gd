@@ -18,6 +18,7 @@ var rockets := Rockets.new()
 var ai := EnemyAI.new()
 var theater := Theater.new()
 var events := BattleEvents.new()
+var gun_recon := GunRecon.new()
 var support := Support.new()
 var landing := Landing.new()
 var ambience := BeachAmbience.new()
@@ -145,6 +146,11 @@ func _ready() -> void:
 	theater.events = events
 	if not (DevArgs.has("nofoes") or Game.edit_layout):
 		add_child(events)
+		gun_recon.battle = self
+		gun_recon.combat = combat
+		gun_recon.ai = ai
+		gun_recon.theater = theater
+		add_child(gun_recon)
 	beach.combat = combat
 	beach.ai = ai
 	beach.shots = shots

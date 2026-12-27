@@ -2,11 +2,27 @@
 #   res://assets/models/<鑰匙>.res  每個 Blender 模型一個 ArrayMesh
 #   res://assets/units/<名稱>.scn   每種單位一個場景（節點樹＋部位與腿部資料）
 # 用法：godot --headless --path abendrot-godot -s tools/import_models.gd
+#       godot --headless --path abendrot-godot -s tools/import_models.gd -- --only=panzerlok,flakwagen
+#         只換這幾種單位和它們用到的模型，別的檔案不動（全部重做的話還要補跑 import_buildings.gd、open_embrasure.gd）
 extends SceneTree
 
 var _made := {}                  # 這次執行已經產生過的去地面模型（舊檔一律重做）
 
 func _init() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			var units := a.substr(7).split(",")
+			var keys := {}
+			for u in units:
+				for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/units/%s.json" % u)).nodes:
+					if d.has("bl"):
+						keys[str(d.bl)] = true
+			print("模型 ", _models(keys))
+			for u in units:
+				_unit(u)
+			DirAccess.copy_absolute("res://data/units/_catalog.json", "res://assets/units/catalog.json")
+			quit()
+			return
 	var n := _models()
 	print("模型 ", n)
 	var d := DirAccess.open("res://data/units")
@@ -41,7 +57,7 @@ func _no_ground(key: String) -> ArrayMesh:
 	ResourceSaver.save(m, path, ResourceSaver.FLAG_COMPRESS)
 	return load(path)
 
-func _models() -> int:
+func _models(only := {}) -> int:
 	var b := FileAccess.get_file_as_bytes("res://data/models.bin")
 	var n := b.decode_u32(4)
 	var w := 8
@@ -51,8 +67,9 @@ func _models() -> int:
 		w += 1 + kl
 		var off := b.decode_u32(w)
 		w += 8
-		ResourceSaver.save(MeshIO.mesh(b, off, false), "res://assets/models/%s.res" % key, ResourceSaver.FLAG_COMPRESS)
-	return n
+		if only.is_empty() or only.has(key):
+			ResourceSaver.save(MeshIO.mesh(b, off, false), "res://assets/models/%s.res" % key, ResourceSaver.FLAG_COMPRESS)
+	return n if only.is_empty() else only.size()
 
 # 把資料裡的 {"$n":編號} 換成節點路徑，三個數字的陣列換成 Vector3
 func _fix(v: Variant, paths: Array) -> Variant:

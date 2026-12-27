@@ -50,6 +50,10 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	Sound.i.noise(1800, 0.3, 0.12, "bandpass", 380, from)
 	Gunfire.rocket(fx, from, s.v.normalized())
 
+## 這一發還在飛嗎
+func flying(s: Shell) -> bool:
+	return _shells.has(s)
+
 func _process(dt: float) -> void:
 	if _shells.is_empty():
 		return

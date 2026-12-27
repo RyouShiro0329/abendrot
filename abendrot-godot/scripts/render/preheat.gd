@@ -41,6 +41,7 @@ func _ready() -> void:
 	_view.world.add_child(_fx)
 	_fx.particles.warm(true)
 	_fx.decals.warm(true)
+	_view.world.add_child(FallMark.make(Vector3(0, 0, 4), 6.0))      # 砲彈落點的警戒圈
 	_fx.chips.add(Vector3(0, 1, 0), Vector3.ZERO, Vector3.ONE * 0.3, Color.GRAY)
 	_damage.size = Vector2i(64, 64)
 	add_child(_damage)

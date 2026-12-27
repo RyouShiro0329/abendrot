@@ -40,6 +40,8 @@ func step(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> voi
 	_engine(u, m, dt, d, mid)
 	if not b.squad.fighting or ai.is_safe():
 		_idle(u, b, dt, mid == "th" or u.kind == "v")
+	elif b.squad.info.has("pilot"):    # 有任務的飛機由派它的程式飛（列車砲的偵察機，battle/gun_recon.gd）
+		b.squad.info.pilot.fly(u, b, dt, d)
 	elif mid == "tv":
 		_spotter(u, b, dt, d)
 	elif mid == "rb":

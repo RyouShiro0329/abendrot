@@ -112,7 +112,7 @@ function dumpUnit(file, make) {
     else if (o.isMesh) {
       const k = blKey.get(o);
       const id = k ? null : identify(o.geometry, M.C);
-      if (k) { n.bl = k; if (o.userData.box) n.hit = geo(o.userData.box); }
+      if (k) { n.bl = k; if (o.userData.box && !M.exact) n.hit = geo(o.userData.box); }
       else if (id) { n.bl = id.key; if (id.pal) n.pal = id.pal; if (id.ng) n.ng = 1; }
       else n.geo = geo(o.geometry);
       const u = o.material.uniforms;

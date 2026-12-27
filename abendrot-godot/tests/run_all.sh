@@ -167,6 +167,8 @@ one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=9
 one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &
 one_case 觀測機 foe-moves --case=spotter --nocine --at=-100,-110 --grace=0 --calm --allopt &
 wait
+for P in ride fire recon; do one_case 列車砲$P rail-gun --part=$P --nocine --at=60,760 --grace=999 --allopt & done
+wait
 one_case 遠處掩體 far-cover --nocine --at=-400,400 --grace=99 --calm --nofoes &
 one_case 天賦與改裝 upgrades --nocine --at=-400,400 --grace=99 --calm &
 one_case 座機維修 repair --nocine --at=-400,400 --grace=999 --calm --allopt &
@@ -190,6 +192,12 @@ for P in fmg,tbmg,fv38,flak88 pak40,tbr35 pak43,c677,h669,r667 sfh; do one_case 
 wait
 for P in m272 c677,r667 h669; do one_case 準星停得住$P aim-steady --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 wait
+for P in 0 1 2; do one_case 打壞部位後換瞄$P next-part --half=$P --nocine --at=-400,400 --grace=999 --calm & done
+one_case 鐵路網 rail-net --nocine --nofoes --at=-400,330 --grace=999 --calm &
+wait
+for P in mort rock,coast,how; do one_case 砲兵射程$P arty-range --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
+one_case 建築毀損與牆 buildings --nocine --nofoes --at=-400,330 --grace=999 --calm &
+wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
 	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi
@@ -209,6 +217,9 @@ for L in 0 1 2 3; do LABEL="滑動：戰場，按鍵配置 $L"; swipe --battle -
 OUT=$(timeout 200 xvfb-run -a -s "-screen 0 1600x720x24" godot --fixed-fps 30 --rendering-driver opengl3 --resolution 1600x720 --path . -s tests/layout-live.gd -- --norotate --battle --seed=3 --nocine --at=-400,400 --grace=999 --calm 2>&1)
 if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰鬥中編輯按鍵（$(echo "$OUT" | grep -c "^戰場檢查 通過") 項）"; else echo "失敗 戰鬥中編輯按鍵"; echo "$OUT" | grep -E "^戰場檢查 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi
 for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：選單 $PG 頁"; swipe --menu=$PG; done
+# 標題畫面的帳號與版本號（tests/title-account.gd）：綁定 Google 後畫面要跟著變，版本號不能停在舊的
+OUT=$(timeout 120 godot --headless --path . -s tests/title-account.gd -- --norotate --menu=title --cloud-android 2>&1)
+if echo "$OUT" | grep -q "^標題檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 標題畫面的帳號與版本號（$(echo "$OUT" | grep -c "^標題 通過") 項）"; else echo "失敗 標題畫面的帳號與版本號"; echo "$OUT" | grep -E "^標題 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi
 }
 
 book() {
