@@ -21,21 +21,22 @@ export const MOB={
  tm:{n:'Totenmesse 安魂彌撒',role:'hu',cat:'中戰車',pre:'tm2_',mv:'trk',v:3.8,see:85,rr:[30,50],mode:'gun',rng:125,cd:4.4,pen:140,dmg:100,spd:80,sp:.008,arc:null,tr:.85,
   H:['傾斜車體',720,110],P:[['tur','砲塔與裝填尾艙',220,80,'tur'],['gun','7.5 公分 L/70 長砲',120,30,'gun'],['eye','圓頂感測罩',40,10,'eye'],['eng','車尾引擎甲板',120,15,'eng'],['trk','交錯路輪與履帶',150,35,'trk']],tg:'tur',ag:'gun'},
  gs:{n:'Grabstein 墓碑',role:'as',cat:'重戰車',pre:'gs_',mv:'trk',v:2.4,see:70,rr:[14,26],mode:'gun',rng:75,cd:3.6,pen:75,dmg:62,spd:55,sp:.015,arc:null,tr:.7,plow:1,
-  H:['車體（Char B1 bis）',780,115],P:[['tur','單人砲塔',170,50,'tur'],['gun','砲塔 4.7 公分砲',90,25,'gun',['tgun']],['eye','紅鏡潛望鏡',35,10,'eye'],['plow','液壓破籬耙',120,30,'deco'],['eng','左側散熱格柵（引擎）',90,12,'eng',['rad']],['trk','履帶與裙板',160,40,'trk']],tg:'tur',ag:'tgun'},
+  sec:{part:'hgun',rng:70,cd:5.2,pen:90,dmg:88,spd:52,sp:.018,arc:.24},
+  H:['鑄造車體（Char B1 bis）',780,115],P:[['tur','鑄造單人砲塔',170,50,'tur'],['feed','自動裝填尾艙',85,22,'feed'],['gun','砲塔 4.7 公分砲',90,25,'gun',['tgun']],['hgun','車體 7.5 公分短砲',140,40,'hgun',['hgun']],['eye','圓頂感測罩',35,10,'eye'],['plow','液壓破籬耙',120,30,'deco'],['eng','車尾引擎與雙煙囪',120,16,'eng'],['rad','左側散熱格柵（引擎弱點）',90,12,'eng',['rad']],['trk','履帶與排泥裙板',160,40,'trk',['trkL','trkR']]],tg:'tur',ag:'tgun'},
  gh:{n:'Grabhügel 墳丘',role:'sn',cat:'突擊砲',pre:'gh_',mv:'trk',v:3,see:80,rr:[34,56],mode:'gun',rng:100,cd:4.2,pen:100,dmg:95,spd:70,sp:.01,arc:.2,tr:.6,
-  H:['低矮車身',620,85],P:[['gun','7.5 公分 L/48 與豬頭防盾',150,60,'gun'],['eye','紅鏡觀測頭',35,10,'eye'],['eng','車尾引擎甲板與煙囪',110,16,'eng'],['skirt','側裙板',70,25,'plate'],['trk','履帶',140,30,'trk']],tg:'gun',ag:'gun'},
+  H:['低矮鑄造車身',620,85],P:[['gun','7.5 公分 L/48 與豬頭防盾',150,60,'gun'],['feed','自動裝填機構',85,22,'feed'],['eye','圓頂感測罩',35,10,'eye'],['eng','車尾引擎甲板與雙煙囪',110,16,'eng'],['skirt','側裙板',70,25,'plate'],['trk','履帶',140,30,'trk',['trkL','trkR']]],tg:'gun',ag:'gun'},
  gf:{n:'Gruft 墓穴',role:'sn',cat:'重驅逐車',pre:'gf_',mv:'trk',v:2,see:110,rr:[60,110],big:1,mode:'gun',rng:160,cd:7,pen:190,dmg:135,spd:85,sp:.006,arc:.24,tr:.35,
-  H:['車體與加掛裝甲',900,125],P:[['gun','8.8 公分 L/71 長砲',170,35,'gun'],['cas','戰鬥室與推彈器',300,100,'feed'],['mast','伸縮感測桅',40,8,'eye'],['eng','中段引擎與發電機',150,20,'eng',['gen']],['trk','履帶與路輪',170,40,'trk']],tg:'gun',ag:'gun'},
+  H:['鑄造車體與加掛裝甲',900,125],P:[['gun','8.8 公分 L/71 長砲',170,35,'gun'],['cas','後方鑄造戰鬥室',300,100,'tur'],['feed','自動推彈機構',95,24,'feed'],['eye','大型圓頂感測罩',40,10,'eye'],['mast','伸縮感測桅',40,8,'eye'],['eng','中段引擎與發電機',150,20,'eng',['gen']],['trk','履帶與轉向架',170,40,'trk',['trkL','trkR']]],tg:'gun',ag:'gun'},
  sh:{n:'Scheiterhaufen 火葬堆',role:'as',cat:'噴火戰車',pre:'sh_',mv:'trk',v:3,see:60,rr:[8,18],mode:'flame',rng:30,tr:1,arc:null,
-  H:['車體',600,70],P:[['tur','砲塔與燃料泵浦',180,50,'tur'],['fl','火焰噴射管',70,15,'gun'],['eye','紅鏡觀測頭',35,10,'eye'],['eng','車尾引擎甲板與煙囪',105,16,'eng'],['trl','裝甲燃料拖車',80,12,'ammo'],['trk','履帶',130,30,'trk']],tg:'tur',ag:'fl'},
+  H:['圓肩鑄造車體',600,70],P:[['tur','圓肩砲塔與燃料泵浦',180,50,'tur'],['fl','空心火焰噴射管',70,15,'gun'],['eye','圓頂感測罩',35,10,'eye'],['eng','車尾引擎甲板與雙煙囪',105,16,'eng'],['trl','裝甲燃料拖車',80,12,'ammo'],['trk','履帶',130,30,'trk',['trkL','trkR']]],tg:'tur',ag:'fl'},
  fm:{n:'Fährmann 擺渡人',role:'fs',cat:'迫擊砲車',pre:'fm_',mv:'amph',v:2.6,see:70,rr:[45,75],mode:'mort',rng:240,min:35,cd:9,he:[7.5,55],sc:9,tr:.6,arc:null,
-  H:['船形車體',380,30],P:[['mort','重迫擊砲轉盤與彈鼓',110,15,'tur'],['tube','12 公分砲管',80,15,'gun'],['prop','雙螺旋槳與舵',50,8,'deco'],['trk','履帶',110,20,'trk']],tg:'mort',ag:null},
+  H:['圓肩船形車體',380,30],P:[['mort','重迫擊砲轉盤',110,15,'tur'],['feed','8 發黃銅彈鼓與投彈臂',45,10,'feed'],['tube','12 公分空心迫擊砲管',80,15,'gun'],['eng','中段引擎與涉水煙囪',90,12,'eng'],['eye','圓頂感測罩',35,8,'eye'],['prop','雙螺旋槳與舵',50,8,'deco'],['trk','履帶',110,20,'trk',['trkL','trkR']]],tg:'mort',ag:null},
  tk:{n:'Totenklage 輓歌',role:'fs',cat:'火箭車',pre:'tk_',mv:'trk',v:3,see:60,rr:[55,90],mode:'rock',rng:320,min:50,salvo:6,st:.4,cd:42,he:[9,70],sc:13,tr:.5,arc:.6,
-  H:['半履帶車體與電擊發箱',320,15],P:[['rk','六具重型火箭發射框',90,10,'gun',['rk']],['eye','紅鏡感測罩',25,6,'eye'],['trk','履帶與前輪',100,10,'trk']],tg:null,ag:null,rk:1},
+  H:['半履帶車體與電擊發箱',320,15],P:[['rk','六具重型火箭發射框',90,10,'gun',['rk']],['feed','自動裝填吊臂與備彈架',35,6,'feed'],['eng','車頭散熱與直立煙囪',80,10,'eng'],['eye','圓頂感測罩',25,6,'eye'],['trk','履帶與前輪',100,10,'trk',['trkL','trkR']]],tg:null,ag:null,rk:1},
  lb:{n:'Leichenbitter 報喪人',role:'sc',cat:'觀測車',pre:'lb_',mv:'whl',v:3.4,see:150,rr:[70,110],mode:'obs',spot:'head',tr:.5,arc:null,
   H:['車體與動力',260,10],P:[['head','梯頂觀測頭與天線',45,8,'key'],['l1','三節雲梯',90,10,'key',['l1','l2','l3']],['turn','轉盤與控制櫃',90,12,'key'],['jack','四支支腳',60,10,'deco']],tg:null,ag:null},
  kw:{n:'Klageweib 哭喪婦',role:'zg',cat:'雜魚',pre:'kw_',mv:'trk',v:5.6,see:50,rr:[9,16],fod:1,mode:'mg',rng:40,mt:.12,pen:14,dmg:1.5,sp:.05,tr:2.5,arc:null,
-  H:['車體與引擎',70,5],P:[['mg','伺服 MG 42',30,4,'gun'],['eye','龍頭紅眼',15,3,'eye'],['trk','履帶',30,4,'trk']],tg:'mg',ag:null},
+  H:['半履帶機車車體',70,5],P:[['mg','伺服 MG 42',30,4,'gun'],['eng','前格柵與排氣管',30,4,'eng'],['eye','龍頭紅眼',15,3,'eye'],['trk','履帶',30,4,'trk',['trkL','trkR']]],tg:'mg',ag:null},
  ir:{n:'Irrlicht 鬼火',role:'zg',cat:'雜魚',pre:'ir_',mv:'amph',v:5,see:50,rr:[9,16],fod:1,mode:'mg',rng:40,mt:.13,pen:12,dmg:1.4,sp:.05,tr:2.5,arc:null,
   H:['浴缸車體',70,5],P:[['mg','伺服 MG 34',30,4,'gun'],['eye','擋風板紅眼',15,3,'eye'],['eng','後置引擎與排氣',30,4,'eng'],['prop','螺旋槳臂',20,3,'deco']],tg:'mg',ag:null},
  // 第二批：飛機與鐵道
@@ -76,6 +77,8 @@ export function vehicle(scene,C,name,id){const S=MOB[id],md=MODELS.find(m=>m.id=
  M.muz2=M.muz;M.mgH=M.tur;
  // 車體機槍：零件中心
  if(M.parts.mg&&S.mode!='mg'){const m=M.parts.mg.mesh;m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;M.muz2=new T.Object3D();M.muz2.position.set((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,b.max.z);m.add(M.muz2)}
+ // 車體副砲（墓碑 7.5 公分短砲）：獨立砲口 M.muzH
+ if(S.sec&&M.parts[S.sec.part]){const m=M.parts[S.sec.part].mesh;m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;M.muzH=new T.Object3D();M.muzH.position.set((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,b.max.z);m.add(M.muzH)}
  // 排氣與起火位置：主體外框的後上方
  {const bb=new T.Box3();for(const m of hl){m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox)}const w=(bb.max.x-bb.min.x),top=bb.max.y*2,back=bb.min.z*2;
   M.exh=S.mv=='air'||S.mv=='heli'?[]:[[w*.3,top+.2,back+.6],[-w*.3,top+.2,back+.6]];M.fireP=[0,top*.7,(bb.min.z+bb.max.z)];M.box=bb}

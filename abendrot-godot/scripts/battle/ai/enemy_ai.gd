@@ -19,6 +19,7 @@ class Brain:
 	var spec := {}
 	var muzzle: Node3D
 	var muzzle2: Node3D
+	var muzzle_h: Node3D
 	var turret: Node3D
 	var turret_home := Vector3.ZERO
 	var facing := NAN            # 露天砲位整門砲朝哪裡（NAN＝還在原本的方向），見 gunnery.gd 的 _lay
@@ -41,6 +42,7 @@ class Brain:
 	var weave_tick := 0.0
 	var hull_mg := 0.0
 	var hull_mg_tick := 0.0
+	var sec_cd := -1.0           # 車體副砲（墓碑 7.5 公分短砲）獨立裝填倒數
 	var mark := 0.0              # 觀測車連續看到座機多久
 	var suppressed_until := 0.0  # 被機砲壓制到什麼時候（散布變 2.5 倍）
 	var mem := {}                # 飛行單位與列車自己的狀態（air.gd、_rail 用）
@@ -110,6 +112,7 @@ func join(u: Unit, squad: Squad) -> void:
 	b.lod_slot = _brains.size() % FAR_EVERY
 	b.muzzle = u.get_node_or_null(u.data.get("muz", ^"")) if u.data.get("muz") is NodePath else null
 	b.muzzle2 = u.get_node_or_null(u.data.get("muz2", ^"")) if u.data.get("muz2") is NodePath else null
+	b.muzzle_h = u.get_node_or_null(u.data.get("muzH", ^"")) if u.data.get("muzH") is NodePath else null
 	b.turret = u.get_node_or_null(u.data.get("tur", ^"")) if u.data.get("tur") is NodePath else null
 	if b.turret:
 		b.turret_home = b.turret.position

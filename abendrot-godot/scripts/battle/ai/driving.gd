@@ -360,3 +360,21 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 				Sound.i.gatling(m, false)
 			if b.hull_mg < -1.0:
 				b.hull_mg = randf_range(2.5, 4.5)
+	# 車體副砲（墓碑 7.5 公分短砲）：獨立裝填與開火（照舊版 game.js）
+	var sc: Variant = s.get("sec")
+	if sc is Dictionary and b.muzzle_h and b.squad.fighting and not ai.is_safe() and d < float(sc.rng):
+		var sp_part: Part = u.parts.get(str(sc.part))
+		if sp_part and sp_part.alive:
+			if b.sec_cd < 0.0:
+				b.sec_cd = randf_range(1.0, float(sc.cd))
+			b.sec_cd -= dt
+			if b.sec_cd <= 0.0 and absf(angle_difference(u.yaw, bearing)) < float(sc.arc):
+				var m := b.muzzle_h.global_position
+				var tp := player.hull().center()
+				var eye := ai.gunnery._eye(u, b)
+				ai.shots.fire(u, m, tp, float(sc.sp) * ai.gunnery._smoke(u) * (1.0 if eye else 2.0), float(sc.spd), float(sc.pen), float(sc.dmg), true)
+				Gunfire.sound(m, Gunfire.tier(float(sc.dmg), true))
+				if d < 50.0:
+					ai.combat.shaken.emit(0.1)
+				b.sec_cd = float(sc.cd) * ai.gunnery._feed(u)
+
