@@ -191,12 +191,12 @@ export const MODELS=[
  return {M,tgt:[0,.9,0],dist:12,inside:[],anim:t=>{car.rotation.y=t*.5},
   INFO:[['car','四聯砲與旋轉換匣器','四門 2 公分砲上下左右排成方陣，每門插著一個 20 發彈匣，四門一起打幾秒就空了。兩片搖架之間架一根橫樑，樑中央是一顆小圓頂感測罩，跟著砲架一起轉。以前要兩個裝填手換匣；AI 在砲座左右各裝一個「旋轉換匣器」：6 個彈匣排成轉盤，擺臂拔掉空匣丟進下面的收匣籃，轉盤轉一格插上新的。反射瞄準鏡拿掉，改用兩片搖架間橫樑上的小圓頂感測罩；座椅拆掉，方向、高低都是伺服。【弱點】換匣轉盤（打光就停）、小圓頂。'],
   ['pos','陣地','三腳架底座放在圓形沙包牆裡，後方開口；接線盒的電纜沿地面接到機場的發電機。']]}}},
-{id:'opel',n:'3.7 公分 FlaK 36 Opel 卡車無人載台',build(root,add,PAL){
- const M={};M.truck=add('op_truck',PAL.air);const car=new T.Group();root.add(car);M.car=add('op_car',PAL.air,car);const gun=new T.Group();gun.position.set(0,1.05,0);car.add(gun);M.gun=add('op_gun',PAL.air,gun);gun.rotation.x=-.5;
- return {M,tgt:[0,1,.8],dist:16,inside:[],anim:t=>{car.rotation.y=Math.sin(t*.5)*1.8;gun.rotation.x=-(.4+.3*Math.sin(t*.7))},
-  INFO:[['truck','Opel Blitz 卡車（無人載台）','三噸卡車原樣保留引擎、散熱格柵、排氣管（看得到的動力源）。駕駛換成伺服：駕駛室後方的連桿箱伸出連桿，控制方向盤與踏板；車窗與擋風玻璃用裝甲板封起來，只留一道觀測縫和一顆紅色鏡片。車斗前端加一台從引擎取力的發電機，後面堆彈夾箱。它會在機場裡移動換位置。【弱點】引擎（打壞就不能動）、輪胎、伺服連桿箱。'],
-  ['car','砲座與彈夾漏斗','3.7 公分砲用 8 發彈夾，原本要人一夾一夾塞。AI 在砲左側裝一個直立「彈夾漏斗」，車斗彈藥箱裡的彈夾由鏈條輸送槽一夾一夾往上推進漏斗。防盾右上是紅色瞄準鏡。【弱點】彈夾漏斗。'],
-  ['gun','砲身','3.7 公分 FlaK 36，全自動，每分鐘 150～180 發。']]}}},
+{id:'opel',n:'3.7 公分 FlaK 36（Opel 卡車）',build(root,add,PAL){
+ const M={};M.truck=add('op_truck',PAL.air);const jack=new T.Group();root.add(jack);M.jack=add('op_jack',PAL.air,jack);const car=new T.Group();car.position.set(0,.63,0);root.add(car);M.car=add('op_car',PAL.air,car);const gun=new T.Group();gun.position.set(0,.62,0);car.add(gun);M.gun=add('op_gun',PAL.air,gun);gun.rotation.x=-.5;
+ return {M,jack,tgt:[0,1,.8],dist:16,inside:[],anim:t=>{car.rotation.y=Math.sin(t*.5)*1.8;gun.rotation.x=-(.4+.3*Math.sin(t*.7))},
+  INFO:[['truck','Opel Blitz 卡車','三噸軍用卡車。車斗側板放平當平台，四支千斤頂撐住車身再開火。駕駛換成駕駛室後面的伺服箱，車窗用鋼板封死，只留觀察縫和一顆看路的紅色鏡片。車斗最前面那箱是備用彈夾。打掉卡車，整門砲就沒了。'],
+  ['car','砲座與供彈盤','用螺栓鎖在車斗上的旋轉砲座，兩片薄鋼板防盾只擋得住破片。左側供彈盤一次放一夾八發，以前靠裝填手用手推，現在由盤子外側的馬達推進砲裡。方向和高低也換成馬達，砲手的椅子還留著。打壞了，砲就卡在原來的方向轉不動。'],
+  ['gun','3.7 公分砲身','打飛機的自動砲，也能平放打地面目標。砲口的喇叭形消焰器遮住火光，砲管下面的復進筒負責把後座的砲身推回原位。打斷砲身，這輛車就沒有武器了。']]}}},
 // 第三代的觀測機與攻擊直升機（主人 2026-12-28：先放百科，之後的地圖用）
 {id:'tvp',n:'報死鳥（試做版本）（第三代觀測機）',build(root,add,PAL){
  const C=PAL.slate,M={};for(const k of['body','wingL','wingR','eye'])M[k]=add('tvp_'+k,C);
@@ -221,17 +221,34 @@ export const MODELS=[
  ['r1','左旋翼','兩支旋翼桅往左右各斜 14.5 度，兩副直徑 11.6 公尺的旋翼交錯著反向轉，扭力互相抵消，所以不需要尾旋翼。每副兩葉，葉柄下的連桿接到傾斜盤，推拉它改變槳葉角度來轉向和升降。【弱點】打斷任一副就會打轉墜落。'],
  ['r2','右旋翼','和左旋翼差 90 度同步轉：一副的槳葉橫著掃過對方轂頂上時，對方的槳葉正好前後擺，兩邊最近也留著 10 公分。齒輪鎖死，不會打到。【弱點】和另一副一樣，斷一副就墜落。']]}}},
 {id:'wach',n:'哨站（機槍與探照燈）',build(root,add,PAL){
- const M={};M.tower=add('wt_tower',PAL.conc);M.base=add('wt_base',PAL.conc);M.gen=add('wt_gen',PAL.slate);
- const car=new T.Group();car.position.set(0,2.8,0);root.add(car);M.car=add('wt_car',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.5,0);car.add(gun);M.gun=add('wt_gun',PAL.slate,gun);
- const pan=new T.Group();pan.position.set(0,3.9,-.6);root.add(pan);M.yoke=add('wt_yoke',PAL.slate,pan);const tilt=new T.Group();tilt.position.set(0,.25,0);pan.add(tilt);M.lamp=add('wt_lamp',PAL.slate,tilt);const eye=new T.Object3D();eye.position.set(0,0,.25);tilt.add(eye);
- return {M,lamp:{pan,tilt,eye},tgt:[0,2,0],dist:20,inside:[],anim:t=>{car.rotation.y=t*.5;pan.rotation.y=-t*.4;tilt.rotation.x=.35},INFO:[]}}},
+ const M={};M.tower=add('wt_tower',PAL.air);M.base=add('wt_base',PAL.conc);M.gen=add('wt_gen',PAL.slate);
+ const car=new T.Group();car.position.set(0,2.5,0);root.add(car);M.car=add('wt_car',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.76,.14);car.add(gun);M.gun=add('wt_gun',PAL.slate,gun);
+ const pan=new T.Group();pan.position.set(0,3.785,0);root.add(pan);M.yoke=add('wt_yoke',PAL.slate,pan);const tilt=new T.Group();tilt.position.set(0,.25,0);pan.add(tilt);M.lamp=add('wt_lamp',PAL.slate,tilt);const eye=new T.Object3D();eye.position.set(0,0,.1);tilt.add(eye);
+ return {M,lamp:{pan,tilt,eye},tgt:[0,2,0],dist:20,inside:[],anim:t=>{car.rotation.y=t*.5;pan.rotation.y=-t*.4;tilt.rotation.x=.35},
+  INFO:[['tower','木造瞭望塔','路口、機場門口、司令部外圍常見的高腳木塔：四根原木柱往內收，中段釘交叉斜撐，平台離地 5 公尺，四面護板加一塊薄鋼板，背面一把梯子。木板幾乎擋不住砲彈，打爆塔身，整座哨站就垮了。'],
+   ['base','塔腳','混凝土墩座、正面半圈沙包、塔下的彈藥箱，旁邊一座空的條紋崗亭。站崗的人已經不在了。'],
+   ['car','旋轉槍架','平台中央的鋼管立柱。座椅和射手都沒了，柱腳的馬達管方向、耳軸旁的馬達管高低，防盾上一顆碗口大的感測罩負責瞄準。【弱點】打掉槍架，機槍就不能轉向。'],
+   ['gun','MG 42 機槍','7.92 公厘通用機槍，射速每分鐘約 1,200 發，彈鏈從左邊的彈藥箱抽上來。握把和扳機拆掉，換成電磁擊發盒。【弱點】打掉機槍，哨站就沒有火力。'],
+   ['lamp','60 公分探照燈','裝在屋頂上，四周沒有東西擋。平常自己慢慢左右掃，照到目標就停住不放。【弱點】燈殼很薄，打掉就照不到人。'],
+   ['gen','柴油發電機','塔腳的小型柴油發電機，電線沿著塔柱爬上屋頂。【弱點】打掉發電機，探照燈就熄了。']]}}},
 {id:'mgb',n:'MG-Bunker 機槍碉堡（環形射口）',build(root,add,PAL){
- const M={};M.shell=add('mb_shell',PAL.conc);M.base=add('mb_base',PAL.conc);M.net=add('mb_net',PAL.conc);M.gen=add('mb_gen',PAL.slate);
- const car=new T.Group();car.position.set(0,1.3,0);root.add(car);M.ring=add('mb_ring',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.25,.3);car.add(gun);M.gun=add('mb_gun',PAL.slate,gun);
- return {M,tgt:[0,1,0],dist:16,inside:[],anim:t=>{car.rotation.y=t*.5},INFO:[]}}},
+ const M={};M.shell=add('mb_shell',PAL.conc);M.base=add('mb_base',PAL.conc);M.net=add('mb_net',PAL.moss);M.gen=add('mb_gen',PAL.slate);
+ const car=new T.Group();car.position.set(0,.55,0);root.add(car);M.ring=add('mb_ring',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.195,.9);car.add(gun);M.gun=add('mb_gun',PAL.slate,gun);
+ return {M,tgt:[0,.7,0],dist:10,inside:[],anim:t=>{car.rotation.y=t*.5;gun.rotation.x=-.02+.12*Math.sin(t*.9)},
+  INFO:[['shell','八角形碉堡','鋼筋混凝土的八角形碉堡，高 2.4 公尺。射口是繞牆一整圈的水平長縫，中間沒有柱子擋著：屋頂由室內一根粗柱托住，往外懸挑，柱外裝一圈固定的滑軌。牆角和屋簷有幾處炸崩，露出彎掉的鋼筋。後面是一扇要彎腰才進得去的鐵門。'],
+   ['ring','環形滑軌與槍架','套在中央柱上的軸環伸出兩根臂，外端的滾輪壓在滑軌上，伺服馬達帶著整組繞圈，機槍可以轉 360 度。兩個彈鏈箱跟著一起轉。打掉後槍架卡住，只能打原本對著的方向。'],
+   ['gun','雙聯 MG 42','兩挺 MG 42 左右並排，槍托拆掉，改用電磁擊發。槍管從長縫伸出來，俯仰大約 10 度。小防盾擋在縫後面，兩槍之間有一顆小紅鏡片負責瞄準。打掉後碉堡就沒有武器了。'],
+   ['gen','發電機與配電箱','牆外一台單缸汽油發電機，電纜先接到牆上的配電箱，再穿過鋼管進屋，供電給伺服馬達和擊發器。它露在外面，從側後方打得到。打掉後只剩存電，再打幾發就停。'],
+   ['net','偽裝網與天線','屋頂披一張織了布條的偽裝網，用石頭壓住，網邊垂過屋簷；旁邊立一根通訊天線。打掉只會露出屋頂，不影響射擊。'],
+   ['base','沙包與門口','前半圈沙包疊到射口下面，高度留給機槍掃射。後門兩側各一道矮擋土牆，旁邊放著彈藥箱。']]}}},
 {id:'q151',n:'Flakvierling 151 四聯機槍',build(root,add,PAL){
- const M={};M.pos=add('qv_pos',PAL.conc);const car=new T.Group();root.add(car);M.car=add('qv_car',PAL.slate,car);M.amm=add('qv_amm',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.8,0);car.add(gun);M.gun=add('qv_gun',PAL.slate,gun);M.sig=add('qv_sig',PAL.slate,gun);
- return {M,tgt:[0,.9,0],dist:12,inside:[],anim:t=>{car.rotation.y=t*.5;gun.rotation.x=-.3-.3*Math.sin(t)},INFO:[]}}},
+ const M={};M.pos=add('qv_pos',PAL.slate);const car=new T.Group();root.add(car);M.car=add('qv_car',PAL.slate,car);M.amm=add('qv_amm',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.65,0);car.add(gun);M.gun=add('qv_gun',PAL.slate,gun);M.sig=add('qv_sig',PAL.slate,gun);
+ return {M,tgt:[0,.55,0],dist:7.5,inside:[],anim:t=>{car.rotation.y=t*.5;gun.rotation.x=-.45-.45*Math.sin(t*.8)},
+  INFO:[['car','旋轉砲座','兩片鋼板搖架座立在轉盤上，前面左右各一片薄防盾，只擋得住破片。高低和方向各有一具伺服馬達，方向轉 360 度，槍口從低於水平 8 度抬到 75 度。射手的椅子還留在後面，空著。打掉後不能轉向。'],
+   ['gun','四挺 MG 151 與搖架','四挺氣冷的 MG 151 排成 2×2，夾在同一個箱形搖架上，前面用一道槍管夾固定。四挺一起上下，飛機和地面目標都打。打掉後就沒有武器了。'],
+   ['amm','彈鏈箱','兩側各一個鐵皮彈鏈箱，彈鏈沿軟式供彈槽彎到俯仰軸，從空心的軸裡送進槍機，槍抬高時不會扯到。打掉後裝填變慢。'],
+   ['sig','環形照門與感測鏡','射手原本用的環形照門還在，下面加裝一顆小紅鏡片，跟著槍一起上下，AI 靠它瞄準。打掉後射擊散布變大。'],
+   ['pos','三腳座架與陣地','三隻外張的腳架各用一根螺桿調平，站在木板上，中間是錐形底座。旁邊有彈藥箱、備用槍管箱，電纜接到後面的接線盒。']]}}},
 {id:'flak88',n:'8.8 公分 FlaK 36＋射擊指揮儀',build(root,add,PAL){
  const M={};M.pit=add('f88_pit',PAL.conc);M.kg_base=add('kg_base',PAL.slate);const car=new T.Group();root.add(car);M.car=add('f88_car',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.375,0);car.add(gun);M.gun=add('f88_gun',PAL.slate,gun);gun.rotation.x=-.6;
  const kg=new T.Group();kg.position.set(4,0,-4);root.add(kg);M.kg_top=add('kg_top',PAL.slate,kg);
@@ -436,26 +453,32 @@ export const MODELS=[
  const C=PAL.slate,M={};for(const k of['body','wingL','wingR','eye'])M[k]=add('tv_'+k,C);
  const pr=new T.Group();pr.position.set(0,.875,1.35);root.add(pr);M.prop=add('tv_prop',C,pr);
  return {M,tgt:[0,1,-.5],dist:26,inside:[],anim:t=>{pr.rotation.z=t*25},
-  INFO:[['body','機身、引擎與感測吊艙','接管的鸛式輕型觀測機：飛得非常慢（幾乎能在空中停住），一塊樹籬田就能起降。原本是大玻璃座艙，AI 全部焊上鋼板、只留觀察縫和機頭一顆紅眼。機腹吊艙下倒掛一顆小圓頂感測罩，罩內光學頭往下轉著看、替砲兵測距，座艙頂拉一條天線線到尾翼。機頭是倒 V8 氣冷引擎（前方進氣口、整流罩散熱縫、汽缸朝下所以排氣短管在兩側下方）。長長的油壓緩衝起落架，能在坑坑疤疤的田裡落地。它在你頭上慢慢繞圈，替砲兵和陵寢列車砲報座標：它在天上，砲彈就準。【弱點】引擎；機身只是鋼管和布，機砲一串就掉。'],
-  ['wing','大機翼','又長又寬的高翼，整條前緣都是縫翼、後緣是開縫襟翼和副翼（所以才能飛那麼慢），V 形斜撐桿。座艙到垂直尾翼拉著一條收發天線，用無線電發報（摩斯密碼）替地面砲兵報座標。'],
+  INFO:[['body','機身與引擎','接管的鸛式輕型觀測機：飛得非常慢（幾乎能在空中停住），一塊樹籬田就能起降。原本是大玻璃座艙，AI 全部焊上鋼板，窗框還在，只留觀察縫和機頭一顆紅眼。座艙頂拉一條收發天線到垂直尾翼，用無線電發報（摩斯密碼）替地面砲兵報座標。機頭是倒 V8 氣冷引擎（前方進氣口、整流罩散熱縫、汽缸朝下所以排氣短管在兩側下方）。長長的油壓緩衝起落架，能在坑坑疤疤的田裡落地。它在你頭上慢慢繞圈，替砲兵和陵寢列車砲報座標：它在天上，砲彈就準。【弱點】引擎；機身只是鋼管和布，機砲一串就掉。'],
+  ['wingL','左翼','又長又寬的高翼，整條前緣都是縫翼、後緣是開縫襟翼和副翼（所以才能飛那麼慢），布蒙皮底下看得出一根根翼肋。V 形斜撐桿撐在機身下緣，和機翼是一體的，機翼斷了會一起掉。【弱點】打斷一邊就墜落。'],
+  ['wingR','右翼','和左翼相同。【弱點】打斷一邊就墜落。'],
+  ['eye','機腹感測吊艙','吊在座艙正下方的小吊艙，底下倒掛一顆小圓頂感測罩，罩內光學頭往下轉著看、替砲兵測距。'],
   ['prop','螺旋槳','雙葉木槳。']]}}},
 {id:'rb',n:'渡鴉 Rabe（反戰車俯衝機）',build(root,add,PAL){
  const C=PAL.slate,M={};for(const k of['body','wingL','wingR','gunL','gunR'])M[k]=add('rb_'+k,C);
- const pr=new T.Group();pr.position.set(0,.975,1.725);root.add(pr);M.prop=add('rb_prop',C,pr);
- return {M,tgt:[0,1,-.3],dist:26,inside:[],anim:t=>{pr.rotation.z=t*25},
-  INFO:[['gun','兩門 3.7 公分機砲莢艙','兩翼下各一門 3.7 公分機砲，史實就是專門從上面打戰車的。AI 在每個莢艙後段外側加了一具自動換彈夾機（黃銅色是待換的彈夾），每夾 6 發，莢艙下方有拋殼口。它從高空俯衝下來，專打你頭頂最薄的裝甲，一次俯衝打一兩夾。【弱點】莢艙：打掉一邊，它就打不準。'],
-  ['body','機身與引擎','接管的斯圖卡 G 型。座艙蓋換成鋼板、只留觀察縫，機頭一顆紅眼。原本的後座機槍手位置放 AI 本體和收發報機（座艙後的天線桿拉一條線到尾翼）。機頭是液冷倒 V12 引擎：兩側一排排氣短管加遮焰板，機首下方是油冷器進氣口，兩片內翼下各一具水冷散熱器。【弱點】散熱器：打穿就冒白煙，飛一陣子就掉下來。'],
-  ['wing','倒鷗翼與起落架','招牌的倒鷗翼（內翼下折、外翼上反），後緣是容克斯式的雙翼襟副翼，外翼下有俯衝減速板。固定式起落架包著大整流罩。右腿上一具俯衝汽笛：AI 照樣留著，俯衝時那聲尖嘯就是它要來了的警報（也算是摩斯的長音）。'],
-  ['prop','螺旋槳','三葉螺旋槳。']]}}},
+ const pr=new T.Group();pr.position.set(0,1.1,1.68);root.add(pr);M.prop=add('rb_prop',C,pr);   // 槳轂：rb.py 的 HY、HZ 的一半
+ return {M,tgt:[0,1.1,-.6],dist:27,inside:[],anim:t=>{pr.rotation.z=t*25},
+  INFO:[['gun','兩門 3.7 公分機砲莢艙','兩翼下各吊一個莢艙，裡面是一門長管 3.7 公分機砲：砲管根部是制退彈簧和開孔散熱套，前端是雙室砲口制退器。莢艙用一根流線派龍架和四根撐桿鎖在機翼的加強板上。原本要靠地勤裝彈，AI 在外側加了一具自動換彈夾架：三夾、每夾 6 發的黃銅砲彈疊在開放式彈架裡，後面的馬達把最下面一夾推進砲膛，空夾從莢艙底下的斜槽掉出去。它從高空俯衝下來，兩門輪流開火，專打你頭頂最薄的裝甲。【弱點】莢艙：打掉一邊就只剩另一邊能開火。'],
+  ['body','機身、引擎與尾翼','接管的俯衝攻擊機，機首像鳥喙：尖長的槳轂罩下面張著一個大進氣口，直立的散熱片後面是水箱和油冷器，熱氣從機腹三片調節門排出去。引擎是液冷倒 V12，兩側各六根排氣短管，右側多一個增壓器進氣口。座艙罩整個換成焊死的多角鋼板，用四道箍壓住；正面一顆主鏡頭，兩邊兩道斜的測距窗，機腹原本給俯衝瞄準用的觀測窗也換成一顆往前下方看的鏡頭。後段是無線電：天線桿、環形定向天線，和一顆往後看的小鏡頭。背脊一片疊一片的鋼板蓋住通往尾翼的鋼索與電纜，機腹後面的腹鰭同時是尾輪架。【弱點】引擎：打穿進氣口和排氣管那一段，它就掉下來。'],
+  ['wing','倒鷗翼與起落架','招牌的倒鷗翼：內翼往下折、外翼往上翹，起落架就裝在最低的轉折處，所以輪腿可以做得又短又粗。後緣外掛五片小翼（襟翼與副翼），往翼尖一片比一片長，張開時像撥風羽。外翼下兩片柵條式俯衝減速板，用油壓桿頂住。內翼下各一具水冷散熱器，前面進氣、後面開門出氣。輪子包在前緣帶刃的整流罩裡，腿上一具木槳的俯衝汽笛，俯衝時被風帶著轉，那聲尖嘯就是它要來了的警報。【弱點】任一片主翼打斷，它就翻滾墜落，掛在那片翼下的機砲也跟著掉。'],
+  ['prop','螺旋槳','三葉寬槳，槳葉有扭角，槳尖漆成黃色。機砲裝在槳盤外面，不用等槳葉轉開就能開火。【弱點】打壞就沒有動力。']]}}},
 {id:'th',n:'鬼臉天蛾 Totenkopfschwärmer（雙旋翼直升機）',build(root,add,PAL){
  const C=PAL.slate,M={};M.body=add('th_body',C);M.eng=add('th_eng',C);
- const gt=new T.Group();gt.position.set(0,.25,.55);root.add(gt);M.gunb=add('th_gunb',C,gt);const gp=new T.Group();gp.position.set(0,-.025,.075);gt.add(gp);M.gun=add('th_gun',C,gp);   // 機頭槍塔：方向群組 → 俯仰群組
+ const gt=new T.Group();gt.position.set(0,.3,.9);root.add(gt);M.gunb=add('th_gunb',C,gt);const gp=new T.Group();gp.position.set(0,-.065,.075);gt.add(gp);M.gun=add('th_gun',C,gp);   // 機頭槍塔：方向群組 → 俯仰群組。支點要和 th.py 的 GT、GP、HUB、TAU 一致（tests/check-heli.py 會核對）
  const r1=new T.Group();r1.position.set(-.175,1.375,-.35);r1.rotation.z=.22;root.add(r1);const a=new T.Group();r1.add(a);M.r1=add('th_r1',C,a);
  const r2=new T.Group();r2.position.set(.175,1.375,-.35);r2.rotation.z=-.22;root.add(r2);const b=new T.Group();r2.add(b);M.r2=add('th_r2',C,b);b.rotation.y=Math.PI/2;
  return {M,tgt:[0,1.2,-.5],dist:30,inside:[],anim:t=>{a.rotation.y=t*9;b.rotation.y=-t*9+Math.PI/2;root.position.y=Math.max(0,Math.sin(t*.4))*1.5},
-  INFO:[['body','鋼管機身與星形引擎','接管的蜂鳥式直升機，1944 年德國真的有在用。前段是蒙皮機身、尾桁是布蒙皮；中段引擎艙只有鋼管框架、兩側開放，裡面一具七缸星形氣冷引擎（前方冷卻風扇罩、後方集氣環排氣），上方變速箱分出兩支斜外張的旋翼桅。原本的開放式座位拆掉換成感測罩，機頭一顆紅眼，下面一挺伺服 MG 15 和兩個彈鼓，機身下掛兩枚小炸彈。它躲在樹林或樹籬後面低空懸停，突然冒出來掃射、丟彈，再躲回去。【弱點】露在外面的星形引擎：機砲一掃就停。'],
-  ['r1','左旋翼','兩支旋翼桅各向外傾約 12 度，兩副直徑約 12 公尺的旋翼互相交錯、同步反轉（這是它的招牌，不需要尾旋翼）。【弱點】任一支旋翼打斷，它就打轉墜落。'],
-  ['r2','右旋翼','和左旋翼差 90° 同步轉，兩支槳葉剛好錯開不會打到。']]}}},
+  INFO:[
+ ['body','鋼管機身與感測罩','接管的蜂鳥式直升機，二戰時德國真的有在用。前段是蛋形的金屬蒙皮機身，中段引擎艙只有焊接的鋼管框架、兩側開放，後面的尾桁是繃在隔框上的布。原本的座位拆掉換成感測罩：窗框還在，玻璃換成焊死的鋼板，兩側各留一條觀察縫，前面一顆紅眼。機身下掛兩枚 10 公斤小炸彈。它平常在低空繞著你飛、一串一串點射，抓到機會就直直衝過來，從你頭上丟下兩枚炸彈。'],
+ ['eng','七缸星形引擎','氣冷引擎，汽缸外面一圈圈的散熱片直接吹風。直升機懸停時沒有迎面風，所以前方裝了一具罩著的風扇；廢氣收進後方的銅色集氣環，從左側一根排氣管排掉。引擎出力往上傳進變速箱，再分給兩支旋翼桅。【弱點】沒有外殼，兩側都露在外面；打壞就起火，機身會一直燒，也可能直接殉爆。'],
+ ['gunb','伺服槍架','AI 加裝的電動槍架，掛在機頭底下、前輪的前面，左右各轉得開 70 度。'],
+ ['gun','MG 15 機槍','7.92 公釐航空機槍，左右各一個彈鼓，俯 45 度、仰 20 度。打掉它就只剩炸彈。'],
+ ['r1','右旋翼','兩支旋翼桅各向外傾約 12 度，兩副直徑約 12 公尺的旋翼互相交錯、同步反轉（這是它的招牌，不需要尾旋翼）。每副兩片木槳，槳根包鋼套；下面的連桿接到傾斜盤，推拉它改變槳葉角度來轉向和升降。【弱點】任一支旋翼打斷，它就打轉墜落。'],
+ ['r2','左旋翼','和右旋翼差 90° 同步轉，兩支槳葉剛好錯開不會打到。【弱點】和另一副一樣，斷一副就墜落。']]}}},
 {id:'gw4c',n:'Trauergast 弔唁者（原創四號骨幹戰車）',build(root,add,PAL){
  const A=PAL.slate,M={};
  for(const k of['hull','eng','trkL','trkR'])M[k]=add('p4_'+k,A);

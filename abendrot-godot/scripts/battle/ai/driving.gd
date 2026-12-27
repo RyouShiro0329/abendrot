@@ -120,7 +120,11 @@ func _truck(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> bool:
 		var home: Vector3 = m.home
 		m.to = Vector3(home.x + randf_range(-30.0, 30.0), 0, home.z + randf_range(-6.0, 6.0))
 	var to: Vector3 = m.to
-	if to == Vector3.INF or not u.mobile:
+	var parked := to == Vector3.INF or not u.mobile
+	if u.data.get("jack") is NodePath:                      # 四支千斤頂：停妥了才放到地上，開車時收起來（模型是一半比例）
+		var jack := u.get_node(u.data.jack as NodePath) as Node3D
+		jack.position.y = move_toward(jack.position.y, 0.0 if parked else 0.13, dt * 0.2)
+	if parked:
 		u.vel = u.vel.lerp(Vector3.ZERO, minf(1.0, dt * 3.0))
 		return false
 	var heading := atan2(to.x - u.pos.x, to.z - u.pos.z)

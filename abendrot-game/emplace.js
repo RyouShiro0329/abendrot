@@ -42,8 +42,8 @@ export const EMP={
   H:['pos'],har:30,hhp:400,P:[['l','轉盤與砲架',160,20,'tur'],['tubes','六管發射管束',110,15,'gun'],['jib','懸臂吊架',60,10,'feed']],tg:'l',ag:'tubes'},
  fv38:{n:'Flakvierling 38',cat:'防空砲',mode:'mg',see:70,far:125,arc:null,tr:1.5,rng:65,mt:.075,pen:20,dmg:3,sp:.03,brl:4,
   H:['pos'],har:20,hhp:300,P:[['car','四聯砲與換匣器',160,15,'gun']],tg:'car',ag:null},
- opel:{drive:1,n:'3.7 公分 FlaK 36（Opel 卡車）',cat:'防空砲',mode:'auto',see:110,far:115,arc:null,tr:1,rng:110,clip:8,mt:.36,cd:2.5,pen:35,dmg:14,spd:65,sp:.02,
-  H:['truck'],har:15,hhp:420,P:[['car','砲座與彈夾漏斗',120,15,'tur'],['gun','3.7 公分砲',70,15,'gun']],tg:'car',ag:'gun'},
+ opel:{drive:1,n:'3.7 公分 FlaK 36（Opel 卡車）',cat:'防空砲',mode:'auto',see:110,far:115,arc:null,tr:1,rng:110,clip:8,mt:.36,cd:2.5,dn:.1,pen:35,dmg:14,spd:65,sp:.02,
+  H:['truck','jack'],har:15,hhp:420,P:[['car','砲座與供彈盤',120,15,'tur'],['gun','3.7 公分砲身',70,15,'gun']],tg:'car',ag:'gun'},
  flak88:{n:'8.8 公分 FlaK 36',cat:'防空砲',mode:'gun',see:110,far:175,arc:null,tr:.5,rng:170,cd:3.4,pen:120,dmg:125,spd:80,sp:.008,big:1,
   H:['pit','kg_base'],har:60,hhp:600,P:[['car','上砲架與自動裝填',240,30,'tur'],['gun','8.8 公分砲身',140,35,'gun'],['kg_top','射擊指揮儀',60,10,'eye']],tg:'car',ag:'gun'},
  lefh:{n:'leFH 18 輕榴彈砲',cat:'榴彈砲',mode:'how',see:0,far:0,arc:null,tr:.2,rng:1420,min:140,
@@ -62,8 +62,12 @@ export const EMP={
 // 檢視頁的模型帶一塊展示用地面（零件 id 70、kind 0）：遊戲裡有真的地形，把那些三角面拿掉
 const NG=new Map();
 export function noGround(k,c){const g=blGeo(k,c),id=g.uuid;if(NG.has(id))return NG.get(id);const I=g.getAttribute('aInf'),ix=g.index.array,keep=[];
- const gnd=v=>Math.round(I.getX(v))==70&&Math.round(I.getY(v))==0;
- for(let i=0;i<ix.length;i+=3)if(!(gnd(ix[i])&&gnd(ix[i+1])&&gnd(ix[i+2])))keep.push(ix[i],ix[i+1],ix[i+2]);
+ // 零件編號會輪迴，別的零件也可能剛好是 70（2026-12-28 查到：四號戰車左邊少一個路輪、墓穴右邊少一個），所以還要看大小：連在一起、長寬都超過 6 公尺、頂面不高於地面的那一塊才是展示用的地面
+ const gnd=v=>Math.round(I.getX(v))==70&&Math.round(I.getY(v))==0,P0=g.getAttribute('position'),at=v=>P0.getX(v)+','+P0.getY(v)+','+P0.getZ(v),up=new Map(),top=x=>{while(up.get(x)!==x)x=up.get(x);return x},box=new Map(),hit=[];
+ for(let i=0;i<ix.length;i+=3){if(!(gnd(ix[i])&&gnd(ix[i+1])&&gnd(ix[i+2])))continue;hit.push(i);const K=[at(ix[i]),at(ix[i+1]),at(ix[i+2])];for(const k of K)if(!up.has(k))up.set(k,k);up.set(top(K[1]),top(K[0]));up.set(top(K[2]),top(K[0]))}
+ for(const i of hit){const r=top(at(ix[i]));if(!box.has(r))box.set(r,new T.Box3());for(let j=0;j<3;j++)box.get(r).expandByPoint(new T.Vector3().fromBufferAttribute(P0,ix[i+j]))}
+ const slab=new Set(hit.filter(i=>{const b=box.get(top(at(ix[i])));return b.max.x-b.min.x>3&&b.max.z-b.min.z>3&&b.max.y<.01}));
+ for(let i=0;i<ix.length;i+=3)if(!slab.has(i))keep.push(ix[i],ix[i+1],ix[i+2]);
  let o=g;if(keep.length<ix.length){o=g.clone();o.setIndex(keep);const P=g.getAttribute('position'),bb=new T.Box3(),q=new T.Vector3();for(const i of keep)bb.expandByPoint(q.fromBufferAttribute(P,i));o.boundingBox=bb;o.boundingSphere=bb.getBoundingSphere(new T.Sphere())}NG.set(id,o);return o}
 // 砲管前端的位置：最前面那一圈頂點照左右上下分堆，每一堆的中心就是一根砲管的砲口（不能用外框的正中間：兩管、四管的正中間是空的）。n＝應該有幾根，對不上就停下來
 export function tips(g,n,back=.06,gap=.045){const P=g.getAttribute('position'),q=new T.Vector3(),ix=g.index?new Set(g.index.array):[...Array(P.count).keys()];let far=-1e9;for(const i of ix)far=Math.max(far,P.getZ(i));
@@ -102,7 +106,7 @@ export function emplace(scene,C,name,id,yaw=0){const S=EMP[id],md=MODELS.find(m=
  // 砲口：武器零件外框的最前端
  const g=S.ag&&RM[S.ag]||S.P.find(x=>x[4]=='gun')&&RM[S.P.find(x=>x[4]=='gun')[0]];
  if(g){g.geometry.computeBoundingBox();const b=g.geometry.boundingBox;M.muz=new T.Object3D();M.muz.position.set((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2+(S.mode=='mort'?b.max.y-(b.min.y+b.max.y)/2:0),S.mode=='mort'||S.mode=='rock'?(b.min.z+b.max.z)/2:b.max.z);g.add(M.muz)}else{M.muz=new T.Object3D();M.muz.position.set(0,1,0);M.body.add(M.muz)}
- M.muz2=M.muz;M.mgH=M.tur;if(r.lamp)M.lamp=r.lamp;      // 探照燈：pan 左右轉的群組、tilt 上下轉的群組、eye 燈面中心
+ M.muz2=M.muz;M.mgH=M.tur;if(r.lamp)M.lamp=r.lamp;if(r.jack)M.jack=r.jack;      // 探照燈：pan 左右轉的群組、tilt 上下轉的群組、eye 燈面中心
  if(S.brl){g.geometry.computeBoundingBox();M.muzQ=(Array.isArray(S.brl)?S.brl.map(([x,y])=>new T.Vector3(x,y,g.geometry.boundingBox.max.z)):tips(g.geometry,S.brl)).map(p=>{const q=new T.Object3D();q.position.copy(p);g.add(q);return q});M.muz=M.muzQ[0]}      // 多管：每根砲管各有砲口，輪流開火。brl＝幾根（管子彼此貼著、量不出來的直接寫每根的左右與高低）
  M.res=S.res??3;return M}
 export const empArmed=M=>{const a=M.parts,S=M.sp,k=S.P.filter(x=>x[4]=='key').map(x=>x[0]),gn=S.P.filter(x=>x[4]=='gun').map(x=>x[0]);

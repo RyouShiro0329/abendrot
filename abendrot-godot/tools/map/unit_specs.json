@@ -594,6 +594,18 @@
 "see": 90
 }
 },
+"mob_thp": {
+"fireP": [
+0,
+2.08775,
+-1.62325
+],
+"sp": {
+"mode": "heli",
+"n": "Totenkopfschwärmer-V1 鬼臉天蛾（試做版本）",
+"see": 110
+}
+},
 "mob_tk": {
 "fireP": [
 0,
@@ -631,6 +643,18 @@
 "mode": "obs",
 "n": "Totenvogel 報死鳥",
 "see": 160
+}
+},
+"mob_tvp": {
+"fireP": [
+0,
+3.25185,
+-2.4
+],
+"sp": {
+"mode": "obs",
+"n": "Totenvogel-V1 報死鳥（試做版本）",
+"see": 190
 }
 },
 "mob_tz": {

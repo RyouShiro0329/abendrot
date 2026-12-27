@@ -388,10 +388,17 @@ export function goetter(scene,C,name){
 export function geier(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:30,name,C,kind:'b',heavy:false,air:true};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
- let b=new B();b.box(.9,1,4,0,0,0,C.a).box(3,.1,.6,0,.15,-4.5,C.b);part(M,'hull','機身',140,12,M.body,b,{main:true,bk:'b_hull'});M.exh=[[.5,.22,-1.2],[-.5,.22,-1.2]];M.fireP=[0,.3,-.8];
- M.propM=new T.Mesh(blGeo('b_prop',C),M.parts.hull.m);M.propM.position.set(0,0,-2.05);M.propM.layers.enable(1);M.propM.raycast=()=>{};M.parts.hull.mesh.add(M.propM);
+ // 命中外形（方塊）照 bomber.py 的實際大小：短艙、背脊、艙尾、下垂的感測頭、機腹散熱器
+ let b=new B();b.box(1.16,.56,2.6,0,0,.15,C.a).box(.82,1.2,2.6,0,.05,.15,C.a).box(.3,.24,2.4,0,.74,-.1,C.b).box(.66,.66,.85,0,.02,-1.55,C.b).box(.62,.6,.75,0,-.14,1.75,C.a).box(.62,.5,.75,0,-.36,2.5,C.a).box(.6,.36,1.45,0,-.68,-.28,C.a);
+ part(M,'hull','機身',140,12,M.body,b,{main:true,bk:'b_hull'});M.exh=[[.62,.22,-1.35],[-.62,.22,-1.35]];M.fireP=[0,.5,-1.1];
+ M.propM=new T.Mesh(blGeo('b_prop',C),M.parts.hull.m);M.propM.position.set(0,0,-2.13);M.propM.layers.enable(1);M.propM.raycast=()=>{};M.parts.hull.mesh.add(M.propM);
  M.bombM=new T.Mesh(blGeo('b_bomb',C),M.parts.hull.m);M.bombM.layers.enable(1);M.bombM.raycast=()=>{};M.parts.hull.mesh.add(M.bombM);
- for(const[k,s,l]of[['wingL',1,'左主翼'],['wingR',-1,'右主翼']]){const g=hold(M.body,0,0,0);b=new B();b.box(4.4,.14,1.3,s*2.4,.1,.1,C.a).box(.3,.3,5,s*1.45,.05,-1.8,C.b);const p=part(M,k,l,60,6,g,b,{kind:'fan',crash:true,bk:'b_'+k});p.z=0;p.side=s}
+ M.bombQ=[hold(M.parts.hull.mesh,2.55,-.366,.06),hold(M.parts.hull.mesh,-2.55,-.366,.06)];      // 兩枚炸彈的彈體中心，投彈從這裡掉下去
+ // 左右主翼各帶自己的尾桁、垂尾、半片安定面與掛架；外翼上反 4 度
+ for(const[k,s,l]of[['wingL',1,'左主翼'],['wingR',-1,'右主翼']]){const g=hold(M.body,0,0,0);b=new B();
+  b.box(.86,.2,1.5,s*1.03,.16,.1,C.a).box(3.4,.18,1.28,s*3.12,.28,.08,C.a,{rz:s*.0717}).box(.5,.1,.9,s*5.02,.44,.05,C.b).box(.48,.54,2.5,s*1.45,.12,.15,C.b).box(.26,.26,3.5,s*1.45,.16,-2.85,C.b)
+   .box(.1,1.2,.85,s*1.45,.8,-4.62,C.b).box(.08,.4,.5,s*1.45,-.05,-4.55,C.b).box(1.4,.12,1.02,s*.72,.17,-4.48,C.b).box(.16,.34,1.2,s*2.55,.03,.1,C.d);
+  const p=part(M,k,l,60,6,g,b,{kind:'fan',crash:true,bk:'b_'+k});p.z=0;p.side=s}
  M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);
  return M}
 /* 第三代・蚊蚋 四旋翼機槍無人機（空中雜魚）：蛋形機身、四具導管旋翼、機腹短機槍；成群低空繞著你打（drone.py） */
@@ -418,15 +425,21 @@ export function dreizack(scene,C,name){
 export function hornisse(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:13,name,C,kind:'v',heavy:false,air:true};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
- let b=new B();b.box(2,1.9,7,0,0,.4,C.a).box(.6,.6,3,0,.1,-3.8,C.a).box(3.6,.15,.9,0,-.25,.1,C.b);
- part(M,'hull','機身',230,18,M.body,b,{main:true,bk:'v_hull'});M.exh=[[.82,1.05,-1.85],[-.82,1.05,-1.85]];M.fireP=[0,.9,-.5];
- const rg=hold(M.body,0,1.4,.1);b=new B();b.cyl(.15,.15,1.6,0,.8,0,C.m,{seg:8}).cyl(.35,.35,.3,0,1.2,0,C.d,{seg:10});
+ // 命中外形：機鼻、主艙、兩肩引擎、背脊、短翼、腰與尾桁、導管、感測球、水平與 V 形尾翼、滑橇、排氣管、翼尖莢艙
+ let b=new B();b.box(1.0,.6,.95,0,-.16,3.05,C.a).box(1.75,1.3,2.0,0,-.12,1.6,C.a).box(1.85,1.5,1.7,0,.08,-.15,C.a).box(1.0,.8,.8,0,.16,-1.3,C.a);
+ for(const s of[-1,1])b.box(.5,.6,1.0,s*.9,.1,1.85,C.b).box(.62,.68,2.4,s*.72,.84,-.1,C.b);
+ b.box(.85,.9,2.2,0,.9,.1,C.b).box(4.9,.16,.85,0,-.14,.12,C.b).cyl(.26,.26,.7,0,.18,-2.0,C.d,{ax:'z',seg:8}).cyl(.36,.36,1.9,0,.28,-3.2,C.a,{ax:'z',seg:8}).cyl(.24,.3,1.1,0,.38,-4.7,C.a,{ax:'z',seg:8}).cyl(.82,.82,.72,0,.41,-5.58,C.a,{ax:'z',seg:12});
+ b.box(.4,.42,.4,0,-.56,3.26,C.d).box(2.3,.08,.55,0,.22,-4.12,C.b);
+ for(const s of[-1,1])b.box(.12,.12,2.6,s*1.05,-1.48,-.25,C.m).box(.1,1.0,.7,s*.5,1.02,-4.6,C.b,{rz:s*-.69}).cyl(.16,.16,.75,s*.87,1.02,-1.7,C.dk,{ax:'z',seg:8,rx:.18,ry:s*-.36}).cyl(.14,.14,1.4,s*2.42,-.24,.16,C.b,{ax:'z',seg:8});
+ part(M,'hull','機身',230,18,M.body,b,{main:true,bk:'v_hull'});M.exh=[[1.0,1.1,-2.08],[-1.0,1.1,-2.08]];M.fireP=[0,.9,-.5];
+ const rg=hold(M.body,0,1.46,.1);b=new B();b.cyl(.15,.2,1.6,0,.8,0,C.m,{seg:8}).cyl(.4,.4,.4,0,.5,0,C.d,{seg:10}).cyl(.4,.4,.4,0,1.3,0,C.d,{seg:10}).cyl(.24,.24,.2,0,1.7,0,C.b,{seg:10});
  const rp=part(M,'rot','共軸旋翼',75,8,rg,b,{kind:'fan',bk:'v_rot',crash:true,z:0,side:0,ax:'y'});
- const g=blGeo('v_blade',C);M.bladeA=new T.Mesh(g,rp.m);M.bladeB=new T.Mesh(g,rp.m);for(const[m,y]of[[M.bladeA,.55],[M.bladeB,1.2]]){m.position.y=y;m.layers.enable(1);m.raycast=()=>{};rp.mesh.add(m)}
- M.fanP=new T.Mesh(blGeo('v_fan',C),M.parts.hull.m);M.fanP.position.set(0,.1,-5.55);M.fanP.layers.enable(1);M.fanP.raycast=()=>{};M.parts.hull.mesh.add(M.fanP);
- M.tur=hold(M.body,0,-.75,2.45);b=new B();b.cyl(.42,.3,.45,0,-.1,0,C.a,{seg:10});part(M,'tur','機砲塔',60,14,M.tur,b,{bk:'v_tur'});
- M.arm=hold(M.tur,0,-.15,.25);b=new B();b.box(.46,.2,1.6,0,0,.7,C.m);const gun=part(M,'gun','雙聯 30 公釐機砲',40,10,M.arm,b,{bk:'v_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,1.62);
- M.muzP={};for(const[k,s,l]of[['podL',1,'左火箭莢艙'],['podR',-1,'右火箭莢艙']]){const pg=hold(M.body,s*2.2,-.82,.2);b=new B();b.cyl(.28,.28,1.6,0,0,0,C.b,{ax:'z',seg:10});const pp=part(M,k,l,45,8,pg,b,{bk:'v_pod',pod:true});M.muzP[k]=hold(pp.mesh,0,0,.85)}
+ // 兩層共用同一個模型：上層左右鏡射，反方向轉的時候才是前緣迎風
+ const g=blGeo('v_blade',C);M.bladeA=new T.Mesh(g,rp.m);M.bladeB=new T.Mesh(g,rp.m);for(const[m,y]of[[M.bladeA,.62],[M.bladeB,1.42]]){m.position.y=y;m.layers.enable(1);m.raycast=()=>{};rp.mesh.add(m)}M.bladeB.scale.x=-1;M.bladeB.rotation.y=PI/3;
+ M.fanP=new T.Mesh(blGeo('v_fan',C),M.parts.hull.m);M.fanP.position.set(0,.41,-5.55);M.fanP.layers.enable(1);M.fanP.raycast=()=>{};M.parts.hull.mesh.add(M.fanP);
+ M.tur=hold(M.body,0,-.75,2.7);b=new B();b.cyl(.44,.4,.6,0,-.31,0,C.a,{seg:10});part(M,'tur','機砲塔',60,14,M.tur,b,{bk:'v_tur'});
+ M.arm=hold(M.tur,0,-.42,.18);b=new B();b.box(.52,.22,.7,0,0,.16,C.d).box(.44,.16,1.1,0,0,1.05,C.m);const gun=part(M,'gun','雙聯 30 公釐機砲',40,10,M.arm,b,{bk:'v_gun'});M.barrel=gun.mesh;M.muzQ=[.145,-.145].map(x=>hold(gun.mesh,x,0,1.62));M.muz=M.muzQ[0];
+ M.muzP={};for(const[k,s,l]of[['podL',1,'左火箭莢艙'],['podR',-1,'右火箭莢艙']]){const pg=hold(M.body,s*1.84,-.93,.06);b=new B();b.cyl(.31,.31,1.74,0,0,0,C.b,{ax:'z',seg:10});const pp=part(M,k,l,45,8,pg,b,{bk:'v_pod',pod:true});M.muzP[k]=hold(pp.mesh,0,0,.92)}
  return M}
 export function dirigent(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:4.0,name,C,kind:'c',lp:'c_'};

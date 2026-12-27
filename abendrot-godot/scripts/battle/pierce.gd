@@ -14,7 +14,7 @@ const GLANCE_COS := 0.5              # 入射角餘弦小於這個（和法線�
 const MIN_COS := 0.3                 # 再怎麼斜，等效裝甲最多算到 3.3 倍
 
 ## 本體是混凝土或沙包的接管火砲工事（單位資料的 eid）
-const BUNKERS := ["c677", "h669", "r667", "m272", "fcp", "ost", "tbmg", "tbmo", "tbr35", "gw34", "battgen", "fmg"]
+const BUNKERS := ["c677", "h669", "r667", "m272", "fcp", "ost", "tbmg", "tbmo", "tbr35", "gw34", "battgen", "fmg", "mgb"]
 ## 本體是建築的種類：碉堡 g、燃料庫與機庫與指揮所 y、導彈井 o、雷達塔 j
 const BUILDINGS := "gyoj"
 ## 本體以外也是混凝土或沙包的部位

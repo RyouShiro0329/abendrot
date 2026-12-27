@@ -6,6 +6,7 @@ render_mode cull_back, specular_disabled, ambient_light_disabled;
 uniform vec3 pal[8];          // 這台單位的色票（sRGB 數值）
 uniform float hit = 0.0;      // 中彈閃白
 uniform float burn = 0.0;     // 燒焦程度
+uniform float dark = 0.0;     // 發光件熄了（1＝沒電：探照燈的玻璃變暗）
 // 以下是戰地百科的檢視（ui/book/book_stage.gd 每幀設定）；戰場上都是預設值，不作用
 uniform vec3 cut_eye;         // 切開：鏡頭位置
 uniform vec3 cut_at;          // 切開：要看的部位中心
@@ -48,7 +49,7 @@ void fragment() {
 		vec2 q = fract(uv / .92 + .5) * .92; float e = min(q.x, q.y);
 		if (k > .5 && k < 1.5) { vec2 r = fract(uv / .23) * .23; if (e < .035) c *= .5; else if (e > .1 && e < .2 && length(r - .115) < .04) c *= .55; }
 		else if (k > 3.5 && k < 4.5) c *= fract(uv.x / .15) < .4 ? .45 : 1.;
-	} else if (k > 2.5 && k < 3.5) { c *= 1.15; f_glow = 1.; }   // 發光件不吃光影
+	} else if (k > 2.5 && k < 3.5) { c *= dark > .5 ? .3 : 1.15; f_glow = dark > .5 ? 0. : 1.; }   // 發光件不吃光影
 	else {
 		c *= .84 + .3 * g;
 		if (k > .5 && k < 1.5) {            // 裝甲板：雨痕、鏽斑、掉漆、板縫、鉚釘

@@ -79,6 +79,7 @@ var air := AirAI.new()
 var gunnery := Gunnery.new()
 var driving := Driving.new()
 var rail_gun := RailGun.new()
+var searchlight := Searchlight.new()
 
 var _brains := {}                # Unit → Brain
 var _time := 0.0
@@ -118,6 +119,7 @@ func join(u: Unit, squad: Squad) -> void:
 	b.squad = squad
 	b.spec = Spec.of(u)
 	b.lod_slot = _brains.size() % FAR_EVERY
+	searchlight.add(u)
 	b.muzzle = u.get_node_or_null(u.data.get("muz", ^"")) if u.data.get("muz") is NodePath else null
 	if u.data.get("muzQ") is Array:
 		for path: Variant in u.data.muzQ:
@@ -149,6 +151,7 @@ func _ready() -> void:
 	gunnery.ai = self
 	driving.ai = self
 	rail_gun.ai = self
+	searchlight.ai = self
 	combat.hit.connect(func(u: Unit): alert(u))
 
 func now() -> float:
@@ -269,6 +272,7 @@ func _step(frame_dt: float) -> void:
 			(_cells[c] as Array).append(o)
 	air.tick(frame_dt)
 	rail_gun.tick(frame_dt)
+	searchlight.tick(frame_dt)
 	_squads(frame_dt, report)
 	for u in list:
 		var b := brain(u)

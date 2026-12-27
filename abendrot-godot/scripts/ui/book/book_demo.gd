@@ -74,7 +74,7 @@ func play(key: String) -> void:
 		unit.wake()
 
 func _process(dt: float) -> void:
-	if stage:
+	if guns.stage:
 		guns.fly(dt)
 	if unit == null or not is_instance_valid(unit):
 		return

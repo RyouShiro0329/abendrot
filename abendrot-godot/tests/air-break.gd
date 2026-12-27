@@ -6,9 +6,9 @@ extends "res://tests/battle_case.gd"
 const CELL := 0.1               # 表面取樣與判斷「連著」的格子（公尺）
 const LOOSE := 20               # 連不到的格子超過這麼多才算懸空（約 0.2 平方公尺）
 ## 會飛的單位，打掉這些部位就要墜落（機身另外算）
-const LIFT := {"mob_tv": ["wing", "prop"], "mob_rb": ["wing", "prop"], "mob_th": ["r1", "r2"], "geier": ["wingL", "wingR"], "hornisse": ["rot"]}
-## 打掉之後上面還架著、掛著別的東西的地面單位
-const GROUND := {"bestatter": ["fanRF", "fanLB"], "dreizack": ["opt"], "emp_pak40": ["car"], "emp_pak43": ["car"], "emp_opel": ["car"], "emp_m272": ["car"], "emp_h669": ["car"], "emp_r667": ["car"], "emp_tbr35": ["r35"], "mob_gf": ["cas"], "mob_lb": ["l1", "turn"]}
+const LIFT := {"mob_tv": ["wingL", "wingR", "prop"], "mob_rb": ["wingL", "wingR", "prop"], "mob_th": ["r1", "r2", "eng"], "mob_tvp": ["wingL", "wingR", "prop"], "mob_thp": ["r1", "r2", "eng"], "geier": ["wingL", "wingR"], "hornisse": ["rot"]}
+## 打掉之後上面還架著、掛著別的東西的地面單位（gun+car＝先打掉砲、再打掉砲座）
+const GROUND := {"bestatter": ["fanRF", "fanLB"], "dreizack": ["opt"], "emp_pak40": ["car"], "emp_pak43": ["car"], "emp_opel": ["car", "gun+car"], "emp_q151": ["car", "gun", "gun+car"], "emp_mgb": ["ring", "gun+ring", "net", "gen"], "emp_wach": ["car", "gun+car", "lamp", "gen"], "emp_m272": ["car"], "emp_h669": ["car"], "emp_r667": ["car"], "emp_tbr35": ["r35"], "mob_gf": ["cas"], "mob_lb": ["l1", "turn"]}
 
 var _points := {}               # 模型＋縮放 → 表面取樣點（模型自己的座標）
 
@@ -45,7 +45,7 @@ func _pass(sec: float) -> void:
 
 ## 模型表面每隔一格取一點
 func _surface(m: MeshInstance3D) -> PackedVector3Array:
-	var size := m.global_transform.basis.get_scale().x
+	var size := absf(m.global_transform.basis.get_scale().x)      # 大黃蜂上層旋翼是左右鏡射的，縮放是負的
 	var key := "%s %.2f" % [m.mesh.get_rid(), size]
 	if not _points.has(key):
 		var step := CELL * 0.8 / size
@@ -153,7 +153,7 @@ func _each_part() -> void:
 ## 接連打掉兩個部位、墜落途中又殉爆
 func _in_a_row() -> void:
 	var bad := []
-	var list := [["geier", "wingL", "wingR"], ["geier", "wingR", "hull"], ["mob_rb", "gun", "wing"], ["mob_rb", "wing", "hull"], ["mob_tv", "wing", "prop"], ["mob_th", "r1", "r2"], ["hornisse", "podL", "rot"], ["hornisse", "rot", "hull"]]
+	var list := [["geier", "wingL", "wingR"], ["geier", "wingR", "hull"], ["mob_rb", "gunL", "wingL"], ["mob_rb", "wingR", "hull"], ["mob_tv", "wingL", "prop"], ["mob_th", "r1", "r2"], ["mob_tvp", "wingR", "prop"], ["mob_thp", "eng", "r1"], ["hornisse", "podL", "rot"], ["hornisse", "rot", "hull"]]
 	for x: Array in list:
 		x.append(_fly(x[0], bt.player.pos.x + 70.0, bt.player.pos.z + 50.0))
 	await _pass(3.0)
@@ -210,7 +210,9 @@ func _ground() -> void:
 	for x: Array in list:
 		if x[1] == "mob_lb": Mast.pose(x[0], 1.0, 0.1, 0.0)      # 雲梯升到頂
 		x.append(_adrift(x[0]))
-		bt.combat.break_part((x[0] as Unit).parts[x[2]], Vector3.UP)
+		for k: String in str(x[2]).split("+"):
+			if ((x[0] as Unit).parts[k] as Part).alive:
+				bt.combat.break_part((x[0] as Unit).parts[k], Vector3.UP)
 	await _pass(0.5)
 	for x: Array in list:
 		var n: int = _adrift(x[0]) - x[3]

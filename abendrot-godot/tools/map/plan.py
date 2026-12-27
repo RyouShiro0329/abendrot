@@ -181,7 +181,7 @@ INLAND_GROUPS = [
     # 可以打、打掉有效果的設施
     dict(n='林中油料堆棧', hit='油料', units=[A('treibstofflager', 124, 176), A('treibstofflager', 138, 196)]),
     dict(n='砲兵連發電機', hit='供電', units=[A('emp_battgen', 180, 886)]),
-    dict(n='變電所守備', units=[A('emp_q151', 206, 910), A('emp_tbmg', 196, 862)]),
+    dict(n='變電所守備', units=[A('emp_q151', 206, 910), A('emp_tbmg', 198, 857)]),
     # 橋與渡口的守備
     dict(n='河口橋守備', units=[A('emp_pak40', 340, -520, W), A('emp_mgb', 330, -578, W)]),
     dict(n='石橋守備', units=[A('emp_pak43', 440, -176, (-.95, -.3)), A('emp_tbmg', 428, -214, W)]),

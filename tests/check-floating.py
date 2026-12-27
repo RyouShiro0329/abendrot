@@ -17,7 +17,7 @@ ALLOWED = {
     'drone.py': {'duct', 'hubm'},
     'hornet.py': {'duct', 'strut', 'hub'},
     'quad.py': {'foot', 'ammo', 'ammo2', 'sheet', 'slit'},
-    'th.py': {'bl', 'hub', 'cuff', 'dmp'},                # 旋翼：獨立模型，遊戲裡裝在旋翼桅上
+    'th.py': {'bl', 'hub', 'cuff', 'dmp', 'drm', 'plate', 'srv', 'rcv', 'axl', 'mg', 'jhl', 'mgd'},      # 旋翼與槍塔：獨立模型，遊戲裡裝在旋翼桅上和機頭下（真正裝好之後有沒有懸空，由 check-heli.py 查）
 }
 
 def clear_scene():
@@ -159,8 +159,10 @@ def check_script(path):
     for x in objs:
         by_part.setdefault(x[2], []).append(x)
     floating = []
-    if len(by_part) > 1 and bn in ('pzug.py', 'tz.py'):
+    if len(by_part) > 1 and bn in ('pzug.py', 'tz.py', 'opel.py'):
         for pk, sub in sorted(by_part.items()):
+            if pk == 'op_jack':                       # 千斤頂的螺桿：插在車斗支腳的套筒裡
+                sub = sub + by_part.get('op_truck', [])
             if pk == 'tz_whl':                        # 兩根輪軸本來就各自分開，都架在車體底下：和車體放在一起看
                 sub = sub + by_part.get('tz_body', [])
             floating.extend(check_subset(sub, pk))

@@ -44,8 +44,8 @@ export const MOB={
   H:['機身與引擎',160,6],P:[['wingL','左翼',80,4,'deco'],['wingR','右翼',80,4,'deco'],['eye','機腹感測吊艙',40,4,'key'],['prop','螺旋槳',30,4,'rot']],tg:null,ag:null},
  rb:{n:'Rabe 渡鴉',role:'ar',cat:'俯衝攻擊機',pre:'rb_',mv:'air',v:26,alt:32,see:130,rr:[30,90],mode:'dive',pen:70,dmg:30,
   H:['機身與引擎',220,12],P:[['gunL','左 3.7 公分機砲莢艙',45,10,'gun'],['gunR','右 3.7 公分機砲莢艙',45,10,'gun'],['wingL','左倒鷗翼',90,8,'deco'],['wingR','右倒鷗翼',90,8,'deco'],['prop','螺旋槳',30,5,'rot']],tg:null,ag:null},
- th:{n:'Totenkopfschwärmer 鬼臉天蛾',role:'ar',cat:'攻擊直升機',pre:'th_',mv:'heli',v:9,alt:9,see:90,rr:[25,40],mode:'heli',bomb:2,pen:22,dmg:2.6,
-  H:['機身',180,8],P:[['gun','機頭機槍塔',35,6,'gun',['gunb','gun']],['eng','星形引擎',70,6,'eng'],['r1','左旋翼',45,4,'rot'],['r2','右旋翼',45,4,'rot']],tg:'gunb',ag:'gun'},
+ th:{n:'Totenkopfschwärmer 鬼臉天蛾',role:'ar',cat:'攻擊直升機',pre:'th_',mv:'heli',v:9,alt:9,see:90,rr:[25,40],mode:'heli',bomb:2,bq:[.25,.38,-.58],pen:22,dmg:2.6,
+  H:['機身',180,8],P:[['gun','機頭機槍塔',35,6,'gun',['gunb','gun']],['eng','星形引擎',70,6,'eng'],['r1','右旋翼',45,4,'rot'],['r2','左旋翼',45,4,'rot']],tg:'gunb',ag:'gun'},
  tz:{n:'Trauerzug 送葬列車',role:'fs',cat:'鐵道裝甲車',pre:'tz_',mv:'rail',v:5,see:110,rr:[40,80],mode:'auto',rng:110,clip:20,mt:.2,cd:4,pen:32,dmg:10,spd:70,sp:.02,tr:1.2,arc:null,
   H:['裝甲車體與引擎',480,30],P:[['tur','2 公分機砲砲塔與換匣臂',140,25,'tur'],['gun','2 公分機砲與同軸機槍',60,12,'gun'],['whl','鐵道車輪',120,20,'trk']],tg:'tur',ag:'gun'},
  ms:{n:'Mausoleum 陵寢',role:'fs',cat:'列車砲',pre:'ms_',mv:'rail',spur:1,stat:1,v:0,see:0,rr:[0,0],mode:'mort',end:1,blast:1,rng:2400,min:200,cd:45,he:[16,120],sc:16,tr:3,arc:null,lbl:'列車砲落點',wl:'列車砲裝填',
@@ -53,7 +53,7 @@ export const MOB={
  // 第三代飛機（主人 2026-12-28：重做版報死鳥與鬼臉天蛾收成第三代，名字就叫試做版本，先放百科，之後的地圖用）。fly＝照哪一種的飛法（battle/ai/air.gd）；排在最後，前面的單位序號才不會變
  tvp:{n:'Totenvogel-V1 報死鳥（試做版本）',role:'sc',cat:'觀測機',pre:'tvp_',mv:'air',fly:'tv',v:15,alt:34,see:190,rr:[60,90],mode:'obs',spot:'hull',
   H:['機身、引擎與尾翼',260,12],P:[['wingL','左翼',130,8,'deco'],['wingR','右翼',130,8,'deco'],['eye','機腹感測吊艙',70,8,'key'],['prop','螺旋槳',45,6,'rot']],tg:null,ag:null},
- thp:{n:'Totenkopfschwärmer-V1 鬼臉天蛾（試做版本）',role:'ar',cat:'攻擊直升機',pre:'thp_',mv:'heli',fly:'th',v:11,alt:10,see:110,rr:[25,45],mode:'heli',bomb:2,pen:30,dmg:4,
+ thp:{n:'Totenkopfschwärmer-V1 鬼臉天蛾（試做版本）',role:'ar',cat:'攻擊直升機',pre:'thp_',mv:'heli',fly:'th',v:11,alt:10,see:110,rr:[25,45],mode:'heli',bomb:2,bq:[1.36,.81,.08],pen:30,dmg:4,
   H:['裝甲機身、短翼與尾桁',300,16],P:[['gun','下巴槍塔與 13 公釐機槍',60,10,'gun',['gunb','gun']],['eng','雙排星形引擎',110,10,'eng'],['r1','左旋翼',75,8,'rot'],['r2','右旋翼',75,8,'rot']],tg:'gunb',ag:'gun'}};
 const SKIP=new Set(['tgc_gnd','tz_rail','ms_rail']);
 // 組裝：回傳和其他單位相同結構的 M（parts、root、body、tur、arm、muz…），kind 'm'
@@ -80,6 +80,8 @@ export function vehicle(scene,C,name,id){const S=MOB[id],md=MODELS.find(m=>m.id=
  // 砲口：武器零件外框的最前端
  const g=first(S.ag)||first(S.P.find(x=>x[4]=='gun')?.[5]?.[0]||S.P.find(x=>x[4]=='gun')?.[0]);
  M.muz=new T.Object3D();const mo=(S.mode=='mort'||S.mode=='rock')&&!S.end;if(g){g.geometry.computeBoundingBox();const b=g.geometry.boundingBox;M.muz.position.set((b.min.x+b.max.x)/2,mo&&S.mode=='mort'?b.max.y:(b.min.y+b.max.y)/2,mo?(b.min.z+b.max.z)/2:b.max.z);g.add(M.muz)}else{M.muz.position.set(0,1,0);M.body.add(M.muz)}
+ // 火箭發射框（輓歌）：六框各一個發射口，一發換一框，不會全部從同一框飛出去
+ if(M.rkF)M.muzQ=by[S.pre+'rk'].map(f=>{const o=new T.Object3D();f.geometry.computeBoundingBox();const b=f.geometry.boundingBox;o.position.set((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,b.max.z);f.add(o);return o}),M.muz=M.muzQ[0];
  M.muz2=M.muz;M.mgH=M.tur;
  // 車體機槍：零件中心
  if(M.parts.mg&&S.mode!='mg'){const m=M.parts.mg.mesh;m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;M.muz2=new T.Object3D();M.muz2.position.set((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,b.max.z);m.add(M.muz2)}

@@ -110,7 +110,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		_gun(u, b, s, dt, d, bearing, turn)
 		return
 	if mode == "mg":
-		if not live or d > rng or not _in_arc(u, b, bearing):
+		if not live or d > rng or not _in_arc(u, b, bearing) or not Spec.role_ok(u, "gun"):      # 哨站的機槍壞了，還有探照燈
 			return
 		_lay(u, b, bearing, turn, dt)
 		u.aim_at(tp, turn, dt)
@@ -122,7 +122,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		if b.burst > 0.0 and off < 0.2:
 			b.tick -= dt
 			if b.tick <= 0.0:
-				b.tick = float(s.get("mt", 0.1))
+				b.tick = float(s.get("mt", 0.1)) * feed
 				var m := _muzzle(u, b)
 				ai.shots.fire(u, m, tp, float(s.sp) * _smoke(u) * (1.0 if eye else 2.0), 70.0, float(s.pen), float(s.dmg))
 				Sound.i.gatling(m, false)
@@ -131,8 +131,10 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 				if b.shots % 40 == 0:
 					_used(u, b)
 		return
-	# 曲射：迫擊砲、火箭砲、海岸砲
-	if not Spec.in_reach(s, d):
+	# 曲射：迫擊砲、火箭砲、海岸砲。裝填隨時在進行，不必等有人回報座標；火箭一旦點火就停不下來，沒人回報也照原來的座標打完
+	b.cooldown -= dt
+	var salvo := mode == "rock" and b.salvo > 0
+	if not salvo and not Spec.in_reach(s, d):
 		return
 	if mode == "coast" and not _in_arc(u, b, bearing):
 		return
@@ -146,15 +148,19 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		b.sees = false
 	var exact := b.sees or ai.observer_sees("fcp", 420.0) and mode == "coast" or ai.observer_sees("ost", 150.0)
 	var reported := ai.now() - ai.report_time < 10.0
-	if not exact and not reported:
+	if not exact and not reported and not salvo:
 		return
-	var base := tp if exact else Vector3(ai.report_pos.x, Gfx.height(ai.report_pos.x, ai.report_pos.z) + 1.0, ai.report_pos.z)
+	if exact or reported:
+		if ai.now() - float(b.mem.get("told", -1e9)) > LOST:      # 剛收到新的座標：先算諸元，不會一露面砲彈就來
+			b.cooldown = maxf(b.cooldown, randf_range(1.5, 4.0))
+		b.mem.told = ai.now()
+		b.mem.aim = tp if exact else Vector3(ai.report_pos.x, Gfx.height(ai.report_pos.x, ai.report_pos.z) + 1.0, ai.report_pos.z)
+	var base: Vector3 = b.mem.aim
 	if turn > 0.0:
 		u.aim_yaw = rotate_toward(u.aim_yaw, bearing, turn * dt)
 		_clamp_arc(u, b)
 	u.pitch = 0.7 if mode == "rock" else (0.25 if mode == "coast" else 0.0)
 	u.wake()
-	b.cooldown -= dt
 	var he: Array = s.get("he", [5.0, 40.0])
 	var scatter := float(s.get("sc", 8))
 	var aimed := absf(angle_difference(u.aim_yaw, bearing)) < 0.15
@@ -170,7 +176,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			ai.fx.smoke(m, 8, 1.4, Color(0.8, 0.78, 0.72), 3.0, 1.0, 1.6, 0.9)
 			b.next_barrel()
 			if b.salvo == 0:
-				b.cooldown = float(s.cd) * crowd if Spec.role_ok(u, "feed") else 1e9
+				b.cooldown = float(s.cd) * (1.0 if u.is_static else crowd) if Spec.role_ok(u, "feed") else 1e9      # 後方的火箭陣地離戰場很遠，前線多熱鬧都不影響裝填
 				_used(u, b)
 			return
 		if u.data.get("rkF") is Array:     # 火箭框：快要齊射與齊射中抬起來，打完放下
@@ -183,7 +189,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		if b.cooldown < 4.0 and not b.warned and d < 60.0:
 			b.warned = true
 			ai.combat.noted.emit(_muzzle(u, b) + Vector3(0, 2, 0), "火箭砲裝填完成", "r")
-		if b.cooldown <= 0.0 and aimed:
+		if b.cooldown <= 0.0 and aimed and (not u.is_static or _my_turn(b)):
 			b.salvo = int(s.get("salvo", 6))
 			b.salvo_tick = 0.0
 			b.warned = false
@@ -216,6 +222,21 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t) * 0.3, 0)).normalized(), Gunfire.lob_style(s))
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), "海岸砲落點", "r")
 		_used(u, b)
+
+## 火箭陣地輪流齊射：同一個陣地的幾門一起打算一輪，下一輪（不管哪個陣地）至少隔 SPREAD 秒，中間是玩家的喘息時間
+const SPREAD := 60.0
+const LOST := 5.0                # 這麼久沒有座標，再收到就要重新算諸元
+var _battery: Squad
+var _volley := -1e9
+
+func _my_turn(b: EnemyAI.Brain) -> bool:
+	if ai.now() - _volley < 8.0 and _battery == b.squad:
+		return true
+	if ai.now() - _volley < SPREAD:
+		return false
+	_battery = b.squad
+	_volley = ai.now()
+	return true
 
 ## 迫擊砲預先標定過的點：灘頭通往內陸的谷口是必經之路，開戰前就試射量好諸元，所以特別準（照舊版：散布 3 公尺）
 func _registered(at: Vector3) -> bool:
@@ -260,7 +281,7 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 	u.aim_at(t, turn, dt)
 	_clamp_arc(u, b)
 	if big or auto:
-		u.pitch = maxf(u.pitch, -0.15)
+		u.pitch = maxf(u.pitch, -float(s.get("dn", 0.15)))      # dn＝砲口最低能壓幾弧度（Opel 要掃得過自己的車頂）
 	var at := b.turret.global_position if b.turret else u.pos       # PaK 40 會往旁邊挪，從砲現在的位置算才知道對準了沒
 	var off := absf(angle_difference(u.aim_yaw, atan2(t.x - at.x, t.z - at.z)))
 	b.cooldown -= dt

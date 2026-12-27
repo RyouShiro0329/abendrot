@@ -74,4 +74,6 @@ static func armed(u: Unit, reserve: int) -> bool:
 	var base := not u.parts.has("base") or _alive(u, "base")
 	var power_key := "pow" if u.parts.has("pow") else ("gen" if u.parts.has("gen") else "")
 	var power := power_key == "" or _alive(u, power_key) or reserve > 0
+	if u.parts.has("lamp") and _alive(u, "lamp") and (power_key == "" or _alive(u, power_key)):      # 哨站：機槍壞了，探照燈還亮著就還會替砲兵報座標
+		return ctl and base
 	return _all_alive(u, "gun") and ctl and base and power

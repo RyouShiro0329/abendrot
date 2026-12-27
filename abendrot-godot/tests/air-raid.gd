@@ -178,7 +178,7 @@ func _book() -> void:
 		demo.attach(u)
 		await wait(2)
 		var ws: Array = demo.guns.weapons
-		var want := {"mob_rb": ["burst", 2], "mob_th": ["burst", 1], "geier": ["bomb", 1], "hornisse": ["burst", 1], "emp_fv38": ["burst", 4], "emp_nw41": ["salvo", 6]}
+		var want := {"mob_rb": ["burst", 2], "mob_th": ["burst", 1], "geier": ["bomb", 2], "hornisse": ["burst", 2], "emp_fv38": ["burst", 4], "emp_nw41": ["salvo", 6]}
 		if ws.is_empty() or [ws[0].kind, ws[0].muzzles.size()] != want[file]: bad.append("%s：%s" % [file, str(ws.map(func(w) -> Array: return [w.kind, w.muzzles.size()]))])
 		if file == "mob_rb":
 			for m: Node3D in ws[0].muzzles:
