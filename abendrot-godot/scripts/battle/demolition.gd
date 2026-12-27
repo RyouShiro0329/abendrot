@@ -7,7 +7,7 @@ extends RefCounted
 ## 每次出擊帶 ROOM 份，空投彈藥箱補滿（battle/support.gd）。裝的時候武器不能開火（player_control.gd 的 usable）。
 ## 由 player_control.gd 每幀呼叫 step()；介面（ui/hud.gd）讀 shown()、working、left_time()、fuse()、target()。
 
-const ROOM := 4
+const ROOM := 12
 const REACH := 5.0
 const TIME := 3.0
 const FUSE := 8.0

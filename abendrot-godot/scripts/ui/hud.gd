@@ -230,11 +230,11 @@ func _extras() -> Array:
 		extra.append("set")
 	if support.nearest_flight() != null:
 		extra.append("fly")
-	if pilot.smoke_left > 0 or combat.clock < combat.player_smoke_until:
+	if pilot.unit.alive:
 		extra.append("smoke")
 	if pilot.repair.shown():
 		extra.append("repair")
-	if pilot.demolition.shown():
+	if pilot.unit.alive:
 		extra.append("charge")
 	if pilot.carried == "L" or pilot.carried == "R":
 		extra.append("store")

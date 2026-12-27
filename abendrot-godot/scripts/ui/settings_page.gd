@@ -109,6 +109,7 @@ func _rows(col: VBoxContainer) -> void:
 	_set_choice(col, "部位破壞音", "打掉敵機部位時的聲音，點一下可試聽。", Game.BREAK_SOUNDS, "brk")
 	_set_head(col, "hand", "操作")
 	_set_choice(col, "自動鎖定", "開＝一定範圍內的敵人自動鎖定、目標被擊毀自動換下一個；隨時可按「解鎖」關掉。關＝出擊時預設不鎖定，要自己按或點敵人。", [[true, "開"], [false, "關"]], "lk")
+	_set_choice(col, "按鈕滑動轉鏡頭", "開＝按住按鍵拖曳時也能轉動畫面視角（開火鍵原本就可拖曳瞄準）。關＝只有滑動畫面空白處才轉鏡頭。", [[false, "關"], [true, "開"]], "btn_look")
 	_set_choice(col, "按鍵配置", "戰場按鍵的擺法。三指：左臂鍵移到左上、小地圖下移；四指：再把右臂鍵移到右上；左撇子：左右對調；自訂：自己拖曳。", HudLayout.LAYOUTS, "layout")
 	var edits := []
 	for slot in 3:

@@ -10,6 +10,56 @@ const CLIMB := 0.5               # 爬矮坎的速度剩幾成
 ## 上一次呼叫 block 時正頂著、還沒磨壞的線狀障礙物（樹籬、鐵絲網…）的序號；沒有是 -1
 static var pushed := -1
 
+static func _unit_box(u: Unit) -> AABB:
+	if u.has_meta("_obb"):
+		return u.get_meta("_obb")
+	var bb := AABB()
+	var first := true
+	var root := u.get_node_or_null(u.data.root) as Node3D if u.data.get("root") is NodePath else null
+	if root:
+		var to_root := root.global_transform.affine_inverse()
+		for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
+			if not is_instance_valid(mi) or not mi.mesh or not mi.is_inside_tree():
+				continue
+			var b := to_root * mi.global_transform * mi.mesh.get_aabb()
+			bb = b if first else bb.merge(b)
+			first = false
+	u.set_meta("_obb", bb)
+	return bb
+
+## 把 u 推出旋轉矩形外殼（OBB，只在水平 XZ 平面處理）。在框內也沿最近那面牆推回外面。
+static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
+	if bb.size.x <= 0.01 or bb.size.z <= 0.01:
+		return false
+	var pad := radius * 0.85
+	var p := t.affine_inverse() * u.pos
+	var x0 := bb.position.x - pad
+	var x1 := bb.end.x + pad
+	var z0 := bb.position.z - pad
+	var z1 := bb.end.z + pad
+	if p.x <= x0 or p.x >= x1 or p.z <= z0 or p.z >= z1:
+		return false
+	var dl := p.x - x0
+	var dr := x1 - p.x
+	var df := p.z - z0
+	var db := z1 - p.z
+	var m := minf(minf(dl, dr), minf(df, db))
+	if m == dl:
+		p.x = x0
+	elif m == dr:
+		p.x = x1
+	elif m == df:
+		p.z = z0
+	else:
+		p.z = z1
+	var out := t * p
+	u.pos.x = out.x
+	u.pos.z = out.z
+	return true
+
+static func _is_building_unit(o: Unit) -> bool:
+	return o.is_static or (o.kind != "" and "ygoj".contains(o.kind))
+
 ## 回傳被硬擠而耗盡耐久的樹籬／鐵絲網／沙包／石牆的物件序號（沒有就是空的），呼叫的人負責把它打壞
 static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float) -> PackedInt32Array:
 	var broken := PackedInt32Array()
@@ -21,7 +71,7 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 	var small := u.kind == "z" or u.kind == "n"      # 刺蝟、蜘蛛太小，從灌木底下鑽過去
 	var flying: bool = u.data.get("air", false)
 	var moving := u.vel.length()
-	for i in map.props_near(u.pos.x, u.pos.z):
+	for i in map.props_near(u.pos.x, u.pos.z, 2):
 		var p: Dictionary = map.prop_info[i]
 		if p.kind == "flat":
 			continue
@@ -35,10 +85,16 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 				elif float(p.get("hp", 0.0)) < hp:
 					pushed = i
 			continue
-		if absf(dx) > 8.0 or absf(dz) > 8.0:
+		var reach := maxf(8.0, float(p.r) + radius + 5.0)
+		if absf(dx) > reach or absf(dz) > reach:
+			continue
+		var node: Node3D = map.props[i]
+		var is_flora_grove: bool = is_equal_approx(float(p.r), 3.2) and str(p.kind) == "solid"
+		if p.kind == "solid" and not is_flora_grove and float(p.r) >= 3.5 and node is MeshInstance3D and (node as MeshInstance3D).mesh and node.is_inside_tree():
+			_obb_push(u, radius, node.global_transform, (node as MeshInstance3D).mesh.get_aabb())
 			continue
 		var d := maxf(Vector2(dx, dz).length(), 0.001)
-		var m: float = radius * 0.75 + p.r
+		var m: float = radius * 0.75 + float(p.r)
 		if d >= m:
 			continue
 		if p.kind != "solid" and p.kind != "drum" and p.kind != "truck" and moving > 1.0:
@@ -46,9 +102,15 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 			continue
 		u.pos.x += dx / d * (m - d)
 		u.pos.z += dz / d * (m - d)
-	for o: Unit in units:                            # 其他單位與殘骸
+	for o: Unit in units:                            # 其他單位、建築、工事與殘骸
 		if o == u or not is_instance_valid(o) or (o.data.get("air", false) and o.alive) or (flying and u.alive):
 			continue
+		if _is_building_unit(o) and o.data.get("root") is NodePath:
+			var rnode := o.get_node_or_null(o.data.root) as Node3D
+			if rnode and rnode.is_inside_tree() and o.pos.distance_to(u.pos) < 35.0:
+				if _obb_push(u, radius, rnode.global_transform, _unit_box(o)):
+					continue
+				continue
 		var dx := u.pos.x - o.pos.x
 		var dz := u.pos.z - o.pos.z
 		var d := maxf(Vector2(dx, dz).length(), 1.0)
