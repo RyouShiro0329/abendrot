@@ -319,6 +319,7 @@ func _solid(mi: MeshInstance3D, on: bool) -> void:
 func refit(p: Part) -> void:
 	p.torn = false
 	p.alive = true
+	p.light(true)
 	p.mend(1.0)
 	for mi in p.meshes:
 		if is_instance_valid(mi):

@@ -118,8 +118,7 @@ func tick(dt: float) -> void:
 
 ## 燈熄了：玻璃不再發亮
 static func _blacken(u: Unit) -> void:
-	for m in (u.parts.lamp as Part).materials:
-		m.set_shader_parameter("dark", 1.0)
+	(u.parts.lamp as Part).light(false)
 
 func _step(l: Lamp, dt: float) -> void:
 	var me := ai.combat.player

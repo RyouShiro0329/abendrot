@@ -24,6 +24,7 @@ func _fall() -> void:
 	var bad := []
 	var rail := []
 	var off := []
+	var lit := []                    # 毀了還亮著的鏡片與燈
 	for e: Dictionary in UnitCatalog.all():
 		var set_: Array[Unit] = []
 		for k in WAYS.size():
@@ -55,6 +56,10 @@ func _fall() -> void:
 			var burn := 0.0
 			for mat in x.hull().materials:
 				burn = maxf(burn, float(mat.get_shader_parameter("burn")))
+			for key: String in x.parts:
+				for mat in (x.parts[key] as Part).materials:
+					if float(mat.get_shader_parameter("dark")) < 0.5 and not lit.has(x.data.name):
+						lit.append(x.data.name)
 			var what := "%s（%s）沉 %.2f 公尺、歪 %.1f 度、燒黑 %.2f" % [x.data.name, WAYS[k], sink, lean, burn]
 			if u.is_static and (absf(sink) > 0.05 or lean > 0.5 or burn < 0.3):
 				bad.append(what)
@@ -66,6 +71,7 @@ func _fall() -> void:
 			x.queue_free()
 		await wait(1)
 	say(line.size() >= 27 and bad.is_empty(), "建築、工事、砲位毀掉後留在原地、看得出燒毀", "%d 種、三種毀法%s" % [line.size(), "都沒有下沉、歪斜" if bad.is_empty() else "，有問題：" + "　".join(bad)])
+	say(lit.is_empty(), "毀掉後感測鏡片與燈都熄了", "、".join(lit))
 	say(rail.size() >= 5 and off.is_empty(), "鐵道車輛毀掉後還在鐵軌上", "%d 種%s" % [rail.size(), "都沒有插進地裡" if off.is_empty() else "，有問題：" + "　".join(off)])
 
 ## 機庫外牆（公尺，建築自己的座標）：左右 17.0（右側有彈藥庫、左側有發電機屋再往外）、前 13.1、後 11.7
