@@ -139,13 +139,16 @@ func _move(dt: float) -> void:
 ## 瞄準：角度照戰場上真正的來（主人 2026-12-23：碉堡裡的砲往天空打、砲管穿出去——原本自己編了仰角）
 ##   方向：左右掃，範圍是規格表的射界 arc；沒有全向砲塔的固定戰鬥室／無砲塔載具不亂擺砲管，改用轉車身示意。
 ##   仰角：照 ai/gunnery.gd——火箭砲 0.7、海岸砲 0.25、其餘（直射砲、迫擊砲、榴彈砲）都是平的
+func _is_fallbeil() -> bool:
+	return str(unit.data.get("name", "")) == "Fallbeil"
+
 func _gun_arc() -> float:
 	var mode := str(_spec.get("mode", ""))
 	if mode == "rock" and str(_spec.get("tg", "")) == "":
 		return 0.0                          # 固定火箭架（輓歌 mob_tk 等）：鎖死在車體兩側，只靠轉車身
 	if _spec.get("arc") != null:
 		return float(_spec.arc)
-	if unit.kind == "h":                    # 斷頭台（Fallbeil）固定戰鬥室重型驅逐戰車：無 sp.arc，限制在 ±9°
+	if _is_fallbeil():                      # 斷頭台（Fallbeil）固定戰鬥室重型驅逐戰車：fallbeil.scn 的 kind 是 "t"，用名稱辨識，限制在 ±9°
 		return 0.16
 	if unit.kind == "g" or unit.kind == "z":
 		return 0.35                         # 固定機槍碉堡／刺蝟
@@ -160,7 +163,7 @@ func _gun_arc() -> float:
 func _hull_turn_demo() -> bool:
 	if move_kind(unit) != "drive":
 		return false
-	if unit.kind == "h":
+	if _is_fallbeil():
 		return true                         # 斷頭台固定戰鬥室
 	if _spec.get("arc") != null and float(_spec.arc) <= 0.65:
 		return true                         # 墳丘（0.20）、墓穴（0.24）、輓歌（0.60）等有限射界／固定架載具

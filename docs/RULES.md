@@ -48,6 +48,7 @@
   - **百科射界與轉車身檢查**：確認無砲塔／固定戰鬥室載具（如 `fallbeil`、`mob_gh`、`mob_gf`、`mob_tk`）在 `book_demo.gd` 的 `_gun_arc()`／`_hull_turn_demo()` 有正確限制射界並改以轉車身示意，不可因缺 `sp.arc` 或空虛擬砲塔節點掉回 `±1.2 rad` 亂甩砲管。
   - **武器攻擊類型與砲口位置檢查**：逐台核對主／副武器的射擊類型（直射 `gun`、曲射 `lob`、噴火 `flame`、機槍 `mg`、火箭 `salvo`；固定車體副砲須沿 `unit.yaw` 發射），並比對 `muz`／`muz2`／`muzH` 是否對齊砲管／發射框前端（`bb.end.z`），避免從網格中段或奇怪位置噴出特效。
   - **百科縮圖同步更新**：凡是模型有改動，必須重跑 `python3 abendrot-godot/tools/bake_thumbs.py` 更新 `assets/ui/book.png`／`gear.png`，再跑 `tests/book-figure.gd --acts` 與 `tests/run_all.sh rules`。
+  - **重新轉入 Godot 模型後的必跑補丁**：每次跑完 `abendrot-godot/tools/import_models.gd`，**必須**接著跑 `tools/import_buildings.gd`（否則 `flugzeughalle` 機庫、`treibstofflager` 油庫、`gefechtsstand` 指揮所、`radarstation` 雷達站會被覆蓋回舊外形）以及 `tools/open_embrasure.gd`（否則 H669 砲廓射口會被封死），之後再重拍縮圖與匯出。
 - 新功能補一支聚焦測試。
 - 觸控測試的 `deviceScaleFactor` 要設 1：設 2 時 puppeteer 送出的 touchMove 座標會減半，會誤判。
 - **誠實回報**：沒跑的寫「未測試（原因）」，不能寫通過。手機實機一律寫「待主人實機驗收」。
