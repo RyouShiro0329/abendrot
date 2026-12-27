@@ -1751,7 +1751,9 @@ function mobAI(M,dt,d,to,eng){const S=M.sp,a=M.parts,GR=M.grp,t=G.uTime.value;
    if(M.mt<=0){M.mt=.22;shoot(M,m,tp,.05,32,{pen:60,dmg:3,nm:1});noise(500,.3,.05,'lowpass',200);if(!M.fw){M.fw=1;label(m,'噴火','r')}}}else M.fw=0;return}
  empAI(M,dt,d,to);
  // 車體機槍：近距離另外掃射
- if(a.mg&&a.mg.alive&&S.mode!='mg'&&GR.state=='fight'&&d<28){M.mcd-=dt;if(M.mcd<0&&Math.abs(wrap(to-M.yaw))<.6){M.mt2=(M.mt2||0)-dt;if(M.mt2<=0){M.mt2=.11;const m=M.muz2.getWorldPosition(v());shoot(M,m,wp(P.parts.hull),.045,60,{pen:26,dmg:1.8});flash(m,.6,.7);SND.gat()}if(M.mcd<-1)M.mcd=rand(2.5,4.5)}}}
+ if(a.mg&&a.mg.alive&&S.mode!='mg'&&GR.state=='fight'&&d<28){M.mcd-=dt;if(M.mcd<0&&Math.abs(wrap(to-M.yaw))<.6){M.mt2=(M.mt2||0)-dt;if(M.mt2<=0){M.mt2=.11;const m=M.muz2.getWorldPosition(v());shoot(M,m,wp(P.parts.hull),.045,60,{pen:26,dmg:1.8});flash(m,.6,.7);SND.gat()}if(M.mcd<-1)M.mcd=rand(2.5,4.5)}}
+ // 車體副砲（墓碑 7.5 公分短砲）：獨立裝填與開火
+ if(S.sec&&a[S.sec.part]&&a[S.sec.part].alive&&M.muzH&&GR.state=='fight'&&!safe()&&d<S.sec.rng){const sc=S.sec;M.scd=(M.scd??rand(1,sc.cd))-dt;if(M.scd<=0&&Math.abs(wrap(to-M.yaw))<sc.arc){const m=M.muzH.getWorldPosition(v()),tp=wp(P.parts.hull),eye=!a.eye||a.eye.alive;shoot(M,m,tp,sc.sp*(eye?1:2),sc.spd,{pen:sc.pen,dmg:sc.dmg});flash(m,1.1,1.3);SND.cannon();M.scd=sc.cd*(roleOK(M,'feed')?1:2.5)}}}
 // 偵察型：保持距離、升起感測桅標定玩家座標；標定期間全圖砲兵更準更快，打掉感測桅或偵察艇就解除
 let spotT=0,spotN=0;const spotted=()=>G.uTime.value<spotT;
 function scoutAI(M,tp,d,to,dt){const a=M.parts,t=G.uTime.value;if(M.prop&&a.fan.alive)M.prop.rotation.z+=dt*(M.vel.length()>.5?40:22);

@@ -235,6 +235,8 @@ export function destroyer(scene,C,name){
  let b=new B();b.box(3.3,.62,7.0,0,1.15,0,C.a,{tx:.97,tz:.95}).box(2.2,.6,6.4,0,.6,0,C.d).box(2.7,1.3,4.0,0,2.0,.5,C.a,{tx:.8,tz:.85}).box(2.2,.06,2.4,0,2.7,.3,C.b);
  for(const s of[-1,1])b.box(.5,.34,1.0,s*1.62,1.2,-2.4,C.d,{k:1});
  part(M,'hull','車體與戰鬥室',820,115,M.body,b,{main:true,bk:'h_hull'});
+ b=new B();b.box(1.5,.4,1.0,0,2.9,-1.16,C.b);
+ part(M,'feed','自動裝填尾艙',95,24,M.body,b,{kind:'feed',bk:'h_feed'});
  b=new B();b.box(2.5,.1,1.9,0,1.5,-2.55,C.b);for(const s of[-1,1])b.cyl(.13,.13,1,s,2.0,-3.3,C.m);
  part(M,'eng','引擎',140,22,M.body,b,{bk:'h_eng'});M.exh=[[1,2.6,-3.3],[-1,2.6,-3.3]];M.fireP=[0,1.7,-2.5];
  for(const s of[-1,1]){const g=hold(M.body,s*1.6,0,0);b=new B();b.box(.72,.95,7.2,0,.55,0,C.dk,{k:0,tz:.92});for(let i=0;i<8;i++)b.cyl(.33,.33,.32,0,.38,-2.75+i*.78,C.m,{ax:'x'});
