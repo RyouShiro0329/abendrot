@@ -4,7 +4,7 @@ extends Node
 ## 規則照舊版：小隊發現座機才交戰，交戰的小隊會叫附近的小隊；曲射火力要真的有人看到座機才打
 ## （自己看到、觀測所看到，或別的部隊把座標回報上來——回報的是當時的位置，座機走開了就打空）。
 ## 戰區連動在 battle/theater.gd、灘頭預先標定火力在 beach_fire.gd。
-## 飛行單位在 air.gd；送葬列車沿鐵軌走（_rail）。
+## 飛行單位在 air.gd；送葬列車沿鐵軌走（_rail）；武裝列車（隨機事件）怎麼開在 battle/armored_train.gd。
 ## 小隊層級的規則在 _squads()：離座機夠遠一陣子就回復警戒；固定陣地聽到附近交戰會「收到座標」加入。
 ## 特殊走位在 driving._special_goal()：誘餌小隊先後撤把座機引向伏擊組、安魂彌撒繞到側面、卡住時繞路。Opel 卡車會開車換位置（_truck）。
 ## 會動的外觀各自一個檔：感測罩掃視 units/sensor_eye.gd、報喪人雲梯 units/mast.gd、螺旋槳與旋翼 units/rotor.gd、飛行姿勢 flight_pose.gd。
@@ -122,6 +122,13 @@ func join(u: Unit, squad: Squad) -> void:
 	b.cooldown = randf_range(1.5, 4.0)
 	b.hull_mg = randf_range(2.5, 4.5)
 	_brains[u] = b
+
+## 單位離開戰場（開走了，不是被打掉）
+func leave(u: Unit) -> void:
+	var b := brain(u)
+	if b:
+		b.squad.members.erase(u)
+		_brains.erase(u)
 
 func brain(u: Unit) -> Brain:
 	return _brains.get(u)
@@ -303,7 +310,7 @@ func _step(frame_dt: float) -> void:
 		elif b.spec.get("drive", false):
 			if not driving._truck(u, b, dt, d):    # 開車途中不射擊
 				gunnery._emplacement(u, b, dt, d, bearing)
-		elif u.kind == "e" or b.spec.get("stat", false):
+		elif u.kind == "e" or u.kind == "r" or b.spec.get("stat", false):      # 武裝列車的車廂（r）：怎麼開由 battle/armored_train.gd 決定，這裡只管瞄準與開火
 			gunnery._emplacement(u, b, dt, d, bearing)
 		elif str(b.spec.get("mv", "")) == "rail":
 			driving._rail(u, b, dt, d, bearing)

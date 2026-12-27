@@ -82,8 +82,9 @@ static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
 	u.pos.z = out.z
 	return true
 
+## 要照真正的外框擋、不能只當成一個圓的：建築、碉堡，以及十公尺長的列車車廂（當成圓的話，車廂兩頭站得進去）
 static func _is_building_unit(o: Unit) -> bool:
-	return (o.kind != "" and "ygoj".contains(o.kind)) or BUILDING_EIDS.has(str(o.data.get("eid", "")))
+	return (o.kind != "" and "ygojr".contains(o.kind)) or BUILDING_EIDS.has(str(o.data.get("eid", "")))
 
 ## 回傳被硬擠而耗盡耐久的樹籬／鐵絲網／沙包／石牆的物件序號（沒有就是空的），呼叫的人負責把它打壞
 static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float) -> PackedInt32Array:
@@ -169,15 +170,39 @@ static func _wall(u: Unit, radius: float, p: Dictionary, dt: float, moving: floa
 	p.hp -= (90.0 if heavy else 60.0) * dt
 	return p.hp <= 0.0
 
+## 夾在深水與陡坡中間的河岸（例如海岸線鐵橋西端的路堤腳下）：往上爬不動、往外是深水，會變成走進去就出不來的地方。
+## 旁邊幾公尺內有深水時，被陡坡或深水擋下來之後，改找一個大致走平的方向沿著水邊走（斜著上坡最多 GENTLE），不踩進深水。找不到就停在原地。
+## 只限水邊：海崖也這樣做的話，貼著崖面橫走會滑到緩坡小徑上，等於翻得過去。
+const SHORE := 5.0
+const GENTLE := 0.3              # 每公尺升高多少
+static func _along(from: Vector3, to: Vector3, t: TerrainData) -> Vector2:
+	var at := Vector2(from.x, from.z)
+	var wet := range(8).any(func(i: int) -> bool:
+		var p := at + Vector2.RIGHT.rotated(i * PI / 4.0) * SHORE
+		return t.deep(p.x, p.y))
+	if not wet:
+		return at
+	var h := t.height(at.x, at.y)
+	var step := Vector2(to.x, to.z) - at
+	for i in range(1, 10):
+		for turn: float in [i * 0.2, -i * 0.2]:
+			var out := at + step.rotated(turn)
+			if t.height(out.x, out.y) - h <= step.length() * GENTLE and not t.deep(out.x, out.y):
+				return out
+	return at
+
 ## 深水進不去；陡坡只擋往上走；太陡的坡（每公尺升高超過 1.1 公尺）沿著邊滑開；矮坎有腿的慢慢爬
 static func _cliff(u: Unit, t: TerrainData) -> void:
 	var last := u.last_pos if u.last_pos != Vector3.INF else u.pos
 	var d := Vector2(u.pos.x - last.x, u.pos.z - last.z).length()
 	var flying: bool = u.data.get("air", false)
 	if not flying and not u.data.get("amph", false) and t.deep(u.pos.x, u.pos.z) and not t.deep(last.x, last.z):
-		u.pos.x = last.x
-		u.pos.z = last.z
+		var side := _along(last, u.pos, t) if u.has_legs() and t.steep(last.x, last.z) else Vector2(last.x, last.z)
+		u.pos.x = side.x
+		u.pos.z = side.y
 		u.vel *= 0.3
+		u.last_pos = u.pos
+		return
 	if d > 0.0001 and d < 3.0:
 		var h0 := t.height(last.x, last.z)
 		var rise := t.height(u.pos.x, u.pos.z) - h0
@@ -186,9 +211,10 @@ static func _cliff(u: Unit, t: TerrainData) -> void:
 			u.pos.x = lerpf(last.x, u.pos.x, CLIMB)
 			u.pos.z = lerpf(last.z, u.pos.z, CLIMB)
 		elif t.steep(u.pos.x, u.pos.z) and rise > 0.005:
-			u.pos.x = last.x
-			u.pos.z = last.z
-			u.vel *= 0.3
+			var side := _along(last, u.pos, t)
+			u.pos.x = side.x
+			u.pos.z = side.y
+			u.vel *= 0.3 if side == Vector2(last.x, last.z) else 0.8
 		else:
 			var up := func(x: float, z: float) -> bool: return (t.height(x, z) - h0) / maxf(0.0001, Vector2(x - last.x, z - last.z).length()) > 1.1
 			if up.call(u.pos.x, u.pos.z):

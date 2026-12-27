@@ -109,10 +109,10 @@ func slow_reason(x: float, z: float) -> String:
 	var k := _cell_index(x, z)
 	return "" if k < 0 or masks.is_empty() else slow_names[masks[k * 3 + 2]]
 
-## 深水（過不去）
+## 深水（過不去）。站在橋面上不算
 func deep(x: float, z: float) -> bool:
 	var k := _cell_index(x, z)
-	return k >= 0 and not masks.is_empty() and masks[k * 3 + 1] & 1 != 0
+	return k >= 0 and not masks.is_empty() and masks[k * 3 + 1] & 1 != 0 and deck_at(x, z) < 0
 
 ## 這附近 4 公尺內的高低差。壕溝、河岸約 3 公尺，海崖 6 公尺以上：用來分辨「爬得上去的矮坎」和「爬不上去的崖」
 func relief(x: float, z: float) -> float:

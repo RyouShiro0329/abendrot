@@ -1,6 +1,7 @@
 class_name MapMarks
 extends RefCounted
-## 小地圖與戰術地圖共用的標記畫法：空投物資（綠色箱子，還在空中時上面有降落傘、會閃）、敵方飛機與直升機（紅色機形，機頭朝著飛行方向）。
+## 小地圖與戰術地圖共用的標記畫法：空投物資（綠色箱子，還在空中時上面有降落傘、會閃）、敵方飛機與直升機（紅色機形，機頭朝著飛行方向）、
+## 武裝列車（順著鐵軌排的一節節紅色長方形，車頭是尖的）。
 ## 用線條畫、不用圖示圖集，因為兩張地圖是「最近點」取樣，縮小的圖示會變成鋸齒。
 
 const DARK := Color(0.05, 0.05, 0.04, 0.9)
@@ -33,3 +34,12 @@ static func aircraft(on: CanvasItem, at: Vector2, dir: Vector2, k: float, heli: 
 			for v: Vector2 in TacSupport.PLANE:
 				shape.append(at + (v * float(q[0])).rotated(dir.angle()))
 			on.draw_colored_polygon(shape, q[1])
+
+## 列車的一節：k＝半寬，dir＝車頭朝哪裡，lead＝是不是車頭
+static func railcar(on: CanvasItem, at: Vector2, dir: Vector2, k: float, lead: bool) -> void:
+	var side := Vector2(-dir.y, dir.x)
+	for q: Array in [[k * 1.45, DARK], [k, Pointers.FOE]]:
+		var w: float = q[0]
+		var l := k * 1.7 + (w - k)
+		var tip := l + (k * 1.6 if lead else 0.0)
+		on.draw_colored_polygon(PackedVector2Array([at - dir * l - side * w, at + dir * l - side * w, at + dir * (tip + 0.01), at + dir * l + side * w, at - dir * l + side * w]), q[1])

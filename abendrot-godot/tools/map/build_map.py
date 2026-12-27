@@ -612,7 +612,7 @@ for way, w_way, open_, deck_y in [(rd['q'], rd['w'], span_open, None) for rd in 
         if len(run) < 6: run = []; continue
         (ax_, az_), (bx_, bz_) = run[0][:2], run[-1][:2]; run = []
         cx_, cz_ = (ax_ + bx_) / 2, (az_ + bz_) / 2; L_ = math.hypot(bx_ - ax_, bz_ - az_); ux, uz = (bx_ - ax_) / L_, (bz_ - az_) / L_; vx, vz = uz, -ux
-        hl = L_ / 2 + 2.2; hw = w_way + 1.5; y = float(cell(wl, cx_, cz_)) + 1.8 if deck_y is None else float(deck_y[RL.near(way, (cx_, cz_))]); bed = float(cell(wl, cx_, cz_)) - 1.6
+        hl = L_ / 2 + (2.2 if deck_y is None else 3.4); hw = w_way + 1.5; y = float(cell(wl, cx_, cz_)) + 1.8 if deck_y is None else float(deck_y[RL.near(way, (cx_, cz_))]); bed = float(cell(wl, cx_, cz_)) - 1.6
         bridges.append([round(cx_, 2), round(cz_, 2), round(ux, 4), round(uz, 4), round(hl, 2), round(hw, 2), round(y, 2)])
         W3 = lambda u_, v_, yy: (cx_ + ux * u_ + vx * v_, yy, cz_ + uz * u_ + vz * v_)
         U, Vv, UP = np.array((ux, 0, uz)), np.array((vx, 0, vz)), np.array((0, 1.0, 0))
@@ -927,7 +927,14 @@ open(os.path.join(OUT, 'feat.bin'), 'wb').write(struct.pack('<II', PW, PH) + cro
 g2 = rgba(crop(CG), crop(TG))[1::2, 1::2]
 open(os.path.join(OUT, 'ground.bin'), 'wb').write(struct.pack('<II', PW // 2, PH // 2) + np.ascontiguousarray(g2).tobytes())
 # 通行資料（每 2 公尺一格）：減速×100、旗標（1 深水、2 爬不上去的陡坡）、減速原因
-deep = ((T == 3) & (u < -18)) | (riv & ~ford)
+# 橋下挖空的河道比橋面寬一點：橋面以外的那一圈是水，不是路，不然走下橋緣就卡在橋和深水之間。
+# 橋面兩側的格子只要碰到一點水就算深水（通行資料一格 2 公尺，取中間那點會漏掉）；站在橋面上的時候遊戲不看這個（terrain_data.gd 的 deep）
+on_deck = np.zeros_like(riv); by_deck = np.zeros_like(riv)
+for bx_, bz_, bux_, buz_, bhl_, bhw_, _y in bridges:
+    du_, dv_ = np.abs((X - bx_) * bux_ + (Z - bz_) * buz_), np.abs((X - bx_) * buz_ - (Z - bz_) * bux_)
+    on_deck |= (du_ < bhl_) & (dv_ < bhw_); by_deck |= (du_ < bhl_) & (dv_ < bhw_ + 3)
+deep = ((T == 3) & (u < -18)) | (riv & ~ford) | (riv_under & ~on_deck)
+deep |= by_deck & ndimage.maximum_filter(deep, size=3)
 names = ['', '涉水', '沼澤', '鬆沙', '反戰車壕']
 slow = np.zeros((GH, GW)); why = np.zeros((GH, GW), np.uint8)
 m_ = (T == 3) | riv; slow[m_] = 1.; why[m_] = 1

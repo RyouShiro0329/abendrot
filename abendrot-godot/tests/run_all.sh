@@ -124,7 +124,8 @@ for R in 0 1 2 3; do sim --at=-246,-722 --orbit=0.1 --free --reticle=$R --frames
 for R in 0 1 2 3; do sim --at=-246,-722 --orbit=0.1 --scope=4 --reticle=$R --range=125 --frames=130 --grace=99 --calm --nofoes --nocine --trace; case $R in 1|3) need "裝定 125 公尺　有距離鍵" "瞄準鏡分劃 $R（要裝定距離）：畫得出來、有距離鍵";; *) need "裝定 125 公尺$" "瞄準鏡分劃 $R（固定刻度）：畫得出來、沒有距離鍵";; esac; done
 sim --at=-30,-500 --orbit=0 --frames=320 --grace=0 --seed=3 --nocine --wreck=油料 --event=reinf
 need "林中油料堆棧已經摧毀" "油料堆棧打掉會公告"
-need "車輛缺油，開不過來" "油料被毀後裝甲增援來不了"
+need "［事件］這次沒有成立的事件" "油料被毀後裝甲增援來不了（改抽別的，不出聲）"
+if echo "$OUT" | grep -q "裝甲增援從"; then echo "失敗 油料被毀後裝甲增援還是來了"; FAIL=1; fi
 sim --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=彈藥
 need "採石場彈藥庫已經摧毀" "彈藥庫（場景物件）打掉會公告"
 sim --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=觀測所
@@ -190,6 +191,9 @@ for P in c677,h669 r667 m272; do one_case 砲廓弱點$P weak-spot --part=$P --n
 wait
 for P in fmg,tbmg,fv38,flak88 pak40,tbr35 pak43,c677,h669,r667 sfh; do one_case 露天砲位轉向$P gun-turn --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 wait
+for P in run fight leave,map bend,ring; do one_case 武裝列車$P armored-train --case=$P --nocine --at=40,420 --grace=999 --allopt & done
+wait
+one_case 隨機事件 random-events --nocine --at=-400,400 --grace=0 --calm
 for P in m272 c677,r667 h669; do one_case 準星停得住$P aim-steady --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 wait
 for P in 0 1 2; do one_case 打壞部位後換瞄$P next-part --half=$P --nocine --at=-400,400 --grace=999 --calm & done

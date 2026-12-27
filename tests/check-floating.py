@@ -3,7 +3,7 @@
 #   全部掃描：blender --background --python tests/check-floating.py
 #   指定腳本：blender --background --python tests/check-floating.py -- pz3.py casemate.py r667.py
 # 說明：以寫入攔截保護 bl.js／*_bl.js／mechs.blend，執行時不會改動倉庫檔案。
-import os, sys, glob, io, json
+import os, sys, glob, io, json, re, builtins
 import numpy as np
 import bpy
 
@@ -42,15 +42,18 @@ def find_scripts(want):
         if want and bn not in want:
             continue
         txt = open(p, encoding='utf-8').read()
-        if 'from blib import' in txt or 'import blib' in txt:
+        if re.search(r'\b(blib|vkit|rkit)\b.*\bimport\b|\bimport\b.*\b(blib|vkit|rkit)\b', txt):      # 三個建模工具庫都要認得，不然用 vkit 的檔案會被悄悄跳過
             out.append(p)
+    lost = want - {os.path.basename(p) for p in out}
+    if lost:
+        sys.exit('沒有檢查到：%s（檔名打錯、在略過清單裡，或沒有用建模工具庫）' % '、'.join(sorted(lost)))
     return out
 
 def check_script(path):
     bn = os.path.basename(path)
     clear_scene()
     for mod in list(sys.modules.keys()):
-        if mod in ('blib', 'vkit'):
+        if mod in ('blib', 'vkit', 'rkit'):
             del sys.modules[mod]
     import blib
     blib.bake = lambda *a, **kw: {}
@@ -67,15 +70,18 @@ def check_script(path):
     cwd = os.getcwd()
     os.chdir(GAME)
     g = {'__file__': path, '__name__': '__main__', 'open': safe_open}
+    builtins.open = safe_open                    # vkit、rkit 裡面自己開檔存檔的也要攔下來
     try:
         code = real_open(path, encoding='utf-8').read()
         exec(compile(code, path, 'exec'), g)
     except SystemExit:
         pass
     except Exception as e:
+        builtins.open = real_open
         bpy.ops.wm.save_as_mainfile = orig_save
         os.chdir(cwd)
         return {'script': bn, 'error': f'{type(e).__name__}: {e}', 'floating': []}
+    builtins.open = real_open
     bpy.ops.wm.save_as_mainfile = orig_save
     os.chdir(cwd)
 
@@ -147,13 +153,15 @@ def check_script(path):
                 out.append({'gap_m': round(best / scale, 3), 'names': [nm + sub[i][0] for i in c[:6]], 'near': nearest[1]})
         return out
 
-    # For multi-unit scripts (e.g. train.py), check each 'part' group independently so overlapping origin parts never mask gaps!
+    # For multi-unit scripts (e.g. pzug.py), check each 'part' group independently so overlapping origin parts never mask gaps!
     by_part = {}
     for x in objs:
         by_part.setdefault(x[2], []).append(x)
     floating = []
-    if len(by_part) > 1 and bn in ('train.py',):
+    if len(by_part) > 1 and bn in ('pzug.py', 'tz.py'):
         for pk, sub in sorted(by_part.items()):
+            if pk == 'tz_whl':                        # 兩根輪軸本來就各自分開，都架在車體底下：和車體放在一起看
+                sub = sub + by_part.get('tz_body', [])
             floating.extend(check_subset(sub, pk))
     else:
         floating.extend(check_subset(objs))

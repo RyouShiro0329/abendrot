@@ -19,6 +19,8 @@ func _process(_dt: float) -> void:
 func shows(u: Unit) -> bool:
 	var combat := hud.combat
 	var b := combat.ai.brain(u) if combat.ai else null
+	if u.kind == "r" and u.alive and u.pos.distance_to(combat.player.pos) < RailTraffic.HEAR:
+		return true                    # 武裝列車：很遠就聽得到它在鐵軌上跑
 	return u.alive and (combat.tagged(u) or u.pos.distance_to(combat.player.pos) < (75.0 if b and b.squad.fighting else 46.0) * hud.pilot.scan)
 
 func _draw() -> void:
@@ -38,7 +40,10 @@ func _draw() -> void:
 	var planes := Pointers.aircraft(combat)
 	for e in combat.units:
 		if shows(e) and not planes.any(func(a: Dictionary) -> bool: return a.unit == e):
-			draw_circle(at.call(e.pos.x, e.pos.z), maxf(1.5, u * 0.14), Color(0.96, 0.27, 0.2))
+			if e.kind == "r":
+				MapMarks.railcar(self, at.call(e.pos.x, e.pos.z), MapGeo.arrow(sin(e.yaw), cos(e.yaw)), maxf(1.2, u * 0.11), RailTraffic.is_loco(e))
+			else:
+				draw_circle(at.call(e.pos.x, e.pos.z), maxf(1.5, u * 0.14), Color(0.96, 0.27, 0.2))
 			if combat.tagged(e):
 				draw_arc(at.call(e.pos.x, e.pos.z), maxf(2.5, u * 0.24), 0, TAU, 16, Color(0.95, 0.78, 0.35), maxf(1.0, u * 0.07))
 	if hud.mission:
