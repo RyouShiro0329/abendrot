@@ -57,6 +57,7 @@ var _time := 0.0
 var _drop := 0.0
 var _drop_vel := 0.0
 var _tilt := Vector3.ZERO
+var _slope := Vector2.ZERO         # 載具順著坡面貼合地形的俯仰與側傾（x＝pitch、y＝roll）
 var _ident: ShaderMaterial
 var _burn_tick := 0.0
 
@@ -356,10 +357,33 @@ func _gait(dt: float) -> void:
 			l.from = l.foot
 			l.t = 0.0
 
+## 是不是順著坡面貼地走的地面載具（戰車、驅逐車、卡車、半履帶機車等；不含固定工事、雙足／多足、飛行器、列車與站在登陸艇上的）
+func _ground_vehicle() -> bool:
+	return not is_static and not is_player and _legs.is_empty() and not data.get("air", false) and not data.get("hover", false) and kind != "r" and not riding()
+
 ## 身體高度、前傾、砲塔與火砲角度，再解出每條腿的關節
 func _pose(dt: float) -> void:
+	var on_slope := _ground_vehicle()
 	if dt > 0.0:
-		pos.y = _ground(pos.x, pos.z) if riding() else lerpf(pos.y, Gfx.height(pos.x, pos.z), minf(1.0, dt * 6.0))
+		pos.y = _ground(pos.x, pos.z) if riding() else lerpf(pos.y, Gfx.height(pos.x, pos.z), minf(1.0, dt * (18.0 if on_slope else 6.0)))
+	if on_slope:
+		var span := 1.1 if data.get("fod", false) else 1.8
+		var span_w := 0.65 if data.get("fod", false) else 1.1
+		var fx := sin(yaw)
+		var fz := cos(yaw)
+		var rx := cos(yaw)
+		var rz := -sin(yaw)
+		var hf := Gfx.height(pos.x + fx * span, pos.z + fz * span)
+		var hb := Gfx.height(pos.x - fx * span, pos.z - fz * span)
+		var hpx := Gfx.height(pos.x + rx * span_w, pos.z + rz * span_w)
+		var hnx := Gfx.height(pos.x - rx * span_w, pos.z - rz * span_w)
+		var want_slope := Vector2(
+			clampf(-atan2(hf - hb, 2.0 * span), -0.55, 0.55),
+			clampf(atan2(hpx - hnx, 2.0 * span_w), -0.45, 0.45)
+		)
+		_slope = want_slope if dt <= 0.0 else _slope.lerp(want_slope, minf(1.0, dt * 10.0))
+	else:
+		_slope = Vector2.ZERO
 	_bob *= exp(-dt * 7.0)
 	recoil *= exp(-dt * 6.0)
 	if _drop < drop_target:        # 擊毀後車體往下掉
@@ -385,7 +409,7 @@ func _pose(dt: float) -> void:
 		var fwd := vel.x * sin(yaw) + vel.z * cos(yaw)
 		_lean = lerpf(_lean, fwd * lean_rate, minf(1.0, dt * 4.0))
 		var kick := angle_difference(yaw, aim_yaw)
-		_body.rotation = Vector3.ZERO if is_static else Vector3(_tilt.x + _lean - recoil * 0.07 * cos(kick), 0.0, _tilt.z + recoil * 0.07 * sin(kick))
+		_body.rotation = Vector3.ZERO if is_static else Vector3(_slope.x + _tilt.x + _lean - recoil * 0.07 * cos(kick), 0.0, _slope.y + _tilt.z + recoil * 0.07 * sin(kick))
 	if _tur:
 		_tur.rotation.y = angle_difference(yaw, aim_yaw) * (-1.0 if mirrored else 1.0)
 	if _arm:

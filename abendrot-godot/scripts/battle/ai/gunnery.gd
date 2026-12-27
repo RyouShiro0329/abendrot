@@ -13,7 +13,7 @@ func _smoke(u: Unit) -> float:
 const HEAVE := 0.5               # 整門砲轉向的速度是砲架轉速的幾倍（要抬架尾、挪槍架，比搖方向輪慢，繞到側面還是佔便宜）
 
 func _facing(u: Unit, b: EnemyAI.Brain) -> float:
-	return u.yaw if is_nan(b.facing) else b.facing
+	return u.yaw if (not u.is_static or is_nan(b.facing)) else b.facing
 
 func _clamp_arc(u: Unit, b: EnemyAI.Brain) -> void:
 	if b.spec.get("arc") != null:
@@ -21,13 +21,17 @@ func _clamp_arc(u: Unit, b: EnemyAI.Brain) -> void:
 		var f := _facing(u, b)
 		u.aim_yaw = f + clampf(angle_difference(f, u.aim_yaw), -arc, arc)
 
-## 打不打得到那個方向。只有從射口往外打的砲廓會打不到；露天的砲位可以整門轉過去
+## 打不打得到那個方向。只有從射口往外打的砲廓與無砲塔／有限射界機動載具會打不到；露天固定砲位可以整門轉過去
 func _in_arc(u: Unit, b: EnemyAI.Brain, bearing: float) -> bool:
-	return b.spec.get("arc") == null or not Spec.casemate(u) or absf(angle_difference(u.yaw, bearing)) < float(b.spec.arc) + 0.05
+	if b.spec.get("arc") == null:
+		return true
+	if u.is_static and not Spec.casemate(u):
+		return true
+	return absf(angle_difference(_facing(u, b), bearing)) < float(b.spec.arc) + 0.05
 
-## 露天的砲位：目標在砲架轉得到的範圍外，就把整門砲慢慢轉過去（主人 2026-12-26：沙包後面的機槍明明很空曠卻不會轉過來射）
+## 露天的固定砲位：目標在砲架轉得到的範圍外，就把整門砲慢慢轉過去（主人 2026-12-26：沙包後面的機槍明明很空曠卻不會轉過來射）。機動載具由 driving.gd 轉車身，不動虛擬 facing。
 func _lay(u: Unit, b: EnemyAI.Brain, bearing: float, turn: float, dt: float) -> void:
-	if b.spec.get("arc") == null or Spec.casemate(u):
+	if b.spec.get("arc") == null or Spec.casemate(u) or not u.is_static:
 		return
 	var f := _facing(u, b)
 	if absf(angle_difference(f, bearing)) > float(b.spec.arc) * 0.9:
@@ -242,7 +246,10 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 	var auto := str(s.get("mode", "")) == "auto"
 	var player := ai.combat.player
 	var rng := float(s.get("rng", 0))
-	if not b.squad.fighting or d > rng + 15.0 or not _in_arc(u, b, bearing):
+	if not b.squad.fighting or d > rng + 15.0:
+		return
+	if not _in_arc(u, b, bearing):
+		_clamp_arc(u, b)
 		return
 	var part: Part = player.parts.get(b.aim_part)
 	var tp := part.center() if part and part.works() else player.hull().center()
