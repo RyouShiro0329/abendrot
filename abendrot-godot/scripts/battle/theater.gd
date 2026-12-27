@@ -123,6 +123,14 @@ func where(grp: String) -> Vector3:
 			return u.pos
 	return Vector3.ZERO
 
+## 這座陣地的重砲打不打得到 at：每一門都要在安全距離以外、最大射程以內（走進安全距離，這座陣地就停止曲射，改由砲手放平直射）
+func _reaches(grp: String, at: Vector3) -> bool:
+	for u in combat.units:
+		var b := ai.brain(u)
+		if b and b.squad.name == grp and str(b.spec.get("mode", "")) == "how" and not Spec.in_reach(b.spec, Vector2(u.pos.x - at.x, u.pos.z - at.z).length()):
+			return false
+	return true
+
 ## 低潮線（地圖的地理資料 MapGeo）；座機還在海灘上時不砲擊
 func shore(x: float) -> float:
 	return MapGeo.shore(x)
@@ -153,7 +161,7 @@ func _process(dt: float) -> void:
 		return
 	var active := []
 	for s: Dictionary in SOURCES:
-		if str(s.k).begins_with("arty") and int(alive.get(s.k, 0)) > 0:
+		if str(s.k).begins_with("arty") and int(alive.get(s.k, 0)) > 0 and _reaches(s.grp, player.pos):
 			active.append(s)
 	if active.is_empty():
 		return
@@ -166,8 +174,6 @@ func _process(dt: float) -> void:
 	_turn += 1
 	var src: Dictionary = active[_turn % active.size()]
 	var origin := where(src.grp)
-	if Vector2(origin.x - player.pos.x, origin.z - player.pos.z).length() < 160.0:
-		return                         # 太近了，重砲打不到自己腳邊
 	_arty = randf_range(18.0, 26.0) * ai.command * (1.0 if observed else 1.5) * (1.6 if lost.has("彈藥") else 1.0)
 	var n := int(alive[src.k])
 	var no_eyes := blind.has(title(src.grp, src.n))      # 這座陣地的觀測所被打掉了

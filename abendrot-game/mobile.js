@@ -48,7 +48,7 @@ export const MOB={
   H:['鋼管機身與星形引擎',180,8],P:[['r1','左旋翼',45,4,'rot'],['r2','右旋翼',45,4,'rot']],tg:null,ag:null},
  tz:{n:'Trauerzug 送葬列車',role:'fs',cat:'鐵道裝甲車',pre:'tz_',mv:'rail',v:5,see:110,rr:[40,80],mode:'auto',rng:110,clip:20,mt:.2,cd:4,pen:32,dmg:10,spd:70,sp:.02,tr:1.2,arc:null,
   H:['裝甲車體與引擎',480,30],P:[['tur','2 公分機砲砲塔與換匣臂',140,25,'tur'],['gun','2 公分機砲與同軸機槍',60,12,'gun'],['whl','鐵道車輪',120,20,'trk']],tg:'tur',ag:'gun'},
- ms:{n:'Mausoleum 陵寢',role:'fs',cat:'列車砲',pre:'ms_',mv:'rail',spur:1,stat:1,v:0,see:0,rr:[0,0],mode:'mort',end:1,blast:1,rng:900,min:120,cd:45,he:[16,120],sc:16,tr:3,arc:null,lbl:'列車砲落點',wl:'列車砲裝填',
+ ms:{n:'Mausoleum 陵寢',role:'fs',cat:'列車砲',pre:'ms_',mv:'rail',spur:1,stat:1,v:0,see:0,rr:[0,0],mode:'mort',end:1,blast:1,rng:2400,min:200,cd:45,he:[16,120],sc:16,tr:3,arc:null,lbl:'列車砲落點',wl:'列車砲裝填',
   H:['車架、裝填平台與發電機',900,40],P:[['gun','28 公分 K5 砲身',300,40,'gun'],['bog','前後轉向架',220,40,'trk']],tg:null,ag:null}};
 const SKIP=new Set(['tgc_gnd','tz_rail','ms_rail']);
 // 組裝：回傳和其他單位相同結構的 M（parts、root、body、tur、arm、muz…），kind 'm'

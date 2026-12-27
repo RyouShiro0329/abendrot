@@ -131,7 +131,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 					_used(u, b)
 		return
 	# 曲射：迫擊砲、火箭砲、海岸砲
-	if d > rng or d < float(s.get("min", 0)):
+	if not Spec.in_reach(s, d):
 		return
 	if mode == "coast" and not _in_arc(u, b, bearing):
 		return

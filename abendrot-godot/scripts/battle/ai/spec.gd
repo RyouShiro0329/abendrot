@@ -8,7 +8,7 @@ extends RefCounted
 
 ## 從射口往外打的混凝土砲廓：站到射口側面或背後就打不到（資料的 eid）
 const CASEMATES := ["c677", "h669", "r667", "m272"]
-## 榴彈砲近距離平射（主人 2026-12-26：圓形砲坑裡的重砲很空曠卻不會轉過來打）。戰區連動的曲射打不到 160 公尺內（battle/theater.gd），走到跟前時改成放平直接打。
+## 榴彈砲近距離平射（主人 2026-12-26：圓形砲坑裡的重砲很空曠卻不會轉過來打）。戰區連動的曲射打不到 160 公尺內（規格表的 min），走到跟前時改成放平直接打。
 ## 依據：德軍榴彈砲配有錐形裝藥反戰車彈（15 cm Gr 39 Hl/A，彈重約 25 公斤、初速約 460 公尺、500 公尺穿深資料寫 160～185 公釐），射速每分鐘 4 發。
 ## 換算照 docs/DESIGN.md「換算規則」；射程、傷害（錐形裝藥穿過去之後破壞力比同重的實心彈小，取和 8.8 公分相近）與轉速是判斷值。
 const DIRECT := {
@@ -36,6 +36,11 @@ static func role_ok(u: Unit, role: String) -> bool:
 		if str(x[4]) == role and u.parts.has(x[0]) and not (u.parts[x[0]] as Part).alive:
 			return false
 	return true
+
+## 曲射打不打得到離砲位 d 公尺的地方：min 是安全距離（砲彈信管來不及解除保險、爆風也會波及自己），rng 是最大射程。
+## 每種砲的數字與依據見 docs/DESIGN.md〈砲兵射程與安全距離〉
+static func in_reach(s: Dictionary, d: float) -> bool:
+	return d >= float(s.get("min", 0.0)) and d <= float(s.get("rng", INF))
 
 static func _alive(u: Unit, key: String) -> bool:
 	return u.parts.has(key) and (u.parts[key] as Part).alive
