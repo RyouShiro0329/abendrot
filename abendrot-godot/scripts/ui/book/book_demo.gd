@@ -136,17 +136,47 @@ func _move(dt: float) -> void:
 	unit.vel = Vector3(sin(_angle), 0, cos(_angle)) * speed
 
 ## 瞄準：角度照戰場上真正的來（主人 2026-12-23：碉堡裡的砲往天空打、砲管穿出去——原本自己編了仰角）
-##   方向：左右掃，範圍是規格表的射界 arc；沒寫射界的，有砲塔就掃一百四十度，沒有砲塔的固定砲只打正前方
+##   方向：左右掃，範圍是規格表的射界 arc；沒有全向砲塔的固定戰鬥室／無砲塔載具不亂甩砲管，改用轉車身示意。
 ##   仰角：照 ai/gunnery.gd——火箭砲 0.7、海岸砲 0.25、其餘（直射砲、迫擊砲、榴彈砲）都是平的
+func _gun_arc() -> float:
+	var mode := str(_spec.get("mode", ""))
+	if mode == "rock" and str(_spec.get("tg", "")) == "":
+		return 0.0                          # 固定火箭架（輓歌 mob_tk 等）：鎖死在車體兩側，只靠轉車身
+	if _spec.get("arc") != null:
+		return float(_spec.arc)
+	if unit.kind == "h":                    # 斷頭台（Fallbeil）固定戰鬥室重型驅逐戰車：無 sp.arc，限制在 ±9°
+		return 0.16
+	if unit.kind == "g" or unit.kind == "z":
+		return 0.35                         # 固定機槍碉堡／刺蝟
+	if unit.is_static and str(_spec.get("tg", "")) == "":
+		return 0.0
+	if unit.data.get("tur") is NodePath:
+		var tur := unit.get_node_or_null(unit.data.tur)
+		if tur and tur.get_child_count() == 1 and not (tur.get_child(0) is MeshInstance3D) and tur.get_child(0).get_child_count() == 0:
+			return 0.0                      # 空的虛擬砲塔節點（沒有實際可轉的砲塔／砲盾）
+	return 1.2
+
+func _hull_turn_demo() -> bool:
+	if move_kind(unit) != "drive":
+		return false
+	if unit.kind == "h":
+		return true                         # 斷頭台固定戰鬥室
+	if _spec.get("arc") != null and float(_spec.arc) <= 0.65:
+		return true                         # 墳丘（0.20）、墓穴（0.24）、輓歌（0.60）等有限射界／固定架載具
+	return false
+
 func _aim(dt: float, firing: bool) -> void:
 	var mode := str(_spec.get("mode", ""))
-	var arc := 1.2
-	if _spec.get("arc") != null:
-		arc = float(_spec.arc)
-	elif unit.is_static and not (unit.data.get("tur") is NodePath):
-		arc = 0.0
-	var sweep := sin(_t * (0.35 if firing else 0.7)) * minf(arc, 1.2)
-	unit.aim_yaw = rotate_toward(unit.aim_yaw, unit.yaw + sweep, dt * 2.0)
+	var arc := _gun_arc()
+	var phase := _t * (0.35 if firing else 0.7)
+	if _hull_turn_demo():
+		var hull_want := sin(phase) * 0.45  # 約 ±26° 轉動車身瞄準
+		unit.yaw = rotate_toward(unit.yaw, _angle + hull_want, dt * (0.65 if firing else 0.9))
+		var gun_sweep := sin(phase * 1.4) * minf(arc, 0.24) if arc > 0.0 else 0.0
+		unit.aim_yaw = rotate_toward(unit.aim_yaw, unit.yaw + gun_sweep, dt * 1.2)
+	else:
+		var sweep := sin(phase) * minf(arc, 1.2)
+		unit.aim_yaw = rotate_toward(unit.aim_yaw, unit.yaw + sweep, dt * 2.0)
 	var want := 0.7 if mode == "rock" else (0.25 if mode == "coast" else 0.0)
 	unit.pitch = lerpf(unit.pitch, want, minf(1.0, dt * 2.5))
 
@@ -166,6 +196,7 @@ class Weapon:
 	var shots := 0               # 這次展示打了幾發（測試用）
 	var tier := 0                # 口徑等級（fx/gunfire.gd）
 	var lob := "how"             # 曲射砲的種類：mort、how、coast
+	var fixed_hull := false      # 固定在車體上的副砲（例如墓碑 7.5 cm）：只沿車體朝向 unit.yaw 發射
 
 func _weapon(paths: Array, kind: String, gap: float, count := 1, rest := 3.0, big := false, first := 0.6) -> void:
 	var w := Weapon.new()
@@ -233,7 +264,16 @@ func _arm() -> void:
 		if d.get("muzP") is Dictionary:
 			_weapon((d.muzP as Dictionary).values(), "salvo", 0.35, 4, 7.0, false, 2.6)
 	if d.get("muzH") is NodePath:
-		_weapon([d.muzH], "lob", 6.0, 1, 0.0, true, 2.0)
+		var sc: Variant = _spec.get("sec")
+		if sc is Dictionary:
+			var sc_dmg := float(sc.get("dmg", 88.0))
+			_weapon([d.muzH], "gun", clampf(float(sc.get("cd", 5.2)), 1.5, 9.0), 1, 0.0, sc_dmg >= 80.0, 2.0)
+			if not _weapons.is_empty():
+				var sw := _weapons[_weapons.size() - 1]
+				sw.fixed_hull = true
+				sw.tier = Gunfire.tier(sc_dmg, true)
+		else:
+			_weapon([d.muzH], "lob", 6.0, 1, 0.0, true, 2.0)
 	for key: String in ["muzR", "bmuz"]:
 		if d.get(key) is NodePath:
 			_weapon([d[key]], "salvo", 0.5, 2, 8.0, true, 1.5)
@@ -261,7 +301,16 @@ func _fire(dt: float) -> void:
 ## 打一發：砲口特效、聲音、後座都叫戰場用的那一份（fx/gunfire.gd），所以和實戰看到的一樣；彈頭飛出去的樣子也照畫
 func _shoot(w: Weapon, m: Node3D) -> void:
 	var at := m.global_position
-	var dir := Vector3(sin(unit.aim_yaw) * cos(unit.pitch), sin(unit.pitch), cos(unit.aim_yaw) * cos(unit.pitch))
+	var mode := str(_spec.get("mode", ""))
+	if (mode == "mort" or mode == "rock") and m.get_parent() is MeshInstance3D:
+		var pm := m.get_parent() as MeshInstance3D
+		if pm.mesh:
+			var bb := pm.mesh.get_aabb()
+			if bb.end.z - m.position.z > 0.15:
+				at = pm.to_global(Vector3(m.position.x, bb.get_center().y, bb.end.z))
+	var yaw_use := unit.yaw if w.fixed_hull else unit.aim_yaw
+	var pitch_use := 0.0 if w.fixed_hull else unit.pitch
+	var dir := Vector3(sin(yaw_use) * cos(pitch_use), sin(pitch_use), cos(yaw_use) * cos(pitch_use))
 	var fx := stage.fx
 	match w.kind:
 		"flame":                   # 噴火：一道往前噴的火舌
