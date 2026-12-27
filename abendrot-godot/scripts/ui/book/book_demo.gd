@@ -48,7 +48,8 @@ static func move_kind(u: Unit) -> String:
 	return ""
 
 func _can_fire() -> bool:
-	if "yjo".contains(str(unit.data.get("kind", "-"))):      # 機庫、油庫、指揮所、雷達站、發射井這類設施沒有武器
+	var kind := str(unit.data.get("kind", "-"))
+	if "yjoz".contains(kind):       # 機庫、油庫、指揮所、雷達站、發射井與自爆車（Igel）沒有武器
 		return false
 	return not _muzzles.is_empty() and str(_spec.get("mode", "")) != "obs"
 
@@ -241,22 +242,36 @@ func _arm() -> void:
 				_weapon([sl.get("muz")], "gun", float(Arsenal.SHELLS.ap.cd), 1, 0.0, true)
 	else:
 		var main: Array = [d.get("muz")]
+		var kind := str(d.get("kind", ""))
+		var sub := str(d.get("sub", ""))
 		for key: String in ["muzQ", "muzW"]:
 			if d.get(key) is Array:
 				main = d[key]
 		var cd := float(_spec.get("cd", 4.0))
-		if mode == "flame":
+		if kind == "r" and sub == "M":
+			pass                           # 導彈車廂（Raketenwagen）只有 muzR 大型導彈，沒有主砲
+		elif mode == "flame":
 			_weapon(main, "flame", 0.05)
-		elif mode == "mg":
-			_weapon(main, "burst", float(_spec.get("mt", 0.1)), 15, 1.3)
+		elif mode == "mg" or kind == "g":
+			_weapon(main, "burst", float(_spec.get("mt", 0.06 if kind == "g" else 0.1)), 15, 1.3)
+		elif kind == "n":
+			_weapon(main, "burst", 0.08, 10, 1.4)       # Spinne 雙聯機槍
+		elif kind == "r" and sub == "L":
+			_weapon(main, "burst", 0.1, 12, 2.0)        # Panzerlok 車頂小機槍塔
+		elif kind == "c" or kind == "s":
+			_weapon(main, "burst", 0.12, 8, 2.4)        # 指揮機／偵察艇自衛機槍
 		elif mode == "auto" or d.get("muzQ") is Array:
 			_weapon(main, "burst", 0.14, int(_spec.get("clip", 8)), maxf(cd, 2.0))
 		elif d.get("air", false):
 			_weapon(main, "burst", 0.1, 8, 3.0)
 		elif mode == "rock":
 			_weapon(main, "salvo", 0.3, 6, minf(cd, 9.0), true, 1.0)
-		elif INDIRECT.has(mode):
-			_weapon(main, "lob", clampf(cd, 2.0, 9.0), 1, 0.0, mode != "mort" or float(_spec.get("dmg", 0.0)) >= 80.0)
+		elif d.get("muzW") is Array:
+			_weapon(main, "burst", 0.28, 3, 4.0, true)  # Dreizack 三聯裝火砲
+			if not _weapons.is_empty():
+				_weapons[_weapons.size() - 1].tier = Gunfire.HEAVY
+		elif INDIRECT.has(mode) or kind == "a":
+			_weapon(main, "lob", clampf(cd if kind != "a" else 5.5, 2.0, 9.0), 1, 0.0, kind == "a" or mode != "mort" or float(_spec.get("dmg", 0.0)) >= 80.0)
 		else:
 			_weapon(main, "gun", clampf(cd, 1.5, 9.0), 1, 0.0, bool(d.get("big", false)) or float(_spec.get("dmg", 90.0)) >= 80.0)
 		if d.get("muz2") is NodePath and d.get("muz2") != d.get("muz") and unit.parts.has("mg"):
