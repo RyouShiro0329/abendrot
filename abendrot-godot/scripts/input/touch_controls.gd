@@ -238,6 +238,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 				_out[ev.index] = true
 			_cancel[who] = _out[ev.index] and far < cancel_radius
 			aimed.emit(_css(ev.relative))
+		elif who != "none" and bool(Game.settings.get("btn_look", false)):
+			looked.emit(_css(ev.relative))
 	elif ev is InputEventMouseButton and ev.pressed and (ev.button_index == MOUSE_BUTTON_WHEEL_UP or ev.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 		wheeled.emit(1.1 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)   # 電腦：滾輪縮放
 	elif ev is InputEventKey and not ev.echo:

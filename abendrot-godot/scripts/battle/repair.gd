@@ -52,8 +52,9 @@ func setup(p: PlayerControl) -> void:
 	pilot = p
 	unit = p.unit
 	combat = p.combat
-	room = BASE + ((4 if Progress.has("aY") else 3) if p.back == "rep" else 0) + (ITEM if p.carried == "repair" else 0)
-	spares = room
+	var start := BASE + ((4 if Progress.has("aY") else 3) if p.back == "rep" else 0) + (ITEM if p.carried == "repair" else 0)
+	spares = start
+	room = maxi(5, start)
 
 # ───────────── 損壞分級 ─────────────
 
