@@ -1,8 +1,8 @@
 // 探照燈（scripts/battle/searchlight.gd）：同一支畫兩種東西。
-// pool＝0：空中的光柱，中間密、邊緣疏，離燈越遠越淡；pool＝1：照在地上的光圈，中間亮、邊緣散開。
+// pool＝0：空中的光柱，中間密、邊緣疏，離燈越遠越淡；pool＝1：照在地上的光圈，中間密，邊緣一圈實線。
 // 不用半透明：照網點挖空，亮的地方是實色（docs/ART_STYLE.md：煙、火用網點鏤空）。
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+render_mode unshaded, cull_disabled, shadows_disabled;
 #include "common.gdshaderinc"
 uniform float pool = 0.;
 uniform float power = 1.;         // 剛點亮、快熄滅時變淡
@@ -22,10 +22,11 @@ void fragment() {
 	if (pool > .5) {
 		float r = length(UV);
 		if (r > 1.) discard;
-		k = (1. - smoothstep(.55, 1., r)) * .42;
+		float px = max(fwidth(r), .001);
+		k = r > 1. - max(.035, px * 1.2) ? 1. : mix(.5, .26, smoothstep(.2, .9, r));      // 邊緣一圈實線：遠看也分得出照到哪裡
 	} else {
 		float face = abs(dot(normalize(v_n), normalize(v_view)));
-		k = smoothstep(.05, .9, face) * mix(.30, .05, UV.y);
+		k = smoothstep(.05, .9, face) * mix(.42, .10, UV.y);
 	}
 	if (bayer(FRAGCOORD.xy) > k * power) discard;
 	ALBEDO = to_unshaded(tint);
