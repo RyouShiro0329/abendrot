@@ -196,6 +196,7 @@ class Weapon:
 	var shots := 0               # 這次展示打了幾發（測試用）
 	var tier := 0                # 口徑等級（fx/gunfire.gd）
 	var lob := "how"             # 曲射砲的種類：mort、how、coast
+	var fixed_hull := false      # 固定在車體上的副砲（例如墓碑 7.5 cm）：只沿車體朝向 unit.yaw 發射
 
 func _weapon(paths: Array, kind: String, gap: float, count := 1, rest := 3.0, big := false, first := 0.6) -> void:
 	var w := Weapon.new()
@@ -263,7 +264,16 @@ func _arm() -> void:
 		if d.get("muzP") is Dictionary:
 			_weapon((d.muzP as Dictionary).values(), "salvo", 0.35, 4, 7.0, false, 2.6)
 	if d.get("muzH") is NodePath:
-		_weapon([d.muzH], "lob", 6.0, 1, 0.0, true, 2.0)
+		var sc: Variant = _spec.get("sec")
+		if sc is Dictionary:
+			var sc_dmg := float(sc.get("dmg", 88.0))
+			_weapon([d.muzH], "gun", clampf(float(sc.get("cd", 5.2)), 1.5, 9.0), 1, 0.0, sc_dmg >= 80.0, 2.0)
+			if not _weapons.is_empty():
+				var sw := _weapons[_weapons.size() - 1]
+				sw.fixed_hull = true
+				sw.tier = Gunfire.tier(sc_dmg, true)
+		else:
+			_weapon([d.muzH], "lob", 6.0, 1, 0.0, true, 2.0)
 	for key: String in ["muzR", "bmuz"]:
 		if d.get(key) is NodePath:
 			_weapon([d[key]], "salvo", 0.5, 2, 8.0, true, 1.5)
@@ -291,7 +301,16 @@ func _fire(dt: float) -> void:
 ## 打一發：砲口特效、聲音、後座都叫戰場用的那一份（fx/gunfire.gd），所以和實戰看到的一樣；彈頭飛出去的樣子也照畫
 func _shoot(w: Weapon, m: Node3D) -> void:
 	var at := m.global_position
-	var dir := Vector3(sin(unit.aim_yaw) * cos(unit.pitch), sin(unit.pitch), cos(unit.aim_yaw) * cos(unit.pitch))
+	var mode := str(_spec.get("mode", ""))
+	if (mode == "mort" or mode == "rock") and m.get_parent() is MeshInstance3D:
+		var pm := m.get_parent() as MeshInstance3D
+		if pm.mesh:
+			var bb := pm.mesh.get_aabb()
+			if bb.end.z - m.position.z > 0.15:
+				at = pm.to_global(Vector3(m.position.x, bb.get_center().y, bb.end.z))
+	var yaw_use := unit.yaw if w.fixed_hull else unit.aim_yaw
+	var pitch_use := 0.0 if w.fixed_hull else unit.pitch
+	var dir := Vector3(sin(yaw_use) * cos(pitch_use), sin(pitch_use), cos(yaw_use) * cos(pitch_use))
 	var fx := stage.fx
 	match w.kind:
 		"flame":                   # 噴火：一道往前噴的火舌
