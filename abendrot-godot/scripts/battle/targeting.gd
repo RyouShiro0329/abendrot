@@ -129,7 +129,7 @@ func _fix_part() -> void:
 	part_key = leg if keys.has(leg) else ("hull" if keys.has("hull") else (keys[0] if not keys.is_empty() else "hull"))
 
 ## 每幀呼叫：鎖著打不穿的工事時找弱點。eye 從哪裡看出去、speed 初速、pen 穿深、own 自己的命中外形
-## 換部位要有把握才換，免得在射口邊緣來回跳：看不到現在這個，連續兩次才放掉，放掉的一陣子不換回去；看到更值得打的，也要連續兩次才換過去。
+## 換部位要有把握才換，免得在射口邊緣來回跳：看不到現在這個，連續兩次才放掉，放掉的一陣子不換回去；看到更值得打的、或同一個部位要換一個點，也要連續兩次才換過去。
 func scout(space: PhysicsDirectSpaceState3D, eye: WeakSpot.Eye, speed: float, pen: float, own: Array[RID], dt: float) -> void:
 	if foe == null or not foe.alive or not WeakSpot.needed(foe):
 		no_spot = false
@@ -152,6 +152,10 @@ func scout(space: PhysicsDirectSpaceState3D, eye: WeakSpot.Eye, speed: float, pe
 		no_spot = got.is_empty()
 		return
 	if on and not got.is_empty() and got.key == part_key:
+		# 同一個部位換一個點也要連續兩次：砲開火後座時，瞄著的點會被牆擋住零點幾秒，馬上換就會跳過去又跳回來
+		if (got.at as Vector3).distance_to(aim_point()) > 0.15 and _misses == 0:
+			_misses = 1
+			return
 		_misses = 0
 		_rise = 0
 		no_spot = false

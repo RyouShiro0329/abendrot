@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read          # 查 Android 那邊這次是第幾版
 concurrency:
   group: windows-exe
   cancel-in-progress: true
@@ -42,9 +43,21 @@ jobs:
           T=~/.local/share/godot/export_templates/$GODOT.stable
           mkdir -p $T && cp ~/godot-cache/version.txt ~/godot-cache/windows_*.exe $T/
       - name: 打包
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           cd abendrot-godot
+          # 版本號跟 Android 版同一個編號（android-apk.yml 的 CODE）：找同一個提交的那次執行；沒有（只改了這支流程）就用最新一次
+          Q="repos/$GITHUB_REPOSITORY/actions/workflows/android-apk.yml/runs"
+          N=
+          for I in 1 2 3 4 5 6; do
+            N=$(gh api "$Q?head_sha=$GITHUB_SHA&per_page=1" -q '.workflow_runs[0].run_number // empty'); [ -n "$N" ] && break; sleep 5
+          done
+          [ -n "$N" ] || N=$(gh api "$Q?per_page=1" -q '.workflow_runs[0].run_number')
+          CODE=$((100 + N))
+          printf '{"code":%s,"name":"0.%s.0"}\n' "$CODE" "$CODE" > apk_version.json
+          echo "第 $CODE 版"
           godot --headless --path . --import >/dev/null 2>&1 || true
           mkdir -p "$RUNNER_TEMP/win"
           godot --headless --path . --export-release Windows "$RUNNER_TEMP/win/abendrot.exe" 2>&1 | grep -v "Storing File" | tail -20

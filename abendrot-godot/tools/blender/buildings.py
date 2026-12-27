@@ -20,6 +20,19 @@ GREY = rgb(0x6c7f86); GLASS = rgb(0x2e3438); RED = rgb(0xe7604a); BRASS = rgb(0x
 DOOR = rgb(0x55584f); HULL_DARK = rgb(0x46545c); HULL_LIGHT = rgb(0x8a9a9c); MARK = rgb(0xd8d2bd)
 STL, WD, CN, CV = 2, 5, 6, 6
 
+ROUND, BOLT = 10, .07       # 圓管最多幾邊、多小的螺栓不做：鏡頭在 44 公尺外，再細也看不到，只會拖慢手機（2026-12-27 四萬面降到兩萬多）
+_tube = tube
+def tube(m, pts, rad, col, n=8, **k): _tube(m, pts, rad, col, n=min(n, ROUND), **k)
+
+def prism(m, poly, y0, y1, col, kind=STL):
+    """xz 平面上的凸多邊形沿 y 拉成柱體（照屋頂斜度做的山牆、屋簷封板）。"""
+    n = len(poly); area = sum(poly[i][0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * poly[i][1] for i in range(n))
+    if area < 0: poly = poly[::-1]                      # 統一成逆時針，面才會朝外
+    vs = [V((x, y, z)) for y in (y0, y1) for x, z in poly]; fs = []
+    for i in range(1, n - 1): fs += [[0, i, i + 1], [n, n + i + 1, n + i]]
+    for i in range(n): j = (i + 1) % n; fs += [[i, n + i, n + j], [i, n + j, j]]
+    m.add(vs, fs, [col] * len(vs), kind, smooth=False)
+
 def tube_axis(m, a, b, r0, r1, col, n=12, kind=STL, cap=True):
     """兩點間的平滑圓管（可指定段數）。"""
     tube(m, [a, b], [r0, r1], col, n=n, kind=kind, cap=cap)
@@ -55,7 +68,8 @@ def wheel(m, center, normal, radius, tube_r, col, n=16, spokes=4, kind=STL):
         tube(m, [c, p2], [tube_r * .75, tube_r * .75], col, n=6, kind=kind)
 
 def bolt_ring(m, center, normal, ring_r, bolt_r, count, col, height=.06, n=6, kind=STL):
-    """沿圓周排列一圈螺栓／鉚釘頭（大幅提升油槽、法蘭、排氣罩近看細節）。"""
+    """沿圓周排列一圈螺栓／鉚釘頭。太小的（小於 BOLT）不做。"""
+    if bolt_r < BOLT: return
     c = V(center); ax = V(normal).normalized()
     u = ax.cross(V((0, 0, 1)) if abs(ax.z) < .9 else V((1, 0, 0))).normalized()
     w = ax.cross(u)
@@ -320,16 +334,16 @@ def hangar():
     tube(m, [(rx, ry - .82, rz + 4.6), (rx, ry - .88, rz + 4.6)], [1.85, 1.92], HULL_DARK, n=18, kind=STL)
     tube(m, [(rx, ry - .85, rz + 4.6), (rx, ry - 1.9, rz + 4.6)], [.06, .06], BRASS, n=8, kind=STL)
     tube(m, [(rx - 2.2, ry, rz - .4), (rx - 2.2, ry, rz + 6.4)], [.05, .025], STEEL, n=6, kind=STL)
-    # 屋頂檢修護欄與後牆安全爬梯
-    railing_seg(m, (-15.5, 11.8), (15.5, 11.8), SLAB_Z + 5.7, 1.0, STEEL, posts=12, kind=STL)
+    # 後牆安全爬梯
     ladder(m, 14.5, 12.42, SLAB_Z, SLAB_Z + 5.9, (0, 1), STEEL, cage=True, kind=STL)
-    # 後山牆與前額牆
-    box(m, (21.6, .85, 1.5), (0, 11.85, SLAB_Z + 6.15), CON[0], kind=CN)
-    box(m, (12.0, .85, 1.4), (0, 11.85, SLAB_Z + 7.6), CON[1], kind=CN)
-    box(m, (5.2, .85, 1.1), (0, 11.85, SLAB_Z + 8.9), CON[1], kind=CN)
+    # 後山牆、前額牆與兩側屋簷：照屋頂的斜度做到頂，頂端埋進屋面裡。原本是一階一階的方塊，和斜屋頂之間留下三角形的洞，
+    # 側牆頂和屋簷之間也有一條縫，從外面直接看穿（主人 2026-12-27：「補上那些奇怪的漏洞」）
+    eave = lambda x: SLAB_Z + 10.52 - abs(x) * 4.7 / 16.4      # 屋面中心線的高度
+    prism(m, [(-16.2, SLAB_Z + 5.4), (16.2, SLAB_Z + 5.4), (16.2, eave(16.2)), (0, eave(0)), (-16.2, eave(16.2))], 11.425, 12.275, CON[0], kind=CN)
+    prism(m, [(-10.4, eave(10.4)), (10.4, eave(10.4)), (0, eave(0))], -10.925, -10.075, CAMO[1], kind=STL)
+    for sx in (-1, 1): prism(m, [(sx * 15.3, SLAB_Z + 5.4), (sx * 16.2, SLAB_Z + 5.4), (sx * 16.2, eave(16.2)), (sx * 15.3, eave(15.3))], -10.9, 11.4, CON[1], kind=CN)
+    for sx in (-1, 1): box(m, (.9, .95, 5.5), (sx * 15.75, -10.45, SLAB_Z + 2.75), CON[0], kind=CN)      # 門柱與側牆之間的轉角
     louvers(m, (0, 12.32, SLAB_Z + 7.0), 6.2, 1.15, .18, 'y', 5, DARK, STEEL, kind=STL)
-    box(m, (15.2, .85, 1.25), (0, -10.5, SLAB_Z + 8.05), CAMO[1], kind=STL)
-    box(m, (6.8, .85, 0.95), (0, -10.5, SLAB_Z + 9.05), CAMO[2], kind=STL)
     louvers(m, (0, -10.98, SLAB_Z + 8.15), 8.2, .95, .14, 'y', 4, HULL_DARK, STEEL, kind=STL)
     # 機庫後牆內部：4 座 AI 訊號接收／調度伺服器機櫃＋黃銅電纜橋（讓裡面看起來就是全自動 AI 中樞！）
     for i, x in enumerate((-6.2, -3.8, 3.8, 6.2)):

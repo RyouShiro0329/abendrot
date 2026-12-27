@@ -31,6 +31,7 @@ func _draw() -> void:
 	if texture:
 		draw_texture_rect(texture, Rect2(Vector2.ZERO, size), false, Color(0.92, 0.92, 0.92))
 	var at := func(x: float, z: float) -> Vector2: return MapGeo.on_map(x, z) * size
+	MapArt.railway(self, hud.map.key, at, maxf(2.0, u * 0.13))
 	for w in combat.wrecks:
 		if is_instance_valid(w):
 			draw_circle(at.call(w.pos.x, w.pos.z), maxf(1.2, u * 0.09), Color(0.55, 0.52, 0.47))

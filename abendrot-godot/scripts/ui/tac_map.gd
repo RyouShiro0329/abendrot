@@ -118,6 +118,7 @@ func _draw() -> void:
 	if texture:
 		draw_texture_rect(texture, full, false, Color(0.8, 0.8, 0.8))
 	var u := size.y / 26.0
+	MapArt.railway(self, map.key, _at, maxf(3.0, u * 0.2))
 	var fs := maxi(13, roundi(u * 0.62))          # 明體：照畫面大小，不必對齊 12 的倍數
 	var grid := Color(0.94, 0.9, 0.8, 0.18)
 	var cell := full.size / Vector2(MapGeo.cols, MapGeo.rows)

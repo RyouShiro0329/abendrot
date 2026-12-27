@@ -6,6 +6,7 @@ signal picked(index: int)
 
 var zones: Array = []            # 地圖資料的 dz：[{n, p: [x, z]}…]
 var selected := 0
+var _key := ""
 var _tex: ImageTexture
 var _origin := Vector2.ZERO
 var _size := Vector2.ONE
@@ -13,6 +14,7 @@ var _size := Vector2.ONE
 func _init(map_key: String, list: Array, now: int) -> void:
 	zones = list
 	selected = now
+	_key = map_key
 	var t: TerrainData = load("res://assets/maps/%s/terrain.res" % map_key)
 	_origin = t.ground_origin
 	_size = t.ground_size
@@ -43,6 +45,7 @@ func _gui_input(ev: InputEvent) -> void:
 func _draw() -> void:
 	var r := _rect()
 	draw_texture_rect(_tex, r, false)
+	MapArt.railway(self, _key, _at, maxf(2.0, r.size.y / 130.0))
 	draw_rect(r, UiTheme.DIM, false, 1.0)
 	var k := r.size.y / 30.0
 	for i in zones.size():

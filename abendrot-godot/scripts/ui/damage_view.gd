@@ -113,7 +113,7 @@ func show_unit(u: Unit) -> void:
 			u._body.rotation = Vector3.ZERO
 	var box := AABB()
 	var first := true
-	var inv := (u._root.global_transform if self_view and u._root else _frame()).affine_inverse()      # 座機：照模型實際擺的方向取（yaw 這一刻可能已經改了、模型還沒跟上）
+	var inv := u._root.global_transform.affine_inverse() if self_view and u._root else _still()      # 座機：照模型實際擺的方向取（yaw 這一刻可能已經改了、模型還沒跟上）
 	var part_ids := {}
 	for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
 		if not mi.is_visible_in_tree() or mi.mesh == null or mi.layers & Gfx.LAYER_IDENT:   # 戰場的編號分身不用複製
@@ -158,12 +158,16 @@ func show_unit(u: Unit) -> void:
 func flash(world_pos: Vector3) -> void:
 	if subject == null:
 		return
-	_flash_at = _frame().affine_inverse() * world_pos
+	_flash_at = _still() * world_pos
 	_flash_t = 0.0
 
 ## 替身用的座標：以單位腳下為原點。座機的還要轉成車頭固定朝 +Z
 func _frame() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, subject.yaw) if self_view else Basis.IDENTITY, subject.pos)
+
+## 從世界座標換到替身的座標。敵機扣掉順著坡面的傾斜：主人指定這個螢幕不能改，車身照原本的樣子水平畫（tests/foe-screen.gd）
+func _still() -> Transform3D:
+	return _frame().affine_inverse() * (Transform3D.IDENTITY if self_view else subject.unslope())
 
 func _color(p: Part) -> Color:
 	if p == null:
@@ -186,7 +190,7 @@ func _process(dt: float) -> void:
 		_flash.visible = false
 		_ring.visible = false
 		return
-	var inv := _frame().affine_inverse()
+	var inv := _still()
 	for c in _clones:
 		var mi: MeshInstance3D = c[0]
 		var part: Part = c[2]

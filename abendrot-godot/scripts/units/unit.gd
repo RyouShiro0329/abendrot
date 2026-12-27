@@ -63,6 +63,10 @@ var _burn_tick := 0.0
 
 static var _shapes := {}         # 模型 → 命中外形（同一種模型共用一份）
 
+## 任務目標的建築（機庫、油庫、指揮所、雷達站…）
+func is_building() -> bool:
+	return kind != "" and "yogj".contains(kind)
+
 ## 靠腿走路的（座機、多足機甲）：爬得上矮坎
 func has_legs() -> bool:
 	return not _legs.is_empty()
@@ -124,9 +128,9 @@ func _ready() -> void:
 		_leg_room = minf(_leg_room, l.room(body_height()))
 		groups[l.grp] = true
 	_leg_groups = groups.size()
-	# 混凝土工事與火砲陣地不會晃（主人 2026-12-19）：擺好之後就不必每幀更新
+	# 混凝土工事、火砲陣地與建築不會晃、不會跟著坡面歪（主人 2026-12-19）：擺好之後就不必每幀更新
 	var sp: Dictionary = data.get("sp", {}) if data.get("sp") is Dictionary else {}
-	is_static = data.get("kind", "") == "e" or sp.get("stat", false)
+	is_static = kind == "e" or is_building() or sp.get("stat", false)
 
 ## 命中外形：跟著模型動的靜態碰撞體。有簡化外形就用簡化的，沒有就用模型本身的三角形。
 func _add_hit_body(mi: MeshInstance3D, part: Part) -> void:
@@ -360,6 +364,14 @@ func _gait(dt: float) -> void:
 ## 是不是順著坡面貼地走的地面載具（戰車、驅逐車、卡車、半履帶機車等；不含固定工事、雙足／多足、飛行器、列車與站在登陸艇上的）
 func _ground_vehicle() -> bool:
 	return not is_static and not is_player and _legs.is_empty() and not data.get("air", false) and not data.get("hover", false) and kind != "r" and not riding()
+
+## 把「順著坡面傾斜」扣掉的變換（世界座標）：敵人命中螢幕用，那個畫面照主人定案的樣子畫，車身不跟著地面歪（ui/damage_view.gd）
+func unslope() -> Transform3D:
+	if _body == null or _slope == Vector2.ZERO:
+		return Transform3D.IDENTITY
+	var up := (_body.get_parent() as Node3D).global_transform
+	var level := Transform3D(Basis.from_euler(_body.rotation - Vector3(_slope.x, 0.0, _slope.y)).scaled_local(_body.scale), _body.position)
+	return up * level * _body.global_transform.affine_inverse()
 
 ## 身體高度、前傾、砲塔與火砲角度，再解出每條腿的關節
 func _pose(dt: float) -> void:

@@ -325,7 +325,7 @@ func _supplies() -> void:
 
 ## 這具殘骸拆不拆得出備件：重型車輛、而且沒有殉爆才有（碉堡、砲位、建築、飛機、輕型車輛沒有能用的零件）
 static func strippable(w: Unit) -> bool:
-	return not w.burnt and not w.is_static and not "eyj".contains(w.kind) and not w.data.get("air", false) and w.hull() != null and w.hull().max_hp >= HEAVY
+	return not w.burnt and not w.is_static and not w.data.get("air", false) and w.hull() != null and w.hull().max_hp >= HEAVY
 
 ## 走到空投維修箱旁邊：備件補滿（一個箱子一次）。回傳箱子用完了沒有：還有裝甲板要換就留著；什麼都不缺也留著，不要白白用掉
 func take_crate(c: Node3D) -> bool:

@@ -1,6 +1,6 @@
 # 自動打包 Android 版 APK：main 有 Godot 版的更新就重新打包，用固定金鑰簽章，放到 GitHub 的「apk-latest」發行版。
 # 手機下載網址（固定不變）：https://github.com/RyouShiro0329/abendrot/releases/download/apk-latest/abendrot.apk
-# 版本號（versionCode）每次加一，所以新版可以直接覆蓋安裝，存檔保留。金鑰見 android-key.yml。
+# 版本號（versionCode＝100＋這支流程的執行編號）每次加一；Windows 版與網頁版也跟著用這個編號，所以新版可以直接覆蓋安裝，存檔保留。金鑰見 android-key.yml。
 # 同一個發行版還放 game.pck 與 update.json：遊戲內更新用（App 在標題畫面下載資料包，不用重新安裝 APK；見 abendrot-godot/scripts/boot/boot.gd）。
 # apk_version.json 留給還沒有遊戲內更新的舊版 App 看（它們會開瀏覽器下載 APK）。
 # 用 Gradle 打包（裝得進 Google 登入外掛），Google 登入認的是這把金鑰的 SHA-1（已登記在 Firebase／Google Cloud）。
@@ -74,7 +74,7 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           cd abendrot-godot
           CODE=$((100 + ${{ github.run_number }}))
-          VER="0.10.${{ github.run_number }}"
+          VER="0.$CODE.0"          # 遊戲裡顯示 v0.$CODE.0（scripts/release.gd）
           printf '{"code":%s,"name":"%s"}\n' "$CODE" "$VER" > apk_version.json
           sed -i "s/^version\/code=.*/version\/code=$CODE/; s/^version\/name=.*/version\/name=\"$VER\"/" export_presets.cfg
           godot --headless --path . --import >/dev/null 2>&1 || true

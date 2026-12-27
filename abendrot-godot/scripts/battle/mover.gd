@@ -18,6 +18,11 @@ static func _unit_boxes(u: Unit) -> Array:
 	if u.has_meta("_obbs"):
 		return u.get_meta("_obbs")
 	var out: Array = []
+	for w: Array in u.data.get("walls", []):         # 外框裡有空地的建築：牆與機具一塊一塊記（tools/import_buildings.gd 的 walls）
+		out.append([w[0], AABB(Vector3(w[1], 0, w[2]), Vector3(w[3] - w[1], 1, w[4] - w[2]))])
+	if not out.is_empty():
+		u.set_meta("_obbs", out)
+		return out
 	var by_part := {}
 	var root := u.get_node_or_null(u.data.root) as Node3D if u.data.get("root") is NodePath else null
 	if root:
@@ -37,6 +42,15 @@ static func _unit_boxes(u: Unit) -> Array:
 		out.append([pk, by_part[pk]])
 	u.set_meta("_obbs", out)
 	return out
+
+## 這個部位的模型是不是已經不在原地了（飛走或整個炸光）
+static func _gone(p: Part) -> bool:
+	if p.alive:
+		return false
+	for m in p.meshes:
+		if is_instance_valid(m) and m.visible and m.has_node("Hit"):
+			return false
+	return true
 
 ## 把 u 推出旋轉矩形外殼（OBB，只在水平 XZ 平面處理）。在框內也沿最近那面牆推回外面。
 static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
@@ -121,8 +135,8 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 			if rnode and rnode.is_inside_tree() and o.pos.distance_to(u.pos) < 42.0:
 				for entry: Array in _unit_boxes(o):
 					var pk: String = entry[0]
-					if pk != "hull" and o.parts.has(pk) and not (o.parts[pk] as Part).alive:
-						continue                     # 已被打爆的室外機／發電機不再擋路
+					if pk != "hull" and o.parts.has(pk) and _gone(o.parts[pk]):
+						continue                     # 炸光、飛走的部位不再擋路；燒焦但還立在那裡的照樣擋
 					_obb_push(u, radius, rnode.global_transform, entry[1] as AABB)
 				continue
 		var dx := u.pos.x - o.pos.x

@@ -181,7 +181,7 @@ BASE = {'emp_c677': ('casemate', 5.8, 9.6, -10.8, 6.2), 'emp_h669': ('casemate',
         'emp_tbmg': ('flush', 4.5), 'emp_tbmo': ('flush', 4.5), 'emp_tbr35': ('flush', 4.5),
         'emp_fmg': ('pit', 7.2), 'emp_gw34': ('pit', 6.4), 'emp_fv38': ('pit', 8.4), 'emp_opel': ('pit', 8.0),
         'emp_pak40': ('pit', 8.0), 'emp_pak43': ('pit', 10.5), 'emp_flak88': ('pit', 11.5), 'emp_sfh': ('pit', 10.0), 'emp_nw41': ('pit', 9.0),
-        'emp_battgen': ('flush', 9.0), 'flugzeughalle': ('flush', 28.0), 'treibstofflager': ('flush', 13.0), 'gefechtsstand': ('flush', 18.0), 'radarstation': ('flush', 8.0), 'mob_ms': ('flush', 0.1)}   # flush＝整平成地坪
+        'emp_battgen': ('flush', 9.0), 'flugzeughalle': ('flush', 26.0), 'treibstofflager': ('flush', 10.0), 'gefechtsstand': ('flush', 18.0), 'radarstation': ('flush', 8.0), 'mob_ms': ('flush', 0.1)}   # flush＝整平成地坪
 
 def stamp(h, x, z, yaw, spec):
     R = 34; i0, j0 = int(x - GX0), int(z - GZ0)
@@ -469,6 +469,8 @@ def thing(model, x, z, yaw, kind='solid', r=0.0, col=STONE_C, **kw):
     props.append(dict(model=model, x=round(float(x), 2), z=round(float(z), 2), yaw=round(float(yaw), 3), kind=kind, r=r, col=col, **kw))
     if r > 0: taken.append((x, z, r))
 # 鐵軌是沿著曲線連續產生的網格（兩條鋼軌是連續的長條、枕木照切線方向排），高度照整平後的地面：轉彎處不會有縫，也不會一段高一段低。
+# 粗細是照畫面調的（主人 2026-12-27 問「是不是忘記佈置鐵軌」：原本鋼軌 9 公分寬又和枕木一樣暗、枕木一根貼一根，44 公尺外的鏡頭只看得到一條咖啡色帶子）：
+# 軌頭加寬到 20 公分、頂面是車輪磨亮的鋼色、側面生鏽；枕木一公尺一根，中間露出淺色道碴。
 prop_bin = bytearray()
 def add_mesh(tris, origin, **kw):
     """tris：[(三個頂點, 顏色, 零件編號, 材質種類)]，頂點是世界座標；寫進 props.bin（排法同 tools/mesh_io.gd），回傳物件資料。三角形給的是逆時針朝外，寫出去時反過來（Godot 的正面是順時針）。"""
@@ -481,7 +483,7 @@ def add_mesh(tris, origin, **kw):
     prop_bin.extend(struct.pack('<II', len(Pn), len(Pn)) + np.array(Pn, '<f4').tobytes() + np.array(Nn, '<f4').tobytes() + np.array(In, 'u1').tobytes() + np.array(Cn, '<f4').tobytes() + np.arange(len(Pn), dtype='<i4').tobytes())
     props.append(dict(kind='flat', r=0, col=0x4b4a46, x=round(float(origin[0]), 2), z=round(float(origin[2]), 2), t=[float(origin[0]), float(origin[1]), float(origin[2])], q=[0, 0, 0, 1], geo=[off], **kw))
 def quad(tris, a_, b_, c_, d_, col, gid, kind): tris.append(((a_, b_, c_), col, gid, kind)); tris.append(((a_, c_, d_), col, gid, kind))
-STEEL_F, WOOD_F, WOOD_F2 = (0.294, 0.29, 0.275), (0.365, 0.29, 0.212), (0.29, 0.227, 0.165)
+SHINE_F, RUST_F, WOOD_F, WOOD_F2 = (0.70, 0.71, 0.70), (0.36, 0.25, 0.185), (0.365, 0.29, 0.212), (0.29, 0.227, 0.165)
 n_track = 0
 for ln in [rail_d, spur_d] + sidings_d:
     ys = hgt(ln[:, 0], ln[:, 1])
@@ -491,18 +493,18 @@ for ln in [rail_d, spur_d] + sidings_d:
         for sd in (-.75, .75):                                           # 兩條鋼軌：頂面與兩個側面
             for i in range(c0, c1):
                 pt = lambda k, o, y: (ln[k, 0] + nor[k, 0] * (sd + o), ys[k] + y, ln[k, 1] + nor[k, 1] * (sd + o))
-                quad(tris, pt(i, -.045, .29), pt(i, .045, .29), pt(i + 1, .045, .29), pt(i + 1, -.045, .29), STEEL_F, 40, 2)
-                quad(tris, pt(i, .045, .14), pt(i + 1, .045, .14), pt(i + 1, .045, .29), pt(i, .045, .29), STEEL_F, 40, 2)
-                quad(tris, pt(i + 1, -.045, .14), pt(i, -.045, .14), pt(i, -.045, .29), pt(i + 1, -.045, .29), STEEL_F, 40, 2)
-        for i in range(c0, c1):                                          # 枕木：每 0.67 公尺一根，垂直於鋼軌
-            for f_ in (.17, .5, .83):
+                quad(tris, pt(i, -.10, .32), pt(i, .10, .32), pt(i + 1, .10, .32), pt(i + 1, -.10, .32), SHINE_F, 40, 0)
+                quad(tris, pt(i, .10, .14), pt(i + 1, .10, .14), pt(i + 1, .10, .32), pt(i, .10, .32), RUST_F, 41, 0)
+                quad(tris, pt(i + 1, -.10, .14), pt(i, -.10, .14), pt(i, -.10, .32), pt(i + 1, -.10, .32), RUST_F, 41, 0)
+        for i in range(c0, c1):                                          # 枕木：每公尺一根，垂直於鋼軌
+            for f_ in (.5,):
                 cx_ = ln[i] + (ln[i + 1] - ln[i]) * f_; cy_ = ys[i] + (ys[i + 1] - ys[i]) * f_; t_, n_ = tan[i], nor[i]
                 cn = lambda a_, b_, y: (cx_[0] + n_[0] * a_ + t_[0] * b_, cy_ + y, cx_[1] + n_[1] * a_ + t_[1] * b_)
-                col = WOOD_F if (i * 3 + int(f_ * 3)) % 2 else WOOD_F2
-                quad(tris, cn(-1.25, -.12, .14), cn(1.25, -.12, .14), cn(1.25, .12, .14), cn(-1.25, .12, .14), col, 90, 5)
-                quad(tris, cn(-1.25, .12, 0), cn(-1.25, .12, .14), cn(1.25, .12, .14), cn(1.25, .12, 0), col, 90, 5)
-                quad(tris, cn(1.25, -.12, 0), cn(1.25, -.12, .14), cn(-1.25, -.12, .14), cn(-1.25, -.12, 0), col, 90, 5)
-        add_mesh(tris, (ln[c0, 0], ys[c0], ln[c0, 1])); n_track += 1
+                col = WOOD_F if i % 3 else WOOD_F2
+                quad(tris, cn(-1.3, -.15, .14), cn(1.3, -.15, .14), cn(1.3, .15, .14), cn(-1.3, .15, .14), col, 90, 5)
+                quad(tris, cn(-1.3, .15, 0), cn(-1.3, .15, .14), cn(1.3, .15, .14), cn(1.3, .15, 0), col, 90, 5)
+                quad(tris, cn(1.3, -.15, 0), cn(1.3, -.15, .14), cn(-1.3, -.15, .14), cn(-1.3, -.15, 0), col, 90, 5)
+        add_mesh(tris, (ln[c0, 0], ys[c0], ln[c0, 1]), bare=1); n_track += 1      # bare：和地面算同一個東西、不描邊（鋼軌只有一像素寬，描邊會把它整條蓋掉）
 for ln in [rail[::-1], spur] + [sl_ for sl_ in sidings] + [sl_[::-1] for sl_ in sidings]:      # 每條線的盡頭一座止衝擋（正線的北端出地圖，不用）
     (ex, ez), (px_, pz_) = ln[-1], ln[-2]
     if P.Z0 + 10 < ez < P.Z1 - 10: thing('railway/buffer_stop', ex, ez, math.atan2(ex - px_, ez - pz_) + math.pi, r=1.0, col=0x9a4f3d, block=1)
@@ -880,9 +882,10 @@ json.dump({'slow_names': names}, open(os.path.join(OUT, 'masks.json'), 'w'), ens
 json.dump(props, open(os.path.join(OUT, 'props.json'), 'w')); open(os.path.join(OUT, 'props.bin'), 'wb').write(bytes(prop_bin))
 # 地理資料：給遊戲程式用（scripts/world/map_geo.gd），以前這些都寫死在各個程式裡
 rowc = GH // 2
+def track(q, step=2): return [[round(float(a_), 2), round(float(b_), 2)] for a_, b_ in list(q)[:-1:step] + [q[-1]]]
 geo = dict(bay=[b0, b1], seawall=list(P.SEAWALL), draws=[[d['x'], d['w'] * 2.0] for d in P.DRAWS], beach_back=CZ + 450,
            foot=[round(float(v), 1) for v in (zw + foot)[rowc, M:-M]], tide=[round(float(v), 1) for v in tide[rowc, M:-M]],
-           rail=[[float(a_), float(b_)] for a_, b_ in reversed(P.RAIL)], spur=[[float(a_), float(b_)] for a_, b_ in P.SPUR], mines=mines,
+           rail=track(rail[::-1]), spur=track(spur), sidings=[track(sl_, 6) for sl_ in sidings], mines=mines,      # 鐵路照鋪好的曲線（不是正本的直折線，不然列車在彎道會離開鐵軌一公尺多）
            zones=[[P.X0, P.Z0, P.X1, CZ + 430, 'c9c24a'], [P.X0, CZ + 430, -60, 60, '9ebf6b'], [-60, CZ + 430, P.X1, 60, '80b0bf'], [P.X0, 60, -60, 560, 'c7b8a1'], [-60, 60, P.X1, 560, 'e08a6b'], [P.X0, 560, P.X1, P.Z1, 'b79ad6']],
            bridges=bridges, observer_route=[[-250, 900], [200, 500]],
            roads=[[[round(float(a_), 1), round(float(b_), 1)] for a_, b_ in list(r['q'])[:-1:2] + [r['q'][-1]]] for r in roads])      # 道路折線，每 8 公尺一點（沿路行軍用）

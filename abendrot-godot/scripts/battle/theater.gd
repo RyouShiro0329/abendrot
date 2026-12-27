@@ -31,6 +31,7 @@ var _gen_down := false
 ## 觀測所（教堂鐘樓、風車…）被打掉，它指揮的那座砲兵陣地就打不準（散布 ×1.8）。
 var lost := {}
 var blind := {}                  # 失去觀測所的砲兵陣地（作戰目標的顯示名稱）
+const PLACE := {"油料": "林中油料堆棧", "彈藥": "採石場彈藥庫", "預備隊": "裝甲預備隊"}
 const LOST_TEXT := {"油料": "敵方車輛缺油，行動變慢，裝甲增援不會來", "彈藥": "各砲兵陣地彈藥不繼，齊射間隔拉長", "預備隊": "敵方失去裝甲預備隊，增援不會來"}
 
 ## 小隊在這張地圖上的顯示名稱（甲／乙／丙砲兵陣地顯示成近／中／遠）
@@ -70,11 +71,14 @@ func hangar_stats() -> Dictionary:
 func _facilities() -> void:
 	var left := {}                # 還在的：效果 → 數量
 	var seen := {}
+	var standing := 0             # 油料堆棧還有幾座立著：只打掉泵房或管架，油是斷了，但站還在、還鎖得到，不能說「已經摧毀」
 	for sq in ai.squads:           # 單位組成的設施（油料堆棧、預備隊集結地）
 		var k := str(sq.info.get("hit", ""))
 		if k != "" and k != "供電":
 			seen[k] = true
 			left[k] = int(left.get(k, 0)) + (_count_fuel(sq.name) if k == "油料" else _count(sq.name))
+			if k == "油料":
+				standing += _count(sq.name)
 	for i in ai.map.prop_info.size():   # 場景物件組成的設施（彈藥掩體）與觀測所
 		var p: Dictionary = ai.map.prop_info[i]
 		if p.has("hit"):
@@ -87,7 +91,7 @@ func _facilities() -> void:
 	for k: String in seen:
 		if int(left.get(k, 0)) == 0 and not lost.has(k):
 			lost[k] = true
-			combat.announced.emit("%s已經摧毀　%s" % ["林中油料堆棧" if k == "油料" else ("採石場彈藥庫" if k == "彈藥" else "裝甲預備隊"), str(LOST_TEXT.get(k, ""))])
+			combat.announced.emit("%s%s　%s" % [PLACE.get(k, k), "停止供油" if k == "油料" and standing > 0 else "已經摧毀", str(LOST_TEXT.get(k, ""))])
 	ai.fuel_short = lost.has("油料")
 
 func _count_fuel(grp: String) -> int:

@@ -65,6 +65,7 @@ func show_page(which: String) -> void:
 			add_child(title)
 			title.start.connect(func(): show_page("debrief" if Settlement.unread else "home"))      # 上一場沒打完：先看補算的結算
 			title.book.connect(show_page.bind("book"))
+			title.cloud.connect(show_page.bind("cloud"))
 		return
 	for c in get_children():
 		if c is TitleScreen:
