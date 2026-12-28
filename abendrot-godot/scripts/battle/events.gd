@@ -159,7 +159,7 @@ func _run(kind: String) -> void:
 				u.place(at[0].x, at[0].y, at[1])
 			combat.announced.emit("敵軍裝甲增援從%s出發" % str(from[0]))
 			Sound.i.alert("radio", 0.32)
-			Morse.send(Morse.READY, squad.name, 0.6)
+			Morse.report(Morse.READY, Morse.who(squad.members[0]), player.pos, squad.name, 0.6, squad.members.size())
 		"strafe":
 			var crew := raid.pick(AirRaid.LOW)
 			raid.send(crew, theater.where("機場設施"), 210.0)
@@ -193,6 +193,7 @@ func _run(kind: String) -> void:
 			ai.join(u, squad)
 			combat.announced.emit("敵方砲兵觀測機升空　優先擊落以壓制砲火")
 			Sound.i.alert("radio", 0.32)
+			Morse.report(Morse.READY, Morse.who(u), player.pos, squad.name, 0.6)
 		"train":
 			var how := _way_in if not _way_in.is_empty() else ArmoredTrain.plan(combat)
 			_way_in = {}
@@ -202,8 +203,9 @@ func _run(kind: String) -> void:
 			_train.start(battle, how)
 			var way := "從%s開進戰區" % RailTraffic.side(how.path, how.tail) if RailTraffic.leaves_map(how.path, how.tail) else "出動"
 			combat.announced.emit("敵軍武裝列車%s　沿鐵路巡邏" % way)
-			Sound.i.alert("toot", 0.14)      # 遠遠的汽笛
-			Morse.send(Morse.READY, "武裝列車", 0.6)
+			Sound.i.alert("horn", 0.14, 0.92)      # 遠遠的汽笛，很久才一次，完整拉完（主人 2026-12-28）；拉完才發報
+			var loco: Unit = _train.squad.members[0]
+			Morse.report(Morse.READY, Morse.who(loco), loco.pos, _train.squad.name, 3.0)
 
 ## 事件的補給箱還沒領的話放在哪（格式同 support.gd 的 supplies）
 func supplies() -> Array:

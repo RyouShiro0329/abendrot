@@ -293,11 +293,13 @@ func _crate() -> void:
 	bt.support._crates.append([ammo, ammo.position.y, null, "drop"])
 	await wait(5)
 	var kept: int = bt.support._crates.size()
+	var quiet := int(Sound.i.played.get("parts", 0))
 	fix.spares = 0
 	_can().shells.ap = 1
 	_can().ammo = 1
 	await wait(5)
 	say(kept == 2 and bt.support._crates.is_empty() and fix.spares == fix.room and pilot.stocked(), "備件和彈藥都滿的時候箱子留著，缺了再走過去才領", "滿的時候剩 %d 箱，缺了之後剩 %d 箱" % [kept, bt.support._crates.size()])
+	say(int(Sound.i.played.get("parts", 0)) - quiet == 2, "領取空投、維修箱各響一聲", "%d 聲" % (int(Sound.i.played.get("parts", 0)) - quiet))
 	# 真的從戰術地圖叫一次：運輸機飛過來、降落傘落下、走過去領
 	_fresh()
 	fix.spares = 0

@@ -1,6 +1,6 @@
 extends "res://tests/battle_case.gd"
 # 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲、
-# 提示音又短又不會疊在一起、長的呼嘯聲由真正在俯衝的飛機與落下的火箭發出、空投的聲音由運輸機與箱子發出、安裝炸藥中斷就沒聲音。
+# 提示音又短又不會疊在一起、長的呼嘯聲由真正在俯衝的飛機與落下的火箭發出、敵方電報的內容和戰場實況一致、空投的聲音由運輸機與箱子發出、安裝炸藥中斷就沒聲音。
 # 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量，網頁版的限制在 web-sound.mjs。
 
 func cases() -> void:
@@ -19,6 +19,7 @@ func cases() -> void:
 	await _airdrop()
 	await _rockets()
 	await _rail()
+	await _reports()
 
 func _guard() -> void:
 	var sfx := AudioServer.get_bus_index("Sfx")
@@ -94,16 +95,16 @@ func _no_case() -> void:
 	say(got.any(func(k: String) -> bool: return k.begins_with("rf")) and got.all(func(k: String) -> bool: return k.begins_with("rf") or k == "thump"), "主砲開火沒有彈殼聲", str(got))
 
 ## 提示音（主人 2026-12-28：「乾脆利落」「盡量簡單就好」）：短短一聲，同一種不連續響，不同的不疊在一起。
-## 起霧 2 秒；全部達成、晉升是主人選的完整一段小號（「既然都任務完成了」）
+## 很久才一次的完整播放：起霧、武裝列車的汽笛、全部達成與晉升的小號
 func _alerts() -> void:
 	var long := []
 	var sec := {}
-	for k: String in ["siren", "howl", "radio", "toot", "bell", "supply", "bell2", "wind"]:
+	for k: String in ["siren", "howl", "radio", "bell", "supply", "bell2", "wind", "horn"]:
 		for x: AudioStream in Sound.i._streams[k]:
 			sec[k] = maxf(float(sec.get(k, 0.0)), x.get_length())
-		if sec[k] > float({"bell2": 4.3, "wind": 2.05}.get(k, 1.0)):
+		if sec[k] > 1.0 and k not in ["bell2", "wind", "horn"]:
 			long.append(k)
-	say(long.is_empty(), "提示音都在 1 秒內（起霧 2 秒、全部達成是完整的小號）", "、".join(sec.keys().map(func(k: String) -> String: return "%s %.2f" % [k, sec[k]])))
+	say(long.is_empty() and sec.wind > 5.0 and sec.horn > 2.7 and sec.bell2 > 4.1, "提示音都在 1 秒內；很久才一次的起霧、武裝列車、全部達成完整播放", "、".join(sec.keys().map(func(k: String) -> String: return "%s %.2f" % [k, sec[k]])))
 	paused = true
 	_hush()
 	var s := Sound.i
@@ -287,3 +288,99 @@ func _rail() -> void:
 	for k: String in Sound.i.played:
 		n += int(Sound.i.played[k]) if k.begins_with("chuff") else 0
 	say(n >= 5, "武裝列車跑起來有蒸汽排氣聲", "10 秒 %d 聲" % n)
+
+## 敵方電報的內容要和戰場實況一致（主人 2026-12-28：「所有的摩斯密碼我希望內文是真的有回報」）
+func _reports() -> void:
+	var me := bt.player as Unit
+	var ai: EnemyAI = bt.ai
+	ai.set_process(false)
+	var here := func() -> String:
+		var c := MapGeo.cell_of(me.pos)
+		return MapGeo.cell_name(c.x, c.y)
+	# 一、每一種單位都查得到代號；沒列到的固定設施才用 STP
+	var none := []
+	var kinds := {}
+	for u: Unit in bt.combat.units:
+		if u != me and u.kind == "e":
+			var w := Morse.who(u)
+			kinds[w] = true
+			if w == "STP" and str(u.data.eid) != "battgen":
+				none.append(u.data.eid)
+	say(none.is_empty() and kinds.size() >= 8, "每一種砲位與工事都有自己的代號", "%s%s" % ["、".join(kinds.keys()), "" if none.is_empty() else "；沒有的 " + str(none)])
+	# 二、換三個地方、三支隊伍發現座機：車種與格子都要對
+	var bad := []
+	var got := []
+	for spot: Array in [[60.0, 760.0, "pak40"], [-300.0, 300.0, "m_pz3"], [250.0, -420.0, "tbmg"]]:
+		me.place(spot[0], spot[1], 0.0)
+		var u: Unit = bt.combat.units.filter(func(x: Unit) -> bool: return x.alive and x != me and str(x.data.get("eid", "")) == spot[2] and ai.brain(x))[0]
+		ai.brain(u).squad.fighting = false
+		Morse._free_at = 0.0
+		ai.alert(u)
+		var want := "KR %s %s" % [{"pak40": "PAK", "m_pz3": "PZ", "tbmg": "MG"}[spot[2]], here.call()]
+		got.append(Morse.sent.back())
+		if Morse.sent.back() != want:
+			bad.append(want)
+	say(bad.is_empty() and got[0].right(3) != got[1].right(3), "發現座機：電報寫的是誰發現、座機在哪一格", "%s%s" % ["、".join(got), "" if bad.is_empty() else "；應該是 " + str(bad)])
+	# 附近的隊伍聽到了：複誦那一格；回覆之前就被打光的隊伍不會回
+	var mates: Array = ai.squads.filter(func(x: Squad) -> bool: return not x.info.get("fixed", false) and not x.info.get("amb", false) and not x.alive_members().is_empty() and str(x.alive_members()[0].data.get("eid", "")) in ["m_pz3", "m_gw4c", "m_gs"])
+	for q: Squad in ai.squads:
+		q.fighting = q not in mates.slice(0, 3)
+	var first: Unit = mates[0].alive_members()[0]
+	for q: Squad in mates.slice(1, 3):
+		q.alive_members()[0].place(first.pos.x + 15.0, first.pos.z + 5.0 * mates.find(q), 0.0)
+	Morse._free_at = 0.0
+	Morse.sent.clear()
+	var said: String = here.call()
+	ai.alert(first)
+	for m: Unit in mates[2].members:
+		m.alive = false
+	me.place(60.0, 760.0, 0.0)                # 回覆的時候座機已經走到別格：複誦的仍是聽到的那一格
+	await seconds(4.0)
+	for m: Unit in mates[2].members:
+		m.alive = true
+	say(Morse.sent == ["KR PZ " + said, "R PZ " + said], "別隊回覆「收到」：複誦聽到的那一格，已經被打光的隊伍不回", str(Morse.sent))
+	# 三、報給砲兵的位置翻譯回來，離座機不到一格細位置（10 公尺）
+	var far := 0.0
+	for i in 200:
+		var p := Vector3(randf_range(-MapGeo.half_x + 1.0, MapGeo.half_x - 1.0), 0, randf_range(-MapGeo.half_z + 1.0, MapGeo.half_z - 1.0))
+		Morse._free_at = 0.0
+		Morse.report(Morse.POSITION, "VB", p, "測試")
+		var w: PackedStringArray = Morse.sent.back().split(" ")
+		var x := MapGeo.half_x - MapGeo.COLUMNS.find(w[2][0]) * 100.0 - w[3][0].to_int() * 10.0 - 5.0
+		var z := MapGeo.half_z - (w[2].substr(1).to_int() - 1) * 100.0 - w[3][1].to_int() * 10.0 - 5.0
+		far = maxf(far, maxf(absf(x - p.x), absf(z - p.z)))
+	say(far <= 5.01, "替砲兵報的座標翻譯回來就是座機的位置", "200 個地點，最多差 %.1f 公尺；例如 %s" % [far, Morse.sent.back()])
+	# 四、事件：出動幾輛、去哪裡都是真的
+	me.place(60.0, 760.0, 0.0)
+	Morse._free_at = 0.0
+	bt.events._run("reinf")
+	var squad: Squad = bt.events._parties["reinf"]
+	var a: String = Morse.sent.back()
+	Morse._free_at = 0.0
+	bt.events._run("spotter")
+	var b: String = Morse.sent.back()
+	Morse._free_at = 0.0
+	Sound.i.played.clear()
+	Sound.i._alert_free = 0.0
+	bt.events._run("train")
+	var c: String = Morse.sent.back()
+	var head: Unit = bt.events._train.squad.members[0] if bt.events._train else null
+	var at := MapGeo.cell_of(head.pos) if head else Vector2i.ZERO
+	await wait(2)
+	var cars := []
+	if head:
+		for u: Unit in bt.events._train.squad.members:
+			cars.append(Morse.who(u))
+	for u: Unit in bt.combat.units:
+		if str(u.data.get("eid", "")) in ["m_tz", "m_ms"]:
+			cars.append(Morse.who(u))
+	say(cars.size() >= 5 and cars.all(func(x: String) -> bool: return x == "ZUG"), "武裝列車每節車廂、送葬列車、列車砲都用列車的代號", str(cars))
+	say(a == "QRV %dPZ %s" % [squad.members.size(), here.call()] and b == "QRV FL " + here.call() and head != null and c == "QRV ZUG " + MapGeo.cell_name(at.x, at.y) and int(Sound.i.played.get("horn", 0)) == 1, "增援、觀測機、武裝列車出動：輛數與格子都是真的", "%s、%s、%s" % [a, b, c])
+	# 五、組一段電報要很快，不然手機會頓
+	Morse.wave("QTH VB F9 46", 560.0)
+	var t := Time.get_ticks_usec()
+	for i in 20:
+		Morse.wave("QTH VB F9 46", 560.0)
+	var ms := (Time.get_ticks_usec() - t) / 20000.0
+	say(ms < 5.0, "組一段電報不會讓畫面頓一下", "%.2f 毫秒" % ms)
+	ai.set_process(true)

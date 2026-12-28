@@ -378,8 +378,10 @@ func _morse() -> void:
 		back[Morse.CODE[c]] = c
 	ok("摩斯電碼 36 個字各不相同", back.size() == 36, str(back.size()))
 	var bad: Array[String] = []
-	for text: String in [Morse.CONTACT, Morse.ROGER, Morse.POSITION, Morse.READY, "PARIS 0123456789"]:
-		var s := Morse.samples(text, 700.0)
+	var texts := ["KR PZ F9", "R PAK J12", "QTH VB F9 46", "QRV 2PZ N19", "ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789"]
+	for text: String in texts:
+		var raw := Morse.wave(text, 700.0)
+		var s := range(raw.size() / 2).map(func(i: int) -> float: return raw.decode_s16(i * 2) / 32768.0)
 		var unit := Morse.DOT * Morse.RATE
 		var got := ""
 		var sign := ""
@@ -401,7 +403,7 @@ func _morse() -> void:
 		got += str(back.get(sign, "?"))
 		if got != text or absf(s.size() / float(Morse.RATE) - Morse.seconds(text)) > 0.01:
 			bad.append("%s→%s" % [text, got])
-	ok("把電報的波形聽寫回來，內容一樣", bad.is_empty(), "、".join(bad) if not bad.is_empty() else "%s（%.1f 秒）等 5 段" % [Morse.CONTACT, Morse.seconds(Morse.CONTACT)])
+	ok("把電報的波形聽寫回來，內容一樣", bad.is_empty(), "、".join(bad) if not bad.is_empty() else "、".join(texts.slice(0, 4).map(func(t: String) -> String: return "%s（%.1f 秒）" % [t, Morse.seconds(t)])))
 
 ## 模型的頂點資訊（色鍵、零件編號、材質種類、環境遮蔽）要存成四個小數。
 ## 存成四個位元組的話，相容性算繪器只讀得到第一個，板縫、鉚釘、鏽斑、石牆紋路、零件之間的內輪廓線全部畫不出來（2026-12-21 主人發現畫面變陽春，查到的原因）。

@@ -42,9 +42,10 @@ func _list() -> void:
 	add("汽笛 40 公尺", s.play.bind("horn", 0.5, 1.0, at(40)), 3.2)
 	for k: Array in [["siren", "空襲來襲"], ["howl", "火箭齊射來襲"], ["bell", "完成一項目標"], ["supply", "補給箱到了"]]:
 		add("提示 " + k[1], s.play.bind(k[0], {"bell": 0.21, "howl": 0.32}.get(k[0], 0.18)), 1.2)
-	add("提示 起霧", s.play.bind("wind", 0.3), 2.2)
+	add("提示 起霧", s.play.bind("wind", 0.3), 5.4)
+	add("敵方電報 發現座機", _wire, 4.5)
 	add("提示 全部達成、晉升", s.chime.bind(true), 4.4)
-	add("提示 武裝列車出動", s.play.bind("toot", 0.14), 1.2)
+	add("提示 武裝列車出動", s.play.bind("horn", 0.14, 0.92), 3.4)
 	add("提示 無線電", s.play.bind("radio", 0.32), 1.0)
 	add("空投箱落地 20 公尺", s.play.bind("crate", 0.8, 1.0, at(20)), 2.0)
 	add("登陸 擱淺", s.play.bind("sand", 1.2, 1.0, at(15)), 2.4)
@@ -80,6 +81,9 @@ func _burst(t: int, d: float, own: bool, every: float) -> void:
 func _rain() -> void:
 	for i in 6:
 		create_timer(i * 0.45).timeout.connect(s.rocket_fall.bind(at(40)))
+
+func _wire() -> void:
+	Morse.send("KR PZ F9", "測試")
 
 ## 引擎轉 2 秒
 func _turn(id: int, kind: String, power: float, rate: float, d: float) -> void:

@@ -340,6 +340,7 @@ func take_crate(c: Node3D) -> bool:
 	if crate != c:
 		crate = c
 		spares = room
+		Sound.i.play("parts", 0.4)
 		combat.announced.emit("維修箱：備件補滿 %d 份" % spares + ("　停在旁邊按「維修」換上新的裝甲板" if torn else ""))
 	if torn:
 		return false

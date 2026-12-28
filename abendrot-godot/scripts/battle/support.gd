@@ -167,6 +167,7 @@ func _process(dt: float) -> void:
 			else:
 				battle.pilot.resupply(1.0)
 				combat.announced.emit("空投補給已領取")
+				Sound.i.play("parts", 0.4)
 			node.queue_free()
 			_crates.erase(c)
 	for b in _bombs.duplicate():

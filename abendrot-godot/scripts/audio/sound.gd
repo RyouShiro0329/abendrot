@@ -7,7 +7,7 @@ extends Node
 ## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
 ## 取樣檔在 assets/sfx/，全部是 CC0 錄音（出處見裡面的 CREDITS.txt；剪輯在 tools/sound/mix_effects.py）；音樂在 assets/music/。
 ## 遊戲裡不臨時用程式算聲音，都是播檔案；摩斯電碼例外，發報機本來就是電子音。
-## 敵方 MG 42、跳彈、登陸艇擱淺、投入天賦，以及空襲、火箭齊射、完成目標、補給箱的提示音是主人試聽後指定的電子合成音（mix_kept.py），其他都是錄音。
+## 敵方 MG 42、跳彈、登陸艇擱淺、投入天賦，以及空襲、火箭齊射、完成目標、補給箱的提示音是主人試聽後指定的合成音（mix_kept.py），其他都是錄音。
 ## 主砲開火後不播彈殼聲（主人 2026-12-28：「不要有任何落彈殼聲」）。
 ## 摩斯電碼在 audio/morse.gd 產生，這裡用自己的播放器播（混在一般音效裡會被槍聲擠掉）。
 ## 部位破壞音有四種（pd_6～pd_9），在系統設定選。
@@ -17,10 +17,10 @@ const SAMPLES := {
 	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1,                          # 命中與爆炸
 	"brk": 1, "step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
 	"whistle": 3, "crate": 1,                                                                            # 砲彈落下前的呼嘯、空投箱落地
-	"siren": 1, "howl": 1, "radio": 3, "toot": 1, "wind": 1, "bell": 1, "bell2": 1, "supply": 1,         # 提示音（見 alert）
+	"siren": 1, "howl": 1, "radio": 3, "wind": 1, "bell": 1, "bell2": 1, "supply": 1,         # 提示音（見 alert）
 	"tap": 1, "tick": 8, "weld": 3, "wrench": 1, "latch": 1, "clank": 1, "parts": 1, "click": 1, "type": 1,      # 裝炸藥、維修、介面
 }
-const STEADY := ["type", "siren", "howl", "toot", "bell", "bell2", "supply"]            # 有音調的提示音，每次都一樣高（其他聲音每次播放高低略有不同）
+const STEADY := ["type", "siren", "howl", "bell", "bell2", "supply"]            # 有音調的提示音，每次都一樣高（其他聲音每次播放高低略有不同）
 const FADE := 1.35
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
 const ALERT_GAP := 8.0               # 同一種提示音隔這麼多秒才再響
@@ -224,17 +224,18 @@ func radio(stream: AudioStream, volume: float, delay: float) -> void:
 		_radio.volume_db = linear_to_db(volume * 3.0)
 		_radio.play())
 
-## 提示音：只提醒發生了什麼事，短短一聲（主人 2026-12-28：乾脆俐落，長的呼嘯聲留給真正在攻擊的飛機）。只有全部達成與晉升是完整的一段小號。
+## 提示音：只提醒發生了什麼事，短短一聲（主人 2026-12-28：乾脆俐落，長的呼嘯聲留給真正在攻擊的飛機）。
+## 很久才一次的完整播放：起霧的風、武裝列車的汽笛、全部達成與晉升的小號。
 ## 同一種 ALERT_GAP 秒內只響一次（好幾門火箭砲同時開火不會疊成一片）；不同的排隊，不會同時響。
-func alert(key: String, volume := 0.18) -> void:
+func alert(key: String, volume := 0.18, rate := 1.0) -> void:
 	if _clock - float(_alerts.get(key, -99.0)) < ALERT_GAP:
 		return
 	var wait := maxf(0.0, _alert_free - _clock)
 	if wait > ALERT_WAIT:
 		return
 	_alerts[key] = _clock
-	_alert_free = _clock + wait + minf((_streams[key][0] as AudioStream).get_length(), 1.0) + 0.1      # 小號比較長，不讓後面的警報等它吹完
-	play(key, volume, 1.0, Vector3.INF, wait)
+	_alert_free = _clock + wait + minf((_streams[key][0] as AudioStream).get_length(), 1.0) + 0.1      # 完整播放的那幾種比較長，不讓後面的警報等它響完
+	play(key, volume, rate, Vector3.INF, wait)
 
 ## 完成一項目標；whole＝全部達成、晉升
 func chime(whole := false) -> void:

@@ -80,7 +80,7 @@ func _send() -> void:
 	_home = false
 	combat.announced.emit("敵偵察機自勒弗雷機場升空　替列車砲校射　優先擊落")
 	Sound.i.alert("radio", 0.32)
-	Morse.send(Morse.READY, _squad.name, 0.6)
+	Morse.report(Morse.READY, Morse.who(plane), combat.player.pos, _squad.name, 0.6)
 
 func _watch(dt: float, gun: RailGun) -> void:
 	if not is_instance_valid(plane) or not plane.alive or not plane.mobile:      # 被打下來了（正在墜落就不能標定了）
