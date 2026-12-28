@@ -1,0 +1,87 @@
+// 工作台網頁的檢查。用法：node workbench/tools/check.mjs 網頁資料夾 [截圖資料夾]
+// 查：版面不超出、按鈕夠大、每個聲音與影片都解得開而且一樣長、播放中換候選不中斷、每一台模型都畫得出來、點部位留話、送出與重新開啟後還在。
+import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import {createRequire} from 'node:module';
+const {chromium} = createRequire(import.meta.url)('playwright'), [dir, shots] = process.argv.slice(2), type = {html: 'text/html', json: 'application/json', webp: 'image/webp', mp4: 'video/mp4', mp3: 'audio/mpeg'};
+if (shots) fs.mkdirSync(shots, {recursive: true});
+const srv = http.createServer((q, r) => {                      // 影片要能跳著讀，所以支援分段
+  const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); let b; try { b = fs.readFileSync(f); } catch { r.writeHead(404); return r.end(); }
+  const h = {'content-type': type[f.split('.').pop()] || 'application/octet-stream', 'accept-ranges': 'bytes'}, m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || '');
+  if (m) { const a = +m[1], z = m[2] ? +m[2] : b.length - 1; r.writeHead(206, {...h, 'content-range': `bytes ${a}-${z}/${b.length}`}); return r.end(b.subarray(a, z + 1)); }
+  r.writeHead(200, h); r.end(b);
+}).listen(0);
+const url = `http://localhost:${srv.address().port}/`, br = await chromium.launch({args: ['--autoplay-policy=user-gesture-required']});
+let bad = 0, n = 0; const ok = (c, t) => { n++; if (!c) bad++; console.log(c ? '通過' : '失敗', t); };
+const errs = [];
+// 假的頁面資料庫：確認寫得進去、重新開啟讀得回來
+const fake = mem => { const D = mem; window.__db = D; window.claude = {use: async k => k === 'db' ? {doc: p => ({set: async v => { D[p] = JSON.parse(JSON.stringify(v)); }, get: async () => ({exists: p in D, data: () => D[p]})}), collection: c => ({get: async () => ({docs: Object.keys(D).filter(k => k.startsWith(c + '/')).map(k => ({id: k.slice(c.length + 1), data: () => D[k]}))})})} : null}; };
+const open = async (w, h, mem, o = {}) => { const c = await br.newContext({viewport: {width: w, height: h}, hasTouch: true, deviceScaleFactor: 2, ...o}), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/404/.test(m.text()) && errs.push(m.text().slice(0, 200))); p.on('response', r => r.status() >= 400 && !r.url().endsWith('/favicon.ico') && errs.push(r.status() + ' ' + r.url())); if (mem) await p.addInitScript(fake, mem); await p.goto(url); await p.waitForFunction(() => window.workbench?.D.review); return p; };
+const fits = p => p.evaluate(() => {
+  const out = [], W = innerWidth; if (document.documentElement.scrollWidth > W) out.push('整頁寬 ' + document.documentElement.scrollWidth);
+  for (const e of document.querySelectorAll('main:not([hidden]) *, header *')) { const r = e.getBoundingClientRect(); if (!r.width || e.closest('.chips') || e.closest('#pinLayer') || e.closest('svg')) continue; if (r.right > W + 1 || r.left < -1) out.push('超出 ' + (e.id || e.className || e.tagName)); if (e.matches('button,input') && (r.height < 43.5 || r.width < 43.5)) out.push('太小 ' + (e.id || e.className || e.textContent) + ' ' + r.width.toFixed(0) + 'x' + r.height.toFixed(0)); if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).overflowX !== 'auto' && e.matches('button,p,h1,b,small,span')) out.push('字被切 ' + e.textContent.slice(0, 20)); }
+  return [...new Set(out)];
+});
+const shot = async (p, f) => shots && p.screenshot({path: path.join(shots, f + '.png')});
+const D = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'))), R = JSON.parse(fs.readFileSync(path.join(dir, 'review.json'))), M = JSON.parse(fs.readFileSync(path.join(dir, 'm/models.json')));
+
+for (const [w, h] of [[360, 740], [412, 915], [915, 412], [1280, 800]]) {
+  const p = await open(w, h), tag = `${w}x${h}`, many = D.items.find(i => i.o.length > 1);
+  for (const [name, go] of [['聲音清單', () => workbench.go('sound')], ['挑聲音', `workbench.go('sound','${many.id}')`], ['已定案的聲音', "workbench.go('sound','gat')"], ['模型清單', () => { workbench.at.cat = 'land'; workbench.go('model'); }], ['模型', "workbench.go('model','mob_tm')"], ['送出', () => workbench.go('send')]]) {
+    await p.evaluate(go); if (name === '模型') { await p.waitForFunction(() => document.querySelector('#wait').hidden); await p.evaluate(() => workbench.stage.render()); } await p.waitForTimeout(250);
+    const f = await fits(p); ok(!f.length, `${tag} ${name}版面${f.length ? '：' + f.slice(0, 5).join('、') : ''}`); await shot(p, `${tag}-${name}`);
+  }
+  await p.context().close();
+}
+
+{ // 影音
+  const p = await open(412, 915), r = await p.evaluate(async items => {
+    const c = new OfflineAudioContext(1, 48000, 48000), out = [], scenes = new Set();
+    for (const i of items) for (const t of ['base', ...i.o.map(o => o.v)]) { try { const b = await c.decodeAudioData(await (await fetch(`a/${i.id}_${t}.mp3`)).arrayBuffer()), x = b.getChannelData(0); let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); if (Math.abs(b.duration - i.sec) > .08) out.push(`${i.id}_${t} 長度 ${b.duration.toFixed(2)}≠${i.sec}`); if (t !== 'base' && m < .02) out.push(`${i.id}_${t} 幾乎沒聲音 ${m.toFixed(3)}`); if (m > 1) out.push(`${i.id}_${t} 破音 ${m.toFixed(2)}`); } catch { out.push(`${i.id}_${t} 解不開`); } scenes.add(i.scene); }
+    for (const s of scenes) { const v = document.createElement('video'); v.muted = true; v.src = `v/${s}.mp4`; const e = await new Promise(r => { v.onloadeddata = () => r(''); v.onerror = () => r('放不出來'); setTimeout(() => r('逾時'), 8000); }), i = items.find(x => x.scene === s); if (e || v.videoWidth !== 800 || Math.abs(v.duration - i.sec) > .08) out.push(`影片 ${s} ${e} ${v.videoWidth} ${v.duration}`); }
+    return out;
+  }, D.items); ok(!r.length, `${D.items.length} 項聲音與影片都解得開、長度一致${r.length ? '：' + r.join('、') : ''}`); await p.context().close();
+}
+
+{ // 播放、換候選、選、留話、送出
+  const mem = {}, p = await open(412, 915, mem), w = D.items.filter(i => i.o.length > 1), i = w.find(x => x.sec > 6) || w[0];
+  await p.waitForFunction(() => workbench.store.state === 'ok'); await p.evaluate(id => workbench.go('sound', id), i.id);
+  await p.click('#big'); await p.waitForFunction(() => workbench.mixer.live, null, {timeout: 9000}); await p.waitForTimeout(900);
+  const drift = () => p.evaluate(() => { const m = workbench.mixer, l = m.live; return l && {a: l.sec + .02 + m.ctx.currentTime - l.t0, v: m.v.currentTime, pick: m.pick, n: l.s.length, g: Object.fromEntries(Object.entries(l.g).map(([k, g]) => [k, +g.gain.value.toFixed(2)]))}; });
+  const a = await drift(); ok(a && Math.abs(a.a - a.v) < .12, `聲音和畫面對得上，差 ${a && (Math.abs(a.a - a.v) * 1000).toFixed(0)} 毫秒`);
+  await p.click(`.card[data-v=${i.o[2].v}] .scr`); await p.waitForTimeout(250); const b = await drift();
+  ok(b && b.pick === i.o[2].v && b.v > a.v && b.g[i.o[2].v] > .9 && b.g[a.pick] < .05, '播到一半換候選，不中斷、只聽得到新的那個');
+  await p.click('#war'); await p.waitForTimeout(600); const c = await drift(); ok(c && c.g.battle > .7 && Math.abs(c.a - c.v) < .12, '加上戰場背景聲，畫面沒有重來');
+  await p.click('#solo'); await p.waitForTimeout(150); ok((await drift()).g.base < .05, '只聽這個聲音'); await p.click('#solo');
+  if (i.far) { await p.click('#far'); await p.waitForTimeout(150); ok(Math.abs((await drift()).g[i.o[2].v] - .386) < .05, '100 公尺外變小聲'); await p.click('#far'); }
+  await p.click('#blind'); const names = await p.$$eval('.card p', e => e.map(x => x.textContent)); ok(names.every((t, k) => t === `第 ${k + 1} 個`), '盲聽不顯示是哪一個'); await p.click('#blind');
+  await p.click(`.card[data-v=${i.o[1].v}] .pick`); await p.fill('#sNote', '測試備註'); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(150);
+  ok(await p.evaluate(id => __db['sound/' + id]?.pick && __db['sound/' + id].note === '測試備註' && __db['sound/' + id].rev, i.id), '選擇與備註存進資料庫');
+  await p.evaluate(() => workbench.go('model', 'mob_tm')); await p.waitForFunction(() => document.querySelector('#wait').hidden); await p.evaluate(() => workbench.stage.render());
+  const box = await (await p.$('#gl')).boundingBox(); await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(150);
+  ok(await p.$('#pinText'), '點模型顯示部位：' + await p.$eval('#part', e => e.textContent.slice(0, 24))); await p.fill('#pinText', '這裡加厚'); await p.click('.add button'); await p.waitForTimeout(200);
+  const pin = await p.evaluate(() => { workbench.stage.render(); const b = document.querySelector('#pinLayer button'); return b && {hidden: b.hidden, x: b.offsetLeft, y: b.offsetTop}; }); ok(pin && !pin.hidden && Math.abs(pin.x - box.width / 2) < 14 && Math.abs(pin.y - box.height / 2) < 14, '留話釘在點的位置'); await shot(p, '留話');
+  const yaw = () => p.evaluate(() => workbench.stage.view.yaw), y0 = await yaw(); await p.mouse.move(box.x + 60, box.y + 60); await p.mouse.down(); await p.mouse.move(box.x + 160, box.y + 70, {steps: 5}); await p.mouse.up(); ok(Math.abs(await yaw() - y0) > .5, '拖曳轉得動'); await p.click('.pin'); ok(Math.abs(await yaw() - y0) < .01, '點留言回到當時的角度');
+  await p.click('#yes'); await p.evaluate(() => workbench.go('send')); await shot(p, '送出前'); await p.click('#go'); await p.waitForFunction(() => __db['meta/submit']); const t = await p.evaluate(() => __db['meta/submit'].text); ok(t.includes(i.name) && t.includes('測試備註') && t.includes('這裡加厚') && t.includes('可以'), '送出的內容完整'); console.log(t.replace(/^/gm, '    '));
+  const keep = await p.evaluate(() => __db), q = await open(412, 915, keep); await q.waitForFunction(() => workbench.store.state === 'ok'); await q.evaluate(id => workbench.go('sound', id), i.id); ok(await q.$eval(`.card[data-v=${i.o[1].v}]`, e => e.classList.contains('on')), '換一支手機開也看得到上次的選擇'); await q.context().close(); await p.context().close();
+}
+
+{ // 新舊模型同角度互換、換一輪候選之後看得到上一輪選的
+  const i = D.items.find(x => x.o.length > 1), c = await br.newContext({viewport: {width: 412, height: 915}, hasTouch: true}), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(fake, {['sound/' + i.id]: {at: 5, rev: i.rev - 1, pick: 'b', label: '乙：上一輪的'}});
+  await p.route('**/review.json', r => r.fulfill({json: [{file: 'mob_tm', rev: 2, tag: 'new', title: '新版', ask: '比較'}]})); await p.route('**/mob_tm__new.bin', r => r.fulfill({body: fs.readFileSync(path.join(dir, 'm/mob_tg.bin'))}));
+  await p.goto(url); await p.waitForFunction(() => window.workbench?.store.state === 'ok'); await p.evaluate(id => workbench.go('sound', id), i.id); ok((await p.textContent('#sWas')).includes('上一輪的') && !await p.$('.card.on'), '換一輪候選後要重選，也看得到上一輪選的');
+  await p.evaluate(() => workbench.go('model', 'mob_tm')); await p.waitForFunction(() => document.querySelector('#wait').hidden); const look = () => p.evaluate(() => { const s = workbench.stage; s.render(); return [s.cv.toDataURL().length, s.view.yaw, s.view.dist, s.useAlt].join(); });
+  const a = await look(); await p.click('#abNew'); const b = await look(); ok(a.split(',')[0] !== b.split(',')[0] && a.split(',').slice(1, 3).join() === b.split(',').slice(1, 3).join() && b.endsWith('true'), '新舊模型同一個角度互換'); await shot(p, '新舊互換'); await c.close();
+}
+
+{ // 沒有資料庫
+  const p = await open(412, 915, null, {permissions: ['clipboard-read', 'clipboard-write']}); await p.waitForFunction(() => workbench.store.state === 'local'); const i = D.items.find(x => x.o.length > 1); await p.evaluate(id => workbench.go('sound', id), i.id); await p.click('.card .pick'); await p.evaluate(() => workbench.go('send')); await p.click('#go'); await p.waitForTimeout(100); ok((await p.textContent('#sendMsg')).includes('複製結果'), '連不上資料庫時改請主人複製'); await p.click('#copy'); await p.waitForTimeout(100); ok((await p.evaluate(() => navigator.clipboard.readText())).includes(i.name), '複製得到結果'); await p.context().close();
+}
+
+{ // 每一台都畫得出來
+  const p = await open(412, 915), r = await p.evaluate(async list => {
+    workbench.go('model', 'player'); await new Promise(r => setTimeout(r, 800)); const s = workbench.stage, out = []; s.stop(); const c = document.createElement('canvas'); c.width = 96; c.height = 96; const x = c.getContext('2d', {willReadFrequently: true});
+    for (const m of list) { try { await s.show(m.file); s.framed = false; s.frame(true); s.walk = s.cur.can.walk; s.turn_to(.6, .2); s.render(); x.drawImage(s.cv, 0, 0, 96, 96); const a = x.getImageData(0, 0, 96, 96).data; s.main.group.visible = false; s.pipe.draw(s.scene, s.cam, s.main.group.position); x.drawImage(s.cv, 0, 0, 96, 96); const b = x.getImageData(0, 0, 96, 96).data; let d = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) d++; if (d < 60) out.push(m.file + ' ' + d); if (s.pipe.r.getContext().getError()) out.push(m.file + ' 繪圖錯誤'); } catch (e) { out.push(m.file + ' ' + e.message); } }
+    return out;
+  }, M.list); ok(!r.length, `${M.list.length} 台模型都畫得出來${r.length ? '：' + r.join('、') : ''}`); await p.context().close();
+}
+ok(!errs.length, '網頁沒有錯誤' + (errs.length ? '：' + [...new Set(errs)].slice(0, 4).join('｜') : '')); await br.close(); srv.close(); console.log('結束', n, '項，失敗', bad); process.exit(bad ? 1 : 0);
