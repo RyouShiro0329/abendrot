@@ -46,6 +46,9 @@ func build(map_key: String) -> void:
 	for p in props:
 		if p is MeshInstance3D and (p as MeshInstance3D).mesh:
 			_shape((p as MeshInstance3D).mesh)
+			if (p.get_meta("prop") as Dictionary).kind == "tree":
+				TreeFall.points((p as MeshInstance3D).mesh)
+				TreeFall.warm((p as MeshInstance3D).mesh)
 	add_child(grass)
 	grass.build(terrain_data)
 

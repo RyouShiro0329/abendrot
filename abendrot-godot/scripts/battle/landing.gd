@@ -30,7 +30,6 @@ var _left := 0.0                 # 這個鏡頭還剩幾秒
 var _index := -1
 var _aground := -1.0             # 擱淺後幾秒（負的＝還沒）
 var _ramp_down := -1.0           # 跳板放下後幾秒（負的＝還沒）
-var _engine := 0.0               # 引擎下一響還要多久
 var _spray := 0.0
 var _own: CraftRun               # 過場結束後，座機那艘自己退灘
 
@@ -133,7 +132,7 @@ func _sail(dt: float) -> void:
 		craft.obstruct(battle.map)
 		battle.map.ensure_bodies(_x, craft.position.z)
 		battle.rig.shake = 0.45
-		Sound.i.noise(210, 1.1, 0.4, "lowpass", 70, craft.position)      # 鋼底磨過沙子
+		Sound.i.play("sand", 1.2, 1.0, craft.position)      # 鋼底磨過沙子
 		Sound.i.play("thump", 0.7, 0.5, craft.position)
 	_float()
 	_ride()
@@ -150,7 +149,7 @@ func _bow_spray(dt: float) -> void:
 		var d: Particles.Dot = battle.fx.dot(p, Vector3(randf_range(-1.6, 1.6), randf_range(2.2, 5.0), randf_range(-2.0, 1.5)), randf_range(0.12, 0.32), Impact.FOAM.darkened(randf() * 0.12), randf_range(0.6, 1.0), 0)
 		d.gravity = -9.8
 	if randf() < 0.5:
-		Sound.i.noise(900, 0.4, 0.05, "lowpass", 300, craft.position)
+		Sound.i.play("spray", 0.25, 1.0, craft.position)
 
 # ---- 擱淺、放跳板、下船 ----
 
@@ -166,8 +165,7 @@ func _beached(dt: float) -> void:
 		if _aground > 0.5:
 			if craft.angle <= LandingCraft.RAMP_UP:
 				Sound.i.music("combat")
-				Sound.i.tone(180, 70, 0.8, 0.12, "sawtooth", craft.position)      # 絞盤鬆開，鋼索一路跑
-				Sound.i.noise(1400, 0.8, 0.08, "bandpass", 700, craft.position)
+				Sound.i.play("chain", 0.4, 1.0, craft.position)      # 絞盤鬆開，鏈條一路跑
 			if craft.drop_ramp(dt):
 				_ramp_down = 0.0
 				battle.rig.shake = 0.5
@@ -201,16 +199,10 @@ func _beached(dt: float) -> void:
 			if _cams.handed():
 				_finish()
 
-## 柴油引擎：一連串很低的短音加一點悶悶的水聲。開進來時轉得快，靠岸後降成怠速
+## 柴油引擎：開進來時轉得快，靠岸後降成怠速
 func _engine_sound(dt: float) -> void:
-	_engine -= dt
-	if _engine > 0.0:
-		return
 	var rev := 1.0 if _aground < 0.0 else 0.55
-	_engine = 0.075 / rev
-	Sound.i.tone(randf_range(52.0, 58.0) * lerpf(0.8, 1.0, rev), 40, 0.09, 0.05 * rev, "triangle", craft.position)
-	if randf() < 0.25:
-		Sound.i.noise(150, 0.35, 0.02 * rev, "lowpass", 90, craft.position)
+	Sound.i.engine(craft.get_instance_id(), "diesel", lerpf(0.5, 1.0, rev), lerpf(0.55, 0.95, rev), craft.position, dt)
 
 ## 跳過過場：直接站到沙灘上
 func skip() -> void:

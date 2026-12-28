@@ -9,6 +9,7 @@ var particles := Particles.new(2200)
 var decals := Decals.new(260)
 var chips := Chips.new()
 var debris := Debris.new()
+var trees := TreeFall.new()
 var _flash := Vector4.ZERO
 
 func _init() -> void:
@@ -17,6 +18,8 @@ func _init() -> void:
 	add_child(chips)
 	add_child(debris)
 	debris.fx = self
+	add_child(trees)
+	trees.fx = self
 
 func _process(dt: float) -> void:
 	_flash.w *= exp(-dt * 22.0)      # 閃光照亮周圍，很快熄掉
@@ -88,7 +91,7 @@ signal jolted(at: Vector3, strength: float, reach: float)
 func jolt(at: Vector3, strength: float, reach := 70.0) -> void:
 	jolted.emit(at, strength, reach)
 
-## 爆炸：火球、上竄的火、貼地衝擊波與揚塵、土柱與土塊、焦痕、火花與拖尾的火星、殘煙、濃煙
+## 爆炸：火球、上竄的火、貼地衝擊波與揚塵、土柱與土塊、焦痕、火花與拖尾的火星、殘煙、濃煙。爆炸聲也在這裡播，叫了這個就不要再叫 Sound.i.boom（疊兩份會破音）
 func boom(p: Vector3, scale := 1.0) -> void:
 	if Sound.i:
 		Sound.i.boom(p, scale)

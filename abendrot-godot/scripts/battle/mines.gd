@@ -24,7 +24,6 @@ func _process(_dt: float) -> void:
 			var at := Vector3(m.x, Gfx.height(m.x, m.y) + 0.2, m.y)
 			fx.boom(at, 1.1)
 			fx.scorch(at, 1.6)
-			Sound.i.boom(at, 1.0)
 			combat.splash(player, at, 3.6, 80.0 * factor, null, "地雷")
 			combat.noted.emit(at + Vector3(0, 3, 0), "踩到地雷", "r")
 			return

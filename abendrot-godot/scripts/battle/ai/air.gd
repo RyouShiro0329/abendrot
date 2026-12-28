@@ -47,7 +47,7 @@ func step(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> voi
 		return                         # 正在墜落，由 tick() 處理
 	Rotor.spin(u, dt)
 	var mid := flies_as(u)
-	_engine(u, m, dt, d, mid)
+	_engine(u, dt, d, mid)
 	if not b.squad.fighting or ai.is_safe():
 		_idle(u, b, dt, mid == "th" or u.kind == "v")
 	elif m.has("home"):
@@ -85,11 +85,10 @@ func tick(dt: float) -> void:
 		for i in ai.map.props_near(u.pos.x, u.pos.z):
 			var p: Dictionary = ai.map.prop_info[i]
 			if p.has("hp") and Vector2(p.x - u.pos.x, p.z - u.pos.z).length() < 4.0:
-				c.hit_prop(i, u.pos + Vector3(0, 1, 0), 99.0, true)
+				c.hit_prop(i, u.pos + Vector3(0, 1, 0), 99.0, true, false, Vector3(p.x - u.pos.x, 0, p.z - u.pos.z))
 		var at := u.pos + Vector3(0, 0.5, 0)
 		var big := u.kind == "v" or u.kind == "b"     # 攻擊直升機、轟炸機：滿載的油料與彈藥一起炸；輕型機只有一小團火
 		ai.fx.boom(at, 2.4 if big else 0.8)
-		Sound.i.boom(at, 1.3 if big else 0.5)
 		if big and c.player.alive and c.player.pos.distance_to(u.pos) < 9.0:
 			c.splash(c.player, at, 8.0, 60.0, null, BattleStats.name_of(u) + " 墜機")
 		if u.alive:
@@ -117,25 +116,26 @@ static func flies_as(u: Unit) -> String:
 static func attacking(b: EnemyAI.Brain) -> bool:
 	return b != null and (["dive", "run"].has(str(b.mem.get("state", ""))) or float(b.mem.get("lock", -1.0)) >= 0.0 or int(b.mem.get("salvo", 0)) > 0)
 
-## 引擎聲：一連串很短的低音（直升機是「噗噗噗」的三角波，定翼機是比較尖的鋸齒波），離座機越近越大聲
-func _engine(u: Unit, m: Dictionary, dt: float, d: float, mid: String) -> void:
-	m.eng = float(m.get("eng", 0.0)) - dt
-	if float(m.eng) > 0.0:
-		return
-	var at := _body(u)
-	var far := hear_range(u)
+## 引擎聲：旋翼機的拍打聲、螺旋槳飛機的轟鳴（audio/engines.gd），離座機越近越大聲。雙旋翼的比較大架，聲音沉一點
+func _engine(u: Unit, dt: float, d: float, mid: String) -> void:
+	var gain := clampf(1.2 - d / hear_range(u), 0.0, 1.0)
 	if u.kind == "v":
-		m.eng = 0.12
-		if d < far:
-			Sound.i.tone(64, 44, 0.07, 0.05 * clampf(1.2 - d / far, 0.0, 1.0), "triangle", at)
+		Sound.i.engine(u.get_instance_id(), "heli", gain, 1.0, _body(u), dt)
 	elif mid == "th":
-		m.eng = 0.13
-		if d < far:
-			Sound.i.tone(58, 42, 0.08, 0.045 * clampf(1.2 - d / far, 0.0, 1.0), "triangle", at)
+		Sound.i.engine(u.get_instance_id(), "heli", gain, 0.84, _body(u), dt)
 	else:
-		m.eng = 0.07
-		if d < far:
-			Sound.i.tone(randf_range(95.0, 110.0), 80, 0.06, 0.03 * clampf(1.2 - d / far, 0.0, 1.0), "sawtooth", at)
+		Sound.i.engine(u.get_instance_id(), "prop", gain, 1.0, _body(u), dt)
+		_scream(u, dt, gain)
+
+## 俯衝時的尖嘯：從那架飛機身上發出，越衝越尖，拉起後慢慢收掉。渡鴉比較小架，聲音高一點
+func _scream(u: Unit, dt: float, gain: float) -> void:
+	var b := ai.brain(u)
+	var m := b.mem
+	var diving := str(m.state) == "dive" and b.squad.fighting and not m.has("home")
+	var s := move_toward(float(m.get("scream", 0.0)), 1.0 if diving else 0.0, dt * (0.35 if diving else 0.8))
+	m.scream = s
+	if s > 0.0:
+		Sound.i.engine(-u.get_instance_id(), "dive", gain * minf(1.0, s * 4.0), (1.12 if flies_as(u) == "rb" else 1.0) * (1.0 + 0.35 * s), _body(u), dt)
 
 ## 定翼機的飛法：慢慢轉向目標點，速度與高度逐漸靠過去（爬升每秒最多 6 公尺、下降 10 公尺）
 func _fly(u: Unit, b: EnemyAI.Brain, tx: float, tz: float, alt: float, v: float, rate: float, dt: float) -> void:
@@ -258,8 +258,8 @@ func _spotter(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 				m.warned = true
 				ai.combat.noted.emit(_body(u), "座標標定完成", "r")
 				ai.combat.announced.emit("報死鳥在頭上盤旋，替砲兵報你的座標")
-				Sound.i.tone(1200, 900, 0.35, 0.07, "square")
-				Morse.send(Morse.POSITION, b.squad.name, 0.45)
+				Sound.i.alert("radio", 0.4)
+				Morse.report(Morse.POSITION, Morse.who(u), player.pos, b.squad.name, 0.45)
 	else:
 		m.mark = maxf(0.0, float(m.mark) - 1.0)
 		if float(m.mark) <= 0.0:
@@ -290,8 +290,6 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 				m.state = "dive"
 				ai.combat.noted.emit(_body(u), "俯衝轟炸" if bomber else "俯衝攻擊", "r")
 				ai.combat.announced.emit("Geier 俯衝轟炸！" if bomber else "渡鴉俯衝：瞄準你的頂部裝甲")
-				Sound.i.tone(520, 1150, 1.6, 0.07, "sawtooth")      # 俯衝警報
-				Sound.i.tone(530, 1160, 1.6, 0.05, "square")
 		"dive":
 			var lead := player.pos + player.vel * (1.1 if bomber else 0.6)
 			# 渡鴉沿著固定的下滑線飛（每前進 100 公尺降 21 公尺，約 12 度），機鼻一路指著座機；以前是一口氣降到底，離七十公尺就得拉起，一趟打不到兩發

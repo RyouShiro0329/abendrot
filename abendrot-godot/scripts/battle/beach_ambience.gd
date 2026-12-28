@@ -85,10 +85,10 @@ func _process(dt: float) -> void:
 	var at := Vector3(x, maxf(ground, 0.0) + 0.2, z)
 	if battle.map.terrain_data.deep(x, z) or ground < 0.05:
 		Impact.water(fx, at, 1.3)
+		Sound.i.boom(at, 0.7)
 	else:
 		fx.boom(at, 1.2)
 		fx.dust(at, 12, 1.4, Color(0.42, 0.34, 0.25))
-	Sound.i.boom(at, 0.7)
 	var d := at.distance_to(player.pos)
 	if d < 30.0:
 		combat.shaken.emit(0.3 * (1.0 - d / 30.0))

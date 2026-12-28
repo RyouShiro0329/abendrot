@@ -21,6 +21,13 @@ func cases() -> void:
 	if DevArgs.text("part") != "walk":
 		await _use()
 
+## 滴答響過幾次
+func _ticks() -> int:
+	var n := 0
+	for k: String in Sound.i.played:
+		n += int(Sound.i.played[k]) if k.begins_with("tick") else 0
+	return n
+
 func _stand(p: Vector2, yaw := 0.0) -> void:
 	me.place(p.x, p.y, yaw)
 	me.vel = Vector3.ZERO
@@ -127,7 +134,19 @@ func _use() -> void:
 	await _beside(v, PI, 3.0)
 	_full()
 	pilot.controls.button_down.emit("charge")
-	await seconds(Demolition.TIME + Demolition.FUSE + 0.3)
+	await seconds(Demolition.TIME + 0.2)
+	var gaps := []
+	var last := -1.0
+	var heard := _ticks()
+	for i in int(Demolition.FUSE * 30.0):
+		await wait(1)
+		if _ticks() != heard:
+			heard = _ticks()
+			if last >= 0.0:
+				gaps.append((i - last) / 30.0)
+			last = i
+	say(gaps.size() >= 13 and gaps.min() > 0.44 and gaps.max() < 0.56, "倒數的滴答從頭到尾同一個拍子，不加速", "%d 拍，間隔 %.2f～%.2f 秒" % [gaps.size() + 1, gaps.min(), gaps.max()])
+	await seconds(0.3)
 	var worst := 1.0
 	for k in me.parts:
 		worst = minf(worst, (me.parts[k] as Part).ratio())

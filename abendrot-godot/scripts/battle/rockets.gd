@@ -52,7 +52,6 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	if big:
 		return s
 	Sound.i.missile(from)
-	Sound.i.noise(1800, 0.3, 0.12, "bandpass", 380, from)
 	Gunfire.rocket(fx, from, s.v.normalized())
 	return s
 
@@ -78,11 +77,14 @@ func _process(dt: float) -> void:
 			s.v.y -= 9.8 * dt
 		var step := s.v.length() * dt
 		var dir := s.v.normalized()
-		# 大口徑砲彈快落到座機附近（60 公尺內、1.4 秒內落地）時有呼嘯聲
+		# 大口徑砲彈、敵方火箭快落到座機附近（60 公尺內、1.4 秒內落地）時有呼嘯聲
 		var pl := combat.player
-		if s.big and not s.whistled and s.v.y < 0.0 and pl and Vector2(s.p.x - pl.pos.x, s.p.z - pl.pos.z).length() < 60.0 and (s.p.y - Gfx.height(s.p.x, s.p.z)) / -s.v.y < 1.4:
+		if (s.big or not s.mine and s.home == null) and not s.whistled and s.v.y < 0.0 and pl and Vector2(s.p.x - pl.pos.x, s.p.z - pl.pos.z).length() < 60.0 and (s.p.y - Gfx.height(s.p.x, s.p.z)) / -s.v.y < 1.4:
 			s.whistled = true
-			Sound.i.whistle()
+			if s.big:
+				Sound.i.whistle()
+			else:
+				Sound.i.rocket_fall(s.p)
 		if s.p.y - Gfx.height(s.p.x, s.p.z) < 30.0:      # 飛得比樹還高的時候不用管底下有什麼
 			combat.map.ensure_line(s.p, s.p + dir * GameMap.LOOK_AHEAD)
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(s.p, s.p + dir * step, Gfx.HIT_UNIT | Gfx.HIT_PROP, s.exclude))
@@ -92,7 +94,7 @@ func _process(dt: float) -> void:
 			at = hit.position
 			var body: Object = hit.collider
 			if body.has_meta("prop"):
-				combat.hit_prop(int(body.get_meta("prop")), at, 40.0, true)
+				combat.hit_prop(int(body.get_meta("prop")), at, 40.0, true, false, dir)
 			elif body.has_meta("part"):
 				var part: Part = body.get_meta("part")
 				s.landed = part.unit.alive and not part.unit.is_player
@@ -129,6 +131,6 @@ func _trail(s: Shell, dir: Vector3, step: float, dt: float) -> void:
 	if s.bomb > 0.0:
 		Gunfire.bomb_fall(fx, s.p, s.v, s.bomb, dt)
 	elif s.big:
-		Gunfire.shell_trail(fx, s.p, s.v, step)
+		Gunfire.shell_trail(fx, s.p, s.v, step, clampf(0.12 + s.radius * 0.035, 0.26, 0.7))      # 爆風越大的砲彈越粗
 	else:
 		Gunfire.rocket_trail(fx, s.p, dir, step, dt)

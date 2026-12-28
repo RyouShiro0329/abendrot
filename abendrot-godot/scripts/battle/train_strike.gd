@@ -71,7 +71,6 @@ func _strike(u: Unit, me: Unit) -> void:
 	combat.fx.sparks(at, 30, -u.vel.normalized())
 	combat.fx.dust(me.pos, 14, 1.6)
 	combat.shaken.emit(1.0)
-	Sound.i.boom(at, 1.2)
 	Sound.i.play("thump", 1.0, 0.5, at)
 	combat.break_part(hull, u.vel.normalized())
 	if me.alive:                         # 車體沒了就是整台沒了，不看有沒有殉爆
@@ -96,8 +95,7 @@ func _warn(u: Unit, me: Unit) -> void:
 		return
 	if _horn <= 0.0:
 		_horn = HORN
-		for f: float in [415.0, 494.0, 622.0]:      # 蒸汽汽笛：三個音一起響
-			Sound.i.tone(f * 0.94, f, 1.1, 0.12, "triangle", u.pos)
+		Sound.i.play("horn", 0.5, 1.0, u.pos)
 	if _warned <= 0.0:
 		combat.announced.emit("列車接近　離開鐵軌")
 	_warned = 6.0

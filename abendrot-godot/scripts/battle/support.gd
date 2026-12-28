@@ -140,7 +140,6 @@ func send(kind: String, col: int, row: int) -> bool:
 	world.add_child(f.node)
 	_flights.append(f)
 	combat.announced.emit("%s前往 %s" % [str(k.n), f.cell])
-	Sound.i.play("plane", 0.8, 1.0, start)
 	return true
 
 func _process(dt: float) -> void:
@@ -155,6 +154,7 @@ func _process(dt: float) -> void:
 			if node.position.y <= float(c[1]) and is_instance_valid(c[2]):
 				node.rotation.z = 0.0
 				(c[2] as Node3D).queue_free()      # 落地，收掉降落傘
+				Sound.i.play("crate", 0.8, 1.0, node.position)
 		elif combat.player.alive and combat.player.pos.distance_to(node.position) < 6.0:
 			if c[3] == "fix":
 				if not battle.pilot.repair.take_crate(node):
@@ -167,6 +167,7 @@ func _process(dt: float) -> void:
 			else:
 				battle.pilot.resupply(1.0)
 				combat.announced.emit("空投補給已領取")
+				Sound.i.play("parts", 0.4)
 			node.queue_free()
 			_crates.erase(c)
 	for b in _bombs.duplicate():
@@ -179,7 +180,6 @@ func _process(dt: float) -> void:
 		if node.position.y <= Gfx.height(node.position.x, node.position.z):
 			var at := Vector3(node.position.x, Gfx.height(node.position.x, node.position.z) + 0.3, node.position.z)
 			fx.boom(at, 3.8)              # 照「火球大小＝爆風範圍」：16 公尺 × 0.24（fx/impact.gd）
-			Sound.i.boom(at, 1.2)
 			for u: Unit in combat.units.duplicate():
 				if u.alive and u.pos.distance_to(at) < 24.0:
 					combat.splash(u, at, 16.0, 95.0 * (1.06 if combat.tagged(u) else 1.0), null, "友軍轟炸")
@@ -195,6 +195,7 @@ func _fly(f: Flight, dt: float) -> void:
 	f.node.rotation.x = lerpf(f.node.rotation.x, -atan2(climb, float(k.speed)), minf(1.0, dt * 2.0))
 	ModelKit.spin(f.node, float(k.spin), dt)
 	var p := f.node.position
+	Sound.i.engine(f.node.get_instance_id(), "prop", 1.0, float(k.speed) / 36.0, p, dt)      # 從頭上飛過去聽得到，運輸機比較沉、偵察機比較尖
 	flak.engage(f, p, f.dir * float(k.speed), dt)
 	if f.hp < f.max_hp * 0.65 and randf() < dt * 8.0:
 		fx.smoke(p, 1, 1.6 if f.hp < f.max_hp * 0.35 else 1.0, Color(0.16, 0.15, 0.14), 2.0)
@@ -202,7 +203,6 @@ func _fly(f: Flight, dt: float) -> void:
 		fx.fire(p, 1.0)
 	if f.hp <= 0.0:
 		fx.boom(p, 3.2)
-		Sound.i.boom(p, 1.0)
 		combat.announced.emit("%s遭防空火力擊落 %s" % [str(k.n), f.cell])
 		Wreckage.scatter(f.node, fx, f.dir * float(k.speed) * 0.5)      # 解體掉下來，不是憑空消失
 		f.node.queue_free()

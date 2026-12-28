@@ -107,7 +107,7 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 			_rounds.append({"look": "shell", "p": at, "v": dir * 45.0, "t": 0.0, "size": 1.0})
 		"rail":
 			Beam.rail(fx, at, dir, 60.0)
-			Sound.i.cannon(at, 1.8, false)
+			Sound.i.cannon(at, 1.8)
 			unit.recoil = 2.0
 		"beam":
 			w.hot = SWEEP
@@ -151,7 +151,6 @@ func fly(dt: float) -> void:
 					Gunfire.ground(fx, p, v.normalized(), int(r.tier))
 				_:
 					fx.boom(p, 1.2)
-					Sound.i.boom(p, 0.6)
 			continue
 		if r.t > (4.0 if r.look == "bomb" else 1.4):
 			continue

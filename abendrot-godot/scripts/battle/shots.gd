@@ -98,7 +98,7 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 			combat.splash(part.unit, at, s.he_radius, s.he, part, s.src)
 			Impact.shell(fx, at, s.tier)
 	elif body.has_meta("prop"):
-		combat.hit_prop(int(body.get_meta("prop")), at, s.dmg, s.big)
+		combat.hit_prop(int(body.get_meta("prop")), at, s.dmg, s.big, false, s.d)
 		if s.burst:
 			_burst(s, at)
 

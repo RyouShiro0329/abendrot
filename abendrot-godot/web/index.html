@@ -1,6 +1,46 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
+<script>/* web_audio */
+// 網頁版的防破音。瀏覽器版的 Godot 用「取樣」方式播音效，引擎裡的壓縮與限制器（scripts/audio/sound.gd 的 _guard）不會作用，
+// 所以在聲音送到喇叭之前，由瀏覽器自己的壓縮器接一手。匯出時由 tools/export_web.sh 塞進 index.html 的 <head>。
+(function () {
+	var Out = window.AudioDestinationNode;
+	if (!Out || !window.AudioNode) return;
+	var raw = AudioNode.prototype.connect;
+	var guards = new WeakMap();                     // 每個 AudioContext 一個
+	function guard(ctx) {
+		var g = guards.get(ctx);
+		if (g) return g;
+		var before = ctx.createGain(), press = ctx.createDynamicsCompressor(), after = ctx.createWaveShaper();
+		before.gain.value = 0.5;                    // 瀏覽器的壓縮器會自動補音量，先降下來才不會越補越大聲
+		press.threshold.value = -12;
+		press.knee.value = 6;
+		press.ratio.value = 12;
+		press.attack.value = 0.002;
+		press.release.value = 0.15;
+		var n = 1025, curve = new Float32Array(n);  // 最後一關：0.8 以下照原樣，超過的圓滑收在 0.98 以內
+		for (var i = 0; i < n; i++) {
+			var x = i / (n - 1) * 2 - 1, a = Math.abs(x);
+			curve[i] = a < 0.8 ? x : (x < 0 ? -1 : 1) * (0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18));
+		}
+		after.curve = curve;
+		raw.call(before, press);
+		raw.call(press, after);
+		raw.call(after, ctx.destination);
+		guards.set(ctx, before);
+		return before;
+	}
+	AudioNode.prototype.connect = function (to, a, b) {
+		if (to instanceof Out) {
+			window.soundGuard = (window.soundGuard || 0) + 1;      // 接了幾條（tests/web-sound.mjs 看的）
+			raw.call(this, guard(this.context), a || 0);
+			return to;
+		}
+		return raw.apply(this, arguments);
+	};
+})();
+</script>
 <script>/* web_update */
 // 網頁版自動更新（主人 2026-12-21：「網頁版每次打開可以自動檢查有沒有最新版本 有就更新上去」）。
 // 匯出時由 tools/export_web.sh 塞進 index.html 的 <head>，__BUILD__ 換成這次匯出的版本編號（index.pck 的雜湊）。
@@ -8,7 +48,7 @@
 // 二、每次打開先抓一次 version.json（不走快取）；版本跟這頁不同，就帶著新版本編號重新載入一次。
 // 存檔放在瀏覽器的 IndexedDB／localStorage，跟網址參數無關，更新不會動到。
 (function () {
-	var BUILD = '449a80644f53';
+	var BUILD = 'c6df7496526a';
 	if (BUILD.indexOf('__') === 0) return;          // 沒經過匯出腳本（本機直接開）就不做
 	var raw = window.fetch;
 	window.fetch = function (u, o) {
@@ -137,7 +177,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":46815968,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":47660720,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

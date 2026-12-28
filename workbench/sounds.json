@@ -1,0 +1,53 @@
+{
+ "cats": [["scene", "場景物件"], ["fire", "開火"], ["hit", "命中與爆炸"], ["in", "敵方攻擊落下"], ["move", "行走與載具"], ["note", "提示音"], ["work", "維修與動作"]],
+ "items": [
+  {"id": "hedge", "cat": "scene", "name": "樹籬被打爛", "when": "主砲打爛樹籬，或座機直接撞過去", "scene": "hedge", "keys": ["pd_"], "far": true, "rev": 1, "now": "金屬撕裂聲（和打壞裝甲同一個）",
+   "cand": [{"v": "a", "t": "整叢灌木被壓斷"}, {"v": "b", "t": "細枝折斷，葉子散落"}, {"v": "c", "t": "葉叢悶悶一聲，最短"}]},
+  {"id": "wall", "cat": "scene", "name": "石牆被打爛", "when": "主砲打爛石牆，或座機直接撞過去", "scene": "wall", "keys": ["pd_"], "far": true, "rev": 1, "now": "金屬撕裂聲（和打壞裝甲同一個）",
+   "cand": [{"v": "a", "t": "先裂開，石塊一塊一塊掉"}, {"v": "b", "t": "整段垮下來，比較重"}, {"v": "c", "t": "一聲悶裂，最短"}]},
+  {"id": "crates", "cat": "scene", "name": "木箱被打爛", "when": "木箱、補給堆被打爛或撞碎", "scene": "crates", "keys": ["pd_"], "far": true, "rev": 1, "now": "金屬撕裂聲（和打壞裝甲同一個）",
+   "cand": [{"v": "a", "t": "木板裂開，很短"}, {"v": "b", "t": "裂開，板子散落"}, {"v": "c", "t": "您挑過的樹幹裂聲，加板子落地"}]},
+  {"id": "building", "cat": "scene", "name": "大型建築倒塌", "when": "教堂、風車、彈藥庫被打垮", "scene": "church", "keys": ["pd_"], "far": true, "rev": 1, "now": "金屬撕裂聲（和打壞裝甲同一個）",
+   "cand": [{"v": "a", "t": "重重一聲，石塊一路滾落"}, {"v": "b", "t": "整面倒下，比較短"}, {"v": "c", "t": "和甲一樣，多一層低沉震動"}]},
+  {"id": "tree", "cat": "scene", "name": "樹倒下", "when": "樹被打斷或撞倒", "scene": "tree", "keys": ["crack_", "timber"], "far": true, "now": "您選的甲：樹幹裂開、樹冠著地"},
+
+  {"id": "gun", "cat": "fire", "name": "座機主砲", "when": "75 公厘砲開火", "scene": "gun", "keys": ["rf_", "thump"], "now": "錄音"},
+  {"id": "gat", "cat": "fire", "name": "旋轉機砲", "when": "左臂機砲連射", "scene": "gat", "keys": ["mgP"], "now": "您選的新錄音"},
+  {"id": "mg", "cat": "fire", "name": "敵方 MG 42", "when": "沙包機槍、碉堡機槍連射", "scene": "mg", "keys": ["mgE"], "far": true, "now": "您指定維持的電子音"},
+  {"id": "foegun", "cat": "fire", "name": "敵方大口徑砲", "when": "8.8 公分砲開火", "scene": "foegun", "keys": ["rf_", "thump"], "far": true, "now": "錄音，口徑越大越響"},
+  {"id": "msl", "cat": "fire", "name": "座機飛彈發射", "when": "背部飛彈艙發射", "scene": "missile", "keys": ["msl"], "now": "錄音"},
+  {"id": "smoke", "cat": "fire", "name": "煙幕彈", "when": "按下煙幕鍵", "scene": "smoke", "keys": ["smoke"], "now": "您選的新錄音"},
+  {"id": "breech", "cat": "fire", "name": "換彈種", "when": "按下換彈種鍵", "scene": "shell", "keys": ["breech"], "now": "您選的新錄音"},
+
+  {"id": "part", "cat": "hit", "name": "部位破壞", "when": "打斷腿、打掉砲管或裝甲", "scene": "part", "keys": ["pd_"], "far": true, "rev": 1, "now": "第一種（設定裡的「部位破壞音」還能切換，等您定案就拿掉）",
+   "cand": [{"v": "a", "t": "第二種", "f": ["pd_7"]}, {"v": "b", "t": "第三種", "f": ["pd_8"]}, {"v": "c", "t": "第四種", "f": ["pd_9"]}]},
+  {"id": "hit", "cat": "hit", "name": "打中裝甲", "when": "砲彈打在敵人裝甲上", "scene": "ping", "keys": ["hit_"], "far": true, "now": "您指定維持的原音效"},
+  {"id": "ricochet", "cat": "hit", "name": "跳彈", "when": "打在厚裝甲上彈開", "scene": "gat", "keys": ["ping"], "far": true, "now": "您指定維持的電子音"},
+  {"id": "boom", "cat": "hit", "name": "爆炸", "when": "車輛殉爆、高爆彈、油桶", "scene": "drum", "keys": ["xboom_", "thump"], "far": true, "now": "錄音"},
+
+  {"id": "shell", "cat": "in", "name": "重砲落下前的呼嘯", "when": "敵方重榴彈砲打過來", "scene": "howitzer", "keys": ["whistle_"], "now": "錄音"},
+  {"id": "rocket", "cat": "in", "name": "火箭落下的呼嘯", "when": "火箭落到座機旁邊", "scene": "rockets", "keys": ["whistle_"], "now": "錄音，一枚一聲"},
+  {"id": "dive", "cat": "in", "name": "飛機俯衝", "when": "禿鷲俯衝投彈", "scene": "raid", "keys": ["dive"], "now": "您選的新錄音，越衝越尖"},
+
+  {"id": "step", "cat": "move", "name": "座機腳步", "when": "座機走路", "scene": "walk", "keys": ["step_"], "now": "錄音"},
+  {"id": "prop", "cat": "move", "name": "螺旋槳飛機", "when": "敵機飛近", "scene": "raid", "keys": ["prop"], "now": "錄音"},
+  {"id": "heli", "cat": "move", "name": "直升機", "when": "大黃蜂飛近", "scene": "heli", "keys": ["heli"], "now": "錄音"},
+  {"id": "train", "cat": "move", "name": "武裝列車行駛", "when": "列車從旁邊開過", "scene": "train", "keys": ["chuff_"], "now": "真的蒸汽火車"},
+  {"id": "horn", "cat": "move", "name": "武裝列車汽笛", "when": "武裝列車出動", "scene": "train", "keys": ["horn"], "now": "您選的汽笛，完整播放"},
+  {"id": "roll", "cat": "move", "name": "列車砲行駛", "when": "列車砲開往轉車台", "scene": "railgun", "keys": ["roll"], "now": "錄音"},
+  {"id": "crate", "cat": "move", "name": "空投箱落地", "when": "呼叫的補給箱著地", "scene": "drop", "keys": ["crate"], "now": "您選的新錄音"},
+
+  {"id": "siren", "cat": "note", "name": "空襲來襲", "when": "敵機出動", "scene": "alerts", "keys": ["siren"], "now": "您指定的短電子音"},
+  {"id": "howl", "cat": "note", "name": "火箭齊射", "when": "火箭陣地開火", "scene": "alerts", "keys": ["howl"], "now": "您指定的短電子音"},
+  {"id": "bell", "cat": "note", "name": "完成一個目標", "when": "作戰目標完成", "scene": "alerts", "keys": ["bell"], "only": "bell", "now": "您選的叮咚"},
+  {"id": "bell2", "cat": "note", "name": "全部達成", "when": "所有目標完成、晉升", "scene": "alerts", "keys": ["bell2"], "now": "您選的小號"},
+  {"id": "supply", "cat": "note", "name": "補給箱送到", "when": "友軍空投補給箱", "scene": "alerts", "keys": ["supply"], "now": "您選的對講機開機聲"},
+  {"id": "radio", "cat": "note", "name": "無線電雜訊", "when": "敵方增援、偵察機", "scene": "alerts", "keys": ["radio_"], "now": "您選的新錄音"},
+  {"id": "wind", "cat": "note", "name": "起霧", "when": "濃霧籠罩戰場", "scene": "fog", "keys": ["wind"], "now": "您選的風聲，完整播放"},
+  {"id": "morse", "cat": "note", "name": "敵方電報", "when": "敵人回報座機位置", "scene": "morse", "keys": ["*morse"], "now": "內容真的在回報的摩斯電碼"},
+
+  {"id": "weld", "cat": "work", "name": "焊接", "when": "停車維修時", "scene": "repair", "keys": ["weld_"], "now": "您選的新錄音"},
+  {"id": "tap", "cat": "work", "name": "安裝炸藥", "when": "貼牆安裝的 3 秒", "scene": "charge", "keys": ["tap"], "now": "您選的鬧鐘上發條"},
+  {"id": "tick", "cat": "work", "name": "引爆倒數", "when": "炸藥裝好到爆炸前", "scene": "charge", "keys": ["tick_"], "now": "您選的老鬧鐘滴答"}
+ ]
+}

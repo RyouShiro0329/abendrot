@@ -9,7 +9,7 @@ const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"],
 ## 自訂配置可以搬動的項目（搖桿是按哪裡就出現在哪裡，不用搬）
 const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖", "repair": "維修",
 	"smoke": "煙幕", "charge": "爆破", "foe_view": "敵人命中螢幕", "self_view": "座機受損圖"}
-const SOMETIMES := ["repair", "smoke", "charge"]      # 可以搬、但平常不一定出現的鍵
+const SOMETIMES := ["repair", "smoke", "charge"]      # 可以搬、但排在別的鍵後面、不一定出現的鍵
 
 ## 畫成圓鍵的（其他是方鍵）。圓鍵的範圍是正方形，按得到的也是整個正方形
 const ROUND := ["back", "shell", "target", "lock", "part", "free", "repair", "smoke", "charge", "set"]
@@ -99,7 +99,7 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 		"map": Rect2(p(16), p(13), p(88), p(88)),
 		"brief": Rect2(p(113), p(9), p(146), p(50)),
 	}
-	if extra.has("repair"):          # 座機受傷才出現的「維修」：左臂鍵的左邊
+	if extra.has("repair"):          # 「維修」，一直都在：左臂鍵的左邊
 		buttons["repair"] = _disc(s.x - p(239), s.y - p(64), p(55))
 	stick_right = which == 3 or (which >= 4 and bool((custom.get("stick", {}) as Dictionary).get("right", false)))
 	if which == 1 or which == 2:

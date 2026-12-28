@@ -9,7 +9,8 @@
 | `scenes/main.tscn`、`scripts/app.gd` | 最外層：在基地選單與戰場之間切換 |
 | `scripts/game.gd` | 整個遊戲共用的狀態：畫面設定（存在裝置上）、登陸點、上一場的結果 |
 | `scripts/audio/morse.gd` | 敵方無線電的摩斯電碼：電碼表、節拍、波形、同一頻道排隊；由發現座機、替砲兵報座標、呼叫增援等時機呼叫 |
-| `scripts/audio/sound.gd` | 音效與音樂：音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
+| `scripts/audio/engines.gd` | 引擎聲：直升機、螺旋槳飛機、登陸艇、列車砲的循環錄音，沒人再呼叫就自動淡出，飛近飛遠會變音高 |
+| `scripts/audio/sound.gd` | 音效與音樂：不破音的總音量限制、音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
 | `scripts/cloud_save.gd` | 雲端存檔（網頁版與 Android 版）：登入、上傳、下載；只改雲端存檔裡的 `abendrot-godot` 這一項。網頁版走 Firebase 的 JS 程式庫 |
 | `scripts/world/map_art.gd` | 小地圖與出擊頁地點地圖的底圖（讀 minimap.png，沒有就用地表顏色） |
 | `scripts/cloud_android.gd` | Android 版的雲端存檔：Firebase REST API（登入、權杖更新、Firestore 讀寫），Google 登入交給外掛；登入狀態存在 `user://cloud_session.json` |
@@ -59,10 +60,10 @@
 | `scripts/battle/armored_train.gd`、`rail_path.gd`、`rail_traffic.gd`、`train_guns.gd` | 武裝列車巡邏：怎麼開、脫鉤、離場；路線的幾何；鐵軌上有沒有被佔住、從哪裡進場；車廂的武器規格 |
 | `scripts/battle/train_strike.gd` | 行駛中的列車碰到座機就撞毀；快開到時鳴汽笛、出橫幅（數值都在檔頭） |
 | `scripts/battle/gun_recon.gd` | 替列車砲標定座標的偵察機：什麼時候派、怎麼飛、什麼時候返航 |
-| `scripts/battle/fall_mark.gd` | 敵方大口徑砲彈的紅色落點圈（目前只有列車砲用） |
+| `scripts/battle/fall_mark.gd` | 列車砲的紅色落點警戒區（整片斜紋，不倒數） |
 | `scripts/battle/wreckage.gd` | 飛機墜毀：掉翅膀、折尾、機身躺在地上（貼地範圍 `assets/models/rest.json` 與斷開的模型 `*__cut0.res`… 由 `tools/bake_wreck.gd` 產生，**模型有更新時要重跑**） |
 | `scripts/battle/support.gd` | 友軍支援：空投、維修箱、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
-| `scripts/battle/repair.gd` | 座機的損壞與維修：各級扣多少性能、停擺後自動應急、停車大修、按住用備件（數值都在檔頭的表） |
+| `scripts/battle/repair.gd` | 座機的損壞與維修：各級扣多少性能、停擺後自動應急、停車大修、按住用備件，「維修」鍵常駐（數值都在檔頭的表） |
 | `scripts/battle/engine_fire.gd`、`hanging.gd` | 引擎被打掉後持續燃燒；掛在別的部位上的東西跟著掉落 |
 | `scripts/battle/hit_tally.gd`、`ledger.gd`、`move_hints.gd` | 連射時傷害字合併成一段跳；當下就入帳的功勳與補給券；走路時的地形提示 |
 | `scripts/battle/demolition.gd` | 貼牆爆破：哪些目標能裝、安裝、倒數、引爆、份數（數值都在檔頭） |
@@ -144,7 +145,7 @@
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
 | `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記）、`damage`、`damage_post`（受損圖與它的描邊後製）、`solid`（單色積木） |
 | `assets/data/talents.json` | 天賦資料（由舊版 `prog.js` 匯出，**產生出來的，不手改**） |
-| `assets/sfx/`、`assets/music/` | 音效取樣（由舊版 `snd.js` 匯出，CC0）與三首音樂（出處見 `assets/music/CREDITS.txt`） |
+| `assets/sfx/`、`assets/music/` | 音效錄音（全部 CC0；大多由 `tools/sound/` 剪成，其餘由舊版 `snd.js` 匯出）與三首音樂，出處見各資料夾的 `CREDITS.txt` |
 | `assets/fonts/px.woff2` | 像素字型（Fusion Pixel 12px，和舊版同一套；授權見同資料夾的 px-LICENSE.txt） |
 | `assets/fonts/serif.woff2`、`serif-semibold.woff2` | 介面的明體（思源宋體，只收遊戲用到的字，由 `tools/bake_font.py` 產生，**產生出來的，不手改**；新增介面文字後要重跑；授權見 serif-LICENSE.txt） |
 | `assets/fonts/sans-bold.woff2` | 儀表板風格的黑體粗體（思源黑體，同樣由 `tools/bake_font.py` 產生，不手改） |
@@ -177,6 +178,7 @@
 | `tools/bake_font.py`、`unit_words.gd` | 收集程式、資料、單位模型檔裡用到的字，做成介面字型子集（`unit_words.gd` 由引擎讀出單位與部位名稱） |
 | `tools/bake_icons.py` | 用程式畫出全部圖示，排成圖集 |
 | `tools/bake_thumbs.py`、`tools/thumbs.gd` | 用遊戲的模型拍出整備縮圖與百科線描圖，排成圖集 |
+| `tools/sound/` | 聽音工具：開遊戲把聲音錄下來，量音量、爆音、手機喇叭聽到的音量（用法見裡面的 `README.md`） |
 | `tools/bake_skins.py` | 用程式算出介面材質（鐵板、按鍵、紙） |
 | `tools/bake_icon.py`、`assets/icon/` | 從封面圖 `assets/title/abendrot.webp` 裁出 Android App 圖示（圖檔**產生出來的，不手改**；換封面時重跑，並把 `boot.gd` 的 `SHELL` 加一） |
 | `tools/android_template.sh` | 裝 Android 的 Gradle 打包範本到 `android/`（不進倉庫）並編譯 Google 登入外掛；匯出 APK 前要先跑 |

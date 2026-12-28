@@ -5,6 +5,7 @@ extends SceneTree
 ## 檢查：鍵和鍵、鍵和兩張受損圖（含敵人命中螢幕下面那一行字）、鍵和圓儀表都不能重疊，也不能超出畫面。
 
 const SCREENS := [Vector2(1600, 720), Vector2(1280, 720), Vector2(2400, 1080), Vector2(1024, 768), Vector2(2560, 1200), Vector2(800, 360), Vector2(2340, 1080)]
+const ALWAYS := ["repair", "smoke", "charge"]      # 座機活著就一直都在的鍵：每一種時刻都要再加上它們排一次
 const MOMENTS := {"平常": ["set"], "受傷": ["set", "repair", "smoke"], "拿著物資": ["set", "repair", "smoke", "store"], "支援機在天上": ["set", "repair", "smoke", "fly"],
 	"自由瞄準": ["set", "repair", "smoke", "shoulder", "scope"], "瞄準鏡": ["set", "repair", "smoke", "scope", "rng_up"], "瞄準鏡又有支援機": ["set", "repair", "smoke", "store", "fly", "scope", "rng_up"], "自由瞄準又有支援機": ["set", "repair", "smoke", "store", "fly", "shoulder", "scope"],
 	"展開目標清單": ["repair", "smoke", "charge"],
@@ -15,12 +16,16 @@ func _init() -> void:
 	var n := 0
 	for s: Vector2 in SCREENS:
 		for which in 7:
-			for moment: String in MOMENTS:
+			for i in MOMENTS.size() * 2:
+				var moment: String = MOMENTS.keys()[i / 2]
+				var extra: Array = MOMENTS[moment]
+				if i % 2:
+					extra = extra + ALWAYS.filter(func(k: String) -> bool: return not extra.has(k))
 				var l := HudLayout.new()
 				if which < 4:
-					l.battle(s, MOMENTS[moment], which, {})
+					l.battle(s, extra, which, {})
 				else:
-					l.battle(s, MOMENTS[moment], 4, HudLayout.as_custom(s, which - 3))
+					l.battle(s, extra, 4, HudLayout.as_custom(s, which - 3))
 				n += 1
 				for t: String in _check(l, s, moment):
 					var key := "%s：%s" % [["雙指", "三指", "四指", "左撇子", "自訂＝三指", "自訂＝四指", "自訂＝左撇子"][which], t]

@@ -9,7 +9,8 @@ extends RefCounted
 ## 備件：按住「維修」鍵才會用（主人 2026-12-26：連點會重複扣），按一次最多一份：快很多，並修回車體 25%。用到一半被打斷，沒用完的留著，下次接著用、不再扣。
 ##   基本 2 份，維修背包 +3（天賦「損管長」+4），攜帶「搶修備件」+2；敵方重型車輛的殘骸可以各拆 1 份（彈藥殉爆的整台燒毀，拆不出東西）；空投維修箱補滿。
 ## 空投維修箱裡有全新的裝甲板，停在旁邊大修可以換上。
-## 由 player_control.gd 每幀呼叫 step()；按鍵是 press()（點一下）與 step 的 held（按著）；介面（ui/hud.gd）讀 shown()、working、left()、report()。
+## 由 player_control.gd 每幀呼叫 step()；按鍵是 press()（點一下）與 step 的 held（按著）；介面（ui/hud.gd）讀 active()、working、left()、report()。
+## 「維修」鍵一直都在，備件剩幾份永遠寫在上面（主人 2026-12-28：修到一個程度鍵就不見，會忘記剩多少）；沒有東西要修時是暗的。
 ## 回基地的維修帳單在 battle/repair_bill.gd。
 
 const WORN := 0.7
@@ -132,7 +133,8 @@ func needed() -> bool:
 func _hull_worn() -> bool:
 	return unit.hull().ratio() < WORN
 
-func shown() -> bool:
+## 現在按「維修」鍵有沒有用（沒有就畫成暗的）
+func active() -> bool:
 	return unit.alive and (working or needed())
 
 func _still() -> bool:
@@ -143,7 +145,10 @@ func _say(text: String, style := "y") -> void:
 
 ## 點一下「維修」鍵：開始免費大修（有拆開沒用完的備件就接著用）。點幾下都不會扣備件
 func press() -> void:
-	if not unit.alive or working or not needed():
+	if not unit.alive or working:
+		return
+	if not needed():
+		_say("沒有備件，車體修不了" if _hull_worn() else "狀況良好，還不用修", "g")
 		return
 	if pilot.demolition.working:
 		_say("裝炸藥中，裝完再修", "g")
@@ -159,7 +164,7 @@ func press() -> void:
 		_say("按住「維修」用備件修車體")
 	else:
 		_begin(false)
-		_say("維修中，別移動")
+		_say("維修中，別移動" + ("　按住用備件比較快" if spares > 0 else ""))
 
 func _find_jobs() -> void:
 	_jobs.clear()
@@ -279,13 +284,13 @@ func step(dt: float, held := false) -> void:
 		else:
 			combat.refit(p)
 		_say(p.label + " 修復")
-		Sound.i.tone(420, 560, 0.12, 0.05, "triangle")
+		Sound.i.play("wrench", 0.3)
 	_weld(dt)
 	if _jobs.is_empty() and _hull_left <= 0.0:
 		_open = false
 		stop("維修完成", "y")
 		finished += 1
-		Sound.i.tone(520, 780, 0.25, 0.05, "triangle")
+		Sound.i.play("clank", 0.4)
 
 ## 修理的樣子：每半秒在其中一個部位濺一點焊接火花
 func _weld(dt: float) -> void:
@@ -296,7 +301,7 @@ func _weld(dt: float) -> void:
 	var where: Part = _jobs.keys().pick_random() if not _jobs.is_empty() else unit.hull()
 	var at := where.center() if where.alive else unit.hull().center()
 	pilot.fx.sparks(at, 4, Vector3.UP, 4.0)
-	Sound.i.tone(randf_range(900, 1300), 700, 0.05, 0.02, "square")
+	Sound.i.play("weld", 0.16)
 
 ## 自動應急
 func _patch(dt: float) -> void:
@@ -308,7 +313,7 @@ func _patch(dt: float) -> void:
 		if patch_left(p) <= 0.0:
 			p.mend(BAD)
 			_say(p.label + " 應急修復")
-			Sound.i.tone(360, 480, 0.12, 0.05, "triangle")
+			Sound.i.play("wrench", 0.3)
 
 ## 靠近重型車輛的殘骸拆備件
 func _supplies() -> void:
@@ -319,7 +324,7 @@ func _supplies() -> void:
 			_stripped[w] = true
 			spares += 1
 			_say("拆下備件　%d 份" % spares)
-			Sound.i.tone(300, 420, 0.12, 0.05, "square")
+			Sound.i.play("parts", 0.4)
 			if spares >= room:
 				return
 
@@ -335,6 +340,7 @@ func take_crate(c: Node3D) -> bool:
 	if crate != c:
 		crate = c
 		spares = room
+		Sound.i.play("parts", 0.4)
 		combat.announced.emit("維修箱：備件補滿 %d 份" % spares + ("　停在旁邊按「維修」換上新的裝甲板" if torn else ""))
 	if torn:
 		return false

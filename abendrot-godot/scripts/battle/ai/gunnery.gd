@@ -195,7 +195,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			b.salvo_tick = 0.0
 			b.warned = false
 			ai.combat.announced.emit("火箭齊射來襲")
-			Sound.i.tone(300, 140, 0.8, 0.06, "sawtooth")
+			Sound.i.alert("howl", 0.32)
 		return
 	if b.cooldown < 1.5 and not b.warned and d < 60.0:
 		b.warned = true
@@ -320,7 +320,7 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.15) * crowd
 		b.warned = false
 		# 十幾秒才一發的重榴彈砲平射時瞄車體正中央，不賭手臂這種小目標；裝填快的砲才輪流挑部位打
-		b.aim_part = "hull" if not Spec.direct(u).is_empty() else ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"][randi() % 8]
+		b.aim_part = "hull" if not Spec.direct(u).is_empty() else _next_spot(m)
 		var burst: Array = s.get("burst", [3.0, 0.0])       # 榴彈平射：[爆風半徑, 爆風傷害]
 		ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true, float(burst[1]), 0.0, float(burst[0]))
 		Gunfire.sound(m, Gunfire.HEAVY if s.has("burst") else Gunfire.tier(float(s.dmg), true))
@@ -334,6 +334,19 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 		if d < 50.0:
 			ai.combat.shaken.emit(0.1)
 		_used(u, b)
+
+## 裝填快的砲下一發瞄哪個部位：只挑露出來的。座機半身在樹籬後面，就打露在上面的，不會一直往樹籬上打；
+## 整台都被擋住才照樣挑一個，把遮蔽物轟開。中心和往下 0.3 公尺都看得到才算露出來，免得剛好擦到樹籬頂
+const SPOTS: Array[String] = ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"]
+
+func _next_spot(m: Vector3) -> String:
+	var me := ai.combat.player
+	var open := SPOTS.filter(func(k: String) -> bool:
+		var q: Part = me.parts.get(k)
+		return q != null and q.works() and ai.line_of_sight(m, q.center()) and ai.line_of_sight(m, q.center() - Vector3(0, 0.3, 0)))
+	if open.is_empty():
+		return SPOTS[randi() % SPOTS.size()]
+	return open[randi() % open.size()]
 
 ## 噴火載具：30 公尺內往座機噴，一次噴 2.5 秒、停 2 秒（泵浦補壓）
 func _flame(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
@@ -356,7 +369,7 @@ func _flame(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 		if b.tick <= 0.0:
 			b.tick = 0.22
 			ai.shots.fire(u, m, tp, 0.05, 32.0, 60.0, 3.0, false, 0.0, 1.6, 3.0, false, false)
-			Sound.i.noise(500, 0.3, 0.05, "lowpass", 200, m)
+			Sound.i.play("flame", 0.4, 1.0, m)
 			if not b.warned:
 				b.warned = true
 				ai.combat.noted.emit(m, "噴火", "r")

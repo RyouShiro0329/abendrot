@@ -2,17 +2,30 @@ class_name Sound
 extends Node
 ## 音效與音樂。用 Godot 的音訊匯流排：「音效」「音樂」各一條，音量照系統設定。
 ## 音效：依離鏡頭的距離衰減（照舊版的式子，170 公尺外聽不到），每次播放音高略有變化；同一處的機槍聲會節流。
+## 戰場上很多聲音疊在一起會超過上限而破音，所以「音效」先壓縮、最後輸出再限制一次（_guard；網頁版吃不到引擎的效果器，由 tools/web_audio.js 在瀏覽器裡做）。
+## 飛機、登陸艇、列車砲的引擎聲在 audio/engines.gd。
 ## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
-## 取樣檔在 assets/sfx/（由舊版 snd.js 匯出，CC0）；音樂在 assets/music/（出處見 CREDITS.txt）。
-## 提示音與引擎聲是現場算出來的短波形（tone、noise，照舊版的頻率、長度、音量、波形），算過的會留著重複用。
-## 敵方無線電的摩斯電碼在 audio/morse.gd 產生，這裡用自己的播放器播（混在一般音效裡會被槍聲擠掉）。
+## 取樣檔在 assets/sfx/，全部是 CC0 錄音（出處見裡面的 CREDITS.txt；剪輯在 tools/sound/mix_effects.py）；音樂在 assets/music/。
+## 遊戲裡不臨時用程式算聲音，都是播檔案；摩斯電碼例外，發報機本來就是電子音。
+## 敵方 MG 42、跳彈、登陸艇擱淺、投入天賦，以及空襲、火箭齊射、完成目標、補給箱的提示音是主人試聽後指定的合成音（mix_kept.py），其他都是錄音。
+## 主砲開火後不播彈殼聲（主人 2026-12-28：「不要有任何落彈殼聲」）。
+## 摩斯電碼在 audio/morse.gd 產生，這裡用自己的播放器播（混在一般音效裡會被槍聲擠掉）。
 ## 部位破壞音有四種（pd_6～pd_9），在系統設定選。
 
 const SAMPLES := {
-	"rf": 2, "mg": 2, "hit": 3, "xboom": 4, "whistle": 3, "step": 2,
-	"plane": 1, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1, "mgP": 1, "mgE": 1, "brk": 1, "msl": 1, "shell": 1, "servo": 1, "click": 1,
+	"rf": 2, "thump": 1, "mgP": 3, "mgPf": 3, "mgPh": 3, "mgE": 1, "msl": 1, "flame": 3, "breech": 1, "smoke": 1,      # 開火（breech＝換彈種）
+	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1,                          # 命中與爆炸
+	"brk": 1, "step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
+	"crack": 11, "timber": 1,            # 樹折斷（一聲一聲照順序，倒到哪裡放哪一聲，見 fx/tree_fall.gd）、樹冠著地
+	"whistle": 3, "crate": 1,                                                                            # 砲彈落下前的呼嘯、空投箱落地
+	"siren": 1, "howl": 1, "radio": 3, "wind": 1, "bell": 1, "bell2": 1, "supply": 1,         # 提示音（見 alert）
+	"tap": 1, "tick": 8, "weld": 3, "wrench": 1, "latch": 1, "clank": 1, "parts": 1, "click": 1, "type": 1,      # 裝炸藥、維修、介面
 }
+const STEADY := ["type", "siren", "howl", "bell", "bell2", "supply"]            # 有音調的提示音，每次都一樣高（其他聲音每次播放高低略有不同）
 const FADE := 1.35
+const ENGINE := 0.85                 # 引擎聲開到最大時的音量
+const ALERT_GAP := 8.0               # 同一種提示音隔這麼多秒才再響
+const ALERT_WAIT := 2.0              # 前面還有提示音在響就排隊；要等超過這麼多秒就不響了（文字已經顯示）
 
 static var i: Sound                  # 目前的音效系統（整個遊戲只有一個）
 
@@ -20,13 +33,17 @@ var listener := Vector3.INF          # 鏡頭位置；INF＝不做距離衰減�
 var _streams := {}                   # 名稱 → [AudioStream…]
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
+var _engines := EngineSound.new()
 var _radio := AudioStreamPlayer.new()   # 敵方無線電
+var _work := AudioStreamPlayer.new()    # 手上正在做的事（安裝炸藥），中斷就停
+var _alerts := {}                    # 提示音名稱 → 上次響的時間
+var _alert_free := 0.0               # 目前的提示音響到什麼時候
+var _fell := -9.0                    # 上一枚火箭的呼嘯是什麼時候
 var _music := {}                     # 名稱 → AudioStreamPlayer
 var _music_gain := {}                # 名稱 → 目前音量（0～1）
 var _music_want := ""
 var _gat_time := {}                  # 位置格 → 上次播機槍聲的時間
 var _clock := 0.0
-var _tones := {}                     # 參數 → 算好的波形
 var _loops := {}                     # 名稱 → 循環播放的播放器（開始畫面的雨聲）
 var played := {}                     # 開發用：各取樣播了幾次
 
@@ -39,21 +56,23 @@ func _ready() -> void:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	_guard()
 	for k: String in SAMPLES:
 		var list := []
 		var n: int = SAMPLES[k]
 		for j in n:
 			list.append(load("res://assets/sfx/%s.ogg" % (k if n == 1 else "%s_%d" % [k, j])))
 		_streams[k] = list
-	_streams["thump"] = [load("res://assets/sfx/tone_thump.wav")]
-	_streams["ping"] = [load("res://assets/sfx/tone_ping.wav")]
 	for j in 24:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Sfx"
 		add_child(p)
 		_pool.append(p)
-	_radio.bus = "Sfx"
-	add_child(_radio)
+	for p: AudioStreamPlayer in [_radio, _work]:
+		p.bus = "Sfx"
+		add_child(p)
+	_work.process_mode = Node.PROCESS_MODE_PAUSABLE      # 按暫停時跟著停，回來接著響
+	add_child(_engines)
 	for k in ["base", "combat", "win"]:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Music"
@@ -65,6 +84,22 @@ func _ready() -> void:
 		_music[k] = p
 		_music_gain[k] = 0.0
 	apply_settings()
+
+## 不破音：很多槍砲同時響時先把整體壓低一點，再不准超過上限
+func _guard() -> void:
+	var sfx := AudioServer.get_bus_index("Sfx")
+	if AudioServer.get_bus_effect_count(sfx) > 0:
+		return
+	var press := AudioEffectCompressor.new()
+	press.threshold = -5.0
+	press.ratio = 2.0
+	press.attack_us = 2000.0
+	press.release_ms = 160.0
+	AudioServer.add_bus_effect(sfx, press)
+	var limit := AudioEffectHardLimiter.new()
+	limit.ceiling_db = -0.8
+	limit.release = 0.12
+	AudioServer.add_bus_effect(0, limit)
 
 ## 照系統設定調整音量（總音量、音樂音量、音效開關）
 func apply_settings() -> void:
@@ -93,14 +128,23 @@ func play(key: String, volume := 1.0, rate := 1.0, at := Vector3.INF, delay := 0
 	else:
 		_start(list, g, rate)
 
+## 下一個聲音用哪個播放器：先挑閒著的，都在忙才蓋掉最早播的（以前一律輪流蓋，長的爆炸聲常被後面的機槍聲切斷）
+func _free_player() -> AudioStreamPlayer:
+	for n in _pool.size():
+		var p := _pool[(_next + n) % _pool.size()]
+		if not p.playing:
+			_next += n + 1
+			return p
+	_next += 1
+	return _pool[(_next - 1) % _pool.size()]
+
 func _start(list: Array, gain: float, rate: float) -> void:
-	var p := _pool[_next % _pool.size()]
+	var p := _free_player()
 	var name := str((list[0] as AudioStream).resource_path.get_file().get_basename())
 	played[name] = int(played.get(name, 0)) + 1
-	_next += 1
 	p.stream = list[randi() % list.size()]
 	p.volume_db = linear_to_db(minf(gain, 2.0))
-	p.pitch_scale = maxf(0.05, rate * randf_range(0.94, 1.06))
+	p.pitch_scale = maxf(0.05, rate * (1.0 if STEADY.has(name) else randf_range(0.94, 1.06)))
 	p.play()
 
 # ---- 各種事件的聲音（音量、音高照舊版）----
@@ -109,22 +153,21 @@ func boom(at: Vector3, k := 1.0) -> void:
 	play("xboom", 0.85 * minf(1.5, 0.6 + k * 0.5), 1.12 / sqrt(maxf(0.6, k)), at)
 	play("thump", 0.35, 0.5 / maxf(0.5 * k, 0.1), at)
 
-func cannon(at: Vector3, k := 1.0, own := false) -> void:
-	play("rf", 0.9 * minf(1.3, k), 0.95 / sqrt(k), at)
-	play("thump", 0.3, 0.5 / maxf(0.35 * k, 0.1), at)
-	if own:
-		play("shell", 0.25, 1.0, at, 0.45)      # 彈殼落地
+## 火砲：k＝口徑大小（機砲 0.42、7.5 公分級 1、8.8 公分以上 1.35）。口徑越大越響、越低沉，重砲一定比機槍大聲
+func cannon(at: Vector3, k := 1.0) -> void:
+	play("rf", minf(1.5, 0.1 + 0.8 * k), 0.95 / sqrt(k), at)
+	play("thump", 0.3 * minf(1.6, 0.5 + 0.5 * k), 0.5 / maxf(0.35 * k, 0.1), at)
 
-## 機槍、機砲：同一處 0.28 秒（敵方 0.38 秒）內不重複播
-func gatling(at: Vector3, own: bool) -> void:
+## 機槍、座機的旋轉機砲：一段是好幾發（gap＝座機那一型幾秒一發，錄音的節奏跟著換），同一處 0.28 秒（敵方 0.38 秒）內不重複播。連射時會疊在一起，所以單段要比火砲小聲很多
+func gatling(at: Vector3, own: bool, gap := 0.07) -> void:
 	var key := Vector2i(roundi(at.x / 3.0), roundi(at.z / 3.0))
 	if _clock - float(_gat_time.get(key, -9.0)) < (0.28 if own else 0.38):
 		return
 	_gat_time[key] = _clock
-	play("mgP" if own else "mgE", 0.6 if own else 0.65, 1.0, at)
+	play(("mgPf" if gap < 0.06 else ("mgPh" if gap > 0.1 else "mgP")) if own else "mgE", 0.34 if own else 0.36, 1.0, at)
 
 func missile(at: Vector3) -> void:
-	play("msl", 0.7, 1.0, at)
+	play("msl", 0.5, 1.0, at)
 
 ## 遠處的砲聲：傳得遠、晚到（聲速 343 公尺／秒）、越遠越悶
 func artillery(at: Vector3, k := 1.0) -> void:
@@ -136,6 +179,13 @@ func artillery(at: Vector3, k := 1.0) -> void:
 
 func whistle() -> void:
 	play("whistle", 0.9)
+
+## 敵方火箭快落地的呼嘯：和砲彈同一種錄音，小聲一點，從那一枚的位置發出。一枚一枚響，擠在一起的略過，整片落下時才不會糊成一團
+func rocket_fall(at: Vector3) -> void:
+	if _clock - _fell < 0.3:
+		return
+	_fell = _clock
+	play("whistle", 0.6, 1.1, at)
 
 ## 跳彈、沒打穿、命中。t＝口徑等級（fx/gunfire.gd）：口徑越大越低沉、越響
 func ricochet(at: Vector3, t := Gunfire.MEDIUM) -> void:
@@ -150,91 +200,25 @@ func stopped(at: Vector3, t := Gunfire.MEDIUM, wall := false) -> void:
 func hit(at: Vector3, t := Gunfire.MEDIUM) -> void:
 	play("hit", [0.3, 0.45, 0.62, 0.75, 0.95][t], [1.4, 1.2, 1.12, 1.0, 0.84][t], at)
 
+## 引擎一直在轉的聲音，每幀呼叫。power＝0～1 多大聲（還會再照距離衰減）、rate＝音高
+func engine(id: int, kind: String, power: float, rate: float, at: Vector3, dt: float) -> void:
+	_engines.run(id, kind, ENGINE * power * _att(at), rate, 0.0 if listener == Vector3.INF else at.distance_to(listener), dt)
+
+## 蒸汽機車排一口氣
+func chuff(at: Vector3) -> void:
+	play("chuff", 0.75, 1.0, at)
+
 func step(at: Vector3, k := 1.0) -> void:
 	play("step", 0.42 * k, 0.85 / sqrt(k), at)
 
+## 樹折斷的第 n 聲裂響
+func crack(at: Vector3, n: int, volume: float, rate: float) -> void:
+	var g := volume * _att(at)
+	if g >= 0.02:
+		_start([_streams["crack"][n]], g, rate)
+
 func tear(at: Vector3) -> void:
 	play(str(Game.settings.get("brk", "pd_6")), 1.0, 1.0, at)
-
-# ---- 現場合成的聲音 ----
-
-const RATE := 22050
-
-func _wave(samples: PackedFloat32Array) -> AudioStreamWAV:
-	var bytes := PackedByteArray()
-	bytes.resize(samples.size() * 2)
-	for n in samples.size():
-		bytes.encode_s16(n * 2, int(clampf(samples[n], -1.0, 1.0) * 32000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
-	w.data = bytes
-	return w
-
-## 一聲滑音：頻率從 f 滑到 f2，音量指數衰減。wave＝sine、square、sawtooth、triangle
-func tone(f: float, f2: float, dur: float, volume: float, wave := "sine", at := Vector3.INF, delay := 0.0) -> void:
-	var g := volume * _att(at)
-	if g < 0.003:
-		return
-	var key := "t %d %d %d %s" % [roundi(f / 10.0), roundi(f2 / 10.0), roundi(dur * 100.0), wave]
-	if not _tones.has(key):
-		var n := int(dur * RATE)
-		var out := PackedFloat32Array()
-		out.resize(n)
-		var phase := 0.0
-		for k in n:
-			var t := float(k) / n
-			phase += f * pow(f2 / f, t) / RATE
-			var x := fposmod(phase, 1.0)
-			var v := sin(x * TAU)
-			match wave:
-				"square": v = 0.6 if x < 0.5 else -0.6
-				"sawtooth": v = (x * 2.0 - 1.0) * 0.7
-				"triangle": v = 1.0 - 4.0 * absf(x - 0.5)
-			out[k] = v * pow(0.001, t) * minf(1.0, k / 60.0)
-		_tones[key] = [_wave(out)]
-	_synth(_tones[key], g * 3.0, delay)
-
-## 一陣濾過的雜音：截止頻率從 f 滑到 f2。kind＝lowpass、bandpass、highpass
-func noise(f: float, dur: float, volume: float, kind := "lowpass", f2 := -1.0, at := Vector3.INF) -> void:
-	var g := volume * _att(at)
-	if g < 0.003:
-		return
-	if f2 < 0.0:
-		f2 = f
-	var key := "n %d %d %d %s" % [roundi(f), roundi(f2), roundi(dur * 100.0), kind]
-	if not _tones.has(key):
-		var n := int(dur * RATE)
-		var out := PackedFloat32Array()
-		out.resize(n)
-		var low := 0.0
-		var band := 0.0
-		for k in n:
-			var t := float(k) / n
-			var cut := minf(0.9, 2.0 * sin(PI * f * pow(f2 / f, t) / RATE))
-			var white := randf_range(-1.0, 1.0)
-			low += cut * band                        # 狀態變數濾波器
-			var high := white - low - 0.7 * band
-			band += cut * high
-			var v := low if kind == "lowpass" else (band if kind == "bandpass" else high)
-			out[k] = v * pow(0.001, t) * minf(1.0, k / 200.0)
-		_tones[key] = [_wave(out)]
-	_synth(_tones[key], g * 3.0, 0.0)
-
-func _synth(list: Array, gain: float, delay: float) -> void:
-	if delay > 0.0:
-		get_tree().create_timer(delay).timeout.connect(_start_raw.bind(list[0], gain))
-	else:
-		_start_raw(list[0], gain)
-
-func _start_raw(stream: AudioStream, gain: float) -> void:
-	var p := _pool[_next % _pool.size()]
-	_next += 1
-	played["合成音"] = int(played.get("合成音", 0)) + 1
-	p.stream = stream
-	p.volume_db = linear_to_db(minf(gain, 2.0))
-	p.pitch_scale = 1.0
-	p.play()
 
 func clock() -> float:
 	return _clock
@@ -247,11 +231,32 @@ func radio(stream: AudioStream, volume: float, delay: float) -> void:
 		_radio.volume_db = linear_to_db(volume * 3.0)
 		_radio.play())
 
-## 兩聲上揚的提示音：完成一項目標、任務達成
-func chime(twice := false) -> void:
-	tone(523, 784, 0.25, 0.07, "square")
-	if twice:
-		tone(784, 1046, 0.3, 0.07, "square", Vector3.INF, 0.22)
+## 提示音：只提醒發生了什麼事，短短一聲（主人 2026-12-28：乾脆俐落，長的呼嘯聲留給真正在攻擊的飛機）。
+## 很久才一次的完整播放：起霧的風、武裝列車的汽笛、全部達成與晉升的小號。
+## 同一種 ALERT_GAP 秒內只響一次（好幾門火箭砲同時開火不會疊成一片）；不同的排隊，不會同時響。
+func alert(key: String, volume := 0.18, rate := 1.0) -> void:
+	if _clock - float(_alerts.get(key, -99.0)) < ALERT_GAP:
+		return
+	var wait := maxf(0.0, _alert_free - _clock)
+	if wait > ALERT_WAIT:
+		return
+	_alerts[key] = _clock
+	_alert_free = _clock + wait + minf((_streams[key][0] as AudioStream).get_length(), 1.0) + 0.1      # 完整播放的那幾種比較長，不讓後面的警報等它響完
+	play(key, volume, rate, Vector3.INF, wait)
+
+## 完成一項目標；whole＝全部達成、晉升
+func chime(whole := false) -> void:
+	alert("bell2" if whole else "bell", 0.3 if whole else 0.21)
+
+## 手上正在做的事的聲音，做完或 release() 就停
+func hold(key: String, volume: float) -> void:
+	played[key] = int(played.get(key, 0)) + 1
+	_work.stream = _streams[key][0]
+	_work.volume_db = linear_to_db(volume)
+	_work.play()
+
+func release() -> void:
+	_work.stop()
 
 ## 循環播放的環境聲（開始畫面的雷雨）。on＝false 停掉
 func loop(name: String, path: String, volume: float, on: bool) -> void:

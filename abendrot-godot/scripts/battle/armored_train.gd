@@ -396,7 +396,7 @@ func _retire(r: Rake, c: Car) -> void:
 	r.cars.erase(c)
 	ai.withdraw(c.unit)
 
-## 車頭的聲音：每走 3 公尺「噗」一聲（照舊版），所以跑得越快越密；停著不出聲
+## 車頭的聲音：每走 3 公尺排一口蒸汽（照舊版的節奏），所以跑得越快越密；停著不出聲
 func _engine(dt: float) -> void:
 	for r in rakes:
 		if not r.powered or r.cars.is_empty():
@@ -404,4 +404,4 @@ func _engine(dt: float) -> void:
 		_puff -= absf(r.v) * dt / 3.0
 		if _puff <= 0.0 and absf(r.v) > 0.5:
 			_puff = 1.0
-			Sound.i.tone(70, 48, 0.16, 0.06, "triangle", r.cars[0].unit.pos)
+			Sound.i.chuff(r.cars[0].unit.pos)

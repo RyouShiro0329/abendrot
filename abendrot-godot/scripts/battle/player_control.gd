@@ -211,7 +211,7 @@ func cycle_shell() -> void:
 					s.reload = reload_time(s)
 					s.cooldown = maxf(s.cooldown, s.reload)
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "換裝 " + str(Arsenal.SHELLS[k].name), "y")
-			Sound.i.tone(520, 660, 0.08, 0.05, "square")
+			Sound.i.play("breech", 0.4)
 			return
 
 ## 給介面用：某隻手臂的按鍵名稱
@@ -321,7 +321,7 @@ func _smoke() -> void:
 	smoke_left -= 1
 	combat.player_smoke_until = combat.clock + 8.0
 	combat.noted.emit(unit.pos + Vector3(0, 4, 0), "煙幕　剩 %d" % smoke_left, "y")
-	Sound.i.tone(220, 140, 0.2, 0.05, "sawtooth")
+	Sound.i.play("smoke", 0.4)
 
 ## 任務物資的彈箱現在能補哪一隻手臂的武器；不能用回傳 null（「搶修備件」不用按，出擊時就算進備件）
 func store_target() -> Variant:
@@ -476,7 +476,7 @@ func _move(dt: float) -> void:
 		hints.push(unit, combat, Mover.pushed, dt)
 	for i in broken:
 		var p: Dictionary = map.prop_info[i]
-		combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"), true)
+		combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"), true, unit.vel, unit)
 		if p.has("seg"):
 			combat.noted.emit(unit.pos + Vector3(0, 3.5, 0), {"wire": "壓垮鐵絲網", "sand": "推倒沙包牆", "brick": "推倒石牆"}.get(p.kind, "推倒樹籬"), "y")
 
@@ -700,7 +700,7 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	bloom = minf(3.4, bloom + BLOOM_SHOT)
 	if mod.muz != "flash":                 # 消焰器：開主砲不會驚動敵人
 		_noise(3.0)
-	Sound.i.cannon(m, 1.15 if s.long else 1.0, true)
+	Sound.i.cannon(m, 1.15 if s.long else 1.0)
 	s.recoil = 1.0
 	unit.recoil = 0.9 if s.long else 0.7
 	rig.shake = maxf(rig.shake, 0.36 if s.long else 0.28)
@@ -722,7 +722,7 @@ func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	var chain := 20.0 if Progress.has("sY") and _gat_count % 4 == 0 else 0.0   # 穿甲彈鏈
 	shots.fire(unit, m, aim, _spread(s, aim), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg, false, 0.0, 1.6, 3.0, rig.free)
 	_noise(1.5)
-	Sound.i.gatling(m, true)
+	Sound.i.gatling(m, true, float(g.cd))
 	rig.shake = maxf(rig.shake, 0.05)
 	_eject(s, Vector3(0.07, 0.07, 0.24), Color(0.95, 0.76, 0.34))
 
@@ -815,7 +815,7 @@ func _back(aim: Vector3, dt: float) -> void:
 			var t := aim + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
 			t.y = Gfx.height(t.x, t.z)
 			rockets.launch(unit, muzzle.global_position, t, 0.85, true, 0.0, 0.0, null, "曲射砲")
-			Sound.i.cannon(muzzle.global_position, 1.1, false)
+			Sound.i.cannon(muzzle.global_position, 1.1)
 			Gunfire.lob(fx, muzzle.global_position, (t - muzzle.global_position + Vector3(0, muzzle.global_position.distance_to(t), 0)).normalized(), "how")
 			rig.shake = maxf(rig.shake, 0.25)
 		return

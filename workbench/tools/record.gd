@@ -1,0 +1,590 @@
+extends "res://tests/battle_case.gd"
+## 在真的戰場上演出一個場面，一邊錄影、一邊逐格記下遊戲實際叫了哪些聲音，給工作台的「聲音」用。
+## 用法（要有畫面，所以走 xvfb）。在專案的副本裡跑，副本放一個 override.cfg，內容是
+##     [display]
+##     window/size/viewport_width=800
+##     window/size/viewport_height=360
+##   錄影固定用專案設定的大小（--resolution 沒有用）；800×360 是橫拿手機時遊戲實際畫的格數，這樣錄下來一格對一格。
+##   POP="gun,gat" OUT=輸出資料夾 xvfb-run -a -s "-screen 0 800x360x24" godot --path 副本 --rendering-driver opengl3 \
+##     --write-movie 影片.avi --fixed-fps 30 -s 這個檔 -- --norotate --battle --seed=3 --nocine --at=-660,660 --grace=999 --allopt --calm
+##   一次可以錄好幾個場面，之後由 pack.py 照格數切開。
+## 輸出 OUT/<場面>.json：from、to＝影片的第幾格；cues＝聲音：s 檔名、t 第幾秒、g 音量（已含距離衰減）、r 音高、d 提早停掉的話響了幾秒；
+##   一直在響的（引擎）是 loop：c＝[[秒, 音量, 音高]…]。發報機的聲音是當場產生的，存成 OUT/<場面>_n.wav。
+
+const STEP := 3                  # 引擎聲每幾格記一次
+
+var me: Unit
+var pilot: PlayerControl
+var out := ""
+var name_now := ""
+var start := -1
+var cues := []
+var live := {}                   # 播放器 → 正在記的那一筆
+var made := 0
+
+func cases() -> void:
+	out = OS.get_environment("OUT")
+	DirAccess.make_dir_recursive_absolute(out)
+	bt._ended = true
+	bt.hud.visible = false
+	bt.events.set_process(false)
+	bt.gun_recon.set_process(false)
+	Game.settings.mus = 0.0
+	Sound.i.apply_settings()
+	me = bt.player
+	pilot = bt.pilot
+	pilot.targeting.auto = false      # 沒有指定目標的場面，砲朝鏡頭看的方向
+	process_frame.connect(_listen)
+	for s in OS.get_environment("POP").split(","):
+		if has_method("do_" + s):
+			seed(7)
+			await call("do_" + s)
+			_cut()
+		else:
+			print("［沒有這個場面］", s)
+
+# ---- 記聲音 ----
+
+func _roll(name: String) -> void:
+	for p in Sound.i.find_children("*", "AudioStreamPlayer", true, false):
+		if p.get_parent() == Sound.i and p.stream and not p.stream.get("loop"):
+			p.stop()
+	name_now = name
+	start = Engine.get_process_frames()
+	cues = []
+	live = {}
+	made = 0
+
+func _cut() -> void:
+	if name_now == "":
+		return
+	var now := Engine.get_process_frames()
+	for c: Dictionary in cues:
+		c.erase("_pos")
+	var f := FileAccess.open("%s/%s.json" % [out, name_now], FileAccess.WRITE)
+	f.store_string(JSON.stringify({"from": start, "to": now, "cues": cues}))
+	f.close()
+	var heard := {}
+	for c: Dictionary in cues:
+		heard[c.s] = int(heard.get(c.s, 0)) + 1
+	print("［%s］%d～%d 格，%.1f 秒：%s" % [name_now, start, now, (now - start) / 30.0, heard])
+	name_now = ""
+
+func _listen() -> void:
+	if name_now == "":
+		return
+	var t := (Engine.get_process_frames() - start) / 30.0
+	for p: AudioStreamPlayer in Sound.i.find_children("*", "AudioStreamPlayer", true, false):
+		if p.bus != "Sfx" or p.stream == null:
+			continue
+		var c: Variant = live.get(p)
+		var g := snappedf(db_to_linear(p.volume_db), 0.0001)
+		var r := snappedf(p.pitch_scale, 0.0001)
+		if p.stream.get("loop"):
+			if p.playing and c == null:
+				c = {"s": _name(p.stream), "loop": true, "c": [], "at": snappedf(p.get_playback_position(), 0.01)}
+				live[p] = c
+				cues.append(c)
+			if c and int(t * 30.0) % STEP == 0:
+				c.c.append([snappedf(t, 0.01), g if p.playing else 0.0, r])
+			continue
+		var pos := p.get_playback_position()
+		if c and (not p.playing or pos < float(c._pos) - 0.001 or c.s != _name(p.stream, c.s)):
+			var ran := t - float(c.t)
+			if ran < p.stream.get_length() / float(c.r) - 0.08 and c.s == _name(p.stream, c.s):
+				c["d"] = snappedf(ran, 0.01)
+			live.erase(p)
+			c = null
+		if p.playing and c == null:
+			c = {"s": _name(p.stream), "t": snappedf(t, 0.001), "g": g, "r": r, "_pos": pos}
+			live[p] = c
+			cues.append(c)
+		elif c:
+			c._pos = pos
+
+func _name(s: AudioStream, keep := "") -> String:
+	if s.resource_path != "":
+		return s.resource_path.get_file().get_basename()
+	if keep.begins_with("*"):
+		return keep
+	made += 1
+	if s is AudioStreamWAV:
+		(s as AudioStreamWAV).save_to_wav("%s/%s_%d.wav" % [out, name_now, made])
+	return "*%s_%d" % [name_now, made]
+
+# ---- 共用 ----
+
+func _clear() -> void:
+	bt.ai.set_process(false)
+	pilot.targeting.foe = null
+	if pilot.repair.working:
+		pilot.repair.stop("")
+	for k: String in me.parts:             # 前一個場面受的傷不要帶過來（會自己開始焊）
+		var p: Part = me.parts[k]
+		p.hp = p.max_hp
+		p.down = false
+	for u: Unit in bt.combat.units.duplicate():
+		if u.pos.distance_to(me.pos) < 160.0 and u.get_meta("actor", false):
+			bt.combat.units.erase(u)
+			u.queue_free()
+	bt.ai.rockets._shells.clear()
+
+func _stand(x: float, z: float, yaw := 0.0) -> void:
+	me.place(x, z, yaw)
+	me.vel = Vector3.ZERO
+	bt.rig.orbit = yaw
+
+func _foe(id: String, off: Vector3, yaw := PI) -> Unit:
+	var u: Unit = bt.spawn(id, me.pos.x + off.x, me.pos.z + off.z, yaw)
+	u.set_meta("actor", true)
+	bt.combat.units.append(u)
+	bt.ai.join(u, bt.ai.new_squad("演員", {"r": [[u.pos.x, u.pos.z]]}))
+	return u
+
+func _slot(kind: String) -> PlayerControl.Slot:
+	return pilot.slots.filter(func(s: PlayerControl.Slot) -> bool: return s.kind == kind)[0]
+
+func _aim(u: Unit, part := "hull") -> void:
+	pilot.targeting.pick(u, part)
+
+## 空曠的草地：前後左右都沒有東西擋著
+const FIELD := Vector2(-660.0, 660.0)
+
+func _field(settle := 70) -> void:
+	_clear()
+	_stand(FIELD.x, FIELD.y)
+	await wait(settle)
+
+# ---- 場面 ----
+
+func do_gun() -> void:
+	await _field(5)
+	var u := _foe("mob_pz3", Vector3(3, 0, 34), PI * 0.8)
+	_aim(u)
+	await wait(75)
+	_roll("gun")
+	await seconds(0.8)
+	_slot("can").want = 1.0
+	await seconds(5.2)
+
+func do_gat() -> void:
+	await _field(5)
+	var u := _foe("mob_pz3", Vector3(3, 0, 32), PI * 0.7)
+	_aim(u)
+	await wait(75)
+	_roll("gat")
+	await seconds(0.6)
+	for i in 90:
+		_slot("gat").want = 0.21
+		await process_frame
+	await seconds(1.2)
+
+func do_ping() -> void:
+	await _field(5)
+	var u := _foe("mob_tm", Vector3(2, 0, 34), PI)
+	_aim(u)
+	await wait(75)
+	_roll("ping")
+	for k in 3:
+		await seconds(0.7)
+		var at := u.hull().center() + Vector3(0.6 * k - 0.6, 0.6, -2.4)
+		bt.shots.fire(me, me.turret_point(Vector3(-1.4, 0.6, 3.6)), at, 0.0, 260.0, 20.0, 5.0, true)
+	await seconds(1.6)
+
+func do_kill() -> void:
+	await _field(5)
+	var u := _foe("mob_pz3", Vector3(3, 0, 32), PI * 0.8)
+	_aim(u)
+	await wait(75)
+	u.hull().hp = 1.0
+	_roll("kill")
+	await seconds(0.8)
+	_slot("can").want = 1.0
+	await seconds(4.6)
+
+func do_part() -> void:
+	await _field(5)
+	var u := _foe("totengraeber_ausf_a", Vector3(4, 0, 26), PI * 0.8)
+	_aim(u)
+	await wait(75)
+	_roll("part")
+	await seconds(0.8)
+	for k: String in ["legRF", "legLF"]:
+		if u.parts.has(k):
+			bt.combat.break_part(u.parts[k], Vector3(0.3, 0, 1))
+			await seconds(2.2)
+	await seconds(1.0)
+
+func do_walk() -> void:
+	await _field()
+	bt.dev_walk = 5.0
+	await wait(20)
+	_roll("walk")
+	await seconds(4.0)
+	bt.dev_walk = 0.0
+
+func do_tree() -> void:
+	_clear()
+	var p: Dictionary = bt.map.prop_info[1306]
+	_stand(p.x + 4.0, p.z - 9.0)
+	await wait(75)
+	_roll("tree")
+	await seconds(0.7)
+	bt.combat.hit_prop(1306, Vector3(p.x + 0.6, Gfx.height(p.x, p.z) + 1.4, p.z - 0.4), 90.0, true, false, Vector3(0.8, 0, 0.5))
+	await seconds(3.8)
+
+## 打爛場景物件：站在旁邊，主砲一塊一塊打過去。many＝連成一排的打幾塊
+func _smash(name: String, i: int, back := 14.0, many := 1, sec := 3.2) -> void:
+	_clear()
+	var p: Dictionary = bt.map.prop_info[i]
+	var way := _open_side(p, back)
+	var list := [i]
+	while list.size() < many:            # 接著打旁邊那一塊
+		var last: Dictionary = bt.map.prop_info[list.back()]
+		var next := -1
+		var near := 9.0
+		for k in bt.map.props_near(last.x, last.z):
+			var q: Dictionary = bt.map.prop_info[k]
+			var d := Vector2(q.x - last.x, q.z - last.z).length()
+			if k not in list and bt.map.props[k] != null and TreeFall.species(bt.map.props[k]) == TreeFall.species(bt.map.props[i]) and d < near:
+				near = d
+				next = k
+		if next < 0:
+			break
+		list.append(next)
+	_stand(p.x + way.x * back, p.z + way.y * back, atan2(-way.x, -way.y))
+	await wait(75)
+	_roll(name)
+	await seconds(0.8)
+	for k: int in list:
+		var q: Dictionary = bt.map.prop_info[k]
+		var at := Vector3(q.x, Gfx.height(q.x, q.z) + 1.0, q.z)
+		var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
+		var dir := (at - from).normalized()
+		Gunfire.sound(from, Gunfire.MEDIUM, true)
+		Gunfire.fire(bt.fx, from, dir, Gunfire.MEDIUM)
+		await seconds(0.1)
+		bt.combat.hit_prop(k, at - dir * 0.8, 9000.0, true, false, dir)
+		await seconds(1.5 if many > 1 else 0.0)
+	await seconds(sec)
+
+## 從哪一邊看過去比較空：試 16 個方向，挑旁邊東西最少的
+func _open_side(p: Dictionary, back: float) -> Vector2:
+	var best := Vector2(0, -1)
+	var score := INF
+	for k in 16:
+		var d := Vector2.from_angle(TAU * k / 16.0)
+		var n := 0.0
+		for i in bt.map.props_near(p.x + d.x * back, p.z + d.y * back):
+			var q: Dictionary = bt.map.prop_info[i]
+			if bt.map.props[i] == null or q == p:
+				continue
+			n += maxf(0.0, 9.0 - Vector2(q.x - p.x - d.x * back, q.z - p.z - d.y * back).length())
+			n += maxf(0.0, 6.0 - Vector2(q.x - p.x - d.x * back * 1.6, q.z - p.z - d.y * back * 1.6).length())
+		n += absf(Gfx.height(p.x + d.x * back, p.z + d.y * back) - Gfx.height(p.x, p.z)) * 2.0
+		if n < score:
+			score = n
+			best = d
+	_crowd = score
+	return best
+
+func do_hedge() -> void: await _smash("hedge", _row("hedge"), 13.0, 3)
+func do_wall() -> void: await _smash("wall", _row("stone"), 13.0, 3)
+func do_crates() -> void: await _smash("crates", 44)
+func do_church() -> void: await _smash("church", 1688, 34.0)
+func do_grove() -> void: await _smash("grove", 217, 20.0)
+
+## 找一排連著的（至少五塊），而且旁邊站得開
+func _row(kind: String) -> int:
+	var best := -1
+	var score := INF
+	for i in bt.map.props.size():
+		if bt.map.props[i] == null or TreeFall.species(bt.map.props[i]) != kind:
+			continue
+		var p: Dictionary = bt.map.prop_info[i]
+		var n := 0
+		for k in bt.map.props_near(p.x, p.z):
+			if bt.map.props[k] != null and TreeFall.species(bt.map.props[k]) == kind and Vector2(bt.map.prop_info[k].x - p.x, bt.map.prop_info[k].z - p.z).length() < 11.0:
+				n += 1
+		if n < 5:
+			continue
+		_open_side(p, 13.0)
+		if _crowd < score:
+			score = _crowd
+			best = i
+	return best
+
+var _crowd := 0.0
+
+func do_drum() -> void:
+	await _field()
+	_roll("drum")
+	await seconds(0.8)
+	bt.fx.boom(me.pos + Vector3(2, 1, 16), 1.6)
+	await seconds(3.4)
+
+func do_smoke() -> void:
+	await _field()
+	pilot.smoke_left = 2
+	combat_ready()
+	_roll("smoke")
+	await seconds(0.7)
+	pilot.controls.button_down.emit("smoke")
+	await seconds(3.0)
+
+func do_shell() -> void:
+	await _field()
+	_slot("can").shells = {"ap": 20, "he": 10, "apds": 5}
+	_roll("shell")
+	for k in 2:
+		await seconds(0.7)
+		pilot.controls.button_down.emit("shell")
+	await seconds(1.4)
+
+func do_missile() -> void:
+	await _field(5)
+	var u := _foe("mob_pz3", Vector3(3, 0, 40), PI * 0.8)
+	_aim(u)
+	await wait(75)
+	_roll("missile")
+	await seconds(0.8)
+	pilot._back_want = true
+	await seconds(4.5)
+
+func do_repair() -> void:
+	await _field()
+	for k: String in ["cannon", "legL"]:
+		me.parts[k].hp = me.parts[k].max_hp * 0.55
+	await wait(5)
+	_roll("repair")
+	await seconds(0.5)
+	pilot.controls.button_down.emit("repair")
+	await seconds(9.0)
+
+func do_charge() -> void:
+	_clear()
+	var u := nearest("battgen")
+	_beside(u)
+	await wait(75)
+	_roll("charge")
+	await seconds(0.4)
+	pilot.controls.button_down.emit("charge")
+	await seconds(3.4)
+	var c := Vector2(u.pos.x, u.pos.z)
+	var d := (Vector2(me.pos.x, me.pos.z) - c).normalized()
+	bt.rig.orbit = atan2(d.x, d.y) + PI
+	for i in 120:                    # 裝好就退開，鏡頭一路跟著
+		var p := c + d * (12.0 + i * 0.12)
+		me.place(p.x, p.y, atan2(-d.x, -d.y))
+		await process_frame
+	await seconds(6.6)
+
+func combat_ready() -> void:
+	bt.combat.player_smoke_until = 0.0
+
+## 站到目標背後、離牆約 3 公尺（和 tests/demolition.gd 同一種量法）
+func _beside(u: Unit) -> void:
+	var f := (u.get_node(u.data.root) as Node3D).global_transform.basis.z
+	var d := -Vector2(f.x, f.z).normalized()
+	for r in range(2, 60):
+		_stand(u.pos.x + d.x * r, u.pos.z + d.y * r, atan2(-d.x, -d.y))
+		if pilot.demolition.gap(u) >= 3.0:
+			break
+
+func do_mg() -> void:
+	await _field(5)
+	var u := _foe("emp_fmg", Vector3(2, 0, 30), PI)
+	await wait(75)
+	_roll("mg")
+	await seconds(0.5)
+	for k in 9:
+		for n in 2:
+			bt.shots.fire(u, u.pos + Vector3(0, 1.2, -1.4), me.hull().center() + Vector3(2.4, -0.6, 0), 0.04, 200.0, 12.0, 0.1)
+		Gunfire.sound(u.pos + Vector3(0, 1.2, -1.4), Gunfire.MG, false)
+		await seconds(0.12)
+	await seconds(1.6)
+
+func do_foegun() -> void:
+	await _field(5)
+	var u := _foe("emp_flak88", Vector3(4, 0, 44), PI)
+	await wait(75)
+	_roll("foegun")
+	for k in 2:
+		await seconds(0.8)
+		bt.shots.fire(u, u.pos + Vector3(0, 2.0, -3.6), me.pos + Vector3(5.0, 0.0, 4.0), 0.0, 260.0, 60.0, 0.1, true)
+		Gunfire.sound(u.pos + Vector3(0, 2.0, -3.6), Gunfire.HEAVY, false)
+		await seconds(1.0)
+	await seconds(1.6)
+
+func do_howitzer() -> void:
+	await _field(5)
+	var u := _foe("emp_sfh", Vector3(20, 0, 130), PI)
+	await wait(70)
+	_roll("howitzer")
+	await seconds(0.3)
+	Sound.i.artillery(u.pos, 1.3)
+	bt.ai.rockets.launch(u, u.pos + Vector3(0, 3, 0), me.pos + Vector3(6, 0, 12), 0.95, true, 3.0, 5.0)
+	await seconds(9.0)
+
+func do_rockets() -> void:
+	await _field(5)
+	var u := _foe("emp_nw41", Vector3(30, 0, 95), PI)
+	await wait(70)
+	Sound.i._alerts.clear()
+	Sound.i._alert_free = 0.0
+	_roll("rockets")
+	await seconds(0.3)
+	Sound.i.alert("howl", 0.32)
+	await seconds(0.7)
+	for k in 6:
+		bt.ai.rockets.launch(u, u.pos + Vector3(0, 2, 0), me.pos + Vector3(7.0 - k * 2.0, 0, 11.0 + k % 3 * 2.0), 0.75)
+		await seconds(0.45)
+	await seconds(5.0)
+
+func do_raid() -> void:
+	await _field()
+	bt.ai.grace = 0.0
+	Sound.i._alerts.clear()
+	Sound.i._alert_free = 0.0
+	bt.events.raid.send(["geier"], me.pos + Vector3(0, 0, 120), 120.0)
+	var u: Unit = bt.events.raid.squad.alive_members()[-1]
+	u.set_meta("actor", true)
+	bt.ai.set_process(true)
+	_roll("raid")
+	Sound.i.alert("siren")
+	await seconds(1.0)
+	u.place(me.pos.x, me.pos.z + 95.0, PI)
+	bt.ai.brain(u).mem.state = "dive"
+	for i in 240:
+		me.hull().hp = me.hull().max_hp
+		await process_frame
+	bt.ai.set_process(false)
+
+func do_heli() -> void:
+	await _field()
+	bt.ai.grace = 0.0
+	bt.events.raid.send(["hornisse"], me.pos + Vector3(0, 0, 110), 80.0)
+	(bt.events.raid.squad.alive_members()[-1] as Unit).set_meta("actor", true)
+	bt.ai.set_process(true)
+	_roll("heli")
+	for i in 210:
+		me.hull().hp = me.hull().max_hp
+		await process_frame
+	bt.ai.set_process(false)
+
+func do_drop() -> void:
+	_clear()
+	_stand(60.0, 760.0)
+	var cell := MapGeo.cell_of(me.pos)
+	bt.support.send("drop", cell.x, cell.y)
+	var f: Support.Flight = bt.support._flights.back()
+	f.hp = 1e6
+	f.node.position = Vector3(f.target.x, Gfx.height(f.target.x, f.target.z) + Support.ALTITUDE, f.target.z) - f.dir * 60.0
+	_stand(f.target.x + 6.0, f.target.z - 14.0)
+	await wait(8)
+	_roll("drop")
+	for i in 300:
+		await process_frame
+		if not bt.support._crates.is_empty() and not bool(bt.support.supplies()[-1].falling):
+			break
+	await seconds(1.2)
+	var at: Vector3 = bt.support.supplies()[-1].at
+	_stand(at.x, at.z)
+	await seconds(1.4)
+
+func do_train() -> void:
+	_clear()
+	Sound.i._alerts.clear()
+	Sound.i._alert_free = 0.0
+	bt.ai.set_process(true)
+	bt.events._run("train")
+	Sound.i._alerts.clear()
+	Sound.i._alert_free = 0.0
+	var tz: ArmoredTrain = bt.events._train
+	if tz == null:
+		print("［train］派不出列車")
+		return
+	var head: Unit = (tz.rakes[0] as ArmoredTrain.Rake).cars[0].unit
+	for i in 60:
+		me.hull().hp = me.hull().max_hp
+		await process_frame
+	var way := Vector2(sin(head.yaw), cos(head.yaw))
+	_stand(head.pos.x + way.x * 26.0 + way.y * 17.0, head.pos.z + way.y * 26.0 - way.x * 17.0)
+	bt.rig.orbit = atan2(-way.y, way.x)
+	await wait(40)
+	_roll("train")
+	Sound.i.alert("horn", 0.14, 0.92)
+	for i in 210:
+		me.hull().hp = me.hull().max_hp
+		await process_frame
+	bt.ai.set_process(false)
+
+func do_railgun() -> void:
+	var gun: RailGun = bt.ai.rail_gun
+	var u := gun.unit
+	_clear()
+	_stand(u.pos.x + 16.0, u.pos.z - 26.0, -0.35)
+	bt.ai.set_process(true)
+	await wait(60)
+	_roll("railgun")
+	await seconds(2.0)
+	Sound.i.artillery(u.pos, 1.8)
+	bt.fx.boom(u.pos + Vector3(0, 9, 12), 1.0)
+	await seconds(4.0)
+	bt.ai.set_process(false)
+
+func do_fog() -> void:
+	await _field()
+	Sound.i._alerts.clear()
+	Sound.i._alert_free = 0.0
+	_roll("fog")
+	await seconds(0.4)
+	bt.events._run("weather")
+	await seconds(5.6)
+	bt.view.set_fog(-1.0, -1.0)
+	bt.events.fog = false
+
+func do_alerts() -> void:
+	await _field()
+	_roll("alerts")
+	for k: Array in [["bell", 0.21], ["supply", 0.18], ["radio", 0.32], ["siren", 0.18], ["howl", 0.32]]:
+		Sound.i._alerts.clear()
+		Sound.i._alert_free = 0.0
+		Sound.i.alert(k[0], k[1])
+		await seconds(1.4)
+	Sound.i._alerts.clear()
+	Sound.i._alert_free = 0.0
+	Sound.i.chime(true)
+	await seconds(4.6)
+
+func do_morse() -> void:
+	await _field(5)
+	var u := _foe("mob_pz3", Vector3(6, 0, 60), PI)
+	await wait(70)
+	_roll("morse")
+	Morse.report(Morse.READY, Morse.who(u), me.pos, "演員", 0.4)
+	await seconds(6.5)
+
+## 只要聲音：一場混戰，拿來墊在候選聲音底下，聽聽看會不會被蓋掉
+func do_battle() -> void:
+	await _field(5)
+	var list := []
+	for k: Array in [["mob_pz3", 6, 45], ["mob_gw4c", -16, 60], ["emp_fmg", 18, 38], ["emp_pak40", -24, 70]]:
+		list.append(_foe(k[0], Vector3(k[1], 0, k[2])))
+	_aim(list[0])
+	await wait(60)
+	bt.ai.grace = 0.0
+	for u: Unit in list:
+		bt.ai.brain(u).squad.fighting = true
+	bt.ai.set_process(true)
+	_roll("battle")
+	for i in 420:
+		me.hull().hp = me.hull().max_hp
+		for k: String in me.parts:
+			me.parts[k].hp = me.parts[k].max_hp
+		for u: Unit in list:
+			if u.alive: u.hull().hp = u.hull().max_hp
+		if i % 150 == 20: _slot("can").want = 1.0
+		if i % 70 < 45: _slot("gat").want = 0.21
+		await process_frame
+	bt.ai.set_process(false)

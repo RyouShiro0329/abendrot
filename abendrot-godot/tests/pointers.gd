@@ -46,7 +46,7 @@ func cases() -> void:
 	root.size = Vector2i(1600, 720)
 	hud._layout()
 	# 遠處的敵人被擊毀時，「擊毀」大字會出現在畫面最上面：不能疊在羅盤與橫幅上
-	hud.banner("敵機擊毀　彈藥殉爆")
+	hud.banner("防空砲 Flakvierling 151 四聯機槍　摧毀　彈藥殉爆")
 	await wait(3)
 	var over := []
 	var tried := 0

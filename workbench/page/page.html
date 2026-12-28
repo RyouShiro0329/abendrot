@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>往日餘暉工作台</title>
+<meta name="claude:search" content="遊戲的聲音與模型工作台。聲音頁把每個音效配著遊戲實際錄下的畫面播放，可以在候選之間切換並選定；模型頁用遊戲同一套像素畫風轉著看每一台單位，點部位留話；最後一次送出。深褐底、米色字、像素字型。">
+<style>__CSS__</style>
+</head>
+<body>
+<header><nav id="tabs" aria-label="分頁"><button data-t="sound">聲音<i hidden></i></button><button data-t="model">模型<i hidden></i></button><button data-t="send">送出<i hidden></i></button></nav></header>
+<p id="boot">載入中…</p>
+<main id="soundList" hidden></main>
+
+<main id="soundOne" hidden>
+  <div class="split">
+  <div class="film">
+    <video id="video" muted playsinline preload="auto" width="800" height="360"></video>
+    <button id="big" aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg></button>
+    <div id="seek"><i></i></div>
+  </div>
+  <div class="body">
+    <h1 id="sName"></h1><p id="sWhen" class="dim"></p><p id="sWas" class="dim" hidden></p>
+    <div class="btns tog" role="group" aria-label="怎麼聽"><button id="solo">只聽這個</button><button id="war">加戰場背景聲</button><button id="far">100 公尺外</button><button id="loop">重複播</button><button id="blind">盲聽</button></div>
+    <div id="cards"></div>
+    <p id="sMsg" class="msg" role="status"></p>
+    <div class="btns"><button id="none">都不要，再找</button><button id="want">想換掉這個聲音</button></div>
+    <input type="text" id="sNote" aria-label="備註" autocomplete="off">
+  </div>
+  </div>
+  <nav class="foot"><button id="sBack">清單</button><button id="sPrev">上一個</button><button id="sNext">下一個</button></nav>
+</main>
+
+<main id="modelList" hidden></main>
+
+<main id="modelOne" hidden>
+  <div class="split">
+  <div id="stage"><canvas id="gl"></canvas><div id="pinLayer"></div><p id="wait"></p><div id="ab" role="group" aria-label="新舊比較"><button id="abOld">現在的</button><button id="abNew">新的</button></div></div>
+  <div class="body">
+    <div class="btns tog" role="group" aria-label="怎麼看"><button id="near">靠近看</button><button id="game">遊戲裡的大小</button><button id="mate">和座機比</button><button id="walk">走路</button><button id="spin">旋翼轉動</button></div>
+    <label class="sl" id="turW">砲塔<input type="range" id="tur" min="-180" max="180" step="1" value="0"></label>
+    <label class="sl" id="armW">砲管<input type="range" id="arm" min="-10" max="60" step="1" value="0"></label>
+    <div id="part"></div>
+    <div id="pinList"></div>
+    <h1 id="mName"></h1><p id="mInfo" class="dim"></p><p id="mSize" class="dim"></p>
+    <p id="mAsk" class="ask"></p>
+    <div class="btns two"><button id="yes">這台可以</button><button id="fix">這台要改</button></div>
+    <input type="text" id="mNote" aria-label="備註" placeholder="整台的備註（可不填）" autocomplete="off">
+  </div>
+  </div>
+  <nav class="foot"><button id="mBack">清單</button><button id="mPrev">上一台</button><button id="mNext">下一台</button></nav>
+</main>
+
+<main id="send" hidden>
+  <h1>送出</h1>
+  <p id="sendSum"></p><p id="sendRest" class="dim"></p>
+  <div class="btns"><button id="go" class="gobtn">送出給露涅希亞</button><button id="copy">複製結果</button></div>
+  <p id="sendMsg" class="msg" role="status"></p>
+  <div id="sendList"></div>
+  <p id="saved" class="dim"></p>
+</main>
+<script>__JS__</script>
+</body>
+</html>

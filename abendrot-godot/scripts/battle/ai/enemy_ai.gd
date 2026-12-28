@@ -188,7 +188,8 @@ func alert(u: Unit) -> void:
 	squad.fighting = true
 	squad.calm = 0.0
 	squad.fight_time = _time
-	Morse.send(Morse.CONTACT, squad.name)
+	var seen := combat.player.pos
+	Morse.report(Morse.CONTACT, Morse.who(u), seen, squad.name)
 	var ambush: bool = squad.info.get("amb", false)
 	if ambush:
 		combat.announced.emit("中了埋伏！%s開火" % squad.name)
@@ -205,11 +206,12 @@ func alert(u: Unit) -> void:
 			nearest = minf(nearest, m.pos.distance_to(u.pos))
 		if nearest < 60.0 / command:
 			get_tree().create_timer((1.2 + nearest * 0.04) * command, false).timeout.connect(func():
-				if not o.fighting and combat.player.alive:
+				var able := o.alive_members()
+				if not o.fighting and combat.player.alive and not able.is_empty():
 					o.fighting = true
 					o.helping = true
-					Morse.send(Morse.ROGER, o.name)
-					for m in o.alive_members():
+					Morse.report(Morse.ROGER, Morse.who(able[0]), seen, o.name)      # 複誦聽到的座標
+					for m in able:
 						combat.noted.emit(m.pos + Vector3(0, 3, 0), "趕來支援", "y"))
 
 func _safe() -> bool:
@@ -405,7 +407,7 @@ func _squads(dt: float, tick: bool) -> void:
 				sq.fighting = true
 				sq.fight_time = _time
 				combat.announced.emit("%s收到座標" % sq.name)
-				Morse.send(Morse.ROGER, sq.name)
+				Morse.report(Morse.ROGER, Morse.who(lead), player.pos, sq.name)
 
 func observer_alive(eid: String) -> bool:
 	for u in combat.units:

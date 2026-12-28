@@ -416,7 +416,6 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		for m in p.meshes.duplicate():
 			_detach(p, m, vel.call())
 		fx.boom(c, 2.4)
-		Sound.i.boom(c, 1.4)
 		shaken.emit(0.65)
 		if u.alive:
 			noted.emit(c, "油槽殉爆", "r")
@@ -429,7 +428,6 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		for m in p.meshes.duplicate():
 			_detach(p, m, vel.call())
 		fx.boom(c, 1.5)
-		Sound.i.boom(c, 1.0)
 		shaken.emit(0.45)
 		if u.alive:
 			noted.emit(c, "彈藥庫殉爆　自動填彈停擺", "r")
@@ -639,13 +637,13 @@ func kill(u: Unit, ammo: bool) -> void:
 				if _alive(u, k):
 					break_part(u.parts[k], Vector3.UP, true)
 	if not u.is_player:
-		noted.emit(c + Vector3(0, 2.5, 0), "擊毀" if ammo else "喪失戰鬥能力", "k")
+		noted.emit(c + Vector3(0, 2.5, 0), KillText.big(u, ammo), "k")
 		units.erase(u)
 		wrecks.append(u)
 	killed.emit(u, ammo)
 
-## 場景物件中彈或被撞。i＝物件序號
-func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> void:
+## 場景物件中彈或被撞。i＝物件序號，push＝受力的方向（樹往那邊倒；被撞時就是撞的速度），沒給就照中彈的位置推算；by＝被誰撞的
+func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false, push := Vector3.ZERO, by: Unit = null) -> void:
 	if i < 0 or i >= map.props.size() or map.props[i] == null:
 		return
 	var p: Dictionary = map.prop_info[i]
@@ -662,6 +660,8 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 			Sound.i.ricochet(at, size)
 	else:
 		Impact.scenery(fx, at, size, col, p.kind == "hedge" or p.kind == "tree" or p.kind == "bush")
+	if p.kind == "tree" and not p.has("hp"):
+		p.hp = 60.0                                   # 莊園裡的樹地圖資料沒寫耐久：和別的樹一樣，不然座機會直接穿過去
 	if not p.has("hp"):
 		return                                        # 打不壞的（房屋、碉堡）
 	p.hp -= dmg
@@ -674,9 +674,13 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 	if p.has("ruin"):
 		_leave_ruin(node, p)
 	if p.kind == "tree":
-		fx.debris.throw(node, Vector3(randf_range(-1, 1), 2, randf_range(-1, 1)))
+		if push.is_zero_approx():
+			push = Vector3(p.x - at.x, 0, p.z - at.z)
+		fx.trees.walker = player
+		fx.trees.fell(node, map, push, clampf(push.length() / 6.0, 0.3, 0.8) if crushed else [0.1, 0.15, 0.3, 0.4, 0.6][size], by)
 	else:
 		node.queue_free()
+		fx.trees.wake(p.x, p.z)                       # 有樹靠在上面的，接著倒下去
 	if p.kind == "drum":                              # 油桶：爆炸，炸傷附近的腿，連帶引爆旁邊的東西
 		fx.boom(o, 1.1)
 		fx.splinter(o, 8, col, 7.0, 0.25)
@@ -692,11 +696,12 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 		for j in map.props_near(p.x, p.z):
 			var z: Dictionary = map.prop_info[j]
 			if map.props[j] != null and z.kind != "solid" and Vector2(z.x - p.x, z.z - p.z).length() < 2.5:
-				hit_prop(j, Vector3(z.x, 0.6, z.z), 60.0, true)
+				hit_prop(j, Vector3(z.x, 0.6, z.z), 60.0, true, false, Vector3(z.x - p.x, 0, z.z - p.z))
 	elif p.has("boom"):
 		_cook_off(o + Vector3(0, 1.0, 0), float(p.boom[0]), float(p.boom[1]), col)
 	else:
-		Sound.i.tear(o)
+		if p.kind != "tree" or TreeFall.species(node) in TreeFall.IRON:      # 樹是木頭，折斷聲在 fx/tree_fall.gd
+			Sound.i.tear(o)
 		fx.splinter(o, 30 if p.kind == "brick" else 16, col, 4.5, 0.36 if p.kind == "brick" else 0.28)
 		fx.dust(o, 12, 1.3, col)
 
@@ -721,4 +726,4 @@ func _cook_off(at: Vector3, radius: float, dmg: float, col: Color) -> void:
 	for j in map.props_near(at.x, at.z):
 		var z: Dictionary = map.prop_info[j]
 		if map.props[j] != null and z.has("hp") and not z.has("hit") and Vector2(z.x - at.x, z.z - at.z).length() < radius * 0.7:
-			hit_prop(j, Vector3(z.x, Gfx.height(z.x, z.z) + 0.6, z.z), 9999.0, true)
+			hit_prop(j, Vector3(z.x, Gfx.height(z.x, z.z) + 0.6, z.z), 9999.0, true, false, Vector3(z.x - at.x, 0, z.z - at.z))

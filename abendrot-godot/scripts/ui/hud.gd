@@ -106,6 +106,7 @@ var _self_disp: TextureRect
 var _over := Control.new()          # 疊在受損圖上面的文字（機名、距離、剛才那一發）
 var _canvas: CanvasItem = self      # _text 畫在哪個節點上
 var _last_hit_at := -1.0
+var key_text := {}                  # 每顆鍵上一次寫的字 [名稱, 數量]（測試看的）
 var _fix_total := 0.0               # 這次大修一共要幾秒（畫進度用）
 var _report_t := 0.0                # 按住座機受損圖多久了
 var _fade := 1.0                    # 正在畫的這顆鍵的不透明度（自訂配置可以調，layout.fade）
@@ -184,11 +185,11 @@ func _on_button(name: String, inside: bool) -> void:
 				map_open = false       # 派出去就關圖，才看得到「前往」「遭擊落」的橫幅
 		"brief": brief_open = not brief_open
 
-## 敵機被擊毀：擊毀數加一、出橫幅。座機被擊毀：留 1.5 秒看它垮下來，再出失敗畫面（照舊版）
+## 敵人被擊毀：擊毀數加一、出橫幅（寫什麼由 battle/kill_text.gd 決定）。座機被擊毀：留 1.5 秒看它垮下來，再出失敗畫面（照舊版）
 func _on_killed(u: Unit, ammo: bool) -> void:
 	if u != combat.player:
 		kills += 1
-		banner("敵機擊毀　彈藥殉爆" if ammo else "敵機失去戰力", true)
+		banner(KillText.banner(u, ammo), true)
 		return
 	get_tree().create_timer(1.5, false).timeout.connect(func(): over = true)
 
@@ -213,7 +214,7 @@ func note(at: Vector3, text: String, style: String) -> void:
 	if MessageFilter.warns(text):
 		banner(text)
 
-## 上方的橫幅。minor＝次要的（擊毀敵機），不會蓋掉剛出現的警告或任務訊息
+## 上方的橫幅。minor＝次要的（擊毀敵人），不會蓋掉剛出現的警告或任務訊息
 func banner(text: String, minor := false) -> void:
 	if not MessageFilter.shows(text) or (minor and _banner_hold > 0.0):
 		return
@@ -232,9 +233,8 @@ func _extras() -> Array:
 		extra.append("fly")
 	if pilot.unit.alive:
 		extra.append("smoke")
-	if pilot.repair.shown():
-		extra.append("repair")
 	if pilot.unit.alive:
+		extra.append("repair")
 		extra.append("charge")
 	if pilot.carried == "L" or pilot.carried == "R":
 		extra.append("store")
@@ -402,6 +402,7 @@ func _sz(css: float) -> int:
 func _button(name: String, icon: String, label: String, count := "", on := false, off := false, progress := -1.0, kind := "") -> void:
 	if not controls.buttons.has(name):
 		return                         # 自訂配置裡被隱藏的鍵
+	key_text[name] = [label, count]
 	_k.fade = layout.fade(name)
 	var r: Rect2 = controls.buttons[name]
 	var state := "on" if on else ("dn" if controls.is_held(name) else "")
@@ -594,21 +595,23 @@ func _back_button() -> void:
 		state = "用完"
 	_button("back", it[0], it[1], state, false, off, pilot.back_progress() if not off else -1.0)
 
-## 「維修」鍵：點一下是免費大修，按住才用備件（battle/repair.gd）。平常寫備件數；修理中寫還要幾秒；按住時跑進度
+## 「維修」鍵：點一下是免費大修，按住才用備件（battle/repair.gd）。備件剩幾份永遠寫在下面那一行；上面那一行寫要修幾秒、還剩幾秒；沒有東西要修是暗的
 func _repair_button() -> void:
 	if not controls.buttons.has("repair"):
 		return
 	var fix := pilot.repair
+	var have := "備件 %d" % fix.spares
 	if fix.holding() > 0.0:
-		_button("repair", "tools", "用備件", "剩 %d" % fix.spares, true, false, fix.holding())
-		return
-	if not fix.working:
+		_button("repair", "tools", "用備件", have, true, false, fix.holding())
+	elif fix.working:
+		_fix_total = maxf(_fix_total, fix.left())
+		_button("repair", "tools", "%s %d 秒" % ["搶修" if fix.quick else "修理", ceili(fix.left())], have, true, false, 1.0 - fix.left() / maxf(0.1, _fix_total))
+	else:
 		_fix_total = 0.0
-		_button("repair", "tools", "按住維修" if fix.hull_only() and not editing else "維修", "備件 %d" % fix.spares if editing or fix.spares > 0 else "%d 秒" % ceili(fix.estimate()))
-		return
-	_fix_total = maxf(_fix_total, fix.left())
-	var done := 1.0 - fix.left() / maxf(0.1, _fix_total)
-	_button("repair", "tools", "搶修中" if fix.quick else ("按住加快" if fix.spares > 0 else "修理中"), "%d 秒" % ceili(fix.left()), true, false, done)
+		var label := "維修"
+		if fix.active() and not editing:
+			label = "按住維修" if fix.hull_only() else "維修 %d 秒" % ceili(fix.estimate())
+		_button("repair", "tools", label, have, false, not editing and not fix.active())
 
 ## 「爆破」鍵（battle/demolition.gd）：站在工事旁邊才出現，寫剩幾份；裝的時候跑進度；裝好之後改成倒數，提醒退開
 func _charge_button() -> void:

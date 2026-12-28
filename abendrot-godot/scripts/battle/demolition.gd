@@ -11,6 +11,7 @@ const ROOM := 12
 const REACH := 6.0
 const TIME := 3.0
 const FUSE := 8.0
+const BEAT := 0.5               # 倒數幾秒響一下，拍子固定到爆炸為止（主人 2026-12-28：「不用故意提速」）
 const DANGER := 15.0
 const BLAST := 170.0             # 炸藥的爆風傷害（最近的地方），越遠越小，裝甲會抵掉一部分
 const FRONT := 0.9               # 射口正面左右各幾弧度（約 52 度）不能裝
@@ -114,6 +115,7 @@ func press() -> void:
 		_on = u
 		_done = 0.0
 		_say("安裝炸藥，別移動")
+		Sound.i.hold("tap", 0.3)
 
 ## 還要幾秒裝好
 func left_time() -> float:
@@ -142,15 +144,14 @@ func step(dt: float) -> void:
 		return
 	if not is_instance_valid(_on) or not _on.alive:
 		working = false
+		Sound.i.release()
 		return
 	if not _still() or not unit.alive:
 		working = false
+		Sound.i.release()
 		_say("中斷　炸藥沒有用掉", "r")
 		return
-	var before := int(_done * 2.0)
 	_done += dt
-	if int(_done * 2.0) != before:       # 每半秒敲一下
-		Sound.i.tone(randf_range(260, 340), 180, 0.05, 0.03, "square")
 	if _done >= TIME:
 		working = false
 		_place(_on)
@@ -170,7 +171,7 @@ func _place(u: Unit) -> void:
 	_live.append(c)
 	_near = null
 	combat.announced.emit("炸藥裝好　%d 秒後引爆，退開 %d 公尺" % [roundi(FUSE), roundi(DANGER)])
-	Sound.i.tone(520, 780, 0.2, 0.05, "triangle")
+	Sound.i.play("latch", 0.35)
 
 ## 炸藥貼在哪：從座機往目標打一條射線，碰到牆的地方；底下不能懸空也不能埋進土裡
 func _wall(u: Unit) -> Vector3:
@@ -185,17 +186,18 @@ func _wall(u: Unit) -> Vector3:
 
 func _burn(dt: float) -> void:
 	if _live.is_empty():
+		_beep = 0.0
 		return
 	_beep -= dt
 	var tick := _beep <= 0.0
-	if tick:                             # 越接近引爆叫得越快
-		_beep = clampf(_live.map(func(c: Charge) -> float: return c.fuse).min() * 0.12, 0.12, 0.8)
+	if tick:
+		_beep += BEAT
 	for c in _live.duplicate():
 		c.fuse -= dt
 		c.at = c.node.global_position
 		if tick:
 			pilot.fx.dot(c.at + Vector3(0, 0.9, 0), Vector3.ZERO, 0.45, Color(1, 0.2, 0.12), 0.1, 1).fade = false
-			Sound.i.tone(1250, 1250, 0.05, 0.04, "square", c.at)
+			Sound.i.play("tick", 0.5, 1.0, c.at)
 		if c.fuse <= 0.0:
 			_live.erase(c)
 			_blow(c)
@@ -205,7 +207,6 @@ func _blow(c: Charge) -> void:
 	var at := c.at + Vector3(0, 0.8, 0)
 	pilot.fx.boom(at, 2.6)
 	pilot.fx.splinter(at, 26, Color(0.6, 0.58, 0.54), 9.0, 0.3)
-	Sound.i.boom(at, 1.6)
 	combat.shaken.emit(clampf(1.2 - at.distance_to(unit.pos) / 60.0, 0.1, 1.0))
 	var u := c.unit
 	if is_instance_valid(u) and u.alive:

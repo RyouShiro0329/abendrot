@@ -1,0 +1,38 @@
+# 工作台：挑聲音、看模型
+
+主人專用的固定網頁：每個聲音配著遊戲實際錄下的畫面播，播到一半就能換候選；模型用遊戲同一套像素畫風轉著看，點部位可以留話。
+新聲音、新模型**先上工作台，主人點頭才放進遊戲**（主人 2026-12-28 定案）。每次都更新同一個頁面，不另開新頁。
+
+- 頁面：claude.ai 的「往日餘暉工作台」，網址代號（slug）寫在 `page/slug.txt`。只有主人看得到。
+- 選擇存在頁面自己的資料庫：`sound/<項目>`（`pick` 選了哪個、`note` 備註、`rev` 第幾輪、`log` 以前選過的、`want` 想換掉）、`model/<檔名>`（`ok`＝yes／fix、`note`）、`pins/<編號>`（部位留話：`part`、`text`、鏡頭角度）、`meta/submit`（最後一次送出的整理）。主人說「選好了」就讀 `meta/submit`，再核對各項。
+
+## 檔案
+
+| 位置 | 做什麼 |
+|---|---|
+| `sounds.json` | 聲音清單：分類、名稱、什麼時候響、用哪個場面、遊戲裡的取樣名稱、候選 |
+| `cand/` | 候選音檔 `<項目>_<a|b|c><變化>.ogg` 與出處 `SOURCES.md` |
+| `review.json` | 等主人看的模型：`file`、`title`、`ask`、`rev`；有 `tag` 就能和現在的同角度互換 |
+| `page/` | 網頁：`app.js` 介面、`sound.js` 播放、`stage.js` 模型、`store.js` 存檔 |
+| `tools/record.gd` | 在真的遊戲裡演出每個場面，記下每個聲音的時間、大小、音高 |
+| `tools/export_models.gd` | 把正式模型匯出成網頁讀的檔案 |
+| `tools/cut_break.py` | 這一批候選怎麼從原始錄音剪出來的 |
+| `tools/pack.py` | 切影片、照遊戲實際時間把候選混成一樣長的音軌、拉成一樣響 |
+| `tools/page.mjs` | 組成一個可以直接上傳的資料夾（加 `--thumbs` 重畫縮圖） |
+| `tools/check.mjs` | 檢查：版面、影音、換候選、留話、送出、每一台都畫得出來 |
+
+## 加一組要挑的聲音
+
+1. 候選剪好放 `cand/`（只用 CC0，出處寫進 `SOURCES.md`）。
+2. `sounds.json` 那一項加 `cand`，`rev` 加一（`rev` 變了就會重新排到「等您選」，上一輪選的留在紀錄裡）。
+3. 場面沒變就不用重錄；要重錄時先在專案的**副本**放 `override.cfg`（視窗 800×360，不要放進正式專案），再跑：
+   `POP=hedge,wall OUT=錄影資料夾 godot --write-movie 錄影資料夾/b.avi --fixed-fps 30 --path 專案 -s workbench/tools/record.gd -- --norotate --battle --seed=3 --nocine --grace=999 --allopt --calm > 錄影資料夾/b.log`
+4. `python3 -I workbench/tools/pack.py 錄影資料夾 聲音資料夾`
+5. `node workbench/tools/page.mjs 模型資料夾 聲音資料夾 網頁資料夾`，再 `node workbench/tools/check.mjs 網頁資料夾`，全部通過才更新頁面。
+
+主人選定後照 `docs/DESIGN.md`「音效」放進遊戲：檔案搬到 `abendrot-godot/assets/sfx/`，音量乘上 `data.json` 裡那個候選的 `gain`，出處抄進 `CREDITS.txt`，`sounds.json` 的 `now` 改寫、拿掉 `cand`。
+
+## 加一台要看的模型
+
+1. `godot --headless --fixed-fps 30 --path 專案 -s workbench/tools/export_models.gd -- --out=模型資料夾 --only=檔名`；要和現在的比就在新版的專案副本加 `--tag=a`。
+2. `review.json` 加一筆，照上面第 5 步組網頁。模型有增減時加 `--thumbs`。

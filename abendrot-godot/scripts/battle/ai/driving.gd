@@ -199,8 +199,8 @@ func _observe(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> bool:
 				b.warned = true
 				ai.combat.noted.emit(Mast.eye(u), "座標標定完成", "r")
 				ai.combat.announced.emit("報喪人升起雲梯，把你的座標報給砲兵")
-				Sound.i.tone(1200, 900, 0.35, 0.07, "square")
-				Morse.send(Morse.POSITION, b.squad.name, 0.45)
+				Sound.i.alert("radio", 0.4)
+				Morse.report(Morse.POSITION, Morse.who(u), player.pos, b.squad.name, 0.45)
 	else:
 		b.mark = maxf(0.0, b.mark - dt * 2.0)
 		if b.mark <= 0.0:
@@ -282,7 +282,7 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 		var all: Array = ai.units_near(u.pos)      # 只跟附近的單位、殘骸、座機比（不必把全場掃一遍）
 		for i in Mover.block(u, 0.9 if u.data.get("fod", false) else 2.6, ai.map, all, dt):
 			var p: Dictionary = ai.map.prop_info[i]
-			ai.combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"), true)
+			ai.combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"), true, u.vel, u)
 	if mode == "obs":
 		return                         # 觀測車沒有武器
 	if mode == "flame":
