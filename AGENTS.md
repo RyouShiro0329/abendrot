@@ -17,6 +17,7 @@
 3. `docs/MODULE_MAP.md`：要改的東西在哪個檔案
 4. `docs/DESIGN.md`：主人的設計決定，用關鍵字搜尋這次要改的那一塊
 5. `docs/ART_STYLE.md`：畫風規格（改畫面、做模型時讀）
-6. 要動聲音：先跑 `sh abendrot-godot/tools/sound/setup.sh` 裝聽音工具（裝過會直接略過；這個專案的雲端環境開新對話時會自動裝），用法在 `abendrot-godot/tools/sound/README.md`，改完要用它量過
+6. 要加新聲音或新模型：先放上工作台給主人看，主人點頭才放進遊戲，做法在 `workbench/README.md`
+7. 要動聲音：先跑 `sh abendrot-godot/tools/sound/setup.sh` 裝聽音工具（裝過會直接略過；這個專案的雲端環境開新對話時會自動裝），用法在 `abendrot-godot/tools/sound/README.md`，改完要用它量過
 
 規則有衝突時，以主人（了白）在對話裡最新的明確指示為準，並在回報裡寫出衝突。

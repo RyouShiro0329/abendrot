@@ -41,6 +41,7 @@ def put(track, c, name=None, gain=1.0):
     y = np.interp(np.arange(m) * c['r'], np.arange(len(x)), x) * c['g'] * gain
     if 'd' in c: y[-min(m, 480):] *= np.linspace(1, 0, min(m, 480))
     a = int(c['t'] * SR); b = min(n, a + m)
+    if a < 0: y = y[-a:]; a = 0                # 略過開頭時，已經在響的聲音從中間接著放
     if b > a: track[a:b] += y[:b - a]
 
 def save(x, path):
@@ -63,7 +64,11 @@ spec = json.loads((HERE / 'sounds.json').read_text()); scenes = {}
 for s in sorted({i['scene'] for i in spec['items']}):
     p = REC / f'{s}.json'
     if not p.exists(): print('［還沒錄］', s); continue
-    r = json.loads(p.read_text()); scenes[s] = r; a, b = r['from'], r['to']; r['sec'] = (b - a) / FPS
+    r = json.loads(p.read_text()); scenes[s] = r; cut = spec.get('skip', {}).get(s, 0)
+    for c in r['cues']:                        # skip：開頭鏡頭還沒跟上的場面，略過前幾秒
+        if 't' in c: c['t'] -= cut
+        else: c['c'] = [[k[0] - cut, *k[1:]] for k in c['c']]
+    r['from'] += round(cut * FPS); a, b = r['from'], r['to']; r['sec'] = (b - a) / FPS
     if (ONLY and s not in ONLY) or s not in where or not where[s].exists(): continue
     cut = f'trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(where[s]), '-an', '-vf', cut, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-g', '60', '-row-mt', '1', '-cpu-used', '3', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(OUT / f'v/{s}.mp4')], check=True)
