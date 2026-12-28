@@ -11,6 +11,7 @@ const SWEEP := 1.15              # 從這一面垮到另一面要幾秒
 const SAG := 7.5                 # 失去支撐的牆往下坐得多快（比自由落體慢：底下還在一層層壓碎）
 const CELL := 2.0                # 瓦礫堆高度的格子
 const SPILL := 1.4               # 可以落到原本的牆外幾公尺
+const PILE := 0.55               # 垮完最高剩原本的幾成（矮的掩體大塊疊大塊，會高到像沒垮一樣）
 
 class Piece:
 	var b: Masonry.Block
@@ -303,7 +304,7 @@ func _roll(r: Ruin, p: Piece, dt: float) -> void:
 	var l := p.spin.length()
 	if l > 0.01:
 		p.turn = Basis(p.spin / l, l * dt) * p.turn
-	var low := _floor(r, p.pos) + (_flat(r, p) if p.down else _reach(r, p))
+	var low := _rest(r, p) if p.down else _floor(r, p.pos) + _reach(r, p)
 	if p.pos.y > low:
 		return
 	if not p.down:
@@ -328,6 +329,11 @@ func _roll(r: Ruin, p: Piece, dt: float) -> void:
 func _flat(r: Ruin, p: Piece) -> float:
 	var m := p.lie * r.xf.basis
 	return (absf(m.x.y) * p.b.half.x + absf(m.y.y) * p.b.half.y + absf(m.z.y) * p.b.half.z) * 0.5      # 陷進碎石裡一點，不會只靠尖角撐著
+
+## 躺平以後的中心高度：疊在別塊上面的也會把底下壓碎、陷下去，整堆不會高過原本的 PILE 成
+func _rest(r: Ruin, p: Piece) -> float:
+	var flat := _flat(r, p)
+	return minf(_floor(r, p.pos) + flat, Gfx.height(p.pos.x, p.pos.z) + maxf(r.tall * PILE - flat * 2.0, flat))
 
 ## 第一次碰地：決定躺成什麼樣子，揚起一點塵土
 func _land(r: Ruin, p: Piece) -> void:
