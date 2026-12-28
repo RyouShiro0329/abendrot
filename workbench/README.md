@@ -1,10 +1,10 @@
-# 工作台：挑聲音、看模型
+# 工作台：挑聲音、比畫面、看模型
 
-主人專用的固定網頁：每個聲音配著遊戲實際錄下的畫面播，播到一半就能換候選；模型用遊戲同一套像素畫風轉著看，點部位可以留話。
-新聲音、新模型**先上工作台，主人點頭才放進遊戲**（主人 2026-12-28 定案）。每次都更新同一個頁面，不另開新頁。
+主人專用的固定網頁：每個聲音配著遊戲實際錄下的畫面播，播到一半就能換候選；畫面改動把新舊兩版一起播、隨時互換；模型用遊戲同一套像素畫風轉著看，點部位可以留話。
+新聲音、畫面改動、新模型**先上工作台，主人點頭才放進遊戲**（主人 2026-12-28 定案）。每次都更新同一個頁面，不另開新頁。
 
 - 頁面：claude.ai 的「往日餘暉工作台」，網址代號（slug）寫在 `page/slug.txt`。只有主人看得到。
-- 選擇存在頁面自己的資料庫：`sound/<項目>`（`pick` 選了哪個、`note` 備註、`rev` 第幾輪、`log` 以前選過的、`want` 想換掉）、`model/<檔名>`（`ok`＝yes／fix、`note`）、`pins/<編號>`（部位留話：`part`、`text`、鏡頭角度）、`meta/submit`（最後一次送出的整理）。主人說「選好了」就讀 `meta/submit`，再核對各項。
+- 選擇存在頁面自己的資料庫：`sound/<項目>`（`pick` 選了哪個、`note` 備註、`rev` 第幾輪、`log` 以前選過的、`want` 想換掉）、`model/<檔名>`（`ok`＝yes／fix、`note`）、`pins/<編號>`（部位留話：`part`、`text`、鏡頭角度）、`look/<場面>`（`ok`＝yes 用新的／fix 新的再改／keep 維持現在的、`note`、`rev`）、`meta/submit`（最後一次送出的整理）。主人說「選好了」就讀 `meta/submit`，再核對各項。
 
 ## 檔案
 
@@ -12,12 +12,15 @@
 |---|---|
 | `sounds.json` | 聲音清單：分類、名稱、什麼時候響、用哪個場面、遊戲裡的取樣名稱、候選 |
 | `cand/` | 候選音檔 `<項目>_<a|b|c><變化>.ogg` 與出處 `SOURCES.md` |
+| `looks.json` | 等主人比的畫面改動：場面、說明、`rev`（改過再給看就加一）、`still` 封面取第幾秒 |
 | `review.json` | 等主人看的模型：`file`、`title`、`ask`、`rev`；有 `tag` 就能和現在的同角度互換 |
-| `page/` | 網頁：`app.js` 介面、`sound.js` 播放、`stage.js` 模型、`store.js` 存檔 |
+| `page/` | 網頁：`app.js` 介面、`sound.js` 播放、`look.js` 新舊畫面、`stage.js` 模型、`store.js` 存檔 |
 | `tools/record.gd` | 在真的遊戲裡演出每個場面，記下每個聲音的時間、大小、音高 |
 | `tools/export_models.gd` | 把正式模型匯出成網頁讀的檔案 |
-| `tools/cut_break.py` | 這一批候選怎麼從原始錄音剪出來的 |
+| `tools/cut_metal.py` | 這一批候選怎麼從原始錄音剪出來的 |
 | `tools/pack.py` | 切影片、照遊戲實際時間把候選混成一樣長的音軌、拉成一樣響 |
+| `tools/pack_look.py` | 同一個場面的新舊兩版切成一樣長的影片，聲音照各自的實況混進去 |
+| `tools/mix.py` | 上面兩支共用的混音與切影片 |
 | `tools/page.mjs` | 組成一個可以直接上傳的資料夾（加 `--thumbs` 重畫縮圖） |
 | `tools/check.mjs` | 檢查：版面、影音、換候選、留話、送出、每一台都畫得出來 |
 
@@ -31,6 +34,11 @@
 5. `node workbench/tools/page.mjs 模型資料夾 聲音資料夾 網頁資料夾`，再 `node workbench/tools/check.mjs 網頁資料夾`，全部通過才更新頁面。
 
 主人選定後照 `docs/DESIGN.md`「音效」放進遊戲：檔案搬到 `abendrot-godot/assets/sfx/`，音量乘上 `data.json` 裡那個候選的 `gain`，出處抄進 `CREDITS.txt`，`sounds.json` 的 `now` 改寫、拿掉 `cand`。
+
+## 加一組要比的畫面
+
+1. 場面寫在 `tools/record.gd`；新版用現在的程式、舊版用上線那一版的程式（各開一個專案副本），用同樣的參數各錄一次，輸出到**兩個不同的資料夾**（檔名一樣，會互相蓋掉）。
+2. `looks.json` 加一筆，跑 `python3 -I workbench/tools/pack_look.py 新版錄影 舊版錄影 聲音資料夾`，再照上面第 5 步組網頁。
 
 ## 加一台要看的模型
 

@@ -1,5 +1,5 @@
 // 工作台網頁的檢查。用法：node workbench/tools/check.mjs 網頁資料夾 [截圖資料夾]
-// 查：版面不超出、按鈕夠大、每個聲音與影片都解得開而且一樣長、播放中換候選不中斷、每一台模型都畫得出來、點部位留話、送出與重新開啟後還在。
+// 查：版面不超出、按鈕夠大、每個聲音與影片都解得開而且一樣長、播放中換候選不中斷、新舊畫面播到一半互換、每一台模型都畫得出來、點部位留話、送出與重新開啟後還在。
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import {createRequire} from 'node:module';
 const {chromium} = createRequire(import.meta.url)('playwright'), [dir, shots] = process.argv.slice(2), type = {html: 'text/html', json: 'application/json', webp: 'image/webp', mp4: 'video/mp4', mp3: 'audio/mpeg'};
 if (shots) fs.mkdirSync(shots, {recursive: true});
@@ -21,11 +21,11 @@ const fits = p => p.evaluate(() => {
   return [...new Set(out)];
 });
 const shot = async (p, f) => shots && p.screenshot({path: path.join(shots, f + '.png')});
-const D = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'))), R = JSON.parse(fs.readFileSync(path.join(dir, 'review.json'))), M = JSON.parse(fs.readFileSync(path.join(dir, 'm/models.json')));
+const D = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'))), R = JSON.parse(fs.readFileSync(path.join(dir, 'review.json'))), L = JSON.parse(fs.readFileSync(path.join(dir, 'look.json'))), M = JSON.parse(fs.readFileSync(path.join(dir, 'm/models.json')));
 
 for (const [w, h] of [[360, 740], [412, 915], [915, 412], [1280, 800]]) {
   const p = await open(w, h), tag = `${w}x${h}`, many = D.items.find(i => i.o.length > 1);
-  for (const [name, go] of [['聲音清單', () => workbench.go('sound')], ['挑聲音', `workbench.go('sound','${many.id}')`], ['已定案的聲音', "workbench.go('sound','gat')"], ['模型清單', () => { workbench.at.cat = 'land'; workbench.go('model'); }], ['模型', "workbench.go('model','mob_tm')"], ['送出', () => workbench.go('send')]]) {
+  for (const [name, go] of [['聲音清單', () => workbench.go('sound')], ['挑聲音', `workbench.go('sound','${many.id}')`], ['已定案的聲音', "workbench.go('sound','gat')"], ['畫面清單', () => workbench.go('look')], ['畫面', `workbench.go('look','${L[0].id}')`], ['模型清單', () => { workbench.at.cat = 'land'; workbench.go('model'); }], ['模型', "workbench.go('model','mob_tm')"], ['送出', () => workbench.go('send')]]) {
     await p.evaluate(go); if (name === '模型') { await p.waitForFunction(() => document.querySelector('#wait').hidden); await p.evaluate(() => workbench.stage.render()); } await p.waitForTimeout(250);
     const f = await fits(p); ok(!f.length, `${tag} ${name}版面${f.length ? '：' + f.slice(0, 5).join('、') : ''}`); await shot(p, `${tag}-${name}`);
   }
@@ -39,6 +39,24 @@ for (const [w, h] of [[360, 740], [412, 915], [915, 412], [1280, 800]]) {
     for (const s of scenes) { const v = document.createElement('video'); v.muted = true; v.src = `v/${s}.mp4`; const e = await new Promise(r => { v.onloadeddata = () => r(''); v.onerror = () => r('放不出來'); setTimeout(() => r('逾時'), 8000); }), i = items.find(x => x.scene === s); if (e || v.videoWidth !== 800 || Math.abs(v.duration - i.sec) > .08) out.push(`影片 ${s} ${e} ${v.videoWidth} ${v.duration}`); }
     return out;
   }, D.items); ok(!r.length, `${D.items.length} 項聲音與影片都解得開、長度一致${r.length ? '：' + r.join('、') : ''}`); await p.context().close();
+}
+
+{ // 畫面：新舊一樣長、都有聲音，播到一半互換、慢速、拖時間、表態
+  const mem = {}, p = await open(412, 915, mem), r = await p.evaluate(async items => {
+    const c = new OfflineAudioContext(1, 48000, 48000), out = [];
+    for (const i of items) { const len = []; for (const k of ['old', 'new']) { const u = `v/look_${i.id}_${k}.mp4`, v = document.createElement('video'); v.muted = true; v.src = u; const e = await new Promise(r => { v.onloadeddata = () => r(''); v.onerror = () => r('放不出來'); setTimeout(() => r('逾時'), 8000); }); len.push(v.duration); if (e || v.videoWidth !== 800 || Math.abs(v.duration - i.sec) > .08) out.push(`${i.id} ${k} ${e} ${v.duration}`); try { const x = (await c.decodeAudioData(await (await fetch(u)).arrayBuffer())).getChannelData(0); let m = 0; for (const q of x) m = Math.max(m, Math.abs(q)); if (m < .02 || m > 1.05) out.push(`${i.id} ${k} 聲音 ${m.toFixed(2)}`); } catch { out.push(`${i.id} ${k} 沒有聲音`); } } if (!(await fetch(`v/look_${i.id}.webp`)).ok) out.push(i.id + ' 沒有封面'); }
+    return out;
+  }, L); ok(!r.length, `${L.length} 組新舊畫面都放得出來、一樣長、有聲音${r.length ? '：' + r.join('、') : ''}`);
+  await p.waitForFunction(() => workbench.store.state === 'ok'); await p.evaluate(id => workbench.go('look', id), L[0].id); await p.click('#lBig');
+  const now = () => p.evaluate(() => { const l = workbench.look, a = l.v.new, b = l.v.old; return {n: a.currentTime, o: b.currentTime, seen: [a, b].map(v => getComputedStyle(v).visibility !== 'hidden'), loud: [a, b].map(v => !v.muted), run: !a.paused && !b.paused, rate: a.playbackRate}; });
+  await p.waitForFunction(() => workbench.look.v.new.currentTime > .8 && workbench.look.v.old.currentTime > .8, null, {timeout: 9000}); const a = await now(); ok(a.run && a.seen.join() === 'true,false' && a.loud.join() === 'true,false', '播放時只看到、只聽到新的'); 
+  await p.click('#lOld'); await p.waitForTimeout(250); const b = await now(); ok(b.run && b.o > a.o && Math.abs(b.o - b.n) < .15 && b.seen.join() === 'false,true' && b.loud.join() === 'false,true', `播到一半換成現在的，不重來（差 ${(Math.abs(b.o - b.n) * 1000).toFixed(0)} 毫秒）`);
+  await p.click('#lSlow'); await p.waitForTimeout(100); ok((await now()).rate < .5, '慢速播放'); await p.click('#lSlow');
+  await p.$eval('#lSeek', e => { e.value = 500; e.dispatchEvent(new Event('input')); }); await p.waitForTimeout(300); const c = await now(); ok(!c.run && Math.abs(c.o - L[0].sec / 2) < .05 && Math.abs(c.n - c.o) < .05, '拖時間會停在那一格，兩版一起'); await shot(p, '畫面拖到一半');
+  await p.click('#lNew'); ok((await now()).seen[0] && !(await now()).run, '停住時也能互換'); await p.click('#l_fix'); await p.fill('#lNote', '煙再濃一點'); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(150);
+  ok(await p.evaluate(id => __db['look/' + id]?.ok === 'fix' && __db['look/' + id].note === '煙再濃一點' && __db['look/' + id].rev, L[0].id), '表態與備註存進資料庫'); await p.click('#lNext'); ok(await p.evaluate(id => workbench.at.look === id && document.querySelector('#lNote').value === '', L[1].id), '下一個'); await p.click('#l_yes');
+  await p.evaluate(() => workbench.go('send')); await p.click('#go'); await p.waitForFunction(() => __db['meta/submit']); const t = await p.evaluate(() => __db['meta/submit'].text); ok(t.includes(`${L[0].name}：新的再改（煙再濃一點）`) && t.includes(`${L[1].name}：用新的`), '畫面的表態也送得出去');
+  const q = await open(412, 915, await p.evaluate(() => __db)); await q.waitForFunction(() => workbench.store.state === 'ok'); ok(await q.evaluate(n => workbench.look.wait().length === n, L.length - 2), '重新開啟後還在'); await q.context().close(); await p.context().close();
 }
 
 { // 播放、換候選、選、留話、送出
