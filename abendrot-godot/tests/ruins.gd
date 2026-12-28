@@ -50,12 +50,10 @@ func _fall(kind: String, i: int) -> void:
 	await wait(20)
 	var stood := me.pos
 	Sound.i.played.clear()
-	Game.settings["brk"] = "pd_9"                      # 部位破壞換成別的聲音，建築照樣是石頭滾落
 	var t0 := Time.get_ticks_usec()
 	bt.combat.hit_prop(i, Vector3(p.x, ground + 1.0, p.z) + side * near, 9000.0, true, false, -side)
 	var cost := (Time.get_ticks_usec() - t0) / 1000.0
-	Game.settings.erase("brk")
-	say(bt.fx.ruins.busy() == 1 and Sound.i.played.has("pd_6") and not Sound.i.played.has("pd_9"), "%s 開始垮，聲音是石頭滾落" % kind, "聲音 %s、當下計算 %.1f 毫秒" % [Sound.i.played.keys(), cost])
+	say(bt.fx.ruins.busy() == 1 and Sound.i.played.has("pd_6"), "%s 開始垮，聲音是石頭滾落" % kind, "聲音 %s、當下計算 %.1f 毫秒" % [Sound.i.played.keys(), cost])
 	if bt.fx.ruins.busy() == 0:
 		return
 	var r: Object = bt.fx.ruins._ruins[0]

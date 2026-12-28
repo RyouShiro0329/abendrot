@@ -106,7 +106,6 @@ func _rows(col: VBoxContainer) -> void:
 	_set_choice(col, "音效", "", [[true, "開"], [false, "關"]], "snd")
 	_set_choice(col, "音量", "音效與音樂一起放大或縮小。", Game.VOLUMES, "vol")
 	_set_choice(col, "音樂音量", "標題、基地與戰場的背景音樂。實際大小還會乘上「音量」。", Game.MUSIC_LEVELS, "mus")
-	_set_choice(col, "部位破壞音", "打掉敵人部位時的聲音，點一下可試聽。", Game.BREAK_SOUNDS, "brk")
 	_set_head(col, "hand", "操作")
 	_set_choice(col, "自動鎖定", "開＝一定範圍內的敵人自動鎖定、目標被擊毀自動換下一個；隨時可按「解鎖」關掉。關＝出擊時預設不鎖定，要自己按或點敵人。", [[true, "開"], [false, "關"]], "lk")
 	_set_choice(col, "按鈕滑動轉鏡頭", "開＝按住按鍵拖曳時也能轉動畫面視角（開火鍵原本就可拖曳瞄準）。關＝只有滑動畫面空白處才轉鏡頭。", [[false, "關"], [true, "開"]], "btn_look")
@@ -170,8 +169,6 @@ func _set_choice(col: VBoxContainer, name: String, hint: String, options: Array,
 			Game.settings[key] = o[0]
 			Game.save_settings()
 			Sound.i.apply_settings()
-			if key == "brk":               # 點一下試聽
-				Sound.i.tear(Vector3.INF)
 			m.reload()])
 	_set_row(col, name, hint, list)
 

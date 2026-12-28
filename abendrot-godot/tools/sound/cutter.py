@@ -4,6 +4,7 @@ import subprocess, sys, urllib.request
 from pathlib import Path
 import numpy as np
 import soundfile as sf
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.signal import butter, fftconvolve, sosfiltfilt
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "assets/sfx"
@@ -94,6 +95,21 @@ def level(x, win=None):
     n = int(win * SR)
     s = np.cumsum(np.concatenate([[0], x ** 2]))
     return 10 * np.log10((s[n:] - s[:-n]).max() / n + 1e-12)
+
+
+def dense(x, db, win=0.05, top=0.86):
+    """把每一下最尖的瞬間收住（提早 1 毫秒看到就先降），整段才能放大到 db 又不削波。放大和收斂互相影響，所以反覆幾次"""
+    n = int(SR * 0.001) * 2 + 1
+    for _ in range(6):
+        x = x * 10 ** ((db - level(cut(x, 350), win)) / 20)
+        need = np.minimum(1.0, top / np.maximum(maximum_filter1d(np.abs(x), n), 1e-9))
+        g, now = np.empty_like(need), 1.0
+        up = 1 - np.exp(-1 / (SR * 0.02))               # 收住之後 20 毫秒回到原本大小，下一發才不會被連累
+        for i, k in enumerate(need):
+            now = k if k < now else now + (k - now) * up
+            g[i] = now
+        x = x * uniform_filter1d(g, n // 2)
+    return x
 
 
 def save(name, x, db, win=None, phone=True):

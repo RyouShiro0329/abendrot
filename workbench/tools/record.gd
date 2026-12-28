@@ -355,6 +355,41 @@ func do_shell() -> void:
 		pilot.controls.button_down.emit("shell")
 	await seconds(1.4)
 
+## 一小段戰鬥，音樂照遊戲原本的大小開著：走路、機砲連射、主砲、敵方機槍與爆炸
+func do_fight() -> void:
+	await _field(5)
+	var u := _foe("mob_pz3", Vector3(3, 0, 34), PI * 0.8)
+	var mg := _foe("emp_fmg", Vector3(-16, 0, 34), PI)
+	await wait(75)
+	Game.settings.mus = 1.0
+	Sound.i.apply_settings()
+	Sound.i._music["combat"].seek(40.0)      # 新舊兩版從曲子的同一個地方開始
+	_roll("fight")
+	for k in 75:
+		pilot.controls.stick = Vector2(0, -0.6)
+		await wait(1)
+	pilot.controls.stick = Vector2.ZERO
+	_aim(u)
+	await seconds(0.8)
+	for k in 96:
+		_slot("gat").want = 0.21
+		await wait(1)
+	await seconds(0.4)
+	for k in 5:
+		bt.shots.fire(mg, mg.pos + Vector3(0, 1.2, -1.4), me.hull().center() + Vector3(2.4, -0.6, 0), 0.04, 200.0, 12.0, 0.1)
+		Gunfire.sound(mg.pos + Vector3(0, 1.2, -1.4), Gunfire.MG, false)
+		await seconds(0.12)
+	_slot("can").want = 1.0
+	await seconds(1.6)
+	bt.fx.boom(me.pos + Vector3(-9, 1, 20), 1.4)
+	for k in 60:
+		_slot("gat").want = 0.21
+		await wait(1)
+	await seconds(1.0)
+	_cut()
+	Game.settings.mus = 0.0
+	Sound.i.apply_settings()
+
 func do_missile() -> void:
 	await _field(5)
 	var u := _foe("mob_pz3", Vector3(3, 0, 40), PI * 0.8)

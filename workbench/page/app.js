@@ -202,9 +202,9 @@ function lines() {
 }
 const report = () => lines().map(([t, l]) => t + '\n' + l.join('\n')).join('\n\n'), count = () => lines().reduce((n, q) => n + q[1].length, 0);
 function sendPage() {
-  const box = show('send'), n = count(), left = [['聲音', waitS()], ['畫面', look.wait()], ['模型', waitM()]].filter(q => q[1].length).map(([t, l]) => `${t} ${l.length} 個`);
+  const box = show('send'), n = count(), left = [['聲音', 'sound', waitS()], ['畫面', 'look', look.wait()], ['模型', 'model', waitM()]].flatMap(([t, k, l]) => l.map(i => h('button', {onclick: () => go(k, i.id ?? i.file)}, `${t}：${i.name ?? i.title}`)));
   $('#sendSum').textContent = n ? `這次有 ${n} 項要送出。` : '還沒有新的選擇或留言。';
-  $('#sendRest').textContent = left.length ? `還沒決定的：${left.join('、')}。沒選完也可以先送。` : '';
+  $('#sendRest').textContent = left.length ? `還有 ${left.length} 項沒看，點一下直接過去。沒看完也可以先送。` : ''; $('#sendLeft').replaceChildren(...left);
   $('#sendList').replaceChildren(...lines().map(([t, l]) => h('section', {}, h('h3', {}, t), h('ul', {}, l.map(q => h('li', {}, q))))));
   $('#go').disabled = !n; $('#copy').disabled = !n;
   $('#saved').textContent = store.state === 'ok' ? '每選一個就自動存好，關掉再回來會接著選。' : store.state === 'local' ? '現在只存在這支手機。請按「複製結果」，貼回對話給我。' : '';

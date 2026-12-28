@@ -10,12 +10,11 @@ extends Node
 ## 敵方 MG 42、跳彈、登陸艇擱淺、投入天賦，以及空襲、火箭齊射、完成目標、補給箱的提示音是主人試聽後指定的合成音（mix_kept.py），其他都是錄音。
 ## 主砲開火後不播彈殼聲（主人 2026-12-28：「不要有任何落彈殼聲」）。
 ## 摩斯電碼在 audio/morse.gd 產生，這裡用自己的播放器播（混在一般音效裡會被槍聲擠掉）。
-## 部位破壞音有四種（pd_6～pd_9），在系統設定選。
 
 const SAMPLES := {
-	"rf": 2, "thump": 1, "mgP": 3, "mgPf": 3, "mgPh": 3, "mgE": 1, "msl": 1, "flame": 3, "breech": 1, "smoke": 1,      # 開火（breech＝換彈種）
-	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1,                          # 命中與爆炸
-	"brk": 1, "step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
+	"rf": 2, "thump": 1, "mgP": 3, "mgPf": 3, "mgPh": 3, "mgE": 1, "msl": 1, "flame": 3, "breech": 3, "smoke": 3,      # 開火（breech＝換彈種）
+	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1,                          # 命中與爆炸（pd_6＝石頭滾落）
+	"step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
 	"crack": 11, "timber": 1,            # 樹折斷（一聲一聲照順序，倒到哪裡放哪一聲，見 fx/tree_fall.gd）、樹冠著地
 	"whistle": 3, "crate": 1,                                                                            # 砲彈落下前的呼嘯、空投箱落地
 	"siren": 1, "howl": 1, "radio": 3, "wind": 1, "bell": 1, "bell2": 1, "supply": 1,         # 提示音（見 alert）
@@ -23,6 +22,11 @@ const SAMPLES := {
 }
 const STEADY := ["type", "siren", "howl", "bell", "bell2", "supply"]            # 有音調的提示音，每次都一樣高（其他聲音每次播放高低略有不同）
 const FADE := 1.35
+const TUNES := {                     # 音樂：名稱 → [檔案, 音量]
+	"base": ["base-home", 1.0],
+	"combat": ["combat", 0.22],      # 這首錄得比另外兩首大聲 15 分貝，照原樣播會把所有槍砲聲蓋掉；調到三首一樣大，永遠墊在音效底下（主人 2026-12-28）
+	"win": ["victory-return", 1.0],
+}
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
 const ALERT_GAP := 8.0               # 同一種提示音隔這麼多秒才再響
 const ALERT_WAIT := 2.0              # 前面還有提示音在響就排隊；要等超過這麼多秒就不響了（文字已經顯示）
@@ -73,10 +77,10 @@ func _ready() -> void:
 		add_child(p)
 	_work.process_mode = Node.PROCESS_MODE_PAUSABLE      # 按暫停時跟著停，回來接著響
 	add_child(_engines)
-	for k in ["base", "combat", "win"]:
+	for k: String in TUNES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Music"
-		var s: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % {"base": "base-home", "combat": "combat", "win": "victory-return"}[k])
+		var s: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % TUNES[k][0])
 		s.loop = k != "win"
 		p.stream = s
 		p.volume_db = -80.0
@@ -158,13 +162,13 @@ func cannon(at: Vector3, k := 1.0) -> void:
 	play("rf", minf(1.5, 0.1 + 0.8 * k), 0.95 / sqrt(k), at)
 	play("thump", 0.3 * minf(1.6, 0.5 + 0.5 * k), 0.5 / maxf(0.35 * k, 0.1), at)
 
-## 機槍、座機的旋轉機砲：一段是好幾發（gap＝座機那一型幾秒一發，錄音的節奏跟著換），同一處 0.28 秒（敵方 0.38 秒）內不重複播。連射時會疊在一起，所以單段要比火砲小聲很多
+## 機槍、座機的旋轉機砲：一段是好幾發（gap＝座機那一型幾秒一發，錄音的節奏跟著換），同一處 0.28 秒（敵方 0.38 秒）內不重複播。連射時會疊在一起，所以單段要比火砲小聲；整段聽起來在主砲之下、音樂之上（tests/sound.gd 量的）
 func gatling(at: Vector3, own: bool, gap := 0.07) -> void:
 	var key := Vector2i(roundi(at.x / 3.0), roundi(at.z / 3.0))
 	if _clock - float(_gat_time.get(key, -9.0)) < (0.28 if own else 0.38):
 		return
 	_gat_time[key] = _clock
-	play(("mgPf" if gap < 0.06 else ("mgPh" if gap > 0.1 else "mgP")) if own else "mgE", 0.34 if own else 0.36, 1.0, at)
+	play(("mgPf" if gap < 0.06 else ("mgPh" if gap > 0.1 else "mgP")) if own else "mgE", 0.39 if own else 0.36, 1.0, at)
 
 func missile(at: Vector3) -> void:
 	play("msl", 0.5, 1.0, at)
@@ -217,10 +221,7 @@ func crack(at: Vector3, n: int, volume: float, rate: float) -> void:
 	if g >= 0.02:
 		_start([_streams["crack"][n]], g, rate)
 
-func tear(at: Vector3) -> void:
-	play(str(Game.settings.get("brk", "pd_6")), 1.0, 1.0, at)
-
-## 場景物件（樹籬、石牆、木箱、建築）被打爛：石塊滾落的聲音，主人 2026-12-28 在工作台選定維持這一個，和部位破壞分開
+## 敵我的部位被打掉、場景物件（樹籬、石牆、木箱、建築）被打爛：都是石塊滾落的聲音，主人 2026-12-28 在工作台選定
 func rubble(at: Vector3, pitch := 1.0) -> void:
 	play("pd_6", 1.0, pitch, at)
 
@@ -295,7 +296,7 @@ func music(which: String) -> void:
 func victory() -> void:
 	_music_want = ""
 	_music_gain["win"] = 1.0
-	(_music["win"] as AudioStreamPlayer).volume_db = 0.0
+	(_music["win"] as AudioStreamPlayer).volume_db = linear_to_db(TUNES.win[1])
 	(_music["win"] as AudioStreamPlayer).play()
 
 func _process(dt: float) -> void:
@@ -305,6 +306,6 @@ func _process(dt: float) -> void:
 		var target := 1.0 if k == _music_want else 0.0
 		var g: float = move_toward(float(_music_gain[k]), target, dt / FADE)
 		_music_gain[k] = g
-		p.volume_db = linear_to_db(maxf(g, 0.0001))
+		p.volume_db = linear_to_db(maxf(g * float(TUNES[k][1]), 0.0001))
 		if g <= 0.0 and target <= 0.0 and p.playing:
 			p.stop()

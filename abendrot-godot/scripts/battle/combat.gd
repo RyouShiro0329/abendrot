@@ -362,7 +362,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 	out = out.normalized() if out.length() > 0.01 else Vector3(dir.x, 0, dir.z).normalized()
 	var vel := func() -> Vector3: return out * randf_range(2, 5) + Vector3(randf_range(-1, 1), randf_range(4, 7), randf_range(-1, 1))
 	fx.splinter(c, 8, _tone(u), 5.0)
-	Sound.i.tear(c)
+	Sound.i.rubble(c)
 	fx.sparks(c, 14, out)
 	fx.smoke(c, 3, 0.7)
 	if u.is_player and (p.key == "cannon" or p.key == "gat"):      # 手臂武器壞了，同側的肩甲也跟著掉
@@ -565,7 +565,7 @@ func _stall(p: Part, dir: Vector3) -> void:
 	var c := p.center()
 	fx.splinter(c, 5, _tone(p.unit), 4.0)
 	fx.sparks(c, 14, -dir)
-	Sound.i.tear(c)
+	Sound.i.rubble(c)
 	p.set_burn(0.6)
 	shaken.emit(0.35)
 	noted.emit(c, p.label + " 停擺", "r")

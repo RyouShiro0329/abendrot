@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""剪出戰場與介面的音效（座機的旋轉機砲、汽笛、警報、維修…），取代以前用程式算出來的聲音。主人指定用合成音的 8 個在 mix_kept.py。
+"""剪出戰場與介面的音效（座機的旋轉機砲、汽笛、警報、維修…），取代以前用程式算出來的聲音。煙幕彈、換彈種由 workbench/tools/cut_metal.py 剪。主人指定用合成音的 8 個在 mix_kept.py。
 錄音全部是 CC0，會自動下載；出處見 assets/sfx/CREDITS.txt。
 用 tools/sound/setup.sh 裝好的 Python 執行：~/.cache/lunexia/earshot/bin/python tools/sound/mix_effects.py [輸出資料夾]"""
 import subprocess
 from pathlib import Path
 import numpy as np
-from cutter import SR, clip, cut, dull, even, fade, glide, hush, level, loop, mix, save
+from cutter import SR, clip, cut, dense, dull, even, fade, glide, hush, level, loop, mix, save
 
 rng = np.random.default_rng(7)
 SFX = Path(__file__).resolve().parents[2] / "assets/sfx"
 CAL50 = "dev/160355"          # 美軍 .50 機槍實彈，每一發都分得開
+GUN = -11.0                    # 座機機砲的音量（手機喇叭放得出來的部分）：連射時要在音樂之上、主砲之下
 
 
 def shots():
@@ -48,7 +49,7 @@ def guns():
         # 座機旋轉機砲三型，照各自的射速（arsenal.gd 的 cd）：標準、高速、重型。放慢讓口徑聽起來大一號，低音加厚
         for name, count, gap, speed in (("mgP", 4, 0.07, 0.86), ("mgPf", 6, 0.045, 0.98), ("mgPh", 2, 0.125, 0.72)):
             x = burst(rounds, count, gap, speed, 0.3)
-            save(f"{name}_{i}", x + 1.3 * dull(x, 240), -9.0, 0.05)
+            save(f"{name}_{i}", dense(x + 0.7 * dull(x, 240), GUN), GUN, 0.05)      # 低音只加一點：手機喇叭放不出來，還會占掉音量
 
 
 def low():
@@ -131,12 +132,6 @@ def tree():
     save("timber", x, level(cut(x, 350)))
 
 
-def loads():
-    save("breech", fade(cut(clip("854481_71257", 0.08, 0.60, 0.85), 90), 0.01, 0.25), -13.0, 0.05)
-    pop, hiss = clip("184382_71257", 4.0, 4.7, 1.5), clip("dev/327534", 2.6, 3.9, 0.85)
-    save("smoke", mix((0, 1, fade(cut(pop, 180), 0.001, 0.3)), (0.04, 0.35, fade(hiss, 0.05, 1.1))), -12.0, 0.05)
-
-
 def tools():
     save("tap", fade(cut(clip("414260_2422703", 0.28, 3.28), 120), 0.005, 0.15), -16.0, 0.5)      # 安裝炸藥要 3 秒，錄音也剛好 3 秒
     for i, x in enumerate(ticks("dev/132340", 0.0, 3.2, 350, 0.35, 0.12, 0.085)[1:9]):
@@ -157,5 +152,4 @@ if __name__ == "__main__":
     attacks()
     alerts()
     tree()
-    loads()
     tools()

@@ -1,6 +1,7 @@
 extends "res://tests/battle_case.gd"
 # 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲、
 # 提示音又短又不會疊在一起、長的呼嘯聲由真正在俯衝的飛機與落下的火箭發出、敵方電報的內容和戰場實況一致、空投的聲音由運輸機與箱子發出、安裝炸藥中斷就沒聲音。
+# 背景音樂永遠墊在槍砲聲底下、三首一樣大、座機的機砲聽得到（主人 2026-12-28：「背景音樂存在感太強烈」「我的機砲沒有音效」）。
 # 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量，網頁版的限制在 web-sound.mjs。
 
 func cases() -> void:
@@ -10,6 +11,7 @@ func cases() -> void:
 	_guard()
 	_files()
 	_order()
+	await _balance()
 	await _no_case()
 	await _alerts()
 	await _charge()
@@ -82,6 +84,62 @@ func _order() -> void:
 		for i in 4:
 			ok = ok and got[i + 1] > got[i] * 1.1
 		say(ok, "口徑越大越響（%s）" % ("座機" if own else "敵方 60 公尺"), "機槍、機砲、輕砲、中口徑、重砲：" + "、".join(got.map(func(x: float) -> String: return "%.2f" % x)))
+
+## 手機喇叭放得出來的部分（濾掉 350 Hz 以下）有多響（分貝）。整段隔一陣子取一小段來量；回傳 [平均, 最響的 0.4 秒]
+func _level(st: AudioStream, db: float) -> Array:
+	const RATE := 11025.0
+	var pb := st.instantiate_playback()
+	var skip := AudioServer.get_mix_rate() / RATE
+	var win := int(RATE * 0.4)
+	var total := 0.0
+	var top := 0.0
+	var n := 0
+	var at := 0.0
+	var step := maxf(0.4, st.get_length() / 40.0)
+	while at < st.get_length():
+		pb.start(at)
+		var x := pb.mix_audio(skip, win)
+		var low := 0.0
+		var low2 := 0.0
+		var sum := 0.0
+		for v in x:
+			low += (v.x - low) * 0.18            # 兩級，350 Hz
+			low2 += (v.x - low - low2) * 0.18
+			sum += (v.x - low - low2) * (v.x - low - low2)
+		sum /= win
+		total += sum
+		top = maxf(top, sum)
+		n += 1
+		at += step
+	return [linear_to_db(sqrt(total / n)) + db, linear_to_db(sqrt(top)) + db]
+
+func _balance() -> void:
+	var s := Sound.i
+	var tune := {}
+	for k: String in ["combat", "base"]:
+		s.music(k)
+		for i in 90:
+			s._process(1.0 / 30.0)
+		tune[k] = _level(s._music[k].stream, s._music[k].volume_db)
+	s.victory()
+	tune["win"] = _level(s._music["win"].stream, s._music["win"].volume_db)
+	(s._music["win"] as AudioStreamPlayer).stop()
+	s.music("combat")
+	var gun := {}
+	for k: Array in [["主砲", s.cannon.bind(s.listener, 1.0)], ["標準", s.gatling.bind(s.listener, true, 0.07)], ["高速", s.gatling.bind(s.listener, true, 0.045)], ["重型", s.gatling.bind(s.listener, true, 0.125)]]:
+		_hush()
+		s._gat_time.clear()
+		(k[1] as Callable).call()
+		var top := -99.0
+		for p in s._pool:
+			if p.playing:
+				top = maxf(top, _level(p.stream, p.volume_db)[1])
+		gun[k[0]] = top
+	_hush()
+	var avg := tune.values().map(func(x: Array) -> float: return x[0])
+	say(avg.max() - avg.min() < 5.0, "三首曲子差不多大聲", "戰場、基地、勝利 " + "、".join(avg.map(func(x: float) -> String: return "%.1f" % x)) + " 分貝")
+	say(gun["標準"] > tune.combat[0] + 6.0 and gun["高速"] > tune.combat[0] + 6.0 and gun["重型"] > tune.combat[0] + 6.0 and gun["主砲"] > tune.combat[1], "座機的機砲比戰場音樂大聲 6 分貝以上，主砲比音樂最響的地方還響",
+		"音樂平均 %.1f、最響 %.1f；%s 分貝" % [tune.combat[0], tune.combat[1], "、".join(gun.keys().map(func(k: String) -> String: return "%s %.1f" % [k, gun[k]]))])
 
 ## 主砲開火只有砲聲，之後 1 秒內不會再響別的（主人 2026-12-28：不要有任何落彈殼聲）
 func _no_case() -> void:

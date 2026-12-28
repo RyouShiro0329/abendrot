@@ -2,9 +2,9 @@
 用法：python3 -I pack.py 錄影資料夾 輸出資料夾 [只做這些場面,逗號分開]
   錄影資料夾：record.gd 的輸出（<場面>.json、<場面>_n.wav）＋影片 <批次>.avi 與 <批次>.log（從 log 查哪個場面在哪支影片）
 輸出：v/<場面>.mp4 影片（沒有聲音）、v/<場面>.webp 封面、a/<項目>_base.mp3 場面裡其他的聲音、a/<項目>_<old|a|b|c>.mp3 要挑的聲音、
-  a/battle.mp3 戰場背景聲、data.json 清單。每一條都和影片一樣長、從同一刻開始，網頁同時播、只切音量，所以換候選不會中斷，也不會對不上畫面。
+  a/battle.mp3 戰場背景聲（含戰場音樂）、data.json 清單。每一條都和影片一樣長、從同一刻開始，網頁同時播、只切音量，所以換候選不會中斷，也不會對不上畫面。
 候選會拉成和現在用的一樣響（量手機喇叭聽得到的 300 赫茲以上、最響的 0.4 秒）；每個變化各有一個倍數，寫在 data.json 的 gain，放進遊戲時照用。"""
-import json, pathlib, sys
+import json, pathlib, re, subprocess, sys
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); from mix import *
 
@@ -31,7 +31,9 @@ for s in sorted({i['scene'] for i in spec['items']}):
 if (REC / 'battle.json').exists():
     r = json.loads((REC / 'battle.json').read_text()); x = np.zeros(int((r['to'] - r['from']) / FPS * SR))
     for c in r['cues']: put(x, c, REC)
-    save(soft(x), OUT / 'a/battle.mp3')
+    tune, g = re.search(r'"combat": \["(.+?)", ([\d.]+)\]', (SFX.parent.parent / 'scripts/audio/sound.gd').read_text()).groups()      # 戰場音樂照遊戲裡的大小墊在底下，挑的聲音才知道會不會被蓋掉
+    m = subprocess.run(['ffmpeg', '-v', 'error', '-ss', '40', '-i', str(SFX.parent / f'music/{tune}.ogg'), '-af', 'pan=mono|c0=.5*c0+.5*c1', '-ar', str(SR), '-t', str(len(x) / SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    save(soft(x + np.frombuffer(m, '<f4')[:len(x)] * float(g)), OUT / 'a/battle.mp3')
 
 out = []
 for it in spec['items']:

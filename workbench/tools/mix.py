@@ -9,11 +9,12 @@ PHONE = butter(2, 300, 'highpass', fs=SR, output='sos')
 
 _got = {}
 def sample(name, rec):
-    if name not in _got:
-        p = rec / (name[1:] + '.wav') if name[0] == '*' else HERE / 'cand' / (name[1:] + '.ogg') if name[0] == '+' else SFX / (name + '.ogg')
+    key = (name, rec)
+    if key not in _got:
+        p = rec / (name[1:] + '.wav') if name[0] == '*' else HERE / 'cand' / (name[1:] + '.ogg') if name[0] == '+' else (rec / 'sfx' if (rec / 'sfx').exists() else SFX) / (name + '.ogg')      # 錄影資料夾裡有 sfx 就用那一版的音檔（舊版的檔案現在可能已經換掉）
         b = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(p), '-ar', str(SR), '-ac', '1', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
-        _got[name] = np.frombuffer(b, '<f4').astype(float)
-    return _got[name]
+        _got[key] = np.frombuffer(b, '<f4').astype(float)
+    return _got[key]
 
 def loud(x):
     y = sosfilt(PHONE, np.pad(x, (0, SR // 2))) ** 2
@@ -58,6 +59,10 @@ def films(rec):                              # 哪個場面在哪支影片：看
 def film(src, a, b, out, sound=None):        # 切 a～b 格成網頁影片；sound 給了就把整條聲音一起放進去
     more = ['-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map', '0:v', '-map', '1:a', '-c:a', 'libopus', '-b:a', '96k', '-t', str((b - a) / FPS)] if sound is not None else ['-an']
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(src), *more, '-vf', f'trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS', '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-g', '60', '-row-mt', '1', '-cpu-used', '3', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out)], input=sound.astype('<f4').tobytes() if sound is not None else None, check=True)
+
+def real(src, a, b):                         # a～b 格遊戲實際輸出的聲音（音樂、壓縮、限制都在裡面）。左右各半混成一條，不能用 -ac 1（會大聲 3 分貝，超過上限）
+    x = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(src), '-vn', '-af', 'pan=mono|c0=.5*c0+.5*c1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(x, '<f4').astype(float)[a * SR // FPS:b * SR // FPS]
 
 def still(mp4, t, out):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(mp4), '-vf', f"select='gte(t,{t:.2f})',scale=400:-1:flags=area", '-frames:v', '1', '-quality', '70', str(out)], check=True)
