@@ -211,7 +211,7 @@ func cycle_shell() -> void:
 					s.reload = reload_time(s)
 					s.cooldown = maxf(s.cooldown, s.reload)
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "換裝 " + str(Arsenal.SHELLS[k].name), "y")
-			Sound.i.play("breech", 0.45)
+			Sound.i.play("breech", 0.4)
 			return
 
 ## 給介面用：某隻手臂的按鍵名稱
@@ -321,7 +321,7 @@ func _smoke() -> void:
 	smoke_left -= 1
 	combat.player_smoke_until = combat.clock + 8.0
 	combat.noted.emit(unit.pos + Vector3(0, 4, 0), "煙幕　剩 %d" % smoke_left, "y")
-	Sound.i.play("smoke", 0.6)
+	Sound.i.play("smoke", 0.4)
 
 ## 任務物資的彈箱現在能補哪一隻手臂的武器；不能用回傳 null（「搶修備件」不用按，出擊時就算進備件）
 func store_target() -> Variant:

@@ -79,7 +79,7 @@ func _send() -> void:
 	_stay = 0.0
 	_home = false
 	combat.announced.emit("敵偵察機自勒弗雷機場升空　替列車砲校射　優先擊落")
-	Sound.i.play("radio", 0.4)
+	Sound.i.play("radio", 0.32)
 	Morse.send(Morse.READY, _squad.name, 0.6)
 
 func _watch(dt: float, gun: RailGun) -> void:

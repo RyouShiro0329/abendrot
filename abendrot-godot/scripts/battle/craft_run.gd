@@ -126,7 +126,7 @@ func _aground(next: String) -> void:
 static func slam(fx: Fx, boat: LandingCraft) -> void:
 	var tip := boat.to_global(LandingCraft.HINGE + Vector3(0, 0, LandingCraft.RAMP))
 	Sound.i.hit(tip, Gunfire.HEAVY)
-	Sound.i.play("slam", 0.8, 1.0, tip)
+	Sound.i.play("slam", 0.45, 1.0, tip)
 	for i in 5:
 		fx.dust(Vector3(tip.x - 2.2 + i * 1.1, maxf(0.05, Gfx.height(tip.x, tip.z)), tip.z), 2, 0.6, Color(0.62, 0.55, 0.42))
 

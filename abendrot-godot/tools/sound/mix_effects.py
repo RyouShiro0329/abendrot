@@ -65,7 +65,7 @@ def impacts():
 def flames():
     """噴火器：火焰一直噴的聲音切三段，每 0.22 秒接一段"""
     for i, t in enumerate((1.0, 2.3, 3.6)):
-        save(f"flame_{i}", fade(cut(clip("dev/387924", t, t + 0.55), 90), 0.06, 0.3), -14.0, 0.1)
+        save(f"flame_{i}", fade(cut(clip("dev/387924", t, t + 0.55), 220), 0.06, 0.3), -14.0, 0.1)
 
 
 def boat():

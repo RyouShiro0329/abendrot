@@ -158,7 +158,7 @@ func _run(kind: String) -> void:
 				var at := RoadMarch.slot(squad, ai.brain(u), i, names.size())
 				u.place(at[0].x, at[0].y, at[1])
 			combat.announced.emit("敵軍裝甲增援從%s出發" % str(from[0]))
-			Sound.i.play("radio", 0.4)
+			Sound.i.play("radio", 0.32)
 			Morse.send(Morse.READY, squad.name, 0.6)
 		"strafe":
 			var crew := raid.pick(AirRaid.LOW)
@@ -171,7 +171,7 @@ func _run(kind: String) -> void:
 			_fog_left = 50.0
 			view.set_fog(24.0, 88.0)
 			combat.announced.emit("濃霧籠罩　能見度大幅降低")
-			Sound.i.play("wind", 0.45)
+			Sound.i.play("wind", 0.3)
 		"supply":
 			var a := randf() * TAU
 			var r := randf_range(75.0, 115.0)
@@ -192,7 +192,7 @@ func _run(kind: String) -> void:
 			combat.units.append(u)
 			ai.join(u, squad)
 			combat.announced.emit("敵方砲兵觀測機升空　優先擊落以壓制砲火")
-			Sound.i.play("radio", 0.4)
+			Sound.i.play("radio", 0.32)
 		"train":
 			var how := _way_in if not _way_in.is_empty() else ArmoredTrain.plan(combat)
 			_way_in = {}
@@ -219,4 +219,4 @@ func _take_crate() -> void:
 			p.mend(p.ratio() + 0.35)          # 停擺的也會恢復作用
 	battle.pilot.resupply(0.4)
 	combat.announced.emit("已回收友軍空投補給　耐久與彈藥補充")
-	Sound.i.play("parts", 0.5)
+	Sound.i.play("parts", 0.4)

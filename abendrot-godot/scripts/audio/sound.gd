@@ -209,9 +209,9 @@ func radio(stream: AudioStream, volume: float, delay: float) -> void:
 
 ## 友軍的好消息敲一下鈴（完成一項目標、空投到了）；twice＝全部達成、晉升，敲兩下
 func chime(twice := false) -> void:
-	play("bell", 0.4)
+	play("bell", 0.3)
 	if twice:
-		play("bell", 0.45, 1.12, Vector3.INF, 0.3)
+		play("bell", 0.33, 1.12, Vector3.INF, 0.3)
 
 ## 循環播放的環境聲（開始畫面的雷雨）。on＝false 停掉
 func loop(name: String, path: String, volume: float, on: bool) -> void:

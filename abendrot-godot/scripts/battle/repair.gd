@@ -284,13 +284,13 @@ func step(dt: float, held := false) -> void:
 		else:
 			combat.refit(p)
 		_say(p.label + " 修復")
-		Sound.i.play("wrench", 0.4)
+		Sound.i.play("wrench", 0.3)
 	_weld(dt)
 	if _jobs.is_empty() and _hull_left <= 0.0:
 		_open = false
 		stop("維修完成", "y")
 		finished += 1
-		Sound.i.play("clank", 0.5)
+		Sound.i.play("clank", 0.4)
 
 ## 修理的樣子：每半秒在其中一個部位濺一點焊接火花
 func _weld(dt: float) -> void:
@@ -301,7 +301,7 @@ func _weld(dt: float) -> void:
 	var where: Part = _jobs.keys().pick_random() if not _jobs.is_empty() else unit.hull()
 	var at := where.center() if where.alive else unit.hull().center()
 	pilot.fx.sparks(at, 4, Vector3.UP, 4.0)
-	Sound.i.play("weld", 0.25)
+	Sound.i.play("weld", 0.16)
 
 ## 自動應急
 func _patch(dt: float) -> void:
@@ -313,7 +313,7 @@ func _patch(dt: float) -> void:
 		if patch_left(p) <= 0.0:
 			p.mend(BAD)
 			_say(p.label + " 應急修復")
-			Sound.i.play("wrench", 0.4)
+			Sound.i.play("wrench", 0.3)
 
 ## 靠近重型車輛的殘骸拆備件
 func _supplies() -> void:
@@ -324,7 +324,7 @@ func _supplies() -> void:
 			_stripped[w] = true
 			spares += 1
 			_say("拆下備件　%d 份" % spares)
-			Sound.i.play("parts", 0.5)
+			Sound.i.play("parts", 0.4)
 			if spares >= room:
 				return
 
