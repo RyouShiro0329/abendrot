@@ -721,7 +721,7 @@ func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	var chain := 20.0 if Progress.has("sY") and _gat_count % 4 == 0 else 0.0   # 穿甲彈鏈
 	shots.fire(unit, m, aim, _spread(s, aim), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg, false, 0.0, 1.6, 3.0, rig.free)
 	_noise(1.5)
-	Sound.i.gatling(m, true, float(g.cd))
+	Sound.i.gatling(m, true, float(g.cd), float(Repair.RATE[Repair.level(s.part)]))
 	rig.shake = maxf(rig.shake, 0.05)
 	_eject(s, Vector3(0.07, 0.07, 0.24), Color(0.95, 0.76, 0.34))
 

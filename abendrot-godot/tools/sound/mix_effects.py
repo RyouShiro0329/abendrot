@@ -5,12 +5,12 @@
 import subprocess
 from pathlib import Path
 import numpy as np
-from cutter import SR, clip, cut, dense, dull, even, fade, glide, hush, level, loop, mix, save
+from cutter import SR, clip, crisp, cut, dull, even, fade, glide, hush, level, loop, mix, prompt, save, tidy
 
 rng = np.random.default_rng(7)
 SFX = Path(__file__).resolve().parents[2] / "assets/sfx"
 CAL50 = "dev/160355"          # 美軍 .50 機槍實彈，每一發都分得開
-GUN = -11.0                    # 座機機砲的音量（手機喇叭放得出來的部分）：連射時要在音樂之上、主砲之下
+GUN = -11.5                    # 座機機砲的音量（手機喇叭放得出來的部分）：連射時要在音樂之上、主砲之下
 
 
 def shots():
@@ -46,10 +46,10 @@ def guns():
     rounds = shots()
     print(f"切出 {len(rounds)} 發")
     for i in range(3):
-        # 座機旋轉機砲三型，照各自的射速（arsenal.gd 的 cd）：標準、高速、重型。放慢讓口徑聽起來大一號，低音加厚
+        # 座機旋轉機砲三型，照各自的射速（arsenal.gd 的 cd）：標準、高速、重型。放慢讓口徑聽起來大一號。一段幾發要和 scripts/audio/autofire.gd 的 OWN 一致
         for name, count, gap, speed in (("mgP", 4, 0.07, 0.86), ("mgPf", 6, 0.045, 0.98), ("mgPh", 2, 0.125, 0.72)):
             x = burst(rounds, count, gap, speed, 0.3)
-            save(f"{name}_{i}", dense(x + 0.7 * dull(x, 240), GUN), GUN, 0.05)      # 低音只加一點：手機喇叭放不出來，還會占掉音量
+            save(f"{name}_{i}", tidy(crisp(x, 1500, 1.3) + 0.5 * dull(x, 220), GUN), q="5")      # 低音只加一點：手機喇叭放不出來，還會占掉音量
 
 
 def low():
@@ -65,19 +65,20 @@ def flames():
 
 
 def boat():
-    save("spray_0", fade(cut(clip("dev/417786", 0.18, 1.5, 0.9), 150), 0.03, 0.8), -14.0, 0.3)
+    save("spray_0", fade(prompt(cut(clip("dev/417786", 0.18, 1.5, 0.9), 150)), 0.002, 0.8), -14.0, 0.3)
     save("spray_1", fade(cut(clip("dev/417786", 0.45, 1.6, 1.15), 150), 0.06, 0.7), -14.0, 0.3)
+    # 絞盤鬆開到跳板落地約 1.5 秒（world/landing_craft.gd 的 FALL），鏈條剛好一路響到落地
     down, up = clip("dev/386173", 0.03, 0.56, 0.8), clip("dev/386172", 0.0, 0.42, 0.75)
     up = up * np.abs(down).max() / np.abs(up).max()
-    save("chain", fade(mix((0, 1, down), (0.28, 0.6, up), (0.6, 0.9, down), (0.8, 0.6, up)), 0.002, 0.3), -14.0, 0.1)
-    save("slam", fade(clip("dev/406197", 0.30, 1.5, 0.7), 0.002, 0.9), -9.0, 0.05)
+    save("chain", fade(mix((0, 1, down), (0.33, 0.6, up), (0.70, 0.9, down), (0.97, 0.6, up)), 0.002, 0.3), -14.0, 0.1)
+    save("slam", fade(prompt(clip("dev/406197", 0.30, 1.5, 0.7)), 0.002, 0.9), -9.0, 0.05)
 
 
 def attacks():
     """真正在攻擊、在移動的東西發出的聲音：汽笛、敵機俯衝（循環，跟著那架飛機）、空投箱落地"""
     save("horn", fade(cut(clip("dev/71778", 0.35, 3.1), 120), 0.15, 0.6), -12.0, 0.5)
     save("dive", loop(cut(glide(even(clip("437796_2524442", 9.0, 17.5), 0.5), 1.5, 1.5), 170)[:int(4.4 * SR)], 0.4), -17.0)
-    save("crate", fade(crate(), 0.002, 0.7), -14.0, 0.1)
+    save("crate", fade(prompt(crate()), 0.002, 0.7), -14.0, 0.1)
 
 
 def alerts():
@@ -123,8 +124,8 @@ def tree():
         s = fade(x[int(a * SR):int(b * SR)], 0.0008, 0.02)
         save(f"crack_{i}", s, level(cut(s, 350), 0.05), 0.05)
     # 樹冠著地：腳步那種悶響，加同一段錄音裡整棵樹倒地掃過地面
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(SFX / "step_0.ogg"), "-f", "f32le", "-ar", str(SR), "-ac", "1", "-"], capture_output=True, check=True).stdout
-    thud = np.interp(np.arange(0, len(raw) // 4 - 1, 0.85), np.arange(len(raw) // 4), np.frombuffer(raw, "<f4"))
+    raw = sfx("step_0")
+    thud = np.interp(np.arange(0, len(raw) - 1, 0.85), np.arange(len(raw)), raw)
     sweep = cut(clip("eval/169127", 17.0, 18.9), 55)
     sweep *= np.minimum(1, np.arange(len(sweep)) / SR / 0.03) * np.clip((1.9 - np.arange(len(sweep)) / SR) / 1.5, 0, 1) ** 2
     x = mix((0, 0.8, thud / np.abs(thud).max()), (0, 0.62, sweep / np.abs(sweep).max()))
@@ -132,16 +133,37 @@ def tree():
     save("timber", x, level(cut(x, 350)))
 
 
+def sfx(name):
+    """已經在 assets/sfx/ 裡的錄音"""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(SFX / (name + ".ogg")), "-f", "f32le", "-ar", str(SR), "-ac", "1", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, "<f4").astype(float)
+
+
+def olds():
+    """舊版搬來的錄音（沒有留原始檔）：開頭的空白剪掉，按下去、炸開的那一刻就出聲。已經剪過的再跑一次不會變"""
+    for name in ("click", "xboom_1", "xboom_2", "xboom_3"):
+        x = sfx(name)
+        y = prompt(x, 0.3, 0.004)
+        if len(x) - len(y) > 0.012 * SR:
+            save(name, y, q="5")
+
+
+def grind():
+    """建築倒塌時磚石磨動的循環：主人選的石頭滾落聲（pd_6），把忽大忽小拉平再接成循環，音量由 scripts/audio/ruin_sound.gd 跟著磚石的動作調"""
+    x = loop(cut(even(sfx("pd_6")[int(0.05 * SR):int(1.85 * SR)], 0.12), 160), 0.4)
+    save("grind", x + 0.9 * np.roll(x, len(x) // 2) + 0.6 * np.roll(x, len(x) // 5), -20.0)      # 錯開疊幾份，從哪裡開始播都差不多大聲
+
+
 def tools():
     save("tap", fade(cut(clip("414260_2422703", 0.28, 3.28), 120), 0.005, 0.15), -16.0, 0.5)      # 安裝炸藥要 3 秒，錄音也剛好 3 秒
     for i, x in enumerate(ticks("dev/132340", 0.0, 3.2, 350, 0.35, 0.12, 0.085)[1:9]):
         save(f"tick_{i}", x, -14.0, 0.02)
     for i, (a, b) in enumerate(((0.74, 1.12), (1.58, 1.98), (2.35, 2.75))):
-        save(f"weld_{i}", fade(cut(clip("dev/396240", a, b), 250), 0.004, 0.12), -15.0, 0.05)
+        save(f"weld_{i}", fade(prompt(cut(clip("dev/396240", a, b), 250)), 0.001, 0.12), -15.0, 0.05)
     save("wrench", fade(cut(clip("dev/386206", 0.10, 0.62), 200), 0.002, 0.1), -14.0, 0.05)
     save("latch", fade(cut(clip("dev/386204", 0.0, 0.25, 0.85), 150), 0.0005, 0.12), -14.0, 0.05)
     save("clank", fade(cut(clip("dev/386215", 0.0, 0.45, 0.8), 90), 0.0005, 0.3), -13.0, 0.05)
-    save("parts", fade(cut(clip("dev/434333", 6.15, 6.95), 150), 0.02, 0.3), -14.0, 0.05)
+    save("parts", fade(prompt(cut(clip("dev/434333", 6.15, 6.95), 150)), 0.002, 0.3), -14.0, 0.05)
 
 
 if __name__ == "__main__":
@@ -152,4 +174,6 @@ if __name__ == "__main__":
     attacks()
     alerts()
     tree()
+    olds()
+    grind()
     tools()

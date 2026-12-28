@@ -3,7 +3,8 @@ extends Node
 ## 音效與音樂。用 Godot 的音訊匯流排：「音效」「音樂」各一條，音量照系統設定。
 ## 音效：依離鏡頭的距離衰減（照舊版的式子，170 公尺外聽不到），每次播放音高略有變化；同一處的機槍聲會節流。
 ## 戰場上很多聲音疊在一起會超過上限而破音，所以「音效」先壓縮、最後輸出再限制一次（_guard；網頁版吃不到引擎的效果器，由 tools/web_audio.js 在瀏覽器裡做）。
-## 飛機、登陸艇、列車砲的引擎聲在 audio/engines.gd。
+## 飛機、登陸艇、列車砲的引擎聲在 audio/engines.gd，連發武器在 audio/autofire.gd，大型建築倒塌在 audio/ruin_sound.gd。
+## 聲音要和畫面上的動作對上（主人 2026-12-28）：動作發生的那一刻才叫，音檔開頭不能有空白，動作停了聲音跟著收（fade）。tests/sync.gd 把關。
 ## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
 ## 取樣檔在 assets/sfx/，全部是 CC0 錄音（出處見裡面的 CREDITS.txt；剪輯在 tools/sound/mix_effects.py）；音樂在 assets/music/。
 ## 遊戲裡不臨時用程式算聲音，都是播檔案；摩斯電碼例外，發報機本來就是電子音。
@@ -20,13 +21,19 @@ const SAMPLES := {
 	"siren": 1, "howl": 1, "radio": 3, "wind": 1, "bell": 1, "bell2": 1, "supply": 1,         # 提示音（見 alert）
 	"tap": 1, "tick": 8, "weld": 3, "wrench": 1, "latch": 1, "clank": 1, "parts": 1, "click": 1, "type": 1,      # 裝炸藥、維修、介面
 }
-const STEADY := ["type", "siren", "howl", "bell", "bell2", "supply"]            # 有音調的提示音，每次都一樣高（其他聲音每次播放高低略有不同）
+const STEADY := ["type", "siren", "howl", "bell", "bell2", "supply",            # 有音調的提示音，每次都一樣高（其他聲音每次播放高低略有不同）
+	"mgP", "mgPf", "mgPh", "smoke", "whistle", "chain"]                          # 節奏或長度要和動畫對上的，也不能忽快忽慢
 const FADE := 1.35
+const NONE := Vector2i(-1, 0)       # 沒有播（太遠、還沒到時間）
 const TUNES := {                     # 音樂：名稱 → [檔案, 音量]
 	"base": ["base-home", 1.0],
-	"combat": ["combat", 0.22],      # 這首錄得比另外兩首大聲 15 分貝，照原樣播會把所有槍砲聲蓋掉；調到三首一樣大，永遠墊在音效底下（主人 2026-12-28）
+	"combat": ["combat", 0.55],      # 這首錄得比另外兩首大聲 15 分貝，照原樣播會把所有槍砲聲蓋掉（主人 2026-12-28）
 	"win": ["victory-return", 1.0],
 }
+const LOUD := ["rf", "xboom", "mgP", "mgPf", "mgPh", "mgE", "hit", "ping", "whistle", "pd_6", "msl", "slam"]      # 這些一響，音樂就先讓開（主人 2026-12-28 在工作台選的）
+const WAY := 0.4                     # 讓開時音樂剩幾成
+const HOLD := 0.7                    # 最後一聲之後再等幾秒，音樂才慢慢回來
+const FALLING := 1.17                # 砲彈呼嘯聲有幾秒：落地前這麼久開始響，剛好在落地那一刻收尾
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
 const ALERT_GAP := 8.0               # 同一種提示音隔這麼多秒才再響
 const ALERT_WAIT := 2.0              # 前面還有提示音在響就排隊；要等超過這麼多秒就不響了（文字已經顯示）
@@ -46,7 +53,11 @@ var _fell := -9.0                    # 上一枚火箭的呼嘯是什麼時候
 var _music := {}                     # 名稱 → AudioStreamPlayer
 var _music_gain := {}                # 名稱 → 目前音量（0～1）
 var _music_want := ""
-var _gat_time := {}                  # 位置格 → 上次播機槍聲的時間
+var _auto := AutoFire.new()          # 連發武器
+var _way := 1.0                      # 音樂現在讓到幾成
+var _hold := 0.0                     # 還要讓幾秒
+var _serial: Array[int] = []         # 每個播放器播到第幾次（同一個播放器已經換播別的，就不要去收它）
+var _fades := []                     # 正在收掉的：[哪一次, 再等幾秒, 每秒降幾分貝]
 var _clock := 0.0
 var _loops := {}                     # 名稱 → 循環播放的播放器（開始畫面的雨聲）
 var played := {}                     # 開發用：各取樣播了幾次
@@ -72,6 +83,7 @@ func _ready() -> void:
 		p.bus = "Sfx"
 		add_child(p)
 		_pool.append(p)
+		_serial.append(0)
 	for p: AudioStreamPlayer in [_radio, _work]:
 		p.bus = "Sfx"
 		add_child(p)
@@ -121,16 +133,34 @@ func _att(at: Vector3) -> float:
 		return 1.0
 	return pow(clampf(1.12 - at.distance_to(listener) / 170.0, 0.0, 1.0), 1.5)
 
-## 播一個取樣。at＝發聲位置（INF＝不衰減）；delay＝幾秒後才響
-func play(key: String, volume := 1.0, rate := 1.0, at := Vector3.INF, delay := 0.0) -> void:
+## 播一個取樣。at＝發聲位置（INF＝不衰減）；delay＝幾秒後才響。回傳這一次的號碼，要提早收掉時交給 fade
+func play(key: String, volume := 1.0, rate := 1.0, at := Vector3.INF, delay := 0.0) -> Vector2i:
 	var list: Array = _streams.get(key, [])
 	var g := volume * _att(at)
 	if list.is_empty() or g < 0.02:
-		return
+		return NONE
+	if g > 0.12 and LOUD.has(key):
+		_hold = maxf(_hold, delay + HOLD)
 	if delay > 0.0:
 		get_tree().create_timer(delay).timeout.connect(_start.bind(list, g, rate))
-	else:
-		_start(list, g, rate)
+		return NONE
+	return _start(list, g, rate)
+
+## 把某一次播放收掉：after 秒後開始，sec 秒內降到聽不見
+func fade(take: Vector2i, sec: float, after := 0.0) -> void:
+	if take != NONE:
+		_fades.append([take, after, 40.0 / sec])
+
+func _fade(dt: float) -> void:
+	for f: Array in _fades.duplicate():
+		var p := _pool[f[0].x]
+		f[1] -= dt
+		if _serial[f[0].x] != f[0].y or not p.playing:
+			_fades.erase(f)
+		elif f[1] <= 0.0:
+			p.volume_db -= f[2] * dt
+			if p.volume_db < -50.0:
+				p.stop()
 
 ## 下一個聲音用哪個播放器：先挑閒著的，都在忙才蓋掉最早播的（以前一律輪流蓋，長的爆炸聲常被後面的機槍聲切斷）
 func _free_player() -> AudioStreamPlayer:
@@ -142,14 +172,17 @@ func _free_player() -> AudioStreamPlayer:
 	_next += 1
 	return _pool[(_next - 1) % _pool.size()]
 
-func _start(list: Array, gain: float, rate: float) -> void:
+func _start(list: Array, gain: float, rate: float) -> Vector2i:
 	var p := _free_player()
+	var n := _pool.find(p)
+	_serial[n] += 1
 	var name := str((list[0] as AudioStream).resource_path.get_file().get_basename())
 	played[name] = int(played.get(name, 0)) + 1
 	p.stream = list[randi() % list.size()]
 	p.volume_db = linear_to_db(minf(gain, 2.0))
 	p.pitch_scale = maxf(0.05, rate * (1.0 if STEADY.has(name) else randf_range(0.94, 1.06)))
 	p.play()
+	return Vector2i(n, _serial[n])
 
 # ---- 各種事件的聲音（音量、音高照舊版）----
 
@@ -162,13 +195,13 @@ func cannon(at: Vector3, k := 1.0) -> void:
 	play("rf", minf(1.5, 0.1 + 0.8 * k), 0.95 / sqrt(k), at)
 	play("thump", 0.3 * minf(1.6, 0.5 + 0.5 * k), 0.5 / maxf(0.35 * k, 0.1), at)
 
-## 機槍、座機的旋轉機砲：一段是好幾發（gap＝座機那一型幾秒一發，錄音的節奏跟著換），同一處 0.28 秒（敵方 0.38 秒）內不重複播。連射時會疊在一起，所以單段要比火砲小聲；整段聽起來在主砲之下、音樂之上（tests/sound.gd 量的）
-func gatling(at: Vector3, own: bool, gap := 0.07) -> void:
-	var key := Vector2i(roundi(at.x / 3.0), roundi(at.z / 3.0))
-	if _clock - float(_gat_time.get(key, -9.0)) < (0.28 if own else 0.38):
-		return
-	_gat_time[key] = _clock
-	play(("mgPf" if gap < 0.06 else ("mgPh" if gap > 0.1 else "mgP")) if own else "mgE", 0.39 if own else 0.36, 1.0, at)
+## 機槍、座機的旋轉機砲打出一發，每一發都叫（audio/autofire.gd 決定什麼時候接下一段錄音、什麼時候收）。
+## gap＝座機那一型幾秒一發；slow＝打壞之後慢幾倍。連射時會疊在一起，所以單段要比火砲小聲
+func gatling(at: Vector3, own: bool, gap := 0.07, slow := 1.0) -> void:
+	if own:
+		_auto.own(at, gap, slow, _clock)
+	else:
+		_auto.foe(at, _clock)
 
 func missile(at: Vector3) -> void:
 	play("msl", 0.5, 1.0, at)
@@ -181,6 +214,7 @@ func artillery(at: Vector3, k := 1.0) -> void:
 	play("xboom", 0.55 * g, 0.7, Vector3.INF, d / 343.0)
 	play("thump", 0.45 * g, 0.5, Vector3.INF, d / 343.0)
 
+## 大口徑砲彈落下前的呼嘯，落地前 FALLING 秒叫
 func whistle() -> void:
 	play("whistle", 0.9)
 
@@ -189,7 +223,7 @@ func rocket_fall(at: Vector3) -> void:
 	if _clock - _fell < 0.3:
 		return
 	_fell = _clock
-	play("whistle", 0.6, 1.1, at)
+	play("whistle", 0.6, 1.0, at)
 
 ## 跳彈、沒打穿、命中。t＝口徑等級（fx/gunfire.gd）：口徑越大越低沉、越響
 func ricochet(at: Vector3, t := Gunfire.MEDIUM) -> void:
@@ -222,8 +256,11 @@ func crack(at: Vector3, n: int, volume: float, rate: float) -> void:
 		_start([_streams["crack"][n]], g, rate)
 
 ## 敵我的部位被打掉、場景物件（樹籬、石牆、木箱、建築）被打爛：都是石塊滾落的聲音，主人 2026-12-28 在工作台選定
-func rubble(at: Vector3, pitch := 1.0) -> void:
-	play("pd_6", 1.0, pitch, at)
+## long＝碎塊幾秒內就停了：聲音跟著收，不要拖得比畫面久
+func rubble(at: Vector3, long := 0.0) -> void:
+	var take := play("pd_6", 1.0, 1.0, at)
+	if long > 0.0:
+		fade(take, 0.5, long - 0.4)
 
 func clock() -> float:
 	return _clock
@@ -301,11 +338,16 @@ func victory() -> void:
 
 func _process(dt: float) -> void:
 	_clock += dt
+	_auto.step(_clock)
+	_fade(dt)
+	_hold -= dt
+	var low := WAY if _hold > 0.0 else 1.0      # 槍砲一響音樂馬上讓開，停火後慢慢回來
+	_way += (low - _way) * (1.0 - exp(-dt / (0.05 if low < _way else 1.1)))
 	for k in ["base", "combat"]:
 		var p: AudioStreamPlayer = _music[k]
 		var target := 1.0 if k == _music_want else 0.0
 		var g: float = move_toward(float(_music_gain[k]), target, dt / FADE)
 		_music_gain[k] = g
-		p.volume_db = linear_to_db(maxf(g * float(TUNES[k][1]), 0.0001))
+		p.volume_db = linear_to_db(maxf(g * float(TUNES[k][1]) * _way, 0.0001))
 		if g <= 0.0 and target <= 0.0 and p.playing:
 			p.stop()

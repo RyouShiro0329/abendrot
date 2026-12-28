@@ -27,9 +27,9 @@ static func tier(dmg: float, big: bool) -> int:
 	return LIGHT if dmg < 70.0 else (MEDIUM if dmg < 115.0 else HEAVY)
 
 ## 開火的聲音：口徑越大越低沉、越響
-static func sound(at: Vector3, t: int, own := false) -> void:
+static func sound(at: Vector3, t: int, own := false, gap := 0.07) -> void:      # gap＝座機的機砲幾秒一發
 	if t == MG:
-		Sound.i.gatling(at, own)
+		Sound.i.gatling(at, own, gap)
 	elif t == AUTO:
 		Sound.i.cannon(at, 0.42)
 	else:

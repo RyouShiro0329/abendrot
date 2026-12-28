@@ -113,7 +113,7 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 			w.hot = SWEEP
 		_:
 			Gunfire.fire(fx, at, dir, w.tier)
-			Gunfire.sound(at, w.tier, unit.is_player)
+			Gunfire.sound(at, w.tier, unit.is_player, w.gap)
 			if w.tier >= Gunfire.LIGHT:
 				unit.recoil = [0.0, 0.0, 0.9, 1.1, 1.5][w.tier]
 			_rounds.append({"look": "shot", "p": at, "v": dir * (110.0 if w.tier >= Gunfire.LIGHT else 75.0), "t": 0.0, "tier": w.tier})

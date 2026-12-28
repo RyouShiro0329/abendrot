@@ -6,6 +6,7 @@ extends Node3D
 
 const PALE := Color(0.65, 0.65, 0.61)
 const AIM := [38.0, 72.0, 108.0]      # 三枚各往偏離正面幾度打
+const BEATS := [0.0, 0.12, 0.25]      # 三枚各在第幾秒打出去：和「砰、砰、砰」同一個節奏（workbench/tools/cut_metal.py 的 smoke）
 const FLIGHT := 0.6              # 飛幾秒落地
 const POT := 0.17                # 落地後每幾秒噴一團
 const SIDE := 0.14                # 機身兩側每幾秒噴一團
@@ -33,7 +34,7 @@ func launch(u: Unit, sec: float) -> void:
 	_shots.clear()
 	for k in AIM.size():
 		for side: float in [-1.0, 1.0]:
-			_shots.append([k * 0.09 + (0.03 if side > 0.0 else 0.0), side, k])
+			_shots.append([BEATS[k], side, k])
 
 func _process(dt: float) -> void:
 	if _who == null or not is_instance_valid(_who):

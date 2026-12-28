@@ -11,7 +11,6 @@ const SWEEP := 1.15              # 從這一面垮到另一面要幾秒
 const SAG := 7.5                 # 失去支撐的牆往下坐得多快（比自由落體慢：底下還在一層層壓碎）
 const CELL := 2.0                # 瓦礫堆高度的格子
 const SPILL := 1.4               # 可以落到原本的牆外幾公尺
-const THUDS := 7                 # 一棟最多幾聲石塊落地
 
 class Piece:
 	var b: Masonry.Block
@@ -28,6 +27,7 @@ class Piece:
 	var gone := false            # 摔到範圍外，碎光了
 	var lie := Basis()           # 最後躺成什麼姿勢
 	var lean := Vector3.ZERO     # 牆往裡面倒的轉軸
+	var mass := 0.0              # 體積（立方公尺），聲音多大聲照這個算
 
 class Ruin:
 	var xf: Transform3D
@@ -48,9 +48,11 @@ class Ruin:
 	var mound_h := 1.0
 	var prop := -1
 	var landed := 0
-	var thuds := 0
-	var thud_at := -1.0
+	var mass := 0.0              # 全部磚石
+	var fallen := 0.0            # 已經落地的
 	var crashed := false
+	var mid: Vector3
+	var sound: RuinSound         # 跟著磚石走的聲音（audio/ruin_sound.gd）
 	var box: AABB                # 瓦礫堆的範圍（模型座標）
 	var full: ArrayMesh          # 停下來以後併好的整堆
 
@@ -91,6 +93,8 @@ func start(node: MeshInstance3D, m: GameMap, info: Dictionary, push: Vector3) ->
 		Gfx.dress(p.mi, surface, ident)
 		p.home = r.xf * b.at
 		p.pos = p.home
+		p.mass = b.half.x * b.half.y * b.half.z * 8.0
+		r.mass += p.mass
 		r.pieces.append(p)
 		var s := p.home.dot(r.way)
 		near = minf(near, s)
@@ -118,8 +122,10 @@ func start(node: MeshInstance3D, m: GameMap, info: Dictionary, push: Vector3) ->
 	map.add_prop(r.mound, {"kind": "solid", "r": info.r, "col": info.col, "x": info.x, "z": info.z, "box": r.box})
 	node.queue_free()
 	_ruins.append(r)
+	r.mid = mid
 	if Sound.i:
-		Sound.i.rubble(mid)
+		r.sound = RuinSound.new(r.mass)
+		r.sound.start(mid)
 
 ## 底下那一堆碎石灰漿：隨著上面垮下來慢慢堆高
 func _mound(r: Ruin, mesh: Mesh, how: Dictionary, surface: Material, ident: Material) -> void:
@@ -204,10 +210,12 @@ func _step(r: Ruin, dt: float) -> bool:
 		var spin := Basis(Vector3.UP.cross(-r.way).normalized(), r.tilt)
 		whole = Transform3D(spin, r.hinge - spin * r.hinge + Vector3.DOWN * r.sink)
 	var moving := 0
+	var stir := 0.0
 	for p in r.pieces:
 		if p.still:
 			continue
 		moving += 1
+		var was := p.pos
 		if p.loose:
 			_roll(r, p, dt)
 		elif p.b.stem:
@@ -223,9 +231,14 @@ func _step(r: Ruin, dt: float) -> bool:
 			if p.pos.y - _reach(r, p) < _floor(r, p.pos) + 0.1:
 				p.vel = Vector3.DOWN * SAG * a
 				_break(r, p)
+		stir += p.mass * was.distance_to(p.pos)
 		_place(r, p)
+	if r.sound:
+		r.sound.step(r.mid, stir / maxf(dt, 0.001), dt)
 	if moving > 0 and r.t < 9.0:
 		return false
+	if r.sound:
+		r.sound.finish()
 	if r.full == null:
 		_merge(r)
 		map.reshape(r.prop, r.full)          # 命中外形照最後的樣子重做
@@ -295,13 +308,15 @@ func _roll(r: Ruin, p: Piece, dt: float) -> void:
 		return
 	if not p.down:
 		_land(r, p)
+		if p.gone:
+			return
 	p.pos.y = lerpf(p.pos.y, low, 1.0 - exp(-dt * 14.0)) if p.down else low
 	p.vel = Vector3(p.vel.x, maxf(0.0, p.vel.y), p.vel.z) * exp(-dt * 5.0)
 	p.spin *= exp(-dt * 9.0)
 	var here := r.xf.affine_inverse() * p.pos              # 在地上滑也不會滑出範圍
 	here.x = clampf(here.x, r.box.position.x - 0.5, r.box.end.x + 0.5)
 	here.z = clampf(here.z, r.box.position.z - 0.5, r.box.end.z + 0.5)
-	p.pos = r.xf * here
+	p.pos = p.pos.lerp(r.xf * here, 1.0 - exp(-dt * 6.0))      # 慢慢滑進來，不要一格就跳過去
 	var q := p.turn.get_rotation_quaternion().slerp(p.lie.get_rotation_quaternion(), 1.0 - exp(-dt * 7.0))
 	p.turn = Basis(q)
 	if p.vel.length() < 0.15 and q.angle_to(p.lie.get_rotation_quaternion()) < 0.03:
@@ -314,10 +329,13 @@ func _flat(r: Ruin, p: Piece) -> float:
 	var m := p.lie * r.xf.basis
 	return (absf(m.x.y) * p.b.half.x + absf(m.y.y) * p.b.half.y + absf(m.z.y) * p.b.half.z) * 0.5      # 陷進碎石裡一點，不會只靠尖角撐著
 
-## 第一次碰地：決定躺成什麼樣子，揚起一點塵土，大塊的有一聲悶響
+## 第一次碰地：決定躺成什麼樣子，揚起一點塵土
 func _land(r: Ruin, p: Piece) -> void:
 	p.down = true
 	r.landed += 1
+	r.fallen += p.mass
+	if r.sound:
+		r.sound.land(p.mass, absf(p.vel.y))
 	var m := p.turn * r.xf.basis
 	var h := p.b.half
 	var axis := m.x
@@ -345,15 +363,8 @@ func _land(r: Ruin, p: Piece) -> void:
 		_plume(r, at + Vector3.UP * 0.4, out * randf_range(1.0, 3.0) + Vector3.UP * randf_range(0.6, 1.8), 1.0)
 		if r.landed % 2 == 0:
 			fx.splinter(at + Vector3.UP * 0.3, 2, p.b.tone, 3.2, 0.26)
-	if r.t - r.thud_at > 0.2 and r.thuds < THUDS and h.x * h.y * h.z > 0.6:
-		r.thud_at = r.t
-		r.thuds += 1
-		if Sound.i:
-			Sound.i.step(at, 0.9)
-	if not r.crashed and r.t > 0.9 and r.landed > r.pieces.size() * 0.55:      # 主體整個壓到地上：最重的那一下
+	if not r.crashed and r.t > 0.9 and r.fallen > r.mass * 0.4:      # 主體整個壓到地上：最重的那一下
 		r.crashed = true
-		if Sound.i:
-			Sound.i.rubble(at, 0.8)
 		if fx:
 			fx.jolt(at, 0.35, 70.0)
 			for k in 16:

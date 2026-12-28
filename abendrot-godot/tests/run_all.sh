@@ -191,6 +191,8 @@ cut_short &
 wait
 for P in church windmill ammo_bunker; do one_case 建築倒塌$P ruins --part=$P --nocine --at=-400,400 --grace=999 --calm & done
 wait
+for P in act church windmill ammo_bunker; do one_case 聲音跟著動作$P sync --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
+wait
 one_case 走不出來的地方 climb --nocine --nofoes --at=-400,400 --grace=999 --calm &
 one_case 目標標記與點選 goal-marks --nocine --at=-400,400 --grace=999 --calm &
 for P in walk use; do one_case 貼牆爆破$P demolition --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
