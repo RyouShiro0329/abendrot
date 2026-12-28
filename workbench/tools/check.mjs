@@ -72,13 +72,13 @@ for (const [w, h] of [[360, 740], [412, 915], [915, 412], [1280, 800]]) {
 }
 
 { // 播放、換候選、選、留話、送出
-  const mem = {}, p = await open(412, 915, mem), w = D.items.filter(i => i.o.length > 1), i = w.find(x => x.sec > 6) || w[0];
+  const mem = {}, p = await open(412, 915, mem), w = D.items.filter(i => i.o.length > 1), i = w.find(x => x.o.length > 2 && x.sec > 6) || w.find(x => x.o.length > 2) || w[0], z = i.o.at(-1).v;
   await p.waitForFunction(() => workbench.store.state === 'ok'); await p.evaluate(id => workbench.go('sound', id), i.id);
   await p.click('#big'); await p.waitForFunction(() => workbench.mixer.live, null, {timeout: 9000}); await p.waitForTimeout(900);
   const drift = () => p.evaluate(() => { const m = workbench.mixer, l = m.live; return l && {a: l.sec + .02 + m.ctx.currentTime - l.t0, v: m.v.currentTime, pick: m.pick, n: l.s.length, g: Object.fromEntries(Object.entries(l.g).map(([k, g]) => [k, +g.gain.value.toFixed(2)]))}; });
   const a = await drift(); ok(a && Math.abs(a.a - a.v) < .12, `聲音和畫面對得上，差 ${a && (Math.abs(a.a - a.v) * 1000).toFixed(0)} 毫秒`);
-  await p.click(`.card[data-v=${i.o[2].v}] .scr`); await p.waitForTimeout(250); const b = await drift();
-  ok(b && b.pick === i.o[2].v && b.v > a.v && b.g[i.o[2].v] > .9 && b.g[a.pick] < .05, '播到一半換候選，不中斷、只聽得到新的那個');
+  await p.click(`.card[data-v=${z}] .scr`); await p.waitForTimeout(250); const b = await drift();
+  ok(b && b.pick === z && b.v > a.v && b.g[z] > .9 && b.g[a.pick] < .05, '播到一半換候選，不中斷、只聽得到新的那個');
   const j = i.mix || !i.far ? D.items.find(x => x.far && !x.mix && x.sec > 3) : i; if (j !== i) { ok(!await p.isVisible('#war') || !i.mix, '整段實況不能再疊戰場聲'); await p.evaluate(id => workbench.go('sound', id), j.id); await p.click('#big'); await p.waitForFunction(() => workbench.mixer.live, null, {timeout: 9000}); await p.waitForTimeout(400); }
   await p.click('#war'); await p.waitForTimeout(600); const c = await drift(); ok(c && c.g.battle > .7 && Math.abs(c.a - c.v) < .12, '加上戰場背景聲，畫面沒有重來');
   await p.click('#solo'); await p.waitForTimeout(150); ok((await drift()).g.base < .05, '只聽這個聲音'); await p.click('#solo');

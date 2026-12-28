@@ -1,0 +1,134 @@
+--- a/abendrot-godot/scripts/audio/sound.gd
++++ b/abendrot-godot/scripts/audio/sound.gd
+@@ -14,7 +14,7 @@
+ 
+ const SAMPLES := {
+ 	"rf": 2, "thump": 1, "mgP": 3, "mgPf": 3, "mgPh": 3, "mgE": 1, "msl": 1, "flame": 3, "breech": 3, "smoke": 3,      # 開火（breech＝換彈種）
+-	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1,                          # 命中與爆炸（pd_6＝石頭滾落）
++	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1, "fall": 3, "chunk": 4, "thud": 2,      # 命中與爆炸（pd_6＝石頭滾落；fall／chunk＝建築整堆／零星砸到地上；thud＝零件落地）
+ 	"step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
+ 	"crack": 11, "timber": 1,            # 樹折斷（一聲一聲照順序，倒到哪裡放哪一聲，見 fx/tree_fall.gd）、樹冠著地
+ 	"whistle": 3, "crate": 1,                                                                            # 砲彈落下前的呼嘯、空投箱落地
+@@ -30,7 +30,7 @@
+ 	"combat": ["combat", 0.55],      # 這首錄得比另外兩首大聲 15 分貝，照原樣播會把所有槍砲聲蓋掉（主人 2026-12-28）
+ 	"win": ["victory-return", 1.0],
+ }
+-const LOUD := ["rf", "xboom", "mgP", "mgPf", "mgPh", "mgE", "hit", "ping", "whistle", "pd_6", "msl", "slam"]      # 這些一響，音樂就先讓開（主人 2026-12-28 在工作台選的）
++const LOUD := ["rf", "xboom", "mgP", "mgPf", "mgPh", "mgE", "hit", "ping", "whistle", "pd_6", "fall", "msl", "slam"]      # 這些一響，音樂就先讓開（主人 2026-12-28 在工作台選的）
+ const WAY := 0.4                     # 讓開時音樂剩幾成
+ const HOLD := 0.7                    # 最後一聲之後再等幾秒，音樂才慢慢回來
+ const FALLING := 1.17                # 砲彈呼嘯聲有幾秒：落地前這麼久開始響，剛好在落地那一刻收尾
+--- a/abendrot-godot/scripts/audio/ruin_sound.gd
++++ b/abendrot-godot/scripts/audio/ruin_sound.gd
+@@ -1,12 +1,14 @@
+ class_name RuinSound
+ extends RefCounted
+-## 一棟大型建築倒塌的聲音，跟著 fx/collapse.gd 的磚石走：牆在歪、在往下坐時是低低的磨動，一大批砸到地上的那一刻才重重響一聲，全部停下來就收。
+-## 用的都是主人選定的石頭滾落聲（pd_6；磨動用的循環 grind 是從同一段錄音剪的）。
++## 一棟大型建築倒塌的聲音，跟著 fx/collapse.gd 的磚石走：被打中是主人選定的石頭滾落聲（pd_6），接著磚石一路滾（grind），
++## 每一批砸到地上就響一聲（大批 fall、零星幾塊 chunk），全部停下來就收。後面這三種是大石頭滾下坡、工地磚瓦整堆砸下的真實錄音（tools/sound/mix_rubble.py）。
++## 不可以拿腳步聲墊低音：聽起來像有人在走路（主人 2026-12-28：「為什麼都會有走路的聲音　如果音效不夠長就找適合的新音效接上去」）。
+ ## 以前一被打中就從頭播到完（2 秒），教堂 3 秒多才砸到地上，那時已經沒聲音了（主人 2026-12-28：「確保動畫跟音效是同步的　倒塌建築那些也是」）。
+ 
+-const GAP := 0.3                     # 兩聲之間至少隔幾秒，才不會糊成一片
+-const RUSH := 0.1                    # 比上一聲重很多的不用等那麼久，砸到地上就要響
++const GAP := 0.15                    # 兩聲之間至少隔幾秒，才不會糊成一片；太久的話落地了還要等，就對不上
++const RUSH := 0.07                   # 和上一聲差不多重、或更重的，隔這麼久就能響
+ const FIRST := 0.006                 # 累積落地的磚石占整棟這麼多才響一聲
++const HEAVY := 0.45                  # 這麼響以上用整堆砸下的聲音，以下是零星幾塊
+ const SPEED := 4.0                   # 整棟平均每秒動這麼多公尺，磨動聲就開到最大
+ 
+ var _mass := 1.0                     # 整棟的磚石總量
+@@ -36,17 +38,16 @@
+ 	_wait -= dt
+ 	var k := sqrt(clampf(moving / _mass / SPEED, 0.0, 1.0))
+ 	if k > 0.02:
+-		Sound.i.engine(_id, "grind", 1.1 * k, lerpf(0.8, 1.0, k), at, dt)
++		Sound.i.engine(_id, "grind", 1.8 * k, lerpf(0.8, 1.0, k), at, dt)
+ 	var part := _hit / _mass
+-	if part > FIRST and (_wait <= 0.0 or (_wait <= GAP - RUSH and part > _last * 1.5)):
++	if part > FIRST and (_wait <= 0.0 or (_wait <= GAP - RUSH and part > _last * 0.9)):
+ 		_hit = 0.0
+ 		_last = part
+ 		_wait = GAP
+-		var big := clampf(pow(part * 2.2, 0.9), 0.18, 1.4)      # 一次落地的占整棟多少：越多越響、越低沉
+-		var take := Sound.i.play("pd_6", big, lerpf(1.1, 0.8, minf(big, 1.0)), at)
+-		Sound.i.fade(take, 0.8, 0.15)                       # 落地之後幾塊滾幾下就停，不讓前一批的尾巴蓋住後一批
++		var big := clampf(pow(part * 2.4, 0.6), 0.28, 1.4)      # 一次落地的占整棟多少：越多越響、越低沉
++		var take := Sound.i.play("fall" if big > HEAVY else "chunk", big, lerpf(1.1, 0.9, minf(big, 1.0)), at)
++		Sound.i.fade(take, 1.3, 0.25)                       # 落地之後滾幾下就停，不讓前一批的尾巴蓋住後一批
+ 		_takes.append(take)
+-		Sound.i.step(at, 0.4 + 1.6 * big)
+ 
+ ## 全部停下來了：剩下的尾音跟著收
+ func finish() -> void:
+@@ -54,4 +55,4 @@
+ 		return
+ 	_done = true
+ 	for t in _takes:
+-		Sound.i.fade(t, 0.5)
++		Sound.i.fade(t, 1.0)                                  # 最後那一砸的尾音要聽得完
+--- a/abendrot-godot/scripts/fx/debris.gd
++++ b/abendrot-godot/scripts/fx/debris.gd
+@@ -84,7 +84,7 @@
+ 			if p.vel.y < -3.0 and fx:
+ 				fx.splinter(p.node.global_position, 3, Color(0.5, 0.42, 0.3), 2.5, 0.1)
+ 				if Sound.i:
+-					Sound.i.step(p.node.global_position, 0.6)
++					Sound.i.play("thud", 0.25, 1.1, p.node.global_position)
+ 			p.touched = true
+ 			p.vel = Vector3(p.vel.x * 0.5, -p.vel.y * 0.3, p.vel.z * 0.5)
+ 			p.spin *= 0.45
+--- a/abendrot-godot/scripts/fx/tree_fall.gd
++++ b/abendrot-godot/scripts/fx/tree_fall.gd
+@@ -290,7 +290,7 @@
+ 	if Sound.i and f.leafy and f.cracks > 0:
+ 		Sound.i.play("timber", maxf(0.5, size), f.pitch, at)
+ 	elif Sound.i:                          # 桿子，或同時倒太多棵：只有一聲悶響
+-		Sound.i.step(at, size)
++		Sound.i.play("thud", 0.5 * size, 0.95, at)
+ 	if fx and f.leafy:
+ 		for k in 4:
+ 			var p := f.hinge + along * f.length * (0.45 + 0.15 * k)
+--- a/abendrot-godot/tests/sync.gd
++++ b/abendrot-godot/tests/sync.gd
+@@ -95,7 +95,7 @@
+ 	var late := []
+ 	var worst := 0.0
+ 	var many := 0
+-	for k: String in ["rf", "hit", "ping", "xboom", "thump", "step", "pd_6", "slam", "crate", "weld", "wrench", "latch", "clank", "parts", "click", "spray", "smoke", "mgP", "mgPf", "mgPh", "mgE", "msl", "chain", "timber", "crack"]:
++	for k: String in ["rf", "hit", "ping", "xboom", "thump", "step", "pd_6", "fall", "chunk", "thud", "slam", "crate", "weld", "wrench", "latch", "clank", "parts", "click", "spray", "smoke", "mgP", "mgPf", "mgPh", "mgE", "msl", "chain", "timber", "crack"]:
+ 		for s: AudioStream in Sound.i._streams[k]:
+ 			var c := _curve(s, 0.005).slice(0, 80)
+ 			var top := 0.0
+@@ -278,8 +278,8 @@
+ 	while _t < from + 9.0 and (rest < 0.0 or _t < from + rest + 1.5):
+ 		var was := {}
+ 		for q: Object in r.pieces:
+-			was[q] = [q.pos, q.down, q.gone]
+-		loud.append(await _hear(["pd_6", "step", "grind"]))
++			was[q] = [q.pos, q.down, q.gone, absf(q.vel.y)]
++		loud.append(await _hear(["pd_6", "fall", "chunk", "grind"]))
+ 		var a := 0.0
+ 		var b := 0.0
+ 		if r.full == null:
+@@ -287,7 +287,7 @@
+ 				if q.gone and was[q][2]:
+ 					continue
+ 				var speed := (q.pos as Vector3).distance_to(was[q][0]) / STEP
+-				a += q.mass * maxf(absf(q.pos.y - was[q][0].y) / STEP, 1.5) * float(q.down and not was[q][1])      # 往下砸的力道
++				a += q.mass * maxf(was[q][3], 1.5) * float(q.down and not was[q][1])      # 往下砸的力道：碰地之前的速度（用移動多少算會被地面截短，掉得越快越不準）
+ 				b += q.mass * speed
+ 		elif rest < 0.0:
+ 			rest = _t - from
+@@ -311,7 +311,9 @@
+ 		for i in range(0, loud.size(), 3):
+ 			print("［倒塌］%.1f 秒　動 %.2f　落地 %.3f　響 %.3f" % [i * STEP, stir[i] / r.mass, land[i] / r.mass, loud[i]])
+ 	say(first * STEP < 0.1, "%s 被打中的那一刻就有聲音" % kind, "%.2f 秒" % (first * STEP))
+-	say(absf(hit - ear) * STEP < 0.3, "%s 聲音跟著磚石落地走" % kind, "一半的力道落地在 %.2f 秒，聲音響到一半在 %.2f 秒" % [hit * STEP, ear * STEP])
++	var feet := _began.filter(func(x: Array) -> bool: return str(x[1]).begins_with("step")).size()
++	say(feet == 0, "%s 倒塌裡沒有腳步聲" % kind, "%d 聲" % feet)      # 以前拿腳步聲墊低音，聽起來像有人在走路（主人 2026-12-28）
++	say(absf(hit - ear) * STEP < 0.25, "%s 聲音跟著磚石落地走" % kind, "一半的力道落地在 %.2f 秒，聲音響到一半在 %.2f 秒" % [hit * STEP, ear * STEP])
+ 	say(hush == 0 and end > rest - 1.2 and end < rest + 0.6, "%s 垮的時候一直有聲音，停下來就收" % kind, "%.1f 秒停下來，聲音到 %.1f 秒，中間沒聲音 %d 幀" % [rest, end, hush])
+ 
+ ## 加到總和一半的時候是第幾幀
