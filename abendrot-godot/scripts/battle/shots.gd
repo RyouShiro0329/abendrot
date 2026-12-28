@@ -7,7 +7,8 @@ extends Node
 const GONE := 400.0              # 飛這麼遠就收掉：最遠的射程 180 公尺，再加鏡頭看得到的 170 公尺還有餘
 
 class Shot:
-	var by: Unit
+	var by: Unit                  # 誰射的。飛到一半那台可能已經離開戰場被刪掉，所以命中時只看下面兩項，不要再讀它
+	var mine := false             # 座機射的
 	var src := ""                # 誰打的（數據報告用）：座機的武器名稱或敵方單位的名稱
 	var p: Vector3
 	var d: Vector3               # 現在的飛行方向
@@ -35,13 +36,14 @@ func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen
 	var d := Arsenal.zeroed(to - from, speed) if sight else Arsenal.launch(from, to, speed)
 	d = (d + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))).normalized()
 	var s := Shot.new()
-	s.burst = he > 0.0 and by != null and not by.is_player
+	s.mine = by != null and by.is_player
+	s.burst = he > 0.0 and by != null and not s.mine
 	s.tier = Gunfire.HEAVY if s.burst else Gunfire.tier(dmg, big)      # 傷害分成貫穿與爆風兩份，不能只看貫穿那份算口徑
 	if show:
 		Gunfire.fire(fx, from, d, s.tier)
 	s.by = by; s.p = from; s.d = d; s.speed = speed; s.pen = pen; s.dmg = dmg; s.big = big; s.he = he; s.life = life if life > 0.0 else GONE / speed; s.he_radius = he_radius
-	s.src = BattleStats.name_of(by) if by == null or not by.is_player else ("主砲" if big else "旋轉機砲")
-	if by and by.is_player:
+	s.src = ("主砲" if big else "旋轉機砲") if s.mine else BattleStats.name_of(by)
+	if s.mine:
 		combat.stats.fired(s.src)
 	if by:
 		s.exclude = by.hit_rids.duplicate()
@@ -87,8 +89,8 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 	if body.has_meta("part"):
 		var part: Part = body.get_meta("part")
 		var live := part.unit.alive
-		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.by, s.src, s.he > 0.0 and not s.burst)
-		if live and s.by and s.by.is_player:
+		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.mine, s.src, s.he > 0.0 and not s.burst)
+		if live and s.mine:
 			combat.stats.landed(s.src, combat.last_result)
 		if s.burst:
 			_burst(s, at, part)

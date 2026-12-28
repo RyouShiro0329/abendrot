@@ -57,7 +57,7 @@ func _put(key: String, share: float) -> Part:
 
 func _smash(key: String) -> Part:
 	var p: Part = me.parts[key]
-	bt.combat.hurt(p, 999.0, p.max_hp * 3.0, Vector3.BACK, Vector3.FORWARD, p.center(), true, foe)
+	bt.combat.hurt(p, 999.0, p.max_hp * 3.0, Vector3.BACK, Vector3.FORWARD, p.center(), true)
 	return p
 
 func _can() -> PlayerControl.Slot:

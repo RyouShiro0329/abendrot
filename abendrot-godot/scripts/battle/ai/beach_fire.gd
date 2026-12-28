@@ -139,8 +139,10 @@ func _fire_queue(dt: float) -> void:
 		if q.wait > 0.0:
 			keep.append(q)
 			continue
+		if not is_instance_valid(q.by) or not q.by.alive:
+			continue
 		var b := ai.brain(q.by)
-		if not is_instance_valid(q.by) or not q.by.alive or b == null or b.muzzle == null:
+		if b == null or b.muzzle == null:
 			continue
 		var m := b.muzzle.global_position
 		shots.fire(q.by, m, q.at, 0.003, 180.0, 15.0, q.damage, false, 0.0, 3.5)

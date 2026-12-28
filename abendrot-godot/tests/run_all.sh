@@ -202,6 +202,7 @@ one_case 列車撞座機ms train-strike --case=ms --nocine --at=40,420 --grace=9
 for P in tz ms wagon; do one_case 車輪貼著鐵軌$P on-rails --case=$P --nocine --at=-400,400 --grace=9999 --calm & done
 wait
 one_case 車輪貼著鐵軌run on-rails --case=run --nocine --at=-400,400 --grace=9999 --calm &
+one_case 單位離場 leave-field --nocine --at=-400,400 --grace=9999 --calm &
 one_case 飛機掉下來 plane-fall --nocine --at=-400,400 --grace=9999 --calm &
 for P in gun,burst lob; do one_case 砲彈飛到底$P shell-land --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 wait

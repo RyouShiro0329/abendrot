@@ -187,7 +187,7 @@ func _far_and_crowded() -> void:
 	for x: Array in list:
 		x.append(Vector2(x[0].pos.x - bt.player.pos.x, x[0].pos.z - bt.player.pos.z).length())
 		var p: Part = (x[0] as Unit).parts[x[2]]
-		bt.combat.hurt(p, 200.0, 130.0, Vector3.BACK, Vector3.FORWARD, p.center(), true, bt.player, "主砲")      # 照實際中彈的流程走一遍
+		bt.combat.hurt(p, 200.0, 130.0, Vector3.BACK, Vector3.FORWARD, p.center(), true, true, "主砲")      # 照實際中彈的流程走一遍
 		if p.alive: bad.append("%s 的 %s 挨了一發還在" % [x[1], x[2]])
 	await _pass(8.0)
 	for x: Array in list:

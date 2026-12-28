@@ -195,9 +195,7 @@ func _go_home(u: Unit, b: EnemyAI.Brain, dt: float) -> void:
 
 ## 飛走了（不是被打掉）：從戰場上收掉
 func remove(u: Unit) -> void:
-	ai.combat.units.erase(u)
-	ai.leave(u)
-	u.queue_free()
+	ai.withdraw(u)
 
 ## 投彈：兩枚從左右掛架掉下去（模型上標了 bombQ），落在 center 附近 spread 公尺內；回傳兩個落點
 func _drop(u: Unit, center: Vector3, spread: float, radius: float, damage: float, size: float) -> Array[Vector3]:

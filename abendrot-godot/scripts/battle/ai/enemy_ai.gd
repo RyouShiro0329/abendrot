@@ -144,6 +144,22 @@ func leave(u: Unit) -> void:
 		b.squad.members.erase(u)
 		_brains.erase(u)
 
+## 活著離開戰場（返航的飛機、開走的列車）：不算擊毀。先藏起來、打不到，晚一點才真的刪掉，
+## 因為飛在半空中的砲彈與飛彈、鎖定、受損圖可能還記得它
+func withdraw(u: Unit) -> void:
+	combat.units.erase(u)
+	combat.wrecks.erase(u)
+	leave(u)
+	if combat.last_hit.get("unit") == u:
+		combat.last_hit = {}
+	u.alive = false
+	u.mobile = false
+	u.visible = false
+	u.process_mode = Node.PROCESS_MODE_DISABLED
+	for body: StaticBody3D in u.find_children("*", "StaticBody3D", true, false):
+		body.collision_layer = 0
+	u.get_tree().create_timer(LINGER, false).timeout.connect(u.queue_free)
+
 func brain(u: Unit) -> Brain:
 	return _brains.get(u)
 
@@ -236,6 +252,7 @@ func line_of_sight(a: Vector3, b: Vector3) -> bool:
 var fuel_short := false           # 油料堆棧被打掉：車輛行駛速度 ×0.7（theater.gd 設定）
 const FAR_LOD := 260.0            # 比這遠又沒在交戰的單位降低更新頻率（鏡頭看 170 公尺，最遠的發現距離不到 200）
 const FAR_EVERY := 8
+const LINGER := 12.0             # 離開戰場後幾秒才刪掉（withdraw）
 const NEAR_CELL := 24.0
 var _cells := {}
 var _frame := 0

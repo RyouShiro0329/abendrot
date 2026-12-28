@@ -96,9 +96,9 @@ func _armor(p: Part, n: Vector3) -> float:
 		a = 60.0 if tank else 45.0
 	return a * (0.75 if u.data.get("hover", false) else 1.0)
 
-## 一發直射彈命中某個部位。pen 穿深、dmg 傷害、n 命中面的法線、dir 彈道方向、at 命中點、big＝主砲等級的大口徑；
+## 一發直射彈命中某個部位。pen 穿深、dmg 傷害、n 命中面的法線、dir 彈道方向、at 命中點、big＝主砲等級的大口徑；mine＝座機打的；
 ## src＝誰打的（數據報告用：座機的武器名稱，或敵方單位、地雷等的名稱）；blunt＝高爆彈（碰到就炸，不會跳彈）
-func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, _by: Unit = null, src := "", blunt := false) -> void:
+func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, mine := false, src := "", blunt := false) -> void:
 	var u := p.unit
 	var tell := not u.is_player and u.alive           # 殘骸被打到還是有火花與聲音，但不跳字（主人 2026-12-26）
 	if not p.alive and u.alive and not u.is_player:
@@ -109,8 +109,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	var result := Pierce.judge(pen, _armor(p, n), ca, wall, blunt)
 	var held := result != Pierce.THROUGH               # 沒打穿
 	var d := dmg * randf_range(0.85, 1.15)
-	var from_player := _by != null and _by.is_player
-	if from_player and not u.is_player:
+	if mine and not u.is_player:
 		if p == focus and Progress.has("f6"):
 			d *= 1.1                                  # 弱點分析
 		if not big and Progress.has("sX") and ai and ai.brain(u):
@@ -175,13 +174,13 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	var shock := SHOCK if u.alive and not p.main and not held and big else 0.0      # 大口徑打穿外掛部位，震波也傷到車體
 	if u.is_player:
 		stats.took(src, d * (1.0 + shock))
-	elif from_player and u.alive:
+	elif mine and u.alive:
 		stats.dealt(src, d * (1.0 + shock))
 	p.hp -= d
 	last_result = result
 	if p.down and big and not held:
 		p.fix = 0.0                                   # 停擺的部位又被大口徑打穿：應急從頭來
-	if from_player and big and not held and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < Progress.rack_chance():
+	if mine and big and not held and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < Progress.rack_chance():
 		p.hp = 0.0                                    # 彈藥架獵手
 		noted.emit(at + Vector3(0, 1.5, 0), "彈藥架命中", "r")
 	if not u.is_player and u.alive:
@@ -689,7 +688,7 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 				for k in u.parts:
 					var q: Part = u.parts[k]
 					if q.kind == "leg" and q.alive:
-						hurt(q, 200.0, 45.0 * (1.0 - d / 6.0), Vector3.UP, Vector3.DOWN, q.center(), true, null, "油桶爆炸")
+						hurt(q, 200.0, 45.0 * (1.0 - d / 6.0), Vector3.UP, Vector3.DOWN, q.center(), true, false, "油桶爆炸")
 		for j in map.props_near(p.x, p.z):
 			var z: Dictionary = map.prop_info[j]
 			if map.props[j] != null and z.kind != "solid" and Vector2(z.x - p.x, z.z - p.z).length() < 2.5:

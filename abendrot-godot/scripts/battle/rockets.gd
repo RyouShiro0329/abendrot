@@ -3,7 +3,8 @@ extends Node
 ## 曲射彈（迫擊砲、火箭砲、海岸砲、重砲）：拋物線飛行，落地爆炸，爆風波及半徑內的目標。照舊版。
 
 class Shell:
-	var by: Unit
+	var by: Unit                 # 誰射的。落地時那台可能已經離開戰場被刪掉，所以只看 mine 與 src，不要再讀它
+	var mine := false            # 座機射的
 	var src := ""                # 誰打的（數據報告用）：座機的武器名稱、敵方單位或砲兵陣地的名稱
 	var landed := false          # 直接打中還能動的敵人
 	var p: Vector3
@@ -32,6 +33,7 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	var speed := sqrt(9.8 * maxf(d, 6.0) / sin(2.0 * theta))
 	var s := Shell.new()
 	s.by = by
+	s.mine = by != null and by.is_player
 	s.p = from
 	s.v = Vector3(dx / d * cos(theta) * speed, sin(theta) * speed + (to.y - from.y) / maxf(0.5, d / speed), dz / d * cos(theta) * speed)
 	s.life = maxf(25.0 if big else 6.0, 0.0 if home else 1.5 * d / (cos(theta) * speed) + 4.0)
@@ -40,11 +42,11 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	s.damage = damage
 	s.home = home
 	s.src = src if src != "" else BattleStats.name_of(by)
-	if by and by.is_player:
+	if s.mine:
 		combat.stats.fired(s.src)
 	if by:
 		s.exclude = by.hit_rids.duplicate()
-	if big and by and by.is_player:
+	if big and s.mine:
 		s.mark = to
 	_shells.append(s)
 	if big:
@@ -65,6 +67,8 @@ func _process(dt: float) -> void:
 	var keep: Array[Shell] = []
 	for s in _shells:
 		s.t += dt
+		if s.home and not is_instance_valid(s.home.unit):          # 追的那一台離開戰場了：照慣性飛下去
+			s.home = null
 		if s.home and not s.home.alive and s.home.unit.alive:      # 追蹤的部位半路上被打掉了：改追本體，不要還往壞掉的地方飛
 			s.home = s.home.unit.hull()
 		if s.home and s.t > 0.35 and s.home.alive and s.home.unit.alive:   # 飛彈：發射 0.35 秒後轉向追蹤鎖定的部位
@@ -83,7 +87,7 @@ func _process(dt: float) -> void:
 			combat.map.ensure_line(s.p, s.p + dir * GameMap.LOOK_AHEAD)
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(s.p, s.p + dir * step, Gfx.HIT_UNIT | Gfx.HIT_PROP, s.exclude))
 		var at := Vector3.INF
-		var from_player := s.by != null and s.by.is_player
+		var from_player := s.mine
 		if not hit.is_empty():
 			at = hit.position
 			var body: Object = hit.collider
@@ -92,7 +96,7 @@ func _process(dt: float) -> void:
 			elif body.has_meta("part"):
 				var part: Part = body.get_meta("part")
 				s.landed = part.unit.alive and not part.unit.is_player
-				combat.hurt(part, 110.0 if s.big else (100.0 if from_player else 80.0), 60.0 if s.big else (55.0 if from_player else 30.0), hit.normal, dir, at, true, s.by, s.src, true)
+				combat.hurt(part, 110.0 if s.big else (100.0 if from_player else 80.0), 60.0 if s.big else (55.0 if from_player else 30.0), hit.normal, dir, at, true, from_player, s.src, true)
 		else:
 			s.p += dir * step
 			var ground := Gfx.bottom(s.p.x, s.p.z)

@@ -53,8 +53,8 @@ func _sources() -> void:
 	c.player_rack = 0.0
 	var foe: Unit = c.units[0]
 	var was := hull.hp
-	c.hurt(hull, 9999.0, 10.0, Vector3.BACK, Vector3.FORWARD, hull.center(), false, foe, BattleStats.name_of(foe))
-	c.hurt(hull, 9999.0, 10.0, Vector3.BACK, Vector3.FORWARD, hull.center(), false, foe, BattleStats.name_of(foe))
+	c.hurt(hull, 9999.0, 10.0, Vector3.BACK, Vector3.FORWARD, hull.center(), false, false, BattleStats.name_of(foe))
+	c.hurt(hull, 9999.0, 10.0, Vector3.BACK, Vector3.FORWARD, hull.center(), false, false, BattleStats.name_of(foe))
 	var t: Dictionary = c.stats.taken
 	var mine: Array = t.get(str(foe.data.name), [0, 0.0])
 	say(mine[0] == 2 and absf(mine[1] - (was - hull.hp)) < 0.01, "敵人打中座機：記在那種單位名下，數字等於扣掉的耐久", "%s %s、扣 %.1f" % [foe.data.name, mine, was - hull.hp])

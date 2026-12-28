@@ -533,11 +533,12 @@
   - **擊毀後鏡片與燈還亮著**：`Part.light()`，部位毀掉或整台擊毀就熄。
   - **重榴彈砲平射** 原本隨機挑部位瞄，常常從手臂旁邊擦過；改瞄車體中央。實測仍有 22% 從車體底下兩腿之間穿過去，瞄準點再高 0.2 公尺就不會。打中以前只算貫穿，現在 `Shot.burst` 會照高爆彈爆開。
   - **直射砲彈半空消失**：`shots.gd` 固定 1.6 秒壽命，機場 8.8 公分（射程 170、只飛 128 公尺）、PaK 43 兩種、防空卡車、死神教父、墓穴、重榴彈砲平射都飛不到。改成飛出 400 公尺才收。座機的武器另給壽命，沒有動。
+  - **離場的單位射出的砲彈沒有傷害**：返航的飛機一到機場就從記憶體刪掉，它先前射出的砲彈命中時還去讀它，出錯、那一發白打；追著它的飛彈則永遠卡在半空。投射物改成只記「是不是座機射的」，離場統一走 `EnemyAI.withdraw()`（藏起來，12 秒後才刪）。整套測試抓到的，把關：`leave-field.gd`。
   - **列車陷在鐵軌裡**：送葬列車用地面高度，車輪比軌面低 56 公分；12 節側線貨車低 32～39 公分；武裝列車被當成固定單位，上下坡車身不會俯仰，差到 18 公分。路線資料加上軌面高度（`build_map.py` 的 `rail_track`），送葬列車搬到新檔 `ai/rail_ride.gd`、和武裝列車共用 `rail_path.gd`。
   - **列車撞座機**：新檔 `train_strike.gd`；`rail_traffic.gd` 不再把座機當成要煞車的東西。`tests/armored-train.gd` 原本「座機站在軌道上會停在前面、煞不住就推開」照主人的新規則改成車輛擋路，座機的部分移到 `train-strike.gd`。
   - **墜機推走座機**：`mover.gd` 以前飛機一死就算擋路，不看高度；改成落地後（`crashed`）才算。
   - **後續登陸艇和船隊重疊**：`beach_ambience.gd` 挑靠岸位置時沒避開船隊的航道，最近只差 0.2 公尺；現在五組種子最近 18.2 公尺。
   - **迫擊砲坑打不中**：瞄準點剛好擦過沙包頂緣、從後面缺口穿出去；`tools/bake_aim.gd` 改挑不會擦邊的點。
   - **刪除喪鐘**（Totenglocke）：場景、縮圖、百科都拿掉；舊網頁版不動。
-  - 測試：新檔 `buildings`、`rail-net`、`walk-map`、`next-part`、`arty-range`、`armored-train`、`random-events`、`rail-gun`、`gun-site`、`title-account`、`air-raid`、`rocket-battery`、`book-attack`、`pits`、`searchlight`、`shell-land`、`train-strike`、`on-rails`、`plane-fall`；`run_all.sh` 多查著色器有沒有編譯錯誤。
-  - 未測試：手機實機幀數；Google 真帳號登入；真人打完整場 15 分鐘的難度（站著不動 75 秒會挨 2,500～4,500 傷害，偏高）。
+  - 測試：新檔 `buildings`、`rail-net`、`walk-map`、`next-part`、`arty-range`、`armored-train`、`random-events`、`rail-gun`、`gun-site`、`title-account`、`air-raid`、`rocket-battery`、`book-attack`、`pits`、`searchlight`、`shell-land`、`train-strike`、`on-rails`、`plane-fall`、`leave-field`；`run_all.sh` 多查著色器有沒有編譯錯誤。
+  - 未測試：手機實機幀數；Google 真帳號登入；真人打完整場 15 分鐘的難度（在機場空地站著不動 75 秒會挨 5,200～7,800，座機滿血 1,720；一半以上是火箭齊射，聽到警告就走開幾乎不受傷）。

@@ -91,7 +91,7 @@ func _calm() -> void:
 			bt.ai.brain(u).squad.fighting = false
 
 func _hit(u: Unit, big: bool) -> void:
-	bt.combat.hurt(u.hull(), 999.0, 0.01, Vector3.BACK, Vector3.FORWARD, u.hull().center(), big, bt.player)
+	bt.combat.hurt(u.hull(), 999.0, 0.01, Vector3.BACK, Vector3.FORWARD, u.hull().center(), big, true)
 
 ## 從鎖定 A 換到 B，準圈從放大收到 1.2 倍以下要幾秒
 func _settle(fit: Dictionary) -> float:

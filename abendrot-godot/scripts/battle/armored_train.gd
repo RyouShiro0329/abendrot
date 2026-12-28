@@ -391,22 +391,10 @@ func _drop_off(r: Rake) -> void:
 		if r.powered:
 			combat.announced.emit("敵軍武裝列車駛離戰區")
 
-## 收掉一節：不算擊毀。晚一點才真的刪掉，因為飛在半空中的砲彈、鎖定與受損圖還記得它
+## 收掉一節：不算擊毀
 func _retire(r: Rake, c: Car) -> void:
 	r.cars.erase(c)
-	var u := c.unit
-	combat.units.erase(u)
-	combat.wrecks.erase(u)
-	ai.leave(u)
-	if combat.last_hit.get("unit") == u:
-		combat.last_hit = {}
-	u.alive = false
-	u.mobile = false
-	u.visible = false
-	u.process_mode = Node.PROCESS_MODE_DISABLED
-	for body: StaticBody3D in u.find_children("*", "StaticBody3D", true, false):
-		body.collision_layer = 0
-	u.get_tree().create_timer(12.0, false).timeout.connect(u.queue_free)
+	ai.withdraw(c.unit)
 
 ## 車頭的聲音：每走 3 公尺「噗」一聲（照舊版），所以跑得越快越密；停著不出聲
 func _engine(dt: float) -> void:
