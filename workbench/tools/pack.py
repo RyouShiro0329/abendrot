@@ -24,7 +24,7 @@ for s in sorted({i['scene'] for i in spec['items']}):
     r['from'] += round(cut * FPS); a, b = r['from'], r['to']; r['sec'] = (b - a) / FPS
     if (ONLY and s not in ONLY) or s not in where or not where[s].exists(): continue
     film(where[s], a, b, OUT / f'v/{s}.mp4')
-    hot = next((c['t'] for c in r['cues'] if 't' in c and any(c['s'].startswith(k) for i in spec['items'] if i['scene'] == s for k in i['keys'])), .5)
+    hot = next((c['t'] for c in r['cues'] if 't' in c and any(c['s'].startswith(k) for i in spec['items'] if i['scene'] == s for k in i.get('keys', []))), next((i['hot'] for i in spec['items'] if i['scene'] == s and 'hot' in i), .5))
     still(OUT / f'v/{s}.mp4', min(hot + .25, r['sec'] - .2), OUT / f'v/{s}.webp')
     print('［影片］', s, f"{r['sec']:.1f} 秒", (OUT / f'v/{s}.mp4').stat().st_size // 1024, 'KB')
 
@@ -39,6 +39,15 @@ out = []
 for it in spec['items']:
     s = scenes.get(it['scene'])
     if not s: continue
+    if it.get('mix'):                          # 整段實況：每個候選都是遊戲真的錄下來的完整聲音，錄在 <錄影資料夾>/<場面>_<old|a|b|c>/，演出要一模一樣
+        e = {k: v for k, v in it.items() if k != 'cand'}; e['sec'] = round(s['sec'], 3); e['o'] = []
+        save(np.zeros(int(s['sec'] * SR)), OUT / f"a/{it['id']}_base.mp3")
+        for k in [{'v': 'old', 't': it['now']}] + it['cand']:
+            d = REC / f"{it['scene']}_{k['v']}"; r = json.loads((d / f"{it['scene']}.json").read_text())
+            if r['to'] - r['from'] != s['to'] - s['from']: sys.exit(f"{d} 的長度和影片不同")
+            x = real(films(d)[it['scene']], r['from'], r['to']); save(x, OUT / f"a/{it['id']}_{k['v']}.mp3"); e['o'].append({'v': k['v'], 't': k['t'], 'w': bars(x)})
+            print(' ', it['id'], k['v'], '最響', round(loud(x), 1), '最高', round(float(np.abs(x).max()), 2))
+        e['hot'] = it.get('hot', 0); out.append(e); continue
     mine = [c for c in s['cues'] if (c['s'] == it['only'] if 'only' in it else any(c['s'].startswith(k) for k in it['keys']))]
     if not mine: print('［沒有聲音］', it['id'], it['scene']); continue
     n = int(s['sec'] * SR); base = np.zeros(n); old = np.zeros(n)

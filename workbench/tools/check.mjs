@@ -67,9 +67,11 @@ for (const [w, h] of [[360, 740], [412, 915], [915, 412], [1280, 800]]) {
   const a = await drift(); ok(a && Math.abs(a.a - a.v) < .12, `聲音和畫面對得上，差 ${a && (Math.abs(a.a - a.v) * 1000).toFixed(0)} 毫秒`);
   await p.click(`.card[data-v=${i.o[2].v}] .scr`); await p.waitForTimeout(250); const b = await drift();
   ok(b && b.pick === i.o[2].v && b.v > a.v && b.g[i.o[2].v] > .9 && b.g[a.pick] < .05, '播到一半換候選，不中斷、只聽得到新的那個');
+  const j = i.mix || !i.far ? D.items.find(x => x.far && !x.mix && x.sec > 3) : i; if (j !== i) { ok(!await p.isVisible('#war') || !i.mix, '整段實況不能再疊戰場聲'); await p.evaluate(id => workbench.go('sound', id), j.id); await p.click('#big'); await p.waitForFunction(() => workbench.mixer.live, null, {timeout: 9000}); await p.waitForTimeout(400); }
   await p.click('#war'); await p.waitForTimeout(600); const c = await drift(); ok(c && c.g.battle > .7 && Math.abs(c.a - c.v) < .12, '加上戰場背景聲，畫面沒有重來');
   await p.click('#solo'); await p.waitForTimeout(150); ok((await drift()).g.base < .05, '只聽這個聲音'); await p.click('#solo');
-  if (i.far) { await p.click('#far'); await p.waitForTimeout(150); ok(Math.abs((await drift()).g[i.o[2].v] - .386) < .05, '100 公尺外變小聲'); await p.click('#far'); }
+  await p.click('#far'); await p.waitForTimeout(150); const far = await drift(); ok(Math.abs(far.g[far.pick] - .386) < .05, '100 公尺外變小聲'); await p.click('#far');
+  if (j !== i) await p.evaluate(id => workbench.go('sound', id), i.id);
   await p.click('#blind'); const names = await p.$$eval('.card p', e => e.map(x => x.textContent)); ok(names.every((t, k) => t === `第 ${k + 1} 個`), '盲聽不顯示是哪一個'); await p.click('#blind');
   await p.click(`.card[data-v=${i.o[1].v}] .pick`); await p.fill('#sNote', '測試備註'); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(150);
   ok(await p.evaluate(id => __db['sound/' + id]?.pick && __db['sound/' + id].note === '測試備註' && __db['sound/' + id].rev, i.id), '選擇與備註存進資料庫');
@@ -84,9 +86,12 @@ for (const [w, h] of [[360, 740], [412, 915], [915, 412], [1280, 800]]) {
 
 { // 新舊模型同角度互換、換一輪候選之後看得到上一輪選的
   const i = D.items.find(x => x.o.length > 1), c = await br.newContext({viewport: {width: 412, height: 915}, hasTouch: true}), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(fake, {['sound/' + i.id]: {at: 5, rev: i.rev - 1, pick: 'b', label: '乙：上一輪的'}});
+  const z = D.items.find(x => x.done); await p.addInitScript(fake, {['sound/' + i.id]: {at: 5, rev: i.rev - 1, pick: 'b', label: '乙：上一輪的', note: '舊備註', want: true}, ['sound/' + z.id]: {at: 6, rev: z.done, pick: 'old', label: '現在的', note: '舊備註', want: true}});
   await p.route('**/review.json', r => r.fulfill({json: [{file: 'mob_tm', rev: 2, tag: 'new', title: '新版', ask: '比較'}]})); await p.route('**/mob_tm__new.bin', r => r.fulfill({body: fs.readFileSync(path.join(dir, 'm/mob_tg.bin'))}));
   await p.goto(url); await p.waitForFunction(() => window.workbench?.store.state === 'ok'); await p.evaluate(id => workbench.go('sound', id), i.id); ok((await p.textContent('#sWas')).includes('上一輪的') && !await p.$('.card.on'), '換一輪候選後要重選，也看得到上一輪選的');
+  ok(await p.inputValue('#sNote') === '' && (await p.textContent('#sWas')).includes('舊備註'), '上一輪的備註不會帶到這一輪，只留在紀錄');
+  await p.fill('#sNote', '這輪的'); await p.evaluate(() => document.activeElement.blur()); await p.evaluate(id => { workbench.go('sound'); workbench.go('sound', id); }, i.id); ok(await p.inputValue('#sNote') === '這輪的' && !await p.$('.card.on'), '先寫備註再選也記得住，而且還算沒選');
+  await p.evaluate(id => workbench.go('sound', id), z.id); ok(await p.inputValue('#sNote') === '' && await p.getAttribute('#want', 'aria-pressed') === 'false', '已定案的不再標成想換掉'); await p.click('#want'); ok(await p.getAttribute('#want', 'aria-pressed') === 'true', '已定案的還是可以再說想換掉');
   await p.evaluate(() => workbench.go('model', 'mob_tm')); await p.waitForFunction(() => document.querySelector('#wait').hidden); const look = () => p.evaluate(() => { const s = workbench.stage; s.render(); return [s.cv.toDataURL().length, s.view.yaw, s.view.dist, s.useAlt].join(); });
   const a = await look(); await p.click('#abNew'); const b = await look(); ok(a.split(',')[0] !== b.split(',')[0] && a.split(',').slice(1, 3).join() === b.split(',').slice(1, 3).join() && b.endsWith('true'), '新舊模型同一個角度互換'); await shot(p, '新舊互換'); await c.close();
 }

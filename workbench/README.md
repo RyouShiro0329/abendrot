@@ -4,7 +4,7 @@
 新聲音、畫面改動、新模型**先上工作台，主人點頭才放進遊戲**（主人 2026-12-28 定案）。每次都更新同一個頁面，不另開新頁。
 
 - 頁面：claude.ai 的「往日餘暉工作台」，網址代號（slug）寫在 `page/slug.txt`。只有主人看得到。
-- 選擇存在頁面自己的資料庫：`sound/<項目>`（`pick` 選了哪個、`note` 備註、`rev` 第幾輪、`log` 以前選過的、`want` 想換掉）、`model/<檔名>`（`ok`＝yes／fix、`note`）、`pins/<編號>`（部位留話：`part`、`text`、鏡頭角度）、`look/<場面>`（`ok`＝yes 用新的／fix 新的再改／keep 維持現在的、`note`、`rev`）、`meta/submit`（最後一次送出的整理）。主人說「選好了」就讀 `meta/submit`，再核對各項。
+- 選擇存在頁面自己的資料庫：`sound/<項目>`（`pick` 選了哪個、`note` 備註、`rev` 第幾輪、`log` 以前選過的和當時的備註、`want` 想換掉）、`model/<檔名>`（`ok`＝yes／fix、`note`）、`pins/<編號>`（部位留話：`part`、`text`、鏡頭角度）、`look/<場面>`（`ok`＝yes 用新的／fix 新的再改／keep 維持現在的、`note`、`rev`）、`meta/submit`（最後一次送出的整理）。主人說「選好了」就讀 `meta/submit`，再核對各項。
 
 ## 檔案
 
@@ -17,7 +17,7 @@
 | `page/` | 網頁：`app.js` 介面、`sound.js` 播放、`look.js` 新舊畫面、`stage.js` 模型、`store.js` 存檔 |
 | `tools/record.gd` | 在真的遊戲裡演出每個場面，記下每個聲音的時間、大小、音高 |
 | `tools/export_models.gd` | 把正式模型匯出成網頁讀的檔案 |
-| `tools/cut_metal.py` | 煙幕彈、換彈種（直接輸出到遊戲）與打中裝甲候選怎麼從原始錄音剪出來的 |
+| `tools/cut_metal.py` | 煙幕彈、換彈種怎麼從原始錄音剪出來的（直接輸出到遊戲） |
 | `tools/pack.py` | 切影片、照遊戲實際時間把候選混成一樣長的音軌、拉成一樣響 |
 | `tools/pack_look.py` | 同一個場面的新舊兩版切成一樣長的影片，聲音照各自的實況混進去 |
 | `tools/mix.py` | 上面兩支共用的混音與切影片；戰場背景聲含音樂，大小照 `sound.gd` 的 `TUNES` |
@@ -34,6 +34,14 @@
 5. `node workbench/tools/page.mjs 模型資料夾 聲音資料夾 網頁資料夾`，再 `node workbench/tools/check.mjs 網頁資料夾`，全部通過才更新頁面。
 
 主人選定後照 `docs/DESIGN.md`「音效」放進遊戲：檔案搬到 `abendrot-godot/assets/sfx/`，音量乘上 `data.json` 裡那個候選的 `gain`，出處抄進 `CREDITS.txt`，`sounds.json` 的 `now` 改寫、拿掉 `cand`。
+
+### 整段實況（比的是音量、音樂這種整體的東西）
+
+`sounds.json` 那一項寫 `"mix": true`、不寫 `keys`：每個候選都是遊戲真的錄下來的完整聲音。同一個場面每版各錄一次，放在 `<錄影資料夾>/<場面>_<old|a|b|c>/`，演出要一模一樣（同一個種子），影片只用 `<錄影資料夾>/<場面>.json` 那一份。這種項目沒有「只聽這個」「加戰場聲」。
+
+### 定案之後
+
+那一項加 `"done": 第幾輪`、拿掉 `cand` 和 `rev`，網頁才不會把上一輪的備註和「想換掉」帶過來。之後又要重找，`rev` 填 `done` 加一。
 
 ## 加一組要比的畫面
 

@@ -22,6 +22,11 @@ let mixer, stage, look, blind = false, order = [];
 /* ── 哪些還沒決定 ── */
 const cands = () => D.sound.items.filter(i => i.o.length > 1);
 const picked = i => { const e = store.get('sound', i.id); return e.rev === i.rev ? e.pick || '' : ''; };
+/* 第幾輪：定案的（done＝第幾輪定的）算下一輪；存檔裡是以前那幾輪的，就只留在「以前選過」，備註和「想換掉」不帶過來 */
+const round = i => i.rev ?? (i.done ? i.done + 1 : 0);
+const past = e => [...(e.log || []), ...(e.pick || e.note ? [{rev: e.rev || 1, label: e.label || '', note: e.note || ''}] : [])];
+const state = i => { const e = store.get('sound', i.id); return (e.rev ?? 0) >= round(i) ? e : {log: past(e)}; };
+const tell = (i, more) => { const e = store.get('sound', i.id); store.put('sound', i.id, {...((e.rev ?? 0) >= round(i) ? {} : {pick: '', label: '', note: '', want: false, log: past(e)}), name: i.name, ...(round(i) ? {rev: round(i)} : {}), ...more}); };
 const waitS = () => cands().filter(i => !picked(i));
 const judged = r => { const e = store.get('model', r.file); return e.rev === r.rev ? e.ok || '' : ''; };
 const waitM = () => D.review.filter(r => !judged(r));
@@ -55,7 +60,7 @@ function leave() { document.activeElement?.blur?.(); }
 
 /* ── 聲音：清單 ── */
 function soundRow(i) {
-  const p = picked(i), e = store.get('sound', i.id), many = i.o.length > 1;
+  const p = picked(i), e = state(i), many = i.o.length > 1;
   const s = many ? (p ? '選了' + TAG[p] : '等您選') : e.want ? '想換掉' : '已定案';
   return h('button', {class: 'row' + (many && !p ? ' hot' : ''), onclick: () => go('sound', i.id)},
     h('img', {src: `v/${i.scene}.webp`, alt: '', loading: 'lazy', width: 400, height: 180}),
@@ -76,12 +81,12 @@ function soundOne() {
   $('#sName').textContent = i.name; $('#sWhen').textContent = i.when;
   $('#cards').replaceChildren(); mixer.set(i); order = i.o.map(o => o.v); if (blind && many) order.sort(() => Math.random() - .5);
   $('#cards').replaceChildren(...order.map((v, n) => card(i, i.o.find(o => o.v === v), n)));
-  $('#far').hidden = !i.far; $('#blind').hidden = !many; $('#none').hidden = !many; $('#want').hidden = many;
+  $('#far').hidden = !i.far; $('#solo').hidden = $('#war').hidden = !!i.mix; $('#blind').hidden = !many; $('#none').hidden = !many; $('#want').hidden = many;
   if (!i.far) mixer.opt.far = false;
-  const e = store.get('sound', i.id); $('#sNote').value = e.note || '';
+  const e = state(i); $('#sNote').value = e.note || '';
   $('#sNote').placeholder = many ? '備註（可不填），例如：太長、再小聲一點' : '想換成什麼感覺（可不填）';
   const all = D.sound.items, n = all.indexOf(i); $('#sPrev').disabled = n === 0; $('#sNext').disabled = n === all.length - 1;
-  const was = [...(e.log || []), ...(e.pick && e.rev !== i.rev ? [{rev: e.rev, label: e.label}] : [])]; $('#sWas').hidden = !was.length; $('#sWas').textContent = '以前選過：' + was.map(w => `第 ${w.rev} 輪 ${w.label}`).join('；');
+  const was = e.log || []; $('#sWas').hidden = !was.length; $('#sWas').textContent = '以前選過：' + was.map(w => `第 ${w.rev} 輪 ${w.label}${w.note ? '（' + w.note + '）' : ''}`).join('；');
   say('#sMsg', ''); marks();
 }
 const face = (o, n) => blind && order.length > 1 ? '第 ' + (n + 1) + ' 個' : TAG[o.v];
@@ -95,14 +100,13 @@ function card(i, o, n) {
 const fail = () => say('#sMsg', '這個聲音載入失敗，請再點一次。還是不行就重新整理。', true);
 function tap(v) { if (mixer.on && mixer.pick === v) mixer.stop(); else Promise.resolve(mixer.choose(v)).catch(fail); }
 function pick(v) {
-  const i = cur(), old = store.get('sound', i.id), log = old.pick && old.rev !== i.rev ? [...(old.log || []), {rev: old.rev, label: old.label}] : old.log || [];      // 換一輪候選時，上一輪選的留在紀錄裡
-  store.put('sound', i.id, {rev: i.rev, pick: v, name: i.name, log, label: v === 'none' ? TAG.none : TAG[v] + '：' + i.o.find(o => o.v === v).t});
+  const i = cur(); tell(i, {pick: v, label: v === 'none' ? TAG.none : TAG[v] + '：' + i.o.find(o => o.v === v).t});
   const next = waitS()[0]; say('#sMsg', v === 'none' ? '好，我再找別的。' : blind ? `選好了，這是「${TAG[v]}」。` : next ? '選好了。' : '都選完了，到「送出」按一下就好。');
 }
 function marks() {
   if (!D.sound) return;
   if (at.tab === 'sound' && at.sound) {
-    const i = cur(), p = i && picked(i), e = store.get('sound', at.sound);
+    const i = cur(), p = i && picked(i), e = i ? state(i) : {};
     document.querySelectorAll('#cards .card').forEach(c => { const v = c.dataset.v, k = c.querySelector('.pick'), on = p === v; c.classList.toggle('on', on); c.classList.toggle('live', mixer.pick === v && mixer.on); if (k) { k.textContent = on ? '已選' : '選這個'; k.setAttribute('aria-pressed', on); } c.querySelector('path').setAttribute('d', mixer.on && mixer.pick === v ? STOP : PLAY); });
     $('#none').setAttribute('aria-pressed', p === 'none'); $('#want').setAttribute('aria-pressed', !!e.want); $('#want').textContent = e.want ? '想換掉（已記下）' : '想換掉這個聲音';
     for (const k of ['solo', 'war', 'far', 'loop']) $('#' + k).setAttribute('aria-pressed', mixer.opt[k]); $('#blind').setAttribute('aria-pressed', blind);
@@ -218,8 +222,8 @@ function wire() {
   const press = () => { if (mixer.on) mixer.stop(); else mixer.play().catch(fail); }; $('#big').onclick = press; $('#video').onclick = press;
   for (const k of ['solo', 'war', 'far', 'loop']) $('#' + k).onclick = () => mixer.toggle(k).catch(fail);
   $('#blind').onclick = () => { blind = !blind; soundOne(); }; $('#none').onclick = () => pick('none');
-  $('#want').onclick = () => { const i = cur(), e = store.get('sound', i.id); store.put('sound', i.id, {want: !e.want, name: i.name}); };
-  $('#sNote').onchange = e => { const i = cur(); if (i) store.put('sound', i.id, {note: e.target.value.trim(), name: i.name, ...(store.get('sound', i.id).rev == null && i.rev ? {rev: i.rev} : {})}); };
+  $('#want').onclick = () => { const i = cur(); tell(i, {want: !state(i).want}); };
+  $('#sNote').onchange = e => { const i = cur(); if (i) tell(i, {note: e.target.value.trim()}); };
   $('#sPrev').onclick = () => step(-1); $('#sNext').onclick = () => step(1); $('#mPrev').onclick = () => stepM(-1); $('#mNext').onclick = () => stepM(1);
   $('#near').onclick = () => { opt.near = true; stage.frame(true); modelMarks(); }; $('#game').onclick = () => { opt.near = false; stage.frame(false); modelMarks(); };
   $('#mate').onclick = async () => { opt.mate = !opt.mate; const [y, p] = [stage.cur.yaw, stage.cur.pitch], alt = stage.useAlt; await stage.show(at.model, {tag: D.review.find(r => r.file === at.model)?.tag, mate: opt.mate}); stage.swap(alt); stage.turn_to(y, p); stage.frame(opt.near); modelMarks(); };
