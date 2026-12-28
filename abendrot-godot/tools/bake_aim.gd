@@ -21,6 +21,7 @@ var _cell := 0.1
 var _r := R
 const AIR_PITCH := 0.52   # 打飛機的仰角（弧度）
 const FEW := 3
+const CLOSE := 0.9        # 為了不落空，分數最多可以差一成
 var _strict := false      # 正在用嚴格的算法
 var _grids: Array = []    # 每個方向：{r, up, o0, y0, w, h, cells}
 
@@ -209,4 +210,19 @@ func _search(part: Part, id: int, c: Vector3) -> Array:
 		if f[1] >= top * 0.97 and (f[0] as Vector3).distance_to(c) < near:
 			near = (f[0] as Vector3).distance_to(c)
 			best = f
+	var gaps := _gaps(best[0])
+	if gaps > 0:                       # 有的方向照著這一點打過去會落空：分數差不多（九成以上）的裡面，改挑落空最少的
+		for f: Array in found:
+			if f[1] >= top * CLOSE and (_gaps(f[0]) < gaps or (_gaps(f[0]) == gaps and best[1] < f[1] and best[1] < top * 0.97)):
+				gaps = _gaps(f[0])
+				best = f
 	return best
+
+## 從幾個方向照著 p 打過去，中間那條線會落空，或只是擦著上緣（再高一格就是空的：真的砲是從三公尺高往下打，差一點就飛過去了）（例如迫擊砲坑：從沙包頂緣擦過，再從後面的缺口穿出去）
+func _gaps(p: Vector3) -> int:
+	var n := 0
+	for g: Dictionary in _grids:
+		var x := roundi((p.dot(g.r) - float(g.o0)) / _cell)
+		var y := roundi((p.dot(g.up) - float(g.y0)) / _cell)
+		n += int(_at(g, x, y) == 0 or _at(g, x, y + 1) == 0)
+	return n

@@ -2,7 +2,7 @@ extends "res://tests/battle_case.gd"
 # 武裝列車巡邏（battle/armored_train.gd，隨機事件 train）。--case=名稱（可以用逗號分開好幾段）只跑那幾段，整份跑完要兩分多鐘，回歸測試分四場同時跑：
 #   run    什麼時候會來：送葬列車還在跑就不來，被毀了才來；從遠處進場；沿正線巡邏時每一節都在軌道上、間距固定；不會穿過送葬列車的殘骸；第一列還在就沒有第二列
 #   fight  交戰會停在射程內開火；打掉中間一節，後面的脫鉤停下、前面繼續跑；打掉車頭，整列慢慢滑停
-#   leave  時間到就開回路線端點離場，單位清乾淨；座機站在軌道上會停在前面，不會卡死
+#   leave  時間到就開回路線端點離場，單位清乾淨；車輛停在軌道上會停在前面（座機不算，見 train-strike.gd）
 #   bend   自己做的急彎路線（半徑 45 公尺）；放不下的短路線不會觸發
 #   ring   繞回同一段軌道的環線：不會穿過自己脫鉤留下的車廂
 #   map    地圖上真正的每一條路線都走得過；座機在各處都有地方進場
@@ -267,36 +267,26 @@ func case_leave() -> void:
 	var line: Array = MapGeo.routes[0].q
 	var r: ArmoredTrain.Rake = t.rakes[0]
 	var mine: Array = r.cars.map(func(c: ArmoredTrain.Car) -> Unit: return c.unit)
-	# 座機站在軌道正中間、車頭前面 90 公尺
+	# 一台自己人的車停在軌道正中間、車頭前面 90 公尺（座機不算：列車不為它煞車，見 tests/train-strike.gd）
 	var p := t.path.at(r.at + t.face * 90.0)
-	_move(p.x, p.y)
-	var m := await _watch(22.0, line)
-	var gap: float = r.cars[0].unit.pos.distance_to(bt.player.pos) - r.cars[0].half
-	say(gap > 1.0 and gap < 12.0, "座機站在軌道上，停在前面", "車頭離座機 %.1f 公尺" % gap)
-	# 突然出現在車頭正前方 3 公尺：煞不住，但會被推到旁邊，不會卡在車廂裡
 	_move(p.x + 60.0, p.y)
+	var truck: Unit = bt.spawn("mob_pz3", p.x, p.y, 0.0)
+	bt.combat.units.append(truck)
+	var m := await _watch(22.0, line)
+	var gap: float = r.cars[0].unit.pos.distance_to(truck.pos) - r.cars[0].half
+	say(gap > 1.0 and gap < 12.0, "車輛停在軌道上，停在前面", "車頭離它 %.1f 公尺" % gap)
+	truck.place(p.x + 60.0, p.y, 0.0)
 	await _watch(6.0, line)
-	r.v = 7.0 * t.face
-	t._held = 0.0
-	var u: Unit = r.cars[0].unit
-	var f := Vector3(sin(u.yaw), 0, cos(u.yaw))
-	_move(u.pos.x + f.x * 9.0 + 0.4, u.pos.z + f.z * 9.0)
-	var from: Vector3 = bt.player.pos
-	var stuck := [0.0]
-	await _watch(5.0, line, func() -> bool:
-		var me := Vector2(bt.player.pos.x, bt.player.pos.z)
-		if _cars().any(func(c: ArmoredTrain.Car) -> bool: return Geometry2D.is_point_in_polygon(me, _box(c.unit))):
-			stuck[0] += 1.0 / 30.0
-		return false)
-	say(stuck[0] < 0.2 and bt.player.pos.distance_to(from) > 1.0, "煞不住的時候把座機推開，不會卡進車廂裡", "推開 %.1f 公尺，卡在裡面 %.1f 秒" % [bt.player.pos.distance_to(from), stuck[0]])
-	# 巡邏時間到。座機站在它要走的那一頭前面：停下來等，等不到就改走另一頭
+	# 巡邏時間到。那台車停在它要走的那一頭前面：停下來等，等不到就改走另一頭
 	t._quiet = ArmoredTrain.QUIET + 1.0
 	await seconds(0.5)
 	var out := t._out
 	p = t.path.at(t._lead(r, out) + out * 25.0)
-	_move(p.x, p.y)
+	truck.place(p.x, p.y, 0.0)
 	await _watch(24.0, line, func() -> bool: return t._out == -out)
-	say(t.leaving and t._out == -out, "離場時座機擋在軌道上，等一下就改走另一頭", "")
+	say(t.leaving and t._out == -out, "離場時有車輛擋在軌道上，等一下就改走另一頭", "")
+	bt.combat.units.erase(truck)
+	truck.queue_free()
 	# 開進終點站：停在止衝擋前面，座機離得夠遠看不到了才收掉
 	_move(p.x + 90.0, p.y)
 	told.clear()

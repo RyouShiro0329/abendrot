@@ -1,7 +1,10 @@
 class_name Shots
 extends Node
 ## 直射彈（主砲、機砲）：每幀沿彈道往前掃一段，打到單位的部位、場景物件或地面就結束。
+## 敵方的砲彈一定飛到打中東西、落地，或飛出 GONE 公尺（看不見了）才收掉（主人 2026-12-28：機場的砲打過來，砲彈有時會突然消失）。
 ## 砲彈會下墜（Arsenal.GRAVITY）：每幀速度的垂直分量往下加一點，所以彈道是一條低伸的弧線，命中時的方向也略為朝下。
+
+const GONE := 400.0              # 飛這麼遠就收掉：最遠的射程 180 公尺，再加鏡頭看得到的 170 公尺還有餘
 
 class Shot:
 	var by: Unit
@@ -16,6 +19,7 @@ class Shot:
 	var tier := 0                # 口徑等級（fx/gunfire.gd），決定砲口、曳光、落地特效長什麼樣
 	var t := 0.0
 	var life := 1.6               # 飛多久沒打到東西就消失
+	var burst := false            # 打到什麼都會爆炸、有爆風（敵方榴彈砲平射）。座機的高爆彈打在地上沒有爆風，不走這條
 	var he_radius := 3.0
 	var exclude: Array[RID] = []
 
@@ -25,15 +29,17 @@ var world: Node3D                # 用它取得物理空間
 var _shots: Array[Shot] = []
 
 ## 開一槍（砲口特效一起放；show＝false 不放，噴火器用）。spread＝散布（方向上加的亂數幅度）。sight＝false：火控算好仰角，打得到 to（鎖定射擊、敵方）；
+## life＝0：照彈速算，飛滿 GONE 公尺；座機的武器自己給（射程上限）。敵方的砲彈有 he 就是榴彈：打到什麼都爆炸
 ## sight＝true：歸零直瞄，to 只是視線對到的點，比歸零距離遠就會偏低（自由瞄準、瞄準鏡）
-func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 1.6, he_radius := 3.0, sight := false, show := true) -> void:
+func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 0.0, he_radius := 3.0, sight := false, show := true) -> void:
 	var d := Arsenal.zeroed(to - from, speed) if sight else Arsenal.launch(from, to, speed)
 	d = (d + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))).normalized()
 	var s := Shot.new()
-	s.tier = Gunfire.tier(dmg, big)
+	s.burst = he > 0.0 and by != null and not by.is_player
+	s.tier = Gunfire.HEAVY if s.burst else Gunfire.tier(dmg, big)      # 傷害分成貫穿與爆風兩份，不能只看貫穿那份算口徑
 	if show:
 		Gunfire.fire(fx, from, d, s.tier)
-	s.by = by; s.p = from; s.d = d; s.speed = speed; s.pen = pen; s.dmg = dmg; s.big = big; s.he = he; s.life = life; s.he_radius = he_radius
+	s.by = by; s.p = from; s.d = d; s.speed = speed; s.pen = pen; s.dmg = dmg; s.big = big; s.he = he; s.life = life if life > 0.0 else GONE / speed; s.he_radius = he_radius
 	s.src = BattleStats.name_of(by) if by == null or not by.is_player else ("主砲" if big else "旋轉機砲")
 	if by and by.is_player:
 		combat.stats.fired(s.src)
@@ -65,7 +71,10 @@ func _process(dt: float) -> void:
 			if s.p.y < ground:
 				dead = true
 				s.p.y = ground + 0.1
-				_ground(s)
+				if s.burst:
+					_burst(s, s.p)
+				else:
+					_ground(s)
 			_tracer(s, step, dt)
 		if not dead:
 			keep.append(s)
@@ -78,14 +87,24 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 	if body.has_meta("part"):
 		var part: Part = body.get_meta("part")
 		var live := part.unit.alive
-		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.by, s.src, s.he > 0.0)
+		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.by, s.src, s.he > 0.0 and not s.burst)
 		if live and s.by and s.by.is_player:
 			combat.stats.landed(s.src, combat.last_result)
-		if s.he > 0.0:
+		if s.burst:
+			_burst(s, at, part)
+		elif s.he > 0.0:
 			combat.splash(part.unit, at, s.he_radius, s.he, part, s.src)
 			Impact.shell(fx, at, s.tier)
 	elif body.has_meta("prop"):
 		combat.hit_prop(int(body.get_meta("prop")), at, s.dmg, s.big)
+		if s.burst:
+			_burst(s, at)
+
+## 榴彈爆炸：和曲射彈落地同一種爆炸，附近的座機部位都會受傷。skip＝已經被貫穿的部位，不重複算
+func _burst(s: Shot, at: Vector3, skip: Part = null) -> void:
+	Impact.blast(fx, at, s.he_radius, false)
+	if combat.player and combat.player.alive:
+		combat.splash(combat.player, at, s.he_radius, s.he, skip, s.src)
 
 func _ground(s: Shot) -> void:
 	Gunfire.ground(fx, s.p, s.d, s.tier)

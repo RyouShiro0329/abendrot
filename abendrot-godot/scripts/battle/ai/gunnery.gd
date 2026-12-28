@@ -11,6 +11,7 @@ func _smoke(u: Unit) -> float:
 	return 1.8 if ai.combat.clock < ai.combat.player_smoke_until and u.pos.distance_to(ai.combat.player.pos) < 28.0 else 1.0
 
 const HEAVE := 0.5               # 整門砲轉向的速度是砲架轉速的幾倍（要抬架尾、挪槍架，比搖方向輪慢，繞到側面還是佔便宜）
+const OVER_BELLY := 0.2          # 重榴彈砲平射瞄車體中心上方幾公尺：座機車體底下、兩腿之間是空的，瞄正中央時飛低的砲彈會從胯下穿過去（實測 58 發有 13 發）
 
 func _facing(u: Unit, b: EnemyAI.Brain) -> float:
 	return u.yaw if (not u.is_static or is_nan(b.facing)) else b.facing
@@ -272,6 +273,8 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 		return
 	var part: Part = player.parts.get(b.aim_part)
 	var tp := part.center() if part and part.works() else player.hull().center()
+	if not Spec.direct(u).is_empty():
+		tp.y += OVER_BELLY
 	var eye := _eye(u, b)
 	var feed := _feed(u)
 	var crowd := _crowd()
@@ -318,8 +321,9 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 		b.warned = false
 		# 十幾秒才一發的重榴彈砲平射時瞄車體正中央，不賭手臂這種小目標；裝填快的砲才輪流挑部位打
 		b.aim_part = "hull" if not Spec.direct(u).is_empty() else ["hull", "plL", "plR", "legL", "legR", "gat", "cannon", "plF"][randi() % 8]
-		ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true)
-		Gunfire.sound(m, Gunfire.tier(float(s.dmg), true))
+		var burst: Array = s.get("burst", [3.0, 0.0])       # 榴彈平射：[爆風半徑, 爆風傷害]
+		ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true, float(burst[1]), 0.0, float(burst[0]))
+		Gunfire.sound(m, Gunfire.HEAVY if s.has("burst") else Gunfire.tier(float(s.dmg), true))
 		if float(s.get("har", 0)) < 100.0:
 			u.recoil = 1.5 if big else 1.1
 		if s.has("shift"):

@@ -37,8 +37,9 @@ func _one(file: String) -> bool:
 	var away: float = 90.0 if AirRaid.NAMES.has(file) else (45.0 if file == "emp_tbmo" else AWAY.get(mode, 45.0))
 	var home := me
 	if file == "mob_tz":                   # 送葬列車只在鐵軌上走：座機站到鐵軌旁邊
-		var q: Array = bt.ai.driving._rail_at(bt.ai.driving._rail_length() * 0.5)
-		me = Vector3(q[0].x + cos(q[1]) * 45.0, 0.0, q[0].y - sin(q[1]) * 45.0)
+		var line: RailPath = bt.ai.rail_ride.path()
+		var q := line.stand(line.length * 0.5, RailRide.BOGIE, 1.0)
+		me = Vector3(q[0].x + cos(q[1]) * 45.0, 0.0, q[0].z - sin(q[1]) * 45.0)
 		me.y = Gfx.height(me.x, me.z)
 		bt.player.pos = me
 		away = 0.0

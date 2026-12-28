@@ -47,7 +47,8 @@
 | `scripts/battle/rockets.gd` | 曲射彈（迫擊砲、火箭砲、海岸砲）的飛行、落地爆炸與爆風 |
 | `scripts/battle/ai/enemy_ai.gd` | 敵方行為的總管：每台單位的狀態、小隊（發現座機、叫支援、回復警戒、收到座標）、視線與觀測回報；每幀把單位交給下面幾個檔處理 |
 | `scripts/battle/ai/gunnery.gd` | 敵方的射擊：各種火砲、工事、載具武器怎麼瞄準、裝填、開火 |
-| `scripts/battle/ai/driving.gd` | 敵方地面單位的移動：保持距離、巡邏、誘敵、包抄、繞路、卡車換位置、列車沿鐵軌走 |
+| `scripts/battle/ai/driving.gd` | 敵方地面單位的移動：保持距離、巡邏、誘敵、包抄、繞路、卡車換位置 |
+| `scripts/battle/ai/rail_ride.gd` | 送葬列車沿鐵軌來回走：前後兩個轉向架各自踩在軌面上 |
 | `scripts/battle/ai/road_march.gd` | 車隊沿道路行軍（裝甲增援） |
 | `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
 | `scripts/battle/ai/rail_gun.gd` | 陵寢列車砲：開場沿鐵軌開到轉車台、連同鋼梁一起轉向目標、照偵察機的座標砲擊（數值都在檔頭） |
@@ -56,6 +57,7 @@
 | `scripts/battle/air_raid.gd` | 機場空襲派哪幾架來：四種雙機編隊輪流、待太久返航、飛回機庫補備機 |
 | `scripts/battle/searchlight.gd` | 哨站的探照燈：左右掃、照住座機、連續照住就把座標報給砲兵；光柱的樣子在 `shaders/searchlight.gdshader` |
 | `scripts/battle/armored_train.gd`、`rail_path.gd`、`rail_traffic.gd`、`train_guns.gd` | 武裝列車巡邏：怎麼開、脫鉤、離場；路線的幾何；鐵軌上有沒有被佔住、從哪裡進場；車廂的武器規格 |
+| `scripts/battle/train_strike.gd` | 行駛中的列車碰到座機就撞毀；快開到時鳴汽笛、出橫幅（數值都在檔頭） |
 | `scripts/battle/gun_recon.gd` | 替列車砲標定座標的偵察機：什麼時候派、怎麼飛、什麼時候返航 |
 | `scripts/battle/fall_mark.gd` | 敵方大口徑砲彈的紅色落點圈（目前只有列車砲用） |
 | `scripts/battle/wreckage.gd` | 飛機墜毀：掉翅膀、折尾、機身躺在地上（貼地範圍 `assets/models/rest.json` 與斷開的模型 `*__cut0.res`… 由 `tools/bake_wreck.gd` 產生，**模型有更新時要重跑**） |

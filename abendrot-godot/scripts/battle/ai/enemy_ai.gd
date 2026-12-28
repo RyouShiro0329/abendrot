@@ -78,6 +78,7 @@ var spotter_time := -1e9         # 最近一次有會飛或升高的觀測單位
 var air := AirAI.new()
 var gunnery := Gunnery.new()
 var driving := Driving.new()
+var rail_ride := RailRide.new()
 var rail_gun := RailGun.new()
 var searchlight := Searchlight.new()
 
@@ -150,6 +151,7 @@ func _ready() -> void:
 	air.ai = self
 	gunnery.ai = self
 	driving.ai = self
+	rail_ride.ai = self
 	rail_gun.ai = self
 	searchlight.ai = self
 	combat.hit.connect(func(u: Unit): alert(u))
@@ -328,7 +330,7 @@ func _step(frame_dt: float) -> void:
 		elif u.kind == "e" or u.kind == "r" or b.spec.get("stat", false):      # 武裝列車的車廂（r）：怎麼開由 battle/armored_train.gd 決定，這裡只管瞄準與開火
 			gunnery._emplacement(u, b, dt, d, bearing)
 		elif str(b.spec.get("mv", "")) == "rail":
-			driving._rail(u, b, dt, d, bearing)
+			rail_ride.step(u, b, dt, d, bearing)
 		else:
 			driving._vehicle(u, b, dt, d, bearing)
 

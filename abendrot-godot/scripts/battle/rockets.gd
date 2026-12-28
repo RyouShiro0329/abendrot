@@ -9,6 +9,7 @@ class Shell:
 	var p: Vector3
 	var v: Vector3
 	var t := 0.0
+	var life := 6.0              # 保險：飛這麼久還沒落地就收掉。照拋物線算出飛行時間再加寬，射程多遠都飛得到
 	var big := false             # 大口徑砲彈（沒有尾焰，落地爆炸較大）
 	var radius := 0.0            # 爆風半徑（0＝用預設）
 	var damage := 0.0            # 爆風傷害（0＝用預設）
@@ -33,6 +34,7 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	s.by = by
 	s.p = from
 	s.v = Vector3(dx / d * cos(theta) * speed, sin(theta) * speed + (to.y - from.y) / maxf(0.5, d / speed), dz / d * cos(theta) * speed)
+	s.life = maxf(25.0 if big else 6.0, 0.0 if home else 1.5 * d / (cos(theta) * speed) + 4.0)
 	s.big = big
 	s.radius = radius
 	s.damage = damage
@@ -96,7 +98,7 @@ func _process(dt: float) -> void:
 			var ground := Gfx.bottom(s.p.x, s.p.z)
 			if s.p.y < ground:
 				at = Vector3(s.p.x, ground + 0.1, s.p.z)
-		if at != Vector3.INF or s.t > (25.0 if s.big else 6.0):
+		if at != Vector3.INF or s.t > s.life:
 			if at != Vector3.INF:
 				_explode(s, at, from_player)
 			continue

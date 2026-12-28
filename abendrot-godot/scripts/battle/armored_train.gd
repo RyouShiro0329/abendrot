@@ -7,7 +7,7 @@ extends Node
 ## 被打：車頭毀掉＝整列沒有動力，慢慢滑停；車廂炸毀＝它和後面的脫鉤、煞停在原地（煞車管斷了，後半列會自己煞車），前面的繼續跑；
 ## 　　　只是武器被打掉的車廂還掛在車上，算喪失戰力。脫鉤留在軌道上的照樣會開火，直到被打掉。
 ## 位置：每一節各自踩在軌道上（rail_path.gd），整列只有一個「走到哪裡」，所以間距永遠不變。前面有沒有被擋住看 rail_traffic.gd。
-## 座機站在軌道上：列車會提早煞車停在前面；來不及煞的被車身推開（mover.gd 用車廂真正的外框推），不會卡在車廂裡。
+## 座機站在軌道上：列車不煞車，鳴笛之後直接撞過去（train_strike.gd）；停著的車廂只擋路（mover.gd 用車廂真正的外框擋）。
 
 const FILES := {"L": "panzerlok", "G": "geschuetzwagen", "F": "flakwagen"}
 const CONSISTS := [["G", "F"], ["F", "G", "F"], ["F", "G", "F", "G"]]      # 車頭後面依序掛什麼
@@ -54,7 +54,7 @@ class Rake:
 	var powered := true
 	var slow := 0.0              # 沒有動力時每秒減多少
 	var hard: Array = []         # 附近佔住軌道的殘骸與別的列車（RailTraffic.bodies）
-	var soft: Array = []         # 附近站在軌道上的座機與車輛
+	var soft: Array = []         # 附近停在軌道上的車輛
 
 var battle: Node
 var combat: Combat
@@ -305,7 +305,7 @@ func _goal(r: Rake) -> float:
 	return SHIFT * _shift * (1.0 if to >= 0.0 else -1.0)
 
 ## 離場往哪一頭：要走得通（沒有殘骸擋著）；兩頭都通就挑通到地圖外面的、近的、離座機遠的。都不通回傳 0。
-## stuck_at＝剛剛往這一頭開卻被擋住（座機或車輛站在軌道上），除非只有這一頭，不然改走另一頭
+## stuck_at＝剛剛往這一頭開卻被擋住（車輛停在軌道上），除非只有這一頭，不然改走另一頭
 func _way_out(r: Rake, stuck_at := 0.0) -> float:
 	var mine: Array[Unit] = []
 	for c in r.cars:

@@ -615,9 +615,10 @@ wt = [s_['p'] for s_ in P.SITES if '水塔' in s_['n']][0]
 thing('railway/water_tower', rail_x(wt[1]) - 7.5, wt[1], 0, r=3.0)
 for tr in P.TRACKS:                                                                             # 側線上停幾節貨車廂
     if not tr.get('wagons'): continue
-    k_ = 0
-    for x, z, tx, tz in along(lines[tr['n']][19:-19], 9.4):
-        if k_ in (0, 1, 2, 4): thing(('railway/wagon_flat', 'railway/wagon_box_a', 'railway/wagon_flat', 'railway/wagon_box_a', 'railway/wagon_box_b')[k_], x, z, math.atan2(tx, tz), r=2.4, col=0x6a5a48, block=1)
+    k_ = 0; ln = lines[tr['n']]; top_ = np.maximum(hgt(ln[:, 0], ln[:, 1]), lines_p[tr['n']]) + .32      # 鋼軌頂面：車輪要踩在上面，不是踩在路基上
+    for x, z, tx, tz in along(ln[19:-19], 9.4):
+        if k_ in (0, 1, 2, 4): thing(('railway/wagon_flat', 'railway/wagon_box_a', 'railway/wagon_flat', 'railway/wagon_box_a', 'railway/wagon_box_b')[k_], x, z, math.atan2(tx, tz), r=2.4, col=0x6a5a48, block=1,
+                                      dy=round(float(top_[RL.near(ln, (x, z))] - hgt(np.array([x]), np.array([z]))[0]), 3))
         k_ += 1
 # ---------- 橋：石拱橋的側牆與護欄；沼澤堤道的木欄；溪上的矮石欄 ----------
 # 橋身是照每座橋的跨度現做的網格：橋面板、兩側的石拱與橋墩、護欄。橋下是真的橋洞，河從下面流過。
@@ -987,10 +988,14 @@ json.dump(props, open(os.path.join(OUT, 'props.json'), 'w')); open(os.path.join(
 # 地理資料：給遊戲程式用（scripts/world/map_geo.gd），以前這些都寫死在各個程式裡
 rowc = GH // 2
 def track(q, step=2): return [[round(float(a_), 2), round(float(b_), 2)] for a_, b_ in list(q)[:-1:step] + [q[-1]]]
+rail_xy = np.concatenate(list(lines.values())); rail_y = np.concatenate([np.maximum(hgt(ln[:, 0], ln[:, 1]), lines_p[nm]) for nm, ln in lines.items()]); rail_near = cKDTree(rail_xy)
+def rail_track(q):
+    """列車走的路線：[x, z, 路基面高度]。高度和畫鐵軌的網格同一份，不是地面高度（路肩、平交道、鐵橋接縫的地面會差到二十公分），車輪才真的踩在軌面上"""
+    return [[a_, b_, round(float(rail_y[rail_near.query((a_, b_))[1]]), 3)] for a_, b_ in track(q, 3)]
 geo = dict(bay=[b0, b1], seawall=list(P.SEAWALL), draws=[[d['x'], d['w'] * 2.0] for d in P.DRAWS], beach_back=CZ + 450,
            foot=[round(float(v), 1) for v in (zw + foot)[rowc, M:-M]], tide=[round(float(v), 1) for v in tide[rowc, M:-M]],
-           rail=track(RL.route(lines, [P.PATROL]), 3), tracks=[track(ln, 4) for ln in lines.values()], mines=mines,      # 鐵路照鋪好的曲線（不是正本的直折線，不然列車在彎道會離開鐵軌一公尺多）
-           routes=[dict(n=r_['n'], q=track(RL.route(lines, r_['p']), 3)) for r_ in P.ROUTES], turntable=[round(float(TX), 2), round(float(TZ), 2), TT['r']], gun_track=track(tt_ln[tt_k:][::-1], 2),
+           rail=rail_track(RL.route(lines, [P.PATROL])), tracks=[track(ln, 4) for ln in lines.values()], mines=mines,      # 鐵路照鋪好的曲線（不是正本的直折線，不然列車在彎道會離開鐵軌一公尺多）
+           routes=[dict(n=r_['n'], q=rail_track(RL.route(lines, r_['p']))) for r_ in P.ROUTES], turntable=[round(float(TX), 2), round(float(TZ), 2), TT['r']], gun_track=track(tt_ln[tt_k:][::-1], 2),
            zones=[[P.X0, P.Z0, P.X1, CZ + 430, 'c9c24a'], [P.X0, CZ + 430, -60, 60, '9ebf6b'], [-60, CZ + 430, P.X1, 60, '80b0bf'], [P.X0, 60, -60, 560, 'c7b8a1'], [-60, 60, P.X1, 560, 'e08a6b'], [P.X0, 560, P.X1, P.Z1, 'b79ad6']],
            bridges=bridges, observer_route=[[-250, 900], [200, 500]],
            roads=[[[round(float(a_), 1), round(float(b_), 1)] for a_, b_ in list(r['q'])[:-1:2] + [r['q'][-1]]] for r in roads])      # 道路折線，每 8 公尺一點（沿路行軍用）

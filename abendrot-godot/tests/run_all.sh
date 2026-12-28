@@ -101,6 +101,7 @@ sim --at=-30,-600 --orbit=0 --frames=900 --grace=99 --nofoes --nocine --support=
 need "轟炸已完成" "友軍轟炸機會飛到目標格投彈"
 sim --at=-30,-700 --orbit=0 --frames=900 --grace=0 --seed=3 --nocine --raid
 need "空襲機隊來襲" "機場空襲會來"
+sim --at=-30,-700 --orbit=0 --frames=900 --grace=0 --seed=3 --nocine --raid=geier
 need "俯衝轟炸" "禿鷲會俯衝投彈"
 sim --at=281,-204.1 --orbit=1.5708 --walk=5.4 --frames=330 --grace=99 --calm --nofoes --nocine --trace
 need "座機走上橋面" "橋面站得上去（橋下是挖空的河道）"
@@ -194,6 +195,15 @@ wait
 for P in fmg,tbmg,fv38,flak88 pak40,tbr35 pak43,c677,h669,r667 sfh; do one_case 露天砲位轉向$P gun-turn --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 wait
 for P in run fight leave,map bend,ring; do one_case 武裝列車$P armored-train --case=$P --nocine --at=40,420 --grace=999 --allopt & done
+wait
+for P in front side safe tz; do one_case 列車撞座機$P train-strike --case=$P --nocine --at=40,420 --grace=999 --allopt & done
+wait
+one_case 列車撞座機ms train-strike --case=ms --nocine --at=40,420 --grace=999 --allopt &
+for P in tz ms wagon; do one_case 車輪貼著鐵軌$P on-rails --case=$P --nocine --at=-400,400 --grace=9999 --calm & done
+wait
+one_case 車輪貼著鐵軌run on-rails --case=run --nocine --at=-400,400 --grace=9999 --calm &
+one_case 飛機掉下來 plane-fall --nocine --at=-400,400 --grace=9999 --calm &
+for P in gun,burst lob; do one_case 砲彈飛到底$P shell-land --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 wait
 one_case 隨機事件 random-events --nocine --at=-400,400 --grace=0 --calm &
 for P in deck muzzle; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --calm & done

@@ -442,7 +442,8 @@ func _pose(dt: float) -> void:
 		var fwd := vel.x * sin(yaw) + vel.z * cos(yaw)
 		_lean = lerpf(_lean, fwd * lean_rate, minf(1.0, dt * 4.0))
 		var kick := angle_difference(yaw, aim_yaw)
-		_body.rotation = Vector3.ZERO if is_static else Vector3(_slope.x + _tilt.x + _lean - recoil * 0.07 * cos(kick), 0.0, _slope.y + _tilt.z + recoil * 0.07 * sin(kick))
+		_body.rotation = Vector3.ZERO if is_static and not riding() else Vector3(      # 列車車廂也是「固定」的，但要順著鐵軌的坡度俯仰
+			_slope.x + _tilt.x + _lean - recoil * 0.07 * cos(kick), 0.0, _slope.y + _tilt.z + recoil * 0.07 * sin(kick))
 	if _tur:
 		_tur.rotation.y = angle_difference(yaw, aim_yaw) * (-1.0 if mirrored else 1.0)
 	if _arm:

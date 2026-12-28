@@ -11,6 +11,7 @@ const CLIMB := 0.5               # 爬矮坎的速度剩幾成
 static var pushed := -1
 
 const BUILDING_EIDS := ["c677", "h669", "r667", "m272", "fcp", "ost", "battgen", "mgb", "wach", "wachp"]
+const SHOVE := 3.0               # 剛摔在旁邊的飛機殘骸，每秒最多把人擠開幾公尺
 const SOLID_PARTS := ["hull", "annex", "gen", "sw", "comp"]
 
 ## 回傳建築／碉堡每個實體部位各自的本地外殼 [[part_key, AABB], ...]：主體與室外機／發電機房／配電箱各有獨立緊密碰撞框，不合併成一塊空氣牆
@@ -84,7 +85,7 @@ static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
 
 ## 要照真正的外框擋、不能只當成一個圓的：建築、碉堡，以及十公尺長的列車車廂（當成圓的話，車廂兩頭站得進去）
 static func _is_building_unit(o: Unit) -> bool:
-	return (o.kind != "" and "ygojr".contains(o.kind)) or BUILDING_EIDS.has(str(o.data.get("eid", "")))
+	return (o.kind != "" and "ygojr".contains(o.kind)) or BUILDING_EIDS.has(str(o.data.get("eid", ""))) or RailTraffic.on_rails(o)
 
 ## 回傳被硬擠而耗盡耐久的樹籬／鐵絲網／沙包／石牆的物件序號（沒有就是空的），呼叫的人負責把它打壞
 static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float) -> PackedInt32Array:
@@ -129,11 +130,16 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 		u.pos.x += dx / d * (m - d)
 		u.pos.z += dz / d * (m - d)
 	for o: Unit in units:                            # 其他單位、建築、工事、室外機與殘骸
-		if o == u or not is_instance_valid(o) or (o.data.get("air", false) and o.alive) or (flying and u.alive):
+		if o == u or not is_instance_valid(o) or (flying and u.alive):
+			continue
+		var plane: bool = o.data.get("air", false)
+		if plane and not o.has_meta("crashed"):      # 還在天上的不擋路，被打下來正往下掉的也一樣（以前打死就算擋路，殘骸從頭上掠過會把座機一路推走幾十公尺）
+			continue
+		if absf(o.pos.x - u.pos.x) > 42.0 or absf(o.pos.z - u.pos.z) > 42.0:
 			continue
 		if _is_building_unit(o) and o.data.get("root") is NodePath:
 			var rnode := o.get_node_or_null(o.data.root) as Node3D
-			if rnode and rnode.is_inside_tree() and o.pos.distance_to(u.pos) < 42.0:
+			if rnode and rnode.is_inside_tree():
 				for entry: Array in _unit_boxes(o):
 					var pk: String = entry[0]
 					if pk != "hull" and o.parts.has(pk) and _gone(o.parts[pk]):
@@ -145,8 +151,11 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 		var d := maxf(Vector2(dx, dz).length(), 1.0)
 		var m := radius + (0.6 if o.kind == "z" else 3.4)
 		if d < m:
-			u.pos.x += dx / d * (m - d)
-			u.pos.z += dz / d * (m - d)
+			var out := m - d
+			if plane:                            # 殘骸直接掉在座機旁邊：慢慢擠開，不會一下子跳出去
+				out = minf(out, SHOVE * dt)
+			u.pos.x += dx / d * out
+			u.pos.z += dz / d * out
 	if not flying:
 		Pits.block(u, radius * 0.7)              # 工事的坑口：走不進去，也就不會掉下去卡住
 	_cliff(u, map.terrain_data)

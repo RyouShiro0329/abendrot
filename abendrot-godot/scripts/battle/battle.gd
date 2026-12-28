@@ -19,6 +19,7 @@ var ai := EnemyAI.new()
 var theater := Theater.new()
 var events := BattleEvents.new()
 var gun_recon := GunRecon.new()
+var trains := TrainStrike.new()    # 行駛中的列車撞到座機
 var support := Support.new()
 var landing := Landing.new()
 var ambience := BeachAmbience.new()
@@ -149,6 +150,8 @@ func _ready() -> void:
 	theater.events = events
 	if not (DevArgs.has("nofoes") or Game.edit_layout):
 		add_child(events)
+		trains.combat = combat
+		add_child(trains)
 		gun_recon.battle = self
 		gun_recon.combat = combat
 		gun_recon.ai = ai

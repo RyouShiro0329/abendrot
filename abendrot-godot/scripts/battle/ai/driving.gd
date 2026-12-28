@@ -1,14 +1,9 @@
 class_name Driving
 extends RefCounted
 ## 敵方地面單位的移動：機動載具保持距離邊走邊打、平時沿小隊路線巡邏；特殊走位（誘敵後撤、側翼包抄、卡住繞路）；
-## Opel 卡車開車換位置；送葬列車沿鐵軌走。開火交給 gunnery.gd。
+## Opel 卡車開車換位置。開火交給 gunnery.gd，鐵軌上的在 rail_ride.gd。
 
 var ai: EnemyAI
-## 送葬列車走的鐵軌（舊版 l1ter.js 的 F.rail）
-static var RAIL: Array:            # 裝甲列車的路線（地圖的地理資料 MapGeo）
-	get:
-		return MapGeo.rail
-
 ## 特殊走位的目標點（沒有就回傳 INF）：繞路 ＞ 誘敵後撤 ＞ 側翼包抄
 func _special_goal(u: Unit, b: EnemyAI.Brain, d: float) -> Vector3:
 	var player := ai.combat.player
@@ -170,75 +165,6 @@ func _patrol(u: Unit, b: EnemyAI.Brain, dt: float) -> Vector3:
 	u.aim_yaw = rotate_toward(u.aim_yaw, u.yaw, 0.8 * dt)
 	u.pitch *= exp(-dt)
 	return want
-
-## 鐵軌上離某一點最近的位置（回傳沿著鐵軌的距離）、某個距離的座標與方向
-func _rail_near(x: float, z: float) -> float:
-	var best := 0.0
-	var best_d := INF
-	var run := 0.0
-	for i in RAIL.size() - 1:
-		var a := Vector2(RAIL[i][0], RAIL[i][1])
-		var c := Vector2(RAIL[i + 1][0], RAIL[i + 1][1])
-		var t := clampf((Vector2(x, z) - a).dot(c - a) / (c - a).length_squared(), 0.0, 1.0)
-		var dd := (a + (c - a) * t).distance_to(Vector2(x, z))
-		if dd < best_d:
-			best_d = dd
-			best = run + (c - a).length() * t
-		run += (c - a).length()
-	return best
-
-func _rail_at(dist: float) -> Array:
-	var run := 0.0
-	for i in RAIL.size() - 1:
-		var a := Vector2(RAIL[i][0], RAIL[i][1])
-		var c := Vector2(RAIL[i + 1][0], RAIL[i + 1][1])
-		var l := (c - a).length()
-		if dist <= run + l or i == RAIL.size() - 2:
-			var q := a + (c - a) * clampf((dist - run) / l, 0.0, 1.0)
-			return [q, atan2(c.x - a.x, c.y - a.y)]
-		run += l
-	return [Vector2.ZERO, 0.0]
-
-func _rail_length() -> float:
-	var run := 0.0
-	for i in RAIL.size() - 1:
-		run += Vector2(RAIL[i][0], RAIL[i][1]).distance_to(Vector2(RAIL[i + 1][0], RAIL[i + 1][1]))
-	return run
-
-## 送葬列車：沿鐵軌走。平時在整條線上來回巡邏；交戰時開到離座機最近的那一段，太遠就靠過去，進射程就停車開火。
-## 起步、煞車都很慢（每秒變 1.3 公尺，照舊版），所以會先滑一段才停。車輪被打掉就停
-func _rail(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> void:
-	var m := b.mem
-	var total := _rail_length()
-	if m.is_empty():
-		m.at = _rail_near(u.pos.x, u.pos.z)
-		m.dir = 1.0
-		m.v = 0.0
-	var wheels: Part = u.parts.get("whl")
-	var want := 0.0
-	if (wheels == null or wheels.alive) and u.mobile:
-		if b.squad.fighting:
-			var goal := clampf(_rail_near(ai.combat.player.pos.x, ai.combat.player.pos.z), 20.0, total - 20.0)
-			if d > float(b.spec.get("rng", 110.0)) * 0.8 and absf(goal - float(m.at)) > 1.0:
-				want = 5.0 * signf(goal - float(m.at))
-		else:
-			if float(m.at) <= 24.0:
-				m.dir = 1.0
-			elif float(m.at) >= total - 24.0:
-				m.dir = -1.0
-			want = 5.0 * float(m.dir)
-	m.v = move_toward(float(m.v), want, 1.3 * dt)
-	var speed := float(m.v)
-	m.at = clampf(float(m.at) + speed * dt, 0.0, total)
-	var q: Array = _rail_at(float(m.at))
-	var old_yaw := u.yaw
-	u.vel = Vector3((q[0].x - u.pos.x) / maxf(dt, 0.001), 0, (q[0].y - u.pos.z) / maxf(dt, 0.001)).limit_length(6.0)
-	u.pos.x = q[0].x
-	u.pos.z = q[0].y
-	u.yaw = float(q[1])
-	u.aim_yaw += u.yaw - old_yaw
-	if absf(speed) < 0.1:
-		ai.gunnery._emplacement(u, b, dt, d, bearing)
 
 ## 交戰時想保持的距離［近, 遠］
 func _range_band(u: Unit) -> Array:

@@ -4,14 +4,15 @@ extends RefCounted
 ## 「沿線多遠」從頭（0）量到尾（length）。超出頭尾的部分順著最後的方向直直延伸，車廂開出地圖邊緣時才有地方去。
 ## 列車怎麼開在 battle/armored_train.gd，軌道有沒有被佔住在 battle/rail_traffic.gd。
 
-const RAIL := 0.3                # 鐵軌面比地面高多少
+const RAIL := 0.32               # 鋼軌頂面比路基高多少（tools/map/build_map.py 畫鐵軌的高度）
 const SPAN := 1.5
 
 var length := 0.0
 var _q := PackedVector2Array()
 var _run := PackedFloat32Array() # 走到每一點時累計多遠
+var _y := PackedFloat32Array()   # 每一點的路基面高度；路線沒寫高度就是空的，改量地面
 
-## line＝[[x, z], …]
+## line＝[[x, z, 路基面高度], …]，高度可以不寫
 func _init(line: Array) -> void:
 	for p: Array in line:
 		var at := Vector2(float(p[0]), float(p[1]))
@@ -21,18 +22,26 @@ func _init(line: Array) -> void:
 				continue                 # 重複的點：方向算不出來
 			length += step
 		_q.append(at)
+		if p.size() > 2:
+			_y.append(float(p[2]))
 		_run.append(length)
 
 func usable() -> bool:
 	return _q.size() >= 2
 
+func _seg(s: float) -> int:
+	return clampi(_run.bsearch(s) - 1, 0, _q.size() - 2)
+
 func at(s: float) -> Vector2:
-	var i := clampi(_run.bsearch(s) - 1, 0, _q.size() - 2)
+	var i := _seg(s)
 	return _q[i].lerp(_q[i + 1], (s - _run[i]) / (_run[i + 1] - _run[i]))
 
-## 鐵軌面上的那一點。高度取前後 SPAN 公尺三點的中間值：鐵橋一段一段的橋面之間有一公尺寬的縫，照量到的高度走，車廂過橋時會跳一下
+## 鐵軌面上的那一點。地圖的路線自己帶著高度（和畫出來的鐵軌同一份）；沒帶的才量地面，取前後 SPAN 公尺三點的中間值：鐵橋一段一段的橋面之間有一公尺寬的縫，照量到的高度走，車廂過橋時會跳一下
 func on_rail(s: float) -> Vector3:
 	var p := at(s)
+	if _y.size() == _q.size():
+		var i := _seg(s)
+		return Vector3(p.x, lerpf(_y[i], _y[i + 1], clampf((s - _run[i]) / (_run[i + 1] - _run[i]), 0.0, 1.0)) + RAIL, p.y)
 	var h := [_ground(s - SPAN), Gfx.height(p.x, p.y), _ground(s + SPAN)]
 	h.sort()
 	return Vector3(p.x, h[1] + RAIL, p.y)

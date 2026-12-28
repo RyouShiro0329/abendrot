@@ -108,18 +108,18 @@ func _train() -> void:
 	var keep := [u.pos, u.yaw, b.mem, b.squad.fighting]
 	b.mem = {}
 	b.squad.fighting = false
-	var drive: RefCounted = bt.ai.driving
+	var drive: RefCounted = bt.ai.rail_ride
 	var lo := INF
 	var hi := -INF
 	var jerk := 0.0
 	var last := 0.0
 	for i in 5000:
-		drive._rail(u, b, 0.1, 999.0, 0.0)
+		drive.step(u, b, 0.1, 999.0, 0.0)
 		lo = minf(lo, float(b.mem.at))
 		hi = maxf(hi, float(b.mem.at))
 		jerk = maxf(jerk, absf(float(b.mem.v) - last))
 		last = float(b.mem.v)
-	var total: float = drive._rail_length()
+	var total: float = drive.path().length
 	say(hi - lo > total * 0.85 and jerk < 0.14, "列車在整條鐵路上來回，起步煞車都慢慢來", "走 %d／%d 公尺，每 0.1 秒最多變 %.2f" % [int(hi - lo), int(total), jerk])
 	u.pos = keep[0]
 	u.yaw = keep[1]

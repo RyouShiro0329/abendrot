@@ -1,6 +1,6 @@
 class_name RailTraffic
 extends RefCounted
-## 鐵軌上的狀況：有沒有列車還在跑、哪裡被殘骸或停著的車廂佔住、座機與車輛有沒有站在前面，以及新的列車可以從哪條路線的哪一頭開進來。
+## 鐵軌上的狀況：有沒有列車還在跑、哪裡被殘骸或停著的車廂佔住、車輛有沒有站在前面，以及新的列車可以從哪條路線的哪一頭開進來。
 ## 都用世界座標判斷，不看路線編號：好幾條路線會共用同一段軌道或互相交叉，停在交會處的殘骸兩邊都擋得到。
 
 const LANE := 3.4                # 車身半寬大約 1.5 公尺，兩節車廂的中心線靠近到這個距離就會擦到（側線的中心線離正線 6 公尺，不算）
@@ -44,13 +44,11 @@ static func half(u: Unit) -> float:
 	return out
 
 ## 佔住軌道的東西：[[一端, 另一端, 多近算擋到], …]。others＝自己的車廂（不算）。
-## rails＝true 只看鐵道車輛與它們的殘骸（撞上去就是火車相撞，一定要停住）；false 看座機、地面車輛與它們的殘骸（煞得住就煞）。
+## rails＝true 只看鐵道車輛與它們的殘骸（撞上去就是火車相撞，一定要停住）；false 看地面車輛與它們的殘骸（煞得住就煞）。座機不算：列車不為它煞車，直接撞過去（train_strike.gd）。
 ## around、reach：只看這附近的（開車時每秒要看好幾次，全場一百多台不必每次都查）
 static func bodies(combat: Combat, mine: Array[Unit], rails: bool, around := Vector3.ZERO, reach := INF) -> Array:
 	var out := []
 	var all: Array[Unit] = combat.units + combat.wrecks
-	if not rails and combat.player and combat.player.alive:
-		all.append(combat.player)
 	for u in all:
 		if not is_instance_valid(u) or absf(u.pos.x - around.x) > reach or absf(u.pos.z - around.z) > reach or mine.has(u) or on_rails(u) != rails:
 			continue
