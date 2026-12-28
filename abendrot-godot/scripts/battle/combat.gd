@@ -637,7 +637,7 @@ func kill(u: Unit, ammo: bool) -> void:
 				if _alive(u, k):
 					break_part(u.parts[k], Vector3.UP, true)
 	if not u.is_player:
-		noted.emit(c + Vector3(0, 2.5, 0), "擊毀" if ammo else "喪失戰鬥能力", "k")
+		noted.emit(c + Vector3(0, 2.5, 0), KillText.big(u, ammo), "k")
 		units.erase(u)
 		wrecks.append(u)
 	killed.emit(u, ammo)

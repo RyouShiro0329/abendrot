@@ -185,11 +185,11 @@ func _on_button(name: String, inside: bool) -> void:
 				map_open = false       # 派出去就關圖，才看得到「前往」「遭擊落」的橫幅
 		"brief": brief_open = not brief_open
 
-## 敵機被擊毀：擊毀數加一、出橫幅。座機被擊毀：留 1.5 秒看它垮下來，再出失敗畫面（照舊版）
+## 敵人被擊毀：擊毀數加一、出橫幅（寫什麼由 battle/kill_text.gd 決定）。座機被擊毀：留 1.5 秒看它垮下來，再出失敗畫面（照舊版）
 func _on_killed(u: Unit, ammo: bool) -> void:
 	if u != combat.player:
 		kills += 1
-		banner("敵機擊毀　彈藥殉爆" if ammo else "敵機失去戰力", true)
+		banner(KillText.banner(u, ammo), true)
 		return
 	get_tree().create_timer(1.5, false).timeout.connect(func(): over = true)
 
@@ -214,7 +214,7 @@ func note(at: Vector3, text: String, style: String) -> void:
 	if MessageFilter.warns(text):
 		banner(text)
 
-## 上方的橫幅。minor＝次要的（擊毀敵機），不會蓋掉剛出現的警告或任務訊息
+## 上方的橫幅。minor＝次要的（擊毀敵人），不會蓋掉剛出現的警告或任務訊息
 func banner(text: String, minor := false) -> void:
 	if not MessageFilter.shows(text) or (minor and _banner_hold > 0.0):
 		return

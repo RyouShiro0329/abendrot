@@ -180,6 +180,8 @@ one_case 聲音 sound --nocine --at=60,760 --grace=999 --allopt &
 one_case 按鍵配置編輯 layout-edit --nocine --editlayout &
 wait
 one_case 目標失去戰力 foe-down --nocine --at=-400,400 --grace=999 --calm --allopt &
+one_case 打掉的是什麼 kill-text --nocine --at=-400,400 --grace=999 --calm --allopt &
+one_case 敵砲挑部位 next-spot --nocine --at=-400,400 --grace=999 --calm --allopt &
 one_case 地圖左右 map-side --nocine --at=-30,-600 --grace=999 --calm &
 one_case 方位提示 pointers --nocine --nofoes --at=-400,400 --grace=999 --calm &
 one_case 飛機殘骸 wreck --nocine --at=-400,-600 --grace=999 --calm &

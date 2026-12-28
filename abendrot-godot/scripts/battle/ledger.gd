@@ -24,7 +24,7 @@ func add_xp(n: int) -> void:
 		combat.announced.emit("晉升　" + name)
 		Sound.i.chime(true))
 
-## 擊毀一台敵機
+## 打掉一個敵人
 func kill(u: Unit) -> void:
 	add_xp(int(Progress.KILL_XP.get(u.kind, 12)))
 	var n := int(Supply.KILL.get(u.kind, 1))
