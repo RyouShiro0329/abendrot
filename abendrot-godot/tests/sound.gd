@@ -213,6 +213,7 @@ func _rockets() -> void:
 	bt.ai.set_process(false)
 	var r: Rockets = bt.ai.rockets
 	var foe: Unit = bt.combat.units.filter(func(x: Unit) -> bool: return x != me and x.alive)[0]
+	r._shells.clear()                # 前面幾項打到一半的火箭砲齊射，不算進來
 	Sound.i.played.clear()
 	for k in 6:
 		r.launch(foe, me.pos + Vector3(150, 2, 0), me.pos + Vector3(randf_range(-8, 8), 0, 20), 0.7)
