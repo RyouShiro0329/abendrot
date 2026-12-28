@@ -261,7 +261,10 @@ func _recon() -> void:
 		return recon.plane == null)
 	say(recon.plane == null and recon.sent == sent + 1 and most[0] == 1 and _planes() == 0, "待太久會返航離場，同時只有一架", "起飛後 %.0f 秒離場，同時最多 %d 架" % [life, most[0]])
 	await process_frame
-	say(not is_instance_valid(plane) and not bt.ai._brains.has(plane) and not gun.has_fix(), "離場的飛機收乾淨、座標作廢", "")
+	var off: bool = not is_instance_valid(plane) or (not bt.combat.units.has(plane) and not bt.combat.wrecks.has(plane) and not bt.ai._brains.has(plane) and not plane.visible and not plane.alive)
+	say(off and not gun.has_fix(), "離場當下就不在戰場上、看不見，座標作廢", "")
+	await seconds(EnemyAI.LINGER + 1.0)         # 晚幾秒才真的刪掉：半空中的砲彈、鎖定可能還記得它（EnemyAI.withdraw）
+	say(not is_instance_valid(plane), "過 %.0f 秒真的刪掉" % EnemyAI.LINGER, "")
 	await _blocked("機庫全部沒電就不派", func() -> void:
 		for f in field:
 			if f.parts.has("gen"):
