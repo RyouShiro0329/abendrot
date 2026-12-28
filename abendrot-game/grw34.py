@@ -6,6 +6,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from pitline import *
 from vkit import rifled_barrel
 random.seed(34)
 FY=-1.0   # 坑底
@@ -16,9 +17,13 @@ cut(gd,lathe('ph',[(FY,1.75),(1,1.75)],(0,0,0),'y',28))
 cut(gd,box('niche',.9,.85,1.0,(-1.95,FY+.42,-.3),b=0))       # 發電機龕
 cut(gd,box('ramp',.9,1.2,2.2,(0,FY+.6,-2.4),b=0))            # 後方出入坡道
 reg(gd,'d',30,kind=0,id=70)
+# 坑壁、坑底、後方坡道與發電機龕的內襯（地形會照 emplace.js 的 dig 開出坑口）
+line([round_pit(0,0,1.76,FY),trench(0,-2.5,.9,2.0,FY,ends=(0,1)),trench(-1.95,-.3,.9,1.0,FY-.005,top=FY+.93)])
+floor_disc(0,0,1.75,FY);slope(0,.88,-1.55,FY+.01,-3.5,-.06)
+reg(box('nroof',.72,.06,1.1,(-2.15,FY+.9,-.3),b=0),'w',kind=6,id=88)      # 發電機龕的頂板（在地面下 10 公分）
 for k in range(30):                                          # 坑緣沙包
     a=2*pi*k/30
-    if abs(math.atan2(math.sin(a),math.cos(a))+pi/2)<.3:continue
+    if abs(math.atan2(math.sin(a),math.cos(a))+pi/2)<.3 or abs(math.atan2(math.sin(a),math.cos(a))+.95)<.16:continue      # 坡道口、輸送槽經過的地方不堆
     for l in range(2):reg(box('sb',.55,.22,.32,(math.cos(a)*1.95,.11+l*.2,math.sin(a)*1.95),(0,-a+pi/2+(l%2)*.1,0),b=.05,seg=1),'canvas',id=75)
 for k in range(16):a=2*pi*k/16;reg(box('wv',.05,abs(FY),.05,(math.cos(a)*1.72,FY/2,math.sin(a)*1.72),b=0),'w',kind=6,id=71)   # 坑壁木樁
 # ================= 轉盤座（固定）、控制箱、蓄電池 =================

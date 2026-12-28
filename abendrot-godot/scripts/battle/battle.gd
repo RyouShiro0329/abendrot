@@ -18,6 +18,8 @@ var rockets := Rockets.new()
 var ai := EnemyAI.new()
 var theater := Theater.new()
 var events := BattleEvents.new()
+var gun_recon := GunRecon.new()
+var trains := TrainStrike.new()    # 行駛中的列車撞到座機
 var support := Support.new()
 var landing := Landing.new()
 var ambience := BeachAmbience.new()
@@ -64,6 +66,7 @@ func _ready() -> void:
 	player.place(dz.x, dz.z, dz.yaw)
 	_wire(player)
 	fx.jolted.connect(_on_jolt)
+	Pits.clear()
 	if not (DevArgs.has("nofoes") or Game.edit_layout):
 		ai.map = map
 		if DevArgs.has("seed"):
@@ -91,6 +94,8 @@ func _ready() -> void:
 			_wire(u)
 			combat.units.append(u)
 			ai.enlist(u, f)
+		if not DevArgs.has("near"):        # 只留一台的拍照模式：等別台拿掉之後再挖，不然地上會留著空的洞
+			_dig(combat.units)
 
 	rig.view = view
 	rig.target = player
@@ -145,6 +150,13 @@ func _ready() -> void:
 	theater.events = events
 	if not (DevArgs.has("nofoes") or Game.edit_layout):
 		add_child(events)
+		trains.combat = combat
+		add_child(trains)
+		gun_recon.battle = self
+		gun_recon.combat = combat
+		gun_recon.ai = ai
+		gun_recon.theater = theater
+		add_child(gun_recon)
 	beach.combat = combat
 	beach.ai = ai
 	beach.shots = shots
@@ -226,6 +238,7 @@ func _ready() -> void:
 				u.queue_free()
 		combat.units.clear()
 		if target:
+			_dig([target])
 			if target.data.get("air", false):
 				target.fly_height = 0.0
 			player.place(target.pos.x, target.pos.z - 6.0, 0.0)
@@ -246,6 +259,11 @@ func _ready() -> void:
 					var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 30, 0), at - Vector3(0, 5, 0), Gfx.HIT_UNIT)
 					row += "#" if space.intersect_ray(q) else "."
 				print("［外形］", row)
+
+## 迫擊砲坑、托布魯克坑這類挖在地裡的工事：照坑口把地面剪開
+func _dig(units: Array) -> void:
+	Pits.dig(units)
+	map.terrain.open_pits()
 
 func clock() -> float:
 	return combat.clock

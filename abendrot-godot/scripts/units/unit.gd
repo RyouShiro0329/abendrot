@@ -63,6 +63,10 @@ var _burn_tick := 0.0
 
 static var _shapes := {}         # 模型 → 命中外形（同一種模型共用一份）
 
+## 任務目標的建築（機庫、油庫、指揮所、雷達站…）
+func is_building() -> bool:
+	return kind != "" and "yogj".contains(kind)
+
 ## 靠腿走路的（座機、多足機甲）：爬得上矮坎
 func has_legs() -> bool:
 	return not _legs.is_empty()
@@ -124,9 +128,9 @@ func _ready() -> void:
 		_leg_room = minf(_leg_room, l.room(body_height()))
 		groups[l.grp] = true
 	_leg_groups = groups.size()
-	# 混凝土工事與火砲陣地不會晃（主人 2026-12-19）：擺好之後就不必每幀更新
+	# 混凝土工事、火砲陣地與建築不會晃、不會跟著坡面歪（主人 2026-12-19）：擺好之後就不必每幀更新
 	var sp: Dictionary = data.get("sp", {}) if data.get("sp") is Dictionary else {}
-	is_static = data.get("kind", "") == "e" or sp.get("stat", false)
+	is_static = kind == "e" or is_building() or sp.get("stat", false)
 
 ## 命中外形：跟著模型動的靜態碰撞體。有簡化外形就用簡化的，沒有就用模型本身的三角形。
 func _add_hit_body(mi: MeshInstance3D, part: Part) -> void:
@@ -185,14 +189,35 @@ func wreck(ammo: bool) -> void:
 	clear_flag()
 	for k in parts:
 		(parts[k] as Part).set_burn(0.8 if ammo else 0.35)
-	var body_h := body_height()
-	var floats: bool = data.get("air", false) or data.get("hover", false)          # 飛機與漂浮型：機腹貼到地面為止
-	drop_target = 1.15 if is_player else (body_h - Wreckage.rest(self) if floats else (2.4 if data.get("biped", false) else (1.25 if not _legs.is_empty() else 0.04)))
-	tilt_target = Vector3(randf_range(-0.14, 0.14), 0, randf_range(-0.14, 0.14))
+	_come_down()
 	burn = 30.0 if ammo else 12.0
 	if not data.get("air", false):          # 飛行中被打掉的照原本的速度往前掉（battle/ai/flight_pose.gd）
 		vel = Vector3.ZERO
 	set_process(true)
+
+## 擊毀後車體往下掉多少、歪多少。建築、工事、火砲陣地是蓋在地上的，不是車輛：留在原地，不沉也不歪（主人 2026-12-27）
+func _come_down() -> void:
+	drop_target = 0.0
+	tilt_target = Vector3.ZERO
+	if is_static:
+		return
+	if on_rails():                                    # 車輪還卡在鐵軌上：只往旁邊歪一點，不會車頭插進地裡
+		tilt_target.z = 0.03 if randf() < 0.5 else -0.03
+		return
+	tilt_target = Vector3(randf_range(-0.14, 0.14), 0, randf_range(-0.14, 0.14))
+	if is_player:
+		drop_target = 1.15
+	elif data.get("air", false) or data.get("hover", false):          # 飛機與漂浮型：機腹貼到地面為止
+		drop_target = body_height() - Wreckage.rest(self)
+	elif data.get("biped", false):
+		drop_target = 2.4
+	else:
+		drop_target = 0.04 if _legs.is_empty() else 1.25
+
+## 在鐵軌上跑的（武裝列車、送葬列車）
+func on_rails() -> bool:
+	var sp: Dictionary = data.get("sp", {}) if data.get("sp") is Dictionary else {}
+	return kind == "r" or sp.get("mv", "") == "rail"
 
 ## 車體離地的高度
 func body_height() -> float:
@@ -361,6 +386,14 @@ func _gait(dt: float) -> void:
 func _ground_vehicle() -> bool:
 	return not is_static and not is_player and _legs.is_empty() and not data.get("air", false) and not data.get("hover", false) and kind != "r" and not riding()
 
+## 把「順著坡面傾斜」扣掉的變換（世界座標）：敵人命中螢幕用，那個畫面照主人定案的樣子畫，車身不跟著地面歪（ui/damage_view.gd）
+func unslope() -> Transform3D:
+	if _body == null or _slope == Vector2.ZERO:
+		return Transform3D.IDENTITY
+	var up := (_body.get_parent() as Node3D).global_transform
+	var level := Transform3D(Basis.from_euler(_body.rotation - Vector3(_slope.x, 0.0, _slope.y)).scaled_local(_body.scale), _body.position)
+	return up * level * _body.global_transform.affine_inverse()
+
 ## 身體高度、前傾、砲塔與火砲角度，再解出每條腿的關節
 func _pose(dt: float) -> void:
 	var on_slope := _ground_vehicle()
@@ -409,7 +442,8 @@ func _pose(dt: float) -> void:
 		var fwd := vel.x * sin(yaw) + vel.z * cos(yaw)
 		_lean = lerpf(_lean, fwd * lean_rate, minf(1.0, dt * 4.0))
 		var kick := angle_difference(yaw, aim_yaw)
-		_body.rotation = Vector3.ZERO if is_static else Vector3(_slope.x + _tilt.x + _lean - recoil * 0.07 * cos(kick), 0.0, _slope.y + _tilt.z + recoil * 0.07 * sin(kick))
+		_body.rotation = Vector3.ZERO if is_static and not riding() else Vector3(      # 列車車廂也是「固定」的，但要順著鐵軌的坡度俯仰
+			_slope.x + _tilt.x + _lean - recoil * 0.07 * cos(kick), 0.0, _slope.y + _tilt.z + recoil * 0.07 * sin(kick))
 	if _tur:
 		_tur.rotation.y = angle_difference(yaw, aim_yaw) * (-1.0 if mirrored else 1.0)
 	if _arm:

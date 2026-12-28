@@ -118,6 +118,7 @@ func _draw() -> void:
 	if texture:
 		draw_texture_rect(texture, full, false, Color(0.8, 0.8, 0.8))
 	var u := size.y / 26.0
+	MapArt.railway(self, map.key, _at, maxf(3.0, u * 0.2))
 	var fs := maxi(13, roundi(u * 0.62))          # 明體：照畫面大小，不必對齊 12 的倍數
 	var grid := Color(0.94, 0.9, 0.8, 0.18)
 	var cell := full.size / Vector2(MapGeo.cols, MapGeo.rows)
@@ -145,6 +146,8 @@ func _draw() -> void:
 	for e in combat.units:
 		if e.alive and e.data.get("air", false) and e.mobile:
 			MapMarks.aircraft(self, _at(e.pos.x, e.pos.z), MapGeo.arrow(sin(e.yaw), cos(e.yaw)), u * 0.05, AirAI.is_heli(e))
+		elif e.alive and e.kind == "r":
+			MapMarks.railcar(self, _at(e.pos.x, e.pos.z), MapGeo.arrow(sin(e.yaw), cos(e.yaw)), dot * 0.5, RailTraffic.is_loco(e))
 		elif e.alive:
 			draw_rect(Rect2(_at(e.pos.x, e.pos.z) - Vector2.ONE * dot / 2.0, Vector2.ONE * dot), Color(1, 0.62, 0.2) if support.marked.has(e) else Color(1, 0.35, 0.27))
 	for c: Vector3 in support.recon_cells:     # 偵察過的範圍：3×3 格

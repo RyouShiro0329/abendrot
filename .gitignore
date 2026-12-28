@@ -11,3 +11,6 @@ abendrot-godot/android/
 abendrot-godot/addons/google_signin/bin/
 abendrot-godot/android-plugin/build/
 abendrot-godot/android-plugin/.gradle/
+
+# 打包時才寫的版本編號（見 abendrot-godot/scripts/release.gd）
+abendrot-godot/apk_version.json

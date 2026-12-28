@@ -10,7 +10,8 @@ const CLIMB := 0.5               # 爬矮坎的速度剩幾成
 ## 上一次呼叫 block 時正頂著、還沒磨壞的線狀障礙物（樹籬、鐵絲網…）的序號；沒有是 -1
 static var pushed := -1
 
-const BUILDING_EIDS := ["c677", "h669", "r667", "m272", "fcp", "ost", "battgen"]
+const BUILDING_EIDS := ["c677", "h669", "r667", "m272", "fcp", "ost", "battgen", "mgb", "wach", "wachp"]
+const SHOVE := 3.0               # 剛摔在旁邊的飛機殘骸，每秒最多把人擠開幾公尺
 const SOLID_PARTS := ["hull", "annex", "gen", "sw", "comp"]
 
 ## 回傳建築／碉堡每個實體部位各自的本地外殼 [[part_key, AABB], ...]：主體與室外機／發電機房／配電箱各有獨立緊密碰撞框，不合併成一塊空氣牆
@@ -18,6 +19,11 @@ static func _unit_boxes(u: Unit) -> Array:
 	if u.has_meta("_obbs"):
 		return u.get_meta("_obbs")
 	var out: Array = []
+	for w: Array in u.data.get("walls", []):         # 外框裡有空地的建築：牆與機具一塊一塊記（tools/import_buildings.gd 的 walls）
+		out.append([w[0], AABB(Vector3(w[1], 0, w[2]), Vector3(w[3] - w[1], 1, w[4] - w[2]))])
+	if not out.is_empty():
+		u.set_meta("_obbs", out)
+		return out
 	var by_part := {}
 	var root := u.get_node_or_null(u.data.root) as Node3D if u.data.get("root") is NodePath else null
 	if root:
@@ -37,6 +43,15 @@ static func _unit_boxes(u: Unit) -> Array:
 		out.append([pk, by_part[pk]])
 	u.set_meta("_obbs", out)
 	return out
+
+## 這個部位的模型是不是已經不在原地了（飛走或整個炸光）
+static func _gone(p: Part) -> bool:
+	if p.alive:
+		return false
+	for m in p.meshes:
+		if is_instance_valid(m) and m.visible and m.has_node("Hit"):
+			return false
+	return true
 
 ## 把 u 推出旋轉矩形外殼（OBB，只在水平 XZ 平面處理）。在框內也沿最近那面牆推回外面。
 static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
@@ -68,8 +83,9 @@ static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
 	u.pos.z = out.z
 	return true
 
+## 要照真正的外框擋、不能只當成一個圓的：建築、碉堡，以及十公尺長的列車車廂（當成圓的話，車廂兩頭站得進去）
 static func _is_building_unit(o: Unit) -> bool:
-	return (o.kind != "" and "ygoj".contains(o.kind)) or BUILDING_EIDS.has(str(o.data.get("eid", "")))
+	return (o.kind != "" and "ygojr".contains(o.kind)) or BUILDING_EIDS.has(str(o.data.get("eid", ""))) or RailTraffic.on_rails(o)
 
 ## 回傳被硬擠而耗盡耐久的樹籬／鐵絲網／沙包／石牆的物件序號（沒有就是空的），呼叫的人負責把它打壞
 static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float) -> PackedInt32Array:
@@ -114,15 +130,20 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 		u.pos.x += dx / d * (m - d)
 		u.pos.z += dz / d * (m - d)
 	for o: Unit in units:                            # 其他單位、建築、工事、室外機與殘骸
-		if o == u or not is_instance_valid(o) or (o.data.get("air", false) and o.alive) or (flying and u.alive):
+		if o == u or not is_instance_valid(o) or (flying and u.alive):
+			continue
+		var plane: bool = o.data.get("air", false)
+		if plane and not o.has_meta("crashed"):      # 還在天上的不擋路，被打下來正往下掉的也一樣（以前打死就算擋路，殘骸從頭上掠過會把座機一路推走幾十公尺）
+			continue
+		if absf(o.pos.x - u.pos.x) > 42.0 or absf(o.pos.z - u.pos.z) > 42.0:
 			continue
 		if _is_building_unit(o) and o.data.get("root") is NodePath:
 			var rnode := o.get_node_or_null(o.data.root) as Node3D
-			if rnode and rnode.is_inside_tree() and o.pos.distance_to(u.pos) < 42.0:
+			if rnode and rnode.is_inside_tree():
 				for entry: Array in _unit_boxes(o):
 					var pk: String = entry[0]
-					if pk != "hull" and o.parts.has(pk) and not (o.parts[pk] as Part).alive:
-						continue                     # 已被打爆的室外機／發電機不再擋路
+					if pk != "hull" and o.parts.has(pk) and _gone(o.parts[pk]):
+						continue                     # 炸光、飛走的部位不再擋路；燒焦但還立在那裡的照樣擋
 					_obb_push(u, radius, rnode.global_transform, entry[1] as AABB)
 				continue
 		var dx := u.pos.x - o.pos.x
@@ -130,8 +151,13 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 		var d := maxf(Vector2(dx, dz).length(), 1.0)
 		var m := radius + (0.6 if o.kind == "z" else 3.4)
 		if d < m:
-			u.pos.x += dx / d * (m - d)
-			u.pos.z += dz / d * (m - d)
+			var out := m - d
+			if plane:                            # 殘骸直接掉在座機旁邊：慢慢擠開，不會一下子跳出去
+				out = minf(out, SHOVE * dt)
+			u.pos.x += dx / d * out
+			u.pos.z += dz / d * out
+	if not flying:
+		Pits.block(u, radius * 0.7)              # 工事的坑口：走不進去，也就不會掉下去卡住
 	_cliff(u, map.terrain_data)
 	return broken
 
@@ -155,15 +181,39 @@ static func _wall(u: Unit, radius: float, p: Dictionary, dt: float, moving: floa
 	p.hp -= (90.0 if heavy else 60.0) * dt
 	return p.hp <= 0.0
 
+## 夾在深水與陡坡中間的河岸（例如海岸線鐵橋西端的路堤腳下）：往上爬不動、往外是深水，會變成走進去就出不來的地方。
+## 旁邊幾公尺內有深水時，被陡坡或深水擋下來之後，改找一個大致走平的方向沿著水邊走（斜著上坡最多 GENTLE），不踩進深水。找不到就停在原地。
+## 只限水邊：海崖也這樣做的話，貼著崖面橫走會滑到緩坡小徑上，等於翻得過去。
+const SHORE := 5.0
+const GENTLE := 0.3              # 每公尺升高多少
+static func _along(from: Vector3, to: Vector3, t: TerrainData) -> Vector2:
+	var at := Vector2(from.x, from.z)
+	var wet := range(8).any(func(i: int) -> bool:
+		var p := at + Vector2.RIGHT.rotated(i * PI / 4.0) * SHORE
+		return t.deep(p.x, p.y))
+	if not wet:
+		return at
+	var h := t.height(at.x, at.y)
+	var step := Vector2(to.x, to.z) - at
+	for i in range(1, 10):
+		for turn: float in [i * 0.2, -i * 0.2]:
+			var out := at + step.rotated(turn)
+			if t.height(out.x, out.y) - h <= step.length() * GENTLE and not t.deep(out.x, out.y):
+				return out
+	return at
+
 ## 深水進不去；陡坡只擋往上走；太陡的坡（每公尺升高超過 1.1 公尺）沿著邊滑開；矮坎有腿的慢慢爬
 static func _cliff(u: Unit, t: TerrainData) -> void:
 	var last := u.last_pos if u.last_pos != Vector3.INF else u.pos
 	var d := Vector2(u.pos.x - last.x, u.pos.z - last.z).length()
 	var flying: bool = u.data.get("air", false)
 	if not flying and not u.data.get("amph", false) and t.deep(u.pos.x, u.pos.z) and not t.deep(last.x, last.z):
-		u.pos.x = last.x
-		u.pos.z = last.z
+		var side := _along(last, u.pos, t) if u.has_legs() and t.steep(last.x, last.z) else Vector2(last.x, last.z)
+		u.pos.x = side.x
+		u.pos.z = side.y
 		u.vel *= 0.3
+		u.last_pos = u.pos
+		return
 	if d > 0.0001 and d < 3.0:
 		var h0 := t.height(last.x, last.z)
 		var rise := t.height(u.pos.x, u.pos.z) - h0
@@ -172,9 +222,10 @@ static func _cliff(u: Unit, t: TerrainData) -> void:
 			u.pos.x = lerpf(last.x, u.pos.x, CLIMB)
 			u.pos.z = lerpf(last.z, u.pos.z, CLIMB)
 		elif t.steep(u.pos.x, u.pos.z) and rise > 0.005:
-			u.pos.x = last.x
-			u.pos.z = last.z
-			u.vel *= 0.3
+			var side := _along(last, u.pos, t)
+			u.pos.x = side.x
+			u.pos.z = side.y
+			u.vel *= 0.3 if side == Vector2(last.x, last.z) else 0.8
 		else:
 			var up := func(x: float, z: float) -> bool: return (t.height(x, z) - h0) / maxf(0.0001, Vector2(x - last.x, z - last.z).length()) > 1.1
 			if up.call(u.pos.x, u.pos.z):

@@ -19,3 +19,37 @@ static func ground(t: TerrainData) -> ImageTexture:
 	img.flip_y()                                   # 底圖第一列是南邊；小地圖北邊朝上
 	img.flip_x()                                   # 底圖第一欄是 -x，也就是東邊
 	return ImageTexture.create_from_image(img)
+
+static var _tracks := {}                          # 地圖代號 → 每條鐵路的折線
+
+## 在地圖上標出鐵路：黑底白段的鐵路圖例（主人 2026-12-27：看不出地圖上有鐵軌）。at 把世界的 x、z 換成畫面位置，w 是線寬（像素）
+static func railway(on: CanvasItem, map_key: String, at: Callable, w: float) -> void:
+	if not _tracks.has(map_key):
+		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/%s/map.json" % map_key))
+		var geo: Dictionary = info.get("geo", {})
+		_tracks[map_key] = geo.get("tracks", [])
+	for line: Array in _tracks[map_key]:
+		var pts := PackedVector2Array()
+		for p: Array in line:
+			var q: Vector2 = at.call(float(p[0]), float(p[1]))
+			if pts.is_empty() or pts[-1].distance_to(q) >= w * 1.5 or p == line[-1]:      # 縮得很小時不必每一點都畫
+				pts.append(q)
+		if pts.size() < 2:
+			continue
+		on.draw_polyline(pts, Color(0.1, 0.085, 0.07), w)
+		var dashes := PackedVector2Array()
+		var run := 0.0
+		var step := w * 2.6
+		for i in pts.size() - 1:
+			var a := pts[i]
+			var d := pts[i + 1] - a
+			var l := d.length()
+			var s := 0.0
+			while s < l:
+				var e := minf(l, s + step - fmod(run + s, step) + 0.001)      # 這一段（白或黑）到哪裡結束
+				if int((run + s) / step) % 2 == 0:
+					dashes.append_array([a + d * (s / l), a + d * (e / l)])
+				s = e
+			run += l
+		if not dashes.is_empty():
+			on.draw_multiline(dashes, Color(0.93, 0.9, 0.82), w * 0.5)

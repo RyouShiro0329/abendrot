@@ -58,11 +58,17 @@ func _run() -> void:
 			_say(acts.has("move"), "會動的有移動鍵", str(e.file))
 		if acts.has("fire"):
 			with_fire += 1
+		_say(acts.has("lamp") == BookLamp.has(u), "有探照燈的才有照明鍵", str(e.file))
 		for a: String in acts:
 			page._pick_act(a)
 			await _wait(8)
+			if a == "lamp":
+				_say(page.demo.lamp._look.beam.visible, "按照明就看得到光柱", str(e.file))
 			_say(is_finite(u.pos.x) and is_finite(u.pos.z) and is_finite(u.aim_yaw) and is_finite(u.pitch), "動作播完位置與姿勢是有效的數字", "%s／%s" % [e.file, a])
 		page._pick_act("stop")
+		if BookLamp.has(u):
+			await _wait(2)
+			_say(not page.demo.lamp._look.beam.visible, "靜止時燈是熄的", str(e.file))
 		for k: String in page._buttons.part:
 			page._pick_part(k)
 			await _wait(2)
@@ -72,7 +78,7 @@ func _run() -> void:
 		_say(page._info.get_child_count() >= 2, "說明欄有內容", str(e.file))
 		for k: String in (BookData.note(str(e.file)).get("parts", {}) as Dictionary):
 			_say(u.parts.has(k) or u.parts.keys().any(func(pk: String) -> bool: return pk.begins_with(k)), "文字正本寫到的部位（或那一組部位）真的存在", "%s 的 %s" % [e.file, k])
-	_say(seen >= 69, "百科列出全部單位", "只有 %d" % seen)
+	_say(seen >= 72, "百科列出全部單位", "只有 %d" % seen)
 	for f: String in (BookData.text().units as Dictionary):
 		_say(page.entries.any(func(e: Dictionary) -> bool: return e.file == f), "文字正本寫到的單位真的存在", f)
 	# 車體裝甲用各單位自己的值（主人 2026-12-23）：正面＝資料值，側面六成、背面三成五、頂面四成。重戰車要比機車硬很多
@@ -113,8 +119,8 @@ func _run() -> void:
 	page._pick_cat("leg")
 	page._pick_unit("totengraeber_ausf_a")
 	await _wait(2)
-	var ws: Array = page.demo._weapons
-	_say(ws.size() == 2 and ws[0].kind == "gun" and ws[1].kind == "burst", "主砲和機槍是兩件各自的武器", str(ws.map(func(w: BookDemo.Weapon) -> String: return w.kind)))
+	var ws: Array = page.demo.guns.weapons
+	_say(ws.size() == 2 and ws[0].kind == "gun" and ws[1].kind == "burst", "主砲和機槍是兩件各自的武器", str(ws.map(func(w: BookFire.Weapon) -> String: return w.kind)))
 	page._pick_act("fire")
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 6000:

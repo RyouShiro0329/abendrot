@@ -100,7 +100,7 @@ func _step_waves(dt: float, on_beach: bool) -> void:
 	_next_wave -= dt
 	if on_beach and _next_wave <= 0.0 and not battle.landing.active and _afloat() < 3:
 		_next_wave = randf_range(9.0, 15.0)
-		var x := _free_x([player.pos.x], 25.0)
+		var x := _free_x(_lanes_in_use(), 25.0)
 		if not is_nan(x):
 			var boat := LandingCraft.new()
 			boat.stow()
@@ -113,6 +113,16 @@ func _step_waves(dt: float, on_beach: bool) -> void:
 		if r.done:
 			_waves.erase(r)
 			_taken.erase(r.x)
+
+## 現在有人在用的航道：座機腳下、座機那艘船、一起搶灘的船隊（靠岸的位置與現在的位置都算，掉頭時會往旁邊偏）
+func _lanes_in_use() -> Array[float]:
+	var out: Array[float] = [combat.player.pos.x]
+	if is_instance_valid(battle.landing.craft):
+		out.append(battle.landing.craft.position.x)
+	for r: CraftRun in _waves + battle.landing.fleet.runs:
+		out.append(r.x)
+		out.append(r.craft.position.x)
+	return out
 
 ## 還沒離開的登陸艇（和座機一起上岸的也算），殘骸不算
 func _afloat() -> int:

@@ -114,6 +114,13 @@ const EFFECT := {
 	"trk": "行走機構。打斷就趴窩，原地變成固定砲台。",
 }
 
+## 飛機的同一種部位，結果和地面車輛不一樣（battle/ai/enemy_ai.gd、battle/ai/air.gd）
+const AIR := {
+	"gun": "武器。打掉後這一具不能再開火；全部的武器都沒了就墜毀。",
+	"eng": "引擎。打掉後失去動力，墜毀。",
+	"key": "它唯一的眼睛。打掉就看不見路，不能再標定座標，墜毀。",
+}
+
 ## 「打掉之後會怎樣」：從遊戲規則算出來的一句話
 static func effect(u: Unit, key: String) -> String:
 	var p: Part = u.parts.get(key)
@@ -121,7 +128,11 @@ static func effect(u: Unit, key: String) -> String:
 		return ""
 	if p.main:
 		return "本體。耐久歸零就是擊毀。" + ("裝甲分正面、側面、背面、頂面，繞到側後方比較好打穿。" if _faced(u, p) else "")
+	if Hanging.lifts(p):
+		return "升力來源。打掉就失去升力，墜毀。"
 	var role := role_of(u, key)
+	if u.data.get("air", false) and AIR.has(role):
+		return AIR[role]
 	if EFFECT.has(role):
 		return EFFECT[role]
 	if p.kind == "fan":

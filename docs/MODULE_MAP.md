@@ -37,9 +37,9 @@
 | `undertaker.py` | 送葬者低矮砲塔 `u_tur`、火箭莢艙 `u_pod` |
 | `tank_art.py` | 守墓人 `t_*`、喪鐘榴彈砲 `a_*` |
 | `rkmount.py` | 座機火箭莢艙臂座 `p_rkmR`、`p_rkmL` |
-| `fort.py` | 機槍碉堡 `g_hull`、`g_mg` |
+| `fort.py` | 機槍碉堡 `g_hull`、`g_mg`（Godot 版 2026-12-28 起改用 `mgb.py`） |
 | `newunits.py` | 八八型反戰車砲 `k_*`、斷頭台 `h_*`、肩掛飛彈 `s_pod`、座機背部飛彈架 `p_msl` |
-| `quad.py` | 四聯裝防空機槍 `q_*` |
+| `quad.py` | 四聯裝防空機槍 `q_*`（Godot 版 2026-12-28 起改用 `q151.py`） |
 | `indep.py` | 拆掉共用：坦克專用砲塔與主砲 `t_tur`／`t_gun`／`t_opt`／`t_mg`、榴彈砲測距儀 `a_opt`、送葬者專用車體與腿 `u_*` |
 | `backgun.py` | 敵方背掛榴彈砲 `b_how`、座機背掛曲射砲 `p_how` |
 | `igel.py` | 雜魚刺蝟自爆輪 `z_whl`（輪胎，遊戲內滾動）、`z_hub`（炸藥艙） |
@@ -49,13 +49,22 @@
 | `drone.py` | 空中雜魚無人機 `d_hull`（機身與導管）、`d_prop`（槳葉，四組共用）、`d_gun` |
 | `bomber.py` | 俯衝轟炸無人機 `b_hull`、`b_wingL`／`b_wingR`（含尾桁）、`b_prop`、`b_bomb` |
 | `spider.py` | 地面雜魚四足爬蟲 `n_body`、`n_tur`、`n_gun`、腿 `n_up`／`n_lo`／`n_ft` |
-| `train.py` | 武裝導彈列車 `r_loco`、`r_ltur`、`r_lgun`、車廂底盤 `r_deck`（三節共用）、砲車 `r_gtur`／`r_ggun`、導彈車 `r_ers`／`r_rkt`、防空車 `r_ftur`／`r_fgun`、燃料庫 `y_dep` |
+| `train.py` | 燃料庫 `y_dep`（列車已搬到 `pzug.py`） |
+| `pzug.py` | 武裝列車（2026-12-27 整列重做，每節獨立車體）：機關車 `r_loco`、機槍塔 `r_ltur`／`r_lgun`；砲車 `r_gdeck`、`r_gtur`、`r_ggun`；防空車 `r_fdeck`、`r_ftur`、`r_fgun`；導彈車 `r_mdeck`、`r_ers`（豎起架）、`r_rkt`（導彈） |
+| `tz.py` | 送葬列車（整台重做）：鐵軌 `tz_rail`、車體 `tz_body`、輪軸 `tz_whl`、砲塔 `tz_tur`、機砲 `tz_gun` |
+| `../blender/rkit.py` | 鐵道車輛共用零件：裝甲殼、側板、有輪緣的車輪、轉向架、車端緩衝器與連結器、車底構架 |
 | `silo.py` | 導彈基地 `o_silo`、`o_door`（井蓋）、`o_rkt`（彈道導彈）、雷達站 `j_mast`、`j_dish` |
 | `gen4.py` | 第四代 Götterdämmerung：`g4_hull`、`g4_core`（反應爐）、`g4_rtur`、`g4_rail`（軌道砲）、`g4_cap`（電容組）、`g4_rad`（散熱片）、`g4_beam`（光束砲）、`g4_up/lo/ft` |
 | `longgun.py` | 座機 88 長砲管 `p_c88`（機匣）、`p_b88`（砲管）；手臂種類肩部 `p_shHR`／`p_shHL`（重型臂）、`p_shLR`／`p_shLL`（輕型臂） |
 | `addon.py` | 座機加掛裝甲 `p_adF`（正面）、`p_adSR`／`p_adSL`（兩側） |
 | `scout.py` | 偵察型窺伺者（氣墊偵察艇）`s_hull`、`s_fan`、`s_prop`、`s_tur`、`s_gun`、`s_mast` |
 | `plane.py` | 空投運輸機 `x_plane`、螺旋槳 `x_prop`（1/5 比例建模，`hq.js` 的 `transport()` 放大 5 倍；配色 `PAL.air`） |
+| `tv.py`、`rb.py`、`th.py` | 第一代飛機翻新（2026-12-28）：報死鳥觀測機 `tv_*`、渡鴉攻擊機 `rb_*`、鬼臉天蛾雙旋翼直升機 `th_*` |
+| `tvp.py`、`thp.py` | 報死鳥、鬼臉天蛾的「試做版本」`tvp_*`、`thp_*`：歸第三代，先只放百科 |
+| `opel.py` | 3.7 公分 FlaK 36 的 Opel 卡車 `op_*`（千斤頂 `op_jack` 獨立，開車時往上收） |
+| `q151.py`、`mgb.py` | Flakvierling 151 四聯機槍 `qv_*`；MG-Bunker 環形射口機槍碉堡 `mb_*` |
+| `wach.py` | 哨站 `wt_*`：木造塔、武器、屋頂探照燈、發電機 |
+| `../blender/check_*.py` | 出廠檢查：砲塔 360 度掃掠、碉堡與四聯機槍的射口、Opel 的俯仰、哨站、大黃蜂 |
 
 ## 其他
 

@@ -77,6 +77,66 @@ static func find(u: Unit, space: PhysicsDirectSpaceState3D, eye: Eye, speed: flo
 			hidden = best
 	return hidden
 
+## 打掉一個部位之後該換打哪裡，依打掉的效果排：武器（打光就喪失戰力）→ 會殉爆、會停擺的 → 本體 → 其他（腿、輪子）
+const ARMS := ["tur", "gun", "mg", "podL", "podR", "ant", "opt"]
+const VITAL := ["ammo", "fuel_tank", "mag", "core", "cap", "power", "fab", "repair", "pump", "pipe"]
+
+static func worth(u: Unit) -> Array:
+	var arms := []
+	var vital := []
+	var rest := []
+	var roles := {}
+	for x: Array in Spec.of(u).get("P", []):
+		roles[str(x[0])] = str(x[4])
+	for k: String in u.parts:
+		var p: Part = u.parts[k]
+		if not p.alive or p.main:
+			continue
+		if ["key", "gun", "brain", "tur", "feed"].has(roles.get(k, "")) or ARMS.has(k):
+			arms.append(k)
+		elif k == "eng" or k == "amm" or roles.get(k, "") == "pow" or VITAL.any(func(f: String) -> bool: return p.flag(f)):
+			vital.append(k)
+		else:
+			rest.append(k)
+	var hull := ["hull"] if u.parts.has("hull") and u.hull().alive else []
+	return arms + vital + hull + rest
+
+## 普通目標（不是打不穿的工事）：照 worth 的順序，挑第一個看得到、打得穿、而且夠大塊的部位，回傳 {key, at}。
+## 都不理想就退而求其次：看得到、打得穿但很細的 → 看得到的 → 什麼都沒有回傳空的。被燒焦的殘件擋住的點不會選到
+static func next(u: Unit, space: PhysicsDirectSpaceState3D, eye: Eye, speed: float, pen: float, own: Array[RID]) -> Dictionary:
+	var thin := {}
+	var any := {}
+	for k: String in worth(u):
+		var p: Part = u.parts[k]
+		for q in _samples(p):
+			var from := eye.to(q)
+			var h := _ray(space, from, q, speed, own)
+			if h.is_empty() or (h.collider as Object).get_meta("part", null) != p or _covered(u, space, from, h.position, speed, own):
+				continue
+			var got := {"key": k, "at": h.position}
+			if any.is_empty():
+				any = got
+			var d := _heading(from, h.position, speed)
+			if Pierce.judge(pen, p.armor, clampf(-(h.normal as Vector3).dot(d), 0.12, 1.0)) != Pierce.THROUGH:
+				continue
+			if _broad(p, space, from, h.position, speed, own) >= 2:
+				return got
+			if thin.is_empty():
+				thin = got
+	return thin if not thin.is_empty() else any
+
+## 瞄準點周圍四點有幾點也打在同一個部位上（砲管這種細長的只有一兩點）
+static func _broad(p: Part, space: PhysicsDirectSpaceState3D, from: Vector3, at: Vector3, speed: float, own: Array[RID]) -> int:
+	var d := _heading(from, at, speed)
+	var side := d.cross(Vector3.UP).normalized() * AROUND
+	var up := side.cross(d).normalized() * AROUND
+	var n := 0
+	for o: Vector3 in [side, -side, up, -up]:
+		var h := _ray(space, from, at + o, speed, own)
+		if not h.is_empty() and (h.collider as Object).get_meta("part", null) == p:
+			n += 1
+	return n
+
 ## 這個部位的這一點，從 eye 打不打得到
 static func visible(u: Unit, key: String, space: PhysicsDirectSpaceState3D, eye: Eye, at: Vector3, speed: float, own: Array[RID]) -> bool:
 	return at.is_finite() and _hit(u.parts[key], space, eye.to(at), at, speed, own).is_finite() and not _covered(u, space, eye.to(at), at, speed, own)

@@ -25,6 +25,7 @@ func build(map_key: String) -> void:
 	terrain.build(terrain_data)
 	Gfx.terrain = terrain
 	var surface := Gfx.surface_material([0, 0, 0, 0, 0, 0, 0, 0])   # 場景物件的顏色都直接存在頂點上，用不到色票
+	var bare := Gfx.ident_material(0, 0.0)                           # 編號和地面一樣（0）：不描邊
 	for f in DirAccess.get_files_at(dir):
 		f = f.trim_suffix(".remap")
 		if not (f.begins_with("props_") and f.ends_with(".scn")):
@@ -32,7 +33,7 @@ func build(map_key: String) -> void:
 		var part: Node3D = load(dir + f).instantiate()
 		add_child(part)
 		for p: Node3D in part.get_children():
-			var ident := Gfx.ident_material(Gfx.next_obj(), 0.0)
+			var ident := bare if p.get_meta("prop").has("bare") else Gfx.ident_material(Gfx.next_obj(), 0.0)
 			if p is MeshInstance3D:
 				Gfx.dress(p, surface, ident)
 			for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):

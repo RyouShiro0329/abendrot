@@ -9,7 +9,7 @@
     --static-parts sh_hull,sh_eng,sh_trl \
     --static-offset sh_trl=0,0.90,-2.75
 """
-import argparse, math, sys
+import argparse, math, os, re, sys
 import bpy
 
 def parse_vec(s):
@@ -44,8 +44,9 @@ def main():
     static_off = parse_offsets(args.static_offset)
     ignore_pf = tuple(args.ignore_prefix)
 
-    src = open(args.py_file, encoding='utf-8').read().split('bpy.context.view_layer.update()')[0]
-    ns = {'__file__': args.py_file}
+    # 只跑建模的部分，不跑最後的烘焙與存檔：存檔會把整台縮成一半，量出來的就不對，還會改到 bl.js
+    src = re.split(r"\n(?=if __name__|save\(\)|bpy\.context\.view_layer\.update\(\))", open(args.py_file, encoding='utf-8').read())[0]
+    ns = {'__file__': os.path.abspath(args.py_file)}
     exec(src, ns)
     bpy.context.view_layer.update()
 
@@ -100,6 +101,8 @@ def main():
                         hits[key][1] = deg
                         hits[key][2] += 1
 
+    if not tur_objs or not static_objs:
+        sys.exit('沒有東西可以檢查：零件名稱打錯了（砲塔 %d 個、車體 %d 個）' % (len(tur_objs), len(static_objs)))
     n_ang = len(range(0, 360, args.step))
     print(f'=== 砲塔 360° 旋轉穿模檢查：{args.py_file}（{n_ang} 角度） ===')
     if hits:

@@ -192,6 +192,8 @@ func _on_google_fail(message: String) -> void:
 	S.busy = false
 
 func _ghost() -> String:
+	if S.user != null:                 # 已經有帳號就不建新的，不然會把綁好的 Google 換掉
+		return "已經登入了"
 	var r := await _http(AUTH + "signUp?key=" + _key(), HTTPClient.METHOD_POST, {"returnSecureToken": true})
 	if int(r.code) != 200:
 		return _err(r)

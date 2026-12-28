@@ -96,9 +96,9 @@ func _armor(p: Part, n: Vector3) -> float:
 		a = 60.0 if tank else 45.0
 	return a * (0.75 if u.data.get("hover", false) else 1.0)
 
-## 一發直射彈命中某個部位。pen 穿深、dmg 傷害、n 命中面的法線、dir 彈道方向、at 命中點、big＝主砲等級的大口徑；
+## 一發直射彈命中某個部位。pen 穿深、dmg 傷害、n 命中面的法線、dir 彈道方向、at 命中點、big＝主砲等級的大口徑；mine＝座機打的；
 ## src＝誰打的（數據報告用：座機的武器名稱，或敵方單位、地雷等的名稱）；blunt＝高爆彈（碰到就炸，不會跳彈）
-func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, _by: Unit = null, src := "", blunt := false) -> void:
+func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, mine := false, src := "", blunt := false) -> void:
 	var u := p.unit
 	var tell := not u.is_player and u.alive           # 殘骸被打到還是有火花與聲音，但不跳字（主人 2026-12-26）
 	if not p.alive and u.alive and not u.is_player:
@@ -109,8 +109,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	var result := Pierce.judge(pen, _armor(p, n), ca, wall, blunt)
 	var held := result != Pierce.THROUGH               # 沒打穿
 	var d := dmg * randf_range(0.85, 1.15)
-	var from_player := _by != null and _by.is_player
-	if from_player and not u.is_player:
+	if mine and not u.is_player:
 		if p == focus and Progress.has("f6"):
 			d *= 1.1                                  # 弱點分析
 		if not big and Progress.has("sX") and ai and ai.brain(u):
@@ -175,13 +174,13 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	var shock := SHOCK if u.alive and not p.main and not held and big else 0.0      # 大口徑打穿外掛部位，震波也傷到車體
 	if u.is_player:
 		stats.took(src, d * (1.0 + shock))
-	elif from_player and u.alive:
+	elif mine and u.alive:
 		stats.dealt(src, d * (1.0 + shock))
 	p.hp -= d
 	last_result = result
 	if p.down and big and not held:
 		p.fix = 0.0                                   # 停擺的部位又被大口徑打穿：應急從頭來
-	if from_player and big and not held and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < Progress.rack_chance():
+	if mine and big and not held and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < Progress.rack_chance():
 		p.hp = 0.0                                    # 彈藥架獵手
 		noted.emit(at + Vector3(0, 1.5, 0), "彈藥架命中", "r")
 	if not u.is_player and u.alive:
@@ -319,11 +318,32 @@ func _solid(mi: MeshInstance3D, on: bool) -> void:
 func refit(p: Part) -> void:
 	p.torn = false
 	p.alive = true
+	p.light(true)
 	p.mend(1.0)
 	for mi in p.meshes:
 		if is_instance_valid(mi):
 			mi.visible = true
 			_solid(mi, true)
+
+## 整個部位飛出去，掛在它身上的東西跟著一起掉（battle/hanging.gd）
+func _come_off(p: Part, vel: Callable) -> void:
+	for m in Hanging.loose(p):                       # 不算部位的零件：飛出去的是複製品，本尊藏起來（和裝甲板一樣，敵人命中螢幕照著本尊的位置畫）
+		fx.debris.throw(Wreckage.copy(m, m.mesh, p.unit.obj), vel.call())
+		m.visible = false
+	for q: Part in [p] + Hanging.parts(p):
+		q.alive = false
+		q.hp = 0.0
+		for m in q.meshes.duplicate():
+			_detach(q, m, vel.call())
+
+## 還架著砲的砲架：燒黑、卡死在原地，不再擋砲彈（後面的砲、控制櫃才打得到）
+func _seize(p: Part) -> void:
+	p.set_burn(0.85)
+	for m in p.meshes:
+		for b in m.get_children():
+			if b is StaticBody3D:
+				p.unit.hit_rids.erase(b.get_rid())
+				b.queue_free()
 
 ## 部位被打掉。依部位種類決定後果：腿斷裂、風扇墜落、履帶斷、彈藥殉爆、裝甲板脫落、砲塔癱瘓或殉爆、火箭莢艙殉爆、引擎起火…
 func break_part(p: Part, dir: Vector3, quiet := false) -> void:
@@ -372,16 +392,15 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		shaken.emit(0.4)
 		if not quiet:
 			noted.emit(c, p.label + " 斷裂", "r")
-	elif p.kind == "fan":
-		for m in p.meshes.duplicate():
-			_detach(p, m, vel.call())
+	elif p.kind == "fan" or Hanging.lifts(p):
+		_come_off(p, vel)
 		u.lost += 1
 		u.tilt_target.x += 0.12 if float(p.info.get("z", 0)) > 0.0 else -0.12
 		u.tilt_target.z += -0.12 if float(p.info.get("side", 0)) > 0.0 else 0.12
 		shaken.emit(0.35)
 		if not quiet:
 			noted.emit(c, p.label + " 摧毀", "r")
-		if u.lost > 1 or p.flag("crash"):
+		if u.lost > 1 or p.flag("crash") or Hanging.lifts(p):
 			u.mobile = false
 			u.drop_target = (u.body_height() if u.data.get("air", false) else float(u.data.get("bodyH", 1.0))) - Wreckage.rest(u)
 			if not quiet:
@@ -527,8 +546,10 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 					noted.emit(u.hull().center(), "油料起火　殉爆", "r")
 					kill(u, true))
 	else:
-		for m in p.meshes.duplicate():
-			_detach(p, m, vel.call())
+		if Hanging.carries_gun(p):
+			_seize(p)
+		else:
+			_come_off(p, vel)
 		if not quiet:
 			noted.emit(c, p.label + " 摧毀", "r")
 	if not u.is_player and u.alive and not _armed(u):
@@ -650,6 +671,8 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 	var node := map.take_prop(i)
 	for b in node.find_children("*", "StaticBody3D", true, false):
 		b.queue_free()
+	if p.has("ruin"):
+		_leave_ruin(node, p)
 	if p.kind == "tree":
 		fx.debris.throw(node, Vector3(randf_range(-1, 1), 2, randf_range(-1, 1)))
 	else:
@@ -665,12 +688,37 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false) -> v
 				for k in u.parts:
 					var q: Part = u.parts[k]
 					if q.kind == "leg" and q.alive:
-						hurt(q, 200.0, 45.0 * (1.0 - d / 6.0), Vector3.UP, Vector3.DOWN, q.center(), true, null, "油桶爆炸")
+						hurt(q, 200.0, 45.0 * (1.0 - d / 6.0), Vector3.UP, Vector3.DOWN, q.center(), true, false, "油桶爆炸")
 		for j in map.props_near(p.x, p.z):
 			var z: Dictionary = map.prop_info[j]
 			if map.props[j] != null and z.kind != "solid" and Vector2(z.x - p.x, z.z - p.z).length() < 2.5:
 				hit_prop(j, Vector3(z.x, 0.6, z.z), 60.0, true)
+	elif p.has("boom"):
+		_cook_off(o + Vector3(0, 1.0, 0), float(p.boom[0]), float(p.boom[1]), col)
 	else:
 		Sound.i.tear(o)
 		fx.splinter(o, 30 if p.kind == "brick" else 16, col, 4.5, 0.36 if p.kind == "brick" else 0.28)
 		fx.dust(o, 12, 1.3, col)
+
+## 建築炸掉之後換成殘骸（物件資料的 ruin 是模型路徑）：照樣擋路、擋砲彈，但打不壞
+func _leave_ruin(old: Node3D, p: Dictionary) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = load("res://assets/%s.res" % str(p.ruin))
+	mi.transform = old.transform
+	Gfx.dress(mi, Gfx.surface_material([0, 0, 0, 0, 0, 0, 0, 0]), Gfx.ident_material(Gfx.next_obj(), 0.0))
+	old.get_parent().add_child(mi)
+	map.add_prop(mi, {"kind": "solid", "r": p.r, "col": p.col, "x": p.x, "z": p.z})
+
+## 彈藥庫殉爆（物件資料的 boom＝[範圍, 傷害]）：不分敵我，越近越重；範圍七成以內的東西一起炸掉（偽裝網、台車、照明桿）
+func _cook_off(at: Vector3, radius: float, dmg: float, col: Color) -> void:
+	fx.boom(at, 2.8)
+	fx.splinter(at, 40, col, 11.0, 0.42)
+	fx.sparks(at, 30, Vector3.UP)
+	_later(0.35, func(): fx.boom(at + Vector3(randf_range(-2, 2), 0.5, randf_range(-2, 2)), 1.7))
+	for u: Unit in [player] + units.duplicate():
+		if u != null and is_instance_valid(u) and u.alive and u.pos.distance_to(at) < radius + 8.0:
+			splash(u, at, radius, dmg, null, "彈藥庫殉爆")
+	for j in map.props_near(at.x, at.z):
+		var z: Dictionary = map.prop_info[j]
+		if map.props[j] != null and z.has("hp") and not z.has("hit") and Vector2(z.x - at.x, z.z - at.z).length() < radius * 0.7:
+			hit_prop(j, Vector3(z.x, Gfx.height(z.x, z.z) + 0.6, z.z), 9999.0, true)

@@ -11,13 +11,14 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from pitline import *
 from vkit import dome
 random.seed(262)
 def hole(w,h,d,c):return box('cut',w,h,d,c,b=0)
 # ================= 本體（深埋地基＋雙層階梯式混凝土＋斜翼護牆＋裝甲門廊） =================
 cur[0]='fc_shell'
 # 深埋地基（確保崖邊與斜坡不懸空）
-reg(box('fnd',9.4,1.9,7.6,(0,-.95,-.1),b=.04),'a',30)
+fd=box('fnd',9.4,1.9,7.6,(0,-.95,-.1),b=.04);cut(fd,hole(5.8,2,4.2,(0,0,0)));cut(fd,hole(1.3,2,2.6,(2.15,0,-3.2)));reg(fd,'a',30)      # 室內與門口挖空：以前是實心的，門有一半埋在裡面
 # 下層主牆體（寬 8.6m，深 6.6m，地板 y=-1.0，頂面 y=2.2）
 lo=box('lo',8.6,3.2,6.6,(0,.6,0),b=.08,seg=2)
 cut(lo,hole(5.8,2.5,4.2,(0,.25,0)))
@@ -85,6 +86,8 @@ for s in(-1,1):
 for i in range(5):
     reg(box('st',1.24,.18,.38,(2.15,-.92+i*.22,-3.68-i*.36),b=.01),'b',30)
 reg(box('stfl',1.82,.26,2.45,(2.15,-1.04,-4.35),b=.01),'b',30)
+# 台階底下的土坡與盡頭的擋土板（地形會照 emplace.js 的 dig 開出坑道）
+slope(2.15,1.28,-3.5,-.92,-5.4,-.1);reg(box('ew',1.82,.5,.1,(2.15,-.25,-5.5),b=0),'w',kind=6,id=88)
 # 左側通風百葉與電纜接線箱
 reg(box('vfr',.18,.78,1.05,(-4.32,.85,-1.1),b=.02),'d',id=66)
 for i in range(5):

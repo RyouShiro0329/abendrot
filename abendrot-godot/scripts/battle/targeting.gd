@@ -5,6 +5,8 @@ extends RefCounted
 ## 其他方式鎖的：目標跑出 140 公尺、被擊毀、失去戰力、起火等著殉爆或正在墜落，就馬上換下一個（主人 2026-12-26；舊版會在殘骸上停 1.8 秒）；附近沒有別的敵人就放掉鎖定。
 ## 自動找的候選是 100 公尺內、正在交戰或 70 公尺內的敵人；自己按鍵換目標、重新鎖定時 120 公尺內都算。優先選砲口方向上最近的。
 ## 鎖到碉堡、砲廓這種外殼打不穿的，看得到射口就自動瞄裡面的砲（scout；弱點怎麼挑在 battle/weak_spot.gd），看不到才瞄外殼；玩家自己挑的部位不會被改掉。
+## 瞄著的部位被打掉：自動換到下一個還活著、看得到、打得穿的部位（WeakSpot.next），不是退回車體正中央——那個點常常就在剛打掉的部位後面，
+## 看起來就像一直打同一個壞掉的地方（主人 2026-12-27）。
 ## 自由瞄準在 player_control.gd 與 world/camera_rig.gd；第一人稱舊版已拿掉，不搬。
 
 const PICK := 150.0              # 直接點敵人最遠鎖多遠
@@ -19,6 +21,7 @@ var part_key := "hull"
 var _picked: Unit                # 自己點的那一台
 var no_spot := false             # 鎖著打不穿的工事，而且從這裡看不到任何弱點（準星下面提示用）
 var _manual := false             # 現在這個部位是玩家自己挑的
+var _after := false              # 這台已經有瞄著的部位被打掉了：之後都由 scout 挑下一個（直到換目標或玩家自己挑）
 var _spot := Vector3.INF         # 弱點的瞄準點（相對 _spot_key 那個部位的第一塊模型）；INF＝照部位自己的瞄準點
 var _spot_key := ""
 var _scout_wait := 0.0
@@ -79,6 +82,7 @@ func _lock(u: Unit, key := "hull") -> void:
 	foe = u
 	part_key = key
 	_manual = false
+	_after = false
 	_spot = Vector3.INF
 	_scout_wait = 0.0
 	_misses = 0
@@ -97,6 +101,7 @@ func next_part() -> void:
 		return
 	part_key = keys[(keys.find(part_key) + 1) % keys.size()]
 	_manual = true
+	_after = false
 	_spot = Vector3.INF
 
 func toggle_auto(player: Unit, facing: float) -> void:
@@ -114,7 +119,7 @@ func _alive_keys() -> Array:
 			keys.append(k)
 	return keys
 
-## 選的部位被打掉了：護盾換成同一條腿，否則回到車體
+## 選的部位被打掉了：護盾換成同一條腿，否則先回到車體，scout 在同一幀就會挑出下一個該打的
 func _fix_part() -> void:
 	if foe == null:
 		return
@@ -122,17 +127,38 @@ func _fix_part() -> void:
 	if p and p.alive:
 		return
 	_manual = false
+	_after = p != null
 	_spot = Vector3.INF
 	_scout_wait = 0.0
+	_misses = 0
 	var keys := _alive_keys()
 	var leg := "leg" + part_key.substr(2) if part_key.begins_with("sh") else ""
 	part_key = leg if keys.has(leg) else ("hull" if keys.has("hull") else (keys[0] if not keys.is_empty() else "hull"))
 
+## 瞄著的部位打掉之後挑下一個：挑定了就打到它壞掉為止，連續兩次看不到（目標轉身、被擋住）才重挑
+func _follow_up(space: PhysicsDirectSpaceState3D, eye: WeakSpot.Eye, speed: float, pen: float, own: Array[RID]) -> void:
+	if _spot.is_finite() and WeakSpot.visible(foe, part_key, space, eye, aim_point(), speed, own):
+		_misses = 0
+		return
+	_misses += 1
+	if _spot.is_finite() and _misses < 2:
+		return
+	var got := WeakSpot.next(foe, space, eye, speed, pen, own)
+	if not got.is_empty():
+		_aim_spot(got)
+
 ## 每幀呼叫：鎖著打不穿的工事時找弱點。eye 從哪裡看出去、speed 初速、pen 穿深、own 自己的命中外形
-## 換部位要有把握才換，免得在射口邊緣來回跳：看不到現在這個，連續兩次才放掉，放掉的一陣子不換回去；看到更值得打的，也要連續兩次才換過去。
+## 換部位要有把握才換，免得在射口邊緣來回跳：看不到現在這個，連續兩次才放掉，放掉的一陣子不換回去；看到更值得打的、或同一個部位要換一個點，也要連續兩次才換過去。
 func scout(space: PhysicsDirectSpaceState3D, eye: WeakSpot.Eye, speed: float, pen: float, own: Array[RID], dt: float) -> void:
-	if foe == null or not foe.alive or not WeakSpot.needed(foe):
+	if foe == null or not foe.alive:
 		no_spot = false
+		return
+	if not WeakSpot.needed(foe):
+		no_spot = false
+		_scout_wait -= dt
+		if _after and _scout_wait <= 0.0:
+			_scout_wait = SCOUT
+			_follow_up(space, eye, speed, pen, own)
 		return
 	if not _stood.is_finite() or _stood.distance_to(eye.pivot) > MOVED:
 		_stood = eye.pivot
@@ -152,6 +178,10 @@ func scout(space: PhysicsDirectSpaceState3D, eye: WeakSpot.Eye, speed: float, pe
 		no_spot = got.is_empty()
 		return
 	if on and not got.is_empty() and got.key == part_key:
+		# 同一個部位換一個點也要連續兩次：砲開火後座時，瞄著的點會被牆擋住零點幾秒，馬上換就會跳過去又跳回來
+		if (got.at as Vector3).distance_to(aim_point()) > 0.15 and _misses == 0:
+			_misses = 1
+			return
 		_misses = 0
 		_rise = 0
 		no_spot = false

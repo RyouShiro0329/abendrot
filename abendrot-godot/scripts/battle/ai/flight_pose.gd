@@ -65,4 +65,4 @@ static func land(u: Unit) -> void:
 	u.vel = Vector3.ZERO
 
 static func is_heli(u: Unit) -> bool:
-	return u.kind == "v" or str(u.data.get("mid", "")) == "th"
+	return AirAI.is_heli(u)

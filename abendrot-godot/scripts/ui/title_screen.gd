@@ -1,10 +1,11 @@
 class_name TitleScreen
 extends Control
 ## 開始畫面（照舊版 outpost.js）：標題與按鈕依序淡入，背景是循環的雷雨聲。封面圖與上面會動的東西（雨、火光、油燈、偽裝網…）在 ui/title_scene.gd。
-## 版面照舊版：— ABENDROT — 加大標題與菱形分隔線，金色「橫向全螢幕開始」、下面「直接開始｜戰地百科」，網頁版再加雲端存檔兩鍵；右下角雷雨聲開關。
+## 版面照舊版：— ABENDROT — 加大標題與菱形分隔線，金色「橫向全螢幕開始」、下面「直接開始｜戰地百科」，網頁版與 Android 版再加雲端帳號區（ui/title_account.gd）；右下角雷雨聲開關。
 
 signal start
 signal book
+signal cloud                     # 去設定頁的雲端存檔
 
 var _t := 0.0
 var _font: FontFile
@@ -12,6 +13,7 @@ var _px: FontFile
 var _buttons: Control
 var _scene := TitleScene.new()      # 背景：封面圖與上面會動的東西（ui/title_scene.gd）
 var _quiet := false
+var _version := Release.text()
 var _updater: ApkUpdater
 var _update_bar: PanelContainer
 var _update_label: Label
@@ -166,29 +168,12 @@ func _place() -> void:
 	_buttons.add_child(bar)
 	# 雲端存檔（網頁版與 Android 版）
 	if CloudSave.available():
-		var line := ColorRect.new()
-		line.color = Color8(218, 184, 120, 102)
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.position = Vector2(x, P(283))
-		line.size = Vector2(P(229), 1)
-		_buttons.add_child(line)
-		var note := UiTheme.label("雲端存檔（也可直接開始，稍後在設定綁定）", Color8(234, 208, 155), roundi(P(10.4)))
-		note.add_theme_font_override("font", UiTheme.serif(true))
-		note.autowrap_mode = TextServer.AUTOWRAP_OFF
-		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		note.position = Vector2(x, P(287))
-		note.size = Vector2(P(229), P(30))
-		_buttons.add_child(note)
-		var ghost := _small_button("幽靈帳號開始", false, func():
-			CloudSave.call_js("ghost")
-			start.emit())
-		ghost.position = Vector2(x, P(322))
-		ghost.size = Vector2(P(113), P(34))
-		_buttons.add_child(ghost)
-		var google := _small_button("Google 登入", true, func(): CloudSave.call_js("google"))
-		google.position = Vector2(x + P(121), P(322))
-		google.size = Vector2(P(108), P(34))
-		_buttons.add_child(google)
+		var account := TitleAccount.new(_small_button)
+		account.position = Vector2(x, P(283))
+		account.size = Vector2(P(TitleAccount.WIDE), P(TitleAccount.TALL))
+		account.start.connect(start.emit)
+		account.manage.connect(cloud.emit)
+		_buttons.add_child(account)
 	# 右下：雷雨聲開關
 	var snd := _plain_button(func():
 		_quiet = not _quiet
@@ -310,11 +295,11 @@ func _draw() -> void:
 	# 右上角版本號（照舊版：前面一條淡出的細線）
 	var vf := UiTheme.spaced(P(1.13))
 	var vfs := roundi(P(11.34))
-	var vw := UiTheme.serif().get_string_size(Game.VERSION, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x + Game.VERSION.length() * roundi(P(1.13))
+	var vw := UiTheme.serif().get_string_size(_version, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x + _version.length() * roundi(P(1.13))
 	var vx := size.x - size.x * 0.024 - vw
 	var vy := size.y * 0.024 + P(12)
 	var va := _ease((_t - 1.65) / 1.28)
-	draw_string(vf, Vector2(vx, vy), Game.VERSION, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, Color8(222, 195, 148, int(255 * va)))
+	draw_string(vf, Vector2(vx, vy), _version, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, Color8(222, 195, 148, int(255 * va)))
 	draw_line(Vector2(vx - P(40), vy - P(4)), Vector2(vx - P(10), vy - P(4)), Color8(211, 173, 112, int(200 * va)), maxf(1.0, P(0.6)))
 	# — ABENDROT —、標題、下面一條中間有菱形的細線（照舊版位置）
 	var a1 := _ease((_t - 1.65) / 1.28)

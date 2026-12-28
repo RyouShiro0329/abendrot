@@ -67,7 +67,7 @@ func cases() -> void:
 	q = await _pair("mob_tm", "mob_tg")
 	var hull := q[0].hull()
 	notes.clear()
-	bt.combat.hurt(hull, 200.0, 20.0, Vector3.BACK, Vector3.FORWARD, hull.center(), true, me, "主砲")
+	bt.combat.hurt(hull, 200.0, 20.0, Vector3.BACK, Vector3.FORWARD, hull.center(), true, true, "主砲")
 	var live := notes.size()
 	bt.combat.kill(q[0], false)
 	notes.clear()
@@ -76,6 +76,6 @@ func cases() -> void:
 		bt.combat._small_label = 0.0
 		var big := i % 3 == 0
 		for part: Part in [hull, q[0].parts.gun]:
-			bt.combat.hurt(part, 200.0 if i % 2 == 0 else 0.1, 40.0, Vector3.BACK, Vector3.FORWARD, part.center(), big, me, "主砲" if big else "旋轉機砲")
+			bt.combat.hurt(part, 200.0 if i % 2 == 0 else 0.1, 40.0, Vector3.BACK, Vector3.FORWARD, part.center(), big, true, "主砲" if big else "旋轉機砲")
 	await seconds(1.0)
 	say(live == 1 and notes.is_empty() and bt.combat.last_hit.is_empty(), "活著時跳傷害數字；變成殘骸後打 24 發都不跳（主砲、機砲，打穿和沒打穿的都有）", "活著 %d 個字，殘骸 %s" % [live, str(notes)])

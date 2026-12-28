@@ -67,7 +67,7 @@ static func edit_slot() -> int:
 func _title(frame: Control, w: float) -> Control:
 	var head := m._panel(0, 0, w, m.P(54), "deep", frame)
 	m._put(m._txt("設定", 15.84, m.k.accent, 2.53), m.P(12), m.P(15), m.P(60), m.P(24), head)
-	var note := notice if notice != "" else "變更會立刻儲存　　版本 %s" % Game.VERSION
+	var note := notice if notice != "" else "變更會立刻儲存　　版本 %s" % Release.text()
 	notice = ""
 	m._put(m._txt(note, 13.2, m.k.soft), m.P(62), m.P(17), w * 0.6, m.P(20), head)
 	return head
@@ -213,7 +213,11 @@ func _cloud_rows(col: VBoxContainer) -> void:
 	elif user == null:
 		_set_row(col, "尚未登入", "可先建立「幽靈帳號」立即同步進度，或直接登入 Google 帳號跨裝置遊玩。" + ("\n" + msg if msg != "" else ""), [[false, "建立幽靈帳號", func(): if not busy: CloudSave.call_js("ghost")], [false, "Google 登入", func(): if not busy: CloudSave.call_js("google")]], false)
 	else:
-		_set_row(col, "已登入：" + str(st.get("name", "")), "目前這台裝置：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()] + ("\n" + msg if msg != "" else ""), [[false, "上傳進度", func(): if not busy: CloudSave.upload()], [false, "下載進度", func(): if not busy: CloudSave.call_js("download")], [false, "登出", func(): if not busy: CloudSave.call_js("logout")]], false)
+		var ghost: bool = st.get("ghost", false)
+		var keys := [[false, "上傳進度", func(): if not busy: CloudSave.upload()], [false, "下載進度", func(): if not busy: CloudSave.call_js("download")], [false, "登出", func(): if not busy: CloudSave.call_js("logout")]]
+		if ghost:
+			keys.push_front([false, "綁定 Google", func(): if not busy: CloudSave.call_js("google")])
+		_set_row(col, str(st.get("name", "")) + "　還沒綁定 Google" if ghost else "已綁定 Google：" + str(st.get("name", "")), "目前這台裝置：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()] + ("\n" + msg if msg != "" else ""), keys, false)
 
 ## 選單每幀呼叫：每半秒問一次雲端狀態，有變化就重排
 func tick(dt: float) -> void:

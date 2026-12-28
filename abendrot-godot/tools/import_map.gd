@@ -146,6 +146,8 @@ func _props() -> void:
 		for extra: String in ["hit", "op", "name"]:      # 打掉有效果的設施（hit）、觀測所（op＝它指揮的砲兵陣地）、顯示名稱
 			if e.has(extra) and str(e[extra]) != "":
 				meta[extra] = e[extra]
+		if e.has("bare"):      # 貼在地上、不描邊的（鐵軌）
+			meta.bare = true
 		if e.has("more"):
 			meta.merge(e.more)
 		n.set_meta("prop", meta)

@@ -101,6 +101,7 @@ sim --at=-30,-600 --orbit=0 --frames=900 --grace=99 --nofoes --nocine --support=
 need "轟炸已完成" "友軍轟炸機會飛到目標格投彈"
 sim --at=-30,-700 --orbit=0 --frames=900 --grace=0 --seed=3 --nocine --raid
 need "空襲機隊來襲" "機場空襲會來"
+sim --at=-30,-700 --orbit=0 --frames=900 --grace=0 --seed=3 --nocine --raid=geier
 need "俯衝轟炸" "禿鷲會俯衝投彈"
 sim --at=281,-204.1 --orbit=1.5708 --walk=5.4 --frames=330 --grace=99 --calm --nofoes --nocine --trace
 need "座機走上橋面" "橋面站得上去（橋下是挖空的河道）"
@@ -124,7 +125,8 @@ for R in 0 1 2 3; do sim --at=-246,-722 --orbit=0.1 --free --reticle=$R --frames
 for R in 0 1 2 3; do sim --at=-246,-722 --orbit=0.1 --scope=4 --reticle=$R --range=125 --frames=130 --grace=99 --calm --nofoes --nocine --trace; case $R in 1|3) need "裝定 125 公尺　有距離鍵" "瞄準鏡分劃 $R（要裝定距離）：畫得出來、有距離鍵";; *) need "裝定 125 公尺$" "瞄準鏡分劃 $R（固定刻度）：畫得出來、沒有距離鍵";; esac; done
 sim --at=-30,-500 --orbit=0 --frames=320 --grace=0 --seed=3 --nocine --wreck=油料 --event=reinf
 need "林中油料堆棧已經摧毀" "油料堆棧打掉會公告"
-need "車輛缺油，開不過來" "油料被毀後裝甲增援來不了"
+need "［事件］這次沒有成立的事件" "油料被毀後裝甲增援來不了（改抽別的，不出聲）"
+if echo "$OUT" | grep -q "裝甲增援從"; then echo "失敗 油料被毀後裝甲增援還是來了"; FAIL=1; fi
 sim --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=彈藥
 need "採石場彈藥庫已經摧毀" "彈藥庫（場景物件）打掉會公告"
 sim --at=-30,-500 --orbit=0 --frames=200 --grace=99 --calm --seed=3 --nocine --wreck=觀測所
@@ -142,7 +144,7 @@ one_case() { L=$1; F=$2; shift 2; mkdir -p "$SAVE/$L"; XDG_DATA_HOME="$SAVE/$L" 
 cut_short() { mkdir -p "$SAVE/中途關掉"; for C in "play --battle --nocine --at=-400,400 --grace=99 --calm" back; do XDG_DATA_HOME="$SAVE/中途關掉" timeout 120 godot --headless --fixed-fps 30 --path . -s tests/cut-short.gd -- --norotate --seed=3 --case=$C >> "$CASES/中途關掉" 2>&1; done; }
 CASES=$(mktemp -d)
 one_case 觀測車雲梯 foe-moves --case=mast --nocine --at=-30,-600 --grace=0 --allopt --calm &
-one_case 飛機墜落 foe-moves --case=crash --nocine --at=-30,-700 --grace=0 --raid &
+one_case 飛機墜落 foe-moves --case=crash --nocine --at=-30,-700 --grace=0 --raid=geier &
 one_case 裝甲增援 foe-moves --case=reinf --nocine --at=-600,560 --grace=0 --calm --event=reinf &
 wait
 one_case 支援機 support-planes --nocine --at=-30,-600 --grace=99 --calm &
@@ -167,6 +169,10 @@ one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=9
 one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &
 one_case 觀測機 foe-moves --case=spotter --nocine --at=-100,-110 --grace=0 --calm --allopt &
 wait
+for P in ride fire recon; do one_case 列車砲$P rail-gun --part=$P --nocine --at=60,760 --grace=999 --allopt & done
+wait
+for P in place walk hit; do one_case 列車砲陣地$P gun-site --part=$P --nocine --at=60,760 --grace=999 --allopt & done
+wait
 one_case 遠處掩體 far-cover --nocine --at=-400,400 --grace=99 --calm --nofoes &
 one_case 天賦與改裝 upgrades --nocine --at=-400,400 --grace=99 --calm &
 one_case 座機維修 repair --nocine --at=-400,400 --grace=999 --calm --allopt &
@@ -183,11 +189,41 @@ one_case 走不出來的地方 climb --nocine --nofoes --at=-400,400 --grace=999
 one_case 目標標記與點選 goal-marks --nocine --at=-400,400 --grace=999 --calm &
 for P in walk use; do one_case 貼牆爆破$P demolition --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
+one_case 飛機打掉部位 air-break --nocine --nofoes --at=-400,288 --grace=999 --allopt &
 for P in c677,h669 r667 m272; do one_case 砲廓弱點$P weak-spot --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 for P in fmg,tbmg,fv38,flak88 pak40,tbr35 pak43,c677,h669,r667 sfh; do one_case 露天砲位轉向$P gun-turn --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 wait
+for P in run fight leave,map bend,ring; do one_case 武裝列車$P armored-train --case=$P --nocine --at=40,420 --grace=999 --allopt & done
+wait
+for P in front side safe tz; do one_case 列車撞座機$P train-strike --case=$P --nocine --at=40,420 --grace=999 --allopt & done
+wait
+one_case 列車撞座機ms train-strike --case=ms --nocine --at=40,420 --grace=999 --allopt &
+for P in tz ms wagon; do one_case 車輪貼著鐵軌$P on-rails --case=$P --nocine --at=-400,400 --grace=9999 --calm & done
+wait
+one_case 車輪貼著鐵軌run on-rails --case=run --nocine --at=-400,400 --grace=9999 --calm &
+one_case 單位離場 leave-field --nocine --at=-400,400 --grace=9999 --calm &
+one_case 飛機掉下來 plane-fall --nocine --at=-400,400 --grace=9999 --calm &
+for P in gun,burst lob; do one_case 砲彈飛到底$P shell-land --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
+wait
+one_case 隨機事件 random-events --nocine --at=-400,400 --grace=0 --calm &
+for P in deck muzzle; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --calm & done
+wait
+for P in fight home; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --allopt & done
+one_case 探照燈哨站 searchlight --nocine --at=-284,380 --grace=0 --calm --allopt &
+one_case 工事的坑 pits --nocine --at=-400,400 --grace=999 --calm &
+wait
+for P in emp mob air; do one_case 百科示範攻擊$P book-attack --part=$P --nocine --nofoes --at=-330,60 --grace=0 & done
+one_case 火箭砲連 rocket-battery --nocine --at=0,120 --grace=0 &
+wait
 for P in m272 c677,r667 h669; do one_case 準星停得住$P aim-steady --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
+wait
+for P in 0 1 2; do one_case 打壞部位後換瞄$P next-part --half=$P --nocine --at=-400,400 --grace=999 --calm & done
+one_case 鐵路網 rail-net --nocine --nofoes --at=-400,330 --grace=999 --calm &
+wait
+for P in mort rock,coast,how; do one_case 砲兵射程$P arty-range --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
+one_case 建築毀損與牆 buildings --nocine --nofoes --at=-400,330 --grace=999 --calm &
+one_case 全圖實走 walk-map --nocine --at=-400,400 --grace=999 --calm &
 wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
@@ -208,6 +244,9 @@ for L in 0 1 2 3; do LABEL="滑動：戰場，按鍵配置 $L"; swipe --battle -
 OUT=$(timeout 200 xvfb-run -a -s "-screen 0 1600x720x24" godot --fixed-fps 30 --rendering-driver opengl3 --resolution 1600x720 --path . -s tests/layout-live.gd -- --norotate --battle --seed=3 --nocine --at=-400,400 --grace=999 --calm 2>&1)
 if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰鬥中編輯按鍵（$(echo "$OUT" | grep -c "^戰場檢查 通過") 項）"; else echo "失敗 戰鬥中編輯按鍵"; echo "$OUT" | grep -E "^戰場檢查 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi
 for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：選單 $PG 頁"; swipe --menu=$PG; done
+# 標題畫面的帳號與版本號（tests/title-account.gd）：綁定 Google 後畫面要跟著變，版本號不能停在舊的
+OUT=$(timeout 120 godot --headless --path . -s tests/title-account.gd -- --norotate --menu=title --cloud-android 2>&1)
+if echo "$OUT" | grep -q "^標題檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 標題畫面的帳號與版本號（$(echo "$OUT" | grep -c "^標題 通過") 項）"; else echo "失敗 標題畫面的帳號與版本號"; echo "$OUT" | grep -E "^標題 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi
 }
 
 book() {
@@ -243,6 +282,8 @@ say "四、特效與畫面比對（固定鏡位的比對只提醒，不算失敗
 # 特效：真的畫出來數像素（網點關時火光、硝煙、砲彈煙尾看不看得到、照在地上的光有沒有硬邊），這一項不過就算失敗
 OUT=$(timeout 150 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1600x720 --fixed-fps 60 -s tests/fx-look.gd -- --norotate --battle --nocine --nofoes --calm --grace=99 --seed=3 --at=-400,400 --orbit=0 2>&1); echo "$OUT" | grep "^戰場檢查 [通失]" | sed 's/^戰場檢查 //'
 if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then :; else echo "失敗 特效看不看得到"; FAIL=1; fi
+# 著色器寫錯只有開畫面才會報（開場時 render/preheat.gd 會把戰場用到的全部畫一次）
+if echo "$OUT" | grep -q "SHADER ERROR"; then echo "失敗 著色器編不過"; echo "$OUT" | grep -A3 "SHADER ERROR" | head -8; FAIL=1; else echo "通過 戰場用到的著色器都編得過"; fi
 # 右上角的敵人命中螢幕：主人指定不能改，選哪一種介面風格都要和換介面之前（第 151 版）拍的圖一樣，不一樣就算失敗
 for K in gold cockpit paper; do echo "（介面風格 $K）"
 D=$(mktemp -d); OUT=$(timeout 100 xvfb-run -a -s "-screen 0 1600x720x24" godot --path . --fixed-fps 30 --rendering-driver opengl3 --resolution 1600x720 -s tests/foe-screen.gd -- --norotate --battle --nocine --nofoes --seed=3 --grace=99 --skin=$K --out="$D" 2>&1); echo "$OUT" | grep "^戰場檢查 [通失]" | sed 's/^戰場檢查 //'

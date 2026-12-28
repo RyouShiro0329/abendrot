@@ -60,6 +60,13 @@ func set_hit(v: float) -> void:
 func set_burn(v: float) -> void:
 	for m in materials:
 		m.set_shader_parameter("burn", v)
+	if not alive or (unit and not unit.alive):
+		light(false)
+
+## 發光的零件（感測鏡片、車燈、探照燈）亮著或熄掉：部位毀了、整台被擊毀就沒有電
+func light(on: bool) -> void:
+	for m in materials:
+		m.set_shader_parameter("dark", 0.0 if on else 1.0)
 
 func raise_burn(v: float) -> void:
 	for m in materials:

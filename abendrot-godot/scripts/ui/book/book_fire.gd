@@ -1,0 +1,192 @@
+class_name BookFire
+extends RefCounted
+## 百科的開火示範怎麼播：每件武器照自己的節奏打，彈頭照戰場的樣子飛出去、落地。每一台有哪些武器在 book_arms.gd，什麼時候開火由 book_demo.gd 決定。
+## 砲口特效、彈道、落地、聲音都叫戰場用的那一份（fx/gunfire.gd、fx/beam.gd），所以和實戰看到的一樣；這裡的彈頭只是畫面，不會打到東西。
+
+## 一件武器。開火展示時每件武器各跑各的節奏（主人 2026-12-23：主砲和機槍射速一樣、音效一樣、一直瘋狂開火——原本是所有砲口共用一個節奏）
+class Weapon:
+	var muzzles: Array[Node3D] = []
+	var kind := "gun"
+	var gap := 4.0               # 每發間隔
+	var count := 1               # 一串幾發
+	var rest := 0.0              # 兩串之間停多久
+	var first := 0.6             # 按下開火後多久打第一發
+	var tier := Gunfire.MEDIUM   # 口徑等級
+	var up := 0.0                # 射出去的仰角（曲射、火箭）
+	var lob := "how"             # 曲射砲的種類
+	var size := 0.4              # 炸彈大小
+	var hull := false            # 固定在車體上的：只沿車頭方向打
+	var big := false
+	var timer := 0.6
+	var left := 0
+	var next := 0
+	var shots := 0               # 這次展示打了幾發（測試用）
+	var hot := 0.0               # 光束砲還要照多久
+
+const SWEEP := 2.2               # 光束砲掃幾秒
+
+var stage: BookStage
+var unit: Unit
+var weapons: Array[Weapon] = []
+var _rounds: Array[Dictionary] = []      # 飛行中的彈頭
+var _raise := 0.0                        # 發射架抬起多少（0 放平、1 抬到發射角度）
+
+func arm(u: Unit) -> void:
+	unit = u
+	weapons.clear()
+	_raise = 0.0
+	for facts: Dictionary in BookArms.of(u):
+		var w := Weapon.new()
+		for path: NodePath in facts.muz:
+			var n := u.get_node_or_null(path) as Node3D
+			if n and not w.muzzles.has(n):
+				w.muzzles.append(n)
+		for key: String in facts:
+			if key != "muz":
+				w.set(key, facts[key])
+		if not w.muzzles.is_empty():
+			weapons.append(w)
+
+## 每件武器從頭開始算自己的節奏
+func reset() -> void:
+	for w in weapons:
+		w.left = 0
+		w.timer = w.first
+		w.shots = 0
+		w.hot = 0.0
+
+func step(dt: float) -> void:
+	for w in weapons:
+		w.timer -= dt
+		if w.kind == "rail" or w.kind == "beam":
+			_charge(w, dt)
+		if w.timer > 0.0:
+			continue
+		var m := w.muzzles[w.next % w.muzzles.size()]
+		w.next += 1
+		if not is_instance_valid(m) or not m.is_inside_tree():
+			w.timer = 1.0
+			continue
+		_shoot(w, m)
+		w.shots += 1
+		w.left = (w.left if w.left > 0 else w.count) - 1
+		w.timer = w.gap if w.left > 0 or w.count == 1 else w.rest
+
+## 往哪個方向打：砲塔（或車體）的方位，加上這件武器的仰角；直射的照砲塔俯仰
+func _aim(w: Weapon) -> Vector3:
+	var yaw := unit.yaw if w.hull else unit.aim_yaw
+	var pitch := w.up if w.up > 0.0 else (0.0 if w.hull else unit.pitch)
+	return Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+
+func _shoot(w: Weapon, m: Node3D) -> void:
+	var at := m.global_position
+	var dir := _aim(w)
+	var fx := stage.fx
+	match w.kind:
+		"flame":                   # 噴火：一道往前噴的火舌
+			for i in 3:
+				fx.fire(at + dir * randf_range(1.0, 9.0) + Vector3(randf_range(-0.4, 0.4), randf_range(-0.3, 0.5), randf_range(-0.4, 0.4)), randf_range(0.5, 1.1))
+		"bomb":                    # 投彈：沒有火光，帶著飛機的速度往下掉
+			_rounds.append({"look": "bomb", "p": at, "v": Vector3(dir.x, 0, dir.z).normalized() * 5.0, "t": 0.0, "size": w.size})
+		"salvo":
+			Gunfire.rocket(fx, at, dir)
+			Sound.i.missile(at)
+			_rounds.append({"look": "rocket", "p": at, "v": dir * 40.0, "t": 0.0, "size": 0.9})
+		"missile":                 # 大型導彈：整枚從架上飛走，架子放下來再裝一枚
+			Gunfire.lob(fx, at, dir, "coast")
+			Sound.i.missile(at)
+			Sound.i.artillery(at, 1.3)
+			_rounds.append({"look": "rocket", "p": at, "v": dir * 40.0, "t": 0.0, "size": 2.0})
+		"lob":
+			Gunfire.lob(fx, at, dir, w.lob)
+			if w.lob == "mort":
+				Sound.i.cannon(at, 0.7)
+			else:
+				Sound.i.artillery(at, 1.6)
+				unit.recoil = 1.5
+			_rounds.append({"look": "shell", "p": at, "v": dir * 45.0, "t": 0.0, "size": 1.0})
+		"rail":
+			Beam.rail(fx, at, dir, 60.0)
+			Sound.i.cannon(at, 1.8, false)
+			unit.recoil = 2.0
+		"beam":
+			w.hot = SWEEP
+		_:
+			Gunfire.fire(fx, at, dir, w.tier)
+			Gunfire.sound(at, w.tier, unit.is_player)
+			if w.tier >= Gunfire.LIGHT:
+				unit.recoil = [0.0, 0.0, 0.9, 1.1, 1.5][w.tier]
+			_rounds.append({"look": "shot", "p": at, "v": dir * (110.0 if w.tier >= Gunfire.LIGHT else 75.0), "t": 0.0, "tier": w.tier})
+
+## 軌道砲、光束砲：發射前砲口聚光；光束砲照著的時候左右橫掃
+func _charge(w: Weapon, dt: float) -> void:
+	var m := w.muzzles[0]
+	if not m.is_inside_tree():
+		return
+	if w.hot > 0.0:
+		w.hot -= dt
+		var side := unit.yaw + sin((1.0 - w.hot / SWEEP) * PI * 2.0) * 0.3
+		Beam.ray(stage.fx, m.global_position, m.global_position + Vector3(sin(side), -0.09, cos(side)) * 30.0, dt)
+	elif w.timer < w.first:
+		Beam.glow(stage.fx, m.global_position, (0.3 if w.kind == "rail" else 0.2) + (w.first - w.timer) * 0.25, dt)
+		if w.kind == "rail" and (int(w.timer * 10.0) % 2 == 1 or w.timer < 0.6):
+			Beam.laser(stage.fx, m.global_position, m.global_position + _aim(w) * 40.0, dt)
+
+## 飛行中的彈頭：樣子和戰場同一份
+func fly(dt: float) -> void:
+	var keep: Array[Dictionary] = []
+	var fx := stage.fx
+	for r: Dictionary in _rounds:
+		var v: Vector3 = r.v
+		v.y -= (Arsenal.GRAVITY if r.look == "shot" else 9.8) * dt
+		r.v = v
+		r.p += v * dt
+		r.t += dt
+		var p: Vector3 = r.p
+		var ground := Gfx.height(p.x, p.z)
+		if p.y < ground:
+			p.y = ground + 0.1
+			match r.look:
+				"shot":
+					Gunfire.ground(fx, p, v.normalized(), int(r.tier))
+				_:
+					fx.boom(p, 1.2)
+					Sound.i.boom(p, 0.6)
+			continue
+		if r.t > (4.0 if r.look == "bomb" else 1.4):
+			continue
+		var step := v.length() * dt
+		match r.look:
+			"shot":
+				Gunfire.trace(fx, p, v.normalized(), step, dt, int(r.tier))
+			"shell":
+				Gunfire.shell_trail(fx, p, v, step)
+			"bomb":
+				Gunfire.bomb_fall(fx, p, v, float(r.size), dt)
+			"rocket":
+				Gunfire.rocket_trail(fx, p, v.normalized(), step, dt)
+		keep.append(r)
+	_rounds = keep
+
+## 要先抬起來才打得出去的：火箭框（輓歌）、導彈豎起架（導彈車）、列車砲的砲身。firing＝正在播開火
+func pose(dt: float, firing: bool) -> void:
+	var frames: Array = unit.data.rkF if unit.data.get("rkF") is Array else []
+	var erector: Variant = unit.data.get("ersG")
+	var gun := unit.parts.get("gun") as Part if Spec.of(unit).get("blast", false) else null
+	if frames.is_empty() and not erector is NodePath and gun == null:
+		return
+	var loaded := true
+	if erector is NodePath and not weapons.is_empty():      # 打出去之後放下來，裝好下一枚（最後 5 秒）才再豎起
+		var w := weapons[0]
+		loaded = w.shots == 0 or w.timer < 5.0
+		var missile := unit.parts.get("msl") as Part
+		if missile:
+			for mesh in missile.meshes:
+				mesh.visible = w.shots == 0 or w.timer < 5.4 or not firing
+	_raise = move_toward(_raise, 1.0 if firing and loaded else 0.0, dt * (0.22 if erector is NodePath else 0.5))
+	for path: NodePath in frames:
+		(unit.get_node(path) as Node3D).rotation.x = -(0.15 + 0.5 * _raise)      # 和 ai/gunnery.gd 同樣的角度
+	if erector is NodePath:
+		(unit.get_node(erector) as Node3D).rotation.x = -1.2 * _raise
+	if gun:
+		(gun.meshes[0].get_parent() as Node3D).rotation.x = -RailGun.LAY * _raise

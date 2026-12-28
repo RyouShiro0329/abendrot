@@ -47,7 +47,7 @@ window.abCloud = {
   take: () => { const g = S.got; S.got = null; return g || ''; },
   init: () => run('', async () => ''),
   google: () => run('正在登入…', async f => { await f.u.signInWithPopup(f.auth, new f.u.GoogleAuthProvider()); return '已登入'; }),
-  ghost: () => run('正在建立幽靈帳號…', async f => { await f.u.signInAnonymously(f.auth); return '已用幽靈帳號登入（換裝置或清除瀏覽器資料就找不回來）'; }),
+  ghost: () => run('正在建立幽靈帳號…', async f => { if (f.auth.currentUser) return '已經登入了'; await f.u.signInAnonymously(f.auth); return '已用幽靈帳號登入（換裝置或清除瀏覽器資料就找不回來）'; }),
   logout: () => run('正在登出…', async f => { await f.u.signOut(f.auth); return '已登出'; }),
   // 上傳：先讀回雲端最新內容，只改 ITEM 這一項，其餘欄位與項目原樣寫回
   // auto：回基地時自動上傳，雲端的進度比較多（在別台裝置玩過）就不蓋掉

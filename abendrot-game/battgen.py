@@ -7,6 +7,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from pitline import *
 random.seed(669)
 FY=-1.4                        # 地板（半埋）
 IX,IZ,IH=2.6,1.9,2.3           # 內部半寬、半深、高
@@ -14,6 +15,10 @@ T=.8                           # 牆厚
 def hole(w,h,d,c):return box('cut',w,h,d,c,b=0)
 # ================= 混凝土本體 =================
 cur[0]='gb_shell'
+# 後方坡道的土坡與盡頭的擋土板（地形會照 emplace.js 的 dig 開出坡道）
+slope(-1.4,1.6,-IZ-T-.05,FY-.02,-7.1,-.12);reg(box('ew',1.9,.5,.1,(-1.4,-.25,-7.15),b=0),'w',kind=6,id=88)
+for s in(-1,1):reg(box('rw',.3,1.6,5,(-1.4+s*.95,-.6,-IZ-T-2.6),b=.03),'a')       # 坡道擋土牆（以前放在 gb_earth，遊戲裡沒有）
+for i in range(7):reg(box('step',1.5,.2,.6,(-1.4,FY+.1+i*.2,-IZ-T-.3-i*.6),b=.01),'a')
 sh=box('sh',2*(IX+T),IH+T,2*(IZ+T),(0,FY+(IH+T)/2-T/2,0),b=.06)
 cut(sh,hole(2*IX,IH+2,2*IZ,(0,FY+IH/2+1,0)))       # 內部挖空（頂部由 gb_roof 蓋）
 cut(sh,hole(1.1,2.0,T*3,(-1.4,FY+1.0,-IZ-T/2)))               # 後門
@@ -37,8 +42,6 @@ for j,(w,d,y) in enumerate(((IX+T+.3,IZ+T+.3,FY+IH+.72),(IX+T+1.6,IZ+T+1.6,.6),(
     Rg.append([(se(math.cos(2*pi*(i+.5)/24))*w,y,se(math.sin(2*pi*(i+.5)/24))*d) for i in range(24)])
 mo=loft('mound',Rg,cap=False);cut(mo,box('rc',1.6,4,4,(-1.4,0,-IZ-T-1.5),b=0));cut(mo,box('vc',1.4,1.4,3,(1.6,FY+IH-.5,-IZ-T-1),b=0))
 reg(mo,'w',25,kind=0,id=72)
-for s in(-1,1):reg(box('rw',.3,1.6,5,(-1.4+s*.95,-.6,-IZ-T-2.6),b=.03),'a')       # 坡道擋土牆
-for i in range(7):reg(box('step',1.5,.2,.6,(-1.4,FY+.1+i*.2,-IZ-T-.3-i*.6),b=.01),'a')
 # ================= 內部：兩台柴油發電機、油槽、蓄電池、配電盤 =================
 cur[0]='gb_gen'
 for x in(-1.2,1.1):

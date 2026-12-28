@@ -165,6 +165,8 @@ func _place(u: Unit) -> void:
 	c.node.scale = Vector3.ONE * 0.7
 	c.node.position = c.at
 	pilot.battle.view.world.add_child(c.node)
+	if u.riding():                       # 會走會轉的（列車砲）：炸藥黏在車上跟著走
+		c.node.reparent(u.get_node(u.data.root))
 	_live.append(c)
 	_near = null
 	combat.announced.emit("炸藥裝好　%d 秒後引爆，退開 %d 公尺" % [roundi(FUSE), roundi(DANGER)])
@@ -190,6 +192,7 @@ func _burn(dt: float) -> void:
 		_beep = clampf(_live.map(func(c: Charge) -> float: return c.fuse).min() * 0.12, 0.12, 0.8)
 	for c in _live.duplicate():
 		c.fuse -= dt
+		c.at = c.node.global_position
 		if tick:
 			pilot.fx.dot(c.at + Vector3(0, 0.9, 0), Vector3.ZERO, 0.45, Color(1, 0.2, 0.12), 0.1, 1).fade = false
 			Sound.i.tone(1250, 1250, 0.05, 0.04, "square", c.at)

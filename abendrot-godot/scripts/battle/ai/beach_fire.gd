@@ -73,7 +73,10 @@ func _process(dt: float) -> void:
 			_burst(guns[randi() % guns.size()], player.pos, 14.0 if safe else 8.0, 9.0, 0.0 if safe else 2.4)
 	_mortar -= dt
 	if _mortar <= 0.0 and not safe:
-		var tubes := _sources(MORTARS, 340.0)
+		var tubes: Array[Unit] = []
+		for m in _sources(MORTARS, 340.0):      # 每門只打自己射程內、安全距離外的地方
+			if Spec.in_reach(ai.brain(m).spec, Vector2(m.pos.x - player.pos.x, m.pos.z - player.pos.z).length()):
+				tubes.append(m)
 		_mortar = randf_range(3.5, 6.0) / sqrt(float(tubes.size())) if not tubes.is_empty() else 5.0
 		if not tubes.is_empty():
 			var m := tubes[randi() % tubes.size()]
@@ -136,10 +139,13 @@ func _fire_queue(dt: float) -> void:
 		if q.wait > 0.0:
 			keep.append(q)
 			continue
+		if not is_instance_valid(q.by) or not q.by.alive:
+			continue
 		var b := ai.brain(q.by)
-		if not is_instance_valid(q.by) or not q.by.alive or b == null or b.muzzle == null:
+		if b == null or b.muzzle == null:
 			continue
 		var m := b.muzzle.global_position
 		shots.fire(q.by, m, q.at, 0.003, 180.0, 15.0, q.damage, false, 0.0, 3.5)
+		b.next_barrel()
 		Sound.i.gatling(m, false)
 	_queue = keep

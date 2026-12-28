@@ -4,11 +4,12 @@ extends Node
 ## 規則照舊版：小隊發現座機才交戰，交戰的小隊會叫附近的小隊；曲射火力要真的有人看到座機才打
 ## （自己看到、觀測所看到，或別的部隊把座標回報上來——回報的是當時的位置，座機走開了就打空）。
 ## 戰區連動在 battle/theater.gd、灘頭預先標定火力在 beach_fire.gd。
-## 飛行單位在 air.gd；送葬列車沿鐵軌走（_rail）。
+## 飛行單位在 air.gd；送葬列車沿鐵軌走（_rail）；武裝列車（隨機事件）怎麼開在 battle/armored_train.gd。
 ## 小隊層級的規則在 _squads()：離座機夠遠一陣子就回復警戒；固定陣地聽到附近交戰會「收到座標」加入。
 ## 特殊走位在 driving._special_goal()：誘餌小隊先後撤把座機引向伏擊組、安魂彌撒繞到側面、卡住時繞路。Opel 卡車會開車換位置（_truck）。
 ## 會動的外觀各自一個檔：感測罩掃視 units/sensor_eye.gd、報喪人雲梯 units/mast.gd、螺旋槳與旋翼 units/rotor.gd、飛行姿勢 flight_pose.gd。
 ## 小隊之間用無線電通報時，座機聽得到摩斯電碼（audio/morse.gd）。
+## 陵寢列車砲開上轉車台、全方位砲擊在 rail_gun.gd（每幀算，不走下面那串分派）。
 ## 沒有做：等級一以外單位（掘墓者、送葬者等）的行為（布雷瓦勒戰區用不到）。
 
 ## 每台單位的行為狀態
@@ -18,6 +19,7 @@ class Brain:
 	var lod_slot := 0            # 輪到第幾幀更新（錯開，不要全部擠在同一幀）
 	var spec := {}
 	var muzzle: Node3D
+	var barrels: Array[Node3D] = []      # 多管砲：每根砲管的砲口（四聯裝機砲、雙聯機槍、六管火箭），一發換一根
 	var muzzle2: Node3D
 	var muzzle_h: Node3D
 	var turret: Node3D
@@ -55,6 +57,11 @@ class Brain:
 	var flanked := false         # 側翼包抄到位了
 	var flank_said := false
 
+	## 打完一發，下一發換下一根砲管
+	func next_barrel() -> void:
+		if barrels.size() > 1:
+			muzzle = barrels[(barrels.find(muzzle) + 1) % barrels.size()]
+
 var combat: Combat
 var shots: Shots
 var rockets: Rockets
@@ -71,6 +78,9 @@ var spotter_time := -1e9         # 最近一次有會飛或升高的觀測單位
 var air := AirAI.new()
 var gunnery := Gunnery.new()
 var driving := Driving.new()
+var rail_ride := RailRide.new()
+var rail_gun := RailGun.new()
+var searchlight := Searchlight.new()
 
 var _brains := {}                # Unit → Brain
 var _time := 0.0
@@ -110,7 +120,13 @@ func join(u: Unit, squad: Squad) -> void:
 	b.squad = squad
 	b.spec = Spec.of(u)
 	b.lod_slot = _brains.size() % FAR_EVERY
+	searchlight.add(u)
 	b.muzzle = u.get_node_or_null(u.data.get("muz", ^"")) if u.data.get("muz") is NodePath else null
+	if u.data.get("muzQ") is Array:
+		for path: Variant in u.data.muzQ:
+			var tip := u.get_node_or_null(path) as Node3D if path is NodePath else null
+			if tip and not b.barrels.has(tip):
+				b.barrels.append(tip)
 	b.muzzle2 = u.get_node_or_null(u.data.get("muz2", ^"")) if u.data.get("muz2") is NodePath else null
 	b.muzzle_h = u.get_node_or_null(u.data.get("muzH", ^"")) if u.data.get("muzH") is NodePath else null
 	b.turret = u.get_node_or_null(u.data.get("tur", ^"")) if u.data.get("tur") is NodePath else null
@@ -121,6 +137,29 @@ func join(u: Unit, squad: Squad) -> void:
 	b.hull_mg = randf_range(2.5, 4.5)
 	_brains[u] = b
 
+## 單位離開戰場（開走了，不是被打掉）
+func leave(u: Unit) -> void:
+	var b := brain(u)
+	if b:
+		b.squad.members.erase(u)
+		_brains.erase(u)
+
+## 活著離開戰場（返航的飛機、開走的列車）：不算擊毀。先藏起來、打不到，晚一點才真的刪掉，
+## 因為飛在半空中的砲彈與飛彈、鎖定、受損圖可能還記得它
+func withdraw(u: Unit) -> void:
+	combat.units.erase(u)
+	combat.wrecks.erase(u)
+	leave(u)
+	if combat.last_hit.get("unit") == u:
+		combat.last_hit = {}
+	u.alive = false
+	u.mobile = false
+	u.visible = false
+	u.process_mode = Node.PROCESS_MODE_DISABLED
+	for body: StaticBody3D in u.find_children("*", "StaticBody3D", true, false):
+		body.collision_layer = 0
+	u.get_tree().create_timer(LINGER, false).timeout.connect(u.queue_free)
+
 func brain(u: Unit) -> Brain:
 	return _brains.get(u)
 
@@ -128,6 +167,9 @@ func _ready() -> void:
 	air.ai = self
 	gunnery.ai = self
 	driving.ai = self
+	rail_ride.ai = self
+	rail_gun.ai = self
+	searchlight.ai = self
 	combat.hit.connect(func(u: Unit): alert(u))
 
 func now() -> float:
@@ -210,6 +252,7 @@ func line_of_sight(a: Vector3, b: Vector3) -> bool:
 var fuel_short := false           # 油料堆棧被打掉：車輛行駛速度 ×0.7（theater.gd 設定）
 const FAR_LOD := 260.0            # 比這遠又沒在交戰的單位降低更新頻率（鏡頭看 170 公尺，最遠的發現距離不到 200）
 const FAR_EVERY := 8
+const LINGER := 12.0             # 離開戰場後幾秒才刪掉（withdraw）
 const NEAR_CELL := 24.0
 var _cells := {}
 var _frame := 0
@@ -247,6 +290,8 @@ func _step(frame_dt: float) -> void:
 				_cells[c] = []
 			(_cells[c] as Array).append(o)
 	air.tick(frame_dt)
+	rail_gun.tick(frame_dt)
+	searchlight.tick(frame_dt)
 	_squads(frame_dt, report)
 	for u in list:
 		var b := brain(u)
@@ -289,18 +334,20 @@ func _step(frame_dt: float) -> void:
 			report_time = _time
 			report_pos = player.pos
 		if u.data.get("air", false):
-			if u.mobile and not Spec.role_ok(u, "rot"):    # 螺旋槳或旋翼被打掉：墜落
+			if u.mobile and not (Spec.role_ok(u, "rot") and Spec.role_ok(u, "eng")):    # 螺旋槳、旋翼或引擎被打掉：墜落
 				u.mobile = false
 				u.drop_target = u.body_height() - Wreckage.rest(u)
 				combat.noted.emit(u.pos + Vector3(0, u.body_height(), 0), "墜落", "r")
 			air.step(u, b, dt, d, bearing)
+		elif rail_gun.owns(u):
+			pass                           # 走鐵軌、轉向、開火都在 rail_gun.gd（上面的 tick）
 		elif b.spec.get("drive", false):
 			if not driving._truck(u, b, dt, d):    # 開車途中不射擊
 				gunnery._emplacement(u, b, dt, d, bearing)
-		elif u.kind == "e" or b.spec.get("stat", false):
+		elif u.kind == "e" or u.kind == "r" or b.spec.get("stat", false):      # 武裝列車的車廂（r）：怎麼開由 battle/armored_train.gd 決定，這裡只管瞄準與開火
 			gunnery._emplacement(u, b, dt, d, bearing)
 		elif str(b.spec.get("mv", "")) == "rail":
-			driving._rail(u, b, dt, d, bearing)
+			rail_ride.step(u, b, dt, d, bearing)
 		else:
 			driving._vehicle(u, b, dt, d, bearing)
 

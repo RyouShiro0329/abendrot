@@ -15,6 +15,9 @@ const PART_SPECS := {
 			"ammo": {"label": "自動彈藥庫", "hp": 200.0, "max": 200.0, "ar": 16.0, "mag": true},
 			"fab": {"label": "組裝滑軌", "hp": 240.0, "max": 240.0, "ar": 14.0, "fab": true},
 		},
+		# 走路會撞到的地方：[部位, x0, z0, x1, z1]（公尺，大門朝 +z）。沒寫的照模型外框算；機庫的外框包含整塊停機坪，
+		# 會在離大門 3.5 公尺的空地上撞到看不見的牆，所以分開寫。大門裡面有天車與機具，座機進不去
+		"walls": [["hull", -17.0, -13.1, 17.0, 11.7], ["gen", 17.0, -8.5, 22.3, 4.0], ["ammo", -22.3, -3.4, -17.0, 6.6], ["ammo", -17.9, 10.4, -13.0, 13.3]],
 	},
 	"treibstofflager": {
 		"fireP": Vector3(0.0, 3.0, 0.0),
@@ -62,6 +65,8 @@ func _init() -> void:
 			var spec: Dictionary = PART_SPECS[file]
 			var data: Dictionary = (root.get("data") as Dictionary).duplicate(true)
 			data["fireP"] = spec["fireP"]
+			if spec.has("walls"):
+				data["walls"] = spec["walls"]
 			var new_parts := {}
 			var spec_parts: Dictionary = spec["parts"]
 			for pk: String in spec_parts:

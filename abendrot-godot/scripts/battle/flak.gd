@@ -5,7 +5,7 @@ extends RefCounted
 ## 朝飛機的前置點打，砲彈飛到了才算傷害。所以先把防空砲打掉，或是自己去纏住它，飛機都比較進得去。
 
 ## ［射程, 開火間隔, 傷害, 彈速］
-const GUNS := {"flak88": [260.0, 2.2, 85.0, 240.0], "opel": [180.0, 0.42, 20.0, 200.0], "fv38": [150.0, 0.16, 7.0, 190.0]}
+const GUNS := {"flak88": [260.0, 2.2, 85.0, 240.0], "opel": [180.0, 0.42, 20.0, 200.0], "fv38": [150.0, 0.16, 7.0, 190.0], "q151": [140.0, 0.12, 4.0, 210.0]}
 const TURN := 1.6                # 方向機每秒最多轉幾弧度
 const AIM := 0.22                # 差多少弧度以內才開火
 
@@ -48,6 +48,7 @@ func engage(plane: Object, at: Vector3, vel: Vector3, dt: float) -> void:
 		var miss := Vector3(randf_range(-6, 6), randf_range(-3, 3), randf_range(-6, 6))
 		Gunfire.fire(fx, from, (lead - from).normalized(), tier)
 		Gunfire.sound(from, tier)
+		b.next_barrel()
 		u.recoil = 0.6 if tier >= Gunfire.LIGHT else u.recoil
 		_rounds.append({"from": from, "to": lead + miss, "t": 0.0, "time": time, "tier": tier, "dmg": float(g[2]), "at": plane})
 

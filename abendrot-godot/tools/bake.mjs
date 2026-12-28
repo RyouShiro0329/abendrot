@@ -112,7 +112,7 @@ function dumpUnit(file, make) {
     else if (o.isMesh) {
       const k = blKey.get(o);
       const id = k ? null : identify(o.geometry, M.C);
-      if (k) { n.bl = k; if (o.userData.box) n.hit = geo(o.userData.box); }
+      if (k) { n.bl = k; if (o.userData.box && !M.exact) n.hit = geo(o.userData.box); }
       else if (id) { n.bl = id.key; if (id.pal) n.pal = id.pal; if (id.ng) n.ng = 1; }
       else n.geo = geo(o.geometry);
       const u = o.material.uniforms;
@@ -160,13 +160,14 @@ function dumpUnit(file, make) {
 const {EMP, emplace} = await import('../../abendrot-game/emplace.js');
 const {MOB, vehicle} = await import('../../abendrot-game/mobile.js');
 const P = MD.PAL;
-const TY = [[P.slate, 'Totengräber Ausf.A', ''], [P.rust, 'Totengräber Ausf.B', ''], [P.moss, 'Bestatter', 'u'], [P.slate, 'Grabwächter', 't'], [P.rust, 'Totenglocke', 'a'], [P.conc, 'MG-Bunker', 'g'],
-  [P.rust, 'Totengräber Ausf.C', '', {msl: 1}], [P.slate, 'Grabwächter Ausf.R', 't', {msl: 1}], [P.moss, 'Fallbeil', 'h'], [P.slate, 'Pak 88', 'k'], [P.slate, 'Flakvierling', 'q'], [P.moss, 'Totengräber Ausf.D', '', {how: 1}],
+const TY = [[P.slate, 'Totengräber Ausf.A', ''], [P.rust, 'Totengräber Ausf.B', ''], [P.moss, 'Bestatter', 'u'], [P.slate, 'Grabwächter', 't'], [P.conc, EMP.wach.n, 'e', {id: 'wach'}], [P.conc, EMP.mgb.n, 'e', {id: 'mgb'}],
+  [P.rust, 'Totengräber Ausf.C', '', {msl: 1}], [P.slate, 'Grabwächter Ausf.R', 't', {msl: 1}], [P.moss, 'Fallbeil', 'h'], [P.slate, 'Pak 88', 'k'], [P.slate, EMP.q151.n, 'e', {id: 'q151'}], [P.moss, 'Totengräber Ausf.D', '', {how: 1}],
   [P.moss, 'Späher', 's'], [P.rust, 'Igel', 'z'], [P.slate, 'Dirigent', 'c'], [P.slate, 'Hornisse', 'v'], [P.moss, 'Dreizack', 'w'], [P.rust, 'Mücke', 'd'], [P.slate, 'Geier', 'b'], [P.moss, 'Spinne', 'n'],
   [P.slate, 'Panzerlok', 'r', {sub: 'L'}], [P.slate, 'Geschützwagen', 'r', {sub: 'G'}], [P.slate, 'Raketenwagen', 'r', {sub: 'M'}], [P.slate, 'Flakwagen', 'r', {sub: 'F'}],
   [P.conc, 'Treibstofflager', 'y'], [P.conc, 'Raketensilo', 'o'], [P.slate, 'Radarstation', 'j'], [P.slate, 'Götterdämmerung', 'i'], [P.conc, 'Flugzeughalle', 'y', {sub: 'H'}], [P.conc, 'Gefechtsstand', 'y', {sub: 'L'}],
   ...['c677', 'h669', 'r667', 'tbmg', 'tbmo', 'tbr35', 'fmg', 'gw34', 'ost', 'm272', 'fcp', 'pak43', 'pak40', 'nw41', 'fv38', 'opel', 'flak88', 'lefh', 'sfh', 'battgen'].map(id => [P.conc, EMP[id].n, 'e', {id}]),
-  ...Object.keys(MOB).map(id => [P.slate, MOB[id].n.split(' ')[0], 'm', {id}])];
+  ...Object.keys(MOB).map(id => [P.slate, MOB[id].n.split(' ')[0], 'm', {id}]),
+  [P.conc, EMP.wachp.n, 'e', {id: 'wachp'}]];
 const make = (s, [C, n, k, o]) =>
   k == 'i' ? MD.goetter(s, C, n) : k == 'o' ? MD.silo(s, C, n) : k == 'j' ? MD.radar(s, C, n) : k == 'r' ? MD.zugCar(s, C, n, o.sub)
   : k == 'y' ? (o && o.sub == 'H' ? MD.hangar(s, C, n) : o && o.sub == 'L' ? MD.leitstand(s, C, n) : MD.depot(s, C, n))

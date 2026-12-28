@@ -7,6 +7,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+from pitline import *
 from vkit import rifled_barrel
 random.seed(58)
 def hole(w,h,d,c):return box('cut',w,h,d,c,b=0)
@@ -19,6 +20,8 @@ cut(pt,hole(1.2,1.1,.9,(-1.05,-1.3,-.45)))            # 左側彈藥龕
 reg(pt,'a',30)
 reg(box('door',.75,1.7,.07,(.2,-1.05,-2.55),(0,.6,0),b=.02),'m',id=64)
 for i in range(5):reg(box('step',.9,.12,.45,(0,-1.82+i*.36,-2.85-i*.5),b=.01),'b',30)   # 坑道台階
+# 坑道的內襯：兩側到底的板牆、盡頭的擋土板、台階底下的土坡（地形會照 emplace.js 的 dig 開出坑道）
+line([trench(0,-4.11,1.12,2.98,-1.95,ends=(0,1))]);slope(0,1.1,-2.62,-1.9,-5.1,-.36);floor_rect(0,-5.34,1.1,.5,-.36)
 # ================= 頂板（圓口） =================
 cur[0]='tb_top'
 tp=box('top',2.3,.4,2.2,(0,0,.05),b=.04)

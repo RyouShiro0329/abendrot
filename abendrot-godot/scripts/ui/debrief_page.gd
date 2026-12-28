@@ -245,9 +245,7 @@ func _bar(col: VBoxContainer, share: float) -> void:
 
 ## 頁尾：版本、螢幕、像素大小、顯示晶片。幀數要對照這些才有意義；只顯示在這裡，不會上傳
 func _machine() -> String:
-	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://apk_version.json")) if FileAccess.file_exists("res://apk_version.json") else null
-	var ver := str((v as Dictionary).get("name", Game.VERSION)) if v is Dictionary else Game.VERSION
-	return "版本 %s　螢幕 %d×%d　像素 %d　%s" % [ver, roundi(m._s.x), roundi(m._s.y), int(Game.settings.px), RenderingServer.get_video_adapter_name()]
+	return "版本 %s　螢幕 %d×%d　像素 %d　%s" % [Release.text(), roundi(m._s.x), roundi(m._s.y), int(Game.settings.px), RenderingServer.get_video_adapter_name()]
 
 ## 開發用（--menu=debrief）：一份欄位都有值的範例
 static func sample() -> Dictionary:

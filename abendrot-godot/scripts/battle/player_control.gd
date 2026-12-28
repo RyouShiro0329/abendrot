@@ -552,7 +552,7 @@ func _free_ray() -> void:
 	var t := 1.5
 	while t < far:                     # 地面比物件近就用地面
 		var q := from + d * t
-		if q.y < Gfx.height(q.x, q.z):
+		if q.y < Gfx.bottom(q.x, q.z):
 			far = t
 			free_part = null
 			break

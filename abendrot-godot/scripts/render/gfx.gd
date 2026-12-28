@@ -25,6 +25,10 @@ static func next_obj() -> int:
 static func height(x: float, z: float) -> float:
 	return terrain.height(x, z) if terrain else 0.0
 
+## 砲彈打得到的最低處：地面；在工事的坑口裡（world/pits.gd）就再低一截，砲彈才飛得進坑裡
+static func bottom(x: float, z: float) -> float:
+	return height(x, z) - (Pits.DEEP if Pits.has(x, z) else 0.0)
+
 static func hex(c: int) -> Vector3:
 	return Vector3((c >> 16 & 255) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0)
 

@@ -33,7 +33,7 @@
 - 可編輯的正本：`abendrot-game/game.js`、`models.js`、`xr.js`、`snd.js`、`tpl.html`、`renderer/gfx.js`、`blender/blib.py`、`abendrot-game/*.py`。
 - 產生出來的檔案（**不准手改**）：`abendrot-game/index.html`（正式版）、`dev.html`（測試版，不進倉庫）、`o.js`（不進倉庫）、`px.woff2`（字型子集）、`bl0.js`、`bl.js`（Blender 匯出的模型）。
 - 建置：`cd abendrot-game && python3 build.py`。它會列出字型缺字（`missing [...]`），有缺字要處理。
-- 重建模型（需要 `bpy`、`numpy`），順序固定：`turret.py → mechs.py → undertaker.py → tank_art.py → rkmount.py → fort.py → newunits.py → quad.py → indep.py → backgun.py → plane.py → scout.py → igel.py → commander.py → hornet.py → walker.py → drone.py → bomber.py → spider.py → train.py → silo.py → gen4.py → longgun.py → addon.py → casemate.py → h669.py → r667.py → tobruk.py → fieldmg.py → grw34.py → ostelle.py → m272.py → fcp.py → pak43.py → pak40.py → nebel.py → flak.py → flak88.py → fh18.py → battgen.py → build.py`。
+- 重建模型（需要 `bpy`、`numpy`），順序固定：`turret.py → mechs.py → undertaker.py → tank_art.py → rkmount.py → fort.py → newunits.py → quad.py → indep.py → backgun.py → plane.py → scout.py → igel.py → commander.py → hornet.py → walker.py → drone.py → bomber.py → tv.py → rb.py → th.py → tvp.py → thp.py → spider.py → train.py → pzug.py → tz.py → silo.py → gen4.py → longgun.py → addon.py → casemate.py → h669.py → r667.py → tobruk.py → fieldmg.py → grw34.py → ostelle.py → m272.py → fcp.py → pak43.py → pak40.py → nebel.py → flak.py → opel.py → q151.py → mgb.py → wach.py → flak88.py → fh18.py → battgen.py → build.py`。
 - 雲端新環境建置前：`pip install bpy fonttools brotli numpy`、`cd abendrot-game && npm i`，再 `ln -s ../abendrot-game/node_modules renderer/node_modules`（`renderer/gfx.js` 要找得到 three）。
 - 新增單位時：模型腳本、`models.js` 的建構函式、`game.js` 的 `TY`（出場清單）、`WHO` 與 `PT`（百科）都要加。
 - 用腳本做字串替換時，先確認舊字串存在、換完看 diff，避免沒換到卻以為換了。
@@ -45,10 +45,15 @@
 - **改到 3D 模型（`abendrot-game/*.py` 或 `blender/*.py`）一定要跑懸空零件出廠檢查**：`blender --background --python tests/check-floating.py`（或 `-- 腳本名.py` 聚焦單支），確認無新增懸空／脫離零件，並親眼看截圖（含像素解析度下小底座是否顯空）。
 - **可旋轉砲塔／武器出廠必查（主人 2026-12-27）**：
   - **360° 旋轉穿模掃掠**：凡是有可轉砲塔的單位，改完模型都要跑 `blender/check_turret_sweep.py`（每 5° 掃掠 72 個角度）確認不會穿模或撞到車體固定件。
+  - **連俯仰一起查、打掉部位也要查**：露天砲架用 `blender/check_gun_sweep.py`，從射口伸出去的用 `check_aim_sweep.py`，哨站用 `check_wach.py`，大黃蜂用 `check_hornet.py`，雙旋翼直升機用 `tests/check-heli.py -- th`（或 `thp`）；用法寫在各檔開頭。遊戲裡打掉一個部位後有沒有東西浮在半空，由 `abendrot-godot/tests/air-break.gd` 把關，有就補進 `scripts/battle/hanging.gd`。
   - **百科射界與轉車身檢查**：確認無砲塔／固定戰鬥室載具（如 `fallbeil`、`mob_gh`、`mob_gf`、`mob_tk`）在 `book_demo.gd` 的 `_gun_arc()`／`_hull_turn_demo()` 有正確限制射界並改以轉車身示意，不可因缺 `sp.arc` 或空虛擬砲塔節點掉回 `±1.2 rad` 亂甩砲管。
   - **武器攻擊類型與砲口位置檢查**：逐台核對主／副武器的射擊類型（直射 `gun`、曲射 `lob`、噴火 `flame`、機槍 `mg`、火箭 `salvo`；固定車體副砲須沿 `unit.yaw` 發射），並比對 `muz`／`muz2`／`muzH` 是否對齊砲管／發射框前端（`bb.end.z`），避免從網格中段或奇怪位置噴出特效。
   - **百科縮圖同步更新**：凡是模型有改動，必須重跑 `python3 abendrot-godot/tools/bake_thumbs.py` 更新 `assets/ui/book.png`／`gear.png`，再跑 `tests/book-figure.gd --acts` 與 `tests/run_all.sh rules`。
-  - **重新轉入 Godot 模型後的必跑補丁**：每次跑完 `abendrot-godot/tools/import_models.gd`，**必須**接著跑 `tools/import_buildings.gd`（否則 `flugzeughalle` 機庫、`treibstofflager` 油庫、`gefechtsstand` 指揮所、`radarstation` 雷達站會被覆蓋回舊外形）以及 `tools/open_embrasure.gd`（否則 H669 砲廓射口會被封死），之後再重拍縮圖與匯出。
+  - **重新轉入 Godot 模型後的必跑補丁**：每次跑完 `abendrot-godot/tools/import_models.gd`，**必須**接著跑 `tools/import_buildings.gd`（否則 `flugzeughalle` 機庫、`treibstofflager` 油庫、`gefechtsstand` 指揮所、`radarstation` 雷達站會被覆蓋回舊外形）以及 `tools/open_embrasure.gd`（否則 H669 砲廓射口會被封死），之後再重拍縮圖與匯出。只改幾台時改用 `tools/import_models.gd -- --only=檔名,檔名`，不會動到別的單位，也就不必跑這兩支補丁。
+  - **瞄準點與貼地資料要跟著重算**（主人 2026-12-27：之前改了模型沒重算，鎖定會瞄到空的地方）：`tools/bake_aim.gd -- 檔名…`（只算那幾台，幾秒）與 `tools/bake_wreck.gd`（跑完再 `--import` 一次）。
+  - **只改規格數字**（射程、裝填、耐久，正本在 `abendrot-game/emplace.js`、`mobile.js`）：`node tools/bake_specs.mjs` → `tools/import_specs.gd`，不必重轉模型。
+  - **地圖原稿改了一定要重建**：`tools/map/plan.py`、`build_map.py` 改完要 `python3 tools/map/build_map.py` → `tools/import_map.gd` → `tools/bake_minimap.gd`，原稿和 `assets/maps/brv/` 一起進同一個 commit；再跑 `climb`、`walk-map`、`rail-net` 三支測試。
+- **不會動的東西不是車輛**（主人 2026-12-27：「把設施建築當作車輛了」）：建築、工事、火砲陣地毀掉後留在原地，不下沉、不歪斜；鐵道車輛留在鐵軌上。`scripts/units/unit.gd` 的 `_come_down()` 統一決定，新增固定設施要讓 `is_static` 成立；`tests/buildings.gd` 會自動把所有單位都驗過。
 - 新功能補一支聚焦測試。
 - 觸控測試的 `deviceScaleFactor` 要設 1：設 2 時 puppeteer 送出的 touchMove 座標會減半，會誤判。
 - **誠實回報**：沒跑的寫「未測試（原因）」，不能寫通過。手機實機一律寫「待主人實機驗收」。
@@ -56,7 +61,7 @@
 ## 五、發布流程（照順序）
 1. 改原始碼、建置、跑測試。
 2. 發布到 claude.ai 作品（slug `7e5fc4c5-a117-4eab-9734-d8ee66ff9a29`，公開，標題 Abendrot）：`publish_files` 帶 `shared_live="public"`、`artifact_title="Abendrot"`，`base_version` 用最新版本。**不另開新作品**。
-3. 寫紀錄：`更新說明.txt` 最上面加一段；`docs/VERSIONS.md` 表格最上面加一行；`docs/HANDOFF.md` 照第七節改寫。
+3. 寫紀錄（Godot 版的版本號由打包次數自動產生：100＋GitHub Actions 的次數，`tools/export_web.sh` 與打包流程會寫進遊戲，**不要手改版本號**）：`更新說明.txt` 最上面加一段；`docs/VERSIONS.md` 表格最上面加一行；`docs/HANDOFF.md` 照第七節改寫。
 4. 一個 commit（訊息用 `v版本：` 開頭），推上 `main`，或開 PR（主人要求走 PR 時）。
 5. 回報主人。
 
