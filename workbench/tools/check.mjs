@@ -3,7 +3,10 @@
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import {createRequire} from 'node:module';
 const {chromium} = createRequire(import.meta.url)('playwright'), [dir, shots] = process.argv.slice(2), type = {html: 'text/html', json: 'application/json', webp: 'image/webp', mp4: 'video/mp4', mp3: 'audio/mpeg'};
 if (shots) fs.mkdirSync(shots, {recursive: true});
+let trial = null;                                            // 全部都選完了的時候：拿一項假裝還沒選（候選用同一個音檔），選聲音的功能照樣檢查得到
 const srv = http.createServer((q, r) => {                      // 影片要能跳著讀，所以支援分段
+  if (trial && q.url === '/data.json') { r.writeHead(200, {'content-type': type.json}); return r.end(JSON.stringify(D)); }
+  if (trial && q.url.startsWith(`/a/${trial}_`) && !q.url.includes('_base')) q.url = `/a/${trial}_old.mp3`;
   const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); let b; try { b = fs.readFileSync(f); } catch { r.writeHead(404); return r.end(); }
   const h = {'content-type': type[f.split('.').pop()] || 'application/octet-stream', 'accept-ranges': 'bytes'}, m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || '');
   if (m) { const a = +m[1], z = m[2] ? +m[2] : b.length - 1; r.writeHead(206, {...h, 'content-range': `bytes ${a}-${z}/${b.length}`}); return r.end(b.subarray(a, z + 1)); }
@@ -22,6 +25,15 @@ const fits = p => p.evaluate(() => {
 });
 const shot = async (p, f) => shots && p.screenshot({path: path.join(shots, f + '.png')});
 const D = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'))), R = JSON.parse(fs.readFileSync(path.join(dir, 'review.json'))), L = JSON.parse(fs.readFileSync(path.join(dir, 'look.json'))), M = JSON.parse(fs.readFileSync(path.join(dir, 'm/models.json')));
+
+if (!D.items.some(i => i.o.length > 1)) {
+  for (const [w, h] of [[360, 740], [915, 412]]) {
+    const p = await open(w, h), i = D.items.find(x => x.mix) || D.items[0];
+    for (const [name, go] of [['聲音清單', "workbench.go('sound')"], [i.name, `workbench.go('sound','${i.id}')`], ['送出', "workbench.go('send')"]]) { await p.evaluate(go); await p.waitForTimeout(250); const f = await fits(p); ok(!f.length, `${w}x${h} 聲音都選完時，${name}版面${f.length ? '：' + f.slice(0, 5).join('、') : ''}`); await shot(p, `${w}x${h}-選完-${name}`); }
+    await p.context().close();
+  }
+  const i = D.items.find(x => x.far && !x.mix && x.sec > 3); trial = i.id; i.rev = (i.done || 0) + 1; delete i.done; i.o.push({...i.o[0], v: 'a', t: '檢查用的候選一'}, {...i.o[0], v: 'b', t: '檢查用的候選二'}, {...i.o[0], v: 'c', t: '檢查用的候選三'}); console.log('（聲音都選完了，用', i.name, '假裝還沒選來檢查）');
+}
 
 for (const [w, h] of [[360, 740], [412, 915], [915, 412], [1280, 800]]) {
   const p = await open(w, h), tag = `${w}x${h}`, many = D.items.find(i => i.o.length > 1);

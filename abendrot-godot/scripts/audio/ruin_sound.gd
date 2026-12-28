@@ -5,12 +5,14 @@ extends RefCounted
 ## 以前一被打中就從頭播到完（2 秒），教堂 3 秒多才砸到地上，那時已經沒聲音了（主人 2026-12-28：「確保動畫跟音效是同步的　倒塌建築那些也是」）。
 
 const GAP := 0.3                     # 兩聲之間至少隔幾秒，才不會糊成一片
+const RUSH := 0.1                    # 比上一聲重很多的不用等那麼久，砸到地上就要響
 const FIRST := 0.006                 # 累積落地的磚石占整棟這麼多才響一聲
 const SPEED := 4.0                   # 整棟平均每秒動這麼多公尺，磨動聲就開到最大
 
 var _mass := 1.0                     # 整棟的磚石總量
 var _hit := 0.0                      # 還沒響的落地量
 var _wait := 0.0
+var _last := 0.0                     # 上一聲占整棟多少
 var _id := 0
 var _takes: Array[Vector2i] = []
 var _done := false
@@ -27,7 +29,7 @@ func start(at: Vector3) -> void:
 
 ## 有一塊用 speed（每秒幾公尺）砸到地上：越重、掉得越快越響
 func land(mass: float, speed: float) -> void:
-	_hit += mass * clampf(speed / 5.0, 0.3, 4.0)
+	_hit += mass * clampf(speed / 5.0, 0.3, 8.0)
 
 ## 每幀呼叫。moving＝這一幀還在動的磚石：重量乘速度的總和
 func step(at: Vector3, moving: float, dt: float) -> void:
@@ -36,12 +38,13 @@ func step(at: Vector3, moving: float, dt: float) -> void:
 	if k > 0.02:
 		Sound.i.engine(_id, "grind", 1.1 * k, lerpf(0.8, 1.0, k), at, dt)
 	var part := _hit / _mass
-	if _wait <= 0.0 and part > FIRST:
+	if part > FIRST and (_wait <= 0.0 or (_wait <= GAP - RUSH and part > _last * 1.5)):
 		_hit = 0.0
+		_last = part
 		_wait = GAP
-		var big := clampf(pow(part * 2.5, 0.75), 0.15, 1.4)      # 一次落地的占整棟多少：越多越響、越低沉
+		var big := clampf(pow(part * 2.2, 0.9), 0.18, 1.4)      # 一次落地的占整棟多少：越多越響、越低沉
 		var take := Sound.i.play("pd_6", big, lerpf(1.1, 0.8, minf(big, 1.0)), at)
-		Sound.i.fade(take, 1.0, 0.2)                       # 落地之後幾塊滾幾下就停，不讓前一批的尾巴蓋住後一批
+		Sound.i.fade(take, 0.8, 0.15)                       # 落地之後幾塊滾幾下就停，不讓前一批的尾巴蓋住後一批
 		_takes.append(take)
 		Sound.i.step(at, 0.4 + 1.6 * big)
 

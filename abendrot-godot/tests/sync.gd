@@ -311,7 +311,7 @@ func _ruin(kind: String) -> void:
 		for i in range(0, loud.size(), 3):
 			print("［倒塌］%.1f 秒　動 %.2f　落地 %.3f　響 %.3f" % [i * STEP, stir[i] / r.mass, land[i] / r.mass, loud[i]])
 	say(first * STEP < 0.1, "%s 被打中的那一刻就有聲音" % kind, "%.2f 秒" % (first * STEP))
-	say(absf(hit - ear) * STEP < 0.35, "%s 聲音跟著磚石落地走" % kind, "一半的力道落地在 %.2f 秒，聲音響到一半在 %.2f 秒" % [hit * STEP, ear * STEP])
+	say(absf(hit - ear) * STEP < 0.3, "%s 聲音跟著磚石落地走" % kind, "一半的力道落地在 %.2f 秒，聲音響到一半在 %.2f 秒" % [hit * STEP, ear * STEP])
 	say(hush == 0 and end > rest - 1.2 and end < rest + 0.6, "%s 垮的時候一直有聲音，停下來就收" % kind, "%.1f 秒停下來，聲音到 %.1f 秒，中間沒聲音 %d 幀" % [rest, end, hush])
 
 ## 加到總和一半的時候是第幾幀

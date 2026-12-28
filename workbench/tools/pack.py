@@ -42,7 +42,7 @@ for it in spec['items']:
     if it.get('mix'):                          # 整段實況：每個候選都是遊戲真的錄下來的完整聲音，錄在 <錄影資料夾>/<場面>_<old|a|b|c>/，演出要一模一樣
         e = {k: v for k, v in it.items() if k != 'cand'}; e['sec'] = round(s['sec'], 3); e['o'] = []
         save(np.zeros(int(s['sec'] * SR)), OUT / f"a/{it['id']}_base.mp3")
-        for k in [{'v': 'old', 't': it['now']}] + it['cand']:
+        for k in [{'v': 'old', 't': it['now']}] + it.get('cand', []):
             d = REC / f"{it['scene']}_{k['v']}"; r = json.loads((d / f"{it['scene']}.json").read_text())
             if r['to'] - r['from'] != s['to'] - s['from']: sys.exit(f"{d} 的長度和影片不同")
             x = real(films(d)[it['scene']], r['from'], r['to']); save(x, OUT / f"a/{it['id']}_{k['v']}.mp3"); e['o'].append({'v': k['v'], 't': k['t'], 'w': bars(x)})
