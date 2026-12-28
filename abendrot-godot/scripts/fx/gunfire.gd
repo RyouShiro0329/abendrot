@@ -31,9 +31,9 @@ static func sound(at: Vector3, t: int, own := false) -> void:
 	if t == MG:
 		Sound.i.gatling(at, own)
 	elif t == AUTO:
-		Sound.i.cannon(at, 0.42, false)
+		Sound.i.cannon(at, 0.42)
 	else:
-		Sound.i.cannon(at, [0.0, 0.0, 0.72, 1.0, 1.35][t], own)
+		Sound.i.cannon(at, [0.0, 0.0, 0.72, 1.0, 1.35][t])
 
 static func _flame(fx: Fx, p: Vector3, v: Vector3, size: float, life: float, grow := 1.2, drag := 6.0, color := FLAME) -> void:
 	var d := fx.dot(p, v, size, color, life * LINGER, 3)      # 照舊版的長度在手機（每秒 30 幀）上只有兩三幀，稍微拉長

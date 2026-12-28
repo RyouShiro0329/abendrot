@@ -700,7 +700,7 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	bloom = minf(3.4, bloom + BLOOM_SHOT)
 	if mod.muz != "flash":                 # 消焰器：開主砲不會驚動敵人
 		_noise(3.0)
-	Sound.i.cannon(m, 1.15 if s.long else 1.0, true)
+	Sound.i.cannon(m, 1.15 if s.long else 1.0)
 	s.recoil = 1.0
 	unit.recoil = 0.9 if s.long else 0.7
 	rig.shake = maxf(rig.shake, 0.36 if s.long else 0.28)
@@ -815,7 +815,7 @@ func _back(aim: Vector3, dt: float) -> void:
 			var t := aim + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
 			t.y = Gfx.height(t.x, t.z)
 			rockets.launch(unit, muzzle.global_position, t, 0.85, true, 0.0, 0.0, null, "曲射砲")
-			Sound.i.cannon(muzzle.global_position, 1.1, false)
+			Sound.i.cannon(muzzle.global_position, 1.1)
 			Gunfire.lob(fx, muzzle.global_position, (t - muzzle.global_position + Vector3(0, muzzle.global_position.distance_to(t), 0)).normalized(), "how")
 			rig.shake = maxf(rig.shake, 0.25)
 		return

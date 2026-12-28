@@ -6,17 +6,20 @@ extends Node
 ## 飛機、登陸艇、列車砲的引擎聲在 audio/engines.gd。
 ## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
 ## 取樣檔在 assets/sfx/，全部是 CC0 錄音（出處見裡面的 CREDITS.txt；剪輯在 tools/sound/mix_effects.py）；音樂在 assets/music/。
-## 不用程式算聲音（主人 2026-12-28：合成音換成適合的）。唯一的例外是敵方無線電的摩斯電碼，發報機本來就是電子音。
+## 遊戲裡不臨時用程式算聲音，都是播檔案；摩斯電碼例外，發報機本來就是電子音。
+## 敵方 MG 42、跳彈、登陸艇擱淺、投入天賦這 4 個是主人試聽後指定留著的電子合成音（mix_kept.py），其他都是錄音。
+## 主砲開火後不播彈殼聲（主人 2026-12-28：「不要有任何落彈殼聲」）。
 ## 摩斯電碼在 audio/morse.gd 產生，這裡用自己的播放器播（混在一般音效裡會被槍聲擠掉）。
 ## 部位破壞音有四種（pd_6～pd_9），在系統設定選。
 
 const SAMPLES := {
-	"rf": 2, "thump": 1, "mgP": 3, "mgPf": 3, "mgPh": 3, "mgE": 3, "msl": 1, "flame": 3, "case": 3, "breech": 1, "smoke": 1,      # 開火（case＝大銅殼落地、breech＝換彈種）
-	"hit": 3, "ping": 4, "xboom": 4, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1,                          # 命中與爆炸
+	"rf": 2, "thump": 1, "mgP": 3, "mgPf": 3, "mgPh": 3, "mgE": 1, "msl": 1, "flame": 3, "breech": 1, "smoke": 1,      # 開火（breech＝換彈種）
+	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1,                          # 命中與爆炸
 	"brk": 1, "step": 2, "plane": 1, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、飛機、列車、登陸艇
 	"whistle": 3, "siren": 1, "dive": 1, "howl": 1, "radio": 3, "wind": 1, "bell": 1,                     # 警報與通報
 	"tap": 2, "tick": 2, "weld": 3, "wrench": 1, "latch": 1, "clank": 1, "parts": 1, "click": 1, "type": 1,      # 裝炸藥、維修、介面
 }
+const STEADY := ["type"]            # 有音調的提示音，每次都一樣高（其他聲音每次播放高低略有不同）
 const FADE := 1.35
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
 
@@ -131,7 +134,7 @@ func _start(list: Array, gain: float, rate: float) -> void:
 	played[name] = int(played.get(name, 0)) + 1
 	p.stream = list[randi() % list.size()]
 	p.volume_db = linear_to_db(minf(gain, 2.0))
-	p.pitch_scale = maxf(0.05, rate * randf_range(0.94, 1.06))
+	p.pitch_scale = maxf(0.05, rate * (1.0 if STEADY.has(name) else randf_range(0.94, 1.06)))
 	p.play()
 
 # ---- 各種事件的聲音（音量、音高照舊版）----
@@ -141,11 +144,9 @@ func boom(at: Vector3, k := 1.0) -> void:
 	play("thump", 0.35, 0.5 / maxf(0.5 * k, 0.1), at)
 
 ## 火砲：k＝口徑大小（機砲 0.42、7.5 公分級 1、8.8 公分以上 1.35）。口徑越大越響、越低沉，重砲一定比機槍大聲
-func cannon(at: Vector3, k := 1.0, own := false) -> void:
+func cannon(at: Vector3, k := 1.0) -> void:
 	play("rf", minf(1.5, 0.1 + 0.8 * k), 0.95 / sqrt(k), at)
 	play("thump", 0.3 * minf(1.6, 0.5 + 0.5 * k), 0.5 / maxf(0.35 * k, 0.1), at)
-	if own:
-		play("case", 0.2, 1.0, at, 0.55)      # 7.5 公分的大銅殼落地
 
 ## 機槍、座機的旋轉機砲：一段是好幾發（gap＝座機那一型幾秒一發，錄音的節奏跟著換），同一處 0.28 秒（敵方 0.38 秒）內不重複播。連射時會疊在一起，所以單段要比火砲小聲很多
 func gatling(at: Vector3, own: bool, gap := 0.07) -> void:

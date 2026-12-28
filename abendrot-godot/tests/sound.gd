@@ -1,5 +1,5 @@
 extends "res://tests/battle_case.gd"
-# 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都是錄音不是合成音。
+# 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲。
 # 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量，網頁版的限制在 web-sound.mjs。
 
 func cases() -> void:
@@ -9,6 +9,7 @@ func cases() -> void:
 	_guard()
 	_files()
 	_order()
+	await _no_case()
 	await _pool()
 	await _planes()
 	await _rail()
@@ -25,7 +26,7 @@ func _guard() -> void:
 			top = e.ceiling_db
 	say(press == 1 and top <= -0.5, "總音量有限制，不會破音", "壓縮 %d 個，最後輸出上限 %.1f 分貝" % [press, top])
 
-## 程式裡叫的每一種聲音都有錄音檔；沒有人再用程式算聲音（主人 2026-12-28：合成音換成適合的）
+## 程式裡叫的每一種聲音都有檔案；沒有人臨時用程式算聲音（主人 2026-12-28：合成音換成適合的，指定留著的 4 個也先存成檔案）
 func _files() -> void:
 	var lost := []
 	for k: String in Sound.SAMPLES:
@@ -49,7 +50,7 @@ func _files() -> void:
 						lost.append(x + "：" + m.get_string(1))
 				if made.search(text):
 					lost.append(x + " 還在用合成音")
-	say(lost.is_empty() and calls > 40, "每一種聲音都有錄音檔，沒有合成音", "%d 種、%d 處%s" % [Sound.SAMPLES.size(), calls, "" if lost.is_empty() else "；" + "、".join(lost)])
+	say(lost.is_empty() and calls > 40, "每一種聲音都有檔案，沒有臨時算出來的", "%d 種、%d 處%s" % [Sound.SAMPLES.size(), calls, "" if lost.is_empty() else "；" + "、".join(lost)])
 
 func _hush() -> void:
 	for p in Sound.i._pool:
@@ -74,6 +75,17 @@ func _order() -> void:
 		for i in 4:
 			ok = ok and got[i + 1] > got[i] * 1.1
 		say(ok, "口徑越大越響（%s）" % ("座機" if own else "敵方 60 公尺"), "機槍、機砲、輕砲、中口徑、重砲：" + "、".join(got.map(func(x: float) -> String: return "%.2f" % x)))
+
+## 主砲開火只有砲聲，之後 1 秒內不會再響別的（主人 2026-12-28：不要有任何落彈殼聲）
+func _no_case() -> void:
+	paused = true                    # 戰場停住，只剩聲音在跑，才不會混進別人的砲聲
+	_hush()
+	Sound.i.played.clear()
+	Gunfire.sound(Sound.i.listener, Gunfire.MEDIUM, true)
+	await seconds(1.0)
+	var got: Array = Sound.i.played.keys()
+	paused = false
+	say(got.any(func(k: String) -> bool: return k.begins_with("rf")) and got.all(func(k: String) -> bool: return k.begins_with("rf") or k == "thump"), "主砲開火沒有彈殼聲", str(got))
 
 func _pool() -> void:
 	_hush()

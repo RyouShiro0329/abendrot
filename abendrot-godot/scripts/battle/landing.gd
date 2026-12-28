@@ -132,7 +132,7 @@ func _sail(dt: float) -> void:
 		craft.obstruct(battle.map)
 		battle.map.ensure_bodies(_x, craft.position.z)
 		battle.rig.shake = 0.45
-		Sound.i.play("sand", 0.45, 1.0, craft.position)      # 鋼底磨過沙子
+		Sound.i.play("sand", 1.2, 1.0, craft.position)      # 鋼底磨過沙子
 		Sound.i.play("thump", 0.7, 0.5, craft.position)
 	_float()
 	_ride()

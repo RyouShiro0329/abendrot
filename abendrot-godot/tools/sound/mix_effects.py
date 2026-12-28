@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""剪出戰場與介面的音效（槍聲、跳彈、彈殼、汽笛、警報、維修…），取代以前用程式算出來的聲音。
+"""剪出戰場與介面的音效（座機的旋轉機砲、汽笛、警報、維修…），取代以前用程式算出來的聲音。主人指定留著的 4 個在 mix_kept.py。
 錄音全部是 CC0，會自動下載；出處見 assets/sfx/CREDITS.txt。
 用 tools/sound/setup.sh 裝好的 Python 執行：~/.cache/lunexia/earshot/bin/python tools/sound/mix_effects.py [輸出資料夾]"""
 import numpy as np
@@ -46,20 +46,12 @@ def guns():
         for name, count, gap, speed in (("mgP", 4, 0.07, 0.86), ("mgPf", 6, 0.045, 0.98), ("mgPh", 2, 0.125, 0.72)):
             x = burst(rounds, count, gap, speed, 0.3)
             save(f"{name}_{i}", x + 1.3 * dull(x, 240), -9.0, 0.05)
-        # 敵方 MG 42：每分鐘 1200 發，放快讓口徑聽起來小一號
-        save(f"mgE_{i}", cut(burst(rounds, 8, 0.05, 1.22, 0.3), 160), -11.0, 0.05)
 
 
-def impacts():
-    for i, (a, b) in enumerate(((0.018, 0.40), (0.435, 0.82), (0.845, 1.33), (1.36, 1.78))):
-        save(f"ping_{i}", fade(cut(clip("148840_2676248", a, b), 300), 0.001, 0.2), -11.0, 0.05)
+def low():
     # 低頻砲響：120 公釐迫擊砲發射的低音部分，墊在火砲、爆炸、重物落地底下
     x = dull(clip("dev/162263", 2.795, 3.3, 0.75), 230)
     save("thump", fade(x * np.exp(-np.arange(len(x)) / SR / 0.14), 0.002, 0.2), -6.0, 0.05, phone=False)
-    # 7.5 公分砲的大銅殼掉在地上：空心金屬管，放慢讓它聽起來又大又重，落地後再彈一下
-    for i, (a, b, c, d) in enumerate(((1.765, 2.6, 3.655, 4.3), (3.655, 4.5, 5.515, 6.1), (5.515, 6.4, 1.765, 2.4))):
-        big, small = clip("273650_2051721", a, b, 0.62), clip("273650_2051721", c, d, 0.68)
-        save(f"case_{i}", cut(mix((0, 1.0, fade(big, 0.002, 0.8)), (0.30, 0.35, fade(small, 0.002, 0.6))), 70), -14.0, 0.05)
 
 
 def flames():
@@ -69,7 +61,6 @@ def flames():
 
 
 def boat():
-    save("sand", fade(cut(dull(clip("dev/340608", 1.9, 3.1, 0.55), 2200), 60), 0.15, 1.0), -14.0, 0.3)
     save("spray_0", fade(cut(clip("dev/417786", 0.18, 1.5, 0.9), 150), 0.03, 0.8), -14.0, 0.3)
     save("spray_1", fade(cut(clip("dev/417786", 0.45, 1.6, 1.15), 150), 0.06, 0.7), -14.0, 0.3)
     down, up = clip("dev/386173", 0.03, 0.56, 0.8), clip("dev/386172", 0.0, 0.42, 0.75)
@@ -96,7 +87,6 @@ def cues():
         save(f"radio_{i}", fade(dull(cut(clip(name, a, b), 320), 3400), 0.004, 0.10), -15.0, 0.1)
     save("wind", fade(even(cut(clip("dev/327771", 4.3, 9.4), 140), 0.8), 0.9, 2.0), -17.0, 0.5)
     save("bell", fade(cut(clip("dev/353233", 0.08, 2.3), 200), 0.001, 1.2), -14.0, 0.05)
-    save("type", fade(cut(clip("eval/433596", 0.0, 0.75), 150), 0.001, 0.3), -14.0, 0.05)
     save("breech", fade(cut(clip("854481_71257", 0.08, 0.60, 0.85), 90), 0.01, 0.25), -13.0, 0.05)
     pop, hiss = clip("184382_71257", 4.0, 4.7, 1.5), clip("dev/327534", 2.6, 3.9, 0.85)
     save("smoke", mix((0, 1, fade(cut(pop, 180), 0.001, 0.3)), (0.04, 0.35, fade(hiss, 0.05, 1.1))), -12.0, 0.05)
@@ -117,7 +107,7 @@ def tools():
 
 if __name__ == "__main__":
     guns()
-    impacts()
+    low()
     flames()
     boat()
     alarms()
