@@ -37,6 +37,7 @@ var _radio := AudioStreamPlayer.new()   # 敵方無線電
 var _work := AudioStreamPlayer.new()    # 手上正在做的事（安裝炸藥），中斷就停
 var _alerts := {}                    # 提示音名稱 → 上次響的時間
 var _alert_free := 0.0               # 目前的提示音響到什麼時候
+var _fell := -9.0                    # 上一枚火箭的呼嘯是什麼時候
 var _music := {}                     # 名稱 → AudioStreamPlayer
 var _music_gain := {}                # 名稱 → 目前音量（0～1）
 var _music_want := ""
@@ -177,6 +178,13 @@ func artillery(at: Vector3, k := 1.0) -> void:
 
 func whistle() -> void:
 	play("whistle", 0.9)
+
+## 敵方火箭快落地的呼嘯：和砲彈同一種錄音，小聲一點，從那一枚的位置發出。一枚一枚響，擠在一起的略過，整片落下時才不會糊成一團
+func rocket_fall(at: Vector3) -> void:
+	if _clock - _fell < 0.3:
+		return
+	_fell = _clock
+	play("whistle", 0.6, 1.1, at)
 
 ## 跳彈、沒打穿、命中。t＝口徑等級（fx/gunfire.gd）：口徑越大越低沉、越響
 func ricochet(at: Vector3, t := Gunfire.MEDIUM) -> void:

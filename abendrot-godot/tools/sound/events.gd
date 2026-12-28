@@ -33,6 +33,8 @@ func _list() -> void:
 	add("腳步", s.step.bind(at(10), 1.0), 1.2)
 	add("遠處砲聲 300 公尺", s.artillery.bind(at(300), 1.0), 4.0)
 	add("砲彈呼嘯", s.whistle, 1.6)
+	add("火箭呼嘯 40 公尺", s.rocket_fall.bind(at(40)), 1.6)
+	add("火箭呼嘯 六枚連續", _rain, 4.0)
 	add("飛彈發射 30 公尺", s.missile.bind(at(30)))
 	add("換彈種", s.play.bind("breech", 0.4), 1.2)
 	add("煙幕彈", s.play.bind("smoke", 0.4), 2.0)
@@ -73,6 +75,11 @@ func _list() -> void:
 func _burst(t: int, d: float, own: bool, every: float) -> void:
 	for i in int(2.0 / every):
 		create_timer(i * every).timeout.connect(Gunfire.sound.bind(at(d), t, own))
+
+## 一門六管火箭砲的六枚接連落在旁邊
+func _rain() -> void:
+	for i in 6:
+		create_timer(i * 0.45).timeout.connect(s.rocket_fall.bind(at(40)))
 
 ## 引擎轉 2 秒
 func _turn(id: int, kind: String, power: float, rate: float, d: float) -> void:

@@ -77,11 +77,14 @@ func _process(dt: float) -> void:
 			s.v.y -= 9.8 * dt
 		var step := s.v.length() * dt
 		var dir := s.v.normalized()
-		# 大口徑砲彈快落到座機附近（60 公尺內、1.4 秒內落地）時有呼嘯聲
+		# 大口徑砲彈、敵方火箭快落到座機附近（60 公尺內、1.4 秒內落地）時有呼嘯聲
 		var pl := combat.player
-		if s.big and not s.whistled and s.v.y < 0.0 and pl and Vector2(s.p.x - pl.pos.x, s.p.z - pl.pos.z).length() < 60.0 and (s.p.y - Gfx.height(s.p.x, s.p.z)) / -s.v.y < 1.4:
+		if (s.big or not s.mine and s.home == null) and not s.whistled and s.v.y < 0.0 and pl and Vector2(s.p.x - pl.pos.x, s.p.z - pl.pos.z).length() < 60.0 and (s.p.y - Gfx.height(s.p.x, s.p.z)) / -s.v.y < 1.4:
 			s.whistled = true
-			Sound.i.whistle()
+			if s.big:
+				Sound.i.whistle()
+			else:
+				Sound.i.rocket_fall(s.p)
 		if s.p.y - Gfx.height(s.p.x, s.p.z) < 30.0:      # 飛得比樹還高的時候不用管底下有什麼
 			combat.map.ensure_line(s.p, s.p + dir * GameMap.LOOK_AHEAD)
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(s.p, s.p + dir * step, Gfx.HIT_UNIT | Gfx.HIT_PROP, s.exclude))

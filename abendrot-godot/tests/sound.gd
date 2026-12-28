@@ -1,6 +1,6 @@
 extends "res://tests/battle_case.gd"
 # 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲、
-# 提示音又短又不會疊在一起、長的呼嘯聲由真正在俯衝的飛機發出、空投的聲音由運輸機與箱子發出、安裝炸藥中斷就沒聲音。
+# 提示音又短又不會疊在一起、長的呼嘯聲由真正在俯衝的飛機與落下的火箭發出、空投的聲音由運輸機與箱子發出、安裝炸藥中斷就沒聲音。
 # 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量，網頁版的限制在 web-sound.mjs。
 
 func cases() -> void:
@@ -17,6 +17,7 @@ func cases() -> void:
 	await _planes()
 	await _dive()
 	await _airdrop()
+	await _rockets()
 	await _rail()
 
 func _guard() -> void:
@@ -211,6 +212,7 @@ func _dive() -> void:
 ## 呼叫空投：運輸機自己有引擎聲，箱子真的著地才「砰」一聲
 func _airdrop() -> void:
 	var me := bt.player as Unit
+	me.place(60.0, 760.0, 0.0)                                # 內陸平地：海邊那幾格找不到能空投的地方
 	var cell := MapGeo.cell_of(me.pos)
 	var sent: bool = bt.support.send("drop", cell.x, cell.y)
 	var f: Support.Flight = bt.support._flights.back()
@@ -232,6 +234,37 @@ func _airdrop() -> void:
 			break
 		early += int(Sound.i.played.get("crate", 0))
 	say(sent and landed and top > 0.1 and early == 0 and int(Sound.i.played.get("crate", 0)) == 1, "呼叫空投：運輸機飛過有引擎聲，箱子著地才響一聲", "引擎最大聲 %.2f，著地 %d 聲" % [top, int(Sound.i.played.get("crate", 0))])
+
+func _whistles() -> int:
+	var n := 0
+	for k: String in Sound.i.played:
+		n += int(Sound.i.played[k]) if k.begins_with("whistle") else 0
+	return n
+
+## 敵方火箭落到旁邊有呼嘯聲（主人 2026-12-28），一枚一枚響、不糊成一團；座機自己打的不會
+func _rockets() -> void:
+	var me := bt.player as Unit
+	bt.ai.set_process(false)
+	var r: Rockets = bt.ai.rockets
+	r._shells.clear()                # 前面幾項打到一半的齊射，不算進來
+	var foe: Unit = bt.combat.units.filter(func(x: Unit) -> bool: return x != me and x.alive)[0]
+	var from := Vector3(me.pos.x + 150.0, Gfx.height(me.pos.x + 150.0, me.pos.z) + 3.0, me.pos.z)
+	Sound.i.played.clear()
+	for k in 6:
+		r.launch(foe, from, me.pos + Vector3(0, 0, 20.0 + k), 0.7)
+		await seconds(0.45)
+	await seconds(6.0)
+	var single := _whistles()
+	Sound.i.played.clear()
+	for k in 18:                     # 三門同時：18 枚幾乎一起落下
+		r.launch(foe, from, me.pos + Vector3(0, 0, 20.0 + k % 6), 0.7)
+	await seconds(8.0)
+	var crowd := _whistles()
+	Sound.i.played.clear()
+	r.launch(me, me.pos + Vector3(0, 2, 0), me.pos + Vector3(0, 0, 40), 0.9)
+	await seconds(4.0)
+	bt.ai.set_process(true)
+	say(single == 6 and crowd >= 1 and crowd <= 3 and _whistles() == 0, "敵方火箭落到旁邊一枚一聲，18 枚一起落下不會糊成一團，座機自己打的不會", "六枚接連落下響 %d 聲，18 枚同時響 %d 聲" % [single, crowd])
 
 func _rail() -> void:
 	var gun: RailGun = bt.ai.rail_gun
