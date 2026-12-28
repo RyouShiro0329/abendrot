@@ -11,6 +11,8 @@ const ROOM := 12
 const REACH := 6.0
 const TIME := 3.0
 const FUSE := 8.0
+const BEAT := 0.5               # 倒數幾秒響一下；最後 HURRY 秒快一倍
+const HURRY := 2.0
 const DANGER := 15.0
 const BLAST := 170.0             # 炸藥的爆風傷害（最近的地方），越遠越小，裝甲會抵掉一部分
 const FRONT := 0.9               # 射口正面左右各幾弧度（約 52 度）不能裝
@@ -114,6 +116,7 @@ func press() -> void:
 		_on = u
 		_done = 0.0
 		_say("安裝炸藥，別移動")
+		Sound.i.hold("tap", 0.3)
 
 ## 還要幾秒裝好
 func left_time() -> float:
@@ -142,15 +145,14 @@ func step(dt: float) -> void:
 		return
 	if not is_instance_valid(_on) or not _on.alive:
 		working = false
+		Sound.i.release()
 		return
 	if not _still() or not unit.alive:
 		working = false
+		Sound.i.release()
 		_say("中斷　炸藥沒有用掉", "r")
 		return
-	var before := int(_done * 2.0)
 	_done += dt
-	if int(_done * 2.0) != before:       # 每半秒敲一下
-		Sound.i.play("tap", 0.18)
 	if _done >= TIME:
 		working = false
 		_place(_on)
@@ -185,17 +187,18 @@ func _wall(u: Unit) -> Vector3:
 
 func _burn(dt: float) -> void:
 	if _live.is_empty():
+		_beep = 0.0
 		return
 	_beep -= dt
 	var tick := _beep <= 0.0
-	if tick:                             # 越接近引爆走得越快
-		_beep = clampf(_live.map(func(c: Charge) -> float: return c.fuse).min() * 0.12, 0.12, 0.8)
+	if tick:
+		_beep += BEAT * (1.0 if _live.map(func(c: Charge) -> float: return c.fuse).min() > HURRY else 0.5)
 	for c in _live.duplicate():
 		c.fuse -= dt
 		c.at = c.node.global_position
 		if tick:
 			pilot.fx.dot(c.at + Vector3(0, 0.9, 0), Vector3.ZERO, 0.45, Color(1, 0.2, 0.12), 0.1, 1).fade = false
-			Sound.i.play("tick", 0.5, 1.0, c.at)      # 鐘錶引信
+			Sound.i.play("tick", 0.5, 1.0, c.at)
 		if c.fuse <= 0.0:
 			_live.erase(c)
 			_blow(c)

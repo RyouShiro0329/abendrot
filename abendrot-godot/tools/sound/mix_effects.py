@@ -3,10 +3,12 @@
 錄音全部是 CC0，會自動下載；出處見 assets/sfx/CREDITS.txt。
 用 tools/sound/setup.sh 裝好的 Python 執行：~/.cache/lunexia/earshot/bin/python tools/sound/mix_effects.py [輸出資料夾]"""
 import numpy as np
-from cutter import SR, clip, cut, dull, even, fade, glide, level, mix, save
+from cutter import SR, clip, cut, dull, even, fade, glide, loop, mix, save
 
 rng = np.random.default_rng(7)
 CAL50 = "dev/160355"          # 美軍 .50 機槍實彈，每一發都分得開
+SIREN = "239498_109726"       # 手搖警報器
+STUKA = "437771_2524442"      # Ju 87 的引擎
 
 
 def shots():
@@ -69,34 +71,70 @@ def boat():
     save("slam", fade(clip("dev/406197", 0.30, 1.5, 0.7), 0.002, 0.9), -9.0, 0.05)
 
 
-def alarms():
-    siren = even(cut(clip("dev/262278", 3.0, 10.0), 120), 0.5)
+def attacks():
+    """真正在攻擊的東西發出的聲音：汽笛、敵機俯衝（循環，跟著那架飛機）、火箭落下（一枚一聲）"""
     save("horn", fade(cut(clip("dev/71778", 0.35, 3.1), 120), 0.15, 0.6), -12.0, 0.5)
-    save("siren", fade(glide(siren[:int(3.4 * SR)], 0.55, 0.85, 1.0, 1.0, 0.95, 0.75), 0.25, 1.1), -13.0, 0.5)
-    dive = glide(siren[:int(3.4 * SR)], 1.0, 1.2, 1.5, 1.85, 2.0)
-    save("dive", fade(dive * np.linspace(0.35, 1.0, len(dive)), 0.1, 0.35), -13.0, 0.5)
-    # 火箭砲的嚎叫：笛音煙火放慢，三枚錯開
-    howl = [clip("dev/140721", 0.08, 0.62, s) for s in (0.20, 0.24, 0.17)]
-    rush = clip("854476_71257", 0.0, 2.6)
-    save("howl", fade(mix((0, 1, fade(howl[0], .05, 1.0)), (0.35, .8, fade(howl[1], .05, .8)), (0.7, .8, fade(howl[2], .05, 1.2)), (0, 0.22, fade(rush, .1, 1.5))), 0.02, 0.8), -13.0, 0.3)
+    engine = ring(cut(glide(even(clip(STUKA, 17, 34), 0.5), 1.7, 1.7), 170))
+    whine = ring(cut(glide(even(cut(clip(SIREN, 5.5, 16.5), 200), 0.4), 1.5, 1.5), 300))
+    save("dive", engine + 0.75 * whine, -18.0)
+    save("fall", fade(cut(clip("dev/349794", 0.12, 0.9, 0.72), 180), 0.05, 0.18), -12.0, 0.3)
 
 
-def cues():
+def ring(x):
+    """接成 4 秒的循環，音量統一"""
+    x = loop(x[:int(4.4 * SR)], 0.4)
+    return x / np.sqrt((x ** 2).mean())
+
+
+def alerts():
+    """提示音：短短一聲就好，只提醒發生了什麼事（主人 2026-12-28）。單聲 1 秒內，全部達成與起霧 2 秒內"""
+    whistle = clip("324539_2104797", 4.03, 4.36)
+    save("siren", fade(glide(cut(clip(SIREN, 3.45, 7.35), 160), 3.2, 2.6, 2.2)[int(0.12 * SR):int(1.0 * SR)], 0.03, 0.3), -16.0, 0.3)
+    save("howl", fade(whistle, 0.012, 0.05), -14.0, 0.2)
+    save("toot", fade(cut(clip("dev/71778", 0.35, 1.25), 120), 0.1, 0.4), -12.0, 0.5)
+    drum = clip("dev/424927", 4.9, 5.7)
+    on = int(np.argmax(np.abs(drum) > 0.5 * np.abs(drum[:int(0.3 * SR)]).max()))
+    save("bell", fade(cut(drum[max(0, on - 100):on + int(0.5 * SR)], 150), 0.001, 0.4), -14.0, 0.1)
+    save("bell2", fade(cut(clip("855458_71257", 5.44, 7.07), 120), 0.02, 0.7), -13.0, 0.3)
+    save("supply", fade(crate(), 0.002, 0.25), -15.0, 0.1)
+    save("wind", fade(even(cut(clip("dev/327771", 4.3, 6.3), 140), 0.8), 0.5, 1.1), -17.0, 0.5)
     # 無線電收到東西：調頻雜訊，只留通話頻寬
     for i, (name, a, b) in enumerate((("812929_9839964", 0.10, 0.62), ("812929_9839964", 1.62, 2.1), ("552160_716433", 3.0, 3.5))):
         save(f"radio_{i}", fade(dull(cut(clip(name, a, b), 320), 3400), 0.004, 0.10), -15.0, 0.1)
-    save("wind", fade(even(cut(clip("dev/327771", 4.3, 9.4), 140), 0.8), 0.9, 2.0), -17.0, 0.5)
-    save("bell", fade(cut(clip("dev/353233", 0.08, 2.3), 200), 0.001, 1.2), -14.0, 0.05)
+
+
+def crate():
+    """補給木箱落地：箱子、箱裡的東西、吊鏈"""
+    top = lambda x: x / np.abs(x).max()
+    box, rattle, chain = top(clip("dev/138084", 1.93, 2.6, 0.62)), top(clip("dev/164587", 0.0, 1.45, 0.85)), top(clip("dev/340534", 0.12, 0.42, 0.8))
+    parts = ((0, 1, fade(box, 0.002, 0.5)), (0, 0.6, fade(top(dull(box, 300)), 0.002, 0.5)), (0.10, 0.35, fade(chain, 0.002, 0.2)), (0.28, 0.3, fade(rattle[int(0.2 * SR):], 0.002, 0.6)))
+    return mix(*parts)[:int(0.8 * SR)]
+
+
+def ticks(name, a, b, low, q, gap, long):
+    """把鐘錶的滴答一下一下切出來"""
+    x = cut(clip(name, a, b), low)
+    loud = np.abs(x)
+    want, out, at = q * np.percentile(loud, 99.9), [], 0
+    while at < len(x) - int(long * SR):
+        if loud[at] > want:
+            out.append(fade(x[max(0, at - 80):at + int(long * SR)], 0.001, 0.03))
+            at += int(gap * SR)
+        else:
+            at += 1
+    return out
+
+
+def loads():
     save("breech", fade(cut(clip("854481_71257", 0.08, 0.60, 0.85), 90), 0.01, 0.25), -13.0, 0.05)
     pop, hiss = clip("184382_71257", 4.0, 4.7, 1.5), clip("dev/327534", 2.6, 3.9, 0.85)
     save("smoke", mix((0, 1, fade(cut(pop, 180), 0.001, 0.3)), (0.04, 0.35, fade(hiss, 0.05, 1.1))), -12.0, 0.05)
 
 
 def tools():
-    for i, s in enumerate((0.8, 0.9)):
-        save(f"tap_{i}", fade(cut(clip("dev/386113", 0.0, 0.35, s), 200), 0.0005, 0.25), -14.0, 0.05)
-    for i, t in enumerate((0.105, 0.305)):
-        save(f"tick_{i}", fade(cut(clip("dev/237210", t - 0.01, t + 0.06), 900), 0.002, 0.03), -14.0, 0.02)
+    save("tap", fade(cut(clip("414260_2422703", 0.28, 3.28), 120), 0.005, 0.15), -16.0, 0.5)      # 安裝炸藥要 3 秒，錄音也剛好 3 秒
+    for i, x in enumerate(ticks("dev/132340", 0.0, 3.2, 350, 0.35, 0.12, 0.085)[1:9]):
+        save(f"tick_{i}", x, -14.0, 0.02)
     for i, (a, b) in enumerate(((0.74, 1.12), (1.58, 1.98), (2.35, 2.75))):
         save(f"weld_{i}", fade(cut(clip("dev/396240", a, b), 250), 0.004, 0.12), -15.0, 0.05)
     save("wrench", fade(cut(clip("dev/386206", 0.10, 0.62), 200), 0.002, 0.1), -14.0, 0.05)
@@ -110,6 +148,7 @@ if __name__ == "__main__":
     low()
     flames()
     boat()
-    alarms()
-    cues()
+    attacks()
+    alerts()
+    loads()
     tools()

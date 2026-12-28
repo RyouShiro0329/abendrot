@@ -18,19 +18,24 @@
 - Chain pulley 750kg - Pulled down 1 short，ldezem：https://freesound.org/s/386173/（跳板的絞盤）
 - Chain pulley 750kg - Pulled up 1 short，ldezem：https://freesound.org/s/386172/（跳板的絞盤）
 - door metal big heavy close kinda slam thud echo offmic.wav，kyles：https://freesound.org/s/406197/（跳板落地）
-- Warning Siren / War Siren  - Trondheim Norway.mp3，Ubehag：https://freesound.org/s/262278/（空襲警報、俯衝警報）
-- Steam Whistle.mp3，Bidone：https://freesound.org/s/71778/（汽笛）
-- whistlingrocket_4.wav，j1987：https://freesound.org/s/140721/（火箭齊射）
-- M142 HIMARS Rocket Launch 8，qubodup：https://freesound.org/s/854476/（火箭齊射）
+- Hand cranked siren.wav，mikewest：https://freesound.org/s/239498/（空襲來襲、敵機俯衝）
+- G04-07-WWII Stuka engine drone.wav，craigsmith：https://freesound.org/s/437771/（敵機俯衝：Ju 87 的引擎）
+- Steam Whistle.mp3，Bidone：https://freesound.org/s/71778/（汽笛、武裝列車出動）
+- BottleRocket09.wav，kingsrow：https://freesound.org/s/349794/（火箭落下）
+- Whistle army old.wav，deleted_user_2104797：https://freesound.org/s/324539/（火箭齊射來襲：一次大戰的軍哨）
 - COMRadio_Static AM Transmission，harrisonlace：https://freesound.org/s/812929/（無線電雜訊）
 - Radio tuning-static-interference，quantumriver：https://freesound.org/s/552160/（無線電雜訊）
 - Wind_Heulen_Wind howling_2.mp3，Jeffreys2：https://freesound.org/s/327771/（起霧的風）
-- Ship Bell Single Ring，Sojan：https://freesound.org/s/353233/（好消息的鈴）
+- Drum Roll, Please!，HoBoTrails：https://freesound.org/s/424927/（完成一項目標：小鼓一記）
+- Real Trumpet Fanfare 2，qubodup：https://freesound.org/s/855458/（全部達成、晉升）
+- wooden_Door_slamming_small_room.wav，daboy291：https://freesound.org/s/138084/（空投補給：木箱落地）
+- Wood impact 1.wav，Adam_N：https://freesound.org/s/164587/（空投補給：箱裡的東西）
+- Metallic_Chain_Dropping_Onto_Wood.wav，mickyman5000：https://freesound.org/s/340534/（空投補給：吊鏈）
 - Mortar Shell Loading Slide 3，qubodup：https://freesound.org/s/854481/（換彈種）
 - Mortar Shots.flac，qubodup：https://freesound.org/s/184382/（煙幕彈）
 - hissing_gas - zischendes gas.wav，Taberius：https://freesound.org/s/327534/（煙幕彈）
-- Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time short，ldezem：https://freesound.org/s/386113/（安裝炸藥）
-- Clock ticking，Mortifreshman：https://freesound.org/s/237210/（鐘錶引信）
+- windingOldAlarmClock.wav，tenkism：https://freesound.org/s/414260/（安裝炸藥：上發條）
+- Old alarm clock (ticking and ringing)，PlayPauseAndRewind：https://freesound.org/s/132340/（引爆倒數）
 - Welding_Electric Sparks.wav，weaveofkev：https://freesound.org/s/396240/（焊接）
 - Ratchet - Stahlwille - Tighten 1，ldezem：https://freesound.org/s/386206/（維修、換裝備）
 - Ratchet - Vlc - Tighten 1 short，ldezem：https://freesound.org/s/386204/（炸藥裝好）

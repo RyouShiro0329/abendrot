@@ -93,6 +93,7 @@ func _swap(n: Node) -> void:
 func _menu(page: String) -> void:
 	Input.emulate_mouse_from_touch = true
 	Sound.i.listener = Vector3.INF
+	Sound.i.release()
 	if page == "debrief" and Game.result.get("won", false):
 		Sound.i.victory()
 	else:

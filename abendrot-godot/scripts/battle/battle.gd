@@ -271,6 +271,7 @@ func clock() -> float:
 func _on_killed(u: Unit, _ammo: bool) -> void:
 	if u == player:
 		Sound.i.music("")                 # 座機被擊毀：音樂淡出
+		Sound.i.release()
 		_keep_tick = 0.0                  # 馬上記下來：這時候關掉遊戲，維修費照付
 	if u != player:
 		ledger.kill(u)

@@ -82,6 +82,10 @@ func _process(dt: float) -> void:
 		if s.big and not s.whistled and s.v.y < 0.0 and pl and Vector2(s.p.x - pl.pos.x, s.p.z - pl.pos.z).length() < 60.0 and (s.p.y - Gfx.height(s.p.x, s.p.z)) / -s.v.y < 1.4:
 			s.whistled = true
 			Sound.i.whistle()
+		# 敵方的火箭快落到座機附近（50 公尺內、0.7 秒內落地）：一枚一枚咻過去
+		elif not s.big and not s.mine and s.home == null and not s.whistled and s.v.y < 0.0 and pl and Vector2(s.p.x - pl.pos.x, s.p.z - pl.pos.z).length() < 50.0 and (s.p.y - Gfx.height(s.p.x, s.p.z)) / -s.v.y < 0.7:
+			s.whistled = true
+			Sound.i.falling(s.p)
 		if s.p.y - Gfx.height(s.p.x, s.p.z) < 30.0:      # 飛得比樹還高的時候不用管底下有什麼
 			combat.map.ensure_line(s.p, s.p + dir * GameMap.LOOK_AHEAD)
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(s.p, s.p + dir * step, Gfx.HIT_UNIT | Gfx.HIT_PROP, s.exclude))

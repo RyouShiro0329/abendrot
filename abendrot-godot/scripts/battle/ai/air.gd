@@ -125,6 +125,17 @@ func _engine(u: Unit, dt: float, d: float, mid: String) -> void:
 		Sound.i.engine(u.get_instance_id(), "heli", gain, 0.84, _body(u), dt)
 	else:
 		Sound.i.engine(u.get_instance_id(), "prop", gain, 1.0, _body(u), dt)
+		_scream(u, dt, gain)
+
+## 俯衝時的尖嘯：從那架飛機身上發出，越衝越尖，拉起後慢慢收掉。渡鴉比較小架，聲音高一點
+func _scream(u: Unit, dt: float, gain: float) -> void:
+	var b := ai.brain(u)
+	var m := b.mem
+	var diving := str(m.state) == "dive" and b.squad.fighting and not m.has("home")
+	var s := move_toward(float(m.get("scream", 0.0)), 1.0 if diving else 0.0, dt * (0.35 if diving else 0.8))
+	m.scream = s
+	if s > 0.0:
+		Sound.i.engine(-u.get_instance_id(), "dive", gain * minf(1.0, s * 4.0), (1.12 if flies_as(u) == "rb" else 1.0) * (1.0 + 0.35 * s), _body(u), dt)
 
 ## 定翼機的飛法：慢慢轉向目標點，速度與高度逐漸靠過去（爬升每秒最多 6 公尺、下降 10 公尺）
 func _fly(u: Unit, b: EnemyAI.Brain, tx: float, tz: float, alt: float, v: float, rate: float, dt: float) -> void:
@@ -247,7 +258,7 @@ func _spotter(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 				m.warned = true
 				ai.combat.noted.emit(_body(u), "座標標定完成", "r")
 				ai.combat.announced.emit("報死鳥在頭上盤旋，替砲兵報你的座標")
-				Sound.i.play("radio", 0.4)
+				Sound.i.alert("radio", 0.4)
 				Morse.send(Morse.POSITION, b.squad.name, 0.45)
 	else:
 		m.mark = maxf(0.0, float(m.mark) - 1.0)
@@ -279,7 +290,6 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 				m.state = "dive"
 				ai.combat.noted.emit(_body(u), "俯衝轟炸" if bomber else "俯衝攻擊", "r")
 				ai.combat.announced.emit("Geier 俯衝轟炸！" if bomber else "渡鴉俯衝：瞄準你的頂部裝甲")
-				Sound.i.play("dive", 0.32)      # 俯衝時越來越尖的警報器
 		"dive":
 			var lead := player.pos + player.vel * (1.1 if bomber else 0.6)
 			# 渡鴉沿著固定的下滑線飛（每前進 100 公尺降 21 公尺，約 12 度），機鼻一路指著座機；以前是一口氣降到底，離七十公尺就得拉起，一趟打不到兩發

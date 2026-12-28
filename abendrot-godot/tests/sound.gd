@@ -1,5 +1,6 @@
 extends "res://tests/battle_case.gd"
-# 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲。
+# 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲、
+# 提示音又短又不會疊在一起、長的呼嘯聲由真正在攻擊的飛機與火箭發出、安裝炸藥中斷就沒聲音。
 # 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量，網頁版的限制在 web-sound.mjs。
 
 func cases() -> void:
@@ -10,8 +11,12 @@ func cases() -> void:
 	_files()
 	_order()
 	await _no_case()
+	await _alerts()
+	await _charge()
 	await _pool()
 	await _planes()
+	await _dive()
+	await _rockets()
 	await _rail()
 
 func _guard() -> void:
@@ -32,7 +37,7 @@ func _files() -> void:
 	for k: String in Sound.SAMPLES:
 		if (Sound.i._streams[k] as Array).size() != int(Sound.SAMPLES[k]) or (Sound.i._streams[k] as Array).any(func(x: Variant) -> bool: return x == null):
 			lost.append(k)
-	var ask := RegEx.create_from_string("Sound\\.i\\.play\\(\"(\\w+)\"")
+	var ask := RegEx.create_from_string("Sound\\.i\\.(?:play|alert|hold)\\(\"(\\w+)\"")
 	var own := RegEx.create_from_string("\\tplay\\(\"(\\w+)\"")            # sound.gd 自己叫的
 	var made := RegEx.create_from_string("Sound\\.i\\.(tone|noise)\\(")
 	var calls := 0
@@ -87,6 +92,46 @@ func _no_case() -> void:
 	paused = false
 	say(got.any(func(k: String) -> bool: return k.begins_with("rf")) and got.all(func(k: String) -> bool: return k.begins_with("rf") or k == "thump"), "主砲開火沒有彈殼聲", str(got))
 
+## 提示音（主人 2026-12-28：「乾脆利落」「盡量簡單就好」）：短短一聲，同一種不連續響，不同的不疊在一起
+func _alerts() -> void:
+	var long := []
+	var sec := {}
+	for k: String in ["siren", "howl", "radio", "toot", "bell", "supply", "bell2", "wind"]:
+		for x: AudioStream in Sound.i._streams[k]:
+			sec[k] = maxf(float(sec.get(k, 0.0)), x.get_length())
+		if sec[k] > (2.05 if k == "bell2" or k == "wind" else 1.0):
+			long.append(k)
+	say(long.is_empty(), "提示音都在 1 秒內，全部達成與起霧 2 秒內", "、".join(sec.keys().map(func(k: String) -> String: return "%s %.2f" % [k, sec[k]])))
+	paused = true
+	_hush()
+	var s := Sound.i
+	s._alerts.clear()
+	s._alert_free = 0.0
+	s.played.clear()
+	for i in 6:                      # 六門火箭砲同時齊射，同時機場也派了飛機來
+		s.alert("howl")
+	s.alert("siren")
+	await wait(1)
+	var first := s.played.duplicate()
+	await seconds(1.2)
+	paused = false
+	say(first == {"howl": 1} and s.played == {"howl": 1, "siren": 1}, "六門火箭砲同時齊射只響一聲，空襲提示排在後面", "一開始 %s，之後 %s" % [first, s.played])
+
+## 安裝炸藥的聲音跟著動作走，中斷就停
+func _charge() -> void:
+	var s := Sound.i
+	s.hold("tap", 0.3)
+	await wait(3)
+	var on := s._work.playing
+	paused = true
+	await wait(2)
+	var at := s._work.get_playback_position()
+	await seconds(0.3)
+	on = on and s._work.get_playback_position() == at      # 按暫停時跟著停
+	paused = false
+	s.release()
+	say(on and not s._work.playing and absf(s._work.stream.get_length() - Demolition.TIME) < 0.1, "安裝炸藥的聲音和安裝時間一樣長，暫停、中斷就停", "%.2f 秒，安裝 %.1f 秒" % [s._work.stream.get_length(), Demolition.TIME])
+
 func _pool() -> void:
 	_hush()
 	var s := Sound.i
@@ -132,6 +177,53 @@ func _planes() -> void:
 	for u: Unit in planes:
 		if is_instance_valid(u) and u.alive:
 			bt.ai.air.remove(u)
+
+## 俯衝的尖嘯是那架飛機發出來的：開始俯衝才有，拉起後就收掉
+func _dive() -> void:
+	var me := bt.player as Unit
+	bt.events.raid.send(["geier"], me.pos + Vector3(0, 0, 90), 90.0)
+	var u: Unit = bt.events.raid.squad.alive_members()[-1]
+	var m: Dictionary = bt.ai.brain(u).mem
+	var before := false
+	var top := 0.0
+	var high := 0.0
+	var after := 0.0
+	for i in 900:
+		await process_frame
+		me.hull().hp = me.hull().max_hp
+		u.hull().hp = u.hull().max_hp
+		var v: EngineSound.Voice = Sound.i._engines.voices.get(-u.get_instance_id())
+		if i == 30:
+			before = v != null
+			u.place(me.pos.x, me.pos.z + 90.0, PI)
+			m.state = "dive"
+		elif i > 30 and v and str(m.state) == "dive":
+			top = maxf(top, v.now)
+			high = maxf(high, v.rate)
+		elif i > 30 and str(m.state) != "dive":
+			after += 1.0 / 60.0
+			if v == null:
+				break
+	say(not before and top > 0.1 and high > 1.1 and after < 4.0, "俯衝的尖嘯由飛機發出，越衝越尖，拉起就收掉", "最大聲 %.2f，音高 %.2f 倍，拉起後 %.1f 秒收掉" % [top, high, after])
+	bt.ai.air.remove(u)
+
+## 敵方火箭落到旁邊，一枚一枚咻過去；座機自己打的不會
+func _rockets() -> void:
+	var me := bt.player as Unit
+	bt.ai.set_process(false)
+	var r: Rockets = bt.ai.rockets
+	var foe: Unit = bt.combat.units.filter(func(x: Unit) -> bool: return x != me and x.alive)[0]
+	Sound.i.played.clear()
+	for k in 6:
+		r.launch(foe, me.pos + Vector3(150, 2, 0), me.pos + Vector3(randf_range(-8, 8), 0, 20), 0.7)
+		await seconds(0.45)
+	await seconds(7.0)
+	var foes := int(Sound.i.played.get("fall", 0))
+	Sound.i.played.clear()
+	r.launch(me, me.pos + Vector3(0, 2, 0), me.pos + Vector3(0, 0, 30), 0.7)
+	await seconds(4.0)
+	bt.ai.set_process(true)
+	say(foes >= 5 and foes <= 6 and not Sound.i.played.has("fall"), "敵方火箭一枚一枚咻過去，座機自己打的不會", "六枚響 %d 聲" % foes)
 
 func _rail() -> void:
 	var gun: RailGun = bt.ai.rail_gun

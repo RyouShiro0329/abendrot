@@ -1,15 +1,15 @@
 class_name EngineSound
 extends Node
-## 引擎聲：直升機旋翼、螺旋槳飛機、登陸艇的柴油引擎、列車砲在鐵軌上滾動。循環錄音，每一架用自己的播放器，不佔一般音效的播放位置。
+## 引擎聲：直升機旋翼、螺旋槳飛機、飛機俯衝的尖嘯、登陸艇的柴油引擎、列車砲在鐵軌上滾動。循環錄音，每一架用自己的播放器，不佔一般音效的播放位置。
 ## 發聲的單位每幀呼叫 run()；停止呼叫（飛遠、被擊落、暫停）就自動淡出收掉。
 ## 飛近時音調變高、飛遠時變低（都卜勒效應），用距離的變化算。
 ## 以前是一連串 44～110 赫茲的短音，手機喇叭放不出來，等於沒聲音（2026-12-28 用 tools/sound/listen.py 量到）。
 
-const KINDS: Array[String] = ["heli", "prop", "diesel", "roll"]
+const KINDS: Array[String] = ["heli", "prop", "dive", "diesel", "roll"]
 const SOUND_SPEED := 343.0
 const HOLD := 0.2                    # 這麼久沒再呼叫就算停了
 const FADE := 5.0                    # 每秒追上目標音量的速度
-const MAX := 6                       # 最多同時幾架，再多就不響
+const MAX := 8                       # 最多同時幾架，再多就不響
 
 class Voice:
 	var player: AudioStreamPlayer
