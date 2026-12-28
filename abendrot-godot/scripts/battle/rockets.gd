@@ -129,6 +129,6 @@ func _trail(s: Shell, dir: Vector3, step: float, dt: float) -> void:
 	if s.bomb > 0.0:
 		Gunfire.bomb_fall(fx, s.p, s.v, s.bomb, dt)
 	elif s.big:
-		Gunfire.shell_trail(fx, s.p, s.v, step)
+		Gunfire.shell_trail(fx, s.p, s.v, step, clampf(0.12 + s.radius * 0.035, 0.26, 0.7))      # 爆風越大的砲彈越粗
 	else:
 		Gunfire.rocket_trail(fx, s.p, dir, step, dt)

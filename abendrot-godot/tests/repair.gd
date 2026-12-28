@@ -166,11 +166,11 @@ func _patch() -> void:
 func _free() -> void:
 	_fresh()
 	_put("cannon", 0.8)
-	say(not fix.shown(), "都在 70% 以上：不出現維修鍵", "")
+	say(not fix.active(), "都在 70% 以上：維修鍵是暗的", "")
 	_put("cannon", 0.5)
 	_put("legL", 0.75)
 	_put("hull", 0.9)
-	say(fix.shown(), "低於 70%：出現維修鍵", "")
+	say(fix.active(), "低於 70%：維修鍵亮起來", "")
 	me.vel = Vector3(0, 0, 4)
 	fix.press()
 	say(not fix.working, "走路時不能開始維修", "")
@@ -253,7 +253,7 @@ func _hull_only() -> void:
 	say(fix.spares == 0 and fix.used >= 2 and not fix.working, "修好的當下繼續連點也不會多扣", "剩 %d 份" % fix.spares)
 	_put("hull", 0.5)
 	fix.spares = 0
-	say(not fix.shown(), "沒有備件、又只有車體受傷：不出現維修鍵（免費大修修不了車體）", "")
+	say(not fix.active(), "沒有備件、又只有車體受傷：維修鍵是暗的（免費大修修不了車體）", "")
 
 func _crate() -> void:
 	_fresh()
@@ -263,13 +263,13 @@ func _crate() -> void:
 	me.alive = true
 	_put("hull", 0.95)
 	var plate: Part = me.parts.plF
-	say(not plate.alive and not fix.shown(), "沒有維修箱：脫落的裝甲板現場修不了", "")
+	say(not plate.alive and not fix.active(), "沒有維修箱：脫落的裝甲板現場修不了", "")
 	var node := Node3D.new()
 	bt.view.world.add_child(node)
 	node.position = me.pos + Vector3(2, 0, 0)
 	bt.support._crates.append([node, node.position.y, null, "fix"])
 	await wait(3)
-	say(fix.spares == fix.room and fix.shown() and bt.support._crates.size() == 1, "走到維修箱旁邊：備件補滿，箱子留著等裝甲板裝回", "備件 %d" % fix.spares)
+	say(fix.spares == fix.room and fix.active() and bt.support._crates.size() == 1, "走到維修箱旁邊：備件補滿，箱子留著等裝甲板裝回", "備件 %d" % fix.spares)
 	fix.spares = 0
 	await wait(3)
 	say(fix.spares == 0, "同一個箱子只補一次備件", "")
@@ -420,13 +420,34 @@ func _bill() -> void:
 	Supply.pay_repair(10)
 	say(Supply.available() == 90, "維修費從補給券扣", "")
 
+## 「維修」鍵上現在寫什麼：[上面一行, 下面一行]
+func _key_text() -> Array:
+	await wait(3)
+	return bt.hud.key_text.get("repair", ["", ""])
+
 func _screen() -> void:
 	_fresh()
 	_smash("cannon")
 	_put("legL", 0.5)
 	await wait(5)
 	var l: HudLayout = bt.hud.layout
-	say(l.buttons.has("repair") and pilot.controls.buttons.has("repair"), "介面上出現維修鍵", "")
+	var said := await _key_text()
+	say(l.buttons.has("repair") and pilot.controls.buttons.has("repair") and said[1] == "備件 2" and str(said[0]).contains("秒"), "受損時維修鍵寫要修幾秒、備件剩幾份", str(said))
+	fix.press()
+	said = await _key_text()
+	say(fix.working and said[1] == "備件 2" and str(said[0]).begins_with("修理"), "修理中也看得到備件剩幾份", str(said))
+	fix.stop("")
+	_fresh()
+	var none := []
+	for n in [2, 0]:
+		fix.spares = n
+		said = await _key_text()
+		none.append(said[1])
+	say(l.buttons.has("repair") and none == ["備件 2", "備件 0"], "完全沒受損、備件用完時，維修鍵和數量都還在", str(none))
+	fix.spares = 2
+	_smash("cannon")
+	_put("legL", 0.5)
+	await wait(5)
 	var rows := fix.report()
 	var text := " / ".join(rows.map(func(r: Array) -> String: return r[0]))
 	say(rows.size() >= 2 and text.contains("停擺") and text.contains("速度 -"), "損壞清單列出部位與扣掉的性能", text)
@@ -463,4 +484,4 @@ func _screen() -> void:
 	t2.battle(Vector2(1600, 720), ["repair"], 4, old)
 	say(t2.buttons.has("repair") and not (t2.buttons.repair as Rect2).intersects(t2.buttons.armL), "以前存的自訂配置：維修鍵會自己讓開", "")
 	t2.battle(Vector2(1600, 720), [], 4, {"repair": {"x": 0.5, "y": 0.5, "k": 1.0}})
-	say(not t2.buttons.has("repair"), "沒受傷時，自訂過位置的維修鍵也不出現", "")
+	say(not t2.buttons.has("repair"), "座機被擊毀後（版面不要維修鍵時），自訂過位置的維修鍵也不出現", "")

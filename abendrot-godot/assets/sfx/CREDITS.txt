@@ -1,0 +1,11 @@
+引擎聲（heli.ogg、prop.ogg、diesel.ogg、roll.ogg、chuff_0～2.ogg，由 tools/sound/mix_engines.py 剪成）
+全部是 CC0（公有領域貢獻宣告），可商用、不強制標註；這裡列出來以示感謝，也方便日後查證。
+2026-12-28 照 FSD50K 附的授權資料確認。
+
+- Helicopter Loop.flac，qubodup：https://freesound.org/s/187678/
+- B-25 TAKEOFF 01.wav，LOVEBURD：https://freesound.org/s/329616/
+- Driving Tank Engine.flac，qubodup：https://freesound.org/s/187676/
+- Steam Train In Motion 1.wav，lolamadeus：https://freesound.org/s/179349/
+- Jacobite Steam Train.wav，BenNevis：https://freesound.org/s/203175/
+
+其他取樣由舊版 abendrot-game/snd.js 匯出，出處見舊版。

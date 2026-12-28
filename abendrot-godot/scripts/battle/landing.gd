@@ -30,7 +30,6 @@ var _left := 0.0                 # 這個鏡頭還剩幾秒
 var _index := -1
 var _aground := -1.0             # 擱淺後幾秒（負的＝還沒）
 var _ramp_down := -1.0           # 跳板放下後幾秒（負的＝還沒）
-var _engine := 0.0               # 引擎下一響還要多久
 var _spray := 0.0
 var _own: CraftRun               # 過場結束後，座機那艘自己退灘
 
@@ -201,16 +200,10 @@ func _beached(dt: float) -> void:
 			if _cams.handed():
 				_finish()
 
-## 柴油引擎：一連串很低的短音加一點悶悶的水聲。開進來時轉得快，靠岸後降成怠速
+## 柴油引擎：開進來時轉得快，靠岸後降成怠速
 func _engine_sound(dt: float) -> void:
-	_engine -= dt
-	if _engine > 0.0:
-		return
 	var rev := 1.0 if _aground < 0.0 else 0.55
-	_engine = 0.075 / rev
-	Sound.i.tone(randf_range(52.0, 58.0) * lerpf(0.8, 1.0, rev), 40, 0.09, 0.05 * rev, "triangle", craft.position)
-	if randf() < 0.25:
-		Sound.i.noise(150, 0.35, 0.02 * rev, "lowpass", 90, craft.position)
+	Sound.i.engine(craft.get_instance_id(), "diesel", lerpf(0.5, 1.0, rev), lerpf(0.55, 0.95, rev), craft.position, dt)
 
 ## 跳過過場：直接站到沙灘上
 func skip() -> void:

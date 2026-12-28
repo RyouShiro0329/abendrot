@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.169.0（Godot 版，2026-12-28）。版本號＝100＋GitHub Actions「Android APK」的打包次數，自動產生，不用手改；這一版的內容見 `更新說明.txt` 最上面一段
+- 版本：v0.170.0（Godot 版，2026-12-28）。版本號＝100＋GitHub Actions「Android APK」的打包次數，自動產生，不用手改；這一版的內容見 `更新說明.txt` 最上面一段
 - Godot 版（現在開發的）：網頁 https://ryoushiro0329.github.io/abendrot/abendrot-godot/web/ ；Android APK 與 Windows 版在倉庫的 Releases，合併到 `main` 就自動打包
 - 舊網頁版（three.js，連線合作只有這版有）：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
@@ -59,7 +59,6 @@
 - **T-003**：敵人三世代已做第一步（v0.40.0）：德文命名、送葬者改漂浮型、AI 控制痕跡（v0.40.1 主人嫌硬塞的感測桿和三顆紅眼醜，已改成只放在合理位置）。AI 痕跡目前是 `models.js` 的 `eyes()` 程式積木，之後若要做 Blender 版要另寫模型腳本；送葬者的浮升扇也只有積木版（`nobl`）。
 
 ## 5. 已知問題
-- **K-014（音效，2026-12-28 用 `abendrot-godot/tools/sound/listen.py` 量到，還沒改，等主人決定）**：(1) 音效沒有限制總音量，戰鬥時幾乎每一秒都有爆音（兩段實錄各 15 秒有爆音，波形 2～7% 被削平），舊版也沒有處理。(2) 座機機槍比重砲還大聲（手機喇叭估計值 −8.9 比 −10.9 LUFS），機砲反而小 12 分貝；敵方機槍也比中口徑砲大聲。(3) 敵機引擎聲全是低音，手機喇叭幾乎放不出來（直升機 −62、定翼機 −52）。
 - **K-013（Godot 版）**：風車、車站後面、廢墟 b 的牆外還有 2.5～4.1 公尺走不進去（碰撞外形比看得到的牆大），不影響任務。
 - **K-012（Godot 版）**：座機被擊毀後，天上的敵機可能停在半空（結算畫面前的幾秒）。
 - **K-011（Godot 版）**：M272 砲廓打掉砲身後的台座、四聯砲打掉機槍後的砲塔，有一小塊懸空。

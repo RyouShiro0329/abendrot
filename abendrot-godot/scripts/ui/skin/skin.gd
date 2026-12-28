@@ -145,9 +145,13 @@ func round_key(r: Rect2, name: String, label: String, count := "", state := "", 
 	else:
 		icon(name, c - Vector2(0, d * 0.21), d * 0.35, col)
 		text(c + Vector2(0, d * 0.09), label, d / unit * 0.178, col, HORIZONTAL_ALIGNMENT_CENTER, d * 0.84)
-		text(c + Vector2(0, d * 0.29), count, d / unit * 0.186, bad if off else hot, HORIZONTAL_ALIGNMENT_CENTER, d * 0.66)
+		text(c + Vector2(0, d * 0.29), count, d / unit * 0.186, _count_tone(count) if off else hot, HORIZONTAL_ALIGNMENT_CENTER, d * 0.66)
 	if progress >= 0.0 and progress < 1.0:
 		on.draw_arc(r.get_center() - Vector2(0, P(0.5)), d * 0.455, -PI / 2.0, -PI / 2.0 + TAU * progress, 48, ink(hot), maxf(2.0, P(2.0)), true)
+
+## 暗掉的鍵，數量那一行的顏色：用完、停擺才是紅的；還有剩只是現在用不到，不要紅得像用完了
+func _count_tone(count: String) -> Color:
+	return soft if count.to_int() > 0 and not count.contains("停擺") else bad
 
 ## 開火鍵（各風格自己畫）：red＝主砲、否則是機砲或火箭；arm＝左臂右臂；ready 0～1＝裝填到哪；mode：""＝平常、"dn"＝按著、"off"＝損毀或彈盡
 func fire_key(_r: Rect2, _red: bool, _arm: String, _name: String, _label: String, _count: String, _ready: float, _mode := "") -> void:

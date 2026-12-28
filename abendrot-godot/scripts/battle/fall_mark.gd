@@ -1,9 +1,8 @@
 class_name FallMark
 extends RefCounted
-## 大口徑砲彈會落在哪裡：貼著地面的警戒圈（主人 2026-12-27：原本的閃爍紅星「看起來有點微妙」，換掉）。
-## 外圈＝爆風範圍，固定不動；裡面一道橘黃色的圈隨砲彈接近往中心縮，縮到底就落地；圈掃過的地方留下斜紋，斜紋鋪滿＝時間到。
-## 為什麼這樣畫：玩家要看懂的只有兩件事——站在這裡會不會中、還有幾秒可以走。前者看外圈，後者看斜紋鋪了多少。
-## 畫法在 shaders/fall_mark.gdshader。目前只有列車砲用（battle/ai/rail_gun.gd）。
+## 大口徑砲彈會落在哪裡：貼著地面的紅色警戒區，範圍＝爆風，整片鋪滿斜紋，開火時亮起、落地就收掉，中間不變。
+## 不倒數（主人 2026-12-28：「取消縮圈直接是填滿的狀態就好了」）：先前有一道圈往中心縮來報時間，太好心了；給了警戒區已經夠，什麼時候落下要自己看砲彈、聽呼嘯聲。
+## 只有列車砲用（battle/ai/rail_gun.gd），因為它很強很痛；其他砲兵都不標落點。畫法在 shaders/fall_mark.gdshader。
 
 const SHADER := preload("res://shaders/fall_mark.gdshader")
 const AROUND := 56               # 一圈切幾段
@@ -12,8 +11,6 @@ const ACROSS := 9                # 從中心到外圈切幾段（跟著地形起
 class Spot:
 	var shell: Rockets.Shell
 	var at: Vector3
-	var total := 1.0             # 剛標出來的時候離落地幾秒
-	var left := 1.0              # 還剩幾秒
 	var view: MeshInstance3D
 
 var list: Array[Spot] = []
@@ -22,32 +19,21 @@ func add(shell: Rockets.Shell, at: Vector3, radius: float, parent: Node3D) -> vo
 	var s := Spot.new()
 	s.shell = shell
 	s.at = at
-	s.total = maxf(_eta(shell, at.y), 0.1)
-	s.left = s.total
 	s.view = make(at, radius)
 	parent.add_child(s.view)
 	list.append(s)
 
-## 每幀：砲彈還在飛就更新，落地了就收掉
+## 每幀：砲彈落地了就收掉
 func step(rockets: Rockets) -> void:
 	for i in range(list.size() - 1, -1, -1):
-		var s := list[i]
-		if not rockets.flying(s.shell):
-			s.view.queue_free()
+		if not rockets.flying(list[i].shell):
+			list[i].view.queue_free()
 			list.remove_at(i)
-			continue
-		s.left = _eta(s.shell, s.at.y)
-		(s.view.material_override as ShaderMaterial).set_shader_parameter("left", clampf(s.left / s.total, 0.0, 1.0))
 
 func clear() -> void:
 	for s in list:
 		s.view.queue_free()
 	list.clear()
-
-## 照拋物線，還要幾秒落到這個高度
-static func _eta(shell: Rockets.Shell, ground: float) -> float:
-	var up := shell.v.y
-	return (up + sqrt(maxf(up * up + 19.6 * (shell.p.y - ground), 0.0))) / 9.8
 
 ## 一片貼著地形的圓盤（水面上貼著水面）。預熱也用（render/preheat.gd）
 static func make(at: Vector3, radius: float) -> MeshInstance3D:

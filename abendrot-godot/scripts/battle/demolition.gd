@@ -205,7 +205,6 @@ func _blow(c: Charge) -> void:
 	var at := c.at + Vector3(0, 0.8, 0)
 	pilot.fx.boom(at, 2.6)
 	pilot.fx.splinter(at, 26, Color(0.6, 0.58, 0.54), 9.0, 0.3)
-	Sound.i.boom(at, 1.6)
 	combat.shaken.emit(clampf(1.2 - at.distance_to(unit.pos) / 60.0, 0.1, 1.0))
 	var u := c.unit
 	if is_instance_valid(u) and u.alive:

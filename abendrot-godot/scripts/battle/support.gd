@@ -179,7 +179,6 @@ func _process(dt: float) -> void:
 		if node.position.y <= Gfx.height(node.position.x, node.position.z):
 			var at := Vector3(node.position.x, Gfx.height(node.position.x, node.position.z) + 0.3, node.position.z)
 			fx.boom(at, 3.8)              # 照「火球大小＝爆風範圍」：16 公尺 × 0.24（fx/impact.gd）
-			Sound.i.boom(at, 1.2)
 			for u: Unit in combat.units.duplicate():
 				if u.alive and u.pos.distance_to(at) < 24.0:
 					combat.splash(u, at, 16.0, 95.0 * (1.06 if combat.tagged(u) else 1.0), null, "友軍轟炸")
@@ -202,7 +201,6 @@ func _fly(f: Flight, dt: float) -> void:
 		fx.fire(p, 1.0)
 	if f.hp <= 0.0:
 		fx.boom(p, 3.2)
-		Sound.i.boom(p, 1.0)
 		combat.announced.emit("%s遭防空火力擊落 %s" % [str(k.n), f.cell])
 		Wreckage.scatter(f.node, fx, f.dir * float(k.speed) * 0.5)      # 解體掉下來，不是憑空消失
 		f.node.queue_free()

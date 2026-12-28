@@ -38,13 +38,29 @@ func _list() -> void:
 	add("友軍飛機", s.play.bind("plane", 0.8, 1.0, at(40)), 9.2)
 	add("按鍵", s.click, 0.8)
 	add("完成目標", s.chime.bind(true), 1.2)
-	add("直升機引擎 40 公尺", _beat.bind(64.0, 44.0, 0.07, 0.05, "triangle", 0.12), 2.5)
-	add("定翼機引擎 40 公尺", _beat.bind(102.0, 80.0, 0.06, 0.03, "sawtooth", 0.07), 2.5)
+	add("座機旋轉機砲 連射", _burst.bind(Gunfire.MG, 10.0, true, 0.28))
+	add("敵方機槍 60 公尺 連射", _burst.bind(Gunfire.MG, 60.0, false, 0.38))
+	add("敵方機砲 60 公尺 連射", _burst.bind(Gunfire.AUTO, 60.0, false, 0.2))
+	add("直升機引擎 40 公尺", _turn.bind(1, "heli", 1.0, 1.0, 40.0), 2.6)
+	add("螺旋槳機引擎 40 公尺", _turn.bind(2, "prop", 1.0, 1.0, 40.0), 2.6)
+	add("登陸艇引擎 15 公尺", _turn.bind(3, "diesel", 1.0, 0.95, 15.0), 2.6)
+	add("列車砲行駛 40 公尺", _turn.bind(4, "roll", 1.0, 0.9, 40.0), 2.6)
+	add("武裝列車 40 公尺", _puff, 2.6)
 
-## 一連串短音（引擎）。數字照 battle/ai/air.gd 的 _engine
-func _beat(f: float, f2: float, dur: float, volume: float, wave: String, every: float) -> void:
+## 連續開火 2 秒
+func _burst(t: int, d: float, own: bool, every: float) -> void:
 	for i in int(2.0 / every):
-		create_timer(i * every).timeout.connect(s.tone.bind(f, f2, dur, volume, wave, at(40)))
+		create_timer(i * every).timeout.connect(Gunfire.sound.bind(at(d), t, own))
+
+## 引擎轉 2 秒
+func _turn(id: int, kind: String, power: float, rate: float, d: float) -> void:
+	for i in 60:
+		s.engine(id, kind, power, rate, at(d), 1.0 / 30.0)
+		await process_frame
+
+func _puff() -> void:
+	for i in 7:                      # 每秒 10 公尺，每 3 公尺一聲
+		create_timer(i * 0.3).timeout.connect(s.chuff.bind(at(40)))
 
 func _wait(sec: float) -> void:
 	for i in int(sec * 30.0):

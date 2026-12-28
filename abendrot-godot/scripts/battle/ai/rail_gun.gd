@@ -62,7 +62,6 @@ var _fix_time := -1e9            # 偵察機最近一次標定的時間與位置
 var _fix := Vector3.ZERO
 var _pace := Vector3.ZERO        # 目標走動的速度（平滑過）
 var _ahead := 0.6                # 這一發抓幾成的提前量
-var _hum := 0.0
 
 func owns(u: Unit) -> bool:
 	return unit != null and u == unit
@@ -307,11 +306,7 @@ func _recoil(dt: float) -> void:
 	_kick = maxf(0.0, _kick - dt / 2.6)
 	_barrel.position.z = _barrel_z - KICK / 2.0 * _kick * _kick      # 模型放大兩倍，所以除以 2
 
-## 車輪與驅動電動機的低沉聲響
+## 車輪在鐵軌上滾動的聲響：越快越大聲、越尖
 func _rumble(dt: float, k: float) -> void:
-	_hum -= dt
-	if _hum > 0.0 or k < 0.05:
-		return
-	_hum = 0.34
-	Sound.i.noise(150, 0.45, 0.09 * k, "lowpass", 80, unit.pos)
-	Sound.i.tone(46, 42, 0.4, 0.05 * k, "triangle", unit.pos)
+	if k >= 0.05:
+		Sound.i.engine(unit.get_instance_id(), "roll", minf(1.0, k), lerpf(0.6, 0.9, minf(1.0, k)), unit.pos, dt)

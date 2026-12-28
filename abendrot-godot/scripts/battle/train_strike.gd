@@ -71,7 +71,6 @@ func _strike(u: Unit, me: Unit) -> void:
 	combat.fx.sparks(at, 30, -u.vel.normalized())
 	combat.fx.dust(me.pos, 14, 1.6)
 	combat.shaken.emit(1.0)
-	Sound.i.boom(at, 1.2)
 	Sound.i.play("thump", 1.0, 0.5, at)
 	combat.break_part(hull, u.vel.normalized())
 	if me.alive:                         # 車體沒了就是整台沒了，不看有沒有殉爆

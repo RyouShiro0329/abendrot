@@ -2,6 +2,8 @@ class_name Sound
 extends Node
 ## 音效與音樂。用 Godot 的音訊匯流排：「音效」「音樂」各一條，音量照系統設定。
 ## 音效：依離鏡頭的距離衰減（照舊版的式子，170 公尺外聽不到），每次播放音高略有變化；同一處的機槍聲會節流。
+## 戰場上很多聲音疊在一起會超過上限而破音，所以「音效」先壓縮、最後輸出再限制一次（_guard；網頁版吃不到引擎的效果器，由 tools/web_audio.js 在瀏覽器裡做）。
+## 飛機、登陸艇、列車砲的引擎聲在 audio/engines.gd。
 ## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
 ## 取樣檔在 assets/sfx/（由舊版 snd.js 匯出，CC0）；音樂在 assets/music/（出處見 CREDITS.txt）。
 ## 提示音與引擎聲是現場算出來的短波形（tone、noise，照舊版的頻率、長度、音量、波形），算過的會留著重複用。
@@ -10,9 +12,10 @@ extends Node
 
 const SAMPLES := {
 	"rf": 2, "mg": 2, "hit": 3, "xboom": 4, "whistle": 3, "step": 2,
-	"plane": 1, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1, "mgP": 1, "mgE": 1, "brk": 1, "msl": 1, "shell": 1, "servo": 1, "click": 1,
+	"plane": 1, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1, "mgP": 1, "mgE": 1, "brk": 1, "msl": 1, "shell": 1, "servo": 1, "click": 1, "chuff": 3,
 }
 const FADE := 1.35
+const ENGINE := 0.85                 # 引擎聲開到最大時的音量
 
 static var i: Sound                  # 目前的音效系統（整個遊戲只有一個）
 
@@ -20,6 +23,7 @@ var listener := Vector3.INF          # 鏡頭位置；INF＝不做距離衰減�
 var _streams := {}                   # 名稱 → [AudioStream…]
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
+var _engines := EngineSound.new()
 var _radio := AudioStreamPlayer.new()   # 敵方無線電
 var _music := {}                     # 名稱 → AudioStreamPlayer
 var _music_gain := {}                # 名稱 → 目前音量（0～1）
@@ -39,6 +43,7 @@ func _ready() -> void:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	_guard()
 	for k: String in SAMPLES:
 		var list := []
 		var n: int = SAMPLES[k]
@@ -54,6 +59,7 @@ func _ready() -> void:
 		_pool.append(p)
 	_radio.bus = "Sfx"
 	add_child(_radio)
+	add_child(_engines)
 	for k in ["base", "combat", "win"]:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Music"
@@ -65,6 +71,22 @@ func _ready() -> void:
 		_music[k] = p
 		_music_gain[k] = 0.0
 	apply_settings()
+
+## 不破音：很多槍砲同時響時先把整體壓低一點，再不准超過上限
+func _guard() -> void:
+	var sfx := AudioServer.get_bus_index("Sfx")
+	if AudioServer.get_bus_effect_count(sfx) > 0:
+		return
+	var press := AudioEffectCompressor.new()
+	press.threshold = -5.0
+	press.ratio = 2.0
+	press.attack_us = 2000.0
+	press.release_ms = 160.0
+	AudioServer.add_bus_effect(sfx, press)
+	var limit := AudioEffectHardLimiter.new()
+	limit.ceiling_db = -0.8
+	limit.release = 0.12
+	AudioServer.add_bus_effect(0, limit)
 
 ## 照系統設定調整音量（總音量、音樂音量、音效開關）
 func apply_settings() -> void:
@@ -93,11 +115,20 @@ func play(key: String, volume := 1.0, rate := 1.0, at := Vector3.INF, delay := 0
 	else:
 		_start(list, g, rate)
 
+## 下一個聲音用哪個播放器：先挑閒著的，都在忙才蓋掉最早播的（以前一律輪流蓋，長的爆炸聲常被後面的機槍聲切斷）
+func _free_player() -> AudioStreamPlayer:
+	for n in _pool.size():
+		var p := _pool[(_next + n) % _pool.size()]
+		if not p.playing:
+			_next += n + 1
+			return p
+	_next += 1
+	return _pool[(_next - 1) % _pool.size()]
+
 func _start(list: Array, gain: float, rate: float) -> void:
-	var p := _pool[_next % _pool.size()]
+	var p := _free_player()
 	var name := str((list[0] as AudioStream).resource_path.get_file().get_basename())
 	played[name] = int(played.get(name, 0)) + 1
-	_next += 1
 	p.stream = list[randi() % list.size()]
 	p.volume_db = linear_to_db(minf(gain, 2.0))
 	p.pitch_scale = maxf(0.05, rate * randf_range(0.94, 1.06))
@@ -109,22 +140,23 @@ func boom(at: Vector3, k := 1.0) -> void:
 	play("xboom", 0.85 * minf(1.5, 0.6 + k * 0.5), 1.12 / sqrt(maxf(0.6, k)), at)
 	play("thump", 0.35, 0.5 / maxf(0.5 * k, 0.1), at)
 
+## 火砲：k＝口徑大小（機砲 0.42、7.5 公分級 1、8.8 公分以上 1.35）。口徑越大越響、越低沉，重砲一定比機槍大聲
 func cannon(at: Vector3, k := 1.0, own := false) -> void:
-	play("rf", 0.9 * minf(1.3, k), 0.95 / sqrt(k), at)
-	play("thump", 0.3, 0.5 / maxf(0.35 * k, 0.1), at)
+	play("rf", minf(1.5, 0.1 + 0.8 * k), 0.95 / sqrt(k), at)
+	play("thump", 0.3 * minf(1.6, 0.5 + 0.5 * k), 0.5 / maxf(0.35 * k, 0.1), at)
 	if own:
 		play("shell", 0.25, 1.0, at, 0.45)      # 彈殼落地
 
-## 機槍、機砲：同一處 0.28 秒（敵方 0.38 秒）內不重複播
+## 機槍、座機的旋轉機砲：一段是好幾發，同一處 0.28 秒（敵方 0.38 秒）內不重複播。連射時會疊在一起，所以單段要比火砲小聲很多
 func gatling(at: Vector3, own: bool) -> void:
 	var key := Vector2i(roundi(at.x / 3.0), roundi(at.z / 3.0))
 	if _clock - float(_gat_time.get(key, -9.0)) < (0.28 if own else 0.38):
 		return
 	_gat_time[key] = _clock
-	play("mgP" if own else "mgE", 0.6 if own else 0.65, 1.0, at)
+	play("mgP" if own else "mgE", 0.22 if own else 0.3, 1.0, at)
 
 func missile(at: Vector3) -> void:
-	play("msl", 0.7, 1.0, at)
+	play("msl", 0.5, 1.0, at)
 
 ## 遠處的砲聲：傳得遠、晚到（聲速 343 公尺／秒）、越遠越悶
 func artillery(at: Vector3, k := 1.0) -> void:
@@ -149,6 +181,14 @@ func stopped(at: Vector3, t := Gunfire.MEDIUM, wall := false) -> void:
 
 func hit(at: Vector3, t := Gunfire.MEDIUM) -> void:
 	play("hit", [0.3, 0.45, 0.62, 0.75, 0.95][t], [1.4, 1.2, 1.12, 1.0, 0.84][t], at)
+
+## 引擎一直在轉的聲音，每幀呼叫。power＝0～1 多大聲（還會再照距離衰減）、rate＝音高
+func engine(id: int, kind: String, power: float, rate: float, at: Vector3, dt: float) -> void:
+	_engines.run(id, kind, ENGINE * power * _att(at), rate, 0.0 if listener == Vector3.INF else at.distance_to(listener), dt)
+
+## 蒸汽機車排一口氣
+func chuff(at: Vector3) -> void:
+	play("chuff", 0.75, 1.0, at)
 
 func step(at: Vector3, k := 1.0) -> void:
 	play("step", 0.42 * k, 0.85 / sqrt(k), at)
@@ -228,8 +268,7 @@ func _synth(list: Array, gain: float, delay: float) -> void:
 		_start_raw(list[0], gain)
 
 func _start_raw(stream: AudioStream, gain: float) -> void:
-	var p := _pool[_next % _pool.size()]
-	_next += 1
+	var p := _free_player()
 	played["合成音"] = int(played.get("合成音", 0)) + 1
 	p.stream = stream
 	p.volume_db = linear_to_db(minf(gain, 2.0))

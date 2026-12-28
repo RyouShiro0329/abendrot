@@ -7,6 +7,7 @@
 | `setup.sh` | 安裝 Earshot（MIT）。雲端環境重開後要再跑一次，下載約 1.5 GB，不動專案 |
 | `listen.py` | 開遊戲把聲音錄下來，量音量、手機喇叭聽到的音量、爆音，用法見檔頭 |
 | `events.gd` | `listen.py` 用的：把每種事件照戰場上的音量、音高、距離播一遍 |
+| `mix_engines.py` | 從 CC0 錄音剪出引擎聲（`assets/sfx/` 的 heli、prop、diesel、roll、chuff），要換錄音或調大小改這裡再跑一次 |
 | `openverse.py` | 到 Openverse 找 CC0 與公有領域的錄音，不用安裝。一天只能搜 10 次，常被同一個網路位址的其他人用完 |
 
 單一音檔可以直接問 Earshot，描述用英文寫：

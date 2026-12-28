@@ -151,7 +151,6 @@ func fly(dt: float) -> void:
 					Gunfire.ground(fx, p, v.normalized(), int(r.tier))
 				_:
 					fx.boom(p, 1.2)
-					Sound.i.boom(p, 0.6)
 			continue
 		if r.t > (4.0 if r.look == "bomb" else 1.4):
 			continue

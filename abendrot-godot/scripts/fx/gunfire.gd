@@ -17,6 +17,7 @@ const GREY := Color(0.64, 0.6, 0.52)
 const PALE := Color(0.78, 0.75, 0.68)
 const FLAME := Color(1, 0.62, 0.2)
 const LINGER := 1.35             # 火焰停留的時間是舊版的幾倍
+const TRAIL_FAR := 190.0           # 曲射砲彈離鏡頭這麼遠以內才畫（主鏡頭看得到 170 公尺）
 const SMOKE_LAG := 0.09          # 先看到火光，硝煙晚這麼多秒才漫開（砲口正對著鏡頭時，煙才不會一出來就把火光擋住）
 
 ## 這一發算哪一級。big＝主砲等級（會擊發後座、畫面震動的那種）
@@ -161,12 +162,22 @@ static func trace(fx: Fx, p: Vector3, dir: Vector3, step: float, dt: float, t: i
 				s.stretch = 4.0
 				s.gravity = -9.0
 
-## 曲射砲彈（迫擊砲、榴彈砲、海岸砲）飛行中，每幀叫一次。v＝速度：上升時黃白，開始下墜轉紅，後面一路拖著細煙
-static func shell_trail(fx: Fx, p: Vector3, v: Vector3, step: float) -> void:
+## 曲射砲彈飛行中，每幀叫一次。wide＝看起來多粗（公尺）：真正的砲彈每秒一百多公尺，照實際大小畫在畫面上不到一個像素、只閃一兩格，
+## 看起來就像憑空爆炸（主人 2026-12-28）。所以越大的砲彈畫得越粗，彈體後面拖一條燒紅的尾巴和一道留在空中幾秒的煙，看得出從哪裡飛過來。
+static func shell_trail(fx: Fx, p: Vector3, v: Vector3, step: float, wide := 0.26) -> void:
+	var cam := fx.get_viewport().get_camera_3d()
+	var away := cam.global_position.distance_to(p) if cam else 0.0
+	if away > TRAIL_FAR:
+		return                          # 遠到鏡頭畫不出來，不浪費粒子
+	var w := maxf(wide, away * 0.005)   # 再遠也至少有兩個像素寬
+	var dir := v.normalized()
 	var falling := v.y < 0.0
-	fx.dot(p, v, 0.26, Color(1, 0.5, 0.26) if falling else Color(1, 0.85, 0.5), 0.05, 2).stretch = 6.0
-	fx.dot(p, Vector3.ZERO, 0.3 if falling else 0.24, Color(1, 0.6, 0.2), 0.06, 3)
-	_smoke_line(fx, p, v.normalized(), step, 0.36, 0.27, Color(0.72, 0.7, 0.66, 0.72), 1.8, 3.0)
+	fx.dot(p, v, w, Color(1, 0.62, 0.34) if falling else Color(1, 0.85, 0.5), 0.05, 2).stretch = 6.0
+	fx.dot(p, Vector3.ZERO, w * 1.15, Color(1, 0.6, 0.2), 0.06, 3)
+	var tail := fx.dot(p - dir * step * 0.5, dir * 0.01, w * 0.9, Color(1, 0.55, 0.2), 0.08 + wide * 0.45, 2)      # 尾巴一段一段接起來，慢慢變細
+	tail.stretch = step / tail.size * 1.15
+	tail.grow = -0.8
+	_smoke_line(fx, p, dir, step, 0.36, wide * 1.5 if wide > 0.3 else 0.27, Color(0.72, 0.7, 0.66, 0.8), 1.8 + (wide - 0.26) * 5.0, 2.0 if wide > 0.3 else 3.0)
 
 ## 炸彈往下掉，每幀叫一次：一枚暗色的彈體，沒有尾焰也不發光
 static func bomb_fall(fx: Fx, p: Vector3, v: Vector3, size: float, dt: float) -> void:

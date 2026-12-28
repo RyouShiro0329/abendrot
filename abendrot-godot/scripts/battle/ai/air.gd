@@ -47,7 +47,7 @@ func step(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> voi
 		return                         # 正在墜落，由 tick() 處理
 	Rotor.spin(u, dt)
 	var mid := flies_as(u)
-	_engine(u, m, dt, d, mid)
+	_engine(u, dt, d, mid)
 	if not b.squad.fighting or ai.is_safe():
 		_idle(u, b, dt, mid == "th" or u.kind == "v")
 	elif m.has("home"):
@@ -89,7 +89,6 @@ func tick(dt: float) -> void:
 		var at := u.pos + Vector3(0, 0.5, 0)
 		var big := u.kind == "v" or u.kind == "b"     # 攻擊直升機、轟炸機：滿載的油料與彈藥一起炸；輕型機只有一小團火
 		ai.fx.boom(at, 2.4 if big else 0.8)
-		Sound.i.boom(at, 1.3 if big else 0.5)
 		if big and c.player.alive and c.player.pos.distance_to(u.pos) < 9.0:
 			c.splash(c.player, at, 8.0, 60.0, null, BattleStats.name_of(u) + " 墜機")
 		if u.alive:
@@ -117,25 +116,15 @@ static func flies_as(u: Unit) -> String:
 static func attacking(b: EnemyAI.Brain) -> bool:
 	return b != null and (["dive", "run"].has(str(b.mem.get("state", ""))) or float(b.mem.get("lock", -1.0)) >= 0.0 or int(b.mem.get("salvo", 0)) > 0)
 
-## 引擎聲：一連串很短的低音（直升機是「噗噗噗」的三角波，定翼機是比較尖的鋸齒波），離座機越近越大聲
-func _engine(u: Unit, m: Dictionary, dt: float, d: float, mid: String) -> void:
-	m.eng = float(m.get("eng", 0.0)) - dt
-	if float(m.eng) > 0.0:
-		return
-	var at := _body(u)
-	var far := hear_range(u)
+## 引擎聲：旋翼機的拍打聲、螺旋槳飛機的轟鳴（audio/engines.gd），離座機越近越大聲。雙旋翼的比較大架，聲音沉一點
+func _engine(u: Unit, dt: float, d: float, mid: String) -> void:
+	var gain := clampf(1.2 - d / hear_range(u), 0.0, 1.0)
 	if u.kind == "v":
-		m.eng = 0.12
-		if d < far:
-			Sound.i.tone(64, 44, 0.07, 0.05 * clampf(1.2 - d / far, 0.0, 1.0), "triangle", at)
+		Sound.i.engine(u.get_instance_id(), "heli", gain, 1.0, _body(u), dt)
 	elif mid == "th":
-		m.eng = 0.13
-		if d < far:
-			Sound.i.tone(58, 42, 0.08, 0.045 * clampf(1.2 - d / far, 0.0, 1.0), "triangle", at)
+		Sound.i.engine(u.get_instance_id(), "heli", gain, 0.84, _body(u), dt)
 	else:
-		m.eng = 0.07
-		if d < far:
-			Sound.i.tone(randf_range(95.0, 110.0), 80, 0.06, 0.03 * clampf(1.2 - d / far, 0.0, 1.0), "sawtooth", at)
+		Sound.i.engine(u.get_instance_id(), "prop", gain, 1.0, _body(u), dt)
 
 ## 定翼機的飛法：慢慢轉向目標點，速度與高度逐漸靠過去（爬升每秒最多 6 公尺、下降 10 公尺）
 func _fly(u: Unit, b: EnemyAI.Brain, tx: float, tz: float, alt: float, v: float, rate: float, dt: float) -> void:

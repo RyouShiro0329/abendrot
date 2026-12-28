@@ -416,7 +416,6 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		for m in p.meshes.duplicate():
 			_detach(p, m, vel.call())
 		fx.boom(c, 2.4)
-		Sound.i.boom(c, 1.4)
 		shaken.emit(0.65)
 		if u.alive:
 			noted.emit(c, "油槽殉爆", "r")
@@ -429,7 +428,6 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		for m in p.meshes.duplicate():
 			_detach(p, m, vel.call())
 		fx.boom(c, 1.5)
-		Sound.i.boom(c, 1.0)
 		shaken.emit(0.45)
 		if u.alive:
 			noted.emit(c, "彈藥庫殉爆　自動填彈停擺", "r")
