@@ -85,7 +85,7 @@ func tick(dt: float) -> void:
 		for i in ai.map.props_near(u.pos.x, u.pos.z):
 			var p: Dictionary = ai.map.prop_info[i]
 			if p.has("hp") and Vector2(p.x - u.pos.x, p.z - u.pos.z).length() < 4.0:
-				c.hit_prop(i, u.pos + Vector3(0, 1, 0), 99.0, true)
+				c.hit_prop(i, u.pos + Vector3(0, 1, 0), 99.0, true, false, Vector3(p.x - u.pos.x, 0, p.z - u.pos.z))
 		var at := u.pos + Vector3(0, 0.5, 0)
 		var big := u.kind == "v" or u.kind == "b"     # 攻擊直升機、轟炸機：滿載的油料與彈藥一起炸；輕型機只有一小團火
 		ai.fx.boom(at, 2.4 if big else 0.8)

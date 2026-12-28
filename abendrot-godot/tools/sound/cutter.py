@@ -48,6 +48,15 @@ def dull(x, high):
     return sosfiltfilt(butter(2, high, "lowpass", fs=SR, output="sos"), x)
 
 
+def hush(x, floor, depth):
+    """壓掉背景雜音：比最大聲小 floor 倍以下的地方再壓低，最多壓到 depth；裂響、敲擊本身不動"""
+    keep, now, env = np.exp(-1 / (0.03 * SR)), 0.0, np.zeros(len(x))
+    for i, v in enumerate(np.abs(x)):
+        now = max(v, now * keep)
+        env[i] = now
+    return x * np.clip(env / (floor * np.abs(x).max()), depth, 1) ** 1.5
+
+
 def fade(x, a, b):
     """頭 a 秒漸強、尾 b 秒漸弱"""
     n = np.arange(len(x)) / SR

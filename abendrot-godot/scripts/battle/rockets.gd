@@ -94,7 +94,7 @@ func _process(dt: float) -> void:
 			at = hit.position
 			var body: Object = hit.collider
 			if body.has_meta("prop"):
-				combat.hit_prop(int(body.get_meta("prop")), at, 40.0, true)
+				combat.hit_prop(int(body.get_meta("prop")), at, 40.0, true, false, dir)
 			elif body.has_meta("part"):
 				var part: Part = body.get_meta("part")
 				s.landed = part.unit.alive and not part.unit.is_player

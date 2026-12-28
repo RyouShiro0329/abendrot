@@ -16,6 +16,7 @@ const SAMPLES := {
 	"rf": 2, "thump": 1, "mgP": 3, "mgPf": 3, "mgPh": 3, "mgE": 1, "msl": 1, "flame": 3, "breech": 1, "smoke": 1,      # 開火（breech＝換彈種）
 	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1,                          # 命中與爆炸
 	"brk": 1, "step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
+	"crack": 11, "timber": 1,            # 樹折斷（一聲一聲照順序，倒到哪裡放哪一聲，見 fx/tree_fall.gd）、樹冠著地
 	"whistle": 3, "crate": 1,                                                                            # 砲彈落下前的呼嘯、空投箱落地
 	"siren": 1, "howl": 1, "radio": 3, "wind": 1, "bell": 1, "bell2": 1, "supply": 1,         # 提示音（見 alert）
 	"tap": 1, "tick": 8, "weld": 3, "wrench": 1, "latch": 1, "clank": 1, "parts": 1, "click": 1, "type": 1,      # 裝炸藥、維修、介面
@@ -209,6 +210,12 @@ func chuff(at: Vector3) -> void:
 
 func step(at: Vector3, k := 1.0) -> void:
 	play("step", 0.42 * k, 0.85 / sqrt(k), at)
+
+## 樹折斷的第 n 聲裂響
+func crack(at: Vector3, n: int, volume: float, rate: float) -> void:
+	var g := volume * _att(at)
+	if g >= 0.02:
+		_start([_streams["crack"][n]], g, rate)
 
 func tear(at: Vector3) -> void:
 	play(str(Game.settings.get("brk", "pd_6")), 1.0, 1.0, at)

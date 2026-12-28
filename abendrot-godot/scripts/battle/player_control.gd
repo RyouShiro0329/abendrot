@@ -476,7 +476,7 @@ func _move(dt: float) -> void:
 		hints.push(unit, combat, Mover.pushed, dt)
 	for i in broken:
 		var p: Dictionary = map.prop_info[i]
-		combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"), true)
+		combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.2, p.z), 99.0, p.has("seg"), true, unit.vel, unit)
 		if p.has("seg"):
 			combat.noted.emit(unit.pos + Vector3(0, 3.5, 0), {"wire": "壓垮鐵絲網", "sand": "推倒沙包牆", "brick": "推倒石牆"}.get(p.kind, "推倒樹籬"), "y")
 

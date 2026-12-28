@@ -84,6 +84,10 @@ static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
 	return true
 
 ## 要照真正的外框擋、不能只當成一個圓的：建築、碉堡，以及十公尺長的列車車廂（當成圓的話，車廂兩頭站得進去）
+## 這個單位是不是蓋在地上的設施（倒下的樹會靠在上面）
+static func solid(o: Unit) -> bool:
+	return _is_building_unit(o) and not RailTraffic.on_rails(o)
+
 static func _is_building_unit(o: Unit) -> bool:
 	return (o.kind != "" and "ygojr".contains(o.kind)) or BUILDING_EIDS.has(str(o.data.get("eid", ""))) or RailTraffic.on_rails(o)
 

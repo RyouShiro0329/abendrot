@@ -2,10 +2,13 @@
 """剪出戰場與介面的音效（座機的旋轉機砲、汽笛、警報、維修…），取代以前用程式算出來的聲音。主人指定用合成音的 8 個在 mix_kept.py。
 錄音全部是 CC0，會自動下載；出處見 assets/sfx/CREDITS.txt。
 用 tools/sound/setup.sh 裝好的 Python 執行：~/.cache/lunexia/earshot/bin/python tools/sound/mix_effects.py [輸出資料夾]"""
+import subprocess
+from pathlib import Path
 import numpy as np
-from cutter import SR, clip, cut, dull, even, fade, glide, loop, mix, save
+from cutter import SR, clip, cut, dull, even, fade, glide, hush, level, loop, mix, save
 
 rng = np.random.default_rng(7)
+SFX = Path(__file__).resolve().parents[2] / "assets/sfx"
 CAL50 = "dev/160355"          # 美軍 .50 機槍實彈，每一發都分得開
 
 
@@ -107,6 +110,27 @@ def ticks(name, a, b, low, q, gap, long):
     return out
 
 
+CRACKS = (0.119, 0.446, 0.605, 0.656, 0.770, 0.851, 0.896, 0.965, 1.073, 1.160, 1.232, 1.45)      # 每一聲裂響從第幾秒開始（最後一個是結尾）
+
+
+def tree():
+    """樹折斷：真的把大樹鋸倒的錄音，照每一聲裂響切開。遊戲裡樹倒到哪個角度就放哪一聲（fx/tree_fall.gd 的 CRACKS），聲音才跟得上動畫。
+    整段用同一個音量，不要一聲一聲各自調大小"""
+    x = fade(hush(cut(clip("eval/169127", 12.945, 14.395), 130), 0.3, 0.22), 0.004, 0.4)
+    x = np.tanh(x / np.abs(x).max() * 0.95 / 0.9) * 0.9
+    for i, (a, b) in enumerate(zip(CRACKS, CRACKS[1:])):
+        s = fade(x[int(a * SR):int(b * SR)], 0.0008, 0.02)
+        save(f"crack_{i}", s, level(cut(s, 350), 0.05), 0.05)
+    # 樹冠著地：腳步那種悶響，加同一段錄音裡整棵樹倒地掃過地面
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(SFX / "step_0.ogg"), "-f", "f32le", "-ar", str(SR), "-ac", "1", "-"], capture_output=True, check=True).stdout
+    thud = np.interp(np.arange(0, len(raw) // 4 - 1, 0.85), np.arange(len(raw) // 4), np.frombuffer(raw, "<f4"))
+    sweep = cut(clip("eval/169127", 17.0, 18.9), 55)
+    sweep *= np.minimum(1, np.arange(len(sweep)) / SR / 0.03) * np.clip((1.9 - np.arange(len(sweep)) / SR) / 1.5, 0, 1) ** 2
+    x = mix((0, 0.8, thud / np.abs(thud).max()), (0, 0.62, sweep / np.abs(sweep).max()))
+    x = x / np.abs(x).max() * 0.245                                # 和折斷聲的比例照主人試聽時的樣子
+    save("timber", x, level(cut(x, 350)))
+
+
 def loads():
     save("breech", fade(cut(clip("854481_71257", 0.08, 0.60, 0.85), 90), 0.01, 0.25), -13.0, 0.05)
     pop, hiss = clip("184382_71257", 4.0, 4.7, 1.5), clip("dev/327534", 2.6, 3.9, 0.85)
@@ -132,5 +156,6 @@ if __name__ == "__main__":
     boat()
     attacks()
     alerts()
+    tree()
     loads()
     tools()
