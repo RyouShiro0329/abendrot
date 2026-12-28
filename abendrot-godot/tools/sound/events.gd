@@ -1,0 +1,70 @@
+extends SceneTree
+## 把遊戲的各種聲音照戰場上的音量、音高、距離播一遍，由 listen.py 用 --write-movie 錄成檔案。
+## 參數：結果檔（每段的開始與長度，單位是幀） 第幾份 總共幾份
+
+const TIER: Array[String] = ["機槍", "機砲", "輕砲", "中口徑", "重砲"]
+const TIMES := 2                     # 取樣是隨機挑的，每種播兩次取平均
+
+var s: Sound
+var log := {}
+var jobs := []                       # [名稱, 要做的事, 錄幾秒]
+
+func _init() -> void:
+	_run.call_deferred()
+
+func at(d: float) -> Vector3:
+	return Vector3(0, 0, d)
+
+func add(name: String, what: Callable, sec := 2.5) -> void:
+	jobs.append([name, what, sec])
+
+func _list() -> void:
+	for t in 5:
+		add("座機開火 " + TIER[t], Gunfire.sound.bind(at(10), t, true))
+		add("敵方開火 60 公尺 " + TIER[t], Gunfire.sound.bind(at(60), t, false))
+		add("擊穿 40 公尺 " + TIER[t], s.hit.bind(at(40), t), 1.5)
+		add("跳彈 40 公尺 " + TIER[t], s.ricochet.bind(at(40), t), 1.2)
+		add("未擊穿 40 公尺 " + TIER[t], s.stopped.bind(at(40), t, false), 1.5)
+		add("打在混凝土 40 公尺 " + TIER[t], s.stopped.bind(at(40), t, true), 1.5)
+	for k: float in [0.6, 1.0, 2.0, 3.0]:
+		add("爆炸 40 公尺 規模 %.1f" % k, s.boom.bind(at(40), k), 3.0)
+	for k: String in ["pd_6", "pd_7", "pd_8", "pd_9"]:
+		add("部位破壞 40 公尺 " + k, s.play.bind(k, 1.0, 1.0, at(40)), 3.0)
+	add("腳步", s.step.bind(at(10), 1.0), 1.2)
+	add("遠處砲聲 300 公尺", s.artillery.bind(at(300), 1.0), 4.0)
+	add("砲彈呼嘯", s.whistle, 1.6)
+	add("飛彈發射 30 公尺", s.missile.bind(at(30)))
+	add("彈殼落地", s.play.bind("shell", 0.25, 1.0, at(10)), 2.0)
+	add("友軍飛機", s.play.bind("plane", 0.8, 1.0, at(40)), 9.2)
+	add("按鍵", s.click, 0.8)
+	add("完成目標", s.chime.bind(true), 1.2)
+	add("直升機引擎 40 公尺", _beat.bind(64.0, 44.0, 0.07, 0.05, "triangle", 0.12), 2.5)
+	add("定翼機引擎 40 公尺", _beat.bind(102.0, 80.0, 0.06, 0.03, "sawtooth", 0.07), 2.5)
+
+## 一連串短音（引擎）。數字照 battle/ai/air.gd 的 _engine
+func _beat(f: float, f2: float, dur: float, volume: float, wave: String, every: float) -> void:
+	for i in int(2.0 / every):
+		create_timer(i * every).timeout.connect(s.tone.bind(f, f2, dur, volume, wave, at(40)))
+
+func _wait(sec: float) -> void:
+	for i in int(sec * 30.0):
+		await process_frame
+
+func _run() -> void:
+	var a := OS.get_cmdline_user_args()
+	await _wait(0.3)
+	s = Sound.new()
+	root.add_child(s)
+	s.listener = Vector3.ZERO
+	_list()
+	await _wait(0.5)
+	for n in TIMES:
+		for i in range(int(a[1]), jobs.size(), int(a[2])):
+			var j: Array = jobs[i]
+			log["%s#%d" % [j[0], n]] = [Engine.get_process_frames(), int(float(j[2]) * 30.0)]
+			(j[1] as Callable).call()
+			await _wait(j[2])
+	var f := FileAccess.open(a[0], FileAccess.WRITE)
+	f.store_string(JSON.stringify(log))
+	f.close()
+	quit()

@@ -177,6 +177,7 @@
 | `tools/bake_font.py`、`unit_words.gd` | 收集程式、資料、單位模型檔裡用到的字，做成介面字型子集（`unit_words.gd` 由引擎讀出單位與部位名稱） |
 | `tools/bake_icons.py` | 用程式畫出全部圖示，排成圖集 |
 | `tools/bake_thumbs.py`、`tools/thumbs.gd` | 用遊戲的模型拍出整備縮圖與百科線描圖，排成圖集 |
+| `tools/sound/` | 聽音工具：開遊戲把聲音錄下來，量音量、爆音、手機喇叭聽到的音量（用法見裡面的 `README.md`） |
 | `tools/bake_skins.py` | 用程式算出介面材質（鐵板、按鍵、紙） |
 | `tools/bake_icon.py`、`assets/icon/` | 從封面圖 `assets/title/abendrot.webp` 裁出 Android App 圖示（圖檔**產生出來的，不手改**；換封面時重跑，並把 `boot.gd` 的 `SHELL` 加一） |
 | `tools/android_template.sh` | 裝 Android 的 Gradle 打包範本到 `android/`（不進倉庫）並編譯 Google 登入外掛；匯出 APK 前要先跑 |
