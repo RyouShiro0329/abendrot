@@ -150,7 +150,7 @@ func step(dt: float) -> void:
 	var before := int(_done * 2.0)
 	_done += dt
 	if int(_done * 2.0) != before:       # 每半秒敲一下
-		Sound.i.tone(randf_range(260, 340), 180, 0.05, 0.03, "square")
+		Sound.i.play("tap", 0.25)
 	if _done >= TIME:
 		working = false
 		_place(_on)
@@ -170,7 +170,7 @@ func _place(u: Unit) -> void:
 	_live.append(c)
 	_near = null
 	combat.announced.emit("炸藥裝好　%d 秒後引爆，退開 %d 公尺" % [roundi(FUSE), roundi(DANGER)])
-	Sound.i.tone(520, 780, 0.2, 0.05, "triangle")
+	Sound.i.play("latch", 0.5)
 
 ## 炸藥貼在哪：從座機往目標打一條射線，碰到牆的地方；底下不能懸空也不能埋進土裡
 func _wall(u: Unit) -> Vector3:
@@ -188,14 +188,14 @@ func _burn(dt: float) -> void:
 		return
 	_beep -= dt
 	var tick := _beep <= 0.0
-	if tick:                             # 越接近引爆叫得越快
+	if tick:                             # 越接近引爆走得越快
 		_beep = clampf(_live.map(func(c: Charge) -> float: return c.fuse).min() * 0.12, 0.12, 0.8)
 	for c in _live.duplicate():
 		c.fuse -= dt
 		c.at = c.node.global_position
 		if tick:
 			pilot.fx.dot(c.at + Vector3(0, 0.9, 0), Vector3.ZERO, 0.45, Color(1, 0.2, 0.12), 0.1, 1).fade = false
-			Sound.i.tone(1250, 1250, 0.05, 0.04, "square", c.at)
+			Sound.i.play("tick", 0.7, 1.0, c.at)      # 鐘錶引信
 		if c.fuse <= 0.0:
 			_live.erase(c)
 			_blow(c)

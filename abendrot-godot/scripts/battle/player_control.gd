@@ -211,7 +211,7 @@ func cycle_shell() -> void:
 					s.reload = reload_time(s)
 					s.cooldown = maxf(s.cooldown, s.reload)
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "換裝 " + str(Arsenal.SHELLS[k].name), "y")
-			Sound.i.tone(520, 660, 0.08, 0.05, "square")
+			Sound.i.play("breech", 0.45)
 			return
 
 ## 給介面用：某隻手臂的按鍵名稱
@@ -321,7 +321,7 @@ func _smoke() -> void:
 	smoke_left -= 1
 	combat.player_smoke_until = combat.clock + 8.0
 	combat.noted.emit(unit.pos + Vector3(0, 4, 0), "煙幕　剩 %d" % smoke_left, "y")
-	Sound.i.tone(220, 140, 0.2, 0.05, "sawtooth")
+	Sound.i.play("smoke", 0.6)
 
 ## 任務物資的彈箱現在能補哪一隻手臂的武器；不能用回傳 null（「搶修備件」不用按，出擊時就算進備件）
 func store_target() -> Variant:
@@ -722,7 +722,7 @@ func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	var chain := 20.0 if Progress.has("sY") and _gat_count % 4 == 0 else 0.0   # 穿甲彈鏈
 	shots.fire(unit, m, aim, _spread(s, aim), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg, false, 0.0, 1.6, 3.0, rig.free)
 	_noise(1.5)
-	Sound.i.gatling(m, true)
+	Sound.i.gatling(m, true, float(g.cd))
 	rig.shake = maxf(rig.shake, 0.05)
 	_eject(s, Vector3(0.07, 0.07, 0.24), Color(0.95, 0.76, 0.34))
 

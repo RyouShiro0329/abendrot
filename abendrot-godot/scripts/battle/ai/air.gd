@@ -247,7 +247,7 @@ func _spotter(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 				m.warned = true
 				ai.combat.noted.emit(_body(u), "座標標定完成", "r")
 				ai.combat.announced.emit("報死鳥在頭上盤旋，替砲兵報你的座標")
-				Sound.i.tone(1200, 900, 0.35, 0.07, "square")
+				Sound.i.play("radio", 0.5)
 				Morse.send(Morse.POSITION, b.squad.name, 0.45)
 	else:
 		m.mark = maxf(0.0, float(m.mark) - 1.0)
@@ -279,8 +279,7 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 				m.state = "dive"
 				ai.combat.noted.emit(_body(u), "俯衝轟炸" if bomber else "俯衝攻擊", "r")
 				ai.combat.announced.emit("Geier 俯衝轟炸！" if bomber else "渡鴉俯衝：瞄準你的頂部裝甲")
-				Sound.i.tone(520, 1150, 1.6, 0.07, "sawtooth")      # 俯衝警報
-				Sound.i.tone(530, 1160, 1.6, 0.05, "square")
+				Sound.i.play("dive", 0.45)      # 俯衝時越來越尖的警報器
 		"dive":
 			var lead := player.pos + player.vel * (1.1 if bomber else 0.6)
 			# 渡鴉沿著固定的下滑線飛（每前進 100 公尺降 21 公尺，約 12 度），機鼻一路指著座機；以前是一口氣降到底，離七十公尺就得拉起，一趟打不到兩發

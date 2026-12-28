@@ -1,5 +1,5 @@
 extends "res://tests/battle_case.gd"
-# 聲音（主人 2026-12-28 同意修的三件事）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停。
+# 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都是錄音不是合成音。
 # 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量，網頁版的限制在 web-sound.mjs。
 
 func cases() -> void:
@@ -7,6 +7,7 @@ func cases() -> void:
 	bt.events.set_process(false)
 	bt.gun_recon.set_process(false)
 	_guard()
+	_files()
 	_order()
 	await _pool()
 	await _planes()
@@ -23,6 +24,32 @@ func _guard() -> void:
 		if e is AudioEffectHardLimiter and AudioServer.is_bus_effect_enabled(0, i):
 			top = e.ceiling_db
 	say(press == 1 and top <= -0.5, "總音量有限制，不會破音", "壓縮 %d 個，最後輸出上限 %.1f 分貝" % [press, top])
+
+## 程式裡叫的每一種聲音都有錄音檔；沒有人再用程式算聲音（主人 2026-12-28：合成音換成適合的）
+func _files() -> void:
+	var lost := []
+	for k: String in Sound.SAMPLES:
+		if (Sound.i._streams[k] as Array).size() != int(Sound.SAMPLES[k]) or (Sound.i._streams[k] as Array).any(func(x: Variant) -> bool: return x == null):
+			lost.append(k)
+	var ask := RegEx.create_from_string("Sound\\.i\\.play\\(\"(\\w+)\"")
+	var own := RegEx.create_from_string("\\tplay\\(\"(\\w+)\"")            # sound.gd 自己叫的
+	var made := RegEx.create_from_string("Sound\\.i\\.(tone|noise)\\(")
+	var calls := 0
+	var dirs := ["res://scripts"]
+	while not dirs.is_empty():
+		var d: String = dirs.pop_back()
+		for x in DirAccess.get_directories_at(d):
+			dirs.append(d + "/" + x)
+		for x in DirAccess.get_files_at(d):
+			if x.ends_with(".gd"):
+				var text := FileAccess.get_file_as_string(d + "/" + x)
+				for m in ask.search_all(text) + (own.search_all(text) if x == "sound.gd" else []):
+					calls += 1
+					if not Sound.SAMPLES.has(m.get_string(1)):
+						lost.append(x + "：" + m.get_string(1))
+				if made.search(text):
+					lost.append(x + " 還在用合成音")
+	say(lost.is_empty() and calls > 40, "每一種聲音都有錄音檔，沒有合成音", "%d 種、%d 處%s" % [Sound.SAMPLES.size(), calls, "" if lost.is_empty() else "；" + "、".join(lost)])
 
 func _hush() -> void:
 	for p in Sound.i._pool:

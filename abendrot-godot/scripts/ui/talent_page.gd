@@ -208,7 +208,7 @@ func _detail() -> void:
 			Game.loadout.save()
 		else:
 			Progress.buy(id)
-			if Sound.i: Sound.i.tone(660, 990, 0.12, 0.06, "square")
+			if Sound.i: Sound.i.play("type", 0.4)
 		m.show_page(""), not own, own or Progress.can_buy(id), 12.0, ix, low, iw - m.P(56), m.P(28), 1.0)
 	act.name = "Action"
 	var done := m._button("完成", m.show_page.bind("home"), false, true, 12.0, ix + iw - m.P(50), low, m.P(50), m.P(28), 1.0)

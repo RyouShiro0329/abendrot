@@ -71,5 +71,14 @@ static func samples(text: String, freq: float) -> PackedFloat32Array:
 static func _stream(text: String, freq: float) -> AudioStreamWAV:
 	var key := "%s@%d" % [text, roundi(freq)]
 	if not _made.has(key):
-		_made[key] = Sound.i._wave(samples(text, freq))
+		var x := samples(text, freq)
+		var raw := PackedByteArray()
+		raw.resize(x.size() * 2)
+		for i in x.size():
+			raw.encode_s16(i * 2, int(clampf(x[i], -1, 1) * 32000.0))
+		var w := AudioStreamWAV.new()
+		w.format = AudioStreamWAV.FORMAT_16_BITS
+		w.mix_rate = RATE
+		w.data = raw
+		_made[key] = w
 	return _made[key]

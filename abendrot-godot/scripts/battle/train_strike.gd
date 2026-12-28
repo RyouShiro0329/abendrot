@@ -95,8 +95,7 @@ func _warn(u: Unit, me: Unit) -> void:
 		return
 	if _horn <= 0.0:
 		_horn = HORN
-		for f: float in [415.0, 494.0, 622.0]:      # 蒸汽汽笛：三個音一起響
-			Sound.i.tone(f * 0.94, f, 1.1, 0.12, "triangle", u.pos)
+		Sound.i.play("horn", 0.9, 1.0, u.pos)
 	if _warned <= 0.0:
 		combat.announced.emit("列車接近　離開鐵軌")
 	_warned = 6.0

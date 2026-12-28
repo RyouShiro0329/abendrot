@@ -199,7 +199,7 @@ func _observe(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> bool:
 				b.warned = true
 				ai.combat.noted.emit(Mast.eye(u), "座標標定完成", "r")
 				ai.combat.announced.emit("報喪人升起雲梯，把你的座標報給砲兵")
-				Sound.i.tone(1200, 900, 0.35, 0.07, "square")
+				Sound.i.play("radio", 0.5)
 				Morse.send(Morse.POSITION, b.squad.name, 0.45)
 	else:
 		b.mark = maxf(0.0, b.mark - dt * 2.0)

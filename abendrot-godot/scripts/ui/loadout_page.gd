@@ -295,7 +295,7 @@ func _action(it: LoadoutShop.Item) -> Button:
 
 func _paid() -> void:
 	if Sound.i:
-		Sound.i.tone(660, 990, 0.12, 0.06, "square")
+		Sound.i.play("wrench", 0.4)      # 裝上去
 
 # ───────────── 下方中間的數值列 ─────────────
 

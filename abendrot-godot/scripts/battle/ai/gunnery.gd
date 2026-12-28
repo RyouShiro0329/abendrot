@@ -195,7 +195,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			b.salvo_tick = 0.0
 			b.warned = false
 			ai.combat.announced.emit("火箭齊射來襲")
-			Sound.i.tone(300, 140, 0.8, 0.06, "sawtooth")
+			Sound.i.play("howl", 0.45)      # 火箭砲的嚎叫
 		return
 	if b.cooldown < 1.5 and not b.warned and d < 60.0:
 		b.warned = true
@@ -356,7 +356,7 @@ func _flame(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 		if b.tick <= 0.0:
 			b.tick = 0.22
 			ai.shots.fire(u, m, tp, 0.05, 32.0, 60.0, 3.0, false, 0.0, 1.6, 3.0, false, false)
-			Sound.i.noise(500, 0.3, 0.05, "lowpass", 200, m)
+			Sound.i.play("flame", 0.4, 1.0, m)
 			if not b.warned:
 				b.warned = true
 				ai.combat.noted.emit(m, "噴火", "r")

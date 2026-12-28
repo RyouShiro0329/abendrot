@@ -284,7 +284,7 @@ func _on_button(name: String, inside: bool) -> void:
 		"skip": landing.skip()
 		"set": open_settings()
 		"again":
-			Sound.i.tone(392, 196, 0.5, 0.08, "square")
+			Sound.i.click()
 			end(mission.completed(), lost_text())
 		"evac": hud.asking_evac = true
 		"evac_no": hud.asking_evac = false

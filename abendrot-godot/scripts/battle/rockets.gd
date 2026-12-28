@@ -52,7 +52,6 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	if big:
 		return s
 	Sound.i.missile(from)
-	Sound.i.noise(1800, 0.3, 0.12, "bandpass", 380, from)
 	Gunfire.rocket(fx, from, s.v.normalized())
 	return s
 

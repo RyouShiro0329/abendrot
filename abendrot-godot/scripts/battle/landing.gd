@@ -132,7 +132,7 @@ func _sail(dt: float) -> void:
 		craft.obstruct(battle.map)
 		battle.map.ensure_bodies(_x, craft.position.z)
 		battle.rig.shake = 0.45
-		Sound.i.noise(210, 1.1, 0.4, "lowpass", 70, craft.position)      # 鋼底磨過沙子
+		Sound.i.play("sand", 0.7, 1.0, craft.position)      # 鋼底磨過沙子
 		Sound.i.play("thump", 0.7, 0.5, craft.position)
 	_float()
 	_ride()
@@ -149,7 +149,7 @@ func _bow_spray(dt: float) -> void:
 		var d: Particles.Dot = battle.fx.dot(p, Vector3(randf_range(-1.6, 1.6), randf_range(2.2, 5.0), randf_range(-2.0, 1.5)), randf_range(0.12, 0.32), Impact.FOAM.darkened(randf() * 0.12), randf_range(0.6, 1.0), 0)
 		d.gravity = -9.8
 	if randf() < 0.5:
-		Sound.i.noise(900, 0.4, 0.05, "lowpass", 300, craft.position)
+		Sound.i.play("spray", 0.3, 1.0, craft.position)
 
 # ---- 擱淺、放跳板、下船 ----
 
@@ -165,8 +165,7 @@ func _beached(dt: float) -> void:
 		if _aground > 0.5:
 			if craft.angle <= LandingCraft.RAMP_UP:
 				Sound.i.music("combat")
-				Sound.i.tone(180, 70, 0.8, 0.12, "sawtooth", craft.position)      # 絞盤鬆開，鋼索一路跑
-				Sound.i.noise(1400, 0.8, 0.08, "bandpass", 700, craft.position)
+				Sound.i.play("chain", 0.6, 1.0, craft.position)      # 絞盤鬆開，鏈條一路跑
 			if craft.drop_ramp(dt):
 				_ramp_down = 0.0
 				battle.rig.shake = 0.5

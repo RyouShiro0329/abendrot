@@ -128,7 +128,7 @@ func _raid_step() -> void:
 	_air_stock = maxi(0, _air_stock - crew.size())
 	raid.send(crew, field, 200.0, 1.0 if int(st.can_repair) > 0 else 0.75)
 	combat.announced.emit("勒弗雷機場的空襲機隊來襲　" + AirRaid.names(crew))
-	Sound.i.tone(660, 330, 0.6, 0.06, "square")
+	Sound.i.play("siren", 0.3)
 
 ## 增援的出發點：照地圖資料的順序挑第一個離座機 200 公尺以上的（不然會憑空出現在眼前），都太近就挑最遠的
 func _reinforce_from(at: Vector3) -> Array:
@@ -158,20 +158,20 @@ func _run(kind: String) -> void:
 				var at := RoadMarch.slot(squad, ai.brain(u), i, names.size())
 				u.place(at[0].x, at[0].y, at[1])
 			combat.announced.emit("敵軍裝甲增援從%s出發" % str(from[0]))
-			Sound.i.tone(520, 260, 0.45, 0.06, "sawtooth")
+			Sound.i.play("radio", 0.4)
 			Morse.send(Morse.READY, squad.name, 0.6)
 		"strafe":
 			var crew := raid.pick(AirRaid.LOW)
 			raid.send(crew, theater.where("機場設施"), 210.0)
 			_parties[kind] = raid.squad
 			combat.announced.emit("低空空襲警報　%s突襲" % AirRaid.names(crew))
-			Sound.i.tone(700, 350, 0.6, 0.06, "square")
+			Sound.i.play("siren", 0.3)
 		"weather":
 			fog = true
 			_fog_left = 50.0
 			view.set_fog(24.0, 88.0)
 			combat.announced.emit("濃霧籠罩　能見度大幅降低")
-			Sound.i.tone(280, 180, 0.5, 0.05, "sine")
+			Sound.i.play("wind", 0.45)
 		"supply":
 			var a := randf() * TAU
 			var r := randf_range(75.0, 115.0)
@@ -183,7 +183,7 @@ func _run(kind: String) -> void:
 			world.add_child(_crate)
 			combat.noted.emit(_crate.position + Vector3(0, 3, 0), "補給空投", "y")
 			combat.announced.emit("友軍空投補給箱已降落　靠近即可回復耐久與彈藥")
-			Sound.i.tone(440, 660, 0.4, 0.06, "triangle")
+			Sound.i.chime()
 		"spotter":
 			var squad := ai.new_squad("砲兵觀測機（增派）", {"r": [MapGeo.observer_route[0], [player.pos.x, player.pos.z], MapGeo.observer_route[1]]})
 			squad.fighting = true
@@ -192,7 +192,7 @@ func _run(kind: String) -> void:
 			combat.units.append(u)
 			ai.join(u, squad)
 			combat.announced.emit("敵方砲兵觀測機升空　優先擊落以壓制砲火")
-			Sound.i.tone(600, 420, 0.45, 0.05, "triangle")
+			Sound.i.play("radio", 0.4)
 		"train":
 			var how := _way_in if not _way_in.is_empty() else ArmoredTrain.plan(combat)
 			_way_in = {}
@@ -202,7 +202,7 @@ func _run(kind: String) -> void:
 			_train.start(battle, how)
 			var way := "從%s開進戰區" % RailTraffic.side(how.path, how.tail) if RailTraffic.leaves_map(how.path, how.tail) else "出動"
 			combat.announced.emit("敵軍武裝列車%s　沿鐵路巡邏" % way)
-			Sound.i.tone(330, 300, 0.9, 0.06, "sawtooth")
+			Sound.i.play("horn", 0.14, 0.92)      # 遠遠的汽笛
 			Morse.send(Morse.READY, "武裝列車", 0.6)
 
 ## 事件的補給箱還沒領的話放在哪（格式同 support.gd 的 supplies）
@@ -219,4 +219,4 @@ func _take_crate() -> void:
 			p.mend(p.ratio() + 0.35)          # 停擺的也會恢復作用
 	battle.pilot.resupply(0.4)
 	combat.announced.emit("已回收友軍空投補給　耐久與彈藥補充")
-	Sound.i.tone(520, 780, 0.35, 0.06, "triangle")
+	Sound.i.play("parts", 0.5)

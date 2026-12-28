@@ -8,4 +8,37 @@
 - Steam Train In Motion 1.wav，lolamadeus：https://freesound.org/s/179349/
 - Jacobite Steam Train.wav，BenNevis：https://freesound.org/s/203175/
 
-其他取樣由舊版 abendrot-game/snd.js 匯出，出處見舊版。
+槍聲、跳彈、彈殼、警報、維修、登陸艇、爆破等音效（由 tools/sound/mix_effects.py 剪成）
+2026-12-28 照 FSD50K 附的授權資料與 Freesound 來源頁確認，全部是 CC0。
+
+- Air Defense Artillery Avenger Training .50cal (tH4YBTw8vk8).flac，qubodup：https://freesound.org/s/160355/（機槍、旋轉機砲）
+- ricochet.mp3，cedarstudios：https://freesound.org/s/148840/（跳彈）
+- Heavy Mortar Artillery System and "FIRE!" voice commands，qubodup：https://freesound.org/s/162263/（砲聲的低頻）
+- metal tube on carpet，OroborosNZ：https://freesound.org/s/273650/（大銅殼落地）
+- Fire -massive no cracking.wav，Aegersum：https://freesound.org/s/387924/（火焰）
+- Steel_Disk_Scraping_Concrete_2.wav，mickyman5000：https://freesound.org/s/340608/（登陸艇擱淺）
+- Water splash, emptying a bucket 7，wormer2：https://freesound.org/s/417786/（浪花）
+- Chain pulley 750kg - Pulled down 1 short，ldezem：https://freesound.org/s/386173/（跳板的絞盤）
+- Chain pulley 750kg - Pulled up 1 short，ldezem：https://freesound.org/s/386172/（跳板的絞盤）
+- door metal big heavy close kinda slam thud echo offmic.wav，kyles：https://freesound.org/s/406197/（跳板落地）
+- Warning Siren / War Siren  - Trondheim Norway.mp3，Ubehag：https://freesound.org/s/262278/（空襲警報、俯衝警報）
+- Steam Whistle.mp3，Bidone：https://freesound.org/s/71778/（汽笛）
+- whistlingrocket_4.wav，j1987：https://freesound.org/s/140721/（火箭齊射）
+- M142 HIMARS Rocket Launch 8，qubodup：https://freesound.org/s/854476/（火箭齊射）
+- COMRadio_Static AM Transmission，harrisonlace：https://freesound.org/s/812929/（無線電雜訊）
+- Radio tuning-static-interference，quantumriver：https://freesound.org/s/552160/（無線電雜訊）
+- Wind_Heulen_Wind howling_2.mp3，Jeffreys2：https://freesound.org/s/327771/（起霧的風）
+- Ship Bell Single Ring，Sojan：https://freesound.org/s/353233/（好消息的鈴）
+- Typewriter BELL.wav，mincedbeats：https://freesound.org/s/433596/（投入天賦）
+- Mortar Shell Loading Slide 3，qubodup：https://freesound.org/s/854481/（換彈種）
+- Mortar Shots.flac，qubodup：https://freesound.org/s/184382/（煙幕彈）
+- hissing_gas - zischendes gas.wav，Taberius：https://freesound.org/s/327534/（煙幕彈）
+- Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time short，ldezem：https://freesound.org/s/386113/（安裝炸藥）
+- Clock ticking，Mortifreshman：https://freesound.org/s/237210/（鐘錶引信）
+- Welding_Electric Sparks.wav，weaveofkev：https://freesound.org/s/396240/（焊接）
+- Ratchet - Stahlwille - Tighten 1，ldezem：https://freesound.org/s/386206/（維修、換裝備）
+- Ratchet - Vlc - Tighten 1 short，ldezem：https://freesound.org/s/386204/（炸藥裝好）
+- Steel - Angle iron drop big，ldezem：https://freesound.org/s/386215/（維修完成）
+- Rattling drawer box，draftcraft：https://freesound.org/s/434333/（撿到備件）
+
+其他取樣（rf、hit、xboom、pd_6～9、brk、msl、step、plane、whistle、click）由舊版 abendrot-game/snd.js 匯出，出處見舊版。
