@@ -49,6 +49,7 @@ func build(map_key: String) -> void:
 			if (p.get_meta("prop") as Dictionary).kind == "tree":
 				TreeFall.points((p as MeshInstance3D).mesh)
 				TreeFall.warm((p as MeshInstance3D).mesh)
+			Masonry.warm((p as MeshInstance3D).mesh)
 	add_child(grass)
 	grass.build(terrain_data)
 
@@ -67,6 +68,14 @@ func add_prop(node: Node3D, info: Dictionary) -> void:
 	props.append(node)
 	prop_info.append(info)
 	_has_body.append(0)
+	_line_ready.clear()
+
+## 這個物件的樣子變了（建築垮成瓦礫）：命中外形照 mesh 重做
+func reshape(i: int, mesh: Mesh) -> void:
+	prop_info[i]["hull"] = mesh
+	for body in props[i].find_children("*", "StaticBody3D", true, false):
+		body.queue_free()
+	_has_body[i] = 0
 	_line_ready.clear()
 
 ## 附近的物件序號（所在格子與周圍 radius 格）
@@ -140,7 +149,7 @@ func _make_body(i: int) -> void:
 		body.collision_mask = 0
 		body.set_meta("prop", i)
 		var cs := CollisionShape3D.new()
-		cs.shape = _shape(mi.mesh)
+		cs.shape = _shape(prop_info[i].hull if mi == p and prop_info[i].has("hull") else mi.mesh)
 		body.add_child(cs)
 		mi.add_child(body)
 

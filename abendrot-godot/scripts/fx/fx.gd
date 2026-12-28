@@ -10,6 +10,8 @@ var decals := Decals.new(260)
 var chips := Chips.new()
 var debris := Debris.new()
 var trees := TreeFall.new()
+var ruins := Collapse.new()
+var screen := SmokeScreen.new()
 var _flash := Vector4.ZERO
 
 func _init() -> void:
@@ -20,6 +22,10 @@ func _init() -> void:
 	debris.fx = self
 	add_child(trees)
 	trees.fx = self
+	add_child(ruins)
+	ruins.fx = self
+	add_child(screen)
+	screen.fx = self
 
 func _process(dt: float) -> void:
 	_flash.w *= exp(-dt * 22.0)      # 閃光照亮周圍，很快熄掉

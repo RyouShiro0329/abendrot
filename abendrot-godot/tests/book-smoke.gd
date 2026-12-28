@@ -78,7 +78,9 @@ func _run() -> void:
 		_say(page._info.get_child_count() >= 2, "說明欄有內容", str(e.file))
 		for k: String in (BookData.note(str(e.file)).get("parts", {}) as Dictionary):
 			_say(u.parts.has(k) or u.parts.keys().any(func(pk: String) -> bool: return pk.begins_with(k)), "文字正本寫到的部位（或那一組部位）真的存在", "%s 的 %s" % [e.file, k])
-	_say(seen >= 72, "百科列出全部單位", "只有 %d" % seen)
+	var want: int = (JSON.parse_string(FileAccess.get_file_as_string("res://assets/units/catalog.json")) as Array).size() + 1      # 單位目錄加座機
+	_say(seen == want and want >= 71, "百科列出全部單位", "列了 %d 種，目錄加座機是 %d 種" % [seen, want])      # 72 → 71：主人 2026-12-28 刪掉舊 Pak 88
+	_say(not page.entries.any(func(e: Dictionary) -> bool: return e.file == "pak_88"), "刪掉的舊 Pak 88 不在百科裡", "")
 	for f: String in (BookData.text().units as Dictionary):
 		_say(page.entries.any(func(e: Dictionary) -> bool: return e.file == f), "文字正本寫到的單位真的存在", f)
 	# 車體裝甲用各單位自己的值（主人 2026-12-23）：正面＝資料值，側面六成、背面三成五、頂面四成。重戰車要比機車硬很多

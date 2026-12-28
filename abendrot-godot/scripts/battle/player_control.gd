@@ -321,6 +321,7 @@ func _smoke() -> void:
 	smoke_left -= 1
 	combat.player_smoke_until = combat.clock + 8.0
 	combat.noted.emit(unit.pos + Vector3(0, 4, 0), "煙幕　剩 %d" % smoke_left, "y")
+	fx.screen.launch(unit, 8.0)
 	Sound.i.play("smoke", 0.4)
 
 ## 任務物資的彈箱現在能補哪一隻手臂的武器；不能用回傳 null（「搶修備件」不用按，出擊時就算進備件）
@@ -426,8 +427,6 @@ func _process(dt: float) -> void:
 		return
 	recoil = maxf(0.0, recoil - dt * 1.4)
 	combat.player_noise = maxf(0.0, combat.player_noise - dt)
-	if combat.clock < combat.player_smoke_until:      # 煙幕跟著座機
-		fx.smoke(unit.pos + Vector3(0, 1.2, 0), 1, 0.8, Color(0.6, 0.6, 0.58), 1.2)
 	_move(dt)
 	_store(dt)
 	_salvage()

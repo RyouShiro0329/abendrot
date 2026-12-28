@@ -220,6 +220,10 @@ func crack(at: Vector3, n: int, volume: float, rate: float) -> void:
 func tear(at: Vector3) -> void:
 	play(str(Game.settings.get("brk", "pd_6")), 1.0, 1.0, at)
 
+## 場景物件（樹籬、石牆、木箱、建築）被打爛：石塊滾落的聲音，主人 2026-12-28 在工作台選定維持這一個，和部位破壞分開
+func rubble(at: Vector3, pitch := 1.0) -> void:
+	play("pd_6", 1.0, pitch, at)
+
 func clock() -> float:
 	return _clock
 

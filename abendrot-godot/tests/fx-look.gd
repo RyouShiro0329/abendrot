@@ -77,6 +77,31 @@ func cases() -> void:
 		say(hit >= 17, kind + "後面拖著一道煙", "24 段有 %d 段看得到" % hit)
 		await wait(260)
 
+	# 煙幕：兩側都要有一大片看得到的煙牆，正前方留一道縫看得到敵人，座機自己不能被蓋住
+	# （2026-12-28 查出以前只有一顆煙從機身正中央冒出來，被機體擋住，等於看不到）
+	await wait(60)
+	_base = await _shot()
+	fx.screen.launch(me, 8.0)
+	await wait(240)
+	var wall := await _shot()
+	var c := _on_screen(me.hull().center())
+	var ahead := _on_screen(me.pos + Vector3(sin(me.aim_yaw), 0.15, cos(me.aim_yaw)) * 14.0)
+	var part := {"左": 0, "右": 0, "正前方": 0, "座機": 0}
+	for row in wall.get_height():
+		for x in wall.get_width():
+			if not _diff(wall, x, row):
+				continue
+			if absi(x - c.x) <= 26 and absi(row - c.y) <= 30:
+				part["座機"] += 1
+			elif absi(x - ahead.x) <= 14 and absi(row - ahead.y) <= 14:
+				part["正前方"] += 1
+			elif x < c.x:
+				part["左"] += 1
+			else:
+				part["右"] += 1
+	say(part["左"] > 2500 and part["右"] > 2500, "煙幕在座機兩側各有一道煙牆", "左 %d、右 %d 個像素" % [part["左"], part["右"]])
+	say(part["正前方"] < 90 and part["座機"] < 700, "煙幕不擋正前方、不蓋住座機", "正前方 29×29 裡 %d 個、座機 53×61 裡 %d 個" % [part["正前方"], part["座機"]])
+
 func _shot() -> Image:
 	RenderingServer.render_loop_enabled = true
 	await RenderingServer.frame_post_draw
