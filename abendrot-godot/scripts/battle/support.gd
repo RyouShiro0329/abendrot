@@ -140,7 +140,6 @@ func send(kind: String, col: int, row: int) -> bool:
 	world.add_child(f.node)
 	_flights.append(f)
 	combat.announced.emit("%s前往 %s" % [str(k.n), f.cell])
-	Sound.i.play("plane", 0.8, 1.0, start)
 	return true
 
 func _process(dt: float) -> void:
@@ -155,6 +154,7 @@ func _process(dt: float) -> void:
 			if node.position.y <= float(c[1]) and is_instance_valid(c[2]):
 				node.rotation.z = 0.0
 				(c[2] as Node3D).queue_free()      # 落地，收掉降落傘
+				Sound.i.play("crate", 0.8, 1.0, node.position)
 		elif combat.player.alive and combat.player.pos.distance_to(node.position) < 6.0:
 			if c[3] == "fix":
 				if not battle.pilot.repair.take_crate(node):
@@ -194,6 +194,7 @@ func _fly(f: Flight, dt: float) -> void:
 	f.node.rotation.x = lerpf(f.node.rotation.x, -atan2(climb, float(k.speed)), minf(1.0, dt * 2.0))
 	ModelKit.spin(f.node, float(k.spin), dt)
 	var p := f.node.position
+	Sound.i.engine(f.node.get_instance_id(), "prop", 1.0, float(k.speed) / 36.0, p, dt)      # 從頭上飛過去聽得到，運輸機比較沉、偵察機比較尖
 	flak.engage(f, p, f.dir * float(k.speed), dt)
 	if f.hp < f.max_hp * 0.65 and randf() < dt * 8.0:
 		fx.smoke(p, 1, 1.6 if f.hp < f.max_hp * 0.35 else 1.0, Color(0.16, 0.15, 0.14), 2.0)

@@ -1,6 +1,6 @@
 extends "res://tests/battle_case.gd"
 # 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲、
-# 提示音又短又不會疊在一起、長的呼嘯聲由真正在攻擊的飛機與火箭發出、安裝炸藥中斷就沒聲音。
+# 提示音又短又不會疊在一起、長的呼嘯聲由真正在俯衝的飛機發出、空投的聲音由運輸機與箱子發出、安裝炸藥中斷就沒聲音。
 # 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量，網頁版的限制在 web-sound.mjs。
 
 func cases() -> void:
@@ -16,7 +16,7 @@ func cases() -> void:
 	await _pool()
 	await _planes()
 	await _dive()
-	await _rockets()
+	await _airdrop()
 	await _rail()
 
 func _guard() -> void:
@@ -31,7 +31,7 @@ func _guard() -> void:
 			top = e.ceiling_db
 	say(press == 1 and top <= -0.5, "總音量有限制，不會破音", "壓縮 %d 個，最後輸出上限 %.1f 分貝" % [press, top])
 
-## 程式裡叫的每一種聲音都有檔案；沒有人臨時用程式算聲音（主人 2026-12-28：合成音換成適合的，指定留著的 4 個也先存成檔案）
+## 程式裡叫的每一種聲音都有檔案；沒有人臨時用程式算聲音（主人 2026-12-28：合成音換成適合的，指定用的 8 個也先存成檔案）
 func _files() -> void:
 	var lost := []
 	for k: String in Sound.SAMPLES:
@@ -92,16 +92,17 @@ func _no_case() -> void:
 	paused = false
 	say(got.any(func(k: String) -> bool: return k.begins_with("rf")) and got.all(func(k: String) -> bool: return k.begins_with("rf") or k == "thump"), "主砲開火沒有彈殼聲", str(got))
 
-## 提示音（主人 2026-12-28：「乾脆利落」「盡量簡單就好」）：短短一聲，同一種不連續響，不同的不疊在一起
+## 提示音（主人 2026-12-28：「乾脆利落」「盡量簡單就好」）：短短一聲，同一種不連續響，不同的不疊在一起。
+## 起霧 2 秒；全部達成、晉升是主人選的完整一段小號（「既然都任務完成了」）
 func _alerts() -> void:
 	var long := []
 	var sec := {}
 	for k: String in ["siren", "howl", "radio", "toot", "bell", "supply", "bell2", "wind"]:
 		for x: AudioStream in Sound.i._streams[k]:
 			sec[k] = maxf(float(sec.get(k, 0.0)), x.get_length())
-		if sec[k] > (2.05 if k == "bell2" or k == "wind" else 1.0):
+		if sec[k] > float({"bell2": 4.3, "wind": 2.05}.get(k, 1.0)):
 			long.append(k)
-	say(long.is_empty(), "提示音都在 1 秒內，全部達成與起霧 2 秒內", "、".join(sec.keys().map(func(k: String) -> String: return "%s %.2f" % [k, sec[k]])))
+	say(long.is_empty(), "提示音都在 1 秒內（起霧 2 秒、全部達成是完整的小號）", "、".join(sec.keys().map(func(k: String) -> String: return "%s %.2f" % [k, sec[k]])))
 	paused = true
 	_hush()
 	var s := Sound.i
@@ -207,24 +208,30 @@ func _dive() -> void:
 	say(not before and top > 0.1 and high > 1.1 and after < 4.0, "俯衝的尖嘯由飛機發出，越衝越尖，拉起就收掉", "最大聲 %.2f，音高 %.2f 倍，拉起後 %.1f 秒收掉" % [top, high, after])
 	bt.ai.air.remove(u)
 
-## 敵方火箭落到旁邊，一枚一枚咻過去；座機自己打的不會
-func _rockets() -> void:
+## 呼叫空投：運輸機自己有引擎聲，箱子真的著地才「砰」一聲
+func _airdrop() -> void:
 	var me := bt.player as Unit
-	bt.ai.set_process(false)
-	var r: Rockets = bt.ai.rockets
-	var foe: Unit = bt.combat.units.filter(func(x: Unit) -> bool: return x != me and x.alive)[0]
-	r._shells.clear()                # 前面幾項打到一半的火箭砲齊射，不算進來
+	var cell := MapGeo.cell_of(me.pos)
+	var sent: bool = bt.support.send("drop", cell.x, cell.y)
+	var f: Support.Flight = bt.support._flights.back()
+	f.hp = 1e6                       # 這裡只聽聲音，不看會不會被打下來
+	f.node.position = Vector3(f.target.x, Gfx.height(f.target.x, f.target.z) + Support.ALTITUDE, f.target.z) - f.dir * 100.0
+	me.place(f.target.x + 14.0, f.target.z, 0.0)
 	Sound.i.played.clear()
-	for k in 6:
-		r.launch(foe, me.pos + Vector3(150, 2, 0), me.pos + Vector3(randf_range(-8, 8), 0, 20), 0.7)
-		await seconds(0.45)
-	await seconds(7.0)
-	var foes := int(Sound.i.played.get("fall", 0))
-	Sound.i.played.clear()
-	r.launch(me, me.pos + Vector3(0, 2, 0), me.pos + Vector3(0, 0, 30), 0.7)
-	await seconds(4.0)
-	bt.ai.set_process(true)
-	say(foes >= 5 and foes <= 6 and not Sound.i.played.has("fall"), "敵方火箭一枚一枚咻過去，座機自己打的不會", "六枚響 %d 聲" % foes)
+	var top := 0.0
+	var early := 0
+	var landed := false
+	var id := f.node.get_instance_id()
+	for i in 600:
+		await process_frame
+		me.hull().hp = me.hull().max_hp
+		var v: EngineSound.Voice = Sound.i._engines.voices.get(id)
+		top = maxf(top, v.now if v else 0.0)
+		landed = not bt.support._crates.is_empty() and not bool(bt.support.supplies()[-1].falling)
+		if landed:
+			break
+		early += int(Sound.i.played.get("crate", 0))
+	say(sent and landed and top > 0.1 and early == 0 and int(Sound.i.played.get("crate", 0)) == 1, "呼叫空投：運輸機飛過有引擎聲，箱子著地才響一聲", "引擎最大聲 %.2f，著地 %d 聲" % [top, int(Sound.i.played.get("crate", 0))])
 
 func _rail() -> void:
 	var gun: RailGun = bt.ai.rail_gun

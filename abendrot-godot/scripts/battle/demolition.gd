@@ -11,8 +11,7 @@ const ROOM := 12
 const REACH := 6.0
 const TIME := 3.0
 const FUSE := 8.0
-const BEAT := 0.5               # 倒數幾秒響一下；最後 HURRY 秒快一倍
-const HURRY := 2.0
+const BEAT := 0.5               # 倒數幾秒響一下，拍子固定到爆炸為止（主人 2026-12-28：「不用故意提速」）
 const DANGER := 15.0
 const BLAST := 170.0             # 炸藥的爆風傷害（最近的地方），越遠越小，裝甲會抵掉一部分
 const FRONT := 0.9               # 射口正面左右各幾弧度（約 52 度）不能裝
@@ -192,7 +191,7 @@ func _burn(dt: float) -> void:
 	_beep -= dt
 	var tick := _beep <= 0.0
 	if tick:
-		_beep += BEAT * (1.0 if _live.map(func(c: Charge) -> float: return c.fuse).min() > HURRY else 0.5)
+		_beep += BEAT
 	for c in _live.duplicate():
 		c.fuse -= dt
 		c.at = c.node.global_position

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""主人試聽後指定留著的 4 個電子合成音（2026-12-28）：敵方 MG 42、跳彈、登陸艇擱淺、投入天賦。
-其他聲音一律用錄音（mix_effects.py）。這 4 個都是本專案自己算出來的波形，沒有外面的素材。
+"""主人試聽後指定用的 8 個電子合成音（2026-12-28）：敵方 MG 42、跳彈、登陸艇擱淺、投入天賦，
+以及四種提示音：空襲來襲、火箭齊射來襲、完成一項目標、補給箱到了（三輪錄音都不適合，「真的找不到適合的就直接用合成音就好」）。
+其他聲音一律用錄音（mix_effects.py）。這 8 個都是本專案自己算出來的波形，沒有外面的素材。
 執行：~/.cache/lunexia/earshot/bin/python tools/sound/mix_kept.py [輸出資料夾]"""
 import subprocess
 from pathlib import Path
@@ -17,7 +18,7 @@ def tone(f, f2, dur, wave):
     n = int(dur * RATE)
     t = np.arange(n) / n
     x = np.cumsum(f * (f2 / f) ** t / RATE) % 1.0
-    v = np.where(x < 0.5, 0.6, -0.6) if wave == "square" else 1.0 - 4.0 * np.abs(x - 0.5)
+    v = {"square": np.where(x < 0.5, 0.6, -0.6), "sawtooth": 0.7 * (2.0 * x - 1.0), "triangle": 1.0 - 4.0 * np.abs(x - 0.5)}[wave]
     return v * 0.001 ** t * np.minimum(1, np.arange(n) / 60)
 
 
@@ -49,3 +50,7 @@ if __name__ == "__main__":
     write("ping", tone(2400, 900, 0.22, "triangle"))
     write("sand", rumble(210, 70, 1.1))
     write("type", tone(660, 990, 0.12, "square"))
+    write("siren", tone(660, 330, 0.6, "square"))
+    write("howl", tone(300, 140, 0.8, "sawtooth"))
+    write("bell", tone(523, 784, 0.25, "square"))
+    write("supply", tone(440, 660, 0.4, "triangle"))

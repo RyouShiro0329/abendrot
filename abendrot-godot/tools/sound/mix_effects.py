@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""剪出戰場與介面的音效（座機的旋轉機砲、汽笛、警報、維修…），取代以前用程式算出來的聲音。主人指定留著的 4 個在 mix_kept.py。
+"""剪出戰場與介面的音效（座機的旋轉機砲、汽笛、警報、維修…），取代以前用程式算出來的聲音。主人指定用合成音的 8 個在 mix_kept.py。
 錄音全部是 CC0，會自動下載；出處見 assets/sfx/CREDITS.txt。
 用 tools/sound/setup.sh 裝好的 Python 執行：~/.cache/lunexia/earshot/bin/python tools/sound/mix_effects.py [輸出資料夾]"""
 import numpy as np
@@ -7,8 +7,6 @@ from cutter import SR, clip, cut, dull, even, fade, glide, loop, mix, save
 
 rng = np.random.default_rng(7)
 CAL50 = "dev/160355"          # 美軍 .50 機槍實彈，每一發都分得開
-SIREN = "239498_109726"       # 手搖警報器
-STUKA = "437771_2524442"      # Ju 87 的引擎
 
 
 def shots():
@@ -72,31 +70,16 @@ def boat():
 
 
 def attacks():
-    """真正在攻擊的東西發出的聲音：汽笛、敵機俯衝（循環，跟著那架飛機）、火箭落下（一枚一聲）"""
+    """真正在攻擊、在移動的東西發出的聲音：汽笛、敵機俯衝（循環，跟著那架飛機）、空投箱落地"""
     save("horn", fade(cut(clip("dev/71778", 0.35, 3.1), 120), 0.15, 0.6), -12.0, 0.5)
-    engine = ring(cut(glide(even(clip(STUKA, 17, 34), 0.5), 1.7, 1.7), 170))
-    whine = ring(cut(glide(even(cut(clip(SIREN, 5.5, 16.5), 200), 0.4), 1.5, 1.5), 300))
-    save("dive", engine + 0.75 * whine, -18.0)
-    save("fall", fade(cut(clip("dev/349794", 0.12, 0.9, 0.72), 180), 0.05, 0.18), -12.0, 0.3)
-
-
-def ring(x):
-    """接成 4 秒的循環，音量統一"""
-    x = loop(x[:int(4.4 * SR)], 0.4)
-    return x / np.sqrt((x ** 2).mean())
+    save("dive", loop(cut(glide(even(clip("437796_2524442", 9.0, 17.5), 0.5), 1.5, 1.5), 170)[:int(4.4 * SR)], 0.4), -17.0)
+    save("crate", fade(crate(), 0.002, 0.7), -14.0, 0.1)
 
 
 def alerts():
-    """提示音：短短一聲就好，只提醒發生了什麼事（主人 2026-12-28）。單聲 1 秒內，全部達成與起霧 2 秒內"""
-    whistle = clip("324539_2104797", 4.03, 4.36)
-    save("siren", fade(glide(cut(clip(SIREN, 3.45, 7.35), 160), 3.2, 2.6, 2.2)[int(0.12 * SR):int(1.0 * SR)], 0.03, 0.3), -16.0, 0.3)
-    save("howl", fade(whistle, 0.012, 0.05), -14.0, 0.2)
+    """提示音裡用錄音的：汽笛一聲、小號（主人選的完整一段）、起霧的風、無線電。空襲、火箭齊射、完成目標、補給箱在 mix_kept.py"""
     save("toot", fade(cut(clip("dev/71778", 0.35, 1.25), 120), 0.1, 0.4), -12.0, 0.5)
-    drum = clip("dev/424927", 4.9, 5.7)
-    on = int(np.argmax(np.abs(drum) > 0.5 * np.abs(drum[:int(0.3 * SR)]).max()))
-    save("bell", fade(cut(drum[max(0, on - 100):on + int(0.5 * SR)], 150), 0.001, 0.4), -14.0, 0.1)
-    save("bell2", fade(cut(clip("855458_71257", 5.44, 7.07), 120), 0.02, 0.7), -13.0, 0.3)
-    save("supply", fade(crate(), 0.002, 0.25), -15.0, 0.1)
+    save("bell2", fade(cut(clip("855458_71257", 4.62, 8.83), 120), 0.02, 0.8), -14.0, 0.5)
     save("wind", fade(even(cut(clip("dev/327771", 4.3, 6.3), 140), 0.8), 0.5, 1.1), -17.0, 0.5)
     # 無線電收到東西：調頻雜訊，只留通話頻寬
     for i, (name, a, b) in enumerate((("812929_9839964", 0.10, 0.62), ("812929_9839964", 1.62, 2.1), ("552160_716433", 3.0, 3.5))):
@@ -108,7 +91,7 @@ def crate():
     top = lambda x: x / np.abs(x).max()
     box, rattle, chain = top(clip("dev/138084", 1.93, 2.6, 0.62)), top(clip("dev/164587", 0.0, 1.45, 0.85)), top(clip("dev/340534", 0.12, 0.42, 0.8))
     parts = ((0, 1, fade(box, 0.002, 0.5)), (0, 0.6, fade(top(dull(box, 300)), 0.002, 0.5)), (0.10, 0.35, fade(chain, 0.002, 0.2)), (0.28, 0.3, fade(rattle[int(0.2 * SR):], 0.002, 0.6)))
-    return mix(*parts)[:int(0.8 * SR)]
+    return mix(*parts)
 
 
 def ticks(name, a, b, low, q, gap, long):

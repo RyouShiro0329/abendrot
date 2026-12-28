@@ -195,7 +195,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			b.salvo_tick = 0.0
 			b.warned = false
 			ai.combat.announced.emit("火箭齊射來襲")
-			Sound.i.alert("howl")
+			Sound.i.alert("howl", 0.32)
 		return
 	if b.cooldown < 1.5 and not b.warned and d < 60.0:
 		b.warned = true

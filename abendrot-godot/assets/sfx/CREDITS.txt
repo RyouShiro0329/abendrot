@@ -3,7 +3,7 @@
 2026-12-28 照 FSD50K 附的授權資料確認。
 
 - Helicopter Loop.flac，qubodup：https://freesound.org/s/187678/
-- B-25 TAKEOFF 01.wav，LOVEBURD：https://freesound.org/s/329616/
+- B-25 TAKEOFF 01.wav，LOVEBURD：https://freesound.org/s/329616/（敵我的螺旋槳飛機）
 - Driving Tank Engine.flac，qubodup：https://freesound.org/s/187676/
 - Steam Train In Motion 1.wav，lolamadeus：https://freesound.org/s/179349/
 - Jacobite Steam Train.wav，BenNevis：https://freesound.org/s/203175/
@@ -18,19 +18,15 @@
 - Chain pulley 750kg - Pulled down 1 short，ldezem：https://freesound.org/s/386173/（跳板的絞盤）
 - Chain pulley 750kg - Pulled up 1 short，ldezem：https://freesound.org/s/386172/（跳板的絞盤）
 - door metal big heavy close kinda slam thud echo offmic.wav，kyles：https://freesound.org/s/406197/（跳板落地）
-- Hand cranked siren.wav，mikewest：https://freesound.org/s/239498/（空襲來襲、敵機俯衝）
-- G04-07-WWII Stuka engine drone.wav，craigsmith：https://freesound.org/s/437771/（敵機俯衝：Ju 87 的引擎）
+- G04-29-WWII Fighter By with Whoosh.wav，craigsmith：https://freesound.org/s/437796/（敵機俯衝）
 - Steam Whistle.mp3，Bidone：https://freesound.org/s/71778/（汽笛、武裝列車出動）
-- BottleRocket09.wav，kingsrow：https://freesound.org/s/349794/（火箭落下）
-- Whistle army old.wav，deleted_user_2104797：https://freesound.org/s/324539/（火箭齊射來襲：一次大戰的軍哨）
 - COMRadio_Static AM Transmission，harrisonlace：https://freesound.org/s/812929/（無線電雜訊）
 - Radio tuning-static-interference，quantumriver：https://freesound.org/s/552160/（無線電雜訊）
 - Wind_Heulen_Wind howling_2.mp3，Jeffreys2：https://freesound.org/s/327771/（起霧的風）
-- Drum Roll, Please!，HoBoTrails：https://freesound.org/s/424927/（完成一項目標：小鼓一記）
 - Real Trumpet Fanfare 2，qubodup：https://freesound.org/s/855458/（全部達成、晉升）
-- wooden_Door_slamming_small_room.wav，daboy291：https://freesound.org/s/138084/（空投補給：木箱落地）
-- Wood impact 1.wav，Adam_N：https://freesound.org/s/164587/（空投補給：箱裡的東西）
-- Metallic_Chain_Dropping_Onto_Wood.wav，mickyman5000：https://freesound.org/s/340534/（空投補給：吊鏈）
+- wooden_Door_slamming_small_room.wav，daboy291：https://freesound.org/s/138084/（空投箱落地：木箱落地）
+- Wood impact 1.wav，Adam_N：https://freesound.org/s/164587/（空投箱落地：箱裡的東西）
+- Metallic_Chain_Dropping_Onto_Wood.wav，mickyman5000：https://freesound.org/s/340534/（空投箱落地：吊鏈）
 - Mortar Shell Loading Slide 3，qubodup：https://freesound.org/s/854481/（換彈種）
 - Mortar Shots.flac，qubodup：https://freesound.org/s/184382/（煙幕彈）
 - hissing_gas - zischendes gas.wav，Taberius：https://freesound.org/s/327534/（煙幕彈）
@@ -42,7 +38,7 @@
 - Steel - Angle iron drop big，ldezem：https://freesound.org/s/386215/（維修完成）
 - Rattling drawer box，draftcraft：https://freesound.org/s/434333/（撿到備件）
 
-電子合成音（mgE、ping、sand、type，由 tools/sound/mix_kept.py 產生）
-本專案自己算出來的波形，沒有外面的素材。主人 2026-12-28 試聽後指定留著。
+電子合成音（mgE、ping、sand、type、siren、howl、bell、supply，由 tools/sound/mix_kept.py 產生）
+本專案自己算出來的波形，沒有外面的素材。主人 2026-12-28 試聽後指定。
 
-其他取樣（rf、hit、xboom、pd_6～9、brk、msl、step、plane、whistle、click）由舊版 abendrot-game/snd.js 匯出，出處見舊版。
+其他取樣（rf、hit、xboom、pd_6～9、brk、msl、step、whistle、click）由舊版 abendrot-game/snd.js 匯出，出處見舊版。

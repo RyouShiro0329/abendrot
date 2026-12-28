@@ -7,7 +7,7 @@ extends Node
 ## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
 ## 取樣檔在 assets/sfx/，全部是 CC0 錄音（出處見裡面的 CREDITS.txt；剪輯在 tools/sound/mix_effects.py）；音樂在 assets/music/。
 ## 遊戲裡不臨時用程式算聲音，都是播檔案；摩斯電碼例外，發報機本來就是電子音。
-## 敵方 MG 42、跳彈、登陸艇擱淺、投入天賦這 4 個是主人試聽後指定留著的電子合成音（mix_kept.py），其他都是錄音。
+## 敵方 MG 42、跳彈、登陸艇擱淺、投入天賦，以及空襲、火箭齊射、完成目標、補給箱的提示音是主人試聽後指定的電子合成音（mix_kept.py），其他都是錄音。
 ## 主砲開火後不播彈殼聲（主人 2026-12-28：「不要有任何落彈殼聲」）。
 ## 摩斯電碼在 audio/morse.gd 產生，這裡用自己的播放器播（混在一般音效裡會被槍聲擠掉）。
 ## 部位破壞音有四種（pd_6～pd_9），在系統設定選。
@@ -15,12 +15,12 @@ extends Node
 const SAMPLES := {
 	"rf": 2, "thump": 1, "mgP": 3, "mgPf": 3, "mgPh": 3, "mgE": 1, "msl": 1, "flame": 3, "breech": 1, "smoke": 1,      # 開火（breech＝換彈種）
 	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1, "pd_7": 1, "pd_8": 1, "pd_9": 1,                          # 命中與爆炸
-	"brk": 1, "step": 2, "plane": 1, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、飛機、列車、登陸艇
-	"whistle": 3, "fall": 1,                                                                             # 砲彈、火箭落下前的呼嘯
+	"brk": 1, "step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
+	"whistle": 3, "crate": 1,                                                                            # 砲彈落下前的呼嘯、空投箱落地
 	"siren": 1, "howl": 1, "radio": 3, "toot": 1, "wind": 1, "bell": 1, "bell2": 1, "supply": 1,         # 提示音（見 alert）
 	"tap": 1, "tick": 8, "weld": 3, "wrench": 1, "latch": 1, "clank": 1, "parts": 1, "click": 1, "type": 1,      # 裝炸藥、維修、介面
 }
-const STEADY := ["type", "siren", "howl", "toot", "bell", "bell2"]            # 有音調的提示音，每次都一樣高（其他聲音每次播放高低略有不同）
+const STEADY := ["type", "siren", "howl", "toot", "bell", "bell2", "supply"]            # 有音調的提示音，每次都一樣高（其他聲音每次播放高低略有不同）
 const FADE := 1.35
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
 const ALERT_GAP := 8.0               # 同一種提示音隔這麼多秒才再響
@@ -37,7 +37,6 @@ var _radio := AudioStreamPlayer.new()   # 敵方無線電
 var _work := AudioStreamPlayer.new()    # 手上正在做的事（安裝炸藥），中斷就停
 var _alerts := {}                    # 提示音名稱 → 上次響的時間
 var _alert_free := 0.0               # 目前的提示音響到什麼時候
-var _fell := -9.0                    # 上一枚火箭落下的聲音是什麼時候
 var _music := {}                     # 名稱 → AudioStreamPlayer
 var _music_gain := {}                # 名稱 → 目前音量（0～1）
 var _music_want := ""
@@ -217,21 +216,21 @@ func radio(stream: AudioStream, volume: float, delay: float) -> void:
 		_radio.volume_db = linear_to_db(volume * 3.0)
 		_radio.play())
 
-## 提示音：只提醒發生了什麼事，短短一聲（主人 2026-12-28：乾脆俐落，長的呼嘯聲留給真正在攻擊的飛機、火箭）。
+## 提示音：只提醒發生了什麼事，短短一聲（主人 2026-12-28：乾脆俐落，長的呼嘯聲留給真正在攻擊的飛機）。只有全部達成與晉升是完整的一段小號。
 ## 同一種 ALERT_GAP 秒內只響一次（好幾門火箭砲同時開火不會疊成一片）；不同的排隊，不會同時響。
-func alert(key: String, volume := 0.3) -> void:
+func alert(key: String, volume := 0.18) -> void:
 	if _clock - float(_alerts.get(key, -99.0)) < ALERT_GAP:
 		return
 	var wait := maxf(0.0, _alert_free - _clock)
 	if wait > ALERT_WAIT:
 		return
 	_alerts[key] = _clock
-	_alert_free = _clock + wait + (_streams[key][0] as AudioStream).get_length() + 0.1
+	_alert_free = _clock + wait + minf((_streams[key][0] as AudioStream).get_length(), 1.0) + 0.1      # 小號比較長，不讓後面的警報等它吹完
 	play(key, volume, 1.0, Vector3.INF, wait)
 
 ## 完成一項目標；whole＝全部達成、晉升
 func chime(whole := false) -> void:
-	alert("bell2" if whole else "bell", 0.3)
+	alert("bell2" if whole else "bell", 0.3 if whole else 0.21)
 
 ## 手上正在做的事的聲音，做完或 release() 就停
 func hold(key: String, volume: float) -> void:
@@ -242,13 +241,6 @@ func hold(key: String, volume: float) -> void:
 
 func release() -> void:
 	_work.stop()
-
-## 一枚火箭快落到旁邊。一枚一枚響，太密的略過
-func falling(at: Vector3) -> void:
-	if _clock - _fell < 0.3:
-		return
-	_fell = _clock
-	play("fall", 0.3, 1.0, at)
 
 ## 循環播放的環境聲（開始畫面的雷雨）。on＝false 停掉
 func loop(name: String, path: String, volume: float, on: bool) -> void:

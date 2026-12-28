@@ -171,7 +171,7 @@ func _run(kind: String) -> void:
 			_fog_left = 50.0
 			view.set_fog(24.0, 88.0)
 			combat.announced.emit("濃霧籠罩　能見度大幅降低")
-			Sound.i.alert("wind")
+			Sound.i.alert("wind", 0.3)
 		"supply":
 			var a := randf() * TAU
 			var r := randf_range(75.0, 115.0)
@@ -183,7 +183,7 @@ func _run(kind: String) -> void:
 			world.add_child(_crate)
 			combat.noted.emit(_crate.position + Vector3(0, 3, 0), "補給空投", "y")
 			combat.announced.emit("友軍空投補給箱已降落　靠近即可回復耐久與彈藥")
-			Sound.i.alert("supply", 0.45)
+			Sound.i.alert("supply")
 		"spotter":
 			var squad := ai.new_squad("砲兵觀測機（增派）", {"r": [MapGeo.observer_route[0], [player.pos.x, player.pos.z], MapGeo.observer_route[1]]})
 			squad.fighting = true
