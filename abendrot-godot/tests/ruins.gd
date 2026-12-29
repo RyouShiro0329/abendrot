@@ -86,14 +86,20 @@ func _no_holes(kind: String, u: Unit, r: Object) -> void:
 
 var _old := []                   # 前幾棟留下來的瓦礫
 
-## 殘骸悶燒的煙和火要從瓦礫裡冒出來：以前停在原本屋子的高度，垮成一堆以後就懸在半空
+## 殘骸悶燒的煙和火要從瓦礫裡冒出來：以前停在原本屋子的高度，垮成一堆以後就懸在半空。瓦礫多高看真正的頂點，不看外框（斜躺的長木料，外框的角比木料高 2 公尺）
 func _smoke(kind: String, u: Unit, r: Object) -> void:
 	var at: Vector3 = bt.combat.ember(u)
-	var top := Gfx.height(at.x, at.z)
+	var ground := Gfx.height(at.x, at.z)
+	var top := ground
 	for p: Object in r.pieces:
-		if not p.gone and Vector2(p.pos.x - at.x, p.pos.z - at.z).length() < 1.6:
-			top = maxf(top, p.pos.y + bt.fx.ruins._reach(r, p))
-	say(at.y - top < 0.4 and at.y > Gfx.height(at.x, at.z), "%s 悶燒的煙從瓦礫裡冒出來，不會懸在半空" % kind, "煙從瓦礫頂 %+.1f 公尺處冒" % (at.y - top))
+		if p.gone or Vector2(p.pos.x - at.x, p.pos.z - at.z).length() > 8.0:
+			continue
+		var xf: Transform3D = p.mi.global_transform
+		for v: Vector3 in p.mi.mesh.get_faces():
+			var q := xf * v
+			if Vector2(q.x - at.x, q.z - at.z).length() < 2.2:
+				top = maxf(top, q.y)
+	say(at.y - top < 0.2 and at.y >= ground, "%s 悶燒的煙從瓦礫裡冒出來，不會懸在半空" % kind, "煙離地 %.1f 公尺，那裡的瓦礫高 %.1f 公尺" % [at.y - ground, top - ground])
 
 ## 建築旁邊這一點 7 公尺內有幾個別的東西
 func _crowd(p: Dictionary, off: Vector3) -> int:
