@@ -1,6 +1,6 @@
 class_name LandingFleet
 extends RefCounted
-## 和座機一起衝灘的登陸艇，以及外海的軍艦（world/warships.gd）。
+## 和座機一起衝灘的登陸艇，以及外海的戰艦（world/warships.gd）。
 ## 左右各兩艘，各差幾公尺，不會排成一直線；其中一艘在岸上那個鏡頭裡中彈，停在淺水裡變成殘骸。
 ## 其他的照常靠岸、推下補給、退灘離開（battle/craft_run.gd）。
 
@@ -23,7 +23,7 @@ static func lanes(x: float) -> Array[float]:
 func start(owner: Node, x: float, gap: float) -> void:
 	battle = owner
 	runs_x = x
-	ships = Warships.new(battle.fx, x, MapGeo.shore(x) - gap)
+	ships = Warships.new(battle.fx)
 	battle.view.world.add_child(ships)
 	for l: Array in LANES:
 		if not lanes(x).has(x + l[0]):
@@ -38,8 +38,6 @@ func start(owner: Node, x: float, gap: float) -> void:
 func jump(gap: float) -> void:
 	for r in runs:
 		r.jump(gap + float(r.get_meta("lag")))
-	if ships:                          # 軍艦永遠在船隊後面一樣遠的地方
-		ships.position.z = Landing.SCENES[0][2] - gap
 
 ## 岸上那個鏡頭裡，離座機最近的兩艘有一艘會中彈。avoid＝被前景擋住的那一側（不要挑那邊）
 func lose_one(avoid := 0.0) -> void:
@@ -74,6 +72,11 @@ func suppress(dt: float, own: LandingCraft) -> void:
 	d.fade = false
 	battle.fx.dot(p, Vector3.ZERO, 0.45, Color(1, 0.7, 0.3), 0.05, 1).fade = false
 	Sound.i.gatling(p, false)
+
+## 鏡頭這一幀的位置定了：戰艦擺到這個鏡頭看得到的海面上
+func sight(scene: String, cam: Camera3D) -> void:
+	if ships:
+		ships.sight(scene, cam)
 
 func dismiss_ships() -> void:
 	if ships:

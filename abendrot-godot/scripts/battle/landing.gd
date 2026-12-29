@@ -1,7 +1,7 @@
 class_name Landing
 extends Node
 ## 開場的搶灘過場：座機搭登陸艇和船隊一起衝灘，五個鏡頭、約 21 秒，可以按「跳過」。這裡只管先後順序與座機，其他各有檔案：
-##   鏡頭 landing_cams.gd、並排的船與軍艦 landing_fleet.gd、打過來的砲彈與機槍 landing_fire.gd、每艘船的全程 craft_run.gd、
+##   鏡頭 landing_cams.gd、並排的船與戰艦 landing_fleet.gd、打過來的砲彈與機槍 landing_fire.gd、每艘船的全程 craft_run.gd、
 ##   看不到的東西先不畫 landing_stage.gd。
 ## 船速照真的 LCM(6)（最高約 11 節），靠換鏡頭省掉中間的路程，不讓船飆速。
 ## 過場期間敵人不會發現座機；結束後還有 6 秒保護時間。
@@ -96,6 +96,7 @@ func _process(dt: float) -> void:
 		_beached(dt)
 	if active:
 		_cams.frame(scene, dt)
+		fleet.sight(scene, battle.view.camera)
 	battle.rig.shake *= exp(-dt * 6.0)
 
 func _float() -> void:

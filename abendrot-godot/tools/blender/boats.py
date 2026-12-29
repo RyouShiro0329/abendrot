@@ -1,4 +1,4 @@
-# 登陸艇、補給雪橇、遠方軍艦的模型（Blender 腳本）。
+# 登陸艇、補給雪橇的模型（Blender 腳本）。外海的戰艦在 ships.py。
 # 用法：blender --background --python abendrot-godot/tools/blender/boats.py
 #       godot --headless --path abendrot-godot -s tools/import_flora.gd -- boats
 # 登陸艇以盟軍 LCM(6) 的構造為骨架放大（LCM(6) 長 17.1、寬 4.3 公尺，載 34 噸；座機約 40 噸，載不動）：長 18、寬 6.4 公尺。
@@ -18,7 +18,6 @@ BOOT, DECK, INNER = rgb(0x5a3a2f), rgb(0x45463f), rgb(0x666a54)          # 水�
 STEEL, DARK, RUST = rgb(0x4b4a46), rgb(0x232422), rgb(0x6a4a38)
 RUBBER, ROPE, WOOD, CANVAS = rgb(0x2a2927), rgb(0x9a8a66), rgb(0x75603f), rgb(0x7c7550)
 RING, HELMET, COAT, SKIN = rgb(0xb0603a), rgb(0x545a42), rgb(0x5f5a46), rgb(0xa67f62)
-GREY, GREY_D, GREY_L = rgb(0x59646b), rgb(0x434c52), rgb(0x707b80)
 PLAIN, ARMOR, STL, GRILLE, WD, CLOTH, PAINT = 0, 1, 2, 4, 5, 6, 7        # 材質種類（shaders/unit.gdshader）
 
 BOW, STERN, WELL = 9.0, -9.0, -4.6            # 船頭、船尾、貨艙後壁
@@ -183,22 +182,5 @@ def sled(name):
     for z in (-1.2, -.1): bar(m, (-1.3, .4, z), (-1.18, 1.24, z), .03, ROPE, WD, 4); bar(m, (-1.18, 1.24, z), (.62, 1.18, z), .03, ROPE, WD, 4)
     return m
 
-def ship(name, L, turrets, funnels, seed):
-    """遠方的軍艦剪影：尺寸是「看起來在兩、三公里外」的縮小版（world/warships.gd 擺在約 260 公尺外）。船頭朝 +z。"""
-    m = Model(name); B = L * .1; H = L * .034
-    st = [(-.5, .55, 1.), (-.42, .85, .98), (-.1, 1., .92), (.2, .95, 1.), (.38, .55, 1.2), (.47, .16, 1.4), (.5, .03, 1.5)]
-    loft(m, [(L * z, [(-B / 2 * w * .7, -.3), (B / 2 * w * .7, -.3), (B / 2 * w, H * h), (-B / 2 * w, H * h)]) for z, w, h in st], GREY, PAINT)
-    block(m, (B * .62, H * .9, L * .34), (0, H * 1.35, 0), GREY_L, PAINT, taper=.92)
-    block(m, (B * .5, H * 1.9, L * .075), (0, H * 2.6, L * .12), GREY, PAINT, taper=.8); block(m, (B * .62, H * .35, L * .06), (0, H * 3.3, L * .125), GREY_D, PAINT)
-    block(m, (B * .42, H * 1.1, L * .06), (0, H * 2.2, -L * .13), GREY, PAINT, taper=.8)
-    for i in range(funnels): drum(m, (0, H * 1.6, L * (.045 - i * .085)), (0, H * 4.1, L * (.03 - i * .085)), B * .15, GREY_D, PAINT, 8)
-    bar(m, (0, H * 3.2, L * .1), (0, H * 7.2, L * .09), .07, GREY_D, n=4); bar(m, (0, H * 2.4, -L * .13), (0, H * 5.8, -L * .135), .06, GREY_D, n=4)
-    block(m, (B * .7, .1, .1), (0, H * 5.8, L * .093), GREY_D, PAINT)
-    for z, y in turrets:
-        block(m, (B * .42, H * .6, L * .055), (0, H * y, L * z), GREY_L, PAINT, taper=.8)
-        for sd in (-1, 1): bar(m, (sd * B * .09, H * (y + .05), L * z), (sd * B * .09, H * (y + .45), L * (z + (.075 if z > 0 else -.075))), .07, GREY_D, n=4)
-    return m
-
 if __name__ == '__main__':
-    export([hull('lcm_hull', False), hull('lcm_wreck', True), ramp('lcm_ramp'), sled('lcm_sled'),
-            ship('ship_cruiser', 26.0, ((.33, 1.65), (.245, 2.3), (-.25, 1.6), (-.33, 1.2)), 2, 1), ship('ship_destroyer', 14.0, ((.32, 1.7), (-.32, 1.3)), 2, 2)], 'boats')
+    export([hull('lcm_hull', False), hull('lcm_wreck', True), ramp('lcm_ramp'), sled('lcm_sled')], 'boats')
