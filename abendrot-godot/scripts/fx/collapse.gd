@@ -16,6 +16,7 @@ const SPILL := 1.4               # 可以落到原本的牆外幾公尺
 const KEEP := 0.4                # 炸開的時候，幾成的碎塊落回原本的範圍裡（其餘飛出去，落地碎光）
 const TIDY := 0.6                # 炸開後留下來的碎塊，落在原本範圍中間的幾成裡
 const SNAPS := [0.01, 0.16]       # 木塔歪到幾弧度時響一聲折斷
+const EMBER := 1.6               # 悶燒的煙：看中心多少公尺內的瓦礫有多高
 const PILE := 0.55               # 垮完最高剩原本的幾成（矮的掩體大塊疊大塊，會高到像沒垮一樣）
 
 class Piece:
@@ -72,6 +73,7 @@ class Ruin:
 	var box: AABB                # 瓦礫堆的範圍（模型座標）
 	var rubble: Rubble           # 停下來的磚石交給它收尾（fx/rubble.gd）
 	var blast := 0.0             # 炸開的碎塊飛多快；0＝不是炸開的
+	var unit: Unit               # 垮掉的是單位（碉堡、機庫…）時是哪一座；場景物件沒有
 	var charges: Array[Array] = []      # 還沒炸的地方 [位置（世界座標）, 爆炸多大, 第幾秒]
 
 var fx: Fx
@@ -131,6 +133,7 @@ func fell(u: Unit, m: GameMap, push: Vector3) -> void:
 				u.hit_rids.erase(body.get_rid())
 				body.queue_free()
 	u.set_meta("ruin", true)
+	r.unit = u
 	_begin(r, how, box.get_center(), surface, ident)
 	var c := r.box.get_center()
 	var tone := Bunkers.CONCRETE
@@ -408,6 +411,8 @@ func _step(r: Ruin, dt: float) -> bool:
 		_place(r, p)
 		if p.still:
 			r.rubble.lay(p)
+	if moving > 0:
+		_ember(r)
 	if r.sound:
 		r.sound.step(r.mid, stir / maxf(dt, 0.001), dt)
 	if moving > 0 and r.t > 9.0:             # 還有磚石卡著一直晃：不等了，就停在這裡
@@ -432,6 +437,18 @@ func _step(r: Ruin, dt: float) -> bool:
 	for p in r.pieces:
 		p.mi.queue_free()
 	return true
+
+## 悶燒的煙和火從哪裡冒（battle/combat.gd 的 ember）：車體中心那個位置的瓦礫頂端。屋子垮下去，煙也跟著下去，不會懸在半空
+func _ember(r: Ruin) -> void:
+	if r.unit == null or not is_instance_valid(r.unit) or r.unit.hull() == null:
+		return
+	var at := r.unit.hull().center()
+	var ground := Gfx.height(at.x, at.z)
+	var top := ground
+	for p in r.pieces:
+		if not p.gone and Vector2(p.pos.x - at.x, p.pos.z - at.z).length() < EMBER:
+			top = maxf(top, p.pos.y + _reach(r, p))
+	r.unit.set_meta("ember", Vector3(at.x, minf(maxf(at.y, ground + r.tall * 0.5), top), at.z))      # 半埋的掩體，車體中心在地面下
 
 ## 鏡頭現在看不看得到這堆瓦礫
 func _seen(r: Ruin) -> bool:

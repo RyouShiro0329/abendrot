@@ -31,8 +31,8 @@ func _specs(guns: Dictionary) -> void:
 		var s := Spec.of(guns[id][0])
 		var far := float(s.get("rng", 0.0))
 		var near := float(s.get("min", 0.0))
-		var he: Array = s.get("he", [14.8, 98.0])      # 重榴彈砲的爆風寫在戰區連動裡（theater.gd）：半徑 14.8、最大散布 27
-		var own := float(he[0]) + float(s.get("sc", 27.0))
+		var he: Array = s.get("he", [14.8, 98.0])      # 重榴彈砲的爆風寫在戰區連動裡（theater.gd）：半徑 14.8、座標最多報錯 27，再加上砲本身的散布（scatter.gd，最多兩個標準差）
+		var own := float(he[0]) + float(s.get("sc", 27.0 + 2.0 * float(Scatter.SPREAD.how[1])))
 		line.append("%s %d～%d 公尺" % [s.n, near, far])
 		if far <= near or near < own:
 			bad.append("%s（安全距離 %d，自己的爆風加散布 %.0f）" % [s.n, near, own])

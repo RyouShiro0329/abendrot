@@ -54,11 +54,17 @@ func _process(dt: float) -> void:
 		burning.append(player)
 	for w in burning:
 		if is_instance_valid(w) and w.burn_tick(dt):
-			var hull := w.hull()
-			var c := (hull.center() if hull else w.pos + Vector3(0, 1, 0)) + Vector3(randf_range(-0.6, 0.6), 0.3, randf_range(-0.8, 0.8))
+			var c := ember(w) + Vector3(randf_range(-0.6, 0.6), 0.3, randf_range(-0.8, 0.8))
 			fx.smoke(c, 1, 1.3 * minf(1.0, w.burn / 8.0 + 0.3), Fx.SMOKE, 2.8)
 			if w.burn > 4.0 and randf() < 0.5:
 				fx.fire(c, 0.6)
+
+## 殘骸從哪裡悶燒冒煙：車體中心；整座垮掉的建築是瓦礫堆的頂端（fx/collapse.gd 記的）
+func ember(w: Unit) -> Vector3:
+	if w.has_meta("ember"):
+		return w.get_meta("ember")
+	var hull := w.hull()
+	return hull.center() if hull else w.pos + Vector3(0, 1, 0)
 
 func _later(sec: float, f: Callable) -> void:
 	get_tree().create_timer(sec, false).timeout.connect(f)

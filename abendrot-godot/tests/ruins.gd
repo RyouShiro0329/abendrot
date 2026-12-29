@@ -56,6 +56,7 @@ func _bunker(kind: String) -> void:
 	if r == null:
 		return
 	_no_holes(kind, u, r)
+	await _smoke(kind, u, r)
 	await _tidy(kind, r)
 	var left := []
 	for mi in Bunkers.meshes(u):
@@ -84,6 +85,15 @@ func _no_holes(kind: String, u: Unit, r: Object) -> void:
 	say(bad.size() <= many / 50, "%s 垮了以後看不到地上的洞" % kind, "量 %d 點，%d 點底下是空的 %s" % [many, bad.size(), str(bad.slice(0, 6)) if not bad.is_empty() else ""])
 
 var _old := []                   # 前幾棟留下來的瓦礫
+
+## 殘骸悶燒的煙和火要從瓦礫裡冒出來：以前停在原本屋子的高度，垮成一堆以後就懸在半空
+func _smoke(kind: String, u: Unit, r: Object) -> void:
+	var at: Vector3 = bt.combat.ember(u)
+	var top := Gfx.height(at.x, at.z)
+	for p: Object in r.pieces:
+		if not p.gone and Vector2(p.pos.x - at.x, p.pos.z - at.z).length() < 1.6:
+			top = maxf(top, p.pos.y + bt.fx.ruins._reach(r, p))
+	say(at.y - top < 0.4 and at.y > Gfx.height(at.x, at.z), "%s 悶燒的煙從瓦礫裡冒出來，不會懸在半空" % kind, "煙從瓦礫頂 %+.1f 公尺處冒" % (at.y - top))
 
 ## 建築旁邊這一點 7 公尺內有幾個別的東西
 func _crowd(p: Dictionary, off: Vector3) -> int:
