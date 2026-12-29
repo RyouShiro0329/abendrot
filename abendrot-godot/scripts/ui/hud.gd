@@ -755,10 +755,8 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 		var half := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x / 2.0 + small * 0.3
 		draw_rect(Rect2(p.x - half, p.y + r + small * 0.38, half * 2.0, small * 1.3), Color(dark, 0.6))
 		_text(Vector2(p.x - _u * 4.0, p.y + r + small * 1.35), word, col, small, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
-	if not rig.free and pilot.targeting.no_spot and pilot.targeting.part_key == "hull" and pilot.demolition.fuse() <= 0.0:      # 打不穿的工事，而且從這裡看不到弱點：告訴玩家怎麼辦
-		var tip := "看不到弱點　換位置，或貼牆爆破" if pilot.demolition.left > 0 else "看不到弱點　換個位置"
-		if pilot.pen_hint == 1:
-			tip = "打得穿但很耗彈　可以貼牆爆破" if pilot.demolition.left > 0 else "打得穿但很耗彈"
+	var tip := "" if rig.free or pilot.demolition.fuse() > 0.0 else _bunker_tip()
+	if tip != "":
 		var y := p.y + r + small * 2.75
 		var tw := font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x / 2.0 + small * 0.3
 		draw_rect(Rect2(p.x - tw, y - small * 0.97, tw * 2.0, small * 1.3), Color(dark, 0.6))
@@ -781,6 +779,18 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 		draw_arc(p, rr, a0, a0 + sweep * f, 24, Color8(255, 210, 74), maxf(1.5, _u * 0.12))
 	if wait > 0.0:
 		_text(Vector2(p.x - _u * 4.0, p.y - r - _u * 1.0), "裝填 %.1f" % wait, Color8(255, 210, 74), small, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
+
+## 瞄著打不穿的工事，而且從這裡看不到弱點；或是正在打擋在弱點前面的裝甲：告訴玩家怎麼打比較快。不必提醒就回傳空的
+func _bunker_tip() -> String:
+	var t := pilot.targeting
+	var charges := pilot.demolition.left > 0
+	if t.no_spot and t.part_key == "hull":
+		if pilot.pen_hint == 1:
+			return "打得穿但很耗彈　可以貼牆爆破" if charges else "打得穿但很耗彈"
+		return "看不到弱點　換位置，或貼牆爆破" if charges else "看不到弱點　換個位置"
+	if charges and t.foe != null and is_instance_valid(t.foe) and Spec.role(t.foe, t.part_key) == "door":
+		return "裝甲很厚很耗彈　可以貼牆爆破"
+	return ""
 
 ## 右上角敵機受損圖上面的字（受損圖本身是 _foe_disp）：機名與距離、剛才那一發的結果、瞄準的部位。畫在 _over 上，才會蓋在受損圖上面
 func _draw_foe_view(player: Unit) -> void:

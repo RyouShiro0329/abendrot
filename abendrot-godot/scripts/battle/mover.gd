@@ -12,7 +12,7 @@ static var pushed := -1
 
 const BUILDING_EIDS := ["c677", "h669", "r667", "m272", "fcp", "ost", "battgen", "mgb", "wach", "wachp"]
 const SHOVE := 3.0               # 剛摔在旁邊的飛機殘骸、剛垮下來的瓦礫，每秒最多把人擠開幾公尺
-const SOLID_PARTS := ["hull", "annex", "gen", "sw", "comp"]
+const SOLID_PARTS := ["hull", "annex", "gen", "sw", "comp", "wtank"]
 
 ## 回傳建築／碉堡每個實體部位各自的擋路外形 [[part_key, 形狀清單], ...]（形狀見 world/footprint.gd）：主體與室外機／發電機房／配電箱各自獨立，不合併成一塊空氣牆
 static func _unit_boxes(u: Unit) -> Array:

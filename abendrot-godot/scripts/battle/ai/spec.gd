@@ -4,7 +4,7 @@ extends RefCounted
 ## mode 射擊方式、see 發現距離、rng 射程、min 最小射程、arc 射界、tr 轉速、cd 裝填、pen 穿深、dmg 傷害、spd 彈速、sp 散布、
 ## he［爆風半徑, 爆風傷害］、sc 落彈散布、P 零件表［鑰匙, 名稱, 耐久, 裝甲, 作用］。
 ## arc 有兩種意思：混凝土砲廓的射口（CASEMATES）打不出這個範圍；露天的砲位只是砲架本身轉得到的範圍，超出就整門轉過去（gunnery.gd 的 _lay）。
-## 零件的作用：tur 方向機構、gun 武器、brain 控制櫃、eye 觀測鏡、pow 動力、feed 供彈、key 關鍵機構、deco 附屬物。
+## 零件的作用：tur 方向機構、gun 武器、brain 控制櫃、eye 觀測鏡、pow 動力、feed 供彈、key 關鍵機構、door 擋在關鍵機構前面的裝甲、deco 附屬物。
 
 ## 從射口往外打的混凝土砲廓：站到射口側面或背後就打不到（資料的 eid）
 const CASEMATES := ["c677", "h669", "r667", "m272"]
@@ -30,6 +30,13 @@ static func see(u: Unit) -> float:
 static func of(u: Unit) -> Dictionary:
 	var s: Variant = u.data.get("sp")
 	return s if s is Dictionary else {}
+
+## 這個零件的作用，不在零件表裡的（本體）是空的
+static func role(u: Unit, key: String) -> String:
+	for x: Array in of(u).get("P", []):
+		if str(x[0]) == key:
+			return str(x[4])
+	return ""
 
 ## 擔任某個作用的零件是不是都還在（沒有那種零件也算在）
 static func role_ok(u: Unit, role: String) -> bool:

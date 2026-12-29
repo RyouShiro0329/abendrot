@@ -68,9 +68,15 @@ func _post() -> void:
 	var dz: Array = bt.map.info.dz
 	say(dz.all(func(d: Dictionary) -> bool: return not ai.line_of_sight(Vector3(d.p[0], Gfx.height(d.p[0], d.p[1]) + 3.5, d.p[1]), fcp.pos + Vector3(0, 5.5, 0))), "三個登陸點都看不到它", "離 %s 公尺" % [dz.map(func(d: Dictionary) -> int: return roundi(Vector2(d.p[0] - fcp.pos.x, d.p[1] - fcp.pos.z).length()))])
 	say(shut.is_empty(), "射擊指揮所沒有擋在海岸砲的射線上", "、".join(shut))
-	# 射擊計算機只有從背後（陸地那一側）的散熱口打得到
 	fcp.wake()
 	await wait(3)
+	var before := _reach(fcp)
+	var after := await _crack(fcp)
+	say(before[true] + before[false] == 0 and after[true] >= 24 and after[false] == 0, "計算機先有裝甲百葉擋著，轟開之後也只有從背後打得到", "百葉還在 %d 個位置打得到；轟開後背後那半圈 72 個位置 %d 個，朝海那半圈 %d 個" % [before[true] + before[false], after[true], after[false]])
+
+## 繞著指揮所站一圈，有幾個位置打得到射擊計算機：{true＝背後（陸地那一側）, false＝朝海}
+func _reach(fcp: Unit) -> Dictionary:
+	var comp: Part = fcp.parts.comp
 	var space := fcp.get_world_3d().direct_space_state
 	var open := {true: 0, false: 0}
 	for r: float in [15.0, 30.0, 60.0, 100.0]:
@@ -84,7 +90,46 @@ func _post() -> void:
 				if h and (h.collider as Object).get_meta("part", null) == comp:
 					open[absf(angle_difference(a, fcp.yaw + PI)) < PI * 0.5] += 1
 					break
-	say(open[true] >= 24 and open[false] == 0, "計算機只有從背後的散熱口打得到", "背後那半圈 72 個位置打得到 %d 個，朝海那半圈 %d 個" % [open[true], open[false]])
+	return open
+
+## 耐打程度照砲廓（主人 2026-12-29：「可以讓他跟砲墎一樣用打的費力要用炸的」）：機砲打不穿，主砲從背後打要先轟開百葉、再打計算機，
+## 發數不能比海岸砲廓少（weak-spot.gd 量到 M272 要 5～11 發）；自動瞄準會照這個順序，瞄百葉時提醒可以貼牆爆破
+func _crack(fcp: Unit) -> Dictionary:
+	var guns := Arsenal.GATLINGS.values().map(func(g: Dictionary) -> float: return float(g.pen)).max() as float
+	say(minf((fcp.parts.shut as Part).armor, (fcp.parts.comp as Part).armor) > guns, "機砲打不穿百葉和計算機", "機砲最多穿 %.0f，百葉 %.0f、計算機 %.0f" % [guns, (fcp.parts.shut as Part).armor, (fcp.parts.comp as Part).armor])
+	ai.set_process(false)
+	var back := Vector3(-sin(fcp.yaw), 0, -cos(fcp.yaw))
+	me.place(fcp.pos.x + back.x * 30.0, fcp.pos.z + back.z * 30.0, atan2(-back.x, -back.z))
+	me.aim_yaw = me.yaw
+	var pilot: PlayerControl = bt.pilot
+	pilot.targeting.pick(fcp, "hull")
+	bt.combat.stats.guns.clear()
+	var order: Array[String] = []
+	var tips := {}
+	var open := {}                                 # 百葉剛轟開、計算機還在的時候量
+	var t := 0
+	while fcp.in_fight() and t < 60 * 30:
+		if pilot.targeting.foe == fcp and (order.is_empty() or order[-1] != pilot.targeting.part_key):
+			order.append(pilot.targeting.part_key)
+			tips[pilot.targeting.part_key] = bt.hud._bunker_tip()
+		if open.is_empty() and not (fcp.parts.shut as Part).alive:
+			await wait(3)
+			open = _reach(fcp)
+		for s in pilot.slots:
+			if s.kind == "can" and t > 20:
+				s.want = 1.0
+				s.shells["ap"] = 60
+		await process_frame
+		t += 1
+	for s in pilot.slots:
+		s.want = 0.0
+	await wait(5)
+	bt.shots._shots.clear()
+	var used: int = bt.combat.stats.guns.get("主砲", [0])[0]
+	say(not fcp.in_fight() and used >= 8 and used <= 25, "主砲從背後打得掉，但不比砲廓省", "%d 秒，開 %d 發；炸藥 %.0f 秒裝好" % [t / 30, used, Demolition.TIME])
+	say(order.find("shut") >= 0 and order.find("shut") < order.find("comp") and str(tips.get("shut", "")).contains("貼牆爆破"), "先瞄百葉、轟開後改瞄計算機，瞄百葉時提醒可以貼牆爆破", "%s　「%s」" % [" → ".join(order), tips.get("shut", "")])
+	return open if not open.is_empty() else {true: 0, false: 0}
+
 
 # ───────────── 齊射 ─────────────
 

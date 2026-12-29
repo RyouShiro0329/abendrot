@@ -155,12 +155,20 @@ export const MODELS=[
   ['shell','M272 砲廓','2 公尺以上的鋼筋混凝土，圓形砲室，正面 120° 的寬射口，上方有遮簷擋從上面掉下來的砲彈；後面敞開通往兩間彈藥室。從海上打只會打到厚牆和遮簷。'],
   ['roof','屋頂','可以拿掉看內部。'],['earth','覆土','兩側堆土。']]}}},
 {id:'fcp',n:'瓦勒岬砲台射擊指揮所',build(root,add,PAL){
- const M={};for(const k of['shell','roof'])M[k]=add('fc_'+k,PAL.conc);for(const k of['cool','comp'])M[k]=add('fc_'+k,PAL.slate);
- return {M,tgt:[0,1.8,0],dist:30,grp:{roof:['roof','cool'],cas:['shell','roof','cool']},inside:['comp'],
-  INFO:[['comp','射擊計算機','整排齒輪與真空管計算機：各處的觀測點把你的位置報進來，它算出四門 15 公分砲各自的方位、仰角與擊發時刻。日夜不停地算，燙得受不了。【弱點】它就在背後敞開的散熱口裡，只有繞到陸地那一側才打得到。'],
-  ['cool','散熱系統','AI 把後牆切開一個大口、兩扇裝甲門永遠敞開，屋頂裝兩具大風扇，把計算機的熱氣抽上來排掉。'],
-  ['shell','算彈所本體','低矮厚重的混凝土，藏在四門砲的正中央。正面朝海那道觀測縫已經用鋼板焊死：它不看海，只聽各處的回報。兩側四條裝甲電纜管鑽進地裡，一門砲一條。'],
-  ['roof','屋頂與天線','厚屋頂上再加一層，立著交叉環形測向天線：岸上哪裡發報都聽得到。']]}}},
+ const M={};for(const k of['shell','roof','yard'])M[k]=add('fc_'+k,PAL.conc);for(const k of['cool','shut','comp','rf','box','gen','wtank'])M[k]=add('fc_'+k,PAL.slate);
+ const[eg,em]=eyeG(root,add,'fc_eye',PAL.slate,-2.1,1.4);M.eye=em;
+ return {M,look:[eg],tgt:[0,1.6,0],dist:38,grp:{roof:['roof','cool','rf','eye'],cas:['shell','roof','cool','rf','eye']},inside:['comp'],
+  INFO:[['comp','射擊計算機','整排齒輪與真空管計算機：各處的觀測點把你的位置報進來，它算出四門 15 公分砲各自的方位、仰角與擊發時刻。日夜不停地算，燙得受不了。【弱點】它在背後的散熱口裡，外面擋著裝甲百葉。'],
+  ['shut','裝甲百葉','AI 把後牆切開一個大口散熱，再裝上電動的裝甲百葉：熱氣出得來，砲彈進不去。要用砲打，得繞到背後先把它轟開，再打裡面的計算機；貼牆裝炸藥快得多。'],
+  ['cool','散熱風扇','屋頂兩具大風扇，把計算機的熱氣從風管抽上來排掉。'],
+  ['rf','感測罩座圈','鎖在屋頂上的鋼座圈與電動旋轉環，電纜從正面那道焊死的觀測縫鑽出來、翻過屋簷接到這裡。'],
+  ['eye','圓頂感測罩',EYE+'它看的是靠近的人，不是海。'],
+  ['gen','柴油發電機與油箱','計算機、風扇、百葉的電都是它發的。打掉之後改吃室內的蓄電池，照樣算。'],
+  ['wtank','冷卻水箱與幫浦','真空管太燙，光靠風扇不夠，再用一組循環水降溫。'],
+  ['shell','算彈所本體','低矮厚重的混凝土，藏在四門砲的正中央。正面朝海那道觀測縫用鋼板焊死，人走的防爆門也焊死了：它不看海，也不讓人進出。兩側四條裝甲電纜管鑽進地裡，一門砲一條。'],
+  ['roof','屋頂與天線','厚屋頂上再加一層，立著交叉環形測向天線：岸上哪裡發報都聽得到。'],
+  ['box','配電櫃','發電機的電先送到這裡，再分給計算機、風扇和百葉。'],
+  ['yard','兩邊的院子','發電機的擋牆、冷卻水管，還有拉電纜剩下的線盤。']]}}},
 {id:'pak43',n:'8.8 公分 PaK 43 十字砲架＋彈藥拖車',build(root,add,PAL){
  const M={};M.pos=add('p43_pos',PAL.conc);const car=new T.Group();root.add(car);M.car=add('p43_car',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.6,0);car.add(gun);M.gun=add('p43_gun',PAL.slate,gun);
  return {M,tgt:[0,1,-1],dist:30,inside:[],

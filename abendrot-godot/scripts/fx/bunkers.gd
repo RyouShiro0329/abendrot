@@ -14,7 +14,7 @@ const WOOD := Color(0.42, 0.31, 0.2)          # 木頭的斷面
 ## 單位場景檔名 → 切法。
 ## cut＝混凝土的模型（切成塊垮下來）；top＝裝在屋頂上、跟著掉下來的整件（潛望鏡、天線、偽裝網）；out＝在外面、不會被壓到的（電線桿、室外發電機、沙包圈），留在原地；
 ## 其餘的都放在室內地板上，被壓進瓦礫裡。
-## limbs＝混凝土模型裡一整根掉下來的零件編號（射擊指揮所屋頂的環形天線、四條電纜管）。
+## limbs＝混凝土模型裡一整根掉下來的零件編號（射擊指揮所屋頂的環形天線、牆上的電纜管）。
 ## small＝比這還小的面不補厚度（磚塊、波浪板的摺、木條本身就是密閉的小塊；補了只是多好幾倍的三角形）。
 ## 寫模型檔名，沒有單獨存檔的寫部位代號。wall＝牆多厚（公尺）；step＝一塊多大（fine＝旁邊的矮屋另外切細一點，不然一面牆就是一塊，垮了還像站著）；heap＝瓦礫堆多高
 ## ride＝架在高的那部分上面、跟著一起歪倒的整件（雷達的天線、哨塔上的機槍與探照燈）；stem、tip 和 fx/masonry.gd 的一樣
@@ -27,7 +27,7 @@ const PLANS := {
 	"emp_m272": {"cut": ["m272_shell", "m272_roof"], "top": ["m272_trol"], "wall": 1.2, "step": 2.6, "heap": 1.5},
 	"emp_mgb": {"cut": ["mb_shell"], "top": ["mb_net"], "out": ["mb_base", "mb_gen"], "wall": 0.7, "step": 1.5, "heap": 0.8},
 	"emp_ost": {"cut": ["os_shell", "os_roof"], "top": ["os_rf", "os_eye", "os_sch"], "out": ["os_gen"], "wall": 0.7, "step": 1.7, "heap": 0.7},
-	"emp_fcp": {"cut": ["fc_shell", "fc_roof"], "top": ["fc_cool"], "limbs": [[90, 91, 92, 93, 94, 95], [140], [141], [142], [143]], "wall": 1.0, "step": 2.4, "heap": 1.4},
+	"emp_fcp": {"cut": ["fc_shell", "fc_roof"], "top": ["fc_cool", "fc_rf", "fc_eye", "fc_shut"], "out": ["fc_yard", "fc_box", "fc_gen", "fc_wtank"], "limbs": [[90, 91, 92, 93, 94, 95], [140], [141], [142], [143], [150], [151]], "wall": 1.0, "step": 2.4, "heap": 1.4},
 	"emp_battgen": {"cut": ["gb_shell", "gb_roof"], "top": [], "out": ["gb_ext"], "wall": 0.6, "step": 1.6, "heap": 0.6},
 	"gefechtsstand": {"cut": ["hull"], "top": ["ant"], "scale": 1.0, "step": 2.6, "heap": 1.6},
 	"flugzeughalle": {"cut": ["hull", "gen", "ammo"], "top": [], "scale": 1.0, "foot": 0.35, "wall": 0.5, "step": 4.8, "fine": {"gen": 2.8, "ammo": 2.8}, "small": 1.4, "heap": 2.0, "cap": 0.35},

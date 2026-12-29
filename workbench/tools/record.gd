@@ -366,24 +366,37 @@ func do_post_fall() -> void:
 	_breach(u, 3.0)
 	await seconds(7.7)
 
-## 兩種毀法：先只打掉屋頂的感測罩（失去戰力，建築還站著），再轟主體，整座垮掉
+## 兩種毀法：用打的要先轟開裝甲百葉、再打掉裡面的計算機（失去戰力，建築還站著）；貼在牆邊的炸藥引爆，整座垮掉
 func do_post_soft() -> void:
 	var u := await _site("emp_fcp", 4.5, 19.0, 0.75, -0.35)      # 弱點在背後（朝陸地）的散熱口
-	var comp: Part = u.parts.comp
 	bt.beach.set_process(false)           # 這裡在灘頭機槍的射程內，流彈的叮叮聲會混進坍塌的尾音
+	var c := Demolition.Charge.new()
+	c.unit = u
+	c.at = (u.get_node(u.data.root) as Node3D).global_transform * Vector3(-4.4, 0, -5.0)
+	c.at.y = Gfx.height(c.at.x, c.at.z) + 0.05
+	c.fuse = 7.4
+	c.node = ModelKit.part("xc_crate")
+	c.node.scale = Vector3.ONE * 0.7
+	c.node.position = c.at
+	bt.view.world.add_child(c.node)
+	bt.pilot.demolition._live.append(c)
 	_roll("post_soft")
 	await seconds(0.8)
-	comp.hp = 1.0
+	await _smash(u.parts.shut)
+	await seconds(1.7)
+	await _smash(u.parts.comp)
+	await seconds(10.4)
+	bt.beach.set_process(true)
+
+## 主砲打一發，直接把這個部位打掉（鏡頭站的位置不一定射得到，所以不飛砲彈，只有砲口火光與命中）
+func _smash(p: Part) -> void:
+	p.hp = 1.0
 	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
-	var dir := from.direction_to(comp.center())
+	var dir := from.direction_to(p.center())
 	Gunfire.sound(from, Gunfire.MEDIUM, true)
 	Gunfire.fire(bt.fx, from, dir, Gunfire.MEDIUM)
 	await seconds(0.1)
-	bt.combat.hurt(comp, 999.0, 900.0, -dir, dir, comp.center(), true, true)
-	await seconds(4.1)
-	_breach(u, 2.0)
-	await seconds(7.0)
-	bt.beach.set_process(true)
+	bt.combat.hurt(p, 999.0, 900.0, -dir, dir, p.center(), true, true)
 
 func do_hangar_fall() -> void:
 	var u := await _site("flugzeughalle", 1, 42.0, 1.2, -0.46, 0.0, 1)
