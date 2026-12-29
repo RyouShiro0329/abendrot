@@ -1,7 +1,8 @@
 class_name Theater
 extends Node
 ## 戰區連動（等級一五區一體，照舊版）：三座重砲陣地輪流往座機位置砲擊；指揮中樞還在時，敵方反應比較快。
-## 砲擊同樣要有人看到座機：觀測所指揮時落點準（半徑 6 公尺），只有小隊回報時散布大（15 公尺）、間隔也長。
+## 砲擊同樣要有人看到座機。觀測所指揮時只有砲本身的散布：沿著砲擊方向的細長橢圓，有遠有近（scatter.gd；往砲線的旁邊走最安全，順著砲線前後跑還在落彈帶裡）；
+## 只有小隊回報、起霧、觀測所被打掉時，座標還會報錯（圓的，15 公尺上下），間隔也長。
 ## 輪到的那座陣地幾秒前先轉過去、把砲管搖起來（gunnery.gd 照這裡下的令動作），對準的砲才打，砲彈沿著砲管飛出去（主人 2026-12-29）；打完放平裝填。
 ## 鏡頭看得到的砲，開火有砲口火光（主人 2026-12-29）。
 ## 機場空襲與隨機事件在 battle/events.gd，友軍支援在 battle/support.gd。
@@ -31,7 +32,6 @@ const LATE := 8.0                # 輪到了還沒對準的，最多再等幾秒
 const SEEN := 230.0              # 砲離落點這麼近就從真的砲口打出去；再遠鏡頭看不到那門砲，砲彈從落點外 AFAR 公尺、HIGH 公尺高的地方開始飛
 const AFAR := 160.0
 const HIGH := 60.0
-const SHORT := 10.0              # 每一發都打近這麼多公尺。舊彈道把高低差算錯，實際打近約 16 公尺；修正後主人定為 10（2026-12-29：「那些本來就不是設計來硬吃的 就是要移動要躲」）
 var _gen_down := false
 ## 打掉有效果的設施（主人 2026-12-21：油料堆棧、彈藥庫、變電所都做成可以打的目標）。lost 裡有的就是已經被打掉的：
 ##   油料 → 敵方車輛缺油：行駛速度 ×0.7，裝甲增援不會來
@@ -189,8 +189,9 @@ func _process(dt: float) -> void:
 	var center := player.pos if observed else ai.report_pos
 	if _arty < ORDER and not active.any(func(s: Dictionary) -> bool: return s.grp == _next):
 		_next = str((active[(_turn + 1) % active.size()] as Dictionary).grp)
-		for u in _guns(_next):         # 每一門打在圈裡的哪一點先抽好，砲才對得準
+		for u in _guns(_next):         # 每一門偏到哪裡先抽好，砲才對得準
 			ai.brain(u).mem.off = Vector2.from_angle(randf() * TAU) * randf_range(0.3, 1.0)
+			ai.brain(u).mem.stray = Scatter.draw("how")
 	var src: Dictionary = {}
 	for s: Dictionary in active:
 		if s.grp == _next:
@@ -198,13 +199,13 @@ func _process(dt: float) -> void:
 	if src.is_empty():
 		return
 	var no_eyes := blind.has(title(src.grp, src.n))      # 這座陣地的觀測所被打掉了
-	var radius := (6.0 if observed else 15.0) * (1.5 if events and events.fog else 1.0) * (1.8 if no_eyes else 1.0)
+	var fog: bool = events != null and events.fog
+	var wrong := 0.0 if observed and not fog and not no_eyes else (6.0 if observed else 15.0) * (1.5 if fog else 1.0) * (1.8 if no_eyes else 1.0)      # 座標報錯多少公尺
 	for u in _guns(_next):
 		var b := ai.brain(u)
-		var off: Vector2 = b.mem.get("off", Vector2.ZERO)
+		var off: Vector2 = b.mem.get("off", Vector2.ZERO) * wrong
 		b.raise = GunLay.HOLD
-		var near := Vector2(u.pos.x - center.x, u.pos.z - center.z).normalized() * SHORT
-		b.mem.mark = Vector3(center.x + off.x * radius + near.x, 0, center.z + off.y * radius + near.y)
+		b.mem.mark = Scatter.fall(u.pos, Vector3(center.x + off.x, 0, center.z + off.y), b.mem.get("stray", Vector2.ZERO))
 	if _arty > 0.0:
 		return
 	_turn += 1
