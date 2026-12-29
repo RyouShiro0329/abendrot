@@ -40,6 +40,10 @@ static func loose(p: Part) -> Array[MeshInstance3D]:
 static func lifts(p: Part) -> bool:
 	return p.unit.data.get("air", false) and p.key.begins_with("wing")
 
+## 建築旁邊的一整間屋子（H669 的發電機附屋、機庫的彈藥庫）：毀了就燒黑、留在原地，不能像裝甲碎片一樣整間飛出去
+static func room(p: Part) -> bool:
+	return p.unit.is_static and (p.key == "annex" or p.flag("mag"))
+
 ## 砲架、砲座（規格表的作用是方向機構）上面還架著砲：砲架只會燒黑、卡死，不會整個飛走，不然砲會浮在半空
 static func carries_gun(p: Part) -> bool:
 	return p.info.get("role", "") == "tur" and p.unit.parts.values().any(func(q: Part) -> bool: return q.alive and q.info.get("role", "") == "gun")

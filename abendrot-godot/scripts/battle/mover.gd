@@ -49,7 +49,7 @@ static func _gone(p: Part) -> bool:
 	if p.alive:
 		return false
 	for m in p.meshes:
-		if is_instance_valid(m) and m.visible and m.has_node("Hit"):
+		if is_instance_valid(m) and m.visible and p.unit.is_ancestor_of(m):      # 燒黑留在原地的附屋還是牆，走不過去
 			return false
 	return true
 

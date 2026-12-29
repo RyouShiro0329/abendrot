@@ -340,9 +340,9 @@ func _come_off(p: Part, vel: Callable) -> void:
 		for m in q.meshes.duplicate():
 			_detach(q, m, vel.call())
 
-## 還架著砲的砲架：燒黑、卡死在原地，不再擋砲彈（後面的砲、控制櫃才打得到）
-func _seize(p: Part) -> void:
-	p.set_burn(0.85)
+## 還架著砲的砲架、整間的附屋：燒黑、卡死在原地，不再擋砲彈（後面的砲、控制櫃、發電機才打得到）
+func _seize(p: Part, burn := 0.85) -> void:
+	p.set_burn(burn)
 	for m in p.meshes:
 		for b in m.get_children():
 			if b is StaticBody3D:
@@ -429,8 +429,11 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			kill(u, true)
 			return
 	elif p.flag("mag"):
-		for m in p.meshes.duplicate():
-			_detach(p, m, vel.call())
+		if Hanging.room(p):
+			_seize(p, 0.6)
+		else:
+			for m in p.meshes.duplicate():
+				_detach(p, m, vel.call())
 		fx.boom(c, 1.5)
 		shaken.emit(0.45)
 		if u.alive:
@@ -550,6 +553,8 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 	else:
 		if Hanging.carries_gun(p):
 			_seize(p)
+		elif Hanging.room(p):
+			_seize(p, 0.6)
 		else:
 			_come_off(p, vel)
 		if not quiet:
