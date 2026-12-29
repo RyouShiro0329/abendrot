@@ -96,7 +96,9 @@ func start(node: MeshInstance3D, m: GameMap, info: Dictionary, push: Vector3) ->
 	var ident := twin.material_override if twin else Gfx.ident_material(Gfx.next_obj(), 0.0)
 	for b: Masonry.Block in Masonry.warm(node.mesh):
 		var at: Vector3 = r.xf * b.at
-		if at.y > Gfx.height(at.x, at.z) + 0.25:      # 本來就埋在地下的（牆腳、覆土的底）：不會垮，也不會被頂上來
+		if b.base:                                    # 窄軌、地坪、牆腳：留在原地
+			_add(r, b, r.xf, surface, ident).still = true
+		elif at.y > Gfx.height(at.x, at.z) + 0.25:    # 本來就埋在地下的（牆腳、覆土的底）：不會垮，也不會被頂上來
 			_add(r, b, r.xf, surface, ident)
 	_begin(r, how, r.xf * node.mesh.get_aabb().get_center(), surface, ident)
 	_block_way(r, info)

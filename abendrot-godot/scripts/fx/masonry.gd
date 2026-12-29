@@ -13,13 +13,17 @@ const SOIL := Color(0.36, 0.29, 0.2)      # 覆土的斷面
 
 ## 哪些模型會這樣倒。數字是模型裡的零件編號：
 ## stem＝又高又瘦、會先歪再垮的部分（"all"＝整棟）；limbs＝一整根掉下來、不切開的（風車的葉片）；roof＝屋頂；soil＝覆土；heap＝瓦礫堆多高；
-## step＝一塊大約幾公尺；tip＝最多歪幾弧度（風車圓胖、底下先碎，多半垮在原地；鐘樓細長，歪得多）
+## foot＝離地這麼高以下的（窄軌、地坪、牆腳）留在原地；step＝一塊大約幾公尺；tip＝最多歪幾弧度（風車圓胖、底下先碎，多半垮在原地；鐘樓細長，歪得多）
 const PLANS := {
 	"church": {"stem": [210, 250, 200, 40, 80, 120, 160], "roof": [100, 200], "heap": 1.5, "tip": 0.85, "step": 2.9},
 	"windmill": {"stem": "all", "roof": [100], "heap": 2.0, "tip": 0.26, "step": 2.4,
 		"limbs": [[10, 50, 90, 130, 170], [210, 250, 40, 80, 120], [160, 200, 240, 30], [70, 110, 150, 190, 230], [220]]},
-	"ammo": {"stem": [], "soil": [50], "heap": 0.4, "tip": 0.0, "step": 1.9, "blast": 9.0, "charges": [[0.0, 1.4, -1.0, 2.3, 0.0], [0.0, 1.0, 1.5, 1.6, 0.3]]},      # 野戰彈藥掩體：裡面是彈藥，整個炸開（fx/bunkers.gd 的說明）
+	"ammo_bunker_a": {"charges": [[-0.1, 1.4, 0.8, 2.3, 0.0], [-0.1, 1.0, -2.7, 1.6, 0.3], [-0.1, 0.8, -4.5, 1.2, 0.55]]},      # 庫房、門口的輸送軌、裝滿砲彈的小車
+	"ammo_bunker_b": {"charges": [[-2.2, 1.4, 0.3, 2.0, 0.0], [1.75, 1.4, 0.6, 2.3, 0.3], [1.75, 1.0, -3.4, 1.4, 0.55]]},      # 裝藥那一間、彈體那一間、吊車底下的小車
 }
+## 野戰彈藥掩體兩款共用的：裡面是彈藥，整個炸開（fx/bunkers.gd 的說明）。
+## iron＝零件編號尾數不是 0 的是鐵器（鋼門、輸送軌、小車、砲彈…），十位以上相同的是同一件，整件炸飛、留在瓦礫裡（編號在 tools/blender/ammo_bunker.py 排好）
+const AMMO := {"stem": [], "soil": [50, 150], "iron": true, "heap": 0.9, "tip": 0.0, "step": 2.2, "foot": 0.25, "wall": 0.4, "small": 0.75, "cap": 0.35, "blast": 9.0}
 
 class Block:
 	var mesh: ArrayMesh
@@ -27,7 +31,7 @@ class Block:
 	var half: Vector3            # 長寬高的一半
 	var stem := false
 	var limb := false
-	var base := false            # 埋在地下的牆基、室內地板：垮了也留在原地（只有工事有，見 bunkers.gd）
+	var base := false            # 埋在地下的牆基、室內地板：垮了也留在原地（切法有寫 foot 的才有）
 	var whole := false           # 整件的鐵器（砲、機具、潛望鏡），不是磚石
 	var tone: Color
 	var arrays: Array            # 併成一整堆瓦礫時要用
@@ -62,7 +66,9 @@ static var _cut := {}            # 網格 → Array[Block]
 const FIX := [Color(.690, .541, .243), Color(.906, .376, .290), Color(.953, .851, .541), Color(.945, .776, .353), Color(.620, .831, .816), Color(.604, .420, .235), Color(.702, .635, .494)]      # 色票 8～14 號，和 shaders/unit.gdshader 同一張
 
 static func plan(mesh: Mesh) -> Dictionary:
-	return PLANS.get(mesh.resource_path.get_file().get_slice("_", 0).get_basename() if mesh else "", {})
+	var file := mesh.resource_path.get_file().get_basename() if mesh else ""
+	var how: Dictionary = PLANS.get(file, {})
+	return how.merged(AMMO) if file.begins_with("ammo_bunker") else how
 
 ## how、pal＝工事的切法與色票（bunkers.gd）；場景建築不用給，照 PLANS、顏色直接存在頂點上
 static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
@@ -90,6 +96,8 @@ static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
 	var xs := _planes(box.position.x, box.end.x, step, rng)
 	var grid := {}                   # 每一欄自己切：上下左右的縫錯開，不會是一格一格的
 	var blocks := {}
+	if how.has("iron"):
+		ix = _iron(blocks, a, ix, col, info)
 	for t in range(0, ix.size(), 3):
 		var i := ix[t]
 		var tri := PackedVector3Array([v[i], v[ix[t + 1]], v[ix[t + 2]]])
@@ -165,7 +173,7 @@ static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
 						continue
 					var p := _between(pz, Vector3.UP, ys[y], ys[y + 1])
 					if not p.is_empty():
-						if solid and skin.d > 0.0:
+						if solid and skin.d > 0.0 and skin["in"] != SOIL:      # 土堆裡面是實心的，不必量
 							skin.d = _depth(solid, p, n, wall)
 						_face(_block(blocks, "%d %d %d %s" % [x, z, y, stem], stem, false), p, skin)
 	var out := []
@@ -180,6 +188,35 @@ static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
 		out.append(b)
 	_cut[mesh] = out
 	return out
+
+## 整件的鐵器先挑出來（零件編號尾數不是 0 的）：不切、不補厚度，原樣搬過去。回傳剩下要切的三角形
+static func _iron(blocks: Dictionary, a: Array, ix: PackedInt32Array, col: PackedColorArray, info: PackedFloat32Array) -> PackedInt32Array:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var rest := PackedInt32Array()
+	var last := -1
+	var b: Block
+	for t in range(0, ix.size(), 3):
+		var part := roundi(info[ix[t] * 4 + 1] * 255.0)
+		if part % 10 == 0:
+			rest.append(ix[t])
+			rest.append(ix[t + 1])
+			rest.append(ix[t + 2])
+			continue
+		if part / 10 != last:
+			last = part / 10
+			b = _block(blocks, "鐵%d" % last, true, true)
+			b.whole = true
+			if b._v.is_empty():
+				b._box = AABB(v[ix[t]], Vector3.ZERO)
+		for k in 3:
+			var i := ix[t + k]
+			b._v.append(v[i])
+			b._n.append(n[i])
+			b._c.append(col[i])
+			b._q.append_array(info.slice(i * 4, i * 4 + 4))
+			b._box = b._box.expand(v[i])
+	return rest
 
 ## 整件的鐵器：不切。mesh 照用原本的；arrays 是停下來以後併進瓦礫堆用的，顏色先照色票換成直接的顏色，鏡片與燈當成熄了
 static func whole(mesh: Mesh, pal: Array) -> Block:

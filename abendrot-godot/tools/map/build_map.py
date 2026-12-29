@@ -673,7 +673,7 @@ for rd in roads:                                                                
 # ---------- 採石場的彈藥掩體（可以打，打掉有效果）；指揮所莊園的圍牆與門柱 ----------
 for k_, ang in enumerate((2.5, 3.6, 4.7)):
     bx2, bz2 = qx + math.cos(ang) * (qr - 7), qz + math.sin(ang) * (qr - 7)
-    thing('railway/ammo_bunker_a' if k_ % 2 else 'railway/ammo_bunker_b', bx2, bz2, math.atan2(bx2 - qx, bz2 - qz), kind='brick', r=4.0, hp=700, col=0x9d9785, hit='彈藥')
+    thing('railway/ammo_bunker_a' if k_ % 2 else 'railway/ammo_bunker_b', bx2, bz2, math.atan2(bx2 - qx, bz2 - qz), kind='solid', r=4.0, hp=700, col=0x9d9785, hit='彈藥')
 thing('railway/crates_a', qx + 4, qz + 3, 1.0, kind='brick', r=1.8, hp=60, col=0x6b5540)
 mx0, mz0 = P.MANOR['p']; mhx, mhz = P.MANOR['hx'], P.MANOR['hz']
 wall_gaps = []                                                                                 # 圍牆除了大門以外被道路穿過的地方（邏輯檢查會列出來：公路不該穿過有圍牆的院子）
