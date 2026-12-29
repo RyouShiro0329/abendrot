@@ -137,6 +137,11 @@ func play(key: String, volume := 1.0, rate := 1.0, at := Vector3.INF, delay := 0
 		return NONE
 	return _start(list, g, rate)
 
+## 正在播的那一次改成這麼大聲
+func level(take: Vector2i, volume: float, at := Vector3.INF) -> void:
+	if take != NONE and _serial[take.x] == take.y:
+		_pool[take.x].volume_db = linear_to_db(clampf(volume * _att(at), 0.0001, 2.0))
+
 ## 把某一次播放收掉：after 秒後開始，sec 秒內降到聽不見
 func fade(take: Vector2i, sec: float, after := 0.0) -> void:
 	if take != NONE:

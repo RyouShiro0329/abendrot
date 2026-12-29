@@ -209,7 +209,7 @@ func _begin(r: Ruin, how: Dictionary, mid: Vector3, surface: Material, ident: Ma
 	_ruins.append(r)
 	r.mid = mid
 	if Sound.i:
-		r.sound = RuinSound.new(r.mass)
+		r.sound = RuinSound.new(r.mass, float(how.get("pace", 0.8)) if r.blast > 0.0 else 0.0)
 		if r.blast == 0.0:                       # 炸開的有爆炸聲，不必再加牆面破開那一聲
 			r.sound.start(mid, float(how.get("burst", 0.6)))
 

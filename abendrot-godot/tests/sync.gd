@@ -335,6 +335,8 @@ func _ruin(kind: String) -> void:
 		for i in mini(bang.size(), booms.size()):
 			off = maxf(off, absf(bang[i] - booms[i]))
 		say(off < 0.1, "%s 每一處炸開的那一刻就有爆炸聲" % kind, "火球在 %s 秒，爆炸聲在 %s 秒" % ["、".join(booms.map(func(x: float) -> String: return "%.2f" % x)), "、".join(bang.map(func(x: float) -> String: return "%.2f" % x))])
+		var rocks := _began.filter(func(x: Array) -> bool: return x[1] in ["pd_6", "grind"]).map(func(x: Array) -> String: return "%s %.2f 秒" % [x[1], x[0] - from])
+		say(rocks.size() == 1, "%s 落石聲只播一次" % kind, "、".join(rocks))      # 以前每一批落地都從頭播同一段，聽起來一直重複（主人 2026-12-29：「主要是落石的聲音重複了 應該播放一個落石聲音就好了」）
 	var feet := _began.filter(func(x: Array) -> bool: return str(x[1]).begins_with("step")).size()
 	bt.player.stepped.disconnect(walk)
 	say(feet == real[0], "%s 倒塌裡沒有腳步聲" % kind, "%d 聲，座機自己踏了 %d 步" % [feet, real[0]])      # 以前拿腳步聲墊低音，聽起來像有人在走路（主人 2026-12-28）
