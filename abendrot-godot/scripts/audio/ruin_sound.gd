@@ -23,9 +23,9 @@ func _init(mass: float) -> void:
 	_mass = maxf(mass, 0.001)
 	_id = get_instance_id()
 
-## 被打中的那一刻：牆面炸開一口，短短一聲（之後就看磚石怎麼掉）
-func start(at: Vector3) -> void:
-	var take := Sound.i.play("pd_6", 0.6, 1.0, at)
+## 被打中的那一刻：牆面炸開一口，短短一聲（之後就看磚石怎麼掉）。loud＝多響：碉堡同時有彈藥殉爆的爆炸聲，這一聲要小，不然開頭會比屋頂砸下來還響
+func start(at: Vector3, loud := 0.6) -> void:
+	var take := Sound.i.play("pd_6", loud, 1.0, at)
 	Sound.i.fade(take, 0.5, 0.3)
 	_wait = 0.15
 

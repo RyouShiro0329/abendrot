@@ -104,6 +104,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	if not p.alive and u.alive and not u.is_player:
 		p = u.hull()
 	u.wake()
+	u.struck = dir
 	var ca := clampf(-n.dot(dir), 0.12, 1.0)          # 入射角越斜，等效裝甲越厚
 	var wall := Pierce.masonry(p)
 	var result := Pierce.judge(pen, _armor(p, n), ca, wall, blunt)
@@ -192,6 +193,8 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			break_part(p, dir)
 		if u.alive and u.hull().hp <= 0.0:
 			break_part(u.hull(), dir)
+	elif p.hp <= 0.0 and p.main and Bunkers.stands(u):
+		_cave_in(u)                               # 失去戰力但還站著的碉堡：繼續轟，牆撐不住了照樣垮
 	elif p.hp <= 0.0 and p.kind != "":
 		break_part(p, dir, true)
 	if u.is_player:
@@ -229,6 +232,7 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null, 
 	if t == null or not is_instance_valid(t):
 		return 0.0
 	var was_alive := t.alive
+	t.struck = t.pos - at
 	if t.is_player and was_alive:
 		stats.hit_by(src)                          # 要在扣血之前記：這一下可能就把座機打掉了
 	var any := false
@@ -636,11 +640,19 @@ func kill(u: Unit, ammo: bool) -> void:
 			for k in ["cannon", "gat"]:
 				if _alive(u, k):
 					break_part(u.parts[k], Vector3.UP, true)
+	if ammo and Bunkers.stands(u):
+		_cave_in(u)
 	if not u.is_player:
 		noted.emit(c + Vector3(0, 2.5, 0), KillText.big(u, ammo), "k")
 		units.erase(u)
 		wrecks.append(u)
 	killed.emit(u, ammo)
+
+## 碉堡、指揮所整座垮掉，留下瓦礫（主體打穿、彈藥殉爆、貼牆爆破）。只是打掉火砲、觀測鏡而失去戰力的不會垮：混凝土沒壞，燒黑、熄燈，照樣站著擋路擋砲彈（主人 2026-12-29 同意）
+func _cave_in(u: Unit) -> void:
+	fx.ruins.walker = player
+	fx.ruins.fell(u, map, u.struck)
+	fx.trees.wake(u.pos.x, u.pos.z)
 
 ## 場景物件中彈或被撞。i＝物件序號，push＝受力的方向（樹往那邊倒；被撞時就是撞的速度），沒給就照中彈的位置推算；by＝被誰撞的
 func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false, push := Vector3.ZERO, by: Unit = null) -> void:

@@ -3,7 +3,7 @@ extends "res://tests/battle_case.gd"
 # 音檔開頭沒有空白、打幾發響幾發而且停火就收、煙幕三發和「砰砰砰」同時、砲彈呼嘯在落地那一刻收尾、腳踩到地才響、鏈條響到跳板落地、
 # 建築倒塌最響的時候就是磚石砸到地上的時候，停下來聲音也停。
 # 耳朵（_hear）用遊戲時間算每個聲音放到哪裡、那一刻音檔有多響、開多大聲，不受測試跑得比真實時間快的影響。
-# --part=act｜church｜windmill｜ammo_bunker
+# --part=act｜church｜windmill｜ammo_bunker，或會垮的碉堡、指揮所的單位檔名（可以好幾個，用逗號隔開）
 
 const STEP := 1.0 / 30.0
 
@@ -26,7 +26,8 @@ func cases() -> void:
 	await wait(2)
 	var part := DevArgs.text("part")
 	if part != "act":
-		await _ruin(part)
+		for k in part.split(","):
+			await _ruin(k)
 		return
 	_files()
 	await _own_gun()
@@ -259,7 +260,17 @@ func _ramp() -> void:
 
 ## 建築倒塌：聲音大小跟著磚石走
 func _ruin(kind: String) -> void:
-	for i in bt.map.props.size():
+	if Bunkers.PLANS.has(kind):
+		var u: Unit = bt.spawn(kind, -400.0, 400.0, 2.0)
+		bt._dig([u])
+		bt.combat.units.append(u)
+		bt.player.place(-376.0, 400.0, 0.0)
+		for k in 20:
+			await _hear()
+		_quiet()
+		u.struck = Vector3.LEFT
+		bt.combat.kill(u, true)
+	for i in 0 if Bunkers.PLANS.has(kind) else bt.map.props.size():
 		var n: Node3D = bt.map.props[i]
 		if n is MeshInstance3D and (n as MeshInstance3D).mesh.resource_path.get_file().begins_with(kind) and float(bt.map.prop_info[i].get("hp", 0)) > 0.0:
 			var p: Dictionary = bt.map.prop_info[i]
@@ -269,8 +280,11 @@ func _ruin(kind: String) -> void:
 			_quiet()
 			bt.combat.hit_prop(i, Vector3(p.x, 1.0, p.z), 9000.0, true, false, Vector3.LEFT)
 			break
-	var r: Object = bt.fx.ruins._ruins[0]
+	var r: Object = bt.fx.ruins._ruins[-1]
 	var from := _t
+	var real := [0]                  # 座機自己真的踏了幾步（轉身去看目標），那幾聲不算倒塌的
+	var walk := func(_at: Vector3, _yaw: float) -> void: real[0] += 1
+	bt.player.stepped.connect(walk)
 	var loud := []                   # 每幀多響
 	var land := []                   # 每幀落地多少
 	var stir := []                   # 每幀動多少
@@ -312,8 +326,15 @@ func _ruin(kind: String) -> void:
 			print("［倒塌］%.1f 秒　動 %.2f　落地 %.3f　響 %.3f" % [i * STEP, stir[i] / r.mass, land[i] / r.mass, loud[i]])
 	say(first * STEP < 0.1, "%s 被打中的那一刻就有聲音" % kind, "%.2f 秒" % (first * STEP))
 	var feet := _began.filter(func(x: Array) -> bool: return str(x[1]).begins_with("step")).size()
-	say(feet == 0, "%s 倒塌裡沒有腳步聲" % kind, "%d 聲" % feet)      # 以前拿腳步聲墊低音，聽起來像有人在走路（主人 2026-12-28）
+	bt.player.stepped.disconnect(walk)
+	say(feet == real[0], "%s 倒塌裡沒有腳步聲" % kind, "%d 聲，座機自己踏了 %d 步" % [feet, real[0]])      # 以前拿腳步聲墊低音，聽起來像有人在走路（主人 2026-12-28）
 	say(absf(hit - ear) * STEP < 0.25, "%s 聲音跟著磚石落地走" % kind, "一半的力道落地在 %.2f 秒，聲音響到一半在 %.2f 秒" % [hit * STEP, ear * STEP])
+	var peak := loud.find(top)
+	var last := 0                    # 看得出在動的最後一幀（剩一小塊在挪不算）
+	for i in stir.size():
+		if stir[i] > r.mass * 0.05:
+			last = i
+	say(stir.slice(maxi(0, peak - 3), peak + 4).max() > r.mass * 0.3 and absf(end - last * STEP) < 0.6, "%s 最響的時候正在垮，看起來不動了聲音就收" % kind, "最響在 %.2f 秒，看得出在動到 %.2f 秒，聲音到 %.2f 秒" % [peak * STEP, last * STEP, end])
 	say(hush == 0 and end > rest - 1.2 and end < rest + 0.6, "%s 垮的時候一直有聲音，停下來就收" % kind, "%.1f 秒停下來，聲音到 %.1f 秒，中間沒聲音 %d 幀" % [rest, end, hush])
 
 ## 加到總和一半的時候是第幾幀

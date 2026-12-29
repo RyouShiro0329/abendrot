@@ -1,7 +1,8 @@
 extends "res://tests/battle_case.gd"
 # 大型建築被打垮（fx/collapse.gd、fx/masonry.gd）：不會瞬間消失，從被打中的那一面垮到另一面，留下擋得住人、擋得住砲彈的瓦礫。
 # 主人 2026-12-28：「煙幕跟建築倒塌都修」（以前教堂、風車整棟瞬間不見）。
-# --part=church｜windmill｜ammo_bunker
+# 碉堡、指揮所也一樣（主人 2026-12-29：「碉堡被破壞的時候也能像教堂那些的一樣整個壞掉　指揮所那些也是」）；只打掉砲、觀測鏡的不會垮，站著繼續擋路，再轟才垮。
+# --part=church｜windmill｜ammo_bunker，或單位檔名（可以好幾個，用逗號隔開）：emp_c677,emp_mgb…
 
 func cases() -> void:
 	bt._ended = true
@@ -10,14 +11,78 @@ func cases() -> void:
 		bt.combat.units.erase(u)
 		u.queue_free()
 	var kind := DevArgs.text("part")
+	if Bunkers.PLANS.has(kind.get_slice(",", 0)):
+		for k in kind.split(","):
+			await _bunker(k)
+		return
 	var list := []
 	for i in bt.map.props.size():
 		var n: Node3D = bt.map.props[i]
 		if n is MeshInstance3D and (n as MeshInstance3D).mesh.resource_path.get_file().begins_with(kind) and float(bt.map.prop_info[i].get("hp", 0)) > 0.0:
 			list.append(i)
 	say(not list.is_empty(), "地圖上有打得垮的 %s" % kind, "%d 座" % list.size())
-	if not list.is_empty():
-		await _fall(kind, list[0])
+	if list.is_empty():
+		return
+	var i: int = list[0]
+	var p: Dictionary = bt.map.prop_info[i]
+	var n: MeshInstance3D = bt.map.props[i]
+	var hit := func(at: Vector3, dir: Vector3) -> void: bt.combat.hit_prop(i, at, 9000.0, true, false, dir)
+	var r := await _fall(kind, n.mesh.get_aabb(), n.global_transform, hit)
+	if r:
+		await _tidy(kind, r)
+		say(bt.map.props[i] == null and p.hp <= 0.0, "%s 從地圖物件裡拿掉了" % kind, "")
+
+## 碉堡、指揮所：先打掉武器與器材（失去戰力），要還站著；再轟主體，整座垮掉
+func _bunker(kind: String) -> void:
+	var u: Unit = bt.spawn(kind, -400.0, 400.0, 2.0)
+	bt._dig([u])
+	bt.combat.units.append(u)
+	await wait(4)
+	var how := Bunkers.plan(u)
+	var to := Transform3D(Basis(Vector3.UP, u.yaw), u.pos)
+	var box := AABB()
+	for mi in Bunkers.meshes(u):
+		if Bunkers.role(mi, how) == "cut":
+			var b := to.affine_inverse() * mi.global_transform * mi.mesh.get_aabb()
+			box = b if box.size == Vector3.ZERO else box.merge(b)
+	bt.combat.kill(u, false)
+	await wait(40)
+	say(not u.alive and bt.fx.ruins.busy() == 0 and Bunkers.stands(u) and u.hull().meshes.all(func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree()), "%s 只是失去戰力時還站著" % kind, "")
+	var hull := u.hull()
+	hull.hp = 200.0
+	var hit := func(at: Vector3, dir: Vector3) -> void: bt.combat.hurt(hull, 999.0, 900.0, -dir, dir, at, true, true, "測試", true)
+	var r := await _fall(kind, box, to, hit)
+	if r == null:
+		return
+	_no_holes(kind, u, r)
+	await _tidy(kind, r)
+	var left := []
+	for mi in Bunkers.meshes(u):
+		if Bunkers.role(mi, how) != "out":
+			left.append(mi.name)
+	say(left.is_empty() and not Bunkers.stands(u), "%s 原本的模型都收掉了，只留外面的東西" % kind, "、".join(left))
+	bt.combat.wrecks.erase(u)
+	u.queue_free()
+	bt.map.take_prop(r.prop).queue_free()
+	await wait(2)
+
+## 地面被剪開的地方（坑、室內地板），垮了以後底下還是有東西：不會看到洞
+func _no_holes(kind: String, u: Unit, r: Object) -> void:
+	var solid: TriangleMesh = r.full.generate_triangle_mesh()
+	var back: Transform3D = r.mound.global_transform.affine_inverse()
+	var many := 0
+	var bad := []
+	for x in range(-30, 31):
+		for z in range(-40, 31):
+			var at: Vector3 = r.xf * Vector3(x * 0.37, 0, z * 0.37)
+			if not Pits.open(at.x, at.z):
+				continue
+			many += 1
+			if solid.intersect_ray(back * (at + Vector3.UP * 9.0), Vector3.DOWN).is_empty():
+				bad.append(Vector2(x, z) * 0.37)
+	say(bad.size() <= many / 50, "%s 垮了以後看不到地上的洞" % kind, "量 %d 點，%d 點底下是空的 %s" % [many, bad.size(), str(bad.slice(0, 6)) if not bad.is_empty() else ""])
+
+var _old := []                   # 前幾棟留下來的瓦礫
 
 ## 建築旁邊這一點 7 公尺內有幾個別的東西
 func _crowd(p: Dictionary, off: Vector3) -> int:
@@ -35,14 +100,13 @@ func _high(r: Object) -> float:
 			top = maxf(top, p.pos.y + bt.fx.ruins._reach(r, p))
 	return top
 
-func _fall(kind: String, i: int) -> void:
-	var p: Dictionary = bt.map.prop_info[i]
-	var n: MeshInstance3D = bt.map.props[i]
+## box＝這棟的外框（自己的座標、公尺），xf＝擺在哪；hit＝怎麼打垮它。回傳瓦礫的資料，沒垮回傳 null
+func _fall(kind: String, box: AABB, xf: Transform3D, hit: Callable) -> Object:
+	var p := {"x": xf.origin.x, "z": xf.origin.z}
 	var me: Unit = bt.player
-	var box: AABB = n.mesh.get_aabb()
 	var ground := Gfx.height(p.x, p.z)
 	var tall := box.end.y
-	var side: Vector3 = n.global_transform.basis.x.normalized()      # 站在側面，貼著牆（最容易被砸到、被困住的地方）
+	var side: Vector3 = xf.basis.x.normalized()      # 站在側面，貼著牆（最容易被砸到、被困住的地方）
 	var near: float = maxf(absf(box.position.x), absf(box.end.x)) + 3.2
 	if _crowd(p, side * (near + 5.0)) > _crowd(p, -side * (near + 5.0)):      # 兩側挑比較空的，等一下要退得開
 		side = -side
@@ -51,12 +115,14 @@ func _fall(kind: String, i: int) -> void:
 	var stood := me.pos
 	Sound.i.played.clear()
 	var t0 := Time.get_ticks_usec()
-	bt.combat.hit_prop(i, Vector3(p.x, ground + 1.0, p.z) + side * near, 9000.0, true, false, -side)
+	hit.call(Vector3(p.x, ground + 1.0, p.z) + side * near, -side)
 	var cost := (Time.get_ticks_usec() - t0) / 1000.0
 	say(bt.fx.ruins.busy() == 1 and Sound.i.played.has("pd_6"), "%s 開始垮，聲音是石頭滾落" % kind, "聲音 %s、當下計算 %.1f 毫秒" % [Sound.i.played.keys(), cost])
 	if bt.fx.ruins.busy() == 0:
-		return
+		return null
 	var r: Object = bt.fx.ruins._ruins[0]
+	if r.cap > 0.0:
+		tall = r.tall                              # 碉堡：不含屋頂上的天線塔
 	var pieces: int = r.pieces.size()
 	var here: PackedFloat32Array = []                  # 開始往下掉的時間：靠近彈著的一半、另一半
 	var first := {}
@@ -70,10 +136,14 @@ func _fall(kind: String, i: int) -> void:
 		await process_frame
 		worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
 		time += 1.0 / 30.0
+		if DevArgs.has("tops") and time > 5.0 and fmod(time, 0.5) < 1.0 / 30.0:
+			for q: Object in r.pieces:
+				if not q.still:
+					print("　%.1f 秒還在動 " % time, q.b.at.snappedf(0.1), " 半徑 ", q.size.snappedf(0.1), " 速度 %.2f 高 %.2f 目標 %.2f 落地 %s 差角 %.2f 整件 %s 掛 %s" % [q.vel.length(), q.pos.y - ground, bt.fx.ruins._rest(r, q) - ground, q.down, (q.turn as Basis).get_rotation_quaternion().angle_to((q.lie as Basis).get_rotation_quaternion()), q.b.whole, q.b.limb])
 		if early == 0.0 and time >= 0.5:
 			early = _high(r) - ground
 		for q: Object in r.pieces:
-			if not first.has(q) and q.home.y - q.pos.y > 0.25:
+			if not first.has(q) and not q.b.whole and q.home.y - q.pos.y > 0.25:
 				first[q] = time
 			if q.mi.visible and q.down == false and q.loose and Vector2(q.pos.x - me.pos.x, q.pos.z - me.pos.z).length() < 1.6 and q.pos.y < me.pos.y + 4.0:
 				inside += 1
@@ -93,7 +163,7 @@ func _fall(kind: String, i: int) -> void:
 	say(still > 1.5 and still < 7.0, "%s 垮完會停下來" % kind, "%.1f 秒" % still)
 	var high := -99.0
 	for q: Object in r.pieces:
-		if q.mi.visible:
+		if q.mi.visible and not q.b.whole:      # 歪出來的潛望鏡、砲管不算瓦礫多高
 			for v: Vector3 in q.b.arrays[0]:
 				var at: Vector3 = q.mi.global_transform * v
 				high = maxf(high, at.y - Gfx.height(at.x, at.z))
@@ -124,7 +194,7 @@ func _fall(kind: String, i: int) -> void:
 	say(hover < 0.3 and out < 1.5, "%s 的瓦礫沒有懸空、沒有散到外面" % kind, "最多離底下 %.2f 公尺、最多出去 %.1f 公尺" % [hover, out])
 	say(inside == 0 and me.pos.distance_to(stood) < 1.0, "%s 垮的時候貼著牆的座機沒被砸進去、沒被推開" % kind, "穿過座機 %d 次、移動 %.2f 公尺" % [inside, me.pos.distance_to(stood)])
 	await _blocks(kind, r, side, near)
-	await _tidy(kind, r, i)
+	return r
 
 ## 瓦礫擋人、擋砲彈；貼著它的座機走得開
 func _blocks(kind: String, r: Object, side: Vector3, near: float) -> void:
@@ -157,13 +227,14 @@ func _blocks(kind: String, r: Object, side: Vector3, near: float) -> void:
 	say(closest > 1.5 and me.pos.distance_to(from) > 6.0, "%s 的瓦礫擋得住座機，也走得開" % kind, "最近到牆外 %.1f 公尺、退開 %.1f 公尺" % [closest, me.pos.distance_to(from)])
 
 ## 鏡頭轉開以後，整堆併成一件，散件都收掉
-func _tidy(kind: String, r: Object, i: int) -> void:
+func _tidy(kind: String, r: Object) -> void:
 	var me: Unit = bt.player
 	me.place(me.pos.x + 200.0 if me.pos.x < 0.0 else me.pos.x - 200.0, me.pos.z, 0.0)
 	await wait(70)
 	var kept := 0
 	for c in bt.fx.ruins.get_children():
-		if c is MeshInstance3D:
+		if c is MeshInstance3D and not c.is_queued_for_deletion() and c not in _old:
 			kept += 1
 	var twin := (r.mound as Node).get_node("Ident") as MeshInstance3D
-	say(bt.fx.ruins.busy() == 0 and kept == 1 and twin.mesh == r.mound.mesh and bt.map.props[r.prop] == r.mound and bt.map.props[i] == null, "%s 的瓦礫最後只剩一件" % kind, "剩 %d 件、%d 面" % [kept, r.mound.mesh.surface_get_array_len(0) / 3])
+	say(bt.fx.ruins.busy() == 0 and kept == 1 and twin.mesh == r.mound.mesh and bt.map.props[r.prop] == r.mound, "%s 的瓦礫最後只剩一件" % kind, "剩 %d 件、%d 面" % [kept, r.mound.mesh.surface_get_array_len(0) / 3])
+	_old.append(r.mound)

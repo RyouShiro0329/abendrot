@@ -194,7 +194,11 @@ cut_short &
 wait
 for P in church windmill ammo_bunker; do one_case 建築倒塌$P ruins --part=$P --nocine --at=-400,400 --grace=999 --calm & done
 wait
+for P in emp_c677,emp_h669,emp_r667 emp_m272,emp_mgb,emp_ost emp_fcp,emp_battgen,gefechtsstand; do one_case 碉堡倒塌$P ruins --part=$P --nocine --at=-400,400 --grace=999 --calm & done
+wait
 for P in act church windmill ammo_bunker; do one_case 聲音跟著動作$P sync --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
+wait
+for P in emp_c677,emp_h669,emp_r667 emp_m272,emp_mgb,emp_ost emp_fcp,emp_battgen,gefechtsstand; do one_case 聲音跟著動作$P sync --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 one_case 走不出來的地方 climb --nocine --nofoes --at=-400,400 --grace=999 --calm &
 one_case 目標標記與點選 goal-marks --nocine --at=-400,400 --grace=999 --calm &

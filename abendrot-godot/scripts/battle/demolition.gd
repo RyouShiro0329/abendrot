@@ -213,6 +213,7 @@ func _blow(c: Charge) -> void:
 		combat.stats.landed(NAME)
 		combat.stats.dealt(NAME, maxf(0.0, u.hull().hp))
 		u.wake()
+		u.struck = u.pos - at
 		combat.hit.emit(u)
 		combat.kill(u, true)
 	for v: Unit in combat.units.duplicate():

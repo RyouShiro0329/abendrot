@@ -264,6 +264,7 @@ func _ready() -> void:
 func _dig(units: Array) -> void:
 	Pits.dig(units)
 	map.terrain.open_pits()
+	Bunkers.warm(units)
 
 func clock() -> float:
 	return combat.clock
