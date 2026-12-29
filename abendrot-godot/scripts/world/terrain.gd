@@ -47,6 +47,7 @@ func open_pits() -> void:
 		var near := Pits.touching(Rect2(data.origin + Vector2(w.x, w.y) * data.cell, Vector2(w.z, w.w) * data.cell))
 		if not near.is_empty():
 			_chunks[i].mesh = _chunk(w.x, w.y, w.z, w.w, near)
+			(_chunks[i].get_node("Ident") as MeshInstance3D).mesh = _chunks[i].mesh      # 描邊用的分身要跟著剪，不然描邊以為坑口還蓋著草皮
 
 func height(x: float, z: float) -> float:
 	return data.height(x, z)

@@ -8,23 +8,30 @@ extends RefCounted
 ##   彈道    砲彈、火箭可以飛進坑裡打到裡面的東西（Gfx.bottom()）；以前會先撞到蓋在上面的地面
 ##   走路    坑口當成擋路的東西（mover.gd），座機與車輛走不進去，也就不會掉下去卡住。走路用的高度（Gfx.height()）不變
 
+## 砲廓的室內地板（規格表的 floor，格式和 dig 一樣）：地板和外面的地面同高，草地會從地板裡透出來、兩個面搶著顯示。所以室內的草地也照輪廓剪掉、不長草；
+## 但它不是坑：走路、彈道都照舊，只有 terrain.gd 和 grass.gd 看得到。輪廓的邊要埋在牆裡，後門那一端不能超出地板，不然會看到洞。
+
 const DEEP := 3.0                # 坑裡的「地面」算低多少（彈道用；比最深的坑再深一點，砲彈才會打到模型的坑底）
 const CELL := 16.0
 const SIDES := 20                # 圓坑用幾邊形
 
 static var all: Array[PackedVector2Array] = []           # 每個坑口一個凸多邊形（世界座標 x、z）
+static var indoor := 0           # all 從第幾個開始是室內地板，不是坑
 static var _grid := {}
 
 static func clear() -> void:
 	all.clear()
+	indoor = 0
 	_grid.clear()
 
 static func dig(units: Array) -> void:
 	clear()
-	for u: Unit in units:
-		if u.is_static:
-			for shape: Variant in Spec.of(u).get("dig", []):      # 三個數字的在匯入時會變成 Vector3
-				_add(_outline([shape.x, shape.y, shape.z] if shape is Vector3 else shape, u))
+	for key: String in ["dig", "floor"]:
+		indoor = all.size()
+		for u: Unit in units:
+			if u.is_static:
+				for shape: Variant in Spec.of(u).get(key, []):      # 三個數字的在匯入時會變成 Vector3
+					_add(_outline([shape.x, shape.y, shape.z] if shape is Vector3 else shape, u))
 
 static func _outline(s: Array, u: Unit) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -36,6 +43,10 @@ static func _outline(s: Array, u: Unit) -> PackedVector2Array:
 		var turn := -float(s[4]) if s.size() > 4 else 0.0
 		for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			pts.append(c + (k * Vector2(s[2], s[3]) * 0.5).rotated(turn))
+	if u.mirrored:                   # 整座左右鏡像的側射砲廓：輪廓也鏡像，順序倒過來才還是同一個繞向
+		for i in pts.size():
+			pts[i].x = -pts[i].x
+		pts.reverse()
 	var out := PackedVector2Array()
 	for p in pts:
 		out.append(Vector2(u.pos.x, u.pos.z) + p.rotated(-u.yaw))
@@ -57,9 +68,17 @@ static func _add(poly: PackedVector2Array) -> void:
 static func _near(x: float, z: float) -> Array:
 	return _grid.get(Vector2i(floori(x / CELL), floori(z / CELL)), [])
 
+## 是不是坑（走不進去、砲彈飛得進去）
 static func has(x: float, z: float) -> bool:
+	return _inside(x, z, indoor)
+
+## 地面有沒有被剪開：坑，或砲廓的室內
+static func open(x: float, z: float) -> bool:
+	return _inside(x, z, all.size())
+
+static func _inside(x: float, z: float, upto: int) -> bool:
 	for i: int in _near(x, z):
-		if _depth(all[i], Vector2(x, z)) < 0.0:
+		if i < upto and _depth(all[i], Vector2(x, z)) < 0.0:
 			return true
 	return false
 
@@ -75,6 +94,8 @@ static func _depth(poly: PackedVector2Array, p: Vector2) -> float:
 ## 把站在坑口（含 pad 公尺以內）的單位推出去
 static func block(u: Unit, pad: float) -> void:
 	for i: int in _near(u.pos.x, u.pos.z):
+		if i >= indoor:
+			continue
 		var p := Vector2(u.pos.x, u.pos.z)
 		var depth := _depth(all[i], p)
 		if depth >= pad:

@@ -87,6 +87,7 @@ var _brains := {}                # Unit → Brain
 var _time := 0.0
 var _fighting_near := 1
 var _report_tick := 0.0
+var _stood_down := false         # 座機已經被擊毀，全體收手了
 
 ## 把一台敵方單位交給行為系統。entry 是 foes.json 的一筆
 func enlist(u: Unit, entry: Dictionary) -> void:
@@ -184,7 +185,7 @@ func fighting_near() -> int:
 ## 小隊進入交戰，並叫附近 60 公尺內的其他小隊（越近越快趕到）
 func alert(u: Unit) -> void:
 	var b := brain(u)
-	if b == null:
+	if b == null or not combat.player.alive:
 		return
 	contact.seen(u)
 	if b.squad.fighting:
@@ -216,8 +217,9 @@ func alert(u: Unit) -> void:
 					for m in able:
 						combat.noted.emit(m.pos + Vector3(0, 3, 0), "趕來支援", "y"))
 
+## 現在沒有座機可以發現：開場保護時間，或座機已經被擊毀
 func _safe() -> bool:
-	return _time < grace
+	return _time < grace or combat.player == null or not combat.player.alive
 
 func is_safe() -> bool:
 	return _safe()
@@ -271,8 +273,10 @@ func _step(frame_dt: float) -> void:
 	_time += frame_dt
 	_frame += 1
 	var player := combat.player
-	if player == null or not player.alive:
+	if player == null:
 		return
+	if not player.alive and not _stood_down:
+		_stand_down()
 	_fighting_near = 0
 	for u in combat.units:
 		var b := brain(u)
@@ -356,6 +360,21 @@ func _step(frame_dt: float) -> void:
 			rail_ride.step(u, b, dt, d, bearing)
 		else:
 			driving._vehicle(u, b, dt, d, bearing)
+
+## 座機被擊毀：全體脫離交戰，照平常巡邏；正在打它的飛機留在殘骸上空盤旋。
+## 不能整個停掉不算：那樣飛機會定在半空、被打下來的落不了地、履帶在原地空轉，要等玩家按下結算才離開那個畫面
+func _stand_down() -> void:
+	_stood_down = true
+	report_time = -1e9
+	spotter_time = -1e9
+	rail_gun.lose()
+	for u in combat.units:
+		var b := brain(u)
+		if b and b.squad.fighting and u.data.get("air", false):
+			air.stand_down(b)
+	for sq in squads:
+		sq.fighting = false
+		sq.helping = false
 
 ## 某個位置周圍（九格，至少涵蓋 24 公尺）的單位、殘骸與座機：算碰撞用
 func units_near(pos: Vector3) -> Array:

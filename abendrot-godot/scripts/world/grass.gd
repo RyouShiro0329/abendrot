@@ -65,7 +65,7 @@ func follow(p: Vector3) -> void:
 		_now[i] = Vector2(x, z)
 		var w := terrain.slow(x, z)
 		var kind := terrain.surface(x, z)
-		var ok := (kind == 0 or kind == 1 or kind == 11) and not _in_keepout(x, z) and not Pits.has(x, z)
+		var ok := (kind == 0 or kind == 1 or kind == 11) and not _in_keepout(x, z) and not Pits.open(x, z)
 		var s := (0.7 + (i % 7) * 0.12) * (1.0 + w * 0.9) if ok else 0.0
 		_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s * (1.0 + w * 0.8), s)), Vector3(x, terrain.height(x, z) - 0.02, z)))
 		_mm.set_instance_color(i, REED if w > 0.5 else COLORS[data.tints[i]])

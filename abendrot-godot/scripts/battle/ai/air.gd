@@ -54,7 +54,9 @@ func step(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> voi
 	Rotor.spin(u, dt)
 	var mid := flies_as(u)
 	_engine(u, dt, d, mid)
-	if not b.squad.fighting or ai.is_safe():
+	if m.has("over"):
+		_linger(u, b, dt)
+	elif not b.squad.fighting or ai.is_safe():
 		_idle(u, b, dt, mid == "th" or u.kind == "v")
 	elif m.has("home"):
 		_go_home(u, b, dt)
@@ -209,6 +211,26 @@ func _go_home(u: Unit, b: EnemyAI.Brain, dt: float) -> void:
 	if left < 25.0 and u.pos.distance_to(ai.combat.player.pos) > CLEAR:
 		b.mem.landed = true
 
+## 座機被擊毀，正在打它的這一架收手（enemy_ai.gd 的 _stand_down）
+func stand_down(b: EnemyAI.Brain) -> void:
+	if not b.mem.is_empty():           # 還沒飛過第一幀的照平常巡邏
+		b.mem.merge({"over": true, "state": "circle", "lock": -1.0, "salvo": 0, "burst": 0}, true)
+
+## 沒有目標了：回到平常的高度，在座機殘骸上空盤旋；已經在返航的照樣回機場
+func _linger(u: Unit, b: EnemyAI.Brain, dt: float) -> void:
+	if b.mem.has("home"):
+		_go_home(u, b, dt)
+		return
+	var at := ai.combat.player.pos
+	if is_heli(u):
+		var k: Dictionary = HELI["v" if u.kind == "v" else "th"]
+		_around(u, k, false, dt)
+		_apart(u, k, dt)
+	elif flies_as(u) == "tv":
+		_orbit(u, b, at, 70.0, 0.5, cruise(u), 13.0, 0.5, dt)
+	else:
+		_orbit(u, b, at, 90.0, 0.7, cruise(u), 26.0, 0.7, dt)
+
 ## 飛走了（不是被打掉）：從戰場上收掉
 func remove(u: Unit) -> void:
 	ai.withdraw(u)
@@ -356,6 +378,20 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 				m.state = "circle"
 				m.t = randf_range(4.0, 7.0) * _crowd()
 
+## 直升機繞著座機飄，機頭朝著它
+func _around(u: Unit, k: Dictionary, far: bool, dt: float) -> void:
+	var at := ai.combat.player.pos
+	var radius := float(k.far) if far else float(k.near)
+	var out := atan2(u.pos.x - at.x, u.pos.z - at.z)
+	_hover(u, at.x + sin(out + 0.5) * radius, at.z + cos(out + 0.5) * radius, float(k.alt), float(k.v_far) if far else float(k.v_near), out + PI, dt)
+
+## 和別的飛行單位保持間隔
+func _apart(u: Unit, k: Dictionary, dt: float) -> void:
+	for o in ai.combat.units:
+		if o != u and o.data.get("air", false) and o.pos.distance_to(u.pos) < float(k.apart):
+			var away := (u.pos - o.pos).normalized() if u.pos.distance_to(o.pos) > 0.1 else Vector3.RIGHT
+			u.pos += Vector3(away.x, 0, away.z) * 3.0 * dt
+
 ## 攻擊直升機
 func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Dictionary) -> void:
 	var player := ai.combat.player
@@ -374,10 +410,7 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 			m.bombs = 2
 			m.run = randf_range(k.run_after[0], k.run_after[1]) * _crowd()
 	else:
-		var far := d > float(k.far_d)
-		var radius := float(k.far) if far else float(k.near)
-		var a := atan2(u.pos.x - player.pos.x, u.pos.z - player.pos.z) + 0.5
-		_hover(u, player.pos.x + sin(a) * radius, player.pos.z + cos(a) * radius, float(k.alt), float(k.v_far) if far else float(k.v_near), bearing, dt)
+		_around(u, k, d > float(k.far_d), dt)
 		if float(m.run) <= 0.0:
 			if d < float(k.run_d):
 				m.state = "run"
@@ -385,10 +418,7 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 				ai.combat.noted.emit(_body(u), str(k.label), "r")
 			else:
 				m.run = randf_range(k.run_wait[0], k.run_wait[1])
-	for o in ai.combat.units:              # 和別的飛行單位保持間隔
-		if o != u and o.data.get("air", false) and o.pos.distance_to(u.pos) < float(k.apart):
-			var away := (u.pos - o.pos).normalized() if u.pos.distance_to(o.pos) > 0.1 else Vector3.RIGHT
-			u.pos += Vector3(away.x, 0, away.z) * 3.0 * dt
+	_apart(u, k, dt)
 	# 機槍／機砲塔：一串一串點射
 	var has_turret := u.kind == "v" or u.parts.has("gun")
 	var off := u.aim_at(player.hull().center(), 2.0, dt) if has_turret else absf(angle_difference(u.yaw, bearing))
