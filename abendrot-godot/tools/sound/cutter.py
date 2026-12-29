@@ -4,6 +4,7 @@ import subprocess, sys, urllib.request
 from pathlib import Path
 import numpy as np
 import soundfile as sf
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.signal import butter, fftconvolve, sosfiltfilt
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "assets/sfx"
@@ -96,14 +97,43 @@ def level(x, win=None):
     return 10 * np.log10((s[n:] - s[:-n]).max() / n + 1e-12)
 
 
-def save(name, x, db, win=None, phone=True):
-    """把音量調到 db 再存檔。phone＝只算手機喇叭放得出來的部分（350 Hz 以上）"""
-    x = x * 10 ** ((db - level(cut(x, 350) if phone else x, win)) / 20)
+def crisp(x, f, g):
+    """高音補一點，手機喇叭才聽得到每一發「噠」的那一下"""
+    return x + g * cut(x, f)
+
+
+def tidy(x, db, win=0.05, top=0.88, soft=4.0):
+    """放大到 db，只收住最尖的瞬間，最多收 soft 分貝。收太多的話一發一發會糊成一片（2026-12-28 試過一版，主人說要改回來）"""
+    n = int(SR * 0.001) * 2 + 1
+    x = x * 10 ** ((db - level(cut(x, 350), win)) / 20)
+    need = np.maximum(np.minimum(1, top / np.maximum(maximum_filter1d(np.abs(x), n), 1e-9)), 10 ** (-soft / 20))
+    g, now, up = np.empty_like(need), 1.0, 1 - np.exp(-1 / (SR * 0.012))      # 12 毫秒回到原本大小，下一發才不會被連累
+    for i, k in enumerate(need):
+        now = k if k < now else now + (k - now) * up
+        g[i] = now
+    y = x * uniform_filter1d(g, n // 2)
+    return np.tanh(y / 1.1) * 1.1 if np.abs(y).max() > 1.1 else y
+
+
+def prompt(x, share=0.45, lead=0.008):
+    """把開頭還沒出聲的那一段剪掉：最響的 share 成出現之前只留 lead 秒。聲音要和畫面上的動作同時（主人 2026-12-28）"""
+    n = int(0.005 * SR)
+    e = np.sqrt(np.convolve(x ** 2, np.ones(n) / n, "same"))
+    at = max(0, int(np.argmax(e >= share * e[: int(0.4 * SR)].max())) - int(lead * SR))
+    y = x[at:].copy()
+    y[: int(0.002 * SR)] *= np.linspace(0, 1, int(0.002 * SR))
+    return y
+
+
+def save(name, x, db=None, win=None, phone=True, q="3"):
+    """把音量調到 db 再存檔（不給就照原樣）。phone＝只算手機喇叭放得出來的部分（350 Hz 以上）；q＝壓縮品質"""
+    if db is not None:
+        x = x * 10 ** ((db - level(cut(x, 350) if phone else x, win)) / 20)
     top = np.abs(x).max()
-    x = np.tanh(x / 0.9) * 0.9 if top > 0.9 else x
+    x = np.tanh(x / 0.9) * 0.9 if db is not None and top > 0.9 else x
     OUT.mkdir(parents=True, exist_ok=True)
     tmp = OUT / (name + ".tmp.wav")
     sf.write(tmp, x, SR)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-c:a", "libvorbis", "-q:a", "3", str(OUT / (name + ".ogg"))], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-c:a", "libvorbis", "-q:a", q, str(OUT / (name + ".ogg"))], check=True)
     tmp.unlink()
     print(f"{name}.ogg　{len(x) / SR:.2f} 秒　原本最高 {top:.2f}")

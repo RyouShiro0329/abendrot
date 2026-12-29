@@ -55,6 +55,10 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	Gunfire.rocket(fx, from, s.v.normalized())
 	return s
 
+## 照拋物線算，還有幾秒落地
+static func _left(s: Shell) -> float:
+	return (s.v.y + sqrt(s.v.y * s.v.y + 19.6 * maxf(0.0, s.p.y - Gfx.height(s.p.x, s.p.z)))) / 9.8
+
 ## 這一發還在飛嗎
 func flying(s: Shell) -> bool:
 	return _shells.has(s)
@@ -77,9 +81,9 @@ func _process(dt: float) -> void:
 			s.v.y -= 9.8 * dt
 		var step := s.v.length() * dt
 		var dir := s.v.normalized()
-		# 大口徑砲彈、敵方火箭快落到座機附近（60 公尺內、1.4 秒內落地）時有呼嘯聲
+		# 大口徑砲彈、敵方火箭快落到座機附近（60 公尺內）時有呼嘯聲，落地那一刻剛好收尾
 		var pl := combat.player
-		if (s.big or not s.mine and s.home == null) and not s.whistled and s.v.y < 0.0 and pl and Vector2(s.p.x - pl.pos.x, s.p.z - pl.pos.z).length() < 60.0 and (s.p.y - Gfx.height(s.p.x, s.p.z)) / -s.v.y < 1.4:
+		if (s.big or not s.mine and s.home == null) and not s.whistled and s.v.y < 0.0 and pl and Vector2(s.p.x - pl.pos.x, s.p.z - pl.pos.z).length() < 60.0 and _left(s) < Sound.FALLING:
 			s.whistled = true
 			if s.big:
 				Sound.i.whistle()

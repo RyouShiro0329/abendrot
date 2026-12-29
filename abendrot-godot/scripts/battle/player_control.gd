@@ -211,7 +211,7 @@ func cycle_shell() -> void:
 					s.reload = reload_time(s)
 					s.cooldown = maxf(s.cooldown, s.reload)
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "換裝 " + str(Arsenal.SHELLS[k].name), "y")
-			Sound.i.play("breech", 0.4)
+			Sound.i.play("breech", 0.27)
 			return
 
 ## 給介面用：某隻手臂的按鍵名稱
@@ -321,7 +321,8 @@ func _smoke() -> void:
 	smoke_left -= 1
 	combat.player_smoke_until = combat.clock + 8.0
 	combat.noted.emit(unit.pos + Vector3(0, 4, 0), "煙幕　剩 %d" % smoke_left, "y")
-	Sound.i.play("smoke", 0.4)
+	fx.screen.launch(unit, 8.0)
+	Sound.i.play("smoke", 0.53)
 
 ## 任務物資的彈箱現在能補哪一隻手臂的武器；不能用回傳 null（「搶修備件」不用按，出擊時就算進備件）
 func store_target() -> Variant:
@@ -426,8 +427,6 @@ func _process(dt: float) -> void:
 		return
 	recoil = maxf(0.0, recoil - dt * 1.4)
 	combat.player_noise = maxf(0.0, combat.player_noise - dt)
-	if combat.clock < combat.player_smoke_until:      # 煙幕跟著座機
-		fx.smoke(unit.pos + Vector3(0, 1.2, 0), 1, 0.8, Color(0.6, 0.6, 0.58), 1.2)
 	_move(dt)
 	_store(dt)
 	_salvage()
@@ -722,7 +721,7 @@ func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	var chain := 20.0 if Progress.has("sY") and _gat_count % 4 == 0 else 0.0   # 穿甲彈鏈
 	shots.fire(unit, m, aim, _spread(s, aim), Arsenal.GATLING_SPEED, float(g.pen) + chain, g.dmg, false, 0.0, 1.6, 3.0, rig.free)
 	_noise(1.5)
-	Sound.i.gatling(m, true, float(g.cd))
+	Sound.i.gatling(m, true, float(g.cd), float(Repair.RATE[Repair.level(s.part)]))
 	rig.shake = maxf(rig.shake, 0.05)
 	_eject(s, Vector3(0.07, 0.07, 0.24), Color(0.95, 0.76, 0.34))
 

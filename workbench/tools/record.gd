@@ -133,6 +133,7 @@ func _stand(x: float, z: float, yaw := 0.0) -> void:
 	me.place(x, z, yaw)
 	me.vel = Vector3.ZERO
 	bt.rig.orbit = yaw
+	bt.rig.pitch_off = -0.3
 
 func _foe(id: String, off: Vector3, yaw := PI) -> Unit:
 	var u: Unit = bt.spawn(id, me.pos.x + off.x, me.pos.z + off.z, yaw)
@@ -234,7 +235,9 @@ func do_tree() -> void:
 	await seconds(3.8)
 
 ## 打爛場景物件：站在旁邊，主砲一塊一塊打過去。many＝連成一排的打幾塊
-func _smash(name: String, i: int, back := 14.0, many := 1, sec := 3.2) -> void:
+const LOW := Vector2(0.3, -0.2)      # 高的建築：鏡頭繞到旁邊、壓低一點，才看得到整棟（玩家自己滑也做得到）
+
+func _smash(name: String, i: int, back := 14.0, many := 1, sec := 3.2, look := Vector2.ZERO) -> void:
 	_clear()
 	var p: Dictionary = bt.map.prop_info[i]
 	var way := _open_side(p, back)
@@ -253,6 +256,8 @@ func _smash(name: String, i: int, back := 14.0, many := 1, sec := 3.2) -> void:
 			break
 		list.append(next)
 	_stand(p.x + way.x * back, p.z + way.y * back, atan2(-way.x, -way.y))
+	bt.rig.orbit += look.x
+	bt.rig.pitch_off += look.y
 	await wait(75)
 	_roll(name)
 	await seconds(0.8)
@@ -275,12 +280,15 @@ func _open_side(p: Dictionary, back: float) -> Vector2:
 	for k in 16:
 		var d := Vector2.from_angle(TAU * k / 16.0)
 		var n := 0.0
-		for i in bt.map.props_near(p.x + d.x * back, p.z + d.y * back):
+		for i in bt.map.props_near(p.x + d.x * back * 0.7, p.z + d.y * back * 0.7, 3):
 			var q: Dictionary = bt.map.prop_info[i]
 			if bt.map.props[i] == null or q == p:
 				continue
 			n += maxf(0.0, 9.0 - Vector2(q.x - p.x - d.x * back, q.z - p.z - d.y * back).length())
 			n += maxf(0.0, 6.0 - Vector2(q.x - p.x - d.x * back * 1.6, q.z - p.z - d.y * back * 1.6).length())
+			if back > 25.0:          # 高的建築站得遠：中間也不要有樹籬擋著
+				for m: float in [0.35, 0.55, 0.75]:
+					n += maxf(0.0, 6.0 - Vector2(q.x - p.x - d.x * back * m, q.z - p.z - d.y * back * m).length()) * 2.0
 		n += absf(Gfx.height(p.x + d.x * back, p.z + d.y * back) - Gfx.height(p.x, p.z)) * 2.0
 		if n < score:
 			score = n
@@ -291,7 +299,9 @@ func _open_side(p: Dictionary, back: float) -> Vector2:
 func do_hedge() -> void: await _smash("hedge", _row("hedge"), 13.0, 3)
 func do_wall() -> void: await _smash("wall", _row("stone"), 13.0, 3)
 func do_crates() -> void: await _smash("crates", 44)
-func do_church() -> void: await _smash("church", 1688, 34.0)
+func do_church() -> void: await _smash("church", 1688, 38.0, 1, 5.0, LOW)
+func do_windmill() -> void: await _smash("windmill", 2454, 27.0, 1, 5.0, LOW * Vector2(-1, 1))
+func do_bunker() -> void: await _smash("bunker", 2401, 20.0, 1, 5.0)
 func do_grove() -> void: await _smash("grove", 217, 20.0)
 
 ## 找一排連著的（至少五塊），而且旁邊站得開
@@ -330,7 +340,11 @@ func do_smoke() -> void:
 	_roll("smoke")
 	await seconds(0.7)
 	pilot.controls.button_down.emit("smoke")
-	await seconds(3.0)
+	await seconds(2.2)
+	me.vel = Vector3.ZERO
+	for k in 150:                      # 放完往前走幾步：看煙牆留在原地、兩側一路拖出煙來
+		pilot.controls.stick = Vector2(0, -0.7) if k < 90 else Vector2.ZERO
+		await wait(1)
 
 func do_shell() -> void:
 	await _field()
@@ -340,6 +354,41 @@ func do_shell() -> void:
 		await seconds(0.7)
 		pilot.controls.button_down.emit("shell")
 	await seconds(1.4)
+
+## 一小段戰鬥，音樂照遊戲原本的大小開著：走路、機砲連射、主砲、敵方機槍與爆炸
+func do_fight() -> void:
+	await _field(5)
+	var u := _foe("mob_pz3", Vector3(3, 0, 34), PI * 0.8)
+	var mg := _foe("emp_fmg", Vector3(-16, 0, 34), PI)
+	await wait(75)
+	Game.settings.mus = 1.0
+	Sound.i.apply_settings()
+	Sound.i._music["combat"].seek(40.0)      # 新舊兩版從曲子的同一個地方開始
+	_roll("fight")
+	for k in 75:
+		pilot.controls.stick = Vector2(0, -0.6)
+		await wait(1)
+	pilot.controls.stick = Vector2.ZERO
+	_aim(u)
+	await seconds(0.8)
+	for k in 96:
+		_slot("gat").want = 0.21
+		await wait(1)
+	await seconds(0.4)
+	for k in 5:
+		bt.shots.fire(mg, mg.pos + Vector3(0, 1.2, -1.4), me.hull().center() + Vector3(2.4, -0.6, 0), 0.04, 200.0, 12.0, 0.1)
+		Gunfire.sound(mg.pos + Vector3(0, 1.2, -1.4), Gunfire.MG, false)
+		await seconds(0.12)
+	_slot("can").want = 1.0
+	await seconds(1.6)
+	bt.fx.boom(me.pos + Vector3(-9, 1, 20), 1.4)
+	for k in 60:
+		_slot("gat").want = 0.21
+		await wait(1)
+	await seconds(1.0)
+	_cut()
+	Game.settings.mus = 0.0
+	Sound.i.apply_settings()
 
 func do_missile() -> void:
 	await _field(5)

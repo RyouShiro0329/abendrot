@@ -1,6 +1,7 @@
 extends "res://tests/battle_case.gd"
 # 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲、
 # 提示音又短又不會疊在一起、長的呼嘯聲由真正在俯衝的飛機與落下的火箭發出、敵方電報的內容和戰場實況一致、空投的聲音由運輸機與箱子發出、安裝炸藥中斷就沒聲音。
+# 背景音樂永遠墊在槍砲聲底下、三首一樣大、座機的機砲聽得到（主人 2026-12-28：「背景音樂存在感太強烈」「我的機砲沒有音效」）。
 # 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量，網頁版的限制在 web-sound.mjs。
 
 func cases() -> void:
@@ -10,6 +11,7 @@ func cases() -> void:
 	_guard()
 	_files()
 	_order()
+	await _balance()
 	await _no_case()
 	await _alerts()
 	await _charge()
@@ -66,7 +68,7 @@ func _hush() -> void:
 ## 叫一次之後，最大聲的那個取樣開多大（線性）
 func _loud(shoot: Callable) -> float:
 	_hush()
-	Sound.i._gat_time.clear()
+	Sound.i._auto._guns.clear()
 	shoot.call()
 	var top := 0.0
 	for p in Sound.i._pool:
@@ -74,14 +76,94 @@ func _loud(shoot: Callable) -> float:
 			top = maxf(top, db_to_linear(p.volume_db))
 	return top
 
+## 座機比真正聽起來多響（機砲和主砲是不同的錄音，不能只看音量開多大）；敵方火砲用同一批錄音，比音量就好
 func _order() -> void:
-	for own: bool in [true, false]:
-		var at := Sound.i.listener if own else Sound.i.listener + Vector3(60, 0, 0)
-		var got := [Gunfire.MG, Gunfire.AUTO, Gunfire.LIGHT, Gunfire.MEDIUM, Gunfire.HEAVY].map(func(t: int) -> float: return _loud(Gunfire.sound.bind(at, t, own)))
-		var ok := true
-		for i in 4:
-			ok = ok and got[i + 1] > got[i] * 1.1
-		say(ok, "口徑越大越響（%s）" % ("座機" if own else "敵方 60 公尺"), "機槍、機砲、輕砲、中口徑、重砲：" + "、".join(got.map(func(x: float) -> String: return "%.2f" % x)))
+	var own := {}
+	for k: Array in [["標準機砲", _gat.bind(0.07)], ["高速機砲", _gat.bind(0.045)], ["重型機砲", _gat.bind(0.125)], ["短砲", Sound.i.cannon.bind(Sound.i.listener, 1.0)], ["長砲", Sound.i.cannon.bind(Sound.i.listener, 1.15)]]:
+		own[k[0]] = _heard(k[1])
+	var gat: float = [own["標準機砲"], own["高速機砲"], own["重型機砲"]].max()
+	say(gat < own["短砲"] - 1.0 and own["短砲"] < own["長砲"], "口徑越大越響（座機）", "、".join(own.keys().map(func(k: String) -> String: return "%s %.1f" % [k, own[k]])) + " 分貝")
+	var at := Sound.i.listener + Vector3(60, 0, 0)
+	var got := [Gunfire.MG, Gunfire.AUTO, Gunfire.LIGHT, Gunfire.MEDIUM, Gunfire.HEAVY].map(func(t: int) -> float: return _loud(Gunfire.sound.bind(at, t, false)))
+	var ok := true
+	for i in 4:
+		ok = ok and got[i + 1] > got[i] * 1.1
+	say(ok, "口徑越大越響（敵方 60 公尺）", "機槍、機砲、輕砲、中口徑、重砲：" + "、".join(got.map(func(x: float) -> String: return "%.2f" % x)))
+
+func _gat(gap: float) -> void:
+	Sound.i.gatling(Sound.i.listener, true, gap)
+
+## 開一次火，聽起來最響的 0.4 秒有幾分貝（同一種錄音有好幾份，取平均）
+func _heard(shoot: Callable) -> float:
+	var sum := 0.0
+	for i in 6:
+		_hush()
+		Sound.i._auto._guns.clear()
+		shoot.call()
+		var top := -99.0
+		for p in Sound.i._pool:
+			if p.playing:
+				top = maxf(top, _level(p.stream, p.volume_db)[1])
+		sum += top
+	return sum / 6.0
+
+## 手機喇叭放得出來的部分（濾掉 350 Hz 以下）有多響（分貝）。整段隔一陣子取一小段來量；回傳 [平均, 最響的 0.4 秒]
+func _level(st: AudioStream, db: float) -> Array:
+	const RATE := 11025.0
+	var pb := st.instantiate_playback()
+	var skip := AudioServer.get_mix_rate() / RATE
+	var win := int(RATE * 0.4)
+	var total := 0.0
+	var top := 0.0
+	var n := 0
+	var at := 0.0
+	var step := maxf(0.4, st.get_length() / 40.0)
+	while at < st.get_length():
+		pb.start(at)
+		var x := pb.mix_audio(skip, win)
+		var low := 0.0
+		var low2 := 0.0
+		var sum := 0.0
+		for v in x:
+			low += (v.x - low) * 0.18            # 兩級，350 Hz
+			low2 += (v.x - low - low2) * 0.18
+			sum += (v.x - low - low2) * (v.x - low - low2)
+		sum /= win
+		total += sum
+		top = maxf(top, sum)
+		n += 1
+		at += step
+	return [linear_to_db(sqrt(total / n)) + db, linear_to_db(sqrt(top)) + db]
+
+func _balance() -> void:
+	var s := Sound.i
+	var tune := {}
+	for k: String in ["combat", "base"]:
+		s.music(k)
+		for i in 240:                    # 等淡入完
+			s._process(1.0 / 30.0)
+		tune[k] = _level(s._music[k].stream, s._music[k].volume_db)
+	s.victory()
+	tune["win"] = _level(s._music["win"].stream, s._music["win"].volume_db)
+	(s._music["win"] as AudioStreamPlayer).stop()
+	s.music("combat")
+	for i in 240:
+		s._process(1.0 / 30.0)
+	s.cannon(s.listener, 1.0)            # 開火的時候音樂自動讓開（主人 2026-12-28 選的甲）
+	for i in 15:
+		s._process(1.0 / 30.0)
+	var low := _level(s._music["combat"].stream, s._music["combat"].volume_db)
+	var gun := {"主砲": _heard(s.cannon.bind(s.listener, 1.0)), "標準": _heard(_gat.bind(0.07)), "高速": _heard(_gat.bind(0.045)), "重型": _heard(_gat.bind(0.125))}
+	_hush()
+	var avg := [low[0], tune.base[0], tune.win[0]]
+	say(avg.max() - avg.min() < 5.0, "交火時的戰場音樂和基地、勝利兩首差不多大聲", "戰場（交火時）、基地、勝利 " + "、".join(avg.map(func(x: float) -> String: return "%.1f" % x)) + " 分貝")
+	say(gun["標準"] > low[0] + 6.0 and gun["高速"] > low[0] + 6.0 and gun["重型"] > low[0] + 6.0 and gun["主砲"] > tune.combat[1], "開火時音樂讓開，座機的機砲比它大聲 6 分貝以上；主砲比音樂沒讓開時最響的地方還響",
+		"音樂平常 %.1f（最響 %.1f）、開火時 %.1f；%s 分貝" % [tune.combat[0], tune.combat[1], low[0], "、".join(gun.keys().map(func(k: String) -> String: return "%s %.1f" % [k, gun[k]]))])
+	_hush()
+	for i in 240:
+		s._process(1.0 / 30.0)
+	var back := _level(s._music["combat"].stream, s._music["combat"].volume_db)
+	say(low[0] < tune.combat[0] - 5.0 and absf(back[0] - tune.combat[0]) < 0.5, "停火之後音樂自己回到原本的大小", "開火時 %.1f、停火 8 秒後 %.1f 分貝" % [low[0], back[0]])
 
 ## 主砲開火只有砲聲，之後 1 秒內不會再響別的（主人 2026-12-28：不要有任何落彈殼聲）
 func _no_case() -> void:
@@ -339,6 +421,32 @@ func _reports() -> void:
 	for m: Unit in mates[2].members:
 		m.alive = true
 	say(Morse.sent == ["KR PZ " + said, "R PZ " + said], "別隊回覆「收到」：複誦聽到的那一格，已經被打光的隊伍不回", str(Morse.sent))
+	# 發現座機後隔一秒才發報，不和命中聲疊在一起；這一秒內整隊被打光就不發，別隊也不回（主人 2026-12-29：「改成隔一秒」）
+	var late := []
+	var both := 0                                 # 活著的那次：自己發一段、鄰隊回一段
+	for dead: bool in [false, true]:
+		await seconds(6.0)                        # 前面排隊的都發完
+		both = Morse.sent.size()
+		for q: Squad in ai.squads:
+			q.fighting = q not in mates.slice(0, 2)
+		Morse._free_at = 0.0
+		Morse.sent.clear()
+		Sound.i._radio.stop()
+		Sound.i.played.erase("電報")
+		ai.alert(first)
+		if dead:
+			for m: Unit in mates[0].members:
+				m.alive = false
+		var gap := -1.0
+		for i in 240:
+			if int(Sound.i.played.get("電報", 0)) > 0:
+				gap = i / 30.0
+				break
+			await wait(1)
+		late.append(gap)
+	for m: Unit in mates[0].members:
+		m.alive = true
+	say(late[0] >= 0.95 and late[0] <= 1.1 and late[1] < 0.0 and both == 2 and Morse.sent.size() == 1, "發現座機後隔一秒才發報；一秒內就被打光的隊伍不發，也沒有人回", "%.2f 秒，連鄰隊回覆共 %d 段；被打光的那次 %s" % [late[0], both, "沒有電報" if late[1] < 0.0 else "%.2f 秒響了" % late[1]])
 	# 三、報給砲兵的位置翻譯回來，離座機不到一格細位置（10 公尺）
 	var far := 0.0
 	for i in 200:

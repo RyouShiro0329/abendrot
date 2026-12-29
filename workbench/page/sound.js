@@ -20,7 +20,8 @@ export class Mixer {
     for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, m = Math.abs(x); k[i] = m < .8 ? x : Math.sign(x) * (.8 + .18 * Math.tanh((m - .8) / .18)); }
     w.curve = k; a.connect(p).connect(w).connect(c.destination); return this.bus = a;
   }
-  level(t) { const o = this.opt; return t === 'battle' ? (o.war ? .8 : 0) : t === 'base' ? (o.solo ? 0 : 1) : t === this.pick ? (o.far ? .386 : 1) : 0; }
+  plain() { if (!this.raw_out) { this.raw_out = this.ctx.createGain(); this.raw_out.connect(this.ctx.destination); } return this.raw_out; }      // 整段實況已經過遊戲的防破音，直接放
+  level(t) { const o = this.opt; return t === 'battle' ? (o.war && !this.item.mix ? .8 : 0) : t === 'base' ? (o.solo ? 0 : 1) : t === this.pick ? (o.far ? .386 : 1) : 0; }
   /* .386＝遊戲的距離衰減 (1.12 - 100/170)^1.5，也就是 100 公尺外 */
   mix() { if (this.live) for (const t in this.live.g) this.live.g[t].gain.setTargetAtTime(this.level(t), this.ctx.currentTime, .012); }
   choose(v) { this.pick = v; this.mix(); if (!this.on) return this.play(); this.onchange(); }
@@ -52,7 +53,7 @@ export class Mixer {
     this.cut(); const c = this.ctx, t0 = c.currentTime + .02, lag = Math.min(.3, c.outputLatency || c.baseLatency || 0), live = {g: {}, s: [], t0, sec};
     for (const t of [...this.tracks(this.item), 'battle']) {
       const b = this.buf.get(this.url(this.item.id, t)); if (!b) continue;
-      const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = t === 'battle'; g.gain.value = this.level(t); s.connect(g).connect(this.out());
+      const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = t === 'battle'; g.gain.value = this.level(t); s.connect(g).connect(this.item.mix ? this.plain() : this.out());
       s.start(t0, Math.min(b.duration, Math.max(0, sec + .02 + lag))); live.g[t] = g; live.s.push(s);
     }
     this.live = live; this.onchange();

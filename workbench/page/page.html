@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>往日餘暉工作台</title>
-<meta name="claude:search" content="遊戲的聲音與模型工作台。聲音頁把每個音效配著遊戲實際錄下的畫面播放，可以在候選之間切換並選定；模型頁用遊戲同一套像素畫風轉著看每一台單位，點部位留話；最後一次送出。深褐底、米色字、像素字型。">
+<meta name="claude:search" content="遊戲的聲音、畫面與模型工作台。聲音頁把每個音效配著遊戲實際錄下的畫面播放，可以在候選之間切換並選定；畫面頁把同一個場面的新舊兩版一起播，隨時互換；模型頁用遊戲同一套像素畫風轉著看每一台單位，點部位留話；最後一次送出。深褐底、米色字、像素字型。">
 <style>__CSS__</style>
 </head>
 <body>
-<header><nav id="tabs" aria-label="分頁"><button data-t="sound">聲音<i hidden></i></button><button data-t="model">模型<i hidden></i></button><button data-t="send">送出<i hidden></i></button></nav></header>
+<header><nav id="tabs" aria-label="分頁"><button data-t="sound">聲音<i hidden></i></button><button data-t="look">畫面<i hidden></i></button><button data-t="model">模型<i hidden></i></button><button data-t="send">送出<i hidden></i></button></nav></header>
 <p id="boot">載入中…</p>
 <main id="soundList" hidden></main>
 
@@ -16,12 +16,12 @@
   <div class="split">
   <div class="film">
     <video id="video" muted playsinline preload="auto" width="800" height="360"></video>
-    <button id="big" aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg></button>
+    <button id="big" class="big" aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg></button>
     <div id="seek"><i></i></div>
   </div>
   <div class="body">
     <h1 id="sName"></h1><p id="sWhen" class="dim"></p><p id="sWas" class="dim" hidden></p>
-    <div class="btns tog" role="group" aria-label="怎麼聽"><button id="solo">只聽這個</button><button id="war">加戰場背景聲</button><button id="far">100 公尺外</button><button id="loop">重複播</button><button id="blind">盲聽</button></div>
+    <div class="btns tog" role="group" aria-label="怎麼聽"><button id="solo">只聽這個</button><button id="war">加戰場聲與音樂</button><button id="far">100 公尺外</button><button id="loop">重複播</button><button id="blind">盲聽</button></div>
     <div id="cards"></div>
     <p id="sMsg" class="msg" role="status"></p>
     <div class="btns"><button id="none">都不要，再找</button><button id="want">想換掉這個聲音</button></div>
@@ -29,6 +29,27 @@
   </div>
   </div>
   <nav class="foot"><button id="sBack">清單</button><button id="sPrev">上一個</button><button id="sNext">下一個</button></nav>
+</main>
+
+<main id="lookList" hidden></main>
+
+<main id="lookOne" hidden>
+  <div class="split">
+  <div class="film" id="lFilm">
+    <div class="pair"><video id="lOldV" playsinline preload="auto" width="800" height="360"></video><video id="lNewV" playsinline preload="auto" width="800" height="360"></video></div>
+    <button id="lBig" class="big" aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg></button>
+  </div>
+  <div class="body">
+    <label class="sl">時間<input type="range" id="lSeek" min="0" max="1000" step="1" value="0"></label>
+    <div class="btns two" role="group" aria-label="新舊比較"><button id="lOld">現在的</button><button id="lNew">新的</button></div>
+    <div class="btns tog" role="group" aria-label="怎麼看"><button id="lSlow">慢速播放</button><button id="lLoop">重複播</button></div>
+    <h1 id="lName"></h1><p id="lWhen" class="dim"></p><p id="lAsk" class="ask"></p>
+    <div class="btns two"><button id="l_yes">用新的</button><button id="l_fix">新的再改</button><button id="l_keep">維持現在的</button></div>
+    <p id="lMsg" class="msg" role="status"></p>
+    <input type="text" id="lNote" aria-label="備註" placeholder="備註（可不填），例如：煙再濃一點" autocomplete="off">
+  </div>
+  </div>
+  <nav class="foot"><button id="lBack">清單</button><button id="lPrev">上一個</button><button id="lNext">下一個</button></nav>
 </main>
 
 <main id="modelList" hidden></main>
@@ -53,7 +74,7 @@
 
 <main id="send" hidden>
   <h1>送出</h1>
-  <p id="sendSum"></p><p id="sendRest" class="dim"></p>
+  <p id="sendSum"></p><p id="sendRest" class="dim"></p><div id="sendLeft" class="btns tog"></div>
   <div class="btns"><button id="go" class="gobtn">送出給露涅希亞</button><button id="copy">複製結果</button></div>
   <p id="sendMsg" class="msg" role="status"></p>
   <div id="sendList"></div>

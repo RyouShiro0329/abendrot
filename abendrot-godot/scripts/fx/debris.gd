@@ -84,7 +84,7 @@ func _process(dt: float) -> void:
 			if p.vel.y < -3.0 and fx:
 				fx.splinter(p.node.global_position, 3, Color(0.5, 0.42, 0.3), 2.5, 0.1)
 				if Sound.i:
-					Sound.i.step(p.node.global_position, 0.6)
+					Sound.i.play("thud", 0.25, 1.1, p.node.global_position)
 			p.touched = true
 			p.vel = Vector3(p.vel.x * 0.5, -p.vel.y * 0.3, p.vel.z * 0.5)
 			p.spin *= 0.45

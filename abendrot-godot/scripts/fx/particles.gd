@@ -75,10 +75,11 @@ func warm(on: bool) -> void:
 func _show() -> void:
 	_mm.visible_instance_count = capacity if _clock < _last_end else (1 if _warming else 0)
 
-## 座機前面的煙塵看得穿：distance＝鏡頭到座機多遠（0＝不用）。戰場每幀設定
-func see_through(distance: float) -> void:
+## 擋在鏡頭和座機中間的煙塵看得穿：distance＝鏡頭到座機多遠（0＝不用）、at＝座機的位置。戰場每幀設定
+func see_through(distance: float, at := Vector3.ZERO) -> void:
 	for m in _mats:
 		m.set_shader_parameter("veil", distance)
+		m.set_shader_parameter("veil_at", at)
 
 ## 加一顆粒子
 func add(d: Dot) -> void:

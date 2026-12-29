@@ -1,9 +1,9 @@
 // 存檔：先存在這支手機，連得上頁面的資料庫就再存一份；同一筆照時間先後，新的贏。
-// 三種資料：sound/<項目>、model/<檔名>、pins/<編號>；送出時另外寫 meta/submit。
-const KEY = 'abendrot-workbench', KINDS = ['sound', 'model', 'pins'];
+// 四種資料：sound/<項目>、model/<檔名>、pins/<編號>、look/<場面>；送出時另外寫 meta/submit。
+const KEY = 'abendrot-workbench', KINDS = ['sound', 'model', 'pins', 'look'];
 
 export class Store {
-  constructor(onchange) { this.on = onchange; this.S = {sound: {}, model: {}, pins: {}, sent: 0}; this.db = null; this.line = {}; this.state = 'wait'; try { const k = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const x of KINDS) Object.assign(this.S[x], k[x]); this.S.sent = k.sent || 0; } catch {} }
+  constructor(onchange) { this.on = onchange; this.S = {...Object.fromEntries(KINDS.map(k => [k, {}])), sent: 0}; this.db = null; this.line = {}; this.state = 'wait'; try { const k = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const x of KINDS) Object.assign(this.S[x], k[x]); this.S.sent = k.sent || 0; } catch {} }
   keep() { try { localStorage.setItem(KEY, JSON.stringify(this.S)); } catch {} }
   get(kind, id) { return this.S[kind][id] || {}; }
   put(kind, id, part) { this.S[kind][id] = {...this.S[kind][id], ...part, at: Date.now()}; this.keep(); this.push(kind, id); this.on(); }
@@ -18,7 +18,7 @@ export class Store {
     if (!this.db) return this.set('local');
     try {
       const got = await Promise.all([...KINDS, 'meta'].map(k => this.db.collection(k).get()));
-      got[3].docs.forEach(d => { if (d.id === 'submit') this.S.sent = Math.max(this.S.sent, Number(d.data().at) || 0); });
+      got[KINDS.length].docs.forEach(d => { if (d.id === 'submit') this.S.sent = Math.max(this.S.sent, Number(d.data().at) || 0); });
       KINDS.forEach((kind, i) => {
         const seen = {};
         got[i].docs.forEach(d => { const v = d.data(); seen[d.id] = v.at || 0; if ((v.at || 0) > (this.S[kind][d.id]?.at || 0)) this.S[kind][d.id] = v; });

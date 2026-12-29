@@ -35,7 +35,8 @@ function convBL(b64) {
   return out;
 }
 {
-  const keys = Object.keys(BL), blobs = keys.map(k => convBL(BL[k]));
+  const keys = Object.keys(BL).filter(k => !k.startsWith('k_')),      // k_＝舊 Pak 88，只有舊版網頁還在用
+     blobs = keys.map(k => convBL(BL[k]));
   let dir = 8; for (const k of keys) dir += 1 + Buffer.byteLength(k) + 8;
   dir = pad4(dir);
   const total = dir + blobs.reduce((a, b) => a + pad4(b.length), 0);
@@ -153,7 +154,7 @@ function dumpUnit(file, make) {
 }
 
 /* ---- 三、單位清單 ---- */
-// 和舊版 game.js 的 TY 同一份、同一個順序（序號就是地圖資料裡小隊用的單位序號）。
+// 順序就是序號，地圖資料裡的小隊用它指單位。刪掉一種時由別種補上空出來的號碼（2026-12-28 主人刪掉舊 Pak 88，由哨站補上），改完要重跑 build_map.py。
 // 種類代號：''＝掘墓者、u＝送葬者、t＝戰車、a＝榴彈砲、g＝機槍碉堡、h＝驅逐戰車、k＝反戰車砲、q＝四聯防空砲、s＝偵察機甲、z＝刺蝟、
 // c＝指揮機、v＝大黃蜂、w＝三叉戟、d＝蚊式無人機、b＝禿鷹轟炸機、n＝蜘蛛、r＝裝甲列車車廂、y＝設施、o＝飛彈發射井、j＝雷達站、i＝諸神黃昏、
 // e＝接管火砲與工事（emplace.js）、m＝機動載具（mobile.js）
@@ -161,13 +162,12 @@ const {EMP, emplace} = await import('../../abendrot-game/emplace.js');
 const {MOB, vehicle} = await import('../../abendrot-game/mobile.js');
 const P = MD.PAL;
 const TY = [[P.slate, 'Totengräber Ausf.A', ''], [P.rust, 'Totengräber Ausf.B', ''], [P.moss, 'Bestatter', 'u'], [P.slate, 'Grabwächter', 't'], [P.conc, EMP.wach.n, 'e', {id: 'wach'}], [P.conc, EMP.mgb.n, 'e', {id: 'mgb'}],
-  [P.rust, 'Totengräber Ausf.C', '', {msl: 1}], [P.slate, 'Grabwächter Ausf.R', 't', {msl: 1}], [P.moss, 'Fallbeil', 'h'], [P.slate, 'Pak 88', 'k'], [P.slate, EMP.q151.n, 'e', {id: 'q151'}], [P.moss, 'Totengräber Ausf.D', '', {how: 1}],
+  [P.rust, 'Totengräber Ausf.C', '', {msl: 1}], [P.slate, 'Grabwächter Ausf.R', 't', {msl: 1}], [P.moss, 'Fallbeil', 'h'], [P.conc, EMP.wachp.n, 'e', {id: 'wachp'}], [P.slate, EMP.q151.n, 'e', {id: 'q151'}], [P.moss, 'Totengräber Ausf.D', '', {how: 1}],
   [P.moss, 'Späher', 's'], [P.rust, 'Igel', 'z'], [P.slate, 'Dirigent', 'c'], [P.slate, 'Hornisse', 'v'], [P.moss, 'Dreizack', 'w'], [P.rust, 'Mücke', 'd'], [P.slate, 'Geier', 'b'], [P.moss, 'Spinne', 'n'],
   [P.slate, 'Panzerlok', 'r', {sub: 'L'}], [P.slate, 'Geschützwagen', 'r', {sub: 'G'}], [P.slate, 'Raketenwagen', 'r', {sub: 'M'}], [P.slate, 'Flakwagen', 'r', {sub: 'F'}],
   [P.conc, 'Treibstofflager', 'y'], [P.conc, 'Raketensilo', 'o'], [P.slate, 'Radarstation', 'j'], [P.slate, 'Götterdämmerung', 'i'], [P.conc, 'Flugzeughalle', 'y', {sub: 'H'}], [P.conc, 'Gefechtsstand', 'y', {sub: 'L'}],
   ...['c677', 'h669', 'r667', 'tbmg', 'tbmo', 'tbr35', 'fmg', 'gw34', 'ost', 'm272', 'fcp', 'pak43', 'pak40', 'nw41', 'fv38', 'opel', 'flak88', 'lefh', 'sfh', 'battgen'].map(id => [P.conc, EMP[id].n, 'e', {id}]),
-  ...Object.keys(MOB).map(id => [P.slate, MOB[id].n.split(' ')[0], 'm', {id}]),
-  [P.conc, EMP.wachp.n, 'e', {id: 'wachp'}]];
+  ...Object.keys(MOB).map(id => [P.slate, MOB[id].n.split(' ')[0], 'm', {id}])];
 const make = (s, [C, n, k, o]) =>
   k == 'i' ? MD.goetter(s, C, n) : k == 'o' ? MD.silo(s, C, n) : k == 'j' ? MD.radar(s, C, n) : k == 'r' ? MD.zugCar(s, C, n, o.sub)
   : k == 'y' ? (o && o.sub == 'H' ? MD.hangar(s, C, n) : o && o.sub == 'L' ? MD.leitstand(s, C, n) : MD.depot(s, C, n))

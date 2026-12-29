@@ -36,7 +36,7 @@ const WHO := {
 const DOT := 0.04                 # 一個點幾秒（每分鐘 30 個字，熟練報務員的速度）。劃＝三個點；同一個字母裡隔一個點、字母之間三個、單字之間七個
 const EDGE := 0.005               # 每一聲的頭尾漸強漸弱，不然會有爆音
 const VOLUME := 0.055
-const MAX_WAIT := 4.0             # 頻道忙，要等超過幾秒就不發了
+const MAX_WAIT := 5.0             # 頻道忙，要等超過幾秒就不發了
 const RATE := 22050
 
 static var sent: Array[String] = []   # 開發用：最近發過的電報
@@ -44,13 +44,13 @@ static var _free_at := 0.0            # 頻道什麼時候空出來（Sound 的�
 static var _parts := {}               # 音高 → [點, 劃] 的波形，組電報時直接接起來
 
 ## 回報一件事。what＝CONTACT、ROGER、POSITION、READY；who＝誰（見 who()）；at＝在哪裡；squad＝哪一隊發的（同一隊音高固定，聽得出是同一台發報機）；
-## after＝至少幾秒後才開始；count＝出動幾台
-static func report(what: String, who: String, at: Vector3, squad: String, after := 0.0, count := 1) -> bool:
+## after＝至少幾秒後才開始；count＝出動幾台；ready＝輪到自己發的時候再問一次還發不發得出來（整隊被打光就不發）
+static func report(what: String, who: String, at: Vector3, squad: String, after := 0.0, count := 1, ready := Callable()) -> bool:
 	var cell := MapGeo.cell_of(at)
 	var words := [what, who if count < 2 else "%d%s" % [count, who], MapGeo.cell_name(cell.x, cell.y)]
 	if what == POSITION:
 		words.append(MapGeo.cell_spot(at))
-	return send(" ".join(words), squad, after)
+	return send(" ".join(words), squad, after, ready)
 
 static func who(u: Unit) -> String:
 	if u.data.get("air", false):
@@ -63,7 +63,7 @@ static func who(u: Unit) -> String:
 			return k
 	return "STP" if u.is_static else "PZ"
 
-static func send(text: String, squad := "", after := 0.0) -> bool:
+static func send(text: String, squad := "", after := 0.0, ready := Callable()) -> bool:
 	var s := Sound.i
 	if s == null or _free_at - s.clock() > MAX_WAIT:
 		return false
@@ -72,7 +72,7 @@ static func send(text: String, squad := "", after := 0.0) -> bool:
 	sent.append(text)
 	if sent.size() > 30:
 		sent.pop_front()
-	s.radio(_stream(text, pitch(squad)), VOLUME, wait)
+	s.radio(_stream(text, pitch(squad)), VOLUME, wait, ready)
 	return true
 
 static func pitch(squad: String) -> float:

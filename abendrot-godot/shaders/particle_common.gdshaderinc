@@ -5,7 +5,8 @@
 // 種類：0 煙塵、1 閃光、2 火花曳線、3 火焰
 #include "common.gdshaderinc"
 uniform float clock;
-uniform float veil = 0.;   // 鏡頭到座機的距離（0＝不用）。比這更近的煙塵會擋住座機，改成稀疏的網點讓人看得穿
+uniform float veil = 0.;   // 鏡頭到座機的距離（0＝不用）。比這更近、又真的擋在座機前面的煙塵，改成稀疏的網點讓人看得穿
+uniform vec3 veil_at;      // 座機的位置。往旁邊偏開的煙沒有擋到，照原本的樣子畫
 varying vec2 v_u;
 varying vec4 v_c;
 varying vec4 v_m;   // 旋轉、種類、種子、拉長
@@ -29,7 +30,12 @@ void vertex() {
 		v_c = vec4(mod(b.y, 256.), mod(floor(b.y / 256.), 256.), floor(b.y / 65536.), al * 255.) / 255.;
 		v_m = vec4(a.y, kind, seed, a.y);
 		vec4 v = VIEW_MATRIX * vec4(pos, 1.);
-		v_thin = kind < .5 && veil > 0. ? mix(.3, 1.01, smoothstep(veil - 1., veil + 2., -v.z)) : 1.01;
+		v_thin = 1.01;
+		if (kind < .5 && veil > 0.) {
+			vec3 me = (VIEW_MATRIX * vec4(veil_at, 1.)).xyz;
+			float aside = length(v.xy * me.z / min(v.z, -.1) - me.xy) - size * .45 * me.z / min(v.z, -.1);   // 這團煙的邊緣在畫面上離座機多遠（換算成座機那個距離的公尺）
+			v_thin = mix(.3, 1.01, max(smoothstep(veil - 1., veil + 2., -v.z), smoothstep(1.6, 3.2, aside)));
+		}
 		vec2 q = VERTEX.xy * size;
 		if (kind > 1.5 && kind < 2.5) {   // 曳線：順著速度方向拉長
 			vec3 d3 = (VIEW_MATRIX * vec4(vel, 0.)).xyz; d3 /= length(d3) + 1e-5;

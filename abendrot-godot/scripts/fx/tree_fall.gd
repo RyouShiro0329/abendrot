@@ -290,7 +290,7 @@ func _thud(f: Fall) -> void:
 	if Sound.i and f.leafy and f.cracks > 0:
 		Sound.i.play("timber", maxf(0.5, size), f.pitch, at)
 	elif Sound.i:                          # 桿子，或同時倒太多棵：只有一聲悶響
-		Sound.i.step(at, size)
+		Sound.i.play("thud", 0.5 * size, 0.95, at)
 	if fx and f.leafy:
 		for k in 4:
 			var p := f.hinge + along * f.length * (0.45 + 0.15 * k)

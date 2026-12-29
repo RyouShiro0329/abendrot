@@ -1,6 +1,6 @@
 // 把工作台網頁組成一個資料夾，直接拿去更新頁面。
 // 用法：node workbench/tools/page.mjs 模型資料夾 聲音資料夾 輸出資料夾 [--thumbs]
-//   模型資料夾：export_models.gd 的輸出；聲音資料夾：pack.py 的輸出（v/、a/、data.json）
+//   模型資料夾：export_models.gd 的輸出；聲音資料夾：pack.py 和 pack_look.py 的輸出（v/、a/、data.json、look.json）
 //   --thumbs：重畫模型縮圖（用工作台自己的畫面拍，約一分鐘）；模型有增減或改過才需要
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import {execFileSync} from 'node:child_process'; import {createRequire} from 'node:module'; import {fileURLToPath} from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), bench = path.dirname(here), root = path.dirname(bench), nm = path.join(root, 'abendrot-game/node_modules');
@@ -10,13 +10,13 @@ const copy = (a, b) => { const s = fs.statSync(a); if (!fs.existsSync(b) || fs.s
 for (const f of fs.readdirSync(models)) if (/\.bin$/.test(f)) copy(path.join(models, f), path.join(out, 'm', f));
 const list = JSON.parse(fs.readFileSync(path.join(models, 'models.json'), 'utf8')); fs.writeFileSync(path.join(out, 'm/models.json'), JSON.stringify(list));
 for (const d of ['v', 'a']) for (const f of fs.readdirSync(path.join(sounds, d))) copy(path.join(sounds, d, f), path.join(out, d, f));
-copy(path.join(sounds, 'data.json'), path.join(out, 'data.json')); copy(path.join(bench, 'review.json'), path.join(out, 'review.json'));
+for (const f of ['data.json', 'look.json']) copy(path.join(sounds, f), path.join(out, f)); copy(path.join(bench, 'review.json'), path.join(out, 'review.json'));
 
 const esbuild = createRequire(path.join(nm, 'x.js'))('esbuild');
 const js = esbuild.buildSync({entryPoints: [path.join(src, 'app.js')], bundle: true, minify: true, write: false, format: 'iife', charset: 'utf8', target: 'es2021', alias: {three: path.join(nm, 'three/build/three.module.min.js')}}).outputFiles[0].text;
 const page = fs.readFileSync(path.join(src, 'page.html'), 'utf8'), css = fs.readFileSync(path.join(src, 'style.css'), 'utf8');
 // 像素字型只帶用得到的字
-const text = page + fs.readFileSync(path.join(src, 'app.js'), 'utf8') + ['data.json', 'review.json', 'm/models.json'].map(f => fs.readFileSync(path.join(out, f), 'utf8')).join('') + '0123456789（）「」、。，：；？！　';
+const text = page + ['app.js', 'look.js'].map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('') + ['data.json', 'look.json', 'review.json', 'm/models.json'].map(f => fs.readFileSync(path.join(out, f), 'utf8')).join('') + '0123456789（）「」、。，：；？！　';
 const parts = new Set([...text]);
 for (const f of fs.readdirSync(path.join(out, 'm'))) if (f.endsWith('.bin')) { const b = fs.readFileSync(path.join(out, 'm', f)), h = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))); for (const p of Object.values(h.parts || {})) for (const c of p.n || '') parts.add(c); }
 const tmp = fs.mkdtempSync('/tmp/bench-'); fs.writeFileSync(tmp + '/t.txt', [...parts].join(''));

@@ -122,7 +122,7 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 		var node: Node3D = map.props[i]
 		var is_flora_grove: bool = is_equal_approx(float(p.r), 3.2) and str(p.kind) == "solid"
 		if p.kind == "solid" and not is_flora_grove and float(p.r) >= 3.5 and node is MeshInstance3D and (node as MeshInstance3D).mesh and node.is_inside_tree():
-			_obb_push(u, radius, node.global_transform, (node as MeshInstance3D).mesh.get_aabb())
+			_obb_push(u, radius, node.global_transform, p.get("box", (node as MeshInstance3D).mesh.get_aabb()))
 			continue
 		var d := maxf(Vector2(dx, dz).length(), 0.001)
 		var m: float = radius * 0.75 + float(p.r)

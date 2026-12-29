@@ -27,9 +27,6 @@
 - wooden_Door_slamming_small_room.wav，daboy291：https://freesound.org/s/138084/（空投箱落地：木箱落地）
 - Wood impact 1.wav，Adam_N：https://freesound.org/s/164587/（空投箱落地：箱裡的東西）
 - Metallic_Chain_Dropping_Onto_Wood.wav，mickyman5000：https://freesound.org/s/340534/（空投箱落地：吊鏈）
-- Mortar Shell Loading Slide 3，qubodup：https://freesound.org/s/854481/（換彈種）
-- Mortar Shots.flac，qubodup：https://freesound.org/s/184382/（煙幕彈）
-- hissing_gas - zischendes gas.wav，Taberius：https://freesound.org/s/327534/（煙幕彈）
 - windingOldAlarmClock.wav，tenkism：https://freesound.org/s/414260/（安裝炸藥：上發條）
 - Old alarm clock (ticking and ringing)，PlayPauseAndRewind：https://freesound.org/s/132340/（引爆倒數）
 - Welding_Electric Sparks.wav，weaveofkev：https://freesound.org/s/396240/（焊接）
@@ -37,9 +34,22 @@
 - Ratchet - Vlc - Tighten 1 short，ldezem：https://freesound.org/s/386204/（炸藥裝好）
 - Steel - Angle iron drop big，ldezem：https://freesound.org/s/386215/（維修完成）
 - Rattling drawer box，draftcraft：https://freesound.org/s/434333/（撿到備件）
+- 重物從高處砸在水泥地，AugustSandberg：https://freesound.org/s/270300/（打掉的零件、燈柱掉到地上）
 - cutting_tree.wav，fkurz：https://freesound.org/s/169127/（樹折斷、樹冠著地）
+
+煙幕彈、換彈種（smoke_0～2.ogg、breech_0～2.ogg，由 workbench/tools/cut_metal.py 剪成）
+主人 2026-12-28 在工作台選定。同一天照 FSD50K 附的授權資料與 Freesound 來源頁確認，全部是 CC0。
+
+- Heavy Mortar Artillery System and "FIRE!" voice commands，qubodup：https://freesound.org/s/162263/（煙幕彈：發射筒的悶響，只取砲聲）
+- Power hammer - Billeter Klunz 50kg - Exhaust vent end short，ldezem：https://freesound.org/s/386356/（煙幕彈：噗的一聲）
+- Firecracker，j1987：https://freesound.org/s/140716/（煙幕彈：噴煙）
+- Leg vise - Slide，ldezem：https://freesound.org/s/386195/（換彈種：推進去滑動）
+- shot and reload，deathnsorrow：https://freesound.org/s/149177/（換彈種：上鎖，不含槍聲）
+- Steel_On_Steel_Impacts_Many.wav，mickyman5000：https://freesound.org/s/340493/（換彈種）
+- metallic thumps.wav，eardeer：https://freesound.org/s/400866/（換彈種）
 
 電子合成音（mgE、ping、sand、type、siren、howl、bell、supply，由 tools/sound/mix_kept.py 產生）
 本專案自己算出來的波形，沒有外面的素材。主人 2026-12-28 試聽後指定。
 
-其他取樣（rf、hit、xboom、pd_6～9、brk、msl、step、whistle、click）由舊版 abendrot-game/snd.js 匯出，出處見舊版。
+建築倒塌的磨動聲（grind，由 tools/sound/mix_effects.py 從 pd_6 剪成循環）、xboom_1～3 與 click 開頭的空白也由同一支剪掉。
+其他取樣（rf、hit、xboom、pd_6、msl、step、whistle、click）由舊版 abendrot-game/snd.js 匯出，出處見舊版。

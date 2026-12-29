@@ -1,7 +1,8 @@
-// 工作台介面：聲音（挑候選、配著遊戲畫面聽）、模型（轉著看、點部位留話）、送出。
+// 工作台介面：聲音（挑候選、配著遊戲畫面聽）、畫面（新舊兩版互換，在 look.js）、模型（轉著看、點部位留話）、送出。
 import {Store} from './store.js';
 import {Mixer} from './sound.js';
 import {Stage} from './stage.js';
+import {Look} from './look.js';
 
 const $ = s => document.querySelector(s);
 const h = (tag, attr = {}, ...kids) => {                       // 文字一律當文字放進去，不當成標記
@@ -13,38 +14,44 @@ const TAG = {old: '現在的', a: '甲', b: '乙', c: '丙', d: '丁', e: '戊',
 const PLAY = 'M5 3v18l16-9z', STOP = 'M4 4h16v16H4z';
 const icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; };
 
-const D = {sound: null, model: null, review: []};
-const at = {tab: 'sound', sound: '', model: '', cat: ''};
+const D = {sound: null, model: null, review: [], look: []};
+const at = {tab: 'sound', sound: '', look: '', model: '', cat: ''};
 const store = new Store(fresh => { bar(); if (fresh) paint(true); else marks(); });
-let mixer, stage, blind = false, order = [];
+let mixer, stage, look, blind = false, order = [];
 
 /* ── 哪些還沒決定 ── */
 const cands = () => D.sound.items.filter(i => i.o.length > 1);
 const picked = i => { const e = store.get('sound', i.id); return e.rev === i.rev ? e.pick || '' : ''; };
+/* 第幾輪：定案的（done＝第幾輪定的）算下一輪；存檔裡是以前那幾輪的，就只留在「以前選過」，備註和「想換掉」不帶過來 */
+const round = i => i.rev ?? (i.done ? i.done + 1 : 0);
+const past = e => [...(e.log || []), ...(e.pick || e.note ? [{rev: e.rev || 1, label: e.label || '', note: e.note || ''}] : [])];
+const state = i => { const e = store.get('sound', i.id); return (e.rev ?? 0) >= round(i) ? e : {log: past(e)}; };
+const tell = (i, more) => { const e = store.get('sound', i.id); store.put('sound', i.id, {...((e.rev ?? 0) >= round(i) ? {} : {pick: '', label: '', note: '', want: false, log: past(e)}), name: i.name, ...(round(i) ? {rev: round(i)} : {}), ...more}); };
 const waitS = () => cands().filter(i => !picked(i));
 const judged = r => { const e = store.get('model', r.file); return e.rev === r.rev ? e.ok || '' : ''; };
 const waitM = () => D.review.filter(r => !judged(r));
 const pins = file => Object.entries(store.S.pins).filter(([, p]) => p.file === file && !p.gone).sort((a, b) => a[1].at - b[1].at);
-const news = () => ['sound', 'model', 'pins'].flatMap(k => Object.entries(store.S[k]).filter(([, e]) => (e.at || 0) > store.S.sent).map(([id, e]) => [k, id, e]));
+const news = () => ['sound', 'look', 'model', 'pins'].flatMap(k => Object.entries(store.S[k]).filter(([, e]) => (e.at || 0) > store.S.sent).map(([id, e]) => [k, id, e]));
 
 /* ── 上方分頁 ── */
 function bar() {
   if (!D.sound) return;
-  const n = {sound: waitS().length, model: waitM().length, send: news().length};
+  const n = {sound: waitS().length, look: look.wait().length, model: waitM().length, send: news().length};
   document.querySelectorAll('#tabs button').forEach(b => { const t = b.dataset.t; b.setAttribute('aria-current', at.tab === t ? 'page' : 'false'); b.querySelector('i').textContent = n[t] || ''; b.querySelector('i').hidden = !n[t]; });
 }
 function go(tab, id = '') {
-  leave(); mixer?.stop(); stage?.stop();
+  leave(); mixer?.stop(); look?.close(); stage?.stop();
   if (tab !== at.tab || id !== at[tab]) at.scroll = {...at.scroll, [at.tab + (at[at.tab] ? '1' : '0')]: scrollY};
   at.tab = tab; if (tab !== 'send') at[tab] = id; save(); bar(); paint();
   scrollTo(0, id ? 0 : at.scroll?.[tab + '0'] || 0);
 }
-const save = () => { try { localStorage.setItem('abendrot-workbench-at', JSON.stringify({tab: at.tab, sound: at.sound, model: at.model})); } catch {} };
+const save = () => { try { localStorage.setItem('abendrot-workbench-at', JSON.stringify({tab: at.tab, sound: at.sound, look: at.look, model: at.model})); } catch {} };
 function paint(keep) {
   const typing = document.activeElement?.matches?.('input,textarea'); if (keep && typing) return marks();
-  if (keep && (at.tab === 'sound' && at.sound || at.tab === 'model' && at.model)) return marks();
-  for (const v of ['soundList', 'soundOne', 'modelList', 'modelOne', 'send']) $('#' + v).hidden = true;
+  if (keep && (at.tab === 'sound' && at.sound || at.tab === 'look' && at.look || at.tab === 'model' && at.model)) return marks();
+  for (const v of ['soundList', 'soundOne', 'lookList', 'lookOne', 'modelList', 'modelOne', 'send']) $('#' + v).hidden = true;
   if (at.tab === 'sound') at.sound ? soundOne() : soundList();
+  else if (at.tab === 'look') { if (at.look) { show('lookOne'); look.open(at.look) || go('look'); } else look.list(show('lookList')); }
   else if (at.tab === 'model') at.model ? modelOne() : modelList();
   else sendPage();
 }
@@ -53,7 +60,7 @@ function leave() { document.activeElement?.blur?.(); }
 
 /* ── 聲音：清單 ── */
 function soundRow(i) {
-  const p = picked(i), e = store.get('sound', i.id), many = i.o.length > 1;
+  const p = picked(i), e = state(i), many = i.o.length > 1;
   const s = many ? (p ? '選了' + TAG[p] : '等您選') : e.want ? '想換掉' : '已定案';
   return h('button', {class: 'row' + (many && !p ? ' hot' : ''), onclick: () => go('sound', i.id)},
     h('img', {src: `v/${i.scene}.webp`, alt: '', loading: 'lazy', width: 400, height: 180}),
@@ -74,12 +81,12 @@ function soundOne() {
   $('#sName').textContent = i.name; $('#sWhen').textContent = i.when;
   $('#cards').replaceChildren(); mixer.set(i); order = i.o.map(o => o.v); if (blind && many) order.sort(() => Math.random() - .5);
   $('#cards').replaceChildren(...order.map((v, n) => card(i, i.o.find(o => o.v === v), n)));
-  $('#far').hidden = !i.far; $('#blind').hidden = !many; $('#none').hidden = !many; $('#want').hidden = many;
+  $('#far').hidden = !i.far; $('#solo').hidden = $('#war').hidden = !!i.mix; $('#blind').hidden = !many; $('#none').hidden = !many; $('#want').hidden = many;
   if (!i.far) mixer.opt.far = false;
-  const e = store.get('sound', i.id); $('#sNote').value = e.note || '';
+  const e = state(i); $('#sNote').value = e.note || '';
   $('#sNote').placeholder = many ? '備註（可不填），例如：太長、再小聲一點' : '想換成什麼感覺（可不填）';
   const all = D.sound.items, n = all.indexOf(i); $('#sPrev').disabled = n === 0; $('#sNext').disabled = n === all.length - 1;
-  const was = [...(e.log || []), ...(e.pick && e.rev !== i.rev ? [{rev: e.rev, label: e.label}] : [])]; $('#sWas').hidden = !was.length; $('#sWas').textContent = '以前選過：' + was.map(w => `第 ${w.rev} 輪 ${w.label}`).join('；');
+  const was = e.log || []; $('#sWas').hidden = !was.length; $('#sWas').textContent = '以前選過：' + was.map(w => `第 ${w.rev} 輪 ${w.label}${w.note ? '（' + w.note + '）' : ''}`).join('；');
   say('#sMsg', ''); marks();
 }
 const face = (o, n) => blind && order.length > 1 ? '第 ' + (n + 1) + ' 個' : TAG[o.v];
@@ -93,19 +100,19 @@ function card(i, o, n) {
 const fail = () => say('#sMsg', '這個聲音載入失敗，請再點一次。還是不行就重新整理。', true);
 function tap(v) { if (mixer.on && mixer.pick === v) mixer.stop(); else Promise.resolve(mixer.choose(v)).catch(fail); }
 function pick(v) {
-  const i = cur(), old = store.get('sound', i.id), log = old.pick && old.rev !== i.rev ? [...(old.log || []), {rev: old.rev, label: old.label}] : old.log || [];      // 換一輪候選時，上一輪選的留在紀錄裡
-  store.put('sound', i.id, {rev: i.rev, pick: v, name: i.name, log, label: v === 'none' ? TAG.none : TAG[v] + '：' + i.o.find(o => o.v === v).t});
+  const i = cur(); tell(i, {pick: v, label: v === 'none' ? TAG.none : TAG[v] + '：' + i.o.find(o => o.v === v).t});
   const next = waitS()[0]; say('#sMsg', v === 'none' ? '好，我再找別的。' : blind ? `選好了，這是「${TAG[v]}」。` : next ? '選好了。' : '都選完了，到「送出」按一下就好。');
 }
 function marks() {
   if (!D.sound) return;
   if (at.tab === 'sound' && at.sound) {
-    const i = cur(), p = i && picked(i), e = store.get('sound', at.sound);
+    const i = cur(), p = i && picked(i), e = i ? state(i) : {};
     document.querySelectorAll('#cards .card').forEach(c => { const v = c.dataset.v, k = c.querySelector('.pick'), on = p === v; c.classList.toggle('on', on); c.classList.toggle('live', mixer.pick === v && mixer.on); if (k) { k.textContent = on ? '已選' : '選這個'; k.setAttribute('aria-pressed', on); } c.querySelector('path').setAttribute('d', mixer.on && mixer.pick === v ? STOP : PLAY); });
     $('#none').setAttribute('aria-pressed', p === 'none'); $('#want').setAttribute('aria-pressed', !!e.want); $('#want').textContent = e.want ? '想換掉（已記下）' : '想換掉這個聲音';
     for (const k of ['solo', 'war', 'far', 'loop']) $('#' + k).setAttribute('aria-pressed', mixer.opt[k]); $('#blind').setAttribute('aria-pressed', blind);
     $('#big').hidden = mixer.on; waves();
   }
+  if (at.tab === 'look' && at.look) look.marks();
   if (at.tab === 'model' && at.model) modelMarks();
   if (at.tab === 'send') sendPage();
 }
@@ -188,20 +195,21 @@ const stepM = k => { const m = row(at.model), l = D.review.some(r => r.file === 
 
 /* ── 送出 ── */
 function lines() {
-  const s = [], m = [];
+  const s = [], l = [], m = [];
   for (const [k, , e] of news()) {
     if (k === 'sound') { if (e.pick || e.want || e.note) s.push(`${e.name || ''}：${e.pick ? e.label : e.want ? '想換掉' : '備註'}${e.note ? '（' + e.note + '）' : ''}`); }
+    else if (k === 'look') { const t = look.text(e); if (t) l.push(t); }
     else if (k === 'model') { if (e.ok || e.note) m.push(`${e.name || ''}：${e.ok === 'yes' ? '可以' : e.ok === 'fix' ? '要改' : '備註'}${e.note ? '（' + e.note + '）' : ''}`); }
     else if (!e.gone) m.push(`${e.name || ''} 的${e.part || ''}：${e.text}`);
   }
-  return [s, m];
+  return [['聲音', s], ['畫面', l], ['模型', m]].filter(q => q[1].length);
 }
-const report = () => { const [s, m] = lines(); return [s.length && '聲音\n' + s.join('\n'), m.length && '模型\n' + m.join('\n')].filter(Boolean).join('\n\n'); };
+const report = () => lines().map(([t, l]) => t + '\n' + l.join('\n')).join('\n\n'), count = () => lines().reduce((n, q) => n + q[1].length, 0);
 function sendPage() {
-  const box = show('send'), [s, m] = lines(), n = s.length + m.length, w = waitS().length, x = waitM().length;
+  const box = show('send'), n = count(), left = [['聲音', 'sound', waitS()], ['畫面', 'look', look.wait()], ['模型', 'model', waitM()]].flatMap(([t, k, l]) => l.map(i => h('button', {onclick: () => go(k, i.id ?? i.file)}, `${t}：${i.name ?? i.title}`)));
   $('#sendSum').textContent = n ? `這次有 ${n} 項要送出。` : '還沒有新的選擇或留言。';
-  $('#sendRest').textContent = w || x ? `還沒決定的：${[w && `聲音 ${w} 個`, x && `模型 ${x} 個`].filter(Boolean).join('、')}。沒選完也可以先送。` : '';
-  $('#sendList').replaceChildren(...[['聲音', s], ['模型', m]].filter(q => q[1].length).map(([t, l]) => h('section', {}, h('h3', {}, t), h('ul', {}, l.map(q => h('li', {}, q))))));
+  $('#sendRest').textContent = left.length ? `還有 ${left.length} 項沒看，點一下直接過去。沒看完也可以先送。` : ''; $('#sendLeft').replaceChildren(...left);
+  $('#sendList').replaceChildren(...lines().map(([t, l]) => h('section', {}, h('h3', {}, t), h('ul', {}, l.map(q => h('li', {}, q))))));
   $('#go').disabled = !n; $('#copy').disabled = !n;
   $('#saved').textContent = store.state === 'ok' ? '每選一個就自動存好，關掉再回來會接著選。' : store.state === 'local' ? '現在只存在這支手機。請按「複製結果」，貼回對話給我。' : '';
 }
@@ -210,12 +218,12 @@ function sendPage() {
 function wire() {
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => go(b.dataset.t, b.dataset.t === at.tab || b.dataset.t === 'send' ? '' : at[b.dataset.t]));
   $('#sBack').onclick = () => go('sound'); $('#mBack').onclick = () => go('model');
-  mixer = new Mixer($('#video')); let was = false; mixer.onchange = () => { marks(); if (mixer.on && !was) requestAnimationFrame(loop); was = mixer.on; };
+  look = new Look({$, h, store, go, say, items: D.look}); mixer = new Mixer($('#video')); let was = false; mixer.onchange = () => { marks(); if (mixer.on && !was) requestAnimationFrame(loop); was = mixer.on; };
   const press = () => { if (mixer.on) mixer.stop(); else mixer.play().catch(fail); }; $('#big').onclick = press; $('#video').onclick = press;
   for (const k of ['solo', 'war', 'far', 'loop']) $('#' + k).onclick = () => mixer.toggle(k).catch(fail);
   $('#blind').onclick = () => { blind = !blind; soundOne(); }; $('#none').onclick = () => pick('none');
-  $('#want').onclick = () => { const i = cur(), e = store.get('sound', i.id); store.put('sound', i.id, {want: !e.want, name: i.name}); };
-  $('#sNote').onchange = e => { const i = cur(); if (i) store.put('sound', i.id, {note: e.target.value.trim(), name: i.name, ...(store.get('sound', i.id).rev == null && i.rev ? {rev: i.rev} : {})}); };
+  $('#want').onclick = () => { const i = cur(); tell(i, {want: !state(i).want}); };
+  $('#sNote').onchange = e => { const i = cur(); if (i) tell(i, {note: e.target.value.trim()}); };
   $('#sPrev').onclick = () => step(-1); $('#sNext').onclick = () => step(1); $('#mPrev').onclick = () => stepM(-1); $('#mNext').onclick = () => stepM(1);
   $('#near').onclick = () => { opt.near = true; stage.frame(true); modelMarks(); }; $('#game').onclick = () => { opt.near = false; stage.frame(false); modelMarks(); };
   $('#mate').onclick = async () => { opt.mate = !opt.mate; const [y, p] = [stage.cur.yaw, stage.cur.pitch], alt = stage.useAlt; await stage.show(at.model, {tag: D.review.find(r => r.file === at.model)?.tag, mate: opt.mate}); stage.swap(alt); stage.turn_to(y, p); stage.frame(opt.near); modelMarks(); };
@@ -224,9 +232,9 @@ function wire() {
   $('#abOld').onclick = () => { stage.swap(false); modelMarks(); }; $('#abNew').onclick = () => { stage.swap(true); modelMarks(); };
   $('#yes').onclick = () => judge('yes'); $('#fix').onclick = () => judge('fix');
   $('#mNote').onchange = e => store.put('model', at.model, {note: e.target.value.trim(), name: row(at.model).name});
-  $('#go').onclick = async () => { const t = report(), [s, m] = lines(); say('#sendMsg', '送出中…'); try { await store.submit(t, s.length + m.length); say('#sendMsg', '已送出。回到對話跟我說「選好了」，我就照您選的做。'); } catch { say('#sendMsg', '這裡沒辦法直接送出。請按「複製結果」，貼回對話給我。', true); } };
+  $('#go').onclick = async () => { const t = report(), n = count(); say('#sendMsg', '送出中…'); try { await store.submit(t, n); say('#sendMsg', '已送出。回到對話跟我說「選好了」，我就照您選的做。'); } catch { say('#sendMsg', '這裡沒辦法直接送出。請按「複製結果」，貼回對話給我。', true); } };
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(report()); say('#sendMsg', '已複製，貼回對話給我就可以。'); } catch { say('#sendMsg', '這裡不能複製，請改按「送出」。', true); } };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); mixer.stop(); stage?.stop(); } else if (at.tab === 'model' && at.model) stage?.start(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); mixer.stop(); look.stop(); stage?.stop(); } else if (at.tab === 'model' && at.model) stage?.start(); });
   new ResizeObserver(resize).observe($('#stage')); new ResizeObserver(() => at.tab === 'sound' && at.sound && waves()).observe($('#cards'));
 }
 async function start(old) {
@@ -235,10 +243,10 @@ async function start(old) {
   if (old?.tab) Object.assign(at, old);
   try {
     const j = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-    [D.sound, D.model, D.thumbs, D.review] = await Promise.all([j('data.json'), j('m/models.json'), j('thumbs.json'), j('review.json')]);
+    [D.sound, D.model, D.thumbs, D.look, D.review] = await Promise.all([j('data.json'), j('m/models.json'), j('thumbs.json'), j('look.json'), j('review.json')]);
   } catch { $('#boot').textContent = '資料載入失敗，請重新整理。'; return; }
   $('#boot').remove(); wire(); bar(); paint(); store.link();
 }
-window.workbench = {at, D, store, go, get stage() { return stage; }, get mixer() { return mixer; }, make};
-window.claude?.hot?.snapshot(() => ({tab: at.tab, sound: at.sound, model: at.model, cat: at.cat}));
+window.workbench = {at, D, store, go, get stage() { return stage; }, get mixer() { return mixer; }, get look() { return look; }, make};
+window.claude?.hot?.snapshot(() => ({tab: at.tab, sound: at.sound, look: at.look, model: at.model, cat: at.cat}));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start({});

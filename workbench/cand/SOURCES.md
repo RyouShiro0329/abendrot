@@ -1,11 +1,12 @@
-# 候選聲音的出處（全部 CC0，2026-12-28 查過授權）
+# 候選聲音的出處
 
-選上的才搬進 `abendrot-godot/assets/sfx/`，同時把用到的出處抄到那邊的 `CREDITS.txt`。剪法在 `tools/cut_break.py`。
+候選只用 CC0，出處寫在這裡；選上的搬進 `abendrot-godot/assets/sfx/`，同時把出處抄到那邊的 `CREDITS.txt`；淘汰的連檔案一起刪掉。
 
-- **石牆、木箱、大型建築**：75 CC0 breaking / falling / hit sfx，rubberduck，<https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx>（頁面標明 CC0）
-- **樹籬**（授權照 FSD50K 附的授權資料）：
-  - bushes-03.mp3，gurek，<https://freesound.org/s/168423/>
-  - few small branches snapping，Bini_trns，<https://freesound.org/s/354103/>
-  - leafpilehit.wav，j1987，<https://freesound.org/s/106130/>
-  - Leaves_Sarah Orio.wav，sarah_orio，<https://freesound.org/s/250842/>
-- 木箱丙的裂聲、大型建築丙的低頻，是遊戲裡已經在用的 `crack_*`、`thump`
+目前沒有等著挑的。已定案的：
+
+- **大型建築倒塌**：2026-12-28 用大石頭滾下坡、工地磚瓦整堆砸地、重物砸水泥地剪了三組，主人比較後仍選原本的石頭滾落聲（只拿掉腳步聲）。三組的剪法和音檔在提交 `7fd3104` 的 `workbench/cand/building/`，錄音來源（都是 CC0）：https://freesound.org/people/AlanCat/sounds/381645/ 、https://freesound.org/people/xkeril/sounds/703247/ 、https://freesound.org/people/xkeril/sounds/703248/ 。
+- **零件掉到地上**：主人選甲，已搬進遊戲（`thud_0.ogg`、`thud_1.ogg`，剪法在 `abendrot-godot/tools/sound/mix_effects.py`）。
+- **打中裝甲**：2026-12-28 做過兩輪共六個候選，主人都選原聲，定案。原聲的輪廓：從低到高都有、帶沙礫感、0.2 秒內收掉。之後找撞擊聲照這個輪廓，不要乾淨、會鏗鏗響的金屬聲。
+- **戰鬥時的音樂和機砲**：三個候選是遊戲實際錄下的整段聲音，不是單一音檔；做法見 `README.md` 的「整段實況」。
+
+不用的錄音：`107640`（用別人的錄音改的，原始授權不明）、`340566` 與 `346299`（整段都破音）。

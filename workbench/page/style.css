@@ -10,10 +10,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1d1610}
 [hidden]{display:none!important}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
-#tabs{display:grid;grid-template-columns:repeat(3,1fr);max-width:1100px;margin:auto}
-#tabs button{border:0;border-bottom:4px solid transparent;background:none;min-height:52px;color:var(--dim)}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);max-width:1100px;margin:auto}
+#tabs button{border:0;padding-inline:4px;border-bottom:4px solid transparent;background:none;min-height:52px;color:var(--dim)}
 #tabs button[aria-current=page]{color:var(--ink);border-color:var(--gold)}
-#tabs i{display:inline-block;margin-left:8px;min-width:24px;padding:3px 6px;background:var(--gold);color:#1d1610;font-style:normal;font-size:16px;line-height:1}
+#tabs i{display:inline-block;margin-left:6px;min-width:24px;padding:3px 6px;background:var(--gold);color:#1d1610;font-style:normal;font-size:16px;line-height:1}
 #boot{padding:40px 16px;text-align:center}
 main{max-width:1100px;margin:auto;padding:0 14px 24px}
 .rows{display:grid;gap:8px}
@@ -23,10 +23,11 @@ main{max-width:1100px;margin:auto;padding:0 14px 24px}
 .row span{font-size:16px;color:var(--dim);white-space:nowrap}.row .gold{color:var(--gold)}.hot{border-color:var(--gold)}
 .film{position:relative;margin:0 -14px;background:var(--scr)}
 .film video{display:block;width:100%;height:auto;aspect-ratio:20/9;image-rendering:pixelated;cursor:pointer}
-#big{position:absolute;left:50%;top:50%;width:76px;height:76px;transform:translate(-50%,-50%);background:#120d09cc;border-color:var(--gold);padding:14px}#big svg{display:block;fill:var(--gold)}
+.pair{position:relative}.pair video+video{position:absolute;inset:0}.pair .off{visibility:hidden}
+.big{position:absolute;left:50%;top:50%;width:76px;height:76px;transform:translate(-50%,-50%);background:#120d09cc;border-color:var(--gold);padding:14px}.big svg{display:block;fill:var(--gold)}
 #seek{height:6px;background:var(--scr)}#seek i{display:block;height:100%;width:0;background:var(--gold)}
 .body{padding-top:10px}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.tog button{font-size:16px;padding:8px 10px}.two button{flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.tog button{font-size:16px;padding:8px 10px}.two button{flex:1;padding-inline:4px}
 #cards{display:grid;gap:8px}
 .card{background:var(--pan);border:2px solid var(--line);display:grid;grid-template-columns:1fr 88px;--c:var(--gold)}.card.old{--c:var(--old)}
 .card p{grid-column:1/-1;margin:0;padding:6px 10px;font-size:15px;line-height:1.4;max-width:none}.card p b{font-size:18px;color:var(--c);margin-right:10px}

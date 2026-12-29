@@ -70,7 +70,8 @@
 
 | 路徑 | 內容 |
 |---|---|
-| `sfx/index.html` | 音效試聽頁（主人用代號指出要換的音效） |
+| `workbench/` | 工作台：主人挑聲音、比畫面、看模型的固定網頁，與錄影、混音、匯出模型、檢查的工具（見 `workbench/README.md`） |
+| `sfx/index.html` | 舊的音效試聽頁（主人用代號指出要換的音效） |
 | `sfx/ogg/` | 音效原檔與候選 |
 | `sfx/synth_gen.py` | 機槍合成音產生腳本 |
 | `tests/*.mjs` | puppeteer 測試，見 `tests/README.md` |

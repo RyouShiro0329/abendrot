@@ -362,7 +362,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 	out = out.normalized() if out.length() > 0.01 else Vector3(dir.x, 0, dir.z).normalized()
 	var vel := func() -> Vector3: return out * randf_range(2, 5) + Vector3(randf_range(-1, 1), randf_range(4, 7), randf_range(-1, 1))
 	fx.splinter(c, 8, _tone(u), 5.0)
-	Sound.i.tear(c)
+	Sound.i.rubble(c)
 	fx.sparks(c, 14, out)
 	fx.smoke(c, 3, 0.7)
 	if u.is_player and (p.key == "cannon" or p.key == "gat"):      # 手臂武器壞了，同側的肩甲也跟著掉
@@ -565,7 +565,7 @@ func _stall(p: Part, dir: Vector3) -> void:
 	var c := p.center()
 	fx.splinter(c, 5, _tone(p.unit), 4.0)
 	fx.sparks(c, 14, -dir)
-	Sound.i.tear(c)
+	Sound.i.rubble(c)
 	p.set_burn(0.6)
 	shaken.emit(0.35)
 	noted.emit(c, p.label + " 停擺", "r")
@@ -673,9 +673,14 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false, push
 		b.queue_free()
 	if p.has("ruin"):
 		_leave_ruin(node, p)
-	if p.kind == "tree":
-		if push.is_zero_approx():
-			push = Vector3(p.x - at.x, 0, p.z - at.z)
+	if push.is_zero_approx():
+		push = Vector3(p.x - at.x, 0, p.z - at.z)
+	var falls := not p.has("ruin") and node is MeshInstance3D and not Masonry.plan((node as MeshInstance3D).mesh).is_empty()
+	if falls:                                         # 大型建築：一路垮下來，留下瓦礫（聲音也在那邊）
+		fx.ruins.walker = player
+		fx.ruins.start(node as MeshInstance3D, map, p, push)
+		fx.trees.wake(p.x, p.z)
+	elif p.kind == "tree":
 		fx.trees.walker = player
 		fx.trees.fell(node, map, push, clampf(push.length() / 6.0, 0.3, 0.8) if crushed else [0.1, 0.15, 0.3, 0.4, 0.6][size], by)
 	else:
@@ -700,8 +705,8 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false, push
 	elif p.has("boom"):
 		_cook_off(o + Vector3(0, 1.0, 0), float(p.boom[0]), float(p.boom[1]), col)
 	else:
-		if p.kind != "tree" or TreeFall.species(node) in TreeFall.IRON:      # 樹是木頭，折斷聲在 fx/tree_fall.gd
-			Sound.i.tear(o)
+		if p.kind != "tree" and not falls or TreeFall.species(node) in TreeFall.IRON:      # 樹是木頭，折斷聲在 fx/tree_fall.gd
+			Sound.i.rubble(o, 1.4)         # 碎塊彈一秒多就停了
 		fx.splinter(o, 30 if p.kind == "brick" else 16, col, 4.5, 0.36 if p.kind == "brick" else 0.28)
 		fx.dust(o, 12, 1.3, col)
 

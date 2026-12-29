@@ -229,7 +229,7 @@ func _catalog() -> void:
 		if not (u.data.get("parts", {}) as Dictionary).has("hull") or u.find_children("*", "MeshInstance3D", true, false).is_empty():
 			bad.append(str(e.file))
 		u.free()
-	ok("單位清單 71 種都載得進來、有車體與模型", list.size() == 71 and bad.is_empty(), "、".join(bad))
+	ok("單位清單 70 種都載得進來、有車體與模型", list.size() == 70 and bad.is_empty(), "、".join(bad))
 
 func _terrain() -> void:
 	var t: TerrainData = load("res://assets/maps/brv/terrain.res")

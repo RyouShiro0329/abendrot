@@ -28,16 +28,15 @@ func _list() -> void:
 		add("打在混凝土 40 公尺 " + TIER[t], s.stopped.bind(at(40), t, true), 1.5)
 	for k: float in [0.6, 1.0, 2.0, 3.0]:
 		add("爆炸 40 公尺 規模 %.1f" % k, s.boom.bind(at(40), k), 3.0)
-	for k: String in ["pd_6", "pd_7", "pd_8", "pd_9"]:
-		add("部位破壞 40 公尺 " + k, s.play.bind(k, 1.0, 1.0, at(40)), 3.0)
+	add("部位、場景物件被打爛 40 公尺", s.rubble.bind(at(40)), 3.0)
 	add("腳步", s.step.bind(at(10), 1.0), 1.2)
 	add("遠處砲聲 300 公尺", s.artillery.bind(at(300), 1.0), 4.0)
 	add("砲彈呼嘯", s.whistle, 1.6)
 	add("火箭呼嘯 40 公尺", s.rocket_fall.bind(at(40)), 1.6)
 	add("火箭呼嘯 六枚連續", _rain, 4.0)
 	add("飛彈發射 30 公尺", s.missile.bind(at(30)))
-	add("換彈種", s.play.bind("breech", 0.4), 1.2)
-	add("煙幕彈", s.play.bind("smoke", 0.4), 2.0)
+	add("換彈種", s.play.bind("breech", 0.27), 1.2)
+	add("煙幕彈", s.play.bind("smoke", 0.53), 2.0)
 	add("火焰 20 公尺", s.play.bind("flame", 0.4, 1.0, at(20)), 1.0)
 	add("汽笛 40 公尺", s.play.bind("horn", 0.5, 1.0, at(40)), 3.2)
 	for k: Array in [["siren", "空襲來襲"], ["howl", "火箭齊射來襲"], ["bell", "完成一項目標"], ["supply", "補給箱到了"]]:
