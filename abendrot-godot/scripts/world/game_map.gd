@@ -9,7 +9,7 @@ var terrain_data: TerrainData
 var terrain := Terrain.new()
 var grass := Grass.new()
 var props: Array[Node3D] = []    # 每個場景物件的根節點（被打壞的會變成 null）
-var prop_info: Array = []        # 和 props 同序：{kind 種類, r 半徑, hp 耐久（沒有＝打不壞）, col 碎屑顏色, x, z, seg 線段 [ax, az, bx, bz]}
+var prop_info: Array = []        # 和 props 同序：{kind 種類, r 半徑, hp 耐久（沒有＝打不壞）, col 碎屑顏色, x, z, seg 線段 [ax, az, bx, bz], shapes 建築的擋路外形}
 
 const CELL := 18.0               # 查詢用的格子大小
 var _grid := {}                  # 格子 → 這一格裡的物件序號
@@ -40,6 +40,7 @@ func build(map_key: String) -> void:
 				Gfx.dress(mi, surface, ident)
 			var info: Dictionary = p.get_meta("prop")
 			_grid_add(props.size(), info)
+			_outline(p, info)
 			props.append(p)
 			prop_info.append(info)
 	_has_body.resize(props.size())
@@ -62,9 +63,21 @@ func _grid_add(i: int, info: Dictionary) -> void:
 		_grid[c] = PackedInt32Array()
 	_grid[c].append(i)
 
-## 開戰後才擺上去的障礙物（擱淺的登陸艇）。info 的格式同 prop_info；節點已經在場景裡
+## 建築（撞不開、半徑 BUILDING 公尺以上）照實際的外形擋路，其他東西當成圓的（battle/mover.gd）。shapes 的寫法見 world/footprint.gd，reach＝離原點最遠伸到幾公尺。
+## 資料裡已經有 box 的（垮掉以後的瓦礫堆，fx/collapse.gd）就擋那個範圍
+const BUILDING := 3.5
+
+func _outline(node: Node3D, info: Dictionary) -> void:
+	if info.kind != "solid" or float(info.r) < BUILDING or not node is MeshInstance3D or (node as MeshInstance3D).mesh == null:
+		return
+	info.shapes = Footprint.box(info.box) if info.has("box") else Footprint.of_prop((node as MeshInstance3D).mesh)
+	info.reach = Footprint.reach(info.shapes)
+
+## 開戰後才擺上去的障礙物（擱淺的登陸艇、垮掉的房子）。info 的格式同 prop_info，會加上 late；節點已經在場景裡
 func add_prop(node: Node3D, info: Dictionary) -> void:
 	_grid_add(props.size(), info)
+	_outline(node, info)
+	info.late = true
 	props.append(node)
 	prop_info.append(info)
 	_has_body.append(0)

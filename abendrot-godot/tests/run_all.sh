@@ -238,6 +238,7 @@ for P in emp mob air; do one_case 百科示範攻擊$P book-attack --part=$P --n
 one_case 火箭砲連 rocket-battery --nocine --at=0,120 --grace=0 &
 wait
 for P in m272 c677,r667 h669; do one_case 準星停得住$P aim-steady --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
+one_case 看不見的牆 air-wall --nocine --nofoes --at=-400,330 --grace=999 --calm &
 wait
 for P in 0 1 2; do one_case 打壞部位後換瞄$P next-part --half=$P --nocine --at=-400,400 --grace=999 --calm & done
 one_case 鐵路網 rail-net --nocine --nofoes --at=-400,330 --grace=999 --calm &
