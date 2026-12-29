@@ -370,6 +370,7 @@ func do_post_fall() -> void:
 func do_post_soft() -> void:
 	var u := await _site("emp_fcp", 1, 16.0, 0.75, -0.35)
 	var eye: Part = u.parts.rf
+	bt.beach.set_process(false)           # 這裡在灘頭機槍的射程內，流彈的叮叮聲會混進坍塌的尾音
 	_roll("post_soft")
 	await seconds(0.8)
 	eye.hp = 1.0
@@ -382,6 +383,7 @@ func do_post_soft() -> void:
 	await seconds(4.1)
 	_breach(u, 2.0)
 	await seconds(7.0)
+	bt.beach.set_process(true)
 
 func do_hangar_fall() -> void:
 	var u := await _site("flugzeughalle", 1, 42.0, 1.2, -0.46, 0.0, 1)
