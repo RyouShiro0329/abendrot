@@ -9,6 +9,11 @@
   - 乙、丙：本專案自己作曲（`landing_score.py`），樂器取樣 VSCO-2 CE 與 VCSL，CC0，https://github.com/sgossner/VSCO-2-CE （經由 npm 套件 `tiny-orchestra`、`@minicut/music-samples-1`、`-2` 取得，授權照套件裡附的文字）
   - 丁：布拉姆斯第一號交響曲第一樂章，捷克國家交響樂團，Musopen 錄音，CC0，https://archive.org/details/MusopenKickstarterRecordings
 
+- **戰艦砲彈落地的爆炸**：三組各四段，都由 `abendrot-godot/tools/sound/mix_impact.py --cand` 產生，錄音全部是 CC0。
+  - 甲（`impact_a0`～`a3`）：炸彈與實彈引爆，不混別的錄音。a0 是 https://archive.org/details/gov.dod.dimoc.26392 ，a1～a3 是 https://freesound.org/s/189778/ 裡三次不同的爆炸
+  - 乙（`impact_b0`～`b3`）：工程爆破加落石。https://freesound.org/s/165808/ 、https://freesound.org/s/251401/ 、https://freesound.org/s/530163/ 、https://freesound.org/s/768370/ ，落石 https://freesound.org/s/381645/
+  - 丙（現在遊戲裡的 `impact_0`～`3`）：上面幾種加 https://freesound.org/s/182429/ 分層疊起來
+
 已定案的：
 
 - **戰艦主砲**：2026-12-29 主人選現在用的（實艦錄音與紀錄片兩種疊起來），出處在 `abendrot-godot/assets/sfx/CREDITS.txt`。
@@ -17,4 +22,4 @@
 - **打中裝甲**：2026-12-28 做過兩輪共六個候選，主人都選原聲，定案。原聲的輪廓：從低到高都有、帶沙礫感、0.2 秒內收掉。之後找撞擊聲照這個輪廓，不要乾淨、會鏗鏗響的金屬聲。
 - **戰鬥時的音樂和機砲**：三個候選是遊戲實際錄下的整段聲音，不是單一音檔；做法見 `README.md` 的「整段實況」。
 
-不用的錄音：`107640`（用別人的錄音改的，原始授權不明）、`340566` 與 `346299`（整段都破音）。
+不用的錄音：`262436`（頁面說是戰地實錄，量出來槍聲和爆炸是同一段重複貼上的，原始出處不明）、`741175`（多段混音再故意弄破音）、`162261`（中間一直斷訊）、`475780`（低頻破音）、`107640`（用別人的錄音改的，原始授權不明）、`340566` 與 `346299`（整段都破音）。

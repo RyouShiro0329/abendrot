@@ -14,6 +14,7 @@
   {"id": "mg", "cat": "fire", "name": "敵方 MG 42", "when": "沙包機槍、碉堡機槍連射", "scene": "mg", "keys": ["mgE"], "far": true, "now": "您指定維持的電子音"},
   {"id": "foegun", "cat": "fire", "name": "敵方大口徑砲", "when": "8.8 公分砲開火", "scene": "foegun", "keys": ["rf_", "thump"], "far": true, "now": "錄音，口徑越大越響"},
   {"id": "naval", "cat": "fire", "name": "戰艦主砲", "when": "搶灘開場，俾斯麥號、羅德尼號對岸射擊", "scene": "landing", "keys": ["naval_0", "naval_1", "naval_2"], "done": 1, "now": "您選的：兩種真的艦砲錄音疊起來，開火那一下的爆裂，加上滾過海面的長尾巴"},
+  {"id": "impact", "cat": "hit", "name": "戰艦砲彈落地", "when": "搶灘開場，一噸重的高爆彈連著七發砸在岸上", "scene": "landing", "keys": ["impact_0", "impact_1", "impact_2", "impact_3"], "rev": 1, "now": "分層疊起來：爆裂、沉的一記、滾開的回聲，再加被掀起來的土石掉下來", "cand": [{"v": "a", "t": "只用炸彈與引爆的實錄，最乾脆，一發一發最分明"}, {"v": "b", "t": "採石、爆破的實錄，加上比較多的落石聲"}]},
   {"id": "msl", "cat": "fire", "name": "座機飛彈發射", "when": "背部飛彈艙發射", "scene": "missile", "keys": ["msl"], "now": "錄音"},
   {"id": "smoke", "cat": "fire", "name": "煙幕彈", "when": "按下煙幕鍵", "scene": "smoke", "keys": ["smoke"], "done": 1, "now": "您選的甲：發射筒連著三發，再短短噴一口煙"},
   {"id": "breech", "cat": "fire", "name": "換彈種", "when": "按下換彈種鍵", "scene": "shell", "keys": ["breech"], "done": 1, "now": "您選的丙：砲彈推進去滑一下，再鎖上"},

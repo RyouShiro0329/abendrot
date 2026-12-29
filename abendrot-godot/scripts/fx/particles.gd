@@ -10,8 +10,8 @@ class Dot:
 	var pos := Vector3.ZERO
 	var vel := Vector3.ZERO
 	var size := 1.0
-	var color := Color.WHITE      # a＝不透明度（配合網點挖洞）
-	var kind := 0                 # 0 煙塵、1 閃光、2 火花曳線、3 火焰
+	var color := Color.WHITE      # a＝不透明度（配合網點挖洞）；種類 4 的 a＝前幾成的時間在燒，0 就只是煙或土
+	var kind := 0                 # 0 煙塵、1 閃光、2 火花曳線、3 火焰、4 翻滾的火球（燒完冷成煙）
 	var life := 1.0
 	var grow := 0.0               # 壽命結束時放大多少倍（負的是縮小）
 	var gravity := 0.0            # 往下是負的；會掉下來的碰到地面會彈一下
@@ -106,7 +106,7 @@ func _process(dt: float) -> void:
 		var born := _clock - dt        # 新的粒子從上一幀的時間開始算，畫出來的第一幀就已經走了 dt（只活一幀的曳光靠這個只出現一次）
 		for d in _fresh:
 			_write(d, born)
-			if d.gravity < 0.0:
+			if d.gravity < 0.0 and d.kind != 4:
 				_bounce(d, born)
 		_fresh.clear()
 		_full = false

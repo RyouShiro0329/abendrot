@@ -2,7 +2,6 @@ class_name LandingShells
 extends RefCounted
 ## 從登陸艇頭上飛過去的那一輪艦砲：俾斯麥號四發、羅德尼號三發，從背後的海面飛向岸上，砸在碉堡前面。只有畫面和聲音，不會真的打壞東西（岸上的工事是玩家的事）。
 ## 鏡頭留在船上，不跟著砲彈跑（主人 2026-12-29：「炮彈飛過去的鏡頭可以改掉」）：人站在船上，看到的就是頭上一道光、一聲呼嘯，然後岸上炸開。
-## 光先到、聲音後到：岸上的爆炸先看到火光，隔著這段距離照聲速（343 公尺／秒）才聽到。
 
 const FLIGHT := 1.25             # 從船尾後方的空中飛到岸上幾秒
 const WAIT := 0.55               # 換到這個鏡頭後幾秒，第一發飛進來
@@ -12,8 +11,8 @@ const AFTER := [0.0, 0.16, 0.3, 0.45, 1.05, 1.2, 1.36]      # 每一發晚幾秒
 const SPREAD := [Vector2(-7, -13), Vector2(12, -9), Vector2(-21, -5), Vector2(4, -19), Vector2(26, -14), Vector2(-34, -11), Vector2(17, -22)]      # 落在工事前面與兩旁多遠
 const LONG := 1.7                # 模型放大：照真的 1.71 公尺畫，幾十公尺外只剩幾個像素
 const FROM := Vector3(3, 21, -30)      # 從船中心的哪個方向飛進來：貼著頭頂過去，才看得到砲彈本身
+const BANG := "impact"           # 落地的爆炸聲（tools/sound/mix_impact.py）
 const REACH := 170.0             # 岸上的工事離水邊多遠以內才算這一輪的目標
-const SIZE := 17.0               # 爆炸的大小（公尺）：38 公分高爆彈掀起的土柱有好幾層樓高
 
 var battle: Node
 var clock := 0.0
@@ -78,31 +77,19 @@ func step(dt: float) -> void:
 		var dir := (path(i, minf(1.0, u + 0.01)) - path(i, u - 0.01)).normalized()
 		n.global_transform = Transform3D(Basis.looking_at(-dir, Vector3.UP).scaled(Vector3.ONE * LONG), p)
 		if dt > 0.0 and n.visible:
-			var glow: Particles.Dot = battle.fx.dot(p - dir * 1.2, dir * 180.0, 0.4, Color(1, 0.66, 0.3), 0.07, 2)      # 彈底的曳光
-			glow.stretch = 3.0
+			var pace := p.distance_to(path(i, u - dt / FLIGHT))      # 這一幀飛了多遠：光尾和白痕要連成一條，不能一點一點的
+			var glow: Particles.Dot = battle.fx.dot(p - dir * (pace * 0.5 + 1.0), dir * 180.0, 0.32, Color(1, 0.6, 0.26), 0.07, 2)      # 彈底的曳光
+			glow.stretch = pace / 0.32
 			glow.fade = false
-			if u < 0.7:                  # 空氣被撕開的白痕，很快就散
-				var trail: Particles.Dot = battle.fx.dot(p - dir * 2.4, Vector3.ZERO, 0.5, Color(0.86, 0.82, 0.76, 0.6), 0.35, 0)
-				trail.grow = 1.4
+			if u < 0.8:                  # 空氣被撕開的白痕，很快就散
+				for k in 4:
+					var trail: Particles.Dot = battle.fx.dot(p - dir * (2.4 + pace * k / 4.0), Vector3(randf_range(-0.6, 0.6), randf_range(-0.4, 0.4), 0), 0.9, Color(0.84, 0.76, 0.68, 0.7), randf_range(0.3, 0.5), 0)
+					trail.grow = 1.2
 
-## 砸在岸上：火光和土柱當場看到，聲音晚到
+## 砸在岸上：火光、土柱、爆炸聲同一刻（主人 2026-12-29：「音效要配合畫面」；照聲速算要晚 0.6 秒，聽起來像沒對準）。長什麼樣子見 fx/naval_blast.gd
 func _strike(i: int) -> void:
-	Impact.blast(battle.fx, _at[i], SIZE, false)
-	battle.fx.dot(_at[i] + Vector3(0, 3.0, 0), Vector3.ZERO, 11.0, Color(1, 0.7, 0.3), 0.14, 1).fade = false
-	for n in 7:                        # 火球：比平常的砲彈大一級，兩百多公尺外還看得到
-		var hot: Particles.Dot = battle.fx.dot(_at[i] + Vector3(randf_range(-2.0, 2.0), 1.5, randf_range(-2.0, 2.0)), Vector3(randf_range(-7.0, 7.0), randf_range(5.0, 15.0), randf_range(-7.0, 7.0)), randf_range(2.6, 4.4), Color(1, 0.5, 0.12), randf_range(0.35, 0.7), 3)
-		hot.grow = 0.8
-		hot.drag = 2.5
-	for n in 16:                       # 掀起來的土：又高又窄，掉下來的時候散開
-		var up := randf_range(16.0, 38.0)
-		var d: Particles.Dot = battle.fx.dot(_at[i] + Vector3(randf_range(-1.5, 1.5), 0.5, randf_range(-1.5, 1.5)), Vector3(randf_range(-4.0, 4.0), up, randf_range(-4.0, 4.0)), randf_range(1.6, 3.0), Impact.EARTH.darkened(randf() * 0.25), 1.2 + up * 0.055, 0)
-		d.gravity = -16.0
-		d.drag = 0.35
-		d.grow = 1.1
-	var far: float = 0.0 if Sound.i.listener == Vector3.INF else _at[i].distance_to(Sound.i.listener)
-	if i % 4 == 0:                     # 一波四發，隆隆的尾巴只要一聲，其他的只留炸開那一下
-		Sound.i.play("naval_far", 0.7 if i == 0 else 0.3, 1.15, Vector3.INF, far / 343.0)
-	Sound.i.play("xboom", 0.55 if i < 4 else 0.35, 0.62, Vector3.INF, far / 343.0)
+	NavalBlast.strike(battle.fx, _at[i], randf_range(1.1, 1.45))
+	Sound.i.play(BANG, [1.5, 0.85, 0.85, 0.85, 1.25, 0.7, 0.7][i])      # 兩波的第一發最響：全部一樣大會糊成一片
 
 func clear() -> void:
 	for n in _nodes:

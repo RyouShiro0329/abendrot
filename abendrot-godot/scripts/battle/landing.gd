@@ -9,12 +9,14 @@ extends Node
 ##   每艘船的全程 craft_run.gd、看不到的東西先不畫 landing_stage.gd。
 ## 船速照真的 LCM(6)（最高約 11 節），靠換鏡頭省掉中間的路程，不讓船飆速。
 ## 過場期間敵人不會發現座機；結束後還有 6 秒保護時間。
-## 配樂（assets/music/landing.ogg）從第一秒開始鋪，跳板鬆開時收掉，砸到沙灘的那一刻戰場曲從頭播。灘頭的機槍坑在岸上那個鏡頭升起來。
+## 配樂：第一輪齊射的那一刻就放戰場曲（主人 2026-12-29：「如果直接在一開始艦炮的時候就使用戰鬥曲呢」），之前只有海浪和引擎；座機開機時退到後面，讓得出開機的聲音；
+## 跳板鬆開時整個收掉，砸到沙灘的那一刻全部回來。灘頭的機槍坑在岸上那個鏡頭升起來。
 ## 連線時每人一艘船的部分沒有搬（連線合作延後，見 docs/HANDOFF.md T-017）。
 
 const SCENES := [["turret", 2.8, 160.0], ["guns", 3.8, 140.0], ["over", 3.6, 118.0], ["eye", 2.3, 94.0], ["battery", 2.0, 80.0], ["well", 3.0, 66.0], ["shore", 4.0, 37.0], ["bow", 0.0, 5.4]]      # 鏡頭、幾秒、開始時船頭離岸幾公尺（bow 演到擱淺為止）。改秒數要連 tools/sound/landing_music.py 一起改
 const FIRED_ON := 3              # 從第幾個鏡頭開始挨岸砲打
 const NEAR_MISS := 0.4           # 艙內那個鏡頭第幾秒，剛才那門岸砲的砲彈落在船邊
+const QUIET := 0.4                   # 座機開機那個鏡頭，配樂剩四成
 const HULL := 0.3                    # 在船艙裡聽，外面的槍砲聲剩三成
 const RADIO := {                 # 無線電對話：鏡頭 → [[第幾秒, 誰, 說什麼]…]，%d＝離岸幾公尺
 	"turret": [[0.2, "旗艦", "主砲齊射，全部打向岸上。"]],
@@ -33,6 +35,7 @@ const END := 9.0                 # 座機走到靠岸點前面幾公尺，交出
 var battle: Node
 var player: Unit
 var active := false
+var opening := ""                # 開場專用的配樂（Sound.TUNES 的名稱，從第一秒開始播）；空的＝齊射那一刻放戰場曲。工作台錄候選配樂用
 var caption := ""
 var craft: LandingCraft
 var fleet := LandingFleet.new()
@@ -56,6 +59,7 @@ var _quiet := 0.0                # 上一句講完幾秒後把字收掉
 var _lit := false
 var _missed := false             # 近失彈落下了
 var shove := 0.0                 # 船被近失彈推歪，還剩多少（1＝剛推）
+var _scored := false             # 戰場曲放了
 var _slammed := false            # 跳板砸到沙灘了
 var _own: CraftRun               # 過場結束後，座機那艘自己退灘
 
@@ -79,7 +83,8 @@ func start(x: float, zone_name: String) -> void:
 	player.floor_at = craft.floor_y
 	_gun = fire.gun()
 	_stage.clear(battle, x, _gun)
-	Sound.i.cue("landing")
+	if opening != "":
+		Sound.i.cue(opening)
 	fleet.start(battle, x, SCENES[0][2])
 	_cut()
 	_process(0.0)
@@ -107,7 +112,13 @@ func _cut() -> void:
 		"over":
 			_shells = LandingShells.new()
 			_shells.fire(battle, craft.position)
-		"eye": _power(0.0)
+		"eye":
+			_power(0.0)
+			if _scored:
+				Sound.i.dip(QUIET, 0.4)
+		"battery", "well":
+			if _scored:
+				Sound.i.dip(1.0, 0.25)
 	fleet.show_boats(scene != "turret")      # 戰艦是縮小的，近看的時候旁邊不能有照實際大小畫的登陸艇
 	craft.visible = scene != "turret"
 	player.visible = scene != "turret"
@@ -135,6 +146,9 @@ func _process(dt: float) -> void:
 	_engine_sound(dt)
 	_talk(dt)
 	fire.step(dt)
+	if not _scored and opening == "" and _t >= Warships.CUES.turret[0][0]:
+		_scored = true
+		Sound.i.cue("combat")
 	if _shells:
 		_shells.step(dt)
 	if _aground < 0.0:
@@ -226,7 +240,10 @@ func _beached(dt: float) -> void:
 			Sound.i.shelter = HULL
 		if _aground > 0.5:
 			if craft.angle <= LandingCraft.RAMP_UP:
-				Sound.i.hush(0.3)              # 音樂先收掉，只剩鏈條聲；砸下去那一刻才進戰場曲
+				if _scored:                    # 音樂先收掉，只剩鏈條聲；砸下去那一刻才回來
+					Sound.i.dip(0.0, 0.3)
+				else:
+					Sound.i.hush(0.3)
 				Sound.i.play("chain", 0.4, 1.0, craft.position)      # 絞盤鬆開，鏈條一路跑
 			if craft.drop_ramp(dt):
 				_ramp_down = 0.0
@@ -234,7 +251,10 @@ func _beached(dt: float) -> void:
 				CraftRun.slam(battle.fx, craft)
 				_slammed = true
 				Sound.i.shelter = 1.0          # 跳板砸下去，外面的槍聲一下子全進來
-				Sound.i.cue("combat")
+				if _scored:
+					Sound.i.dip(1.0, 0.03)
+				else:
+					Sound.i.cue("combat")
 		return
 	_ramp_down += dt
 	if _ramp_down < 4.6:

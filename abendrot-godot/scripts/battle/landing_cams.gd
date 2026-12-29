@@ -41,8 +41,9 @@ func frame(scene: String, dt: float) -> void:
 	var c := landing.craft
 	var p := landing.player.pos
 	match scene:
-		"turret":                      # 貼著水面，仰頭看俾斯麥號前面兩座砲塔：砲管抬上來、停住、齊射
-			_look(_mark + Vector3(20.5 - _t * 0.25, 0.9 + sin(_t * 1.3) * 0.06, 8.6), _mark + Vector3(9.8, 3.9, 1.2), 42.0, 420.0)
+		"turret":                      # 貼著水面，仰頭看俾斯麥號前面兩座砲塔：鏡頭跟著砲管一起抬上去，砲口留在畫面中間偏左，齊射的火球才會整團在畫面裡
+			var up := smoothstep(0.3, 1.8, _t)
+			_look(_mark + Vector3(22.5 - _t * 0.3, 0.9 + sin(_t * 1.3) * 0.06, 9.6), _mark + Vector3(lerpf(9.8, 9.0, up), lerpf(3.6, 6.0, up), lerpf(1.2, 3.4, up)), 54.0, 420.0)
 		"guns":                        # 長鏡頭從水面往外海看：座機的登陸艇從鏡頭前面掠過去，戰艦在後面一艘接一艘開火
 			_look(_mark + Vector3(9.5, 1.5, 33.0), _mark + Vector3(7.2, 3.4, 0.0), 27.0, SEA)
 		"over":                        # 站在船艙後面，越過座機肩膀看灘頭。聽到呼嘯先抬頭，看著砲彈從頭上過去，再跟著低頭看它們落在岸上

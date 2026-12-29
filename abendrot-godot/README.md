@@ -86,7 +86,7 @@
 | `scripts/battle/mines.gd` | 灘頭的地雷 |
 | `scripts/battle/beach_ambience.gd` | 灘頭氣氛：落彈、燃燒殘骸、後續波次的登陸艇 |
 | `scripts/world/landing_craft.gd` | 登陸艇：載入模型、擺在水面上、收放跳板與鋼索、浪花、站在甲板上的高度、擱淺後擋路 |
-| `scripts/world/warships.gd` | 搶灘過場外海的俾斯麥號、羅德尼號：每個鏡頭擺在哪、什麼時候齊射、砲口的火光與砲彈 |
+| `scripts/world/warships.gd` | 搶灘過場外海的俾斯麥號、羅德尼號：每個鏡頭擺在哪、什麼時候齊射、砲聲多大 |
 | `scripts/world/battleship.gd` | 一艘戰艦：艦體、會轉的砲塔、會抬會後座的砲管、副砲塔（同一種零件一次畫完） |
 | `shaders/wake.gdshader` | 船頭浪與尾浪（畫在水面上） |
 | `scripts/render/model_kit.gd` | 用模型檔直接組出不是單位的東西（支援飛機、補給箱） |
@@ -127,6 +127,7 @@
 | `scripts/ui/book/book_data.gd`、`book_demo.gd` | 戰地百科的分類資料；動作展示 |
 | `scripts/ui/book/book_arms.gd`、`book_fire.gd` | 百科開火示範：每種單位有哪些武器（數值一律讀戰場的規格，兩邊才會一樣）；怎麼播 |
 | `scripts/ui/book/book_lamp.gd` | 百科的「照明」示範：哨站的探照燈（光柱用戰場同一份） |
+| `scripts/fx/naval_blast.gd` | 戰艦主砲的火光、砲彈落地與落水的長相 |
 | `scripts/fx/beam.gd` | 第四代的軌道砲、光束砲與充能的光 |
 | `scripts/fx/damage_smoke.gd` | 受損單位冒的煙與火（主人：煙只留給受損單位） |
 | `scripts/ui/tac_map.gd` | 戰術地圖本體：底圖、格線、分區、敵我標記，可以縮放拖曳、點格子 |

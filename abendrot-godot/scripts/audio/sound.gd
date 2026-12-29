@@ -18,7 +18,7 @@ const SAMPLES := {
 	"step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
 	"crack": 11, "timber": 1,            # 樹折斷（一聲一聲照順序，倒到哪裡放哪一聲，見 fx/tree_fall.gd）、樹冠著地
 	"whistle": 3, "crate": 1,                                                                            # 砲彈落下前的呼嘯、空投箱落地
-	"naval": 3, "naval_far": 2, "flyover": 2, "daze": 1,                                                  # 搶灘過場：戰艦主砲（近、遠）、砲彈從頭上飛過、耳鳴
+	"naval": 3, "naval_far": 2, "flyover": 2, "impact": 4, "daze": 1,                                     # 搶灘過場：戰艦主砲（近、遠）、砲彈從頭上飛過、落地、耳鳴
 	"siren": 1, "howl": 1, "radio": 3, "wind": 1, "bell": 1, "bell2": 1, "supply": 1,         # 提示音（見 alert）
 	"tap": 1, "tick": 8, "weld": 3, "wrench": 1, "latch": 1, "clank": 1, "parts": 1, "click": 1, "type": 1,      # 裝炸藥、維修、介面
 }
@@ -50,6 +50,7 @@ var _fell := -9.0                    # 上一枚火箭的呼嘯是什麼時候
 var _music := {}                     # 名稱 → AudioStreamPlayer
 var _music_gain := {}                # 名稱 → 目前音量（0～1）
 var _music_want := ""
+var _music_level := 1.0              # 現在這首放到幾成（見 dip）
 var _music_pace := FADE              # 現在淡入淡出要幾秒（平常 FADE）
 var _auto := AutoFire.new()          # 連發武器
 var _serial: Array[int] = []         # 每個播放器播到第幾次（同一個播放器已經換播別的，就不要去收它）
@@ -369,6 +370,7 @@ func click() -> void:
 func music(which: String) -> void:
 	_music_want = which
 	_music_pace = FADE
+	_music_level = 1.0
 	if which != "" and not (_music[which] as AudioStreamPlayer).playing:
 		(_music[which] as AudioStreamPlayer).play()
 
@@ -378,6 +380,11 @@ func cue(which: String) -> void:
 	_music_gain[which] = 1.0
 	(_music[which] as AudioStreamPlayer).volume_db = 0.0
 	(_music[which] as AudioStreamPlayer).play()
+
+## 現在這首在 sec 秒內降到（或回到）幾成，曲子照樣往下走，不會從頭來過
+func dip(level: float, sec: float) -> void:
+	_music_level = level
+	_music_pace = sec
 
 ## 音樂在 sec 秒內收掉
 func hush(sec: float) -> void:
@@ -399,9 +406,9 @@ func _process(dt: float) -> void:
 		apply_settings()
 	for k in ["base", "combat", "landing"]:
 		var p: AudioStreamPlayer = _music[k]
-		var target := 1.0 if k == _music_want else 0.0
+		var target := _music_level if k == _music_want else 0.0
 		var g: float = move_toward(float(_music_gain[k]), target, dt / _music_pace)
 		_music_gain[k] = g
 		p.volume_db = linear_to_db(maxf(g, 0.0001))
-		if g <= 0.0 and target <= 0.0 and p.playing:
+		if g <= 0.0 and k != _music_want and p.playing:
 			p.stop()

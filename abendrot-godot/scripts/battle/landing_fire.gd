@@ -72,13 +72,7 @@ func near_miss() -> void:
 	Sound.i.play("spray", 0.9, 0.8, c.position, 0.25)
 	Sound.i.daze(2.2)
 	fx.flash(at + Vector3(0, 1.0, 0), 3.0, 6.0)
-	Impact.water(fx, at, 2.6)
-	for n in 26:                       # 又高又白的水柱
-		var up := randf_range(9.0, 21.0)
-		var d := fx.dot(at + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)), Vector3(randf_range(-1.2, 1.6), up, randf_range(-1.5, 1.5)), randf_range(1.4, 2.8), Impact.FOAM.darkened(randf() * 0.16), 0.5 + up * 0.1, 0)
-		d.gravity = -13.0
-		d.drag = 0.3
-		d.grow = 0.8
+	NavalBlast.geyser(fx, at, 1.25, c.global_basis.x)
 	for n in 90:                       # 晚一點灑下來的水珠：掉進船艙，也掉在鏡頭前面
 		var d := fx.dot(c.to_global(Vector3(randf_range(-3.0, 3.4), randf_range(6.5, 10.0), randf_range(-5.5, 8.0))), Vector3(randf_range(0.5, 2.5), randf_range(-3.0, 0.0), randf_range(-1.0, 1.0)), randf_range(0.07, 0.2), Impact.FOAM.darkened(randf() * 0.2), 1.0, 0)
 		d.gravity = -14.0

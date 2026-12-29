@@ -96,7 +96,7 @@ func _files() -> void:
 	var late := []
 	var worst := 0.0
 	var many := 0
-	for k: String in ["rf", "naval", "hit", "ping", "xboom", "thump", "step", "pd_6", "thud", "slam", "crate", "weld", "wrench", "latch", "clank", "parts", "click", "spray", "smoke", "mgP", "mgPf", "mgPh", "mgE", "msl", "chain", "timber", "crack"]:
+	for k: String in ["rf", "naval", "impact", "hit", "ping", "xboom", "thump", "step", "pd_6", "thud", "slam", "crate", "weld", "wrench", "latch", "clank", "parts", "click", "spray", "smoke", "mgP", "mgPf", "mgPh", "mgE", "msl", "chain", "timber", "crack"]:
 		for s: AudioStream in Sound.i._streams[k]:
 			var c := _curve(s, 0.005).slice(0, 80)
 			var top := 0.0
