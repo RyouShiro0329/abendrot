@@ -179,6 +179,8 @@ func now() -> float:
 func fighting_near() -> int:
 	return _fighting_near
 
+const REPORT_AFTER := 1.0          # 發現座機後隔幾秒才發報：先聽清楚命中聲，敵人也要先判斷是誰、在哪一格（主人 2026-12-29）
+
 ## 小隊進入交戰，並叫附近 60 公尺內的其他小隊（越近越快趕到）
 func alert(u: Unit) -> void:
 	var b := brain(u)
@@ -189,7 +191,10 @@ func alert(u: Unit) -> void:
 	squad.calm = 0.0
 	squad.fight_time = _time
 	var seen := combat.player.pos
-	Morse.report(Morse.CONTACT, Morse.who(u), seen, squad.name)
+	var told := [false]                # 這一隊的電報發出去了沒。還沒發就整隊被打光：不發，別隊也就沒有東西可以回
+	Morse.report(Morse.CONTACT, Morse.who(u), seen, squad.name, REPORT_AFTER, 1, func() -> bool:
+			told[0] = not squad.alive_members().is_empty()
+			return told[0])
 	var ambush: bool = squad.info.get("amb", false)
 	if ambush:
 		combat.announced.emit("中了埋伏！%s開火" % squad.name)
@@ -210,7 +215,8 @@ func alert(u: Unit) -> void:
 				if not o.fighting and combat.player.alive and not able.is_empty():
 					o.fighting = true
 					o.helping = true
-					Morse.report(Morse.ROGER, Morse.who(able[0]), seen, o.name)      # 複誦聽到的座標
+					if told[0] or not squad.alive_members().is_empty():
+						Morse.report(Morse.ROGER, Morse.who(able[0]), seen, o.name)      # 複誦聽到的座標
 					for m in able:
 						combat.noted.emit(m.pos + Vector3(0, 3, 0), "趕來支援", "y"))
 

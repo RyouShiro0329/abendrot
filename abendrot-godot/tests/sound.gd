@@ -421,6 +421,32 @@ func _reports() -> void:
 	for m: Unit in mates[2].members:
 		m.alive = true
 	say(Morse.sent == ["KR PZ " + said, "R PZ " + said], "別隊回覆「收到」：複誦聽到的那一格，已經被打光的隊伍不回", str(Morse.sent))
+	# 發現座機後隔一秒才發報，不和命中聲疊在一起；這一秒內整隊被打光就不發，別隊也不回（主人 2026-12-29：「改成隔一秒」）
+	var late := []
+	var both := 0                                 # 活著的那次：自己發一段、鄰隊回一段
+	for dead: bool in [false, true]:
+		await seconds(6.0)                        # 前面排隊的都發完
+		both = Morse.sent.size()
+		for q: Squad in ai.squads:
+			q.fighting = q not in mates.slice(0, 2)
+		Morse._free_at = 0.0
+		Morse.sent.clear()
+		Sound.i._radio.stop()
+		Sound.i.played.erase("電報")
+		ai.alert(first)
+		if dead:
+			for m: Unit in mates[0].members:
+				m.alive = false
+		var gap := -1.0
+		for i in 240:
+			if int(Sound.i.played.get("電報", 0)) > 0:
+				gap = i / 30.0
+				break
+			await wait(1)
+		late.append(gap)
+	for m: Unit in mates[0].members:
+		m.alive = true
+	say(late[0] >= 0.95 and late[0] <= 1.1 and late[1] < 0.0 and both == 2 and Morse.sent.size() == 1, "發現座機後隔一秒才發報；一秒內就被打光的隊伍不發，也沒有人回", "%.2f 秒，連鄰隊回覆共 %d 段；被打光的那次 %s" % [late[0], both, "沒有電報" if late[1] < 0.0 else "%.2f 秒響了" % late[1]])
 	# 三、報給砲兵的位置翻譯回來，離座機不到一格細位置（10 公尺）
 	var far := 0.0
 	for i in 200:

@@ -266,8 +266,10 @@ func clock() -> float:
 	return _clock
 
 ## 敵方無線電收到的一段電報（內容見 audio/morse.gd，同一時間只有一段，由那邊排隊）
-func radio(stream: AudioStream, volume: float, delay: float) -> void:
+func radio(stream: AudioStream, volume: float, delay: float, ready := Callable()) -> void:
 	get_tree().create_timer(maxf(delay, 0.01)).timeout.connect(func():
+		if ready.is_valid() and not ready.call():
+			return
 		played["電報"] = int(played.get("電報", 0)) + 1
 		_radio.stream = stream
 		_radio.volume_db = linear_to_db(volume * 3.0)
