@@ -853,3 +853,16 @@ func do_battle() -> void:
 		if i % 70 < 45: _slot("gat").want = 0.21
 		await process_frame
 	bt.ai.set_process(false)
+
+## 開場的搶灘過場整段（battle/landing.gd），看外海的戰艦。單獨錄一批：演完座機會站在灘頭
+func do_landing() -> void:
+	_clear()
+	bt.hud.visible = true
+	await wait(20)
+	var spot: Dictionary = bt.map.info.dz[1]
+	bt.landing.start(float(spot.p[0]), str(spot.n))
+	_roll("landing")
+	while bt.landing.active:
+		await process_frame
+	await seconds(1.0)
+	bt.hud.visible = false
