@@ -17,6 +17,7 @@ const KEEP := 0.4                # 炸開的時候，幾成的碎塊落回原本
 const TIDY := 0.6                # 炸開後留下來的碎塊，落在原本範圍中間的幾成裡
 const SNAPS := [0.01, 0.16]       # 木塔歪到幾弧度時響一聲折斷
 const EMBER := 0.7               # 悶燒的煙：看中心和前後左右這麼遠的瓦礫有多高
+const APART := 5.3              # 天線盤和操作艙落地以後，中心離多遠（公尺）
 const PILE := 0.55               # 垮完最高剩原本的幾成（矮的掩體大塊疊大塊，會高到像沒垮一樣）
 
 class Piece:
@@ -40,6 +41,7 @@ class Piece:
 	var press := 0.0             # 放在地板上的機具：被壓下去多深（公尺）
 	var stem := false            # 高的那部分：整根一起歪
 	var flat := Vector3.ZERO     # 躺平時哪一軸朝上（自己的座標）；沒寫就看哪一邊最薄
+	var goal := Vector3.INF      # 特別大的整件：落在哪裡（世界座標），彼此才不會疊在一起
 	var from := Vector3.INF      # 裝著油料、彈藥的：被哪一處炸飛（世界座標）
 
 class Ruin:
@@ -71,6 +73,7 @@ class Ruin:
 	var mid: Vector3
 	var sound: RuinSound         # 跟著磚石走的聲音（audio/ruin_sound.gd）
 	var box: AABB                # 瓦礫堆的範圍（模型座標）
+	var big := Rect2()           # 比一塊磚石大得多的整件（天線盤、操作艙）中心只能停在這裡面，不然邊緣會插進旁邊的房子（bunkers.gd 的 big）
 	var rubble: Rubble           # 停下來的磚石交給它收尾（fx/rubble.gd）
 	var blast := 0.0             # 炸開的碎塊飛多快；0＝不是炸開的
 	var unit: Unit               # 垮掉的是單位（碉堡、機庫…）時是哪一座；場景物件沒有
@@ -201,6 +204,9 @@ func _begin(r: Ruin, how: Dictionary, mid: Vector3, surface: Material, ident: Ma
 		var inward := Vector3(mid.x - p.home.x, 0, mid.z - p.home.z)
 		p.lean = Vector3.UP.cross((inward.normalized() * 0.7 - r.way * 0.5).normalized()) * randf_range(0.1, 0.45)
 	r.cap = float(how.get("cap", 0.0))
+	r.big = how.get("big", Rect2())
+	if r.big.has_area():
+		_part_ways(r)
 	r.tumble = float(how.get("tumble", r.tumble))
 	r.wood = how.get("core") == Bunkers.WOOD
 	if how.has("blast"):
@@ -212,6 +218,22 @@ func _begin(r: Ruin, how: Dictionary, mid: Vector3, surface: Material, ident: Ma
 		r.sound = RuinSound.new(r.mass, float(how.get("pace", 0.8)) if r.blast > 0.0 else 0.0)
 		if r.blast == 0.0:                       # 炸開的有爆炸聲，不必再加牆面破開那一聲
 			r.sound.start(mid, float(how.get("burst", 0.6)))
+
+func _bulky(p: Piece) -> bool:
+	return p.b.whole and p.size.length() > 3.0
+
+## 特別大的整件一邊往下坐一邊分開：最大的（天線盤）往它原本突出去的那一邊，其他的（操作艙）往另一邊，不然兩件會插在一起
+func _part_ways(r: Ruin) -> void:
+	var all := r.pieces.filter(_bulky)
+	all.sort_custom(func(a: Piece, b: Piece) -> bool: return a.size.length() > b.size.length())
+	if all.size() < 2:
+		return
+	var side: Vector3 = r.xf.basis.inverse() * (all[0].home - all[1].home)
+	var out := Vector2(side.x, side.z).normalized()
+	var to := (r.big.get_center() + out * r.big.size.length() * 0.5).clamp(r.big.position, r.big.end)
+	for p: Piece in all:
+		var at := to if p == all[0] else (to - out * APART).clamp(r.big.position, r.big.end)
+		p.goal = r.xf * Vector3(at.x, 0.0, at.y)
 
 ## 裝著油料、彈藥的：每一處什麼時候炸（從被打中的那一邊開始），每一塊歸最近的那一處
 func _arm(r: Ruin, how: Dictionary) -> void:
@@ -395,8 +417,13 @@ func _step(r: Ruin, dt: float) -> bool:
 		elif p.stem:
 			p.pos = whole * p.home
 			p.turn = whole.basis
+			if p.goal != Vector3.INF:            # 往下坐的時候就各往各的方向分開，落地時已經在那裡，不必再從瓦礫上滑過去
+				var k := smoothstep(0.0, 1.0, r.sink / maxf(1.0, p.home.y - p.size.y - r.xf.origin.y - r.mound_h))
+				p.pos = Vector3(lerpf(p.pos.x, p.goal.x, k), p.pos.y, lerpf(p.pos.z, p.goal.z, k))
 			if (p.b.limb and r.t > p.start) or (r.tilt > 0.05 and _dodge(p)) or p.pos.y - _reach(r, p) < _floor(r, p.pos) + 0.1:      # 整根歪下來碰到座機：那一段在它身上斷開，往旁邊落
-				p.vel = Vector3.DOWN * r.sink_v + (Vector3.UP.cross(-r.way).normalized() * r.tilt_v).cross(p.pos - r.hinge)
+				p.vel = Vector3.DOWN * r.sink_v + (Vector3.UP.cross(-r.way).normalized() * r.tilt_v).cross(whole * p.home - r.hinge)
+				if p.goal != Vector3.INF:
+					p.vel = Vector3(0, p.vel.y, 0)
 				_break(r, p)
 		elif p.press > 0.0:                      # 放在地板上的機具：屋頂壓下來，歪著陷進碎石裡
 			var k := smoothstep(p.start + 0.3, p.start + 0.8, r.t)
@@ -525,8 +552,11 @@ func _roll(r: Ruin, p: Piece, dt: float) -> void:
 	p.vel = Vector3(p.vel.x, maxf(0.0, p.vel.y), p.vel.z) * exp(-dt * 5.0)
 	p.spin *= exp(-dt * 9.0)
 	var here := r.xf.affine_inverse() * p.pos              # 在地上滑也不會滑出範圍
-	here.x = clampf(here.x, r.box.position.x - 0.5, r.box.end.x + 0.5)
-	here.z = clampf(here.z, r.box.position.z - 0.5, r.box.end.z + 0.5)
+	var room := Rect2(r.box.position.x, r.box.position.z, r.box.size.x, r.box.size.z).grow(0.5)
+	if r.big.has_area() and _bulky(p):
+		room = r.big
+	here.x = clampf(here.x, room.position.x, room.end.x)
+	here.z = clampf(here.z, room.position.y, room.end.y)
 	p.pos = p.pos.lerp(r.xf * here, 1.0 - exp(-dt * 6.0))      # 慢慢滑進來，不要一格就跳過去
 	var q := p.turn.get_rotation_quaternion().slerp(p.lie.get_rotation_quaternion(), 1.0 - exp(-dt * 7.0))
 	p.turn = Basis(q)
