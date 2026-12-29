@@ -48,7 +48,8 @@ func cases() -> void:
 	say(first >= 0.0 and t - first >= Searchlight.HOLD - 0.1 and t - first < Searchlight.HOLD + 2.0, "照住 1.5 秒把座標報給砲兵", "第 %.1f 秒照到、第 %.1f 秒報座標" % [first, t])
 	say(bt.ai.report_pos.distance_to(me.pos) < 1.0 and said.any(func(s: String) -> bool: return s.contains("探照燈照住你")), "報的是座機現在的位置，畫面有提示", str(said))
 	var cell := MapGeo.cell_of(me.pos)
-	say(Morse.sent.has("QTH WA %s %s" % [MapGeo.cell_name(cell.x, cell.y), MapGeo.cell_spot(me.pos)]) and int(Sound.i.played.get("radio_0", 0)) == 1, "無線電響一聲，電報的座標就是座機的位置", str(Morse.sent))
+	var wire := Morse.sent.filter(func(s: String) -> bool: return s.begins_with("KR ") and s.ends_with(" " + MapGeo.cell_name(cell.x, cell.y)))      # 開場時在別格被發現的不算
+	say(wire.size() == 1 and Morse.sent.back() == wire[0] and int(Sound.i.played.get("radio_0", 0)) == 1, "無線電響一聲；發現座機的電報只有一段，寫的是座機那一格", str(Morse.sent))
 	say(MessageFilter.shows("探照燈照住你，正在把你的座標報給砲兵"), "提示不會被訊息過濾擋掉", "")
 	# 三、橫著走，燈跟得住
 	_stand(u, face - 0.2, FAR)

@@ -81,6 +81,7 @@ var driving := Driving.new()
 var rail_ride := RailRide.new()
 var rail_gun := RailGun.new()
 var searchlight := Searchlight.new()
+var contact := Contact.new()       # 敵方全體知不知道座機在哪裡（發現座機的電報）
 
 var _brains := {}                # Unit → Brain
 var _time := 0.0
@@ -170,6 +171,7 @@ func _ready() -> void:
 	rail_ride.ai = self
 	rail_gun.ai = self
 	searchlight.ai = self
+	contact.ai = self
 	combat.hit.connect(func(u: Unit): alert(u))
 
 func now() -> float:
@@ -179,22 +181,18 @@ func now() -> float:
 func fighting_near() -> int:
 	return _fighting_near
 
-const REPORT_AFTER := 1.0          # 發現座機後隔幾秒才發報：先聽清楚命中聲，敵人也要先判斷是誰、在哪一格（主人 2026-12-29）
-
 ## 小隊進入交戰，並叫附近 60 公尺內的其他小隊（越近越快趕到）
 func alert(u: Unit) -> void:
 	var b := brain(u)
-	if b == null or b.squad.fighting:
+	if b == null:
+		return
+	contact.seen(u)
+	if b.squad.fighting:
 		return
 	var squad := b.squad
 	squad.fighting = true
 	squad.calm = 0.0
 	squad.fight_time = _time
-	var seen := combat.player.pos
-	var told := [false]                # 這一隊的電報發出去了沒。還沒發就整隊被打光：不發，別隊也就沒有東西可以回
-	Morse.report(Morse.CONTACT, Morse.who(u), seen, squad.name, REPORT_AFTER, 1, func() -> bool:
-			told[0] = not squad.alive_members().is_empty()
-			return told[0])
 	var ambush: bool = squad.info.get("amb", false)
 	if ambush:
 		combat.announced.emit("中了埋伏！%s開火" % squad.name)
@@ -215,8 +213,6 @@ func alert(u: Unit) -> void:
 				if not o.fighting and combat.player.alive and not able.is_empty():
 					o.fighting = true
 					o.helping = true
-					if told[0] or not squad.alive_members().is_empty():
-						Morse.report(Morse.ROGER, Morse.who(able[0]), seen, o.name)      # 複誦聽到的座標
 					for m in able:
 						combat.noted.emit(m.pos + Vector3(0, 3, 0), "趕來支援", "y"))
 
@@ -301,6 +297,7 @@ func _step(frame_dt: float) -> void:
 	rail_gun.tick(frame_dt)
 	searchlight.tick(frame_dt)
 	_squads(frame_dt, report)
+	contact.tick()
 	for u in list:
 		var b := brain(u)
 		if b == null or not u.alive:
@@ -341,6 +338,7 @@ func _step(frame_dt: float) -> void:
 		if report and b.squad.fighting and d < see and b.muzzle and line_of_sight(b.muzzle.global_position, aim_center):
 			report_time = _time
 			report_pos = player.pos
+			contact.seen(u)
 		if u.data.get("air", false):
 			if u.mobile and not (Spec.role_ok(u, "rot") and Spec.role_ok(u, "eng")):    # 螺旋槳、旋翼或引擎被打掉：墜落
 				u.mobile = false
@@ -370,6 +368,11 @@ func units_near(pos: Vector3) -> Array:
 				out.append_array(_cells[k])
 	return out
 
+## 一旦交戰就不會自己回復警戒的：工事不會走，飛機一直在頭上
+func rooted(u: Unit) -> bool:
+	var b := brain(u)
+	return u.kind == "e" or u.data.get("air", false) or (b != null and b.spec.get("stat", false))
+
 ## 小隊層級的規則，每幀一次
 func _squads(dt: float, tick: bool) -> void:
 	var player := combat.player
@@ -382,11 +385,10 @@ func _squads(dt: float, tick: bool) -> void:
 		if alive.is_empty() or sq.info.get("raid", false):
 			continue
 		var lead := alive[0]
-		var lead_brain := brain(lead)
 		var d := lead.pos.distance_to(player.pos)
 		if sq.fighting:
 			# 回復警戒：離座機夠遠（被叫來支援的要更遠）持續 8 秒；砲兵要 130 公尺外、沒有別的小隊在打、持續 30 秒。工事一旦交戰就不會回復
-			if lead.kind == "e" or (lead_brain and lead_brain.spec.get("stat", false)) or lead.data.get("air", false):
+			if rooted(lead):
 				continue
 			var far := d > 130.0 and others_fighting <= 1 if lead.kind == "a" else d > (150.0 if sq.helping else 85.0)
 			sq.calm = sq.calm + dt * (4.0 if _safe() else 1.0) if far else 0.0
@@ -413,7 +415,6 @@ func _squads(dt: float, tick: bool) -> void:
 				sq.fighting = true
 				sq.fight_time = _time
 				combat.announced.emit("%s收到座標" % sq.name)
-				Morse.report(Morse.ROGER, Morse.who(lead), player.pos, sq.name)
 
 func observer_alive(eid: String) -> bool:
 	for u in combat.units:

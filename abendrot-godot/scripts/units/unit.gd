@@ -173,7 +173,7 @@ func aim_at(target: Vector3, rate: float, dt: float) -> float:
 	var dz := target.z - from.z
 	var want := atan2(dx, dz)
 	aim_yaw = rotate_toward(aim_yaw, want, rate * dt)
-	var want_pitch := clampf(atan2(target.y - from.y, Vector2(dx, dz).length()), -0.45, 0.95 if is_player else 0.5)
+	var want_pitch := clampf(atan2(target.y - from.y, Vector2(dx, dz).length()), -1.1 if data.get("air", false) else -0.45, 0.95 if is_player else 0.5)
 	pitch += clampf(want_pitch - pitch, -dt, dt)
 	return absf(angle_difference(aim_yaw, want))
 

@@ -15,7 +15,8 @@ const KINDS := {
 	"recon": {"n": "偵察", "plane": "偵察機", "quota": 2, "hp": 110.0, "speed": 52.0, "hull": "xr_hull", "prop": "xr_prop", "props": [Vector3(0, 0, 1.2)], "spin": 38.0},
 	"bomb": {"n": "轟炸", "plane": "轟炸機", "quota": 1, "hp": 220.0, "speed": 38.0, "hull": "xb_hull", "prop": "xb_prop", "props": [Vector3(-0.88, 0.07, 0.96), Vector3(0.88, 0.07, 0.96)], "spin": 34.0},
 }
-const ALTITUDE := 32.0           # 離地多高
+const ALTITUDE := 32.0           # 比附近的地勢高多少（battle/flight_level.gd）
+const BOMB := {"count": 5, "gap": 0.22, "speed": 22.0, "fall": 22.0}      # 一次幾顆、隔幾秒一顆、離機後往前每秒幾公尺、往下加速
 const OUTSIDE := 80.0            # 從地圖南緣外幾公尺飛進來
 
 class Flight:
@@ -29,6 +30,7 @@ class Flight:
 	var cell := ""
 	var bombs := 0
 	var bomb_tick := 0.0
+	var climb := 0.0               # 現在每秒爬升幾公尺
 
 var battle: Node
 var combat: Combat
@@ -133,7 +135,7 @@ func send(kind: String, col: int, row: int) -> bool:
 	f.dir = Vector3(f.target.x - start.x, 0, f.target.z - start.z).normalized()
 	f.hp = float(k.hp)
 	f.max_hp = f.hp
-	f.bombs = 5 if kind == "bomb" else 0
+	f.bombs = BOMB.count if kind == "bomb" else 0
 	f.node = ModelKit.plane(str(k.hull), str(k.prop), k.props, 5.0)
 	f.node.position = start
 	f.node.rotation.y = atan2(f.dir.x, f.dir.z)
@@ -173,7 +175,7 @@ func _process(dt: float) -> void:
 	for b in _bombs.duplicate():
 		var node: Node3D = b[0]
 		var v: Vector3 = b[1]
-		v.y -= 22.0 * dt
+		v.y -= BOMB.fall * dt
 		b[1] = v
 		node.position += v * dt
 		node.look_at(node.position + v)
@@ -186,13 +188,18 @@ func _process(dt: float) -> void:
 			node.queue_free()
 			_bombs.erase(b)
 
+## 轟炸機離目標多遠要開始投：炸彈往下掉時還會往前飛，中間那一顆要落在目標上
+func _lead(f: Flight) -> float:
+	var sec := sqrt(2.0 * maxf(1.0, f.node.position.y - 1.5 - f.target.y) / BOMB.fall)
+	return BOMB.speed * sec + (BOMB.count - 1) * 0.5 * BOMB.gap * float(KINDS.bomb.speed)
+
 func _fly(f: Flight, dt: float) -> void:
 	var k: Dictionary = KINDS[f.kind]
 	f.node.position += f.dir * float(k.speed) * dt
-	var want := maxf(0.0, Gfx.height(f.node.position.x, f.node.position.z)) + ALTITUDE      # 跟著地勢慢慢爬升、下降，機頭跟著抬
-	var climb := clampf(want - f.node.position.y, -6.0, 6.0)
-	f.node.position.y += climb * dt
-	f.node.rotation.x = lerpf(f.node.rotation.x, -atan2(climb, float(k.speed)), minf(1.0, dt * 2.0))
+	var at := f.node.position
+	f.climb = FlightLevel.climb(at.y, FlightLevel.ground(at.x, at.z) + ALTITUDE, f.climb, 6.0, 6.0, 1.5, dt)      # 看前後一大片的地勢慢慢爬升、下降，機頭跟著抬
+	f.node.position.y += f.climb * dt
+	f.node.rotation.x = -atan2(f.climb, float(k.speed))
 	ModelKit.spin(f.node, float(k.spin), dt)
 	var p := f.node.position
 	Sound.i.engine(f.node.get_instance_id(), "prop", 1.0, float(k.speed) / 36.0, p, dt)      # 從頭上飛過去聽得到，運輸機比較沉、偵察機比較尖
@@ -209,7 +216,7 @@ func _fly(f: Flight, dt: float) -> void:
 		_flights.erase(f)
 		return
 	var along := (f.target - p).dot(f.dir)
-	if not f.done and along <= (30.0 if f.kind == "bomb" else 0.0):
+	if not f.done and along <= (_lead(f) if f.kind == "bomb" else 0.0):
 		f.done = true
 		match f.kind:
 			"drop", "fix":
@@ -235,13 +242,13 @@ func _fly(f: Flight, dt: float) -> void:
 	if f.bombs > 0 and f.done:
 		f.bomb_tick -= dt
 		if f.bomb_tick <= 0.0:
-			f.bomb_tick = 0.22
+			f.bomb_tick = BOMB.gap
 			var side := Vector3(f.dir.z, 0, -f.dir.x) * (f.bombs - 3) * 6.0
 			var bomb := ModelKit.part("xb_bomb")
 			bomb.scale = Vector3.ONE * 2.0
 			bomb.position = p + side + Vector3(0, -1.5, 0)
 			world.add_child(bomb)
-			_bombs.append([bomb, f.dir * 22.0])
+			_bombs.append([bomb, f.dir * BOMB.speed])
 			f.bombs -= 1
 			if f.bombs == 0:
 				combat.announced.emit("%s已完成 %s" % [str(k.n), f.cell])

@@ -4,17 +4,14 @@ extends RefCounted
 ## 每一段都是真的回報（主人 2026-12-28：「所有的摩斯密碼我希望內文是真的有回報」）：什麼事、誰、在哪一格，內容取發報當下戰場上的實況，
 ## 格子就是戰術圖上的格子，會看電碼的人真的能知道它們在說什麼。畫面上不加任何文字。
 ##   KR PZ F9      緊急：戰車發現座機，座機在 F9 格
-##   R PAK F9      收到：反戰車砲知道了，目標在 F9 格
-##   QTH VB F9 46  位置：觀測單位替砲兵標定，F9 格裡往東第 4、往南第 6 個十公尺
 ##   QRV 2PZ F9    出動：兩輛戰車，前往 F9 格（列車報的是它現在在哪一格）
+## 發現座機是整個敵方報一次，不是每隊各報各的，跟丟後再被發現才再報（battle/ai/contact.gd，主人 2026-12-29）。
 ## 同一個頻道一次只有一個人發報：有人在發就排在後面，要等太久的就不發了。
 
 const CODE := {"A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.", "G": "--.", "H": "....", "I": "..", "J": ".---", "K": "-.-", "L": ".-..", "M": "--",
 	"N": "-.", "O": "---", "P": ".--.", "Q": "--.-", "R": ".-.", "S": "...", "T": "-", "U": "..-", "V": "...-", "W": ".--", "X": "-..-", "Y": "-.--", "Z": "--..",
 	"0": "-----", "1": ".----", "2": "..---", "3": "...--", "4": "....-", "5": ".....", "6": "-....", "7": "--...", "8": "---..", "9": "----."}
 const CONTACT := "KR"             # 德軍緊急電報的開頭：發現座機
-const ROGER := "R"                # 收到
-const POSITION := "QTH"           # 位置如下：替砲兵報座標
 const READY := "QRV"              # 準備就緒：出動
 
 ## 誰在發報：照德軍的縮寫，用單位代號（資料的 eid）查。飛機一律 FL、鐵軌上的一律 ZUG，沒列到的車輛是 PZ、固定設施是 STP（據點）
@@ -43,14 +40,11 @@ static var sent: Array[String] = []   # 開發用：最近發過的電報
 static var _free_at := 0.0            # 頻道什麼時候空出來（Sound 的時鐘）
 static var _parts := {}               # 音高 → [點, 劃] 的波形，組電報時直接接起來
 
-## 回報一件事。what＝CONTACT、ROGER、POSITION、READY；who＝誰（見 who()）；at＝在哪裡；squad＝哪一隊發的（同一隊音高固定，聽得出是同一台發報機）；
+## 回報一件事。what＝CONTACT、READY；who＝誰（見 who()）；at＝在哪裡；squad＝哪一隊發的（同一隊音高固定，聽得出是同一台發報機）；
 ## after＝至少幾秒後才開始；count＝出動幾台；ready＝輪到自己發的時候再問一次還發不發得出來（整隊被打光就不發）
 static func report(what: String, who: String, at: Vector3, squad: String, after := 0.0, count := 1, ready := Callable()) -> bool:
 	var cell := MapGeo.cell_of(at)
-	var words := [what, who if count < 2 else "%d%s" % [count, who], MapGeo.cell_name(cell.x, cell.y)]
-	if what == POSITION:
-		words.append(MapGeo.cell_spot(at))
-	return send(" ".join(words), squad, after, ready)
+	return send(" ".join([what, who if count < 2 else "%d%s" % [count, who], MapGeo.cell_name(cell.x, cell.y)]), squad, after, ready)
 
 static func who(u: Unit) -> String:
 	if u.data.get("air", false):

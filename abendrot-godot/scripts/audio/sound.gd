@@ -25,14 +25,7 @@ const STEADY := ["type", "siren", "howl", "bell", "bell2", "supply",            
 	"mgP", "mgPf", "mgPh", "smoke", "whistle", "chain"]                          # 節奏或長度要和動畫對上的，也不能忽快忽慢
 const FADE := 1.35
 const NONE := Vector2i(-1, 0)       # 沒有播（太遠、還沒到時間）
-const TUNES := {                     # 音樂：名稱 → [檔案, 音量]
-	"base": ["base-home", 1.0],
-	"combat": ["combat", 0.55],      # 這首錄得比另外兩首大聲 15 分貝，照原樣播會把所有槍砲聲蓋掉（主人 2026-12-28）
-	"win": ["victory-return", 1.0],
-}
-const LOUD := ["rf", "xboom", "mgP", "mgPf", "mgPh", "mgE", "hit", "ping", "whistle", "pd_6", "msl", "slam"]      # 這些一響，音樂就先讓開（主人 2026-12-28 在工作台選的）
-const WAY := 0.4                     # 讓開時音樂剩幾成
-const HOLD := 0.7                    # 最後一聲之後再等幾秒，音樂才慢慢回來
+const TUNES := {"base": "base-home", "combat": "combat", "win": "victory-return"}      # 三首都照原本的大小播，交火時也不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）
 const FALLING := 1.17                # 砲彈呼嘯聲有幾秒：落地前這麼久開始響，剛好在落地那一刻收尾
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
 const ALERT_GAP := 8.0               # 同一種提示音隔這麼多秒才再響
@@ -54,8 +47,6 @@ var _music := {}                     # 名稱 → AudioStreamPlayer
 var _music_gain := {}                # 名稱 → 目前音量（0～1）
 var _music_want := ""
 var _auto := AutoFire.new()          # 連發武器
-var _way := 1.0                      # 音樂現在讓到幾成
-var _hold := 0.0                     # 還要讓幾秒
 var _serial: Array[int] = []         # 每個播放器播到第幾次（同一個播放器已經換播別的，就不要去收它）
 var _fades := []                     # 正在收掉的：[哪一次, 再等幾秒, 每秒降幾分貝]
 var _clock := 0.0
@@ -92,7 +83,7 @@ func _ready() -> void:
 	for k: String in TUNES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Music"
-		var s: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % TUNES[k][0])
+		var s: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % TUNES[k])
 		s.loop = k != "win"
 		p.stream = s
 		p.volume_db = -80.0
@@ -139,8 +130,6 @@ func play(key: String, volume := 1.0, rate := 1.0, at := Vector3.INF, delay := 0
 	var g := volume * _att(at)
 	if list.is_empty() or g < 0.02:
 		return NONE
-	if g > 0.12 and LOUD.has(key):
-		_hold = maxf(_hold, delay + HOLD)
 	if delay > 0.0:
 		get_tree().create_timer(delay).timeout.connect(_start.bind(list, g, rate))
 		return NONE
@@ -335,21 +324,18 @@ func music(which: String) -> void:
 func victory() -> void:
 	_music_want = ""
 	_music_gain["win"] = 1.0
-	(_music["win"] as AudioStreamPlayer).volume_db = linear_to_db(TUNES.win[1])
+	(_music["win"] as AudioStreamPlayer).volume_db = 0.0
 	(_music["win"] as AudioStreamPlayer).play()
 
 func _process(dt: float) -> void:
 	_clock += dt
 	_auto.step(_clock)
 	_fade(dt)
-	_hold -= dt
-	var low := WAY if _hold > 0.0 else 1.0      # 槍砲一響音樂馬上讓開，停火後慢慢回來
-	_way += (low - _way) * (1.0 - exp(-dt / (0.05 if low < _way else 1.1)))
 	for k in ["base", "combat"]:
 		var p: AudioStreamPlayer = _music[k]
 		var target := 1.0 if k == _music_want else 0.0
 		var g: float = move_toward(float(_music_gain[k]), target, dt / FADE)
 		_music_gain[k] = g
-		p.volume_db = linear_to_db(maxf(g * float(TUNES[k][1]) * _way, 0.0001))
+		p.volume_db = linear_to_db(maxf(g, 0.0001))
 		if g <= 0.0 and target <= 0.0 and p.playing:
 			p.stop()

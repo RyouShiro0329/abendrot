@@ -1,7 +1,7 @@
 extends "res://tests/battle_case.gd"
 # 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲、
-# 提示音又短又不會疊在一起、長的呼嘯聲由真正在俯衝的飛機與落下的火箭發出、敵方電報的內容和戰場實況一致、空投的聲音由運輸機與箱子發出、安裝炸藥中斷就沒聲音。
-# 背景音樂永遠墊在槍砲聲底下、三首一樣大、座機的機砲聽得到（主人 2026-12-28：「背景音樂存在感太強烈」「我的機砲沒有音效」）。
+# 提示音又短又不會疊在一起、長的呼嘯聲由真正在俯衝的飛機與落下的火箭發出、敵方電報的內容和戰場實況一致、發現座機只報一次、空投的聲音由運輸機與箱子發出、安裝炸藥中斷就沒聲音。
+# 背景音樂照原本的大小播、交火時不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）；座機的機砲聽得到（主人 2026-12-28：「我的機砲沒有音效」）。
 # 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量，網頁版的限制在 web-sound.mjs。
 
 func cases() -> void:
@@ -149,21 +149,18 @@ func _balance() -> void:
 	s.music("combat")
 	for i in 240:
 		s._process(1.0 / 30.0)
-	s.cannon(s.listener, 1.0)            # 開火的時候音樂自動讓開（主人 2026-12-28 選的甲）
-	for i in 15:
-		s._process(1.0 / 30.0)
-	var low := _level(s._music["combat"].stream, s._music["combat"].volume_db)
+	var before: float = s._music["combat"].volume_db
+	var least := before
 	var gun := {"主砲": _heard(s.cannon.bind(s.listener, 1.0)), "標準": _heard(_gat.bind(0.07)), "高速": _heard(_gat.bind(0.045)), "重型": _heard(_gat.bind(0.125))}
-	_hush()
-	var avg := [low[0], tune.base[0], tune.win[0]]
-	say(avg.max() - avg.min() < 5.0, "交火時的戰場音樂和基地、勝利兩首差不多大聲", "戰場（交火時）、基地、勝利 " + "、".join(avg.map(func(x: float) -> String: return "%.1f" % x)) + " 分貝")
-	say(gun["標準"] > low[0] + 6.0 and gun["高速"] > low[0] + 6.0 and gun["重型"] > low[0] + 6.0 and gun["主砲"] > tune.combat[1], "開火時音樂讓開，座機的機砲比它大聲 6 分貝以上；主砲比音樂沒讓開時最響的地方還響",
-		"音樂平常 %.1f（最響 %.1f）、開火時 %.1f；%s 分貝" % [tune.combat[0], tune.combat[1], low[0], "、".join(gun.keys().map(func(k: String) -> String: return "%s %.1f" % [k, gun[k]]))])
-	_hush()
-	for i in 240:
+	for i in 60:                         # 連續開火兩秒
+		if i % 10 == 0:
+			s.cannon(s.listener, 1.0)
 		s._process(1.0 / 30.0)
-	var back := _level(s._music["combat"].stream, s._music["combat"].volume_db)
-	say(low[0] < tune.combat[0] - 5.0 and absf(back[0] - tune.combat[0]) < 0.5, "停火之後音樂自己回到原本的大小", "開火時 %.1f、停火 8 秒後 %.1f 分貝" % [low[0], back[0]])
+		least = minf(least, s._music["combat"].volume_db)
+	_hush()
+	say(is_zero_approx(before) and is_zero_approx(least) and is_zero_approx(s._music["win"].volume_db), "音樂照原本的大小播，交火時不會變小", "開火前 %.1f、開火中最小 %.1f 分貝（0＝原本大小）" % [before, least])
+	say(gun["標準"] > -45.0 and gun["高速"] > -45.0 and gun["重型"] > -45.0 and gun["主砲"] > gun["標準"], "座機的機砲聽得到，主砲比機砲大聲",
+		"戰場音樂平均 %.1f（最響 %.1f）；%s 分貝" % [tune.combat[0], tune.combat[1], "、".join(gun.keys().map(func(k: String) -> String: return "%s %.1f" % [k, gun[k]]))])
 
 ## 主砲開火只有砲聲，之後 1 秒內不會再響別的（主人 2026-12-28：不要有任何落彈殼聲）
 func _no_case() -> void:
@@ -396,6 +393,7 @@ func _reports() -> void:
 		me.place(spot[0], spot[1], 0.0)
 		var u: Unit = bt.combat.units.filter(func(x: Unit) -> bool: return x.alive and x != me and str(x.data.get("eid", "")) == spot[2] and ai.brain(x))[0]
 		ai.brain(u).squad.fighting = false
+		ai.contact.known = false
 		Morse._free_at = 0.0
 		ai.alert(u)
 		var want := "KR %s %s" % [{"pak40": "PAK", "m_pz3": "PZ", "tbmg": "MG"}[spot[2]], here.call()]
@@ -403,42 +401,65 @@ func _reports() -> void:
 		if Morse.sent.back() != want:
 			bad.append(want)
 	say(bad.is_empty() and got[0].right(3) != got[1].right(3), "發現座機：電報寫的是誰發現、座機在哪一格", "%s%s" % ["、".join(got), "" if bad.is_empty() else "；應該是 " + str(bad)])
-	# 附近的隊伍聽到了：複誦那一格；回覆之前就被打光的隊伍不會回
+	# 三、整個敵方只報一次：被發現之後，別隊看到、趕來支援、被打中、報座標都不再發（主人 2026-12-29：「如果已經被發現了就不用重複通報」）
 	var mates: Array = ai.squads.filter(func(x: Squad) -> bool: return not x.info.get("fixed", false) and not x.info.get("amb", false) and not x.alive_members().is_empty() and str(x.alive_members()[0].data.get("eid", "")) in ["m_pz3", "m_gw4c", "m_gs"])
-	for q: Squad in ai.squads:
-		q.fighting = q not in mates.slice(0, 3)
 	var first: Unit = mates[0].alive_members()[0]
-	for q: Squad in mates.slice(1, 3):
-		q.alive_members()[0].place(first.pos.x + 15.0, first.pos.z + 5.0 * mates.find(q), 0.0)
-	Morse._free_at = 0.0
-	Morse.sent.clear()
-	var said: String = here.call()
-	ai.alert(first)
-	for m: Unit in mates[2].members:
-		m.alive = false
-	me.place(60.0, 760.0, 0.0)                # 回覆的時候座機已經走到別格：複誦的仍是聽到的那一格
-	await seconds(4.0)
-	for m: Unit in mates[2].members:
-		m.alive = true
-	say(Morse.sent == ["KR PZ " + said, "R PZ " + said], "別隊回覆「收到」：複誦聽到的那一格，已經被打光的隊伍不回", str(Morse.sent))
-	# 發現座機後隔一秒才發報，不和命中聲疊在一起；這一秒內整隊被打光就不發，別隊也不回（主人 2026-12-29：「改成隔一秒」）
-	var late := []
-	var both := 0                                 # 活著的那次：自己發一段、鄰隊回一段
-	for dead: bool in [false, true]:
-		await seconds(6.0)                        # 前面排隊的都發完
-		both = Morse.sent.size()
+	mates[1].alive_members()[0].place(first.pos.x + 15.0, first.pos.z, 0.0)
+	me.place(60.0, 760.0, 0.0)
+	var usual := ai.grace
+	ai.grace = INF                                # 這一段只看我叫誰發現，其他敵人先不自己發現
+	ai.set_process(true)
+	var fresh := func() -> void:
 		for q: Squad in ai.squads:
-			q.fighting = q not in mates.slice(0, 2)
+			q.fighting = false
+		ai.contact.known = false
 		Morse._free_at = 0.0
 		Morse.sent.clear()
-		Sound.i._radio.stop()
 		Sound.i.played.erase("電報")
+	await seconds(6.0)                            # 前面排隊的電報都發完
+	fresh.call()
+	ai.alert(first)
+	var helped := false
+	for i in 120:                                 # 鄰隊聽到後趕來支援
+		await wait(1)
+		helped = helped or mates[1].fighting
+	for q: Squad in mates.slice(2, 5):
+		ai.alert(q.alive_members()[0])
+	ai.alert(first)
+	await seconds(6.0)
+	say(helped and Morse.sent.size() == 1 and int(Sound.i.played.get("電報", 0)) == 1, "被發現之後，別隊看到、趕來支援、再被打中都不重複通報", "鄰隊%s；五支隊伍，電報 %s" % ["趕來支援" if helped else "沒有來", str(Morse.sent)])
+	# 四、沒人看得到、也沒有隊伍在追，過 10 秒才算跟丟；跟丟之後再被發現才再報一次
+	fresh.call()
+	ai.alert(first)
+	for i in 360:
+		mates[0].fighting = true                  # 還有一隊在追：12 秒都不算跟丟
+		mates[0].calm = 0.0
+		await wait(1)
+	var chased: bool = ai.contact.known
+	mates[0].fighting = false
+	ai.alert(first)
+	mates[0].fighting = false
+	mates[1].fighting = false
+	await seconds(8.0)
+	mates[1].fighting = false
+	var soon: bool = ai.contact.known
+	await seconds(3.0)
+	var lost: bool = not ai.contact.known
+	ai.alert(first)
+	await seconds(2.0)
+	say(chased and soon and lost and Morse.sent.size() == 2, "跟丟（沒人在追、10 秒沒人看到）之後再被發現，才再通報一次", "有人在追 %s、8 秒 %s、11 秒 %s；電報 %s" % ["沒跟丟" if chased else "跟丟了", "沒跟丟" if soon else "跟丟了", "跟丟了" if lost else "沒跟丟", str(Morse.sent)])
+	# 五、發現座機後隔一秒才發報，不和命中聲疊在一起；這一秒內整隊被打光就不發，下一隊發現時再報（主人 2026-12-29：「改成隔一秒」）
+	var late := []
+	for dead: bool in [false, true]:
+		await seconds(3.0)
+		fresh.call()
+		Sound.i._radio.stop()
 		ai.alert(first)
 		if dead:
 			for m: Unit in mates[0].members:
 				m.alive = false
 		var gap := -1.0
-		for i in 240:
+		for i in 90:
 			if int(Sound.i.played.get("電報", 0)) > 0:
 				gap = i / 30.0
 				break
@@ -446,19 +467,13 @@ func _reports() -> void:
 		late.append(gap)
 	for m: Unit in mates[0].members:
 		m.alive = true
-	say(late[0] >= 0.95 and late[0] <= 1.1 and late[1] < 0.0 and both == 2 and Morse.sent.size() == 1, "發現座機後隔一秒才發報；一秒內就被打光的隊伍不發，也沒有人回", "%.2f 秒，連鄰隊回覆共 %d 段；被打光的那次 %s" % [late[0], both, "沒有電報" if late[1] < 0.0 else "%.2f 秒響了" % late[1]])
-	# 三、報給砲兵的位置翻譯回來，離座機不到一格細位置（10 公尺）
-	var far := 0.0
-	for i in 200:
-		var p := Vector3(randf_range(-MapGeo.half_x + 1.0, MapGeo.half_x - 1.0), 0, randf_range(-MapGeo.half_z + 1.0, MapGeo.half_z - 1.0))
-		Morse._free_at = 0.0
-		Morse.report(Morse.POSITION, "VB", p, "測試")
-		var w: PackedStringArray = Morse.sent.back().split(" ")
-		var x := MapGeo.half_x - MapGeo.COLUMNS.find(w[2][0]) * 100.0 - w[3][0].to_int() * 10.0 - 5.0
-		var z := MapGeo.half_z - (w[2].substr(1).to_int() - 1) * 100.0 - w[3][1].to_int() * 10.0 - 5.0
-		far = maxf(far, maxf(absf(x - p.x), absf(z - p.z)))
-	say(far <= 5.01, "替砲兵報的座標翻譯回來就是座機的位置", "200 個地點，最多差 %.1f 公尺；例如 %s" % [far, Morse.sent.back()])
-	# 四、事件：出動幾輛、去哪裡都是真的
+	Morse._free_at = 0.0
+	Morse.sent.clear()
+	ai.alert(mates[2].alive_members()[0])
+	say(late[0] >= 0.95 and late[0] <= 1.1 and late[1] < 0.0 and Morse.sent.size() == 1, "發現座機後隔一秒才發報；一秒內就被打光的隊伍不發，下一隊發現時再報", "%.2f 秒；被打光的那次%s；下一隊 %s" % [late[0], "沒有電報" if late[1] < 0.0 else " %.2f 秒響了" % late[1], str(Morse.sent)])
+	ai.grace = usual
+	ai.set_process(false)
+	# 六、事件：出動幾輛、去哪裡都是真的
 	me.place(60.0, 760.0, 0.0)
 	Morse._free_at = 0.0
 	bt.events._run("reinf")

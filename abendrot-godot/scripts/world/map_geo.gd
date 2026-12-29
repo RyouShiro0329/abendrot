@@ -99,8 +99,3 @@ static func cell_center(col: int, row: int) -> Vector3:
 
 static func cell_of(pos: Vector3) -> Vector2i:
 	return Vector2i(clampi(int(floor((half_x - pos.x) / 100.0)), 0, cols - 1), clampi(int(floor((half_z - pos.z) / 100.0)), 0, rows - 1))
-
-## 格子裡的細位置：往東第幾個、往南第幾個十公尺（0～9），例如 46
-static func cell_spot(pos: Vector3) -> String:
-	var c := cell_of(pos)
-	return "%d%d" % [clampi(int((half_x - pos.x - c.x * 100.0) / 10.0), 0, 9), clampi(int((half_z - pos.z - c.y * 100.0) / 10.0), 0, 9)]

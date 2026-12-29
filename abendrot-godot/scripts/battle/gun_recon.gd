@@ -10,7 +10,7 @@ const GAP := [70.0, 95.0]        # 上一架離場（或被打下來）之後隔
 const STAY := 80.0               # 在座機上空待多久就返航：夠列車砲打兩發，不會永遠賴著不走
 const CLEAR := AirAI.CLEAR       # 起飛、降落都要離座機這麼遠，不在眼前憑空出現或消失
 const FERRY := 24.0              # 往返的速度（公尺／秒）；盤旋時照報死鳥自己的速度
-const HIGH := 30.0
+const HIGH: float = AirAI.HIGH.tv
 const NEAR := 110.0              # 離座機這麼近就開始盤旋標定
 
 var battle: Node                 # battle.gd（生成單位用）

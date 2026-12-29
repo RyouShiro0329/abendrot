@@ -9,7 +9,7 @@
   {"id": "tree", "cat": "scene", "name": "樹倒下", "when": "樹被打斷或撞倒", "scene": "tree", "keys": ["crack_", "timber"], "far": true, "now": "您選的甲：樹幹裂開、樹冠著地"},
 
   {"id": "gun", "cat": "fire", "name": "座機主砲", "when": "75 公厘砲開火", "scene": "gun", "keys": ["rf_", "thump"], "now": "錄音"},
-  {"id": "fight", "cat": "fire", "name": "戰鬥時的音樂和機砲", "when": "一小段戰鬥，遊戲實際的聲音，第 3 秒開始連射", "scene": "fight", "mix": true, "hot": 3.4, "done": 1, "now": "您選的甲：機砲一發一發聽得清楚，打幾發響幾發，停火就收；音樂接近原本，開火時自動讓開、停火慢慢回來"},
+  {"id": "fight", "cat": "fire", "name": "戰鬥時的音樂和機砲", "when": "一小段戰鬥，遊戲實際的聲音，第 3 秒開始連射", "scene": "fight", "mix": true, "hot": 3.4, "done": 1, "now": "機砲一發一發聽得清楚，打幾發響幾發，停火就收；音樂照原本的大小，交火時不變小"},
   {"id": "gat", "cat": "fire", "name": "旋轉機砲", "when": "左臂機砲連射", "scene": "gat", "keys": ["mgP"], "now": "您選的錄音，2026-12-28 調大聲（以前被音樂蓋掉）"},
   {"id": "mg", "cat": "fire", "name": "敵方 MG 42", "when": "沙包機槍、碉堡機槍連射", "scene": "mg", "keys": ["mgE"], "far": true, "now": "您指定維持的電子音"},
   {"id": "foegun", "cat": "fire", "name": "敵方大口徑砲", "when": "8.8 公分砲開火", "scene": "foegun", "keys": ["rf_", "thump"], "far": true, "now": "錄音，口徑越大越響"},
@@ -42,7 +42,7 @@
   {"id": "supply", "cat": "note", "name": "補給箱送到", "when": "友軍空投補給箱", "scene": "alerts", "keys": ["supply"], "now": "您選的對講機開機聲"},
   {"id": "radio", "cat": "note", "name": "無線電雜訊", "when": "敵方增援、偵察機", "scene": "alerts", "keys": ["radio_"], "now": "您選的新錄音"},
   {"id": "wind", "cat": "note", "name": "起霧", "when": "濃霧籠罩戰場", "scene": "fog", "keys": ["wind"], "now": "您選的風聲，完整播放"},
-  {"id": "morse", "cat": "note", "name": "敵方電報", "when": "敵人回報座機位置", "scene": "morse", "keys": ["*morse"], "now": "內容真的在回報的摩斯電碼"},
+  {"id": "morse", "cat": "note", "name": "敵方電報", "when": "敵人發現座機（跟丟後再發現才再響）", "scene": "morse", "keys": ["*morse"], "now": "內容真的在回報的摩斯電碼"},
 
   {"id": "weld", "cat": "work", "name": "焊接", "when": "停車維修時", "scene": "repair", "keys": ["weld_"], "now": "您選的新錄音"},
   {"id": "tap", "cat": "work", "name": "安裝炸藥", "when": "貼牆安裝的 3 秒", "scene": "charge", "keys": ["tap"], "now": "您選的鬧鐘上發條"},

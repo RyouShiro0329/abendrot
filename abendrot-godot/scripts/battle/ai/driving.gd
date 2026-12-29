@@ -195,12 +195,12 @@ func _observe(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> bool:
 		if b.mark > 2.5:
 			ai.report_time = ai.now()
 			ai.report_pos = player.pos
+			ai.contact.seen(u)
 			if not b.warned:
 				b.warned = true
 				ai.combat.noted.emit(Mast.eye(u), "座標標定完成", "r")
 				ai.combat.announced.emit("報喪人升起雲梯，把你的座標報給砲兵")
 				Sound.i.alert("radio", 0.4)
-				Morse.report(Morse.POSITION, Morse.who(u), player.pos, b.squad.name, 0.45)
 	else:
 		b.mark = maxf(0.0, b.mark - dt * 2.0)
 		if b.mark <= 0.0:
