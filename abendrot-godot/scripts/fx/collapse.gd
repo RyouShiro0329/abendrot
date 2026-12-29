@@ -16,7 +16,7 @@ const SPILL := 1.4               # 可以落到原本的牆外幾公尺
 const KEEP := 0.4                # 炸開的時候，幾成的碎塊落回原本的範圍裡（其餘飛出去，落地碎光）
 const TIDY := 0.6                # 炸開後留下來的碎塊，落在原本範圍中間的幾成裡
 const SNAPS := [0.01, 0.16]       # 木塔歪到幾弧度時響一聲折斷
-const EMBER := 1.6               # 悶燒的煙：看中心多少公尺內的瓦礫有多高
+const EMBER := 0.7               # 悶燒的煙：看中心和前後左右這麼遠的瓦礫有多高
 const PILE := 0.55               # 垮完最高剩原本的幾成（矮的掩體大塊疊大塊，會高到像沒垮一樣）
 
 class Piece:
@@ -74,6 +74,7 @@ class Ruin:
 	var rubble: Rubble           # 停下來的磚石交給它收尾（fx/rubble.gd）
 	var blast := 0.0             # 炸開的碎塊飛多快；0＝不是炸開的
 	var unit: Unit               # 垮掉的是單位（碉堡、機庫…）時是哪一座；場景物件沒有
+	var ember := 0.0             # 再過幾秒重看一次悶燒的煙要從多高冒；負的是不用再看了
 	var charges: Array[Array] = []      # 還沒炸的地方 [位置（世界座標）, 爆炸多大, 第幾秒]
 
 var fx: Fx
@@ -411,8 +412,12 @@ func _step(r: Ruin, dt: float) -> bool:
 		_place(r, p)
 		if p.still:
 			r.rubble.lay(p)
-	if moving > 0:
-		_ember(r)
+	if moving > 0 or r.ember >= 0.0:         # 停下來那一刻再看最後一次
+		if moving == 0:
+			r.ember = 0.0
+		_ember(r, dt)
+		if moving == 0:
+			r.ember = -1.0
 	if r.sound:
 		r.sound.step(r.mid, stir / maxf(dt, 0.001), dt)
 	if moving > 0 and r.t > 9.0:             # 還有磚石卡著一直晃：不等了，就停在這裡
@@ -438,16 +443,27 @@ func _step(r: Ruin, dt: float) -> bool:
 		p.mi.queue_free()
 	return true
 
-## 悶燒的煙和火從哪裡冒（battle/combat.gd 的 ember）：車體中心那個位置的瓦礫頂端。屋子垮下去，煙也跟著下去，不會懸在半空
-func _ember(r: Ruin) -> void:
-	if r.unit == null or not is_instance_valid(r.unit) or r.unit.hull() == null:
+## 悶燒的煙和火從哪裡冒（battle/combat.gd 的 ember）：車體中心那個位置的瓦礫頂端。屋子垮下去，煙也跟著下去，不會懸在半空。
+## 從上往下看打到模型的哪裡：看外框的話，斜躺的長木料會高估 2 公尺
+func _ember(r: Ruin, dt: float) -> void:
+	r.ember -= dt
+	if r.ember > 0.0 or r.unit == null or not is_instance_valid(r.unit) or r.unit.hull() == null:
 		return
+	r.ember = 0.12                           # 煙每 0.12 秒才冒一口
 	var at := r.unit.hull().center()
 	var ground := Gfx.height(at.x, at.z)
 	var top := ground
 	for p in r.pieces:
-		if not p.gone and Vector2(p.pos.x - at.x, p.pos.z - at.z).length() < EMBER:
-			top = maxf(top, p.pos.y + _reach(r, p))
+		if p.gone or Vector2(p.pos.x - at.x, p.pos.z - at.z).length() > EMBER + p.b.half.length() * p.base.basis.x.length():
+			continue
+		var mesh := p.mi.mesh.generate_triangle_mesh()
+		if mesh == null:
+			continue
+		var back := p.mi.global_transform.affine_inverse()
+		for off: Vector3 in [Vector3.ZERO, Vector3(EMBER, 0, 0), Vector3(-EMBER, 0, 0), Vector3(0, 0, EMBER), Vector3(0, 0, -EMBER)]:
+			var hit := mesh.intersect_segment(back * (at + off + Vector3.UP * 30.0), back * Vector3(at.x + off.x, ground, at.z + off.z))
+			if not hit.is_empty():
+				top = maxf(top, (p.mi.global_transform * (hit.position as Vector3)).y)
 	r.unit.set_meta("ember", Vector3(at.x, minf(maxf(at.y, ground + r.tall * 0.5), top), at.z))      # 半埋的掩體，車體中心在地面下
 
 ## 鏡頭現在看不看得到這堆瓦礫
