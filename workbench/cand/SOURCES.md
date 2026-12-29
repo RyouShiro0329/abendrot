@@ -8,12 +8,10 @@
   - 甲：霍爾斯特〈火星，戰爭使者〉，美國空軍樂隊，公有領域，https://opengameart.org/content/holst-the-planets-suite
   - 乙、丙：本專案自己作曲（`landing_score.py`），樂器取樣 VSCO-2 CE 與 VCSL，CC0，https://github.com/sgossner/VSCO-2-CE （經由 npm 套件 `tiny-orchestra`、`@minicut/music-samples-1`、`-2` 取得，授權照套件裡附的文字）
   - 丁：布拉姆斯第一號交響曲第一樂章，捷克國家交響樂團，Musopen 錄音，CC0，https://archive.org/details/MusopenKickstarterRecordings
-- **戰艦主砲**（2026-12-29）：`naval_a0.ogg`、`naval_b0.ogg`，由 `abendrot-godot/tools/sound/mix_naval.py --cand` 剪成
-  - 甲：Freesound 162365，qubodup，CC0，https://freesound.org/s/162365/
-  - 乙：《FLOATING FORTRESS》（1952，美國國防部），CC0，https://archive.org/details/gov.dod.dimoc.800824
 
 已定案的：
 
+- **戰艦主砲**：2026-12-29 主人選現在用的（實艦錄音與紀錄片兩種疊起來），出處在 `abendrot-godot/assets/sfx/CREDITS.txt`。
 - **大型建築倒塌**：2026-12-28 用大石頭滾下坡、工地磚瓦整堆砸地、重物砸水泥地剪了三組，主人比較後仍選原本的石頭滾落聲（只拿掉腳步聲）。三組的剪法和音檔在提交 `7fd3104` 的 `workbench/cand/building/`，錄音來源（都是 CC0）：https://freesound.org/people/AlanCat/sounds/381645/ 、https://freesound.org/people/xkeril/sounds/703247/ 、https://freesound.org/people/xkeril/sounds/703248/ 。
 - **零件掉到地上**：主人選甲，已搬進遊戲（`thud_0.ogg`、`thud_1.ogg`，剪法在 `abendrot-godot/tools/sound/mix_effects.py`）。
 - **打中裝甲**：2026-12-28 做過兩輪共六個候選，主人都選原聲，定案。原聲的輪廓：從低到高都有、帶沙礫感、0.2 秒內收掉。之後找撞擊聲照這個輪廓，不要乾淨、會鏗鏗響的金屬聲。
