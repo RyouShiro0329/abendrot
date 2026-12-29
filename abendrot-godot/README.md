@@ -8,7 +8,7 @@
 |---|---|
 | `scenes/main.tscn`、`scripts/app.gd` | 最外層：在基地選單與戰場之間切換 |
 | `scripts/game.gd` | 整個遊戲共用的狀態：畫面設定（存在裝置上）、登陸點、上一場的結果 |
-| `scripts/audio/morse.gd` | 敵方無線電的摩斯電碼：電碼表、節拍、波形、同一頻道排隊；由發現座機、替砲兵報座標、呼叫增援等時機呼叫 |
+| `scripts/audio/morse.gd` | 敵方無線電的摩斯電碼：電碼表、節拍、波形、同一頻道排隊；由發現座機、觀測彈著、呼叫增援等時機呼叫 |
 | `scripts/audio/engines.gd` | 引擎聲：直升機、螺旋槳飛機、登陸艇、列車砲的循環錄音，沒人再呼叫就自動淡出，飛近飛遠會變音高 |
 | `scripts/audio/sound.gd` | 音效與音樂：不破音的總音量限制、音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
 | `scripts/cloud_save.gd` | 雲端存檔（網頁版與 Android 版）：登入、上傳、下載；只改雲端存檔裡的 `abendrot-godot` 這一項。網頁版走 Firebase 的 JS 程式庫 |
@@ -54,14 +54,16 @@
 | `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
 | `scripts/battle/scatter.gd` | 曲射砲彈的散布：沿著砲擊方向的細長橢圓（重榴彈砲、海岸砲、列車砲細長，迫擊砲較胖；火箭砲不用這個） |
 | `scripts/units/gun_lay.gd` | 曲射火砲的砲管：要抬多高才打、抬多快、真正的砲口在哪裡；砲彈一律沿著砲管飛 |
-| `scripts/battle/ai/rail_gun.gd` | 陵寢列車砲：開場沿鐵軌開到轉車台、連同鋼梁一起轉向目標、照偵察機的座標砲擊（數值都在檔頭） |
+| `scripts/battle/ai/contact.gd` | 整個敵方共用「知不知道座機在哪」：砲兵手上的座標（普通通報）、什麼時候發電報、什麼時候算跟丟 |
+| `scripts/battle/ai/spotting.gd` | 彈著觀測：誰在看著砲彈落點、普通通報的座標誤差與間隔倍數（數值都在檔頭） |
+| `scripts/battle/ai/rail_gun.gd` | 陵寢列車砲：開場沿鐵軌開到轉車台、連同鋼梁一起轉向目標、照通報的座標砲擊（有彈著觀測才打得準）（數值都在檔頭） |
 | `scripts/battle/ai/flight_pose.gd` | 飛行單位的姿勢與墜落 |
 | `scripts/battle/events.gd`、`event_deck.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機、武裝列車）；多久抽一次、輪到誰在 `event_deck.gd` |
 | `scripts/battle/air_raid.gd` | 機場空襲派哪幾架來：四種雙機編隊輪流、待太久返航、飛回機庫補備機 |
 | `scripts/battle/searchlight.gd` | 哨站的探照燈：左右掃、照住座機、連續照住就把座標報給砲兵；光柱的樣子在 `shaders/searchlight.gdshader` |
 | `scripts/battle/armored_train.gd`、`rail_path.gd`、`rail_traffic.gd`、`train_guns.gd` | 武裝列車巡邏：怎麼開、脫鉤、離場；路線的幾何；鐵軌上有沒有被佔住、從哪裡進場；車廂的武器規格 |
 | `scripts/battle/train_strike.gd` | 行駛中的列車碰到座機就撞毀；快開到時鳴汽笛、出橫幅（數值都在檔頭） |
-| `scripts/battle/gun_recon.gd` | 替列車砲標定座標的偵察機：什麼時候派、怎麼飛、什麼時候返航 |
+| `scripts/battle/gun_recon.gd` | 替列車砲觀測彈著的偵察機：什麼時候派、怎麼飛、什麼時候返航 |
 | `scripts/battle/fall_mark.gd` | 列車砲的紅色落點警戒區（整片斜紋，不倒數） |
 | `scripts/battle/wreckage.gd` | 飛機墜毀：掉翅膀、折尾、機身躺在地上（貼地範圍 `assets/models/rest.json` 與斷開的模型 `*__cut0.res`… 由 `tools/bake_wreck.gd` 產生，**模型有更新時要重跑**） |
 | `scripts/battle/support.gd` | 友軍支援：空投、維修箱、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |

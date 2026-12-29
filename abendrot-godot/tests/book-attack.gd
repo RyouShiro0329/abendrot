@@ -67,8 +67,7 @@ func _one(file: String) -> bool:
 		if last == 0 and seen.size() >= arms.size():
 			last = frame
 		squad.fighting = true
-		bt.ai.report_time = bt.ai.now()    # 曲射的要有人回報座標
-		bt.ai.report_pos = me
+		bt.ai.contact.mark()               # 曲射的要有人通報座標
 		for k in bt.player.parts:
 			(bt.player.parts[k] as Part).hp = (bt.player.parts[k] as Part).max_hp
 		if AirRaid.NAMES.has(file) == false:      # 地面的不要跑掉，固定距離比較快

@@ -40,7 +40,7 @@ export const MOB={
  ir:{n:'Irrlicht 鬼火',role:'zg',cat:'雜魚',pre:'ir_',mv:'amph',v:5,see:50,rr:[9,16],fod:1,mode:'mg',rng:40,mt:.13,pen:12,dmg:1.4,sp:.05,tr:2.5,arc:null,
   H:['浴缸車體',70,5],P:[['mg','伺服 MG 34',30,4,'gun'],['eye','擋風板紅眼',15,3,'eye'],['eng','後置引擎與排氣',30,4,'eng'],['prop','螺旋槳臂',20,3,'deco']],tg:'mg',ag:null},
  // 第二批：飛機與鐵道
- tv:{n:'Totenvogel 報死鳥',role:'sc',cat:'觀測機',pre:'tv_',mv:'air',v:13,alt:30,see:160,rr:[60,90],mode:'obs',spot:'hull',
+ tv:{n:'Totenvogel 報死鳥',role:'sc',cat:'彈著觀測機',pre:'tv_',mv:'air',v:13,alt:30,see:160,rr:[60,90],mode:'obs',spot:'hull',
   H:['機身與引擎',160,6],P:[['wingL','左翼',80,4,'deco'],['wingR','右翼',80,4,'deco'],['eye','機腹感測吊艙',40,4,'key'],['prop','螺旋槳',30,4,'rot']],tg:null,ag:null},
  rb:{n:'Rabe 渡鴉',role:'ar',cat:'俯衝攻擊機',pre:'rb_',mv:'air',v:26,alt:32,see:130,rr:[30,90],mode:'dive',pen:70,dmg:30,
   H:['機身與引擎',220,12],P:[['gunL','左 3.7 公分機砲莢艙',45,10,'gun'],['gunR','右 3.7 公分機砲莢艙',45,10,'gun'],['wingL','左倒鷗翼',90,8,'deco'],['wingR','右倒鷗翼',90,8,'deco'],['prop','螺旋槳',30,5,'rot']],tg:null,ag:null},
@@ -51,7 +51,7 @@ export const MOB={
  ms:{n:'Mausoleum 陵寢',role:'fs',cat:'列車砲',pre:'ms_',mv:'rail',spur:1,stat:1,v:0,see:0,rr:[0,0],mode:'mort',end:1,blast:1,rng:2400,min:200,cd:45,he:[16,120],sc:16,tr:3,arc:null,lbl:'列車砲落點',wl:'列車砲裝填',
   H:['車架、裝填平台與發電機',900,40],P:[['gun','28 公分 K5 砲身',300,40,'gun'],['bog','前後轉向架',220,40,'trk']],tg:null,ag:null},
  // 第三代飛機（主人 2026-12-28：重做版報死鳥與鬼臉天蛾收成第三代，名字就叫試做版本，先放百科，之後的地圖用）。fly＝照哪一種的飛法（battle/ai/air.gd）；排在最後，前面的單位序號才不會變
- tvp:{n:'Totenvogel-V1 報死鳥（試做版本）',role:'sc',cat:'觀測機',pre:'tvp_',mv:'air',fly:'tv',v:15,alt:34,see:190,rr:[60,90],mode:'obs',spot:'hull',
+ tvp:{n:'Totenvogel-V1 報死鳥（試做版本）',role:'sc',cat:'彈著觀測機',pre:'tvp_',mv:'air',fly:'tv',v:15,alt:34,see:190,rr:[60,90],mode:'obs',spot:'hull',
   H:['機身、引擎與尾翼',260,12],P:[['wingL','左翼',130,8,'deco'],['wingR','右翼',130,8,'deco'],['eye','機腹感測吊艙',70,8,'key'],['prop','螺旋槳',45,6,'rot']],tg:null,ag:null},
  thp:{n:'Totenkopfschwärmer-V1 鬼臉天蛾（試做版本）',role:'ar',cat:'攻擊直升機',pre:'thp_',mv:'heli',fly:'th',v:11,alt:10,see:110,rr:[25,45],mode:'heli',bomb:2,bq:[1.36,.81,.08],pen:30,dmg:4,
   H:['裝甲機身、短翼與尾桁',300,16],P:[['gun','下巴槍塔與 13 公釐機槍',60,10,'gun',['gunb','gun']],['eng','雙排星形引擎',110,10,'eng'],['r1','左旋翼',75,8,'rot'],['r2','右旋翼',75,8,'rot']],tg:'gunb',ag:'gun'}};

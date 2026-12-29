@@ -174,7 +174,7 @@ func _range_band(u: Unit) -> Array:
 	return [10.0, 17.0]
 
 ## 報喪人（雲梯觀測車，照舊版）：看得到座機的距離內就停下來放支腳、花 8 秒升起雲梯，升到頂後觀測頭連續看到座機 2.5 秒，
-## 就持續替砲兵回報座標；脫離接觸、梯子或觀測頭被打掉就收梯。回傳現在是不是停著不能開（支腳放著的時候開車會翻）。
+## 就持續替砲兵觀測彈著（spotting.gd）；脫離接觸、梯子或觀測頭被打掉就收梯。回傳現在是不是停著不能開（支腳放著的時候開車會翻）。
 func _observe(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> bool:
 	var player := ai.combat.player
 	var able := Spec.role_ok(u, "key")
@@ -191,20 +191,10 @@ func _observe(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> bool:
 	Mast.pose(u, b.lift, dt, ai.now(), target if b.mark > 0.0 else Vector3.INF)
 	if stop and b.lift >= Mast.EYE_AT and ai.line_of_sight(Mast.eye(u), target):
 		b.mark += dt
-		ai.spotter_time = ai.now()           # 看得到的時候，它就是一座觀測所
 		if b.mark > 2.5:
-			ai.report_time = ai.now()
-			ai.report_pos = player.pos
-			ai.contact.seen(u)
-			if not b.warned:
-				b.warned = true
-				ai.combat.noted.emit(Mast.eye(u), "座標標定完成", "r")
-				ai.combat.announced.emit("報喪人升起雲梯，把你的座標報給砲兵")
-				Sound.i.alert("radio", 0.4)
+			ai.spotting.watch(u, "報喪人升起雲梯觀測彈著")
 	else:
 		b.mark = maxf(0.0, b.mark - dt * 2.0)
-		if b.mark <= 0.0:
-			b.warned = false
 	return stop or b.lift > 0.0
 
 ## 火箭車快裝填好、有人回報座標、座機在射程內：該停車對準了（不然倒車卡到樹籬去繞路的時候，會一路背對著目標開走，整輪不打）

@@ -1,7 +1,7 @@
 class_name AirAI
 extends RefCounted
 ## 敵方飛行單位的行為（照舊版 mobile.js／game.js）：
-## 報死鳥（觀測機）：繞著座機盤旋，連續看到 2.5 秒就替砲兵報座標，而且算一座會飛的觀測所。
+## 報死鳥（彈著觀測機）：繞著座機盤旋，連續看到 2.5 秒就開始替砲兵觀測彈著（spotting.gd）。
 ## 渡鴉（俯衝攻擊機）：盤旋 → 拉開距離 → 對準後俯衝，用兩邊機翼下的機砲莢艙輪流打頂部 → 拉起。打掉一具莢艙就只剩一半的火力。
 ## 禿鷲 Geier（轟炸無人機，機場空襲用）：同樣的俯衝，但投兩枚炸彈，投完要飛走 25 秒補彈。
 ## 鬼臉天蛾（攻擊直升機）：繞圈、機頭槍塔點射，每隔一陣子低空衝過座機頭上丟小炸彈。
@@ -300,20 +300,10 @@ func _spotter(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 	m.sight = 0.5
 	if d < float(b.spec.get("see", 160.0)) and ai.line_of_sight(_body(u), player.hull().center()):
 		m.mark = float(m.mark) + 0.5
-		ai.spotter_time = ai.now()         # 看得到的時候，它就是一座觀測所
 		if float(m.mark) >= 2.5:
-			ai.report_time = ai.now()
-			ai.report_pos = player.pos
-			ai.contact.seen(u)
-			if not m.warned:
-				m.warned = true
-				ai.combat.noted.emit(_body(u), "座標標定完成", "r")
-				ai.combat.announced.emit("報死鳥在頭上盤旋，替砲兵報你的座標")
-				Sound.i.alert("radio", 0.4)
+			ai.spotting.watch(u, "彈著觀測機在頭上盤旋")
 	else:
 		m.mark = maxf(0.0, float(m.mark) - 1.0)
-		if float(m.mark) <= 0.0:
-			m.warned = false
 
 ## 渡鴉與禿鷲：盤旋 → 拉開 → 接近 → 俯衝 → 拉起（禿鷲投完彈還要飛走補彈）
 func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomber: bool) -> void:

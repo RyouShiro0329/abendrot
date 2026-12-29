@@ -41,8 +41,7 @@ func cases() -> void:
 					q.want = 1.0
 				await process_frame
 				t += 1.0 / 30.0
-				bt.ai.report_time = bt.ai.now()          # 海岸砲要有人回報座標才會打
-				bt.ai.report_pos = me.pos
+				bt.ai.contact.mark()                     # 海岸砲要有人通報座標才會打
 				if not u.alive:
 					break
 				keys[tg.part_key] = int(keys.get(tg.part_key, 0)) + 1

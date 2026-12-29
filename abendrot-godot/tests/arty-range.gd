@@ -98,7 +98,7 @@ func _fire(u: Unit, all: Array) -> void:
 	# 射程內的試射點：安全距離外 60 公尺（太遠要等很久才落地，這裡只看有沒有開火），射程很短的取中間
 	var spots := [near * 0.6, minf(near + 60.0, (near + float(s.rng)) / 2.0)]
 	var shots := [0, 0]
-	var rail: RailGun = bt.ai.rail_gun if bt.ai.rail_gun.owns(u) else null      # 列車砲開上轉車台才打，而且只認機場偵察機的座標（tests/rail-gun.gd）
+	var rail: RailGun = bt.ai.rail_gun if bt.ai.rail_gun.owns(u) else null      # 列車砲開上轉車台才打（tests/rail-gun.gd）
 	if rail:
 		rail.skip_ride()
 	for i in 2:
@@ -120,8 +120,6 @@ func _fire(u: Unit, all: Array) -> void:
 			await process_frame
 			me.vel = Vector3.ZERO
 			bt.ai.force_report()
-			if rail:
-				rail.report(me.pos)
 			shots[i] = maxi(shots[i], bt.rockets._shells.size())
 	say(shots[0] == 0 and shots[1] > 0, "%s 安全距離內不開火、射程內會打" % s.n, "離 %d 公尺（安全距離 %d）打 %d 發　離 %d 公尺打 %d 發" % [spots[0], near, shots[0], spots[1], shots[1]])
 

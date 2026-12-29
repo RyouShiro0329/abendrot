@@ -50,9 +50,9 @@ func _heavy() -> void:
 	var told := await _shoot(me, false, order)
 	var a := _shape(seen)
 	var b := _shape(told)
-	say(seen.size() >= SHELLS and a.long > a.wide * 3.5 and a.wide < 5.0, "重榴彈砲（觀測所指揮）：落點是沿著砲擊方向的細長橢圓", _text(seen, a))
+	say(seen.size() >= SHELLS and a.long > a.wide * 3.5 and a.wide < 5.0, "重榴彈砲（彈著觀測）：落點是沿著砲擊方向的細長橢圓", _text(seen, a))
 	_even("重榴彈砲", a, 5.0)
-	say(b.wide > a.wide * 1.8, "重榴彈砲只有小隊回報：座標報錯，左右散得更開", _text(told, b))
+	say(b.wide > a.wide * 1.8, "重榴彈砲只有普通通報：座標報錯，左右散得更開", _text(told, b))
 
 ## 其他曲射砲：地圖上那一座（沒有就叫一輛出來），座機站在 far 公尺外。low～high＝前後要是左右的幾倍
 func _light(id: String, far: float, low: float, high: float, all: Array) -> void:
@@ -84,16 +84,15 @@ func _light(id: String, far: float, low: float, high: float, all: Array) -> void
 		b.cooldown = minf(b.cooldown, 1.6)
 		b.reserve = 99
 		if rail:
-			rail.report(at)
 			rail.reload = minf(rail.reload, (RailGun.LAY - RailGun.REST) / RailGun.RAISE + 0.2)
-	var good := await _shoot(at, false, order)
+	var good := await _shoot(at, true, order)
 	var a := _shape(good)
 	say(good.size() >= _need and a.long > a.wide * low and a.long < a.wide * high, "%s：落點%s" % [name, "接近圓的" if low <= 0.0 else ("是沿著砲擊方向的細長橢圓" if low > 3.0 else "是前後比左右長的橢圓")], _text(good, a))
 	_even(name, a, a.long * 0.8 + 0.5)
 	if str(Spec.of(u).mode) == "coast":
 		bt.combat.units.clear()
 		bt.combat.units.append(u)
-		var worse := await _shoot(at, false, order)
+		var worse := await _shoot(at, true, order)
 		var c := _shape(worse)
 		say(c.wide > a.wide * 1.8, "%s 沒有射擊指揮所：左右也散開" % name, _text(worse, c))
 
@@ -111,7 +110,7 @@ func _shoot(me: Vector3, seen: bool, order: Callable) -> Array[Vector2]:
 	for f in 500 * 30:
 		bt.ai.force_report()
 		if seen:
-			bt.ai.spotter_time = bt.ai._time
+			bt.ai.spotting._last = bt.ai.now()
 		for k in bt.player.parts:
 			(bt.player.parts[k] as Part).hp = (bt.player.parts[k] as Part).max_hp
 		bt.player.pos = Vector3(me.x, bt.player.pos.y, me.z)

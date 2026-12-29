@@ -36,17 +36,17 @@ func cases() -> void:
 		grounds += int(l.look != null and l.look.beam.visible and l.look.pool.visible)
 	say(yaws.max() - yaws.min() > 1.5 and grounds >= 36, "平時左右慢慢掃，光柱照在地上", "20 秒掃了 %.0f 度，40 次裡 %d 次看得到光圈" % [rad_to_deg(yaws.max() - yaws.min()), grounds])
 	# 二、走進前方：照到、停住、報座標
-	bt.ai.report_time = -99.0
+	bt.ai.contact.forget()
 	_stand(u, face, FAR)
 	var t := 0.0
 	var first := -1.0
-	while t < 30.0 and bt.ai.report_time < 0.0:
+	while t < 30.0 and not bt.ai.reported():
 		await process_frame
 		t += 1.0 / 30.0
 		if first < 0.0 and l.caught > 0.0:
 			first = t
 	say(first >= 0.0 and t - first >= Searchlight.HOLD - 0.1 and t - first < Searchlight.HOLD + 2.0, "照住 1.5 秒把座標報給砲兵", "第 %.1f 秒照到、第 %.1f 秒報座標" % [first, t])
-	say(bt.ai.report_pos.distance_to(me.pos) < 1.0 and said.any(func(s: String) -> bool: return s.contains("探照燈照住你")), "報的是座機現在的位置，畫面有提示", str(said))
+	say(bt.ai.contact.at.distance_to(me.pos) < 1.0 and said.any(func(s: String) -> bool: return s.contains("探照燈照住你")), "報的是座機現在的位置，畫面有提示", str(said))
 	var cell := MapGeo.cell_of(me.pos)
 	var wire := Morse.sent.filter(func(s: String) -> bool: return s.begins_with("KR ") and s.ends_with(" " + MapGeo.cell_name(cell.x, cell.y)))      # 開場時在別格被發現的不算
 	say(wire.size() == 1 and Morse.sent.back() == wire[0] and int(Sound.i.played.get("radio_0", 0)) == 1, "無線電響一聲；發現座機的電報只有一段，寫的是座機那一格", str(Morse.sent))
@@ -74,22 +74,22 @@ func cases() -> void:
 	# 五、跑到背後：跟丟、不再報
 	_stand(u, PI, 150.0)
 	await seconds(1.0)
-	var last: float = bt.ai.report_time
+	var last: float = bt.ai.contact.time
 	await seconds(Searchlight.SEARCH + 6.0)
-	say(l.caught <= 0.0 and l.left <= 0.0 and is_equal_approx(bt.ai.report_time, last), "離開照得到的範圍就跟丟，座標不再更新", "")
+	say(l.caught <= 0.0 and l.left <= 0.0 and is_equal_approx(bt.ai.contact.time, last), "離開照得到的範圍就跟丟，座標不再更新", "")
 	# 六、武器被打掉：還算有作用，照樣照人
 	bt.combat.break_part(u.parts.gun, Vector3.BACK)
-	bt.ai.report_time = -99.0
+	bt.ai.contact.forget()
 	_stand(u, face, FAR)
 	await seconds(25.0)
-	say(u.alive and Spec.armed(u, 9) and bt.ai.report_time > 0.0, "武器被打掉，燈還會照人、報座標", "")
+	say(u.alive and Spec.armed(u, 9) and bt.ai.reported(), "武器被打掉，燈還會照人、報座標", "")
 	# 七、打掉發電機：熄燈
 	bt.combat.break_part(u.parts.gen, Vector3.BACK)
 	await seconds(0.5)
 	say(not Searchlight.lit(u) and not lights._lamps.has(l) and not Spec.armed(u, 9), "發電機被打掉就熄燈，沒有武器也沒有燈就算失去作用", "")
-	bt.ai.report_time = -99.0
+	bt.ai.contact.forget()
 	await seconds(4.0)
-	say(bt.ai.report_time < 0.0, "熄燈之後不再報座標", "")
+	say(not bt.ai.reported(), "熄燈之後不再報座標", "")
 
 ## 從燈往前方 a 看出去，座機站在 FAR 公尺外、左右各 20 公尺都照得到
 func _open(x: Searchlight.Lamp, a: float) -> bool:

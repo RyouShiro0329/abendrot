@@ -21,7 +21,7 @@ func _rules() -> void:
 	await seconds(1.0)
 	# 訊息
 	var quiet := ["發現敵機", "支援車隊接近", "瞄準中", "敵方裝填", "包抄", "炸彈落點"]
-	var loud := ["渡鴉俯衝：瞄準你的頂部裝甲", "火箭鎖定", "座標標定完成", "空襲機隊來襲", "中了埋伏", "裝填中", "擊毀", "左腿 損毀"]
+	var loud := ["渡鴉俯衝：瞄準你的頂部裝甲", "火箭鎖定", "彈著觀測中", "空襲機隊來襲", "中了埋伏", "裝填中", "擊毀", "左腿 損毀"]
 	say(quiet.all(func(t): return not MessageFilter.shows(t)), "敵人的一般動靜不顯示", "%d 句" % quiet.size())
 	say(loud.all(func(t): return MessageFilter.shows(t)), "吃大虧的警告和自己的動作一定顯示", str(loud.filter(func(t): return not MessageFilter.shows(t))))
 	# 機槍的傷害字

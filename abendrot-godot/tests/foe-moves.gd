@@ -89,7 +89,7 @@ func _spotter() -> void:
 		say(false, "這個戰區有報死鳥", "找不到")
 		return
 	var told := []
-	bt.combat.announced.connect(func(text: String): if text.begins_with("報死鳥在頭上盤旋"): told.append(text))
+	bt.combat.announced.connect(func(text: String): if text.begins_with("彈著觀測機在頭上盤旋"): told.append(text))
 	var me: Unit = bt.player
 	u.pos = Vector3(me.pos.x + 230.0, u.pos.y, me.pos.z)
 	await seconds(1.0)
@@ -99,8 +99,8 @@ func _spotter() -> void:
 	while told.is_empty() and t < 20.0:
 		await process_frame
 		t += 1.0 / 30.0
-	say(not told.is_empty() and t >= 1.99, "觀測機看到座機會報座標", "%.1f 秒後" % t if not told.is_empty() else "20 秒內沒有報")
-	say(bt.ai.report_pos.distance_to(me.pos) < 5.0, "報的是座機所在的位置", "差 %.1f 公尺" % bt.ai.report_pos.distance_to(me.pos))
+	say(not told.is_empty() and t >= 1.99, "觀測機看到座機會觀測彈著", "%.1f 秒後" % t if not told.is_empty() else "20 秒內沒有報")
+	say(bt.ai.contact.at.distance_to(me.pos) < 5.0, "報的是座機所在的位置", "差 %.1f 公尺" % bt.ai.contact.at.distance_to(me.pos))
 
 ## 登陸過場：靠岸前機槍坑把槍升起來，跳板放下後朝船頭掃射；過場結束交出操作
 func _landing() -> void:

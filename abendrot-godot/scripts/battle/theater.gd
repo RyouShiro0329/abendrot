@@ -1,8 +1,8 @@
 class_name Theater
 extends Node
 ## 戰區連動（等級一五區一體，照舊版）：三座重砲陣地輪流往座機位置砲擊；指揮中樞還在時，敵方反應比較快。
-## 砲擊同樣要有人看到座機。觀測所指揮時只有砲本身的散布：沿著砲擊方向的細長橢圓，有遠有近（scatter.gd；往砲線的旁邊走最安全，順著砲線前後跑還在落彈帶裡）；
-## 只有小隊回報、起霧、觀測所被打掉時，座標還會報錯（圓的，15 公尺上下），間隔也長。
+## 砲擊同樣要有人看到座機。有人觀測彈著時（ai/spotting.gd）只有砲本身的散布：沿著砲擊方向的細長橢圓，有遠有近（scatter.gd；往砲線的旁邊走最安全，順著砲線前後跑還在落彈帶裡）；
+## 只有普通通報、起霧、陣地的觀測所被打掉時，座標還會報錯（圓的，普通通報最多約 18 公尺）；普通通報的間隔也長。
 ## 輪到的那座陣地幾秒前先轉過去、把砲管搖起來（gunnery.gd 照這裡下的令動作），對準的砲才打，砲彈沿著砲管飛出去（主人 2026-12-29）；打完放平裝填。
 ## 鏡頭看得到的砲，開火有砲口火光（主人 2026-12-29）。
 ## 機場空襲與隨機事件在 battle/events.gd，友軍支援在 battle/support.gd。
@@ -32,6 +32,7 @@ const LATE := 8.0                # 輪到了還沒對準的，最多再等幾秒
 const SEEN := 230.0              # 砲離落點這麼近就從真的砲口打出去；再遠鏡頭看不到那門砲，砲彈從落點外 AFAR 公尺、HIGH 公尺高的地方開始飛
 const AFAR := 160.0
 const HIGH := 60.0
+const BLAST := 14.8              # 爆風半徑
 var _gen_down := false
 ## 打掉有效果的設施（主人 2026-12-21：油料堆棧、彈藥庫、變電所都做成可以打的目標）。lost 裡有的就是已經被打掉的：
 ##   油料 → 敵方車輛缺油：行駛速度 ×0.7，裝甲增援不會來
@@ -182,15 +183,15 @@ func _process(dt: float) -> void:
 			active.append(s)
 	if active.is_empty():
 		return
-	var observed := ai.observer_sees("ost", 150.0)
+	var observed := ai.spotting.on()
 	if not observed and not ai.reported():
 		return
 	_arty -= 0.4
-	var center := player.pos if observed else ai.report_pos
+	var center := player.pos if observed else ai.contact.at
 	if _arty < ORDER and not active.any(func(s: Dictionary) -> bool: return s.grp == _next):
 		_next = str((active[(_turn + 1) % active.size()] as Dictionary).grp)
 		for u in _guns(_next):         # 每一門偏到哪裡先抽好，砲才對得準
-			ai.brain(u).mem.off = Vector2.from_angle(randf() * TAU) * randf_range(0.3, 1.0)
+			ai.brain(u).mem.off = Spotting.roll()
 			ai.brain(u).mem.stray = Scatter.spread("how", Scatter.roll())
 	var src: Dictionary = {}
 	for s: Dictionary in active:
@@ -200,7 +201,7 @@ func _process(dt: float) -> void:
 		return
 	var no_eyes := blind.has(title(src.grp, src.n))      # 這座陣地的觀測所被打掉了
 	var fog: bool = events != null and events.fog
-	var wrong := 0.0 if observed and not fog and not no_eyes else (6.0 if observed else 15.0) * (1.5 if fog else 1.0) * (1.8 if no_eyes else 1.0)      # 座標報錯多少公尺
+	var wrong := 0.0 if observed and not fog and not no_eyes else (6.0 if observed else Spotting.error(Vector2.RIGHT, BLAST).x) * (1.5 if fog else 1.0) * (1.8 if no_eyes else 1.0)      # 座標報錯多少公尺
 	for u in _guns(_next):
 		var b := ai.brain(u)
 		var off: Vector2 = b.mem.get("off", Vector2.ZERO) * wrong
@@ -209,9 +210,9 @@ func _process(dt: float) -> void:
 	if _arty > 0.0:
 		return
 	_turn += 1
-	_arty = randf_range(18.0, 26.0) * ai.command * (1.0 if observed else 1.5) * (1.6 if lost.has("彈藥") else 1.0)
+	_arty = randf_range(18.0, 26.0) * ai.command * (1.0 if observed else Spotting.SLOW) * (1.6 if lost.has("彈藥") else 1.0)
 	var n := int(alive[src.k])
-	combat.announced.emit("%s砲擊　還有 %d 門重砲%s" % [title(src.grp, src.n), n, "（失去觀測所，打不準）" if no_eyes else "（觀測所指揮）" if observed else "（小隊回報，散布大）"])
+	combat.announced.emit("%s砲擊　還有 %d 門重砲%s" % [title(src.grp, src.n), n, "（失去觀測所，打不準）" if no_eyes else "（彈著觀測中，打得準）" if observed else "（普通通報，打不準）"])
 	var i := 0
 	for u in _guns(_next):
 		_volley.append({"gun": u, "wait": i * 0.9 + randf_range(0.0, 0.4), "to": ai.brain(u).mem.mark, "src": title(src.grp, src.n)})
@@ -255,7 +256,7 @@ func _fire(u: Unit, b: EnemyAI.Brain, q: Dictionary) -> bool:
 		var back := Vector2(dir.x, dir.z).normalized() * AFAR
 		from = Vector3(t.x - back.x, HIGH, t.z - back.y)
 		far = AFAR
-	if rockets.lob(u, from, dir, t, GunLay.hang("how", far), true, 14.8, 98.0, q.src) == null:
+	if rockets.lob(u, from, dir, t, GunLay.hang("how", far), true, BLAST, 98.0, q.src) == null:
 		return false
 	if seen:                           # 砲口火光；砲聲從砲那裡傳過來，隔得遠就先看到光、再聽到聲
 		Gunfire.lob(ai.fx, from, dir, "how")

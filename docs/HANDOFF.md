@@ -7,7 +7,7 @@
 - Godot 版（現在開發的）：網頁 https://ryoushiro0329.github.io/abendrot/abendrot-godot/web/ ；Android APK 與 Windows 版在倉庫的 Releases，合併到 `main` 就自動打包
 - 舊網頁版（three.js，連線合作只有這版有）：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
-- **開發分支 `claude/jolly-wozniak-3qgq9x` 有一批還沒部署**（要主人說可以才合併）：碉堡、指揮所、機庫、雷達站、哨站整座垮掉，油庫、導彈井、野戰彈藥掩體整個炸掉；關鍵部位被打掉的只燒黑、照樣站著；曲射砲先抬砲管再開火；重榴彈砲、海岸砲、列車砲、迫擊砲改成橢圓散布，重榴彈砲開火有砲口火光；大黃蜂保持距離；K-011、K-012、K-013、K-018 已修。經過見該分支的 commit 與 `docs/VERSIONS.md`
+- **開發分支 `claude/jolly-wozniak-3qgq9x` 有一批還沒部署**（要主人說可以才合併）：碉堡、指揮所、機庫、雷達站、哨站整座垮掉，油庫、導彈井、野戰彈藥掩體整個炸掉；關鍵部位被打掉的只燒黑、照樣站著；曲射砲先抬砲管再開火；重榴彈砲、海岸砲、列車砲、迫擊砲改成橢圓散布，重榴彈砲開火有砲口火光；通報分普通通報與彈著觀測（列車砲也吃普通通報）；大黃蜂保持距離；K-011、K-012、K-013、K-018 已修。經過見該分支的 commit 與 `docs/VERSIONS.md`
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
 
 ## 2. 進行中的 PR
@@ -19,7 +19,6 @@
 - **D-008（介面風格，主人 2026-12-26 已定案）**：每一頁的風格由玩家在系統設定自選，預設全部是最一開始的半透明金黑；可選儀表板與技術手冊；右上角敵人命中螢幕不管選哪種都不改。見 `docs/DESIGN.md`「介面風格」。
 - **D-011（遊戲內更新，主人 2026-12-23 同意）**：Android 版平常的更新不重新安裝 APK，由 App 在標題畫面下載資料包（`game.pck`），下次開機 `abendrot-godot/scripts/boot/boot.gd` 把它掛上去。**`boot.gd` 的 `SHELL` 什麼時候要加一（那一次更新主人就得重新安裝 APK，要先告訴主人）**：換引擎版本；改 Android 外掛、權限或 `export_presets.cfg` 的 Android 設定；改 `project.godot` 裡開機前就生效的設定（視窗、算繪、輸入對應）；改 `boot.gd` 自己的規則。只改場景、程式、資料、模型、地圖都不用加。細節與驗證方式見 `docs/GODOT_PORT.md` 2026-12-23 那一條。
 - **D-012（車體裝甲用各自的值，主人 2026-12-23 同意）**：敵方車體正面＝單位資料裡的裝甲值，側面六成、頂面四成、背面三成五（`abendrot-godot/scripts/battle/combat.gd` 的 `own_armor`）。取代沿襲舊版的通用表（一律 75／45／25／30）。主人還沒實際打過，難度若不對（尤其虎式正面只剩 15° 穿得過）再調比例；`--oldarmor` 可切回比較。
-- **D-017（通報分兩種）**：主人 2026-12-29 提議：被任何敵人發現就是「普通通報」，砲兵都會打；觀測機等改稱「彈著觀測」，讓砲兵打得更準。已回覆可行並附做法，等主人確認，尤其是列車砲要不要也吃普通通報（會取代 2026-12-27「列車砲只認偵察機」的設計）。還沒動工。
 - **D-009**：Godot 版的發布方式。網頁版引擎檔約 39 MB，超過 claude.ai 作品單檔上限，無法照 `AGENTS.md` 硬規則第 5 條發布成作品；目前做法是合併到 `main` 後走 GitHub Pages（`abendrot-godot/web/`）。要不要把這條規則正式改成「Godot 版走 GitHub Pages」，主人還沒明說。2026-12-20 提出。
 
 ## 4. 待辦

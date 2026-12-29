@@ -109,7 +109,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			return
 		if b.raise > 0.0 and b.mem.has("mark"):
 			u.aim_yaw = rotate_toward(u.aim_yaw, _toward(u, b, b.mem.mark), turn * dt)
-		elif ai.now() - ai.report_time < 10.0:
+		elif ai.reported():
 			u.aim_yaw = rotate_toward(u.aim_yaw, bearing, turn * dt)
 		GunLay.lay(u, b.raise > 0.0, dt)
 		if b.raise > 0.0:
@@ -164,17 +164,22 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 				ai.contact.seen(u)
 	else:
 		b.sees = false
-	var exact := b.sees or ai.observer_sees("fcp", 420.0) and mode == "coast" or ai.observer_sees("ost", 150.0)
-	var reported := ai.now() - ai.report_time < 10.0
+	var exact := b.sees or ai.spotting.on() or mode == "coast" and ai.spotting.directed()      # 自己看得到，或有人觀測彈著
+	var reported := ai.reported()
+	var slow := 1.0 if exact else Spotting.SLOW
+	var he: Array = s.get("he", [5.0, 40.0])
 	if not exact and not reported and not salvo:
 		return
 	if exact or reported:
 		if ai.now() - float(b.mem.get("told", -1e9)) > LOST:      # 剛收到新的座標：先算諸元，不會一露面砲彈就來
 			b.cooldown = maxf(b.cooldown, randf_range(1.5, 4.0))
 		b.mem.told = ai.now()
-		b.mem.aim = tp if exact else Vector3(ai.report_pos.x, Gfx.height(ai.report_pos.x, ai.report_pos.z) + 1.0, ai.report_pos.z)
+		b.mem.aim = tp
+		if not exact:                      # 普通通報：座標有誤差。預先標定過的點不必報座標，照樣準
+			var at := ai.contact.at
+			var off := Vector2.ZERO if mode == "mort" and _registered(at) else Spotting.error(_vague(b), float(he[0]))
+			b.mem.aim = Vector3(at.x + off.x, Gfx.height(at.x + off.x, at.z + off.y) + 1.0, at.z + off.y)
 	var base: Vector3 = b.mem.aim
-	var he: Array = s.get("he", [5.0, 40.0])
 	var scatter := float(s.get("sc", 8))
 	var blind := 1.0 if eye else 2.0       # 瞄得不準：散布放大幾倍
 	if mode == "mort" and _registered(base):
@@ -209,7 +214,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			ai.fx.smoke(m, 8, 1.4, Color(0.8, 0.78, 0.72), 3.0, 1.0, 1.6, 0.9)
 			b.next_barrel()
 			if b.salvo == 0:
-				b.cooldown = float(s.cd) * (1.0 if u.is_static else crowd) if Spec.role_ok(u, "feed") else 1e9      # 後方的火箭陣地離戰場很遠，前線多熱鬧都不影響裝填
+				b.cooldown = float(s.cd) * slow * (1.0 if u.is_static else crowd) if Spec.role_ok(u, "feed") else 1e9      # 後方的火箭陣地離戰場很遠，前線多熱鬧都不影響裝填
 				_used(u, b)
 			return
 		if b.cooldown < GunLay.LEAD:       # 快裝好了：抬起來
@@ -240,11 +245,11 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 	b.warned = false
 	t = GunLay.fall(m, dir, t)
 	if mode == "mort":
-		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.2) * crowd
+		b.cooldown = float(s.cd) * slow * feed * randf_range(0.9, 1.2) * crowd
 		Sound.i.cannon(m, 0.7)
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), str(s.get("lbl", "迫擊砲落點")), "r")
 	else:
-		b.cooldown = float(s.cd) * feed * randf_range(0.95, 1.25) * 1.3
+		b.cooldown = float(s.cd) * slow * feed * randf_range(0.95, 1.25) * 1.3
 		Sound.i.artillery(m, 1.6)
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), "海岸砲落點", "r")
 	Gunfire.lob(ai.fx, m, dir, Gunfire.lob_style(s))
@@ -328,6 +333,14 @@ func _roll(b: EnemyAI.Brain, lead := true) -> void:
 	b.mem.miss = Vector2(randf(), randf() * TAU)      # 偏多遠（散布的幾成）、往哪一邊
 	b.mem.dice = Scatter.roll()
 	b.mem.jam = Vector2.from_angle(randf() * TAU) * randf_range(3.0, 5.0)
+	if b.salvo == 0:                   # 一輪齊射照同一個座標打
+		b.mem.vague = Spotting.roll()
+
+## 普通通報這一次的座標偏到哪裡（spotting.gd）
+func _vague(b: EnemyAI.Brain) -> Vector2:
+	if not b.mem.has("vague"):
+		b.mem.vague = Spotting.roll()
+	return b.mem.vague
 
 ## 這一發的橢圓散布抽到多少（scatter.gd）
 func _dice(b: EnemyAI.Brain) -> Vector2:
