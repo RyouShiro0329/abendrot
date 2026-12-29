@@ -148,6 +148,13 @@ def olds():
             save(name, y, q="5")
 
 
+def thud():
+    """打掉的零件、燈柱掉到地上：重物從高處砸在水泥地的一聲悶響，只留低音。以前誤用座機的腳步聲（主人 2026-12-28 在工作台選定）"""
+    for i, (a, b) in enumerate(((15.12, 16.0), (55.72, 56.5))):
+        x = dull(prompt(cut(clip("270300_1934171", a, b), 28), 0.4, 0.004), 1500)
+        save(f"thud_{i}", fade(cut(fade(x / np.abs(x).max(), 0.001, 0.5), 60), 0.001, 0.4), -14.0, 0.1)
+
+
 def grind():
     """建築倒塌時磚石磨動的循環：主人選的石頭滾落聲（pd_6），把忽大忽小拉平再接成循環，音量由 scripts/audio/ruin_sound.gd 跟著磚石的動作調"""
     x = loop(cut(even(sfx("pd_6")[int(0.05 * SR):int(1.85 * SR)], 0.12), 160), 0.4)
@@ -175,5 +182,6 @@ if __name__ == "__main__":
     alerts()
     tree()
     olds()
+    thud()
     grind()
     tools()

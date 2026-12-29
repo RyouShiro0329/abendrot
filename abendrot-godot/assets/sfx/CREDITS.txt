@@ -34,6 +34,7 @@
 - Ratchet - Vlc - Tighten 1 short，ldezem：https://freesound.org/s/386204/（炸藥裝好）
 - Steel - Angle iron drop big，ldezem：https://freesound.org/s/386215/（維修完成）
 - Rattling drawer box，draftcraft：https://freesound.org/s/434333/（撿到備件）
+- 重物從高處砸在水泥地，AugustSandberg：https://freesound.org/s/270300/（打掉的零件、燈柱掉到地上）
 - cutting_tree.wav，fkurz：https://freesound.org/s/169127/（樹折斷、樹冠著地）
 
 煙幕彈、換彈種（smoke_0～2.ogg、breech_0～2.ogg，由 workbench/tools/cut_metal.py 剪成）

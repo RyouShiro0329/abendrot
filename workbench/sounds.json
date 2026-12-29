@@ -5,7 +5,7 @@
   {"id": "hedge", "cat": "scene", "name": "樹籬被打爛", "when": "主砲打爛樹籬，或座機直接撞過去", "scene": "hedge", "keys": ["pd_"], "far": true, "done": 1, "now": "您選的石頭滾落聲"},
   {"id": "wall", "cat": "scene", "name": "石牆被打爛", "when": "主砲打爛石牆，或座機直接撞過去", "scene": "wall", "keys": ["pd_"], "far": true, "done": 1, "now": "您選的石頭滾落聲"},
   {"id": "crates", "cat": "scene", "name": "木箱被打爛", "when": "木箱、補給堆被打爛或撞碎", "scene": "crates", "keys": ["pd_"], "far": true, "done": 1, "now": "您選的石頭滾落聲"},
-  {"id": "building", "cat": "scene", "name": "大型建築倒塌", "when": "教堂、風車、彈藥庫被打垮，遊戲實際的聲音", "scene": "church", "mix": true, "hot": 2.0, "rev": 2, "now": "您選的石頭滾落聲，只把腳步聲拿掉", "cand": [{"v": "a", "t": "磚瓦石塊整堆砸下，後面跟著大石頭滾"}, {"v": "b", "t": "全是大石頭：一塊一塊砸，一路滾"}, {"v": "c", "t": "最低沉：像整面牆拍在地上"}]},
+  {"id": "building", "cat": "scene", "name": "大型建築倒塌", "when": "教堂、風車、彈藥庫被打垮，遊戲實際的聲音", "scene": "church", "mix": true, "hot": 2.0, "done": 2, "now": "您選的石頭滾落聲，腳步聲已拿掉；零星幾塊小聲，主體砸地最大聲"},
   {"id": "tree", "cat": "scene", "name": "樹倒下", "when": "樹被打斷或撞倒", "scene": "tree", "keys": ["crack_", "timber"], "far": true, "now": "您選的甲：樹幹裂開、樹冠著地"},
 
   {"id": "gun", "cat": "fire", "name": "座機主砲", "when": "75 公厘砲開火", "scene": "gun", "keys": ["rf_", "thump"], "now": "錄音"},
@@ -18,7 +18,7 @@
   {"id": "breech", "cat": "fire", "name": "換彈種", "when": "按下換彈種鍵", "scene": "shell", "keys": ["breech"], "done": 1, "now": "您選的丙：砲彈推進去滑一下，再鎖上"},
 
   {"id": "part", "cat": "hit", "name": "部位破壞", "when": "打斷腿、打掉砲管或裝甲", "scene": "part", "keys": ["pd_"], "far": true, "done": 2, "now": "您選的石頭滾落聲（和樹籬、石牆同一個）"},
-  {"id": "thud", "cat": "hit", "name": "零件掉到地上", "when": "打斷的腿、裝甲板，還有燈柱落地的那一下", "scene": "part", "keys": ["step"], "far": true, "rev": 1, "now": "座機的腳步聲（我用錯了）", "cand": [{"v": "a", "t": "重物砸在水泥地上的一聲悶響"}]},
+  {"id": "thud", "cat": "hit", "name": "零件掉到地上", "when": "打斷的腿、裝甲板，還有燈柱落地的那一下", "scene": "part", "keys": ["thud_"], "far": true, "done": 1, "now": "您選的甲：重物砸在水泥地上的一聲悶響"},
   {"id": "hit", "cat": "hit", "name": "打中裝甲", "when": "砲彈打在敵人裝甲上", "scene": "ping", "keys": ["hit_"], "far": true, "done": 2, "now": "您選的原聲（兩輪候選都不用）"},
   {"id": "ricochet", "cat": "hit", "name": "跳彈", "when": "打在厚裝甲上彈開", "scene": "gat", "keys": ["ping"], "far": true, "now": "您指定維持的電子音"},
   {"id": "boom", "cat": "hit", "name": "爆炸", "when": "車輛殉爆、高爆彈、油桶", "scene": "drum", "keys": ["xboom_", "thump"], "far": true, "now": "錄音"},

@@ -14,7 +14,7 @@ extends Node
 
 const SAMPLES := {
 	"rf": 2, "thump": 1, "mgP": 3, "mgPf": 3, "mgPh": 3, "mgE": 1, "msl": 1, "flame": 3, "breech": 3, "smoke": 3,      # 開火（breech＝換彈種）
-	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1,                          # 命中與爆炸（pd_6＝石頭滾落）
+	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1, "thud": 2,               # 命中與爆炸（pd_6＝石頭滾落、thud＝打掉的零件和燈柱掉到地上）
 	"step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
 	"crack": 11, "timber": 1,            # 樹折斷（一聲一聲照順序，倒到哪裡放哪一聲，見 fx/tree_fall.gd）、樹冠著地
 	"whistle": 3, "crate": 1,                                                                            # 砲彈落下前的呼嘯、空投箱落地

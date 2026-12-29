@@ -95,7 +95,7 @@ func _files() -> void:
 	var late := []
 	var worst := 0.0
 	var many := 0
-	for k: String in ["rf", "hit", "ping", "xboom", "thump", "step", "pd_6", "slam", "crate", "weld", "wrench", "latch", "clank", "parts", "click", "spray", "smoke", "mgP", "mgPf", "mgPh", "mgE", "msl", "chain", "timber", "crack"]:
+	for k: String in ["rf", "hit", "ping", "xboom", "thump", "step", "pd_6", "thud", "slam", "crate", "weld", "wrench", "latch", "clank", "parts", "click", "spray", "smoke", "mgP", "mgPf", "mgPh", "mgE", "msl", "chain", "timber", "crack"]:
 		for s: AudioStream in Sound.i._streams[k]:
 			var c := _curve(s, 0.005).slice(0, 80)
 			var top := 0.0
@@ -278,8 +278,8 @@ func _ruin(kind: String) -> void:
 	while _t < from + 9.0 and (rest < 0.0 or _t < from + rest + 1.5):
 		var was := {}
 		for q: Object in r.pieces:
-			was[q] = [q.pos, q.down, q.gone]
-		loud.append(await _hear(["pd_6", "step", "grind"]))
+			was[q] = [q.pos, q.down, q.gone, absf(q.vel.y)]
+		loud.append(await _hear(["pd_6", "grind"]))
 		var a := 0.0
 		var b := 0.0
 		if r.full == null:
@@ -287,7 +287,7 @@ func _ruin(kind: String) -> void:
 				if q.gone and was[q][2]:
 					continue
 				var speed := (q.pos as Vector3).distance_to(was[q][0]) / STEP
-				a += q.mass * maxf(absf(q.pos.y - was[q][0].y) / STEP, 1.5) * float(q.down and not was[q][1])      # 往下砸的力道
+				a += q.mass * maxf(was[q][3], 1.5) * float(q.down and not was[q][1])      # 往下砸的力道：碰地之前的速度（用移動多少算會被地面截短，掉得越快越不準）
 				b += q.mass * speed
 		elif rest < 0.0:
 			rest = _t - from
@@ -311,7 +311,9 @@ func _ruin(kind: String) -> void:
 		for i in range(0, loud.size(), 3):
 			print("［倒塌］%.1f 秒　動 %.2f　落地 %.3f　響 %.3f" % [i * STEP, stir[i] / r.mass, land[i] / r.mass, loud[i]])
 	say(first * STEP < 0.1, "%s 被打中的那一刻就有聲音" % kind, "%.2f 秒" % (first * STEP))
-	say(absf(hit - ear) * STEP < 0.3, "%s 聲音跟著磚石落地走" % kind, "一半的力道落地在 %.2f 秒，聲音響到一半在 %.2f 秒" % [hit * STEP, ear * STEP])
+	var feet := _began.filter(func(x: Array) -> bool: return str(x[1]).begins_with("step")).size()
+	say(feet == 0, "%s 倒塌裡沒有腳步聲" % kind, "%d 聲" % feet)      # 以前拿腳步聲墊低音，聽起來像有人在走路（主人 2026-12-28）
+	say(absf(hit - ear) * STEP < 0.25, "%s 聲音跟著磚石落地走" % kind, "一半的力道落地在 %.2f 秒，聲音響到一半在 %.2f 秒" % [hit * STEP, ear * STEP])
 	say(hush == 0 and end > rest - 1.2 and end < rest + 0.6, "%s 垮的時候一直有聲音，停下來就收" % kind, "%.1f 秒停下來，聲音到 %.1f 秒，中間沒聲音 %d 幀" % [rest, end, hush])
 
 ## 加到總和一半的時候是第幾幀
