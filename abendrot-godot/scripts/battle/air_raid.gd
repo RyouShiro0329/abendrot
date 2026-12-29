@@ -11,7 +11,7 @@ const NAMES := {"geier": "禿鷲", "hornisse": "大黃蜂", "mob_rb": "渡鴉", 
 const PAIRS := [["geier", "hornisse"], ["mob_rb", "mob_th"], ["geier", "mob_rb"], ["mob_th", "hornisse"]]
 ## 只派得出一架的時候。大黃蜂的火箭莢艙要靠機庫的彈藥吊掛區才掛得上，那裡沒了就派不出來
 const SINGLES := [["geier"], ["mob_rb"], ["mob_th"]]
-## 隨機事件的低空空襲：不從高處丟炸彈，貼著樹梢過來掃射的
+## 隨機事件的低空空襲：不派從高處投彈的禿鷲
 const LOW := [["mob_rb", "mob_th"], ["mob_rb", "hornisse"], ["mob_th", "hornisse"]]
 const STAY := 150.0              # 一架在座機附近待多久就返航
 const NEAR := 160.0              # 離座機這麼近才開始算
