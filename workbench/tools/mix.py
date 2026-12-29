@@ -56,9 +56,9 @@ def films(rec):                              # 哪個場面在哪支影片：看
         for m in re.finditer(r'^［(\w+)］\d+～\d+ 格', log.read_text(errors='ignore'), re.M): where[m[1]] = log.with_suffix('.avi')
     return where
 
-def film(src, a, b, out, sound=None):        # 切 a～b 格成網頁影片；sound 給了就把整條聲音一起放進去
+def film(src, a, b, out, sound=None, crf=36):        # 切 a～b 格成網頁影片；sound 給了就把整條聲音一起放進去。crf 越大檔案越小、越糊
     more = ['-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map', '0:v', '-map', '1:a', '-c:a', 'libopus', '-b:a', '96k', '-t', str((b - a) / FPS)] if sound is not None else ['-an']
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(src), *more, '-vf', f'trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS', '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-g', '60', '-row-mt', '1', '-cpu-used', '3', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out)], input=sound.astype('<f4').tobytes() if sound is not None else None, check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(src), *more, '-vf', f'trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS', '-c:v', 'libvpx-vp9', '-crf', str(crf), '-b:v', '0', '-g', '60', '-row-mt', '1', '-cpu-used', '3', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out)], input=sound.astype('<f4').tobytes() if sound is not None else None, check=True)
 
 def real(src, a, b):                         # a～b 格遊戲實際輸出的聲音（音樂、壓縮、限制都在裡面）。左右各半混成一條，不能用 -ac 1（會大聲 3 分貝，超過上限）
     x = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(src), '-vn', '-af', 'pan=mono|c0=.5*c0+.5*c1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout

@@ -327,25 +327,30 @@ func do_windmill() -> void: await _smash("windmill", 2454, 27.0, 1, 5.0, LOW * V
 func do_bunker() -> void: await _smash("bunker", 2401, 20.0, 1, 5.0)
 func do_grove() -> void: await _smash("grove", 217, 20.0)
 
-## 地圖上的碉堡、指揮所（file＝單位檔名）：站在它的第 side 個方向（0＝正面，每 45 度一個），退 back 公尺，整座都看得到。zoom、low＝鏡頭遠近與俯角
-func _site(file: String, side: int, back: float, zoom: float, low: float) -> Unit:
+## 站在 (x, z) 的 a 方向、退 back 公尺，朝它看。zoom、low＝鏡頭遠近與俯角；turn＝鏡頭再往旁邊轉多少，讓高的東西往畫面旁邊倒，不是往裡面倒
+func _view(x: float, z: float, a: float, back: float, zoom: float, low: float, turn := 0.0) -> void:
 	_clear()
-	var u: Unit = bt.combat.units.filter(func(x: Unit) -> bool: return x.scene_file_path.get_file().get_basename() == file)[0]
-	var a := u.yaw + TAU * side / 8.0
-	_stand(u.pos.x + sin(a) * back, u.pos.z + cos(a) * back, a + PI)
+	_stand(x + sin(a) * back, z + cos(a) * back, a + PI)
+	bt.rig.orbit += turn
 	bt.rig.zoom = zoom
 	bt.rig.pitch_off = low
 	hushed = true
 	Morse._free_at = Sound.i.clock() + 60.0      # 先占住電報頻道：敵人這時發現座機，電報聲會疊在坍塌的尾音上，聽不出聲音收在哪裡
 	await wait(75)
+
+## 地圖上第 n 座這種建築（file＝單位檔名）：站在它的第 side 個方向（0＝正面，每 45 度一個），整座都看得到
+func _site(file: String, side: float, back: float, zoom: float, low: float, turn := 0.0, n := 0) -> Unit:
+	var u: Unit = bt.combat.units.filter(func(x: Unit) -> bool: return x.scene_file_path.get_file().get_basename() == file)[n]
+	await _view(u.pos.x, u.pos.z, u.yaw + TAU * side / 8.0, back, zoom, low, turn)
 	return u
 
-## 主砲朝外牆打一發，主體的耐久只剩最後一點：打穿就是彈藥殉爆。up＝打在離地多高
-func _breach(u: Unit, up: float) -> void:
-	u.hull().hp = 1.0
+## 主砲打一發，部位 part 的耐久只剩最後一點：主體打穿、油罐打爆都是殉爆。up＝打在離地多高，沒給就瞄那個部位
+func _breach(u: Unit, up := NAN, part := "hull") -> void:
+	var p: Part = u.parts[part]
+	p.hp = 1.0
 	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
 	Gunfire.sound(from, Gunfire.MEDIUM, true)
-	bt.shots.fire(me, from, u.pos + Vector3(0, up, 0), 0.0, 260.0, 999.0, 900.0, true)
+	bt.shots.fire(me, from, p.aim_point() if is_nan(up) else u.pos + Vector3(0, up, 0), 0.0, 260.0, 999.0, 900.0, true)
 
 func do_bunker_fall() -> void:
 	var u := await _site("emp_c677", 7, 18.0, 0.8, -0.3)
@@ -377,6 +382,128 @@ func do_post_soft() -> void:
 	await seconds(4.1)
 	_breach(u, 2.0)
 	await seconds(7.0)
+
+func do_hangar_fall() -> void:
+	var u := await _site("flugzeughalle", 1, 42.0, 1.2, -0.46, 0.0, 1)
+	_roll("hangar_fall")
+	await seconds(0.8)
+	_breach(u, 4.0)
+	await seconds(8.7)
+
+func do_tower_fall() -> void:
+	var u := await _site("emp_wach", 7, 16.0, 0.75, -0.4, 0.5, 3)
+	_roll("tower_fall")
+	await seconds(0.8)
+	_breach(u)
+	await seconds(6.7)
+
+func do_radar_fall() -> void:
+	var u := await _site("radarstation", 1, 20.0, 0.8, -0.42, -0.5)
+	_roll("radar_fall")
+	await seconds(0.8)
+	_breach(u)
+	await seconds(7.2)
+
+func do_fuel_blow() -> void:
+	var u := await _site("treibstofflager", 1.7, 23.0, 0.9, -0.38, 0.0, 1)
+	_roll("fuel_blow")
+	await seconds(0.8)
+	_breach(u, NAN, "tank")
+	await seconds(7.2)
+
+## 這張地圖上沒有導彈井，放一座在空地上
+func do_silo_blow() -> void:
+	var u: Unit = bt.spawn("raketensilo", FIELD.x, FIELD.y + 30.0, PI)
+	bt._dig([u])
+	bt.combat.units.append(u)
+	await _site("raketensilo", 5, 19.0, 0.8, -0.32)
+	_roll("silo_blow")
+	await seconds(0.8)
+	_breach(u)
+	await seconds(6.2)
+
+func do_ammo_blow() -> void:
+	var p: Dictionary = bt.map.prop_info[2401]
+	await _view(p.x, p.z, TAU * 2.5 / 8.0, 19.0, 0.8, -0.35)
+	_roll("ammo_blow")
+	await seconds(0.8)
+	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
+	var dir := (Vector3(p.x, Gfx.height(p.x, p.z) + 2.0, p.z) - from).normalized()
+	Gunfire.sound(from, Gunfire.MEDIUM, true)
+	Gunfire.fire(bt.fx, from, dir, Gunfire.MEDIUM)
+	await seconds(0.1)
+	bt.combat.hit_prop(2401, Vector3(p.x, Gfx.height(p.x, p.z) + 1.5, p.z), 9000.0, true, false, dir)
+	await seconds(6.6)
+
+## 鏡頭離開座機，自己擺：從 at 看向 to，fov＝上下幾度。結束要叫 bt.rig.set_process(true)
+func _film(at: Vector3, to: Vector3, fov: float) -> void:
+	bt.rig.set_process(false)
+	var cam: Camera3D = bt.rig.view.camera
+	cam.global_transform = Transform3D(Basis.looking_at(to - at), at)
+	cam.fov = fov
+
+## 地圖上的重砲陣地照戰場的規則對座機打一輪（battle/theater.gd），鏡頭在陣地旁邊。先看砲管，快開火時退遠，看得到砲彈從哪裡出來
+func do_gun_lay() -> void:
+	_clear()
+	var guns: Array = bt.combat.units.filter(func(x: Unit) -> bool: return str(x.data.get("eid", "")) == "sfh")
+	var u: Unit = guns[0]                 # 最旁邊那一門
+	var ahead := Vector3(sin(u.yaw), 0, cos(u.yaw))
+	var side := Vector3(ahead.z, 0, -ahead.x)      # 往沒有別門砲的那一邊
+	var spot: Vector3 = u.pos + ahead * 195.0      # 近到砲彈從真的砲口出去、遠到打得到
+	_stand(spot.x, spot.z, atan2(-ahead.x, -ahead.z))
+	var grp: String = bt.ai.brain(u).squad.name
+	bt.ai.grace = 0.0
+	bt.ai.set_process(true)
+	hushed = true
+	Morse._free_at = Sound.i.clock() + 60.0
+	bt.theater._arty = 30.0
+	for i in 60:
+		_lay_shot(u.pos, ahead, side, 0.0)
+		await process_frame
+	bt.theater._turn = ["甲砲兵陣地", "乙砲兵陣地", "丙砲兵陣地"].find(grp) - 1
+	bt.theater._arty = 7.0
+	_roll("gun_lay")
+	for i in 390:
+		bt.ai.force_report()
+		for x: Unit in bt.combat.units:       # 別的砲看到座標也會打，天上會多出不相干的砲彈
+			if x not in guns:
+				bt.ai.brain(x).cooldown = 9.0
+		for k: String in me.parts:
+			me.parts[k].hp = me.parts[k].max_hp
+		_lay_shot(u.pos, ahead, side, smoothstep(4.0, 6.0, i / 30.0))
+		await process_frame
+	bt.ai.set_process(false)
+	bt.rig.set_process(true)
+
+func _lay_shot(at: Vector3, ahead: Vector3, side: Vector3, k: float) -> void:
+	_film((at + side * 24.0 + ahead * 4.0 + Vector3(0, 7, 0)).lerp(at + side * 48.0 - ahead * 14.0 + Vector3(0, 16, 0), k), (at + ahead * 2.0 + Vector3(0, 3, 0)).lerp(at + ahead * 17.0 + Vector3(0, 26, 0), k), lerpf(34.0, 61.0, k))
+
+## 大黃蜂過來打座機。鏡頭拉遠，慢慢跟著它轉
+func do_hornet() -> void:
+	await _field()
+	bt.ai.grace = 0.0
+	hushed = true
+	Morse._free_at = Sound.i.clock() + 60.0
+	bt.events.raid.send(["hornisse"], me.pos + Vector3(0, 0, 110), 70.0)
+	var u: Unit = bt.events.raid.squad.alive_members()[-1]
+	u.set_meta("actor", true)
+	bt.ai.set_process(true)
+	var a := 0.0
+	var gap := []
+	for i in 540:
+		if i == 60:
+			_roll("hornet")
+		for k: String in me.parts:
+			me.parts[k].hp = me.parts[k].max_hp
+		if i >= 60 and i % 30 == 0:
+			gap.append(roundi(Vector2(u.pos.x - me.pos.x, u.pos.z - me.pos.z).length()))
+		a += clampf(angle_difference(a, atan2(u.pos.x - me.pos.x, u.pos.z - me.pos.z)) * 0.06, -0.014, 0.014)
+		var to := Vector3(sin(a), 0, cos(a))
+		_film(me.pos - to * 34.0 + Vector3(0, 9, 0), me.pos + to * 20.0 + Vector3(0, 8.5, 0), 40.0)
+		await process_frame
+	bt.ai.set_process(false)
+	bt.rig.set_process(true)
+	print("［距離］每秒量一次，水平幾公尺：", gap)
 
 ## 找一排連著的（至少五塊），而且旁邊站得開
 func _row(kind: String) -> int:
