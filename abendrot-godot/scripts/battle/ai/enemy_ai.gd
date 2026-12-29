@@ -34,6 +34,7 @@ class Brain:
 	var salvo_tick := 0.0
 	var warned := false
 	var lift := 0.0              # 升降柱升到哪（0～1）
+	var raise := 0.0             # 砲管還要抬著幾秒（曲射砲，見 units/gun_lay.gd）；0 以下就放平裝填
 	var shots := 0
 	var shift_to := NAN          # 換陣地的目標偏移
 	var shift_at := 0.0

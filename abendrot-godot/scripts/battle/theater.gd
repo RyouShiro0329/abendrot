@@ -2,6 +2,7 @@ class_name Theater
 extends Node
 ## 戰區連動（等級一五區一體，照舊版）：三座重砲陣地輪流往座機位置砲擊；指揮中樞還在時，敵方反應比較快。
 ## 砲擊同樣要有人看到座機：觀測所指揮時落點準（半徑 6 公尺），只有小隊回報時散布大（15 公尺）、間隔也長。
+## 輪到的那座陣地幾秒前先轉過去、把砲管搖起來（gunnery.gd 照這裡下的令動作），對準的砲才打，砲彈沿著砲管飛出去（主人 2026-12-29）；打完放平裝填。
 ## 機場空襲與隨機事件在 battle/events.gd，友軍支援在 battle/support.gd。
 
 ## 來源：k 代號、grp 小隊名、n 顯示名稱
@@ -22,6 +23,14 @@ var alive := {}                  # 代號 → 還有幾台
 var _tick := 0.0
 var _arty := 12.0
 var _turn := 0
+var _next := ""                  # 下一輪齊射的陣地（小隊名）：已經下令抬砲
+var _volley: Array[Dictionary] = []      # 等著擊發的砲：gun 哪一門、wait 還要等幾秒、to 打哪裡、src 數據報告上的名稱
+const ORDER := 6.0               # 齊射前幾秒下令：抬砲要兩秒多，剩下的時間左右微調
+const LATE := 8.0                # 輪到了還沒對準的，最多再等幾秒（剛開始接到座標時，砲口可能要轉大半圈）
+const SEEN := 230.0              # 砲離落點這麼近就從真的砲口打出去；再遠鏡頭看不到那門砲，砲彈從落點外 AFAR 公尺、HIGH 公尺高的地方開始飛
+const AFAR := 160.0
+const HIGH := 60.0
+const SHORT := 16.0              # 每一發都打近這麼多公尺。以前的彈道把高低差算錯，實際就是落在瞄準點前面 16 公尺左右；彈道修正之後照樣打近，重砲的威力才不會變（改成 0 的話，座機站著不動受的傷會變成約 1.8 倍）
 var _gen_down := false
 ## 打掉有效果的設施（主人 2026-12-21：油料堆棧、彈藥庫、變電所都做成可以打的目標）。lost 裡有的就是已經被打掉的：
 ##   油料 → 敵方車輛缺油：行駛速度 ×0.7，裝甲增援不會來
@@ -142,6 +151,7 @@ func shore(x: float) -> float:
 	return MapGeo.shore(x)
 
 func _process(dt: float) -> void:
+	_fire_volley(dt)
 	_tick += dt
 	if _tick < 0.4:
 		return
@@ -175,26 +185,75 @@ func _process(dt: float) -> void:
 	if not observed and not ai.reported():
 		return
 	_arty -= 0.4
+	var center := player.pos if observed else ai.report_pos
+	if _arty < ORDER and not active.any(func(s: Dictionary) -> bool: return s.grp == _next):
+		_next = str((active[(_turn + 1) % active.size()] as Dictionary).grp)
+		for u in _guns(_next):         # 每一門打在圈裡的哪一點先抽好，砲才對得準
+			ai.brain(u).mem.off = Vector2.from_angle(randf() * TAU) * randf_range(0.3, 1.0)
+	var src: Dictionary = {}
+	for s: Dictionary in active:
+		if s.grp == _next:
+			src = s
+	if src.is_empty():
+		return
+	var no_eyes := blind.has(title(src.grp, src.n))      # 這座陣地的觀測所被打掉了
+	var radius := (6.0 if observed else 15.0) * (1.5 if events and events.fog else 1.0) * (1.8 if no_eyes else 1.0)
+	for u in _guns(_next):
+		var b := ai.brain(u)
+		var off: Vector2 = b.mem.get("off", Vector2.ZERO)
+		b.raise = GunLay.HOLD
+		var near := Vector2(u.pos.x - center.x, u.pos.z - center.z).normalized() * SHORT
+		b.mem.mark = Vector3(center.x + off.x * radius + near.x, 0, center.z + off.y * radius + near.y)
 	if _arty > 0.0:
 		return
 	_turn += 1
-	var src: Dictionary = active[_turn % active.size()]
-	var origin := where(src.grp)
 	_arty = randf_range(18.0, 26.0) * ai.command * (1.0 if observed else 1.5) * (1.6 if lost.has("彈藥") else 1.0)
 	var n := int(alive[src.k])
-	var no_eyes := blind.has(title(src.grp, src.n))      # 這座陣地的觀測所被打掉了
 	combat.announced.emit("%s砲擊　還有 %d 門重砲%s" % [title(src.grp, src.n), n, "（失去觀測所，打不準）" if no_eyes else "（觀測所指揮）" if observed else "（小隊回報，散布大）"])
-	var radius := (6.0 if observed else 15.0) * (1.5 if events and events.fog else 1.0) * (1.8 if no_eyes else 1.0)
-	var center := player.pos if observed else ai.report_pos
-	for i in n:
-		get_tree().create_timer(i * 0.9 + randf_range(0.0, 0.4), false).timeout.connect(func():
-			if not combat.player.alive:
-				return
-			var a := randf() * TAU
-			var r := randf_range(radius * 0.3, radius)
-			var t := Vector3(center.x + cos(a) * r, 0, center.z + sin(a) * r)
-			t.y = Gfx.height(t.x, t.z)
-			var back := Vector2(origin.x - t.x, origin.z - t.z).normalized()
-			rockets.launch(null, Vector3(t.x + back.x * 160.0, 60.0, t.z + back.y * 160.0), t, 0.85, true, 14.8, 98.0, null, title(src.grp, src.n))
-			Sound.i.artillery(t, 0.6)
-			combat.noted.emit(t + Vector3(0, 1, 0), "砲擊落點", "r"))
+	var i := 0
+	for u in _guns(_next):
+		_volley.append({"gun": u, "wait": i * 0.9 + randf_range(0.0, 0.4), "to": ai.brain(u).mem.mark, "src": title(src.grp, src.n)})
+		i += 1
+	_next = ""
+
+## 這座陣地還在的重砲
+func _guns(grp: String) -> Array[Unit]:
+	return combat.units.filter(func(u: Unit) -> bool:
+		var b := ai.brain(u)
+		return b != null and b.squad.name == grp and str(b.spec.get("mode", "")) == "how")
+
+## 齊射：輪到的砲抬到位、對準了就打。半路被打掉的不打，一直轉不過去的（方向機壞了）也不打
+func _fire_volley(dt: float) -> void:
+	if _volley.is_empty():
+		return
+	var keep: Array[Dictionary] = []
+	for q in _volley:
+		var u: Unit = q.gun if is_instance_valid(q.gun) else null
+		var b := ai.brain(u) if u else null
+		if b == null or not u.alive or not combat.player.alive:
+			continue
+		b.raise = GunLay.HOLD
+		b.mem.mark = q.to
+		q.wait -= dt
+		if q.wait > 0.0 or not _fire(u, b, q):
+			if q.wait > -LATE:
+				keep.append(q)
+	_volley = keep
+
+## 一門重砲擊發。回傳打出去了沒
+func _fire(u: Unit, b: EnemyAI.Brain, q: Dictionary) -> bool:
+	if b.muzzle == null or not GunLay.up(u) or absf(angle_difference(u.aim_yaw, ai.gunnery._toward(u, b, q.to))) > GunLay.AIMED:
+		return false
+	var dir := GunLay.bore(b.muzzle)
+	var from := b.muzzle.global_position
+	var t := GunLay.fall(from, dir, q.to)
+	var far := Vector2(t.x - from.x, t.z - from.z).length()
+	if far > SEEN:
+		var back := Vector2(dir.x, dir.z).normalized() * AFAR
+		from = Vector3(t.x - back.x, HIGH, t.z - back.y)
+		far = AFAR
+	if rockets.lob(u, from, dir, t, GunLay.hang("how", far), true, 14.8, 98.0, q.src) == null:
+		return false
+	Sound.i.artillery(t, 0.6)
+	combat.noted.emit(t + Vector3(0, 1, 0), "砲擊落點", "r")
+	return true

@@ -2,6 +2,7 @@ class_name Gunnery
 extends RefCounted
 ## 敵方的射擊（接管火砲、工事，以及載具上的武器）：照各單位的規格表瞄準、等裝填、開火。
 ## 直射砲、速射砲、機槍、迫擊砲、火箭砲、海岸砲、噴火各有自己的打法；托布魯克坑的升降柱、PaK 40 換陣地也在這裡。
+## 曲射砲：下一發要打哪裡先決定好，砲轉過去、砲管抬到位才擊發，砲彈沿著砲管飛出去（主人 2026-12-29）。砲管的角度與規則在 units/gun_lay.gd。
 ## 誰在交戰、看不看得到座機由 enemy_ai.gd 決定；載具怎麼走在 driving.gd。
 
 var ai: EnemyAI
@@ -101,11 +102,18 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		if live and d < float(s.get("see", 0)) and turn > 0.0:
 			u.aim_at(tp, turn, dt)
 		return
-	if mode == "how":                 # 重砲：座機走到跟前就放平直接打；遠的只把砲口轉過去，開火由戰區連動決定（battle/theater.gd）
+	b.raise -= dt
+	if mode == "how":                 # 重砲：座機走到跟前就放平直接打；遠的只把砲口轉過去，什麼時候抬砲、開火由戰區連動決定（battle/theater.gd）
 		if live and not near.is_empty() and d < rng + 15.0:
 			_gun(u, b, near, dt, d, bearing, float(near.tr) if turn > 0.0 else 0.0)
-		elif ai.now() - ai.report_time < 10.0 and turn > 0.0:
+			return
+		if b.raise > 0.0 and b.mem.has("mark"):
+			u.aim_yaw = rotate_toward(u.aim_yaw, _toward(u, b, b.mem.mark), turn * dt)
+		elif ai.now() - ai.report_time < 10.0:
 			u.aim_yaw = rotate_toward(u.aim_yaw, bearing, turn * dt)
+		GunLay.lay(u, b.raise > 0.0, dt)
+		if b.raise > 0.0:
+			u.wake()
 		return
 	if mode == "gun" or mode == "auto":
 		_gun(u, b, s, dt, d, bearing, turn)
@@ -135,6 +143,13 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 	# 曲射：迫擊砲、火箭砲、海岸砲。裝填隨時在進行，不必等有人回報座標；火箭一旦點火就停不下來，沒人回報也照原來的座標打完
 	b.cooldown -= dt
 	var salvo := mode == "rock" and b.salvo > 0
+	var framed := u.data.get("rkF") is Array      # 火箭框：固定朝車頭，左右靠整台車轉（driving.gd）
+	if framed:                         # 快要齊射與齊射中抬起來，打完放下
+		b.lift = clampf(b.lift + (0.5 if b.raise > 0.0 else -0.4) * dt, 0.0, 1.0)
+		GunLay.frames(u, b.lift)
+	GunLay.lay(u, b.raise > 0.0, dt)
+	if b.mem.has("beach"):             # 灘頭預先標定的火力正在用這一門（beach_fire.gd），打完再接著自己打
+		return
 	if not salvo and not Spec.in_reach(s, d):
 		return
 	if mode == "coast" and not _in_arc(u, b, bearing):
@@ -159,36 +174,38 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		b.mem.told = ai.now()
 		b.mem.aim = tp if exact else Vector3(ai.report_pos.x, Gfx.height(ai.report_pos.x, ai.report_pos.z) + 1.0, ai.report_pos.z)
 	var base: Vector3 = b.mem.aim
-	if turn > 0.0:
-		u.aim_yaw = rotate_toward(u.aim_yaw, bearing, turn * dt)
-		_clamp_arc(u, b)
-	u.pitch = 0.7 if mode == "rock" else (0.25 if mode == "coast" else 0.0)
-	u.wake()
 	var he: Array = s.get("he", [5.0, 40.0])
-	var scatter := float(s.get("sc", 8))
-	var aimed := absf(angle_difference(u.aim_yaw, bearing)) < 0.15
+	var scatter := float(s.get("sc", 8)) * (1.0 if eye else 2.0)
+	if mode == "mort" and _registered(base):
+		scatter = minf(scatter, 3.0 * (1.0 if eye else 2.0))
+	elif mode == "coast":              # 射擊指揮所還在，海岸砲才打得準
+		scatter = float(s.get("sc", 8)) * (1.0 if ai.observer_alive("fcp") else 3.0) * (1.0 + d / 400.0)
+	var t := _lead(b, base, exact) if framed else _fall_point(b, base, exact, scatter)      # 這一發要打的地方；火箭框一輪只對準一次，散布是火箭自己飛歪的
+	var aimed := absf(_turn_to(u, b, _toward(u, b, t), turn, dt)) < (AIMED_FRAME if framed else GunLay.AIMED) and GunLay.up(u) and (not framed or b.lift >= 1.0)
+	u.wake()
 	if mode == "rock":
 		if b.salvo > 0:
+			b.raise = GunLay.HOLD          # 一輪打完之前不放下來
 			b.salvo_tick -= dt
 			if b.salvo_tick > 0.0:
 				return
 			b.salvo_tick = float(s.get("st", 0.3))
 			b.salvo -= 1
 			var m := _muzzle(u, b)
-			ai.rockets.launch(u, m, _fall_point(base, exact, scatter * (1.0 if eye else 2.0)), 0.7, false, float(he[0]), float(he[1]))
+			var dir := GunLay.bore(b.muzzle)
+			if framed:
+				t = _fall_point(b, base, exact, scatter, d * STRAY)
+				dir = dir.rotated(Vector3.UP, clampf(angle_difference(atan2(dir.x, dir.z), _toward(u, b, t)), -STRAY, STRAY))
+			_loose(u, m, dir, t, mode, false, he)
+			_roll(b, not framed or b.salvo == 0)
 			ai.fx.smoke(m, 8, 1.4, Color(0.8, 0.78, 0.72), 3.0, 1.0, 1.6, 0.9)
 			b.next_barrel()
 			if b.salvo == 0:
 				b.cooldown = float(s.cd) * (1.0 if u.is_static else crowd) if Spec.role_ok(u, "feed") else 1e9      # 後方的火箭陣地離戰場很遠，前線多熱鬧都不影響裝填
 				_used(u, b)
 			return
-		if u.data.get("rkF") is Array:     # 火箭框：快要齊射與齊射中抬起來，打完放下
-			var raise := b.cooldown < 4.0 or b.salvo > 0
-			b.lift = clampf(b.lift + (0.5 if raise else -0.4) * dt, 0.0, 1.0)
-			for path: NodePath in u.data.rkF:
-				var frame := u.get_node_or_null(path) as Node3D
-				if frame:
-					frame.rotation.x = -(0.15 + 0.5 * b.lift)
+		if b.cooldown < GunLay.LEAD:       # 快裝好了：抬起來
+			b.raise = GunLay.HOLD
 		if b.cooldown < 4.0 and not b.warned and d < 60.0:
 			b.warned = true
 			ai.combat.noted.emit(_muzzle(u, b) + Vector3(0, 2, 0), "火箭砲裝填完成", "r")
@@ -199,32 +216,79 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			ai.combat.announced.emit("火箭齊射來襲")
 			Sound.i.alert("howl", 0.32)
 		return
+	b.raise = GunLay.HOLD
 	if b.cooldown < 1.5 and not b.warned and d < 60.0:
 		b.warned = true
 		ai.combat.noted.emit(_muzzle(u, b) + Vector3(0, 1.5, 0), "海岸砲裝填" if mode == "coast" else str(s.get("wl", "迫擊砲裝填")), "y")
 	if b.cooldown > 0.0 or not aimed:
 		return
-	b.warned = false
 	var m := _muzzle(u, b)
+	var dir := GunLay.bore(b.muzzle)
+	var shell := _loose(u, m, dir, t, mode, true, he)
+	if shell == null:                  # 砲管壓得低的海岸砲被地形擋住，或目標比砲管指的還高：等一下再試（和直射砲看不到目標時一樣）
+		b.cooldown = 0.8
+		_roll(b)
+		return
+	b.warned = false
+	t = GunLay.fall(m, dir, t)
 	if mode == "mort":
-		if _registered(base):
-			scatter = minf(scatter, 3.0)
-		var t := _fall_point(base, exact, scatter * (1.0 if eye else 2.0))
 		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.2) * crowd
-		ai.rockets.launch(u, m, t, 1.15, true, float(he[0]), float(he[1]))
 		Sound.i.cannon(m, 0.7)
-		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t), 0)).normalized(), Gunfire.lob_style(s))
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), str(s.get("lbl", "迫擊砲落點")), "r")
-		_used(u, b)
-	elif mode == "coast":
-		var control := ai.observer_alive("fcp")     # 射擊指揮所還在，海岸砲才打得準
-		var t := _fall_point(base, exact, scatter * (1.0 if control else 3.0) * (1.0 + d / 400.0))
+	else:
 		b.cooldown = float(s.cd) * feed * randf_range(0.95, 1.25) * 1.3
-		ai.rockets.launch(u, m, t, 0.32, true, float(he[0]), float(he[1]))
 		Sound.i.artillery(m, 1.6)
-		Gunfire.lob(ai.fx, m, (t - m + Vector3(0, m.distance_to(t) * 0.3, 0)).normalized(), Gunfire.lob_style(s))
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), "海岸砲落點", "r")
-		_used(u, b)
+	Gunfire.lob(ai.fx, m, dir, Gunfire.lob_style(s))
+	_roll(b)
+	_used(u, b)
+
+const AIMED_FRAME := 0.05        # 火箭車靠整台車對準，差多少弧度以內就算（3 度）
+const STRAY := 0.05              # 火箭離開發射框之後最多往旁邊飛歪幾弧度；散布多出來的部分變成打遠或打近
+
+## 砲管現在朝哪個方位。車子停在坡上會歪，砲管的方位就和車身算出來的不一樣，所以拿砲口節點量
+func _bearing_of(u: Unit, b: EnemyAI.Brain) -> float:
+	if u.is_static or b.muzzle == null:
+		return u.aim_yaw
+	var dir := GunLay.bore(b.muzzle)
+	return atan2(dir.x, dir.z)
+
+## 從砲的轉軸看過去，at 在哪個方位
+func _toward(u: Unit, b: EnemyAI.Brain, at: Vector3) -> float:
+	var from := b.turret.global_position if b.turret and not u.data.get("rkF") is Array else u.pos
+	return atan2(at.x - from.x, at.z - from.z)
+
+## 把砲轉到 want 這個方位，回傳還差多少弧度。海岸砲廓只轉得到射口的邊
+func _turn_to(u: Unit, b: EnemyAI.Brain, want: float, turn: float, dt: float) -> float:
+	if u.data.get("rkF") is Array:
+		b.mem.turn = angle_difference(_bearing_of(u, b), want)      # 整台車要轉多少，交給 driving.gd
+		return b.mem.turn
+	if b.spec.get("arc") != null:
+		var f := _facing(u, b)
+		want = f + clampf(angle_difference(f, want), -float(b.spec.arc), float(b.spec.arc))
+	u.aim_yaw = rotate_toward(u.aim_yaw, u.aim_yaw + angle_difference(_bearing_of(u, b), want), turn * dt)
+	_clamp_arc(u, b)
+	return angle_difference(_bearing_of(u, b), want)
+
+## 曲射砲打一發：砲彈沿著 dir 飛，落在那個方位上和 t 一樣遠的地方。打不到回傳 null
+func _loose(u: Unit, m: Vector3, dir: Vector3, t: Vector3, mode: String, big: bool, he: Array) -> Rockets.Shell:
+	var to := GunLay.fall(m, dir, t)
+	var far := Vector2(to.x - m.x, to.z - m.z).length()
+	if mode == "coast" and not _clears(m, dir, to):
+		return null
+	return ai.rockets.lob(u, m, dir, to, GunLay.hang(mode, far), big, float(he[0]), float(he[1]))
+
+## 海岸砲的彈道很低：半路會不會先撞到山坡
+func _clears(m: Vector3, dir: Vector3, to: Vector3) -> bool:
+	var far := Vector2(to.x - m.x, to.z - m.z).length()
+	var rise := far * dir.y / maxf(Vector2(dir.x, dir.z).length(), 0.01)
+	var s := 6.0
+	while s < far - 6.0:
+		var k := s / far
+		if m.y + rise * k - (rise - (to.y - m.y)) * k * k < Gfx.height(lerpf(m.x, to.x, k), lerpf(m.z, to.z, k)):
+			return false
+		s += 6.0
+	return true
 
 ## 火箭陣地輪流齊射：同一個陣地的幾門一起打算一輪，下一輪（不管哪個陣地）至少隔 SPREAD 秒，中間是玩家的喘息時間
 const SPREAD := 60.0
@@ -249,17 +313,32 @@ func _registered(at: Vector3) -> bool:
 			return true
 	return false
 
-## 落點：看得到座機就抓提前量，再加上散布
-func _fall_point(base: Vector3, exact: bool, scatter: float) -> Vector3:
-	var t := base + (ai.combat.player.vel * randf_range(0.4, 1.4) if exact else Vector3.ZERO)
+## 下一發的提前量和散布先抽好，砲才來得及轉過去對準。打完一發叫一次；lead＝連提前量也重抽
+func _roll(b: EnemyAI.Brain, lead := true) -> void:
+	if lead or not b.mem.has("ahead"):
+		b.mem.ahead = randf_range(0.4, 1.4)
+	b.mem.miss = Vector2(randf(), randf() * TAU)      # 偏多遠（散布的幾成）、往哪一邊
+	b.mem.jam = Vector2.from_angle(randf() * TAU) * randf_range(3.0, 5.0)
+
+## 看得到座機就抓提前量
+func _lead(b: EnemyAI.Brain, base: Vector3, exact: bool) -> Vector3:
+	if not b.mem.has("ahead"):
+		_roll(b)
+	return base + (ai.combat.player.vel * float(b.mem.ahead) if exact else Vector3.ZERO)
+
+## 這一發的落點：提前量加上散布。side＝往左右最多偏幾公尺，超過的變成打遠或打近（偏離目標的距離一樣）
+func _fall_point(b: EnemyAI.Brain, base: Vector3, exact: bool, scatter: float, side := INF) -> Vector3:
+	var t := _lead(b, base, exact)
 	if Progress.has("mY"):               # 電子反制網：落點偏移 3～5 公尺
-		var ea := randf() * TAU
-		var er := randf_range(3.0, 5.0)
-		t += Vector3(cos(ea) * er, 0, sin(ea) * er)
-	var r := randf_range(0.0, scatter)
-	var q := randf() * TAU
-	t.x += cos(q) * r
-	t.z += sin(q) * r
+		t += Vector3(b.mem.jam.x, 0, b.mem.jam.y)
+	var miss: Vector2 = b.mem.miss
+	var r := miss.x * scatter
+	var across := clampf(sin(miss.y) * r, -side, side)
+	var along := sqrt(maxf(0.0, r * r - across * across)) * signf(cos(miss.y))
+	var from := b.muzzle.global_position if b.muzzle else t
+	var line := Vector2(t.x - from.x, t.z - from.z).normalized()
+	t.x += line.x * along + line.y * across
+	t.z += line.y * along - line.x * across
 	t.y = Gfx.height(t.x, t.z)
 	return t
 

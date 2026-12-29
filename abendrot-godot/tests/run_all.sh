@@ -253,6 +253,9 @@ for P in mort rock,coast,how; do one_case 砲兵射程$P arty-range --part=$P --
 one_case 建築毀損與牆 buildings --nocine --nofoes --at=-400,330 --grace=999 --calm &
 one_case 全圖實走 walk-map --nocine --at=-400,400 --grace=999 --calm &
 wait
+for P in mort rock heavy; do one_case 曲射砲管$P gun-lay --part=$P --nocine --nofoes --at=-330,60 --grace=0 & done
+one_case 曲射砲管百科 gun-lay --menu=book &
+wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
 	if grep -q "^戰場檢查 全部通過" "$CASES/$L" && ! grep -q "SCRIPT ERROR" "$CASES/$L"; then echo "通過 $L（$(grep -c "^戰場檢查 通過" "$CASES/$L") 項）"; else echo "失敗 $L"; FAIL=1; fi

@@ -277,7 +277,8 @@ func _fire(b: EnemyAI.Brain, aim: Vector3) -> void:
 	var s := b.spec
 	var he: Array = s.get("he", [16.0, 120.0])
 	var from := ai.gunnery._muzzle(unit, b)
-	var to := ai.gunnery._fall_point(Vector3(aim.x, 0, aim.z), false, float(s.get("sc", 16)))
+	ai.gunnery._roll(b)
+	var to := ai.gunnery._fall_point(b, Vector3(aim.x, 0, aim.z), false, float(s.get("sc", 16)))
 	reload = float(s.get("cd", 45.0)) * ai.gunnery._feed(unit) * randf_range(0.9, 1.15)
 	_ahead = randf_range(0.3, 1.0)
 	shots += 1

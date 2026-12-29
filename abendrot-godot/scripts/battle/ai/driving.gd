@@ -235,7 +235,8 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 	var special := _special_goal(u, b, d) if go and not lay else Vector3.INF
 	if lay:                               # 火箭車：停下來把車頭對準，齊射完再走
 		var before := u.yaw
-		u.yaw = rotate_toward(u.yaw, bearing, 0.5 * dt)
+		u.yaw = rotate_toward(u.yaw, u.yaw + float(b.mem.turn) if b.mem.has("turn") else bearing, 0.5 * dt)      # 發射框對準落點還差多少（gunnery.gd 量的，算進坡度與提前量）
+		b.mem.erase("turn")
 		u.aim_yaw += u.yaw - before
 	elif special != Vector3.INF:            # 特殊走位：先轉向那個點再開過去（安魂彌撒包抄時跑得比較快）
 		var heading := atan2(special.x - u.pos.x, special.z - u.pos.z)
