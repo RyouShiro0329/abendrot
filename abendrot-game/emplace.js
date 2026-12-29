@@ -34,7 +34,7 @@ export const EMP={
  m272:{floor:[[0,0,4.1],[0,-4.5,8.1,2.7],[-3,-5.3,2.7,2.3],[3,-5.3,2.7,2.3],[0,-6.4,1.7,1.5]],n:'M272 海岸砲廓（15 公分）',cat:'海岸砲',mode:'coast',see:0,far:2000,arc:1.05,tr:.25,rng:900,min:45,cd:24,he:[13,87],sc:10,
   H:['shell','roof','earth','ring'],har:300,hhp:5000,P:[['car','艦砲台座',300,60,'tur'],['gun','15 公分砲身',180,50,'gun'],['trol','環形天車',80,15,'feed']],tg:'car',ag:'gun'},
  fcp:{floor:[[-1,-1.9,6,5.4]],n:'砲台射擊指揮所',cat:'射擊指揮所',mode:'obs',see:0,far:120,arc:null,tr:0,
-  H:['shell','roof','cool','yard','box'],har:300,hhp:5000,P:[['comp','射擊計算機',420,70,'key'],['shut','電動裝甲百葉',380,90,'door'],['rf','圓頂感測罩',40,10,'deco'],['gen','柴油發電機',140,15,'deco'],['wtank','冷卻水箱',90,8,'deco']],tg:'comp',ag:null},
+  H:['shell','roof','cool','rack','range','yard','box'],har:300,hhp:5000,P:[['comp','射擊計算機',420,70,'key'],['shut','電動裝甲百葉',380,90,'door'],['rf','圓頂感測罩',40,10,'deco'],['gen','柴油發電機',140,15,'deco'],['wtank','冷卻水箱',90,8,'deco']],tg:'comp',ag:null},
  pak43:{n:'PaK 43 十字砲架',cat:'反戰車砲',mode:'gun',see:110,far:185,arc:null,tr:.5,rng:180,cd:7,pen:185,dmg:129,spd:82,sp:.006,big:1,
   H:['pos'],har:60,hhp:500,P:[['car','十字砲架與彈藥拖車',260,30,'tur'],['gun','8.8 公分砲身',150,35,'gun']],tg:'car',ag:'gun'},
  pak40:{shift:5,n:'PaK 40',cat:'反戰車砲',mode:'gun',see:90,far:105,arc:.57,tr:.6,rng:100,cd:3.4,pen:96,dmg:104,spd:70,sp:.01,big:1,

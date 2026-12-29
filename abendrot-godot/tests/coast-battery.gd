@@ -52,7 +52,7 @@ func _post() -> void:
 			p.y = Gfx.height(p.x, p.z) + 3.5
 			if p.y > 12.0 + 3.5:                          # 已經爬上瓦勒岬的崖頂（高 16 公尺），不算灘頭
 				continue
-			for up: float in [2.0, 5.5]:               # 本體、屋頂的風扇
+			for up: float in [2.0, 6.2]:               # 本體、二樓的頂板
 				if ai.line_of_sight(p, fcp.pos + Vector3(0, up, 0)):
 					near = minf(near, p.distance_to(fcp.pos))
 			for g: Unit in guns:
@@ -66,7 +66,7 @@ func _post() -> void:
 		far = maxf(far, float(Arsenal.SHELLS[k].v) * Arsenal.SHELL_LIFE)
 	say(near > far, "灘頭打不到射擊指揮所", "灘頭看得到它的地方最近 %s，座機的砲彈最遠飛 %.0f 公尺" % ["%.0f 公尺" % near if near < INF else "一個都沒有", far])
 	var dz: Array = bt.map.info.dz
-	say(dz.all(func(d: Dictionary) -> bool: return not ai.line_of_sight(Vector3(d.p[0], Gfx.height(d.p[0], d.p[1]) + 3.5, d.p[1]), fcp.pos + Vector3(0, 5.5, 0))), "三個登陸點都看不到它", "離 %s 公尺" % [dz.map(func(d: Dictionary) -> int: return roundi(Vector2(d.p[0] - fcp.pos.x, d.p[1] - fcp.pos.z).length()))])
+	say(dz.all(func(d: Dictionary) -> bool: return not ai.line_of_sight(Vector3(d.p[0], Gfx.height(d.p[0], d.p[1]) + 3.5, d.p[1]), fcp.pos + Vector3(0, 6.2, 0))), "三個登陸點都看不到它", "離 %s 公尺" % [dz.map(func(d: Dictionary) -> int: return roundi(Vector2(d.p[0] - fcp.pos.x, d.p[1] - fcp.pos.z).length()))])
 	say(shut.is_empty(), "射擊指揮所沒有擋在海岸砲的射線上", "、".join(shut))
 	fcp.wake()
 	await wait(3)
