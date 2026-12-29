@@ -31,6 +31,11 @@ func _run(only: Array) -> void:
 			row["gen"] = e.gen
 			row["role"] = e.role
 			list.append(row)
+	for s: Array in FLEET:                   # 參戰的戰艦還沒放進單位清單（哪一場、是敵是友還沒定），另外列；部位照單位的格式匯出，點得到
+		if (only.is_empty() or only.has(s[0])) and ResourceLoader.exists("res://assets/units/%s.scn" % s[0]):
+			var row := await _unit({"file": s[0], "name": s[1]})
+			row.merge({"cat": "land", "group": "船艦", "gen": 0, "role": ""})
+			list.append(row)
 	for group: Array in SCENERY:
 		for f in DirAccess.get_files_at("res://assets/%s" % group[0]):
 			if f.ends_with(".res") and (only.is_empty() or only.has(f.get_basename())) and not SKIP.has(f.get_basename()) and (group[0] != "ships" or Battleship.CLASSES.has(f.get_basename())):
@@ -46,6 +51,7 @@ func _run(only: Array) -> void:
 # ---- 場景物件：資料夾、放在哪一組 ----
 const SCENERY := [["flora", "植物"], ["houses", "房屋"], ["manor", "莊園"], ["railway", "鐵路"], ["obstacles", "障礙物"], ["gunsite", "砲兵陣地"], ["turntable", "轉車台"], ["boats", "船艦"], ["ships", "船艦"]]
 const SKIP := ["grass"]
+const FLEET := [["bismarck", "俾斯麥號（參戰版）"], ["rodney", "羅德尼號（參戰版）"]]
 const NAMES := {"apple": "蘋果樹", "bush": "灌木", "grove": "樹叢", "hedge": "樹籬", "hedge_oak": "長橡樹的樹籬", "hedge_s": "短樹籬", "oak": "橡樹", "poplar": "白楊", "barn": "穀倉", "church": "教堂", "cottage": "農舍", "house": "民房", "longhouse": "長屋", "ruin": "房屋廢墟", "stone_wall": "石牆", "windmill": "風車", "fountain": "噴泉", "staff_car": "指揮車", "truck": "卡車", "ammo_bunker": "彈藥庫", "bridge_side": "鐵路橋側梁", "buffer_stop": "軌道止擋", "causeway_rail": "堤道護欄", "crates": "木箱", "gate_pillar": "門柱", "goods_shed": "貨倉", "platform": "月台", "rail_track": "鐵軌", "signal": "號誌桿", "station": "車站", "wagon_box": "棚車", "wagon_flat": "平車", "water_tower": "水塔", "at_wall": "反戰車牆", "belgian_gate": "比利時門", "dragon_tooth": "龍齒", "hedgehog": "捷克刺蝟", "mine_sign": "地雷警告牌", "ramp": "斜木架", "stake": "木樁", "stake_mine": "綁地雷的木樁", "wire": "鐵絲網", "camo_net": "偽裝網", "charge_cart": "藥包車", "charge_magazine": "藥包庫", "drive_house": "驅動機房", "fire_control": "射控所", "jib_crane": "旋臂吊車", "lamp_post": "燈柱", "magazine_ruin": "彈藥庫殘骸", "sandbags": "沙包", "shell_cart": "砲彈車", "shell_magazine": "砲彈庫", "spare_barrel": "備用砲管", "bridge": "轉車台橋面", "lcm_hull": "登陸艇艇身", "lcm_ramp": "登陸艇跳板", "lcm_sled": "登陸艇滑橇", "lcm_wreck": "登陸艇殘骸", "ship_bismarck": "俾斯麥號戰艦", "ship_rodney": "羅德尼號戰艦"}
 
 ## 檔名 → 中文名；_a、_b、_c 是同一種的不同樣子

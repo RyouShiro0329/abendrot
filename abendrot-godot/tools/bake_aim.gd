@@ -43,7 +43,7 @@ func _run() -> void:
 	var out: Dictionary = {} if only.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(target))
 	var n := 0
 	var turn := -1
-	for e: Dictionary in UnitCatalog.all():
+	for e: Dictionary in UnitCatalog.all() + [{"file": "bismarck"}, {"file": "rodney"}]:      # 戰艦還沒排進戰場，不在清單裡
 		var file := str(e.file)
 		turn += 1
 		if not share.is_empty() and turn % int(share[1]) != int(share[0]):
@@ -123,7 +123,7 @@ func _shoot(u: Unit) -> void:
 	var pitch := AIR_PITCH if u.data.get("air", false) else 0.0
 	_r = R_AIR if pitch > 0.0 else R
 	var tall := wide if pitch > 0.0 else b.size.y
-	_cell = maxf(0.1, wide / 90.0)
+	_cell = 0.25 if u is Warship else maxf(0.1, wide / 90.0)      # 戰艦一百多公尺長，照比例算的格子會大到看不見高射砲
 	var mid := b.get_center()
 	var space := root.get_world_3d().direct_space_state
 	_grids.clear()

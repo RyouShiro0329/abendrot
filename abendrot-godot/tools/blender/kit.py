@@ -23,7 +23,7 @@ class Model:
 
     def build(self):
         allv = []; allf = []
-        for verts, faces, *_ in self.parts:
+        for verts, faces, *_ in getattr(self, 'around', self.parts):       # around＝算陰影時旁邊還有哪些零件（一艘船拆成幾區，陰影要照整艘算）
             n0 = len(allv); allv += verts; allf += [[n0 + i for i in f] for f in faces]
         tree = BVHTree.FromPolygons(allv, allf)
         dirs = []
@@ -160,13 +160,14 @@ def check(m):
                 if n_ > 0: out.append('物體 %d 和物體 %d 互相穿過（%d 處表面相交）' % (ga, gb, n_))
     return out
 
-def export(models, name):
-    """寫出 data/<name>/<name>.bin 與 .json（不進倉庫），再由 tools/import_flora.gd 轉成 assets/<name>/*.res"""
+def export(models, name, trim=None):
+    """trim(m)＝匯出前把看不到的面拿掉，回傳要畫的零件（模型檢查仍然看完整的零件）。寫出 data/<name>/<name>.bin 與 .json（不進倉庫），再由 tools/import_flora.gd 轉成 assets/<name>/*.res"""
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', name)
     os.makedirs(out, exist_ok=True)
     blob = b''; index = {}; bad = []
     for m in models:
-        P, N, I, C, F = m.build()
+        whole = m.parts; m.parts = trim(m) if trim else whole
+        P, N, I, C, F = m.build(); m.parts = whole
         index[m.name] = {'off': len(blob), 'tris': len(F) // 3, 'h': round(max(p[1] for p in P), 2)}
         blob += struct.pack('<II', len(P), len(F)) + np.array(P, '<f4').tobytes() + np.array(N, '<f4').tobytes() + np.array(I, 'u1').tobytes() + np.array(C, '<f4').tobytes() + np.array(F, '<i4').tobytes()
         print(m.name, len(F) // 3, '面', '高', index[m.name]['h'], flush=True)
