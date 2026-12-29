@@ -99,6 +99,7 @@
 | `scripts/world/game_map.gd` | 一張作戰地圖：載入地面、場景物件、草叢與地圖資料；排出每次出擊的敵方編成；命中外形同一種網格共用一份，座機附近平常就建好，遠處在有砲彈飛過或有人要看過去時才建 |
 | `scripts/world/terrain_data.gd` | 地面資料與查詢：高度、地表種類、減速、深水、陡坡 |
 | `scripts/world/terrain.gd` | 把地面畫出來（切成一塊塊，看不到的不畫） |
+| `scripts/world/footprint.gd` | 建築的擋路外形：座機與車輛走到哪裡停下來 |
 | `scripts/world/pits.gd` | 工事挖在地裡的坑：坑口在哪（規格表的 `dig`）、把地面剪開、不讓座機走進去、砲彈飛得進去 |
 | `scripts/world/grass.gd`、`grass_data.gd` | 跟著座機走的草地 |
 | `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
@@ -140,6 +141,7 @@
 | `scripts/fx/gunfire.gd` | 開火特效：砲口、彈頭、落地，照口徑分五級（等級由 `tier()` 判斷） |
 | `scripts/fx/impact.gd` | 命中特效：擊穿、跳彈、沒打穿（鋼板與混凝土不同）、打中場景物件、高爆彈與曲射彈爆炸，同樣分級 |
 | `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印、焦痕 |
+| `scripts/fx/collapse.gd`、`masonry.gd`、`bunkers.gd` | 大型建築與碉堡垮掉：怎麼垮、怎麼切成塊、哪些碉堡與指揮所會垮 |
 | `scripts/fx/chips.gd`、`debris.gd` | 飛散的碎塊；被打飛的零件 |
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
