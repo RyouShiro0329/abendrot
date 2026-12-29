@@ -3,6 +3,7 @@ extends Node
 ## 戰區連動（等級一五區一體，照舊版）：三座重砲陣地輪流往座機位置砲擊；指揮中樞還在時，敵方反應比較快。
 ## 砲擊同樣要有人看到座機：觀測所指揮時落點準（半徑 6 公尺），只有小隊回報時散布大（15 公尺）、間隔也長。
 ## 輪到的那座陣地幾秒前先轉過去、把砲管搖起來（gunnery.gd 照這裡下的令動作），對準的砲才打，砲彈沿著砲管飛出去（主人 2026-12-29）；打完放平裝填。
+## 鏡頭看得到的砲，開火有砲口火光（主人 2026-12-29）。
 ## 機場空襲與隨機事件在 battle/events.gd，友軍支援在 battle/support.gd。
 
 ## 來源：k 代號、grp 小隊名、n 顯示名稱
@@ -30,7 +31,7 @@ const LATE := 8.0                # 輪到了還沒對準的，最多再等幾秒
 const SEEN := 230.0              # 砲離落點這麼近就從真的砲口打出去；再遠鏡頭看不到那門砲，砲彈從落點外 AFAR 公尺、HIGH 公尺高的地方開始飛
 const AFAR := 160.0
 const HIGH := 60.0
-const SHORT := 16.0              # 每一發都打近這麼多公尺。以前的彈道把高低差算錯，實際就是落在瞄準點前面 16 公尺左右；彈道修正之後照樣打近，重砲的威力才不會變（改成 0 的話，座機站著不動受的傷會變成約 1.8 倍）
+const SHORT := 10.0              # 每一發都打近這麼多公尺。舊彈道把高低差算錯，實際打近約 16 公尺；修正後主人定為 10（2026-12-29：「那些本來就不是設計來硬吃的 就是要移動要躲」）
 var _gen_down := false
 ## 打掉有效果的設施（主人 2026-12-21：油料堆棧、彈藥庫、變電所都做成可以打的目標）。lost 裡有的就是已經被打掉的：
 ##   油料 → 敵方車輛缺油：行駛速度 ×0.7，裝甲增援不會來
@@ -248,12 +249,17 @@ func _fire(u: Unit, b: EnemyAI.Brain, q: Dictionary) -> bool:
 	var from := b.muzzle.global_position
 	var t := GunLay.fall(from, dir, q.to)
 	var far := Vector2(t.x - from.x, t.z - from.z).length()
-	if far > SEEN:
+	var seen := far <= SEEN
+	if not seen:
 		var back := Vector2(dir.x, dir.z).normalized() * AFAR
 		from = Vector3(t.x - back.x, HIGH, t.z - back.y)
 		far = AFAR
 	if rockets.lob(u, from, dir, t, GunLay.hang("how", far), true, 14.8, 98.0, q.src) == null:
 		return false
-	Sound.i.artillery(t, 0.6)
+	if seen:                           # 砲口火光；砲聲從砲那裡傳過來，隔得遠就先看到光、再聽到聲
+		Gunfire.lob(ai.fx, from, dir, "how")
+		Sound.i.artillery(from, 0.9)
+	else:
+		Sound.i.artillery(t, 0.6)
 	combat.noted.emit(t + Vector3(0, 1, 0), "砲擊落點", "r")
 	return true
