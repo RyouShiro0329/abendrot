@@ -36,7 +36,8 @@ def sheet(name, pics, cols):
     print(name, len(pics), '張', im.size, os.path.getsize(os.path.join(OUT, name + '.png')), '位元組')
 
 if __name__ == '__main__':
-    folder = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp()          # 給資料夾就直接用裡面拍好的原稿
+    work = tempfile.TemporaryDirectory()          # 跑完自動清掉
+    folder = sys.argv[1] if len(sys.argv) > 1 else work.name          # 給資料夾就直接用裡面拍好的原稿
     if len(sys.argv) < 2: shoot(folder)
     for kind, how, cols in (('gear', gold, 6), ('book', ink, 8)):
         files = sorted(glob.glob(os.path.join(folder, kind + '_*.png')))

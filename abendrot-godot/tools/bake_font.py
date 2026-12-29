@@ -22,7 +22,8 @@ txt |= set(words[0])
 txt = {c for c in txt if c.isprintable() or c == '　'}
 # 來源版本要鎖住：6.0.0 把全形標點（，：；（）／！？）整區拿掉了，2026-12-26 沒鎖版本抓到新的，網頁版標點全變成方塊
 VERSION = '5.3.2'
-tmp = tempfile.mkdtemp()
+work = tempfile.TemporaryDirectory()      # 每次約 320 MB，跑完（包括中途停下）自動清掉，不然磁碟會被塞滿
+tmp = work.name
 for pack, weight, out in [('noto-serif-tc', 400, 'serif.woff2'), ('noto-serif-tc', 600, 'serif-semibold.woff2'), ('noto-sans-tc', 700, 'sans-bold.woff2')]:
     src = os.path.join(tmp, pack)
     if not os.path.exists(src):

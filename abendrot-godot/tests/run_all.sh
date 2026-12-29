@@ -7,6 +7,9 @@
 # 第二輪是看真實時間的（觸控、瀏覽器），只同時跑兩段，免得太忙造成假失敗。每段的輸出先存起來，最後照順序印。
 # 不包含 web-cloud.mjs（會讀寫正式的 Firebase 專案，只在主人同意時另外跑）。
 cd "$(dirname "$0")/.." || exit 1
+FREE=$(df -Pm "${TMPDIR:-/tmp}" | awk 'NR==2{print $4}')      # 空間不夠時匯出會失敗，看起來像遊戲壞掉（2026-12-29 發生過）
+[ "$FREE" -gt 2000 ] || { echo "失敗 磁碟只剩 $FREE MB，至少要 2000 MB 才能測。先清空間再跑"; exit 1; }
+TMPDIR=$(mktemp -d); export TMPDIR; trap 'rm -rf "$TMPDIR"' EXIT; trap 'exit 1' INT TERM      # 暫存檔都放這裡，跑完一起清掉
 FAIL=0
 say() { echo; echo "== $1 =="; }
 need() { if echo "$OUT" | grep -q -e "$1"; then echo "通過 $2"; else echo "失敗 $2"; FAIL=1; fi; }
