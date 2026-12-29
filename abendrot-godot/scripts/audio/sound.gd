@@ -28,6 +28,7 @@ const NONE := Vector2i(-1, 0)       # 沒有播（太遠、還沒到時間）
 const TUNES := {"base": "base-home", "combat": "combat", "win": "victory-return"}      # 三首都照原本的大小播，交火時也不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）
 const FALLING := 1.17                # 砲彈呼嘯聲有幾秒：落地前這麼久開始響，剛好在落地那一刻收尾
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
+const REST := 2.5                    # 同一段錄音隔這麼多秒才再用（最長的爆炸聲放慢後大約這麼長）
 const ALERT_GAP := 8.0               # 同一種提示音隔這麼多秒才再響
 const ALERT_WAIT := 2.0              # 前面還有提示音在響就排隊；要等超過這麼多秒就不響了（文字已經顯示）
 
@@ -50,6 +51,7 @@ var _auto := AutoFire.new()          # 連發武器
 var _serial: Array[int] = []         # 每個播放器播到第幾次（同一個播放器已經換播別的，就不要去收它）
 var _fades := []                     # 正在收掉的：[哪一次, 再等幾秒, 每秒降幾分貝]
 var _clock := 0.0
+var _last := {}                      # AudioStream → 上次播的時間（_pick 用）
 var _loops := {}                     # 名稱 → 循環播放的播放器（開始畫面的雨聲）
 var played := {}                     # 開發用：各取樣播了幾次
 
@@ -161,13 +163,29 @@ func _free_player() -> AudioStreamPlayer:
 	_next += 1
 	return _pool[(_next - 1) % _pool.size()]
 
+## 同一種聲音有好幾段錄音：隨機挑，但 REST 秒內播過的先跳過；全都剛播過，就挑最久沒播的。
+## 純隨機的話，連著炸三下常會抽到同一段，聽起來像同一聲從頭再播（主人 2026-12-29：「爆炸聲音好像重播了」）
+func _pick(list: Array) -> AudioStream:
+	var dice := randi()
+	var rested := []
+	var oldest: AudioStream = list[0]
+	for s: AudioStream in list:
+		var last := float(_last.get(s, -99.0))
+		if _clock - last > REST:
+			rested.append(s)
+		if last < float(_last.get(oldest, -99.0)):
+			oldest = s
+	var s: AudioStream = oldest if rested.is_empty() else rested[dice % rested.size()]
+	_last[s] = _clock
+	return s
+
 func _start(list: Array, gain: float, rate: float) -> Vector2i:
 	var p := _free_player()
 	var n := _pool.find(p)
 	_serial[n] += 1
 	var name := str((list[0] as AudioStream).resource_path.get_file().get_basename())
 	played[name] = int(played.get(name, 0)) + 1
-	p.stream = list[randi() % list.size()]
+	p.stream = _pick(list)
 	p.volume_db = linear_to_db(minf(gain, 2.0))
 	p.pitch_scale = maxf(0.05, rate * (1.0 if STEADY.has(name) else randf_range(0.94, 1.06)))
 	p.play()

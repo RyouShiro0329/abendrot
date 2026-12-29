@@ -10,6 +10,7 @@ func cases() -> void:
 	bt.gun_recon.set_process(false)
 	_guard()
 	_files()
+	_takes()
 	_order()
 	await _balance()
 	await _no_case()
@@ -34,6 +35,23 @@ func _guard() -> void:
 		if e is AudioEffectHardLimiter and AudioServer.is_bus_effect_enabled(0, i):
 			top = e.ceiling_db
 	say(press == 1 and top <= -0.5, "總音量有限制，不會破音", "壓縮 %d 個，最後輸出上限 %.1f 分貝" % [press, top])
+
+## 連著炸好幾下，不會聽到同一段錄音從頭再播一次（主人 2026-12-29：「爆炸聲音好像重播了」：0.5 秒內抽到同一段）
+func _takes() -> void:
+	var twice := {}
+	for k: String in ["xboom", "rf", "hit"]:
+		for n in 80:
+			Sound.i._clock += 10.0
+			var heard := []
+			for j in int(Sound.SAMPLES[k]):
+				var take := Sound.i.play(k)
+				heard.append(Sound.i._pool[take.x].stream)
+				Sound.i._clock += 0.27
+			for s: AudioStream in heard:
+				if heard.count(s) > 1:
+					twice[k] = int(twice.get(k, 0)) + 1
+					break
+	say(twice.is_empty(), "連著響的同一種聲音，每一下都是不同段錄音", "各試 80 輪，聽到重播的輪數 %s" % twice)
 
 ## 程式裡叫的每一種聲音都有檔案；沒有人臨時用程式算聲音（主人 2026-12-28：合成音換成適合的，指定用的 8 個也先存成檔案）
 func _files() -> void:
