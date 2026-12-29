@@ -52,7 +52,7 @@
 | `scripts/battle/ai/rail_ride.gd` | 送葬列車沿鐵軌來回走：前後兩個轉向架各自踩在軌面上 |
 | `scripts/battle/ai/road_march.gd` | 車隊沿道路行軍（裝甲增援） |
 | `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
-| `scripts/battle/scatter.gd` | 曲射砲彈的散布：沿著砲擊方向的細長橢圓（目前用在重榴彈砲） |
+| `scripts/battle/scatter.gd` | 曲射砲彈的散布：沿著砲擊方向的細長橢圓（重榴彈砲、海岸砲、列車砲細長，迫擊砲較胖；火箭砲不用這個） |
 | `scripts/units/gun_lay.gd` | 曲射火砲的砲管：要抬多高才打、抬多快、真正的砲口在哪裡；砲彈一律沿著砲管飛 |
 | `scripts/battle/ai/rail_gun.gd` | 陵寢列車砲：開場沿鐵軌開到轉車台、連同鋼梁一起轉向目標、照偵察機的座標砲擊（數值都在檔頭） |
 | `scripts/battle/ai/flight_pose.gd` | 飛行單位的姿勢與墜落 |

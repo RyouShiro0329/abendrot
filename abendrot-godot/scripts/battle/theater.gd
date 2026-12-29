@@ -191,7 +191,7 @@ func _process(dt: float) -> void:
 		_next = str((active[(_turn + 1) % active.size()] as Dictionary).grp)
 		for u in _guns(_next):         # 每一門偏到哪裡先抽好，砲才對得準
 			ai.brain(u).mem.off = Vector2.from_angle(randf() * TAU) * randf_range(0.3, 1.0)
-			ai.brain(u).mem.stray = Scatter.draw("how")
+			ai.brain(u).mem.stray = Scatter.spread("how", Scatter.roll())
 	var src: Dictionary = {}
 	for s: Dictionary in active:
 		if s.grp == _next:

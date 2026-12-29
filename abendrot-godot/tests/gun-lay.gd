@@ -134,6 +134,7 @@ func _field(file: String) -> void:
 	var jump := 0.0
 	var low := INF
 	var lit := 0                        # 擊發那一刻砲口亮起來的有幾發
+	var hidden := 0                     # 同一刻別處正好有爆炸，看不出來的有幾發：照亮周圍的光全場只有一個（fx.gd 的 _flash）。不算數，多打一發補上
 	for f in 75 * 30:
 		squad.fighting = mode != "how"
 		if f > 45:                      # 前面先不回報座標：看它本來擺什麼姿勢、怎麼抬起來
@@ -155,18 +156,21 @@ func _field(file: String) -> void:
 			var v: Vector3 = r.v + Vector3(0, g * r.t, 0)
 			shots.append(_compare(barrels, r.p - v * r.t + Vector3(0, g * r.t * r.t, 0) if r.t > 0.0 else r.p, v))
 			var glow: Vector4 = bt.fx._flash
+			var off := INF
 			for q: Array in barrels:
-				if glow.w > 0.8 and Vector3(glow.x, glow.y, glow.z).distance_to((q[0] as Node3D).global_transform * (q[1] as Vector3)) < 1.5:
-					lit += 1
-					break
-		if shots.size() >= need:
+				off = minf(off, Vector3(glow.x, glow.y, glow.z).distance_to((q[0] as Node3D).global_transform * (q[1] as Vector3)))
+			if glow.w > 0.8 and off < 1.5:
+				lit += 1
+			elif glow.w > 0.8:
+				hidden += 1
+		if shots.size() - hidden >= need:
 			break
 	_judge("戰場", u, file, shots, need, jump)
 	if mode == "rock":
 		var tilt := shots.map(func(s: Shot) -> float: return s.barrel)
 		say(not shots.is_empty() and tilt.max() - tilt.min() < 2.0, "戰場 %s 一輪齊射中砲管不會放下來" % u.data.name, "%.0f～%.0f°" % [tilt.min(), tilt.max()] if not shots.is_empty() else "沒有開火")
 	if mode != "rock":                  # 火箭往後噴，另外一種畫法
-		say(not shots.is_empty() and lit == shots.size(), "戰場 %s 開火有砲口火光" % u.data.name, "%d 發裡有 %d 發" % [shots.size(), lit])
+		say(lit > 0 and lit == shots.size() - hidden, "戰場 %s 開火有砲口火光" % u.data.name, "%d 發裡有 %d 發" % [shots.size() - hidden, lit])
 	if mode == "how" or mode == "rock":
 		say(low < 15.0 and not shots.is_empty() and shots[0].barrel > low + 20.0, "戰場 %s 開火前才把砲管搖起來" % u.data.name, "平常 %.0f°，開火時 %.0f°" % [low, shots[0].barrel if not shots.is_empty() else 0.0])
 	bt.combat.units.erase(u)

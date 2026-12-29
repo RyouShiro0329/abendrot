@@ -175,12 +175,20 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		b.mem.aim = tp if exact else Vector3(ai.report_pos.x, Gfx.height(ai.report_pos.x, ai.report_pos.z) + 1.0, ai.report_pos.z)
 	var base: Vector3 = b.mem.aim
 	var he: Array = s.get("he", [5.0, 40.0])
-	var scatter := float(s.get("sc", 8)) * (1.0 if eye else 2.0)
+	var scatter := float(s.get("sc", 8))
+	var blind := 1.0 if eye else 2.0       # 瞄得不準：散布放大幾倍
 	if mode == "mort" and _registered(base):
-		scatter = minf(scatter, 3.0 * (1.0 if eye else 2.0))
+		scatter = minf(scatter, 3.0)
 	elif mode == "coast":              # 射擊指揮所還在，海岸砲才打得準
-		scatter = float(s.get("sc", 8)) * (1.0 if ai.observer_alive("fcp") else 3.0) * (1.0 + d / 400.0)
-	var t := _lead(b, base, exact) if framed else _fall_point(b, base, exact, scatter)      # 這一發要打的地方；火箭框一輪只對準一次，散布是火箭自己飛歪的
+		scatter *= 1.0 + d / 400.0
+		blind = 1.0 if ai.observer_alive("fcp") else 3.0
+	var t: Vector3                     # 這一發要打的地方
+	if framed:                         # 火箭框一輪只對準一次，散布是火箭自己飛歪的
+		t = _lead(b, base, exact)
+	elif mode == "rock":
+		t = _fall_point(b, base, exact, scatter * blind)
+	else:                              # 砲本身的散布是橢圓；瞄不準的時候，圓的誤差另外加上去
+		t = _fall_point(b, base, exact, scatter * blind if blind > 1.0 else 0.0, INF, Scatter.spread(mode, _dice(b), scatter))
 	var aimed := absf(_turn_to(u, b, _toward(u, b, t), turn, dt)) < (AIMED_FRAME if framed else GunLay.AIMED) and GunLay.up(u) and (not framed or b.lift >= 1.0)
 	u.wake()
 	if mode == "rock":
@@ -194,7 +202,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			var m := _muzzle(u, b)
 			var dir := GunLay.bore(b.muzzle)
 			if framed:
-				t = _fall_point(b, base, exact, scatter, d * STRAY)
+				t = _fall_point(b, base, exact, scatter * blind, d * STRAY)
 				dir = dir.rotated(Vector3.UP, clampf(angle_difference(atan2(dir.x, dir.z), _toward(u, b, t)), -STRAY, STRAY))
 			_loose(u, m, dir, t, mode, false, he)
 			_roll(b, not framed or b.salvo == 0)
@@ -318,7 +326,14 @@ func _roll(b: EnemyAI.Brain, lead := true) -> void:
 	if lead or not b.mem.has("ahead"):
 		b.mem.ahead = randf_range(0.4, 1.4)
 	b.mem.miss = Vector2(randf(), randf() * TAU)      # 偏多遠（散布的幾成）、往哪一邊
+	b.mem.dice = Scatter.roll()
 	b.mem.jam = Vector2.from_angle(randf() * TAU) * randf_range(3.0, 5.0)
+
+## 這一發的橢圓散布抽到多少（scatter.gd）
+func _dice(b: EnemyAI.Brain) -> Vector2:
+	if not b.mem.has("dice"):
+		_roll(b)
+	return b.mem.dice
 
 ## 看得到座機就抓提前量
 func _lead(b: EnemyAI.Brain, base: Vector3, exact: bool) -> Vector3:
@@ -326,8 +341,9 @@ func _lead(b: EnemyAI.Brain, base: Vector3, exact: bool) -> Vector3:
 		_roll(b)
 	return base + (ai.combat.player.vel * float(b.mem.ahead) if exact else Vector3.ZERO)
 
-## 這一發的落點：提前量加上散布。side＝往左右最多偏幾公尺，超過的變成打遠或打近（偏離目標的距離一樣）
-func _fall_point(b: EnemyAI.Brain, base: Vector3, exact: bool, scatter: float, side := INF) -> Vector3:
+## 這一發的落點：提前量加上散布。scatter＝圓的散布半徑，side＝往左右最多偏幾公尺，超過的變成打遠或打近（偏離目標的距離一樣）；
+## off＝砲本身的橢圓散布，往右、往遠幾公尺（scatter.gd）
+func _fall_point(b: EnemyAI.Brain, base: Vector3, exact: bool, scatter: float, side := INF, off := Vector2.ZERO) -> Vector3:
 	var t := _lead(b, base, exact)
 	if Progress.has("mY"):               # 電子反制網：落點偏移 3～5 公尺
 		t += Vector3(b.mem.jam.x, 0, b.mem.jam.y)
@@ -339,6 +355,7 @@ func _fall_point(b: EnemyAI.Brain, base: Vector3, exact: bool, scatter: float, s
 	var line := Vector2(t.x - from.x, t.z - from.z).normalized()
 	t.x += line.x * along + line.y * across
 	t.z += line.y * along - line.x * across
+	t = Scatter.fall(from, t, off)
 	t.y = Gfx.height(t.x, t.z)
 	return t
 

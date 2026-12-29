@@ -254,8 +254,9 @@ one_case 建築毀損與牆 buildings --nocine --nofoes --at=-400,330 --grace=99
 one_case 全圖實走 walk-map --nocine --at=-400,400 --grace=999 --calm &
 wait
 for P in mort rock heavy; do one_case 曲射砲管$P gun-lay --part=$P --nocine --nofoes --at=-330,60 --grace=0 & done
-one_case 重砲散布 shell-spread --nocine --nofoes --at=-330,60 --grace=0 &
 one_case 曲射砲管百科 gun-lay --menu=book &
+wait
+for P in how mort coast rail rock; do one_case 落點散布$P shell-spread --part=$P --nocine --at=-330,60 --grace=0 --calm & done
 wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
