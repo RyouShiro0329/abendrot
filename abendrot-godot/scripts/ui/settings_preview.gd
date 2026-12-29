@@ -25,6 +25,8 @@ func _ready() -> void:
 	view.add_sun()
 	var terrain := Terrain.new()
 	view.world.add_child(terrain)
+	if DevArgs.has("seed"):                               # 畫面比對用：爆炸、火每次都在同一個地方
+		seed(int(DevArgs.number("seed")))
 	var data := TerrainData.noise(30.0, 1, 1.0)        # 舊版：60 公尺見方的一小塊起伏地面，草地顏色
 	data.lawn(Color8(116, 136, 80))
 	terrain.build(data)
