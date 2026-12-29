@@ -256,6 +256,8 @@ wait
 for P in mort rock heavy; do one_case 曲射砲管$P gun-lay --part=$P --nocine --nofoes --at=-330,60 --grace=0 & done
 one_case 曲射砲管百科 gun-lay --menu=book &
 wait
+for P in post salvo alone relay; do one_case 岸砲與指揮所$P coast-battery --part=$P --nocine --at=0,-430 --grace=0 --calm --allopt & done
+wait
 for P in tell gap gap2 half; do one_case 通報分兩種$P spotting --part=$P --nocine --at=-330,60 --grace=0 --calm & done
 wait
 for P in how mort coast rail rock; do one_case 落點散布$P shell-spread --part=$P --nocine --at=-330,60 --grace=0 --calm & done

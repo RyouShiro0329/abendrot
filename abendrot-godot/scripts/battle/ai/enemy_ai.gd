@@ -81,6 +81,7 @@ var rail_gun := RailGun.new()
 var searchlight := Searchlight.new()
 var contact := Contact.new()       # 普通通報：敵方全體知不知道座機在哪裡
 var spotting := Spotting.new()     # 彈著觀測：有沒有人看著砲彈落在哪裡
+var coast := CoastBattery.new()    # 瓦勒岬砲台的齊射與射擊指揮所
 
 var _brains := {}                # Unit → Brain
 var _time := 0.0
@@ -173,6 +174,7 @@ func _ready() -> void:
 	searchlight.ai = self
 	contact.ai = self
 	spotting.ai = self
+	coast.ai = self
 	combat.hit.connect(func(u: Unit): alert(u))
 
 func now() -> float:
@@ -226,8 +228,8 @@ func is_safe() -> bool:
 	return _safe()
 
 ## 砲兵手上有沒有座機的座標
-func reported() -> bool:
-	return contact.fresh()
+func reported(rear := false) -> bool:
+	return contact.fresh(rear)
 
 ## 開發測試用：當成剛剛有人通報了座機的座標
 func force_report() -> void:
@@ -300,6 +302,7 @@ func _step(frame_dt: float) -> void:
 	_squads(frame_dt, report)
 	contact.tick()
 	spotting.tick(frame_dt)
+	coast.tick(frame_dt)
 	for u in list:
 		var b := brain(u)
 		if b == null or not u.alive:

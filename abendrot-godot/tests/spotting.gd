@@ -121,6 +121,8 @@ func _gap(all: Array) -> void:
 			ai.join(u, ai.new_squad("試射 " + id, {"r": [[at.x, at.z + far]]}))
 		bt.combat.units.clear()
 		bt.combat.units.append(u)
+		if str(Spec.of(u).mode) == "coast":      # 海岸砲要有射擊指揮所才用得上彈著觀測（coast_battery.gd）
+			bt.combat.units.append_array(all.filter(func(v: Unit) -> bool: return str(v.data.get("eid", "")) == "fcp"))
 		bt.player.place(at.x, at.z, 0.0)
 		var b: Object = ai.brain(u)
 		var mean := {}
@@ -140,6 +142,7 @@ func _gap(all: Array) -> void:
 						ai.spotting._last = ai.now()
 					else:
 						ai.spotting.stop()
+						ai.spotting._tick = 9.0            # 射擊指揮所也看不到
 					_heal()
 					await process_frame
 					if b.cooldown > 4.01:             # 剛收到座標會先等 1.5～4 秒算諸元，那不是裝填

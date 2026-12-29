@@ -248,12 +248,12 @@ func _serve(dt: float) -> void:
 	_pace = _pace.lerp(ai.combat.player.vel, minf(1.0, dt * 0.8))
 	var aim := Vector3.ZERO
 	var me := ai.combat.player.pos
-	var live := ai.reported() and not ai.is_safe() and me.z >= MapGeo.shore(me.x) + BattleEvents.SHORE_MARGIN
+	var live := (ai.reported(true) or ai.spotting.on()) and not ai.is_safe() and me.z >= MapGeo.shore(me.x) + BattleEvents.SHORE_MARGIN
 	if live and ai.spotting.on():    # 有人觀測彈著：目標在走就打它前面
 		aim = me + (_pace * FLIGHT * _ahead).limit_length(LEAD)
 	elif live:
 		var off := Spotting.error(_vague, float((b.spec.he as Array)[0]))
-		aim = ai.contact.at + Vector3(off.x, 0, off.y)
+		aim = ai.contact.where(true) + Vector3(off.x, 0, off.y)
 	if live:
 		live = Spec.in_reach(b.spec, Vector2(aim.x - unit.pos.x, aim.z - unit.pos.z).length())
 	var left := _turn(atan2(aim.x - unit.pos.x, aim.z - unit.pos.z) if live else NAN, dt)

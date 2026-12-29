@@ -109,7 +109,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			return
 		if b.raise > 0.0 and b.mem.has("mark"):
 			u.aim_yaw = rotate_toward(u.aim_yaw, _toward(u, b, b.mem.mark), turn * dt)
-		elif ai.reported():
+		elif ai.reported(true):
 			u.aim_yaw = rotate_toward(u.aim_yaw, bearing, turn * dt)
 		GunLay.lay(u, b.raise > 0.0, dt)
 		if b.raise > 0.0:
@@ -164,8 +164,9 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 				ai.contact.seen(u)
 	else:
 		b.sees = false
-	var exact := b.sees or ai.spotting.on() or mode == "coast" and ai.spotting.directed()      # 自己看得到，或有人觀測彈著
-	var reported := ai.reported()
+	var rear := mode == "rock" and u.is_static      # 後方的火箭陣地：座標要經過指揮中樞（contact.gd）
+	var exact := b.sees or (ai.coast.exact() if mode == "coast" else ai.spotting.on())      # 自己看得到，或有人觀測彈著
+	var reported := ai.reported(rear)
 	var slow := 1.0 if exact else Spotting.SLOW
 	var he: Array = s.get("he", [5.0, 40.0])
 	if not exact and not reported and not salvo:
@@ -176,7 +177,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		b.mem.told = ai.now()
 		b.mem.aim = tp
 		if not exact:                      # 普通通報：座標有誤差。預先標定過的點不必報座標，照樣準
-			var at := ai.contact.at
+			var at := ai.contact.where(rear)
 			var off := Vector2.ZERO if mode == "mort" and _registered(at) else Spotting.error(_vague(b), float(he[0]))
 			b.mem.aim = Vector3(at.x + off.x, Gfx.height(at.x + off.x, at.z + off.y) + 1.0, at.z + off.y)
 	var base: Vector3 = b.mem.aim
@@ -186,7 +187,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		scatter = minf(scatter, 3.0)
 	elif mode == "coast":              # 射擊指揮所還在，海岸砲才打得準
 		scatter *= 1.0 + d / 400.0
-		blind = 1.0 if ai.observer_alive("fcp") else 3.0
+		blind = 1.0 if ai.coast.led() else 3.0
 	var t: Vector3                     # 這一發要打的地方
 	if framed:                         # 火箭框一輪只對準一次，散布是火箭自己飛歪的
 		t = _lead(b, base, exact)
@@ -233,10 +234,20 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 	if b.cooldown < 1.5 and not b.warned and d < 60.0:
 		b.warned = true
 		ai.combat.noted.emit(_muzzle(u, b) + Vector3(0, 1.5, 0), "海岸砲裝填" if mode == "coast" else str(s.get("wl", "迫擊砲裝填")), "y")
-	if b.cooldown > 0.0 or not aimed:
-		return
+	var go := b.cooldown <= 0.0 and aimed
 	var m := _muzzle(u, b)
 	var dir := GunLay.bore(b.muzzle)
+	if mode == "coast":                # 齊射要等大家
+		if go and not _clears(m, dir, GunLay.fall(m, dir, t)):      # 彈道被地形擋住：換一個落點再試。一直擋住的，別門就不等它
+			go = false
+			b.cooldown = 0.8
+			b.mem.shut = int(b.mem.get("shut", 0)) + 1
+			_roll(b)
+		elif go:
+			b.mem.shut = 0
+		go = ai.coast.may_fire(u, b.cooldown if int(b.mem.get("shut", 0)) < BLOCKED else INF, go)
+	if not go:
+		return
 	var shell := _loose(u, m, dir, t, mode, true, he)
 	if shell == null:                  # 砲管壓得低的海岸砲被地形擋住，或目標比砲管指的還高：等一下再試（和直射砲看不到目標時一樣）
 		b.cooldown = 0.8
@@ -249,13 +260,15 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		Sound.i.cannon(m, 0.7)
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), str(s.get("lbl", "迫擊砲落點")), "r")
 	else:
-		b.cooldown = float(s.cd) * slow * feed * randf_range(0.95, 1.25) * 1.3
+		b.cooldown = float(s.cd) * slow * feed * (ai.coast.pace if ai.coast.led() else randf_range(0.95, 1.25)) * 1.3
+		ai.coast.fired(u)
 		Sound.i.artillery(m, 1.6)
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), "海岸砲落點", "r")
 	Gunfire.lob(ai.fx, m, dir, Gunfire.lob_style(s))
 	_roll(b)
 	_used(u, b)
 
+const BLOCKED := 3                # 海岸砲連續幾次彈道被地形擋住，就算它現在打不到
 const AIMED_FRAME := 0.05        # 火箭車靠整台車對準，差多少弧度以內就算（3 度）
 const STRAY := 0.05              # 火箭離開發射框之後最多往旁邊飛歪幾弧度；散布多出來的部分變成打遠或打近
 

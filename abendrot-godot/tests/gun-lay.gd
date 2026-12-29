@@ -17,7 +17,7 @@ const BORE := {
 	"emp_m272": ["root/body/n2/tur/arm/parts_gun_mesh", Vector3(0, 0, 3.202), 0.0],
 }
 const FIELD := {"mort": ["emp_gw34", "emp_tbmo", "mob_fm"], "rock": ["emp_nw41", "mob_tk"], "heavy": ["emp_m272", "emp_sfh"]}
-const AWAY := {"emp_tbmo": 45.0, "emp_nw41": 150.0, "mob_tk": 150.0, "emp_sfh": 200.0}
+const AWAY := {"emp_tbmo": 45.0, "emp_nw41": 150.0, "mob_tk": 150.0, "emp_sfh": 165.0}      # 重榴彈砲：落點加上座標誤差與散布都要在 Theater.SEEN（230 公尺）以內，再遠砲彈就不是從砲口出來的
 const ALIGN := 2.0               # 砲管和砲彈最多差幾度
 const LOOSE := {"mob_tk": 4.0}   # 發射框固定朝車頭，火箭沒有導引，左右允許散開一點
 const MOUTH := 0.35              # 砲彈離真砲口最多幾公尺

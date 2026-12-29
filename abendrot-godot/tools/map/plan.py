@@ -140,9 +140,10 @@ BEACH_GROUPS = [
     dict(n='崖後迫擊砲', units=[dict(u='emp_gw34', x=-104, band='top', off=84, dir=SEA), dict(u='emp_gw34', x=62, band='top', off=92, dir=SEA)]),
     dict(n='崖頂防空陣地', units=[dict(u='emp_opel', x=-150, band='top', off=46, dir=SEA), dict(u='emp_fv38', x=-6, band='top', off=52, dir=SEA), dict(u='emp_q151', x=124, band='top', off=44, dir=SEA)]),
     # 海岸砲台：東邊兩座朝海；西邊兩座放在岬的西緣俯瞰海灣（放在岬中間會被岬本身的地面擋住，看不到灘頭；潮間帶中段只有它們和兩端的側射砲廓打得到）
+    # 射擊指揮所在砲台前方的崖邊（主人 2026-12-29 同意搬）：原本在 (-352, -806)，近處被崖邊擋住、又站在西邊兩座砲廓的射線上；這裡看得到七成灘頭，不擋任何一門的射線
     dict(n='瓦勒岬砲台', units=[dict(u='emp_m272', band='abs', p=(-570, -770), dir=(.3, -.95)), dict(u='emp_m272', band='abs', p=(-510, -752), dir=(.34, -.94)),
                               dict(u='emp_m272', band='abs', p=(-340, -748), dir=(.95, -.3)), dict(u='emp_m272', band='abs', p=(-348, -692), dir=(.97, -.24)),
-                              dict(u='emp_fcp', band='abs', p=(-352, -806), dir=(.5, -.87)), dict(u='emp_fv38', band='abs', p=(-520, -690), dir=SEA), dict(u='emp_fv38', band='abs', p=(-420, -690), dir=SEA),
+                              dict(u='emp_fcp', band='abs', p=(-332, -846), dir=(.5, -.87)), dict(u='emp_fv38', band='abs', p=(-520, -690), dir=SEA), dict(u='emp_fv38', band='abs', p=(-420, -690), dir=SEA),
                               dict(u='emp_tbmg', band='abs', p=(-380, -640), dir=(.8, -.6))]),
 ]
 # 每個都是獨立的小隊，有六成機率出場（照舊版）

@@ -1,6 +1,6 @@
 class_name Theater
 extends Node
-## 戰區連動（等級一五區一體，照舊版）：三座重砲陣地輪流往座機位置砲擊；指揮中樞還在時，敵方反應比較快。
+## 戰區連動（等級一五區一體，照舊版）：三座重砲陣地輪流往座機位置砲擊；指揮中樞還在時，敵方反應比較快，通報也馬上轉到後方砲兵（ai/contact.gd）。
 ## 砲擊同樣要有人看到座機。有人觀測彈著時（ai/spotting.gd）只有砲本身的散布：沿著砲擊方向的細長橢圓，有遠有近（scatter.gd；往砲線的旁邊走最安全，順著砲線前後跑還在落彈帶裡）；
 ## 只有普通通報、起霧、陣地的觀測所被打掉時，座標還會報錯（圓的，普通通報最多約 18 公尺）；普通通報的間隔也長。
 ## 輪到的那座陣地幾秒前先轉過去、把砲管搖起來（gunnery.gd 照這裡下的令動作），對準的砲才打，砲彈沿著砲管飛出去（主人 2026-12-29）；打完放平裝填。
@@ -167,14 +167,16 @@ func _process(dt: float) -> void:
 		_gen_down = true
 		combat.announced.emit("變電所已經摧毀　%s斷電停擺" % title("甲砲兵陣地", "甲砲兵陣地"))
 	ai.command = 1.0
+	ai.contact.relay = false
 	for s: Dictionary in SOURCES:
 		var n := 0 if (s.k == "artyA" and not gen) else _count(s.grp)
 		var was: int = alive.get(s.k, -1)
 		alive[s.k] = n
 		if was > 0 and n == 0 and _count(s.grp) == 0:      # 斷電停擺的不算摧毀（上面已經報過停擺）
-			combat.announced.emit("%s已經摧毀　%s" % [title(s.grp, s.n), "少 3 門重砲火力" if str(s.k).begins_with("arty") else ("不再有空襲" if s.k == "air" else "敵人失去指揮與雷達")])
+			combat.announced.emit("%s已經摧毀　%s" % [title(s.grp, s.n), "少 3 門重砲火力" if str(s.k).begins_with("arty") else ("不再有空襲" if s.k == "air" else "後方砲兵的座標晚好幾秒才到，走動就躲得掉")])
 		if n > 0 and s.k == "c3":
 			ai.command = 0.8
+			ai.contact.relay = true
 	if ai.is_safe() or player.pos.z < shore(player.pos.x) + 20.0:
 		return
 	var active := []
@@ -184,10 +186,10 @@ func _process(dt: float) -> void:
 	if active.is_empty():
 		return
 	var observed := ai.spotting.on()
-	if not observed and not ai.reported():
+	if not observed and not ai.reported(true):
 		return
 	_arty -= 0.4
-	var center := player.pos if observed else ai.contact.at
+	var center := player.pos if observed else ai.contact.where(true)
 	if _arty < ORDER and not active.any(func(s: Dictionary) -> bool: return s.grp == _next):
 		_next = str((active[(_turn + 1) % active.size()] as Dictionary).grp)
 		for u in _guns(_next):         # 每一門偏到哪裡先抽好，砲才對得準

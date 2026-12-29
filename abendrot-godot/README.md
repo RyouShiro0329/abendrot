@@ -54,7 +54,8 @@
 | `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
 | `scripts/battle/scatter.gd` | 曲射砲彈的散布：沿著砲擊方向的細長橢圓（重榴彈砲、海岸砲、列車砲細長，迫擊砲較胖；火箭砲不用這個） |
 | `scripts/units/gun_lay.gd` | 曲射火砲的砲管：要抬多高才打、抬多快、真正的砲口在哪裡；砲彈一律沿著砲管飛 |
-| `scripts/battle/ai/contact.gd` | 整個敵方共用「知不知道座機在哪」：砲兵手上的座標（普通通報）、什麼時候發電報、什麼時候算跟丟 |
+| `scripts/battle/ai/contact.gd` | 整個敵方共用「知不知道座機在哪」：砲兵手上的座標（普通通報）、什麼時候發電報、什麼時候算跟丟；指揮中樞沒了，後方砲兵的座標晚幾秒 |
+| `scripts/battle/ai/coast_battery.gd` | 瓦勒岬砲台：射擊指揮所還在就一起齊射，沒了就各打各的 |
 | `scripts/battle/ai/spotting.gd` | 彈著觀測：誰在看著砲彈落點、普通通報的座標誤差與間隔倍數（數值都在檔頭） |
 | `scripts/battle/ai/rail_gun.gd` | 陵寢列車砲：開場沿鐵軌開到轉車台、連同鋼梁一起轉向目標、照通報的座標砲擊（有彈著觀測才打得準）（數值都在檔頭） |
 | `scripts/battle/ai/flight_pose.gd` | 飛行單位的姿勢與墜落 |
