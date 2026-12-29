@@ -442,14 +442,14 @@ func _film(at: Vector3, to: Vector3, fov: float) -> void:
 	cam.global_transform = Transform3D(Basis.looking_at(to - at), at)
 	cam.fov = fov
 
-## 地圖上的重砲陣地照戰場的規則對座機打一輪（battle/theater.gd），鏡頭在陣地旁邊。先看砲管，快開火時退遠，看得到砲彈從哪裡出來
+## 地圖上的重砲陣地照戰場的規則對座機打一輪（battle/theater.gd），鏡頭在陣地旁邊。先靠近看砲管抬起來、第一門開火，再退遠看砲彈飛出去和另外兩門開火
 func do_gun_lay() -> void:
 	_clear()
 	var guns: Array = bt.combat.units.filter(func(x: Unit) -> bool: return str(x.data.get("eid", "")) == "sfh")
 	var u: Unit = guns[0]                 # 最旁邊那一門
 	var ahead := Vector3(sin(u.yaw), 0, cos(u.yaw))
 	var side := Vector3(ahead.z, 0, -ahead.x)      # 往沒有別門砲的那一邊
-	var spot: Vector3 = u.pos + ahead * 195.0      # 近到砲彈從真的砲口出去、遠到打得到
+	var spot: Vector3 = u.pos + ahead * 195.0      # 近到砲彈從真的砲口出去、看得到砲口火光（theater.gd 的 SEEN），遠到打得到
 	_stand(spot.x, spot.z, atan2(-ahead.x, -ahead.z))
 	var grp: String = bt.ai.brain(u).squad.name
 	bt.ai.grace = 0.0
@@ -470,7 +470,7 @@ func do_gun_lay() -> void:
 				bt.ai.brain(x).cooldown = 9.0
 		for k: String in me.parts:
 			me.parts[k].hp = me.parts[k].max_hp
-		_lay_shot(u.pos, ahead, side, smoothstep(4.0, 6.0, i / 30.0))
+		_lay_shot(u.pos, ahead, side, smoothstep(7.8, 9.2, i / 30.0))
 		await process_frame
 	bt.ai.set_process(false)
 	bt.rig.set_process(true)
