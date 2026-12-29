@@ -4,7 +4,9 @@ extends RefCounted
 ## 報死鳥（觀測機）：繞著座機盤旋，連續看到 2.5 秒就替砲兵報座標，而且算一座會飛的觀測所。
 ## 渡鴉（俯衝攻擊機）：盤旋 → 拉開距離 → 對準後俯衝，用兩邊機翼下的機砲莢艙輪流打頂部 → 拉起。打掉一具莢艙就只剩一半的火力。
 ## 禿鷲 Geier（轟炸無人機，機場空襲用）：同樣的俯衝，但投兩枚炸彈，投完要飛走 25 秒補彈。
-## 鬼臉天蛾、大黃蜂 Hornisse（攻擊直升機）：繞圈、機頭槍塔點射，每隔一陣子低空衝過座機頭上；天蛾會丟小炸彈，大黃蜂另有火箭莢艙。
+## 鬼臉天蛾（攻擊直升機）：繞圈、機頭槍塔點射，每隔一陣子低空衝過座機頭上丟小炸彈。
+## 大黃蜂 Hornisse（第三代攻擊直升機）：離座機三、四十公尺繞圈，機砲點射與火箭齊射輪流；座機走近就邊橫移邊退開，不衝過頭上
+## （主人 2026-12-29：「保持距離用機槍跟火箭攻擊玩家就好了 雙螺旋槳為了投彈才需要俯衝」）。
 ## 返航（mem.home＝機場在哪）：飛離座機、降低高度，到了就標 mem.landed，由派它的程式收掉（battle/air_raid.gd、battle/gun_recon.gd）。
 ## 機翼或旋翼被打掉就墜落，落地爆炸（9 公尺內的座機受傷）。飛行單位不受地面障礙物阻擋。
 ## 機身姿勢、低空揚塵與墜落的樣子在 flight_pose.gd，螺旋槳與旋翼在 units/rotor.gd；這裡只決定往哪飛、什麼時候打。
@@ -20,12 +22,14 @@ const HIGH := {"tv": 32.0, "rb": 34.0, "geier": 32.0}
 const CLEAR_OF := 12.0            # 低飛時離前方的地面至少這麼高：正好在樹頂上面
 const DIVE_LOW := {"rb": 13.0, "geier": 13.0}      # 俯衝最低降到多高
 
-## 直升機兩種機型的數值
+## 直升機兩種機型的數值。near／far：繞圈時往多遠的圓上飛（實際穩定在比 near 少幾公尺的地方；離座機超過 far_d 才用 far 趕過來），v_near／v_far 是那時的速度。
+## rest：每隔幾秒點射一串（從這一串開始打算到下一串）。bombs：掛了小炸彈，每隔一陣子要衝過座機頭上投彈（run_* 都是那一段）。
+## keep、v_back：座機走進 keep 公尺內就邊橫移邊退開，越近越快，最快 v_back。座機走得再快也追不到它底下（平常每秒 5.4 公尺、最快約 9）。把關：tests/air-raid.gd 的 range
 const HELI := {
 	"th": {"alt": 14.0, "near": 36.0, "far": 28.0, "far_d": 60.0, "v_near": 9.0, "v_far": 9.0, "run_d": 70.0, "run_wait": [5.0, 9.0], "run_after": [9.0, 13.0], "run_back": 28.0, "run_v": 13.0, "run_alt": 12.5,
-		"gun_d": 55.0, "gun_off": 0.3, "burst": 10, "gap": 0.1, "sp": 0.035, "spd": 85.0, "lead": 0.6, "pen": 22.0, "dmg": 2.6, "run_cd": 0.6, "bombs": true, "label": "低空掃射", "apart": 12.0},
-	"v": {"alt": 18.0, "near": 42.0, "far": 30.0, "far_d": 70.0, "v_near": 8.0, "v_far": 12.0, "run_d": 75.0, "run_wait": [6.0, 10.0], "run_after": [11.0, 15.0], "run_back": 32.0, "run_v": 14.0, "run_alt": 13.5,
-		"gun_d": 75.0, "gun_off": 0.15, "burst": 6, "gap": 0.12, "sp": 0.03, "spd": 90.0, "lead": 0.5, "pen": 45.0, "dmg": 8.0, "run_cd": 0.55, "bombs": false, "label": "俯衝掃射", "apart": 14.0},
+		"gun_d": 55.0, "gun_off": 0.3, "burst": 10, "gap": 0.1, "sp": 0.035, "spd": 85.0, "lead": 0.6, "rest": [2.5, 3.5], "pen": 22.0, "dmg": 2.6, "run_cd": 0.6, "bombs": true, "label": "低空掃射", "apart": 12.0},
+	"v": {"alt": 18.0, "near": 42.0, "far": 30.0, "far_d": 70.0, "v_near": 8.0, "v_far": 12.0, "keep": 35.0, "v_back": 14.0,
+		"gun_d": 75.0, "gun_off": 0.15, "burst": 6, "gap": 0.12, "sp": 0.03, "spd": 90.0, "lead": 0.5, "rest": [1.5, 2.1], "pen": 45.0, "dmg": 8.0, "bombs": false, "apart": 14.0},
 }
 
 ## 渡鴉的兩具機砲莢艙：每門 gap 秒一發，兩門輪流
@@ -382,8 +386,14 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 func _around(u: Unit, k: Dictionary, far: bool, dt: float) -> void:
 	var at := ai.combat.player.pos
 	var radius := float(k.far) if far else float(k.near)
+	var v := float(k.v_far) if far else float(k.v_near)
 	var out := atan2(u.pos.x - at.x, u.pos.z - at.z)
-	_hover(u, at.x + sin(out + 0.5) * radius, at.z + cos(out + 0.5) * radius, float(k.alt), float(k.v_far) if far else float(k.v_near), out + PI, dt)
+	var side := 0.5                        # 往圓上偏多少弧度的那一點飛：越小越是直直往外退
+	if k.has("keep"):
+		var close := clampf((float(k.keep) - Vector2(u.pos.x - at.x, u.pos.z - at.z).length()) / 8.0, 0.0, 1.0)
+		v = lerpf(v, float(k.v_back), close)
+		side = lerpf(side, 0.2, close)
+	_hover(u, at.x + sin(out + side) * radius, at.z + cos(out + side) * radius, float(k.alt), v, out + PI, dt)
 
 ## 和別的飛行單位保持間隔
 func _apart(u: Unit, k: Dictionary, dt: float) -> void:
@@ -401,7 +411,7 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 	if running:
 		var t: Vector3 = m.to
 		var left := _hover(u, t.x, t.z, float(k.run_alt), float(k.run_v), atan2(u.vel.x, u.vel.z) if u.vel.length() > 1.0 else u.yaw, dt)
-		if k.bombs and int(m.bombs) > 0 and d < maxf(7.0, u.vel.length() * _fall(u)):
+		if int(m.bombs) > 0 and d < maxf(7.0, u.vel.length() * _fall(u)):
 			_drop(u, player.pos, 2.5, 5.0, 40.0, 0.3)
 			m.bombs = 0
 			ai.combat.noted.emit(_body(u), "炸彈", "r")
@@ -411,7 +421,7 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 			m.run = randf_range(k.run_after[0], k.run_after[1]) * _crowd()
 	else:
 		_around(u, k, d > float(k.far_d), dt)
-		if float(m.run) <= 0.0:
+		if k.bombs and float(m.run) <= 0.0:
 			if d < float(k.run_d):
 				m.state = "run"
 				m.to = player.pos + Vector3(sin(bearing), 0, cos(bearing)) * float(k.run_back)
@@ -429,9 +439,10 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 	m.cd = float(m.cd) - dt
 	m.tick = float(m.tick) - dt
 	var gun_ok := (not u.parts.has("gun") or (u.parts["gun"] as Part).alive) and (not u.parts.has("tur") or (u.parts["tur"] as Part).alive)
-	if int(m.burst) <= 0 and float(m.cd) <= 0.0 and d < float(k.gun_d) and off < float(k.gun_off) and gun_ok:
+	var rockets := float(m.lock) >= 0.0 or int(m.salvo) > 0       # 火箭鎖定到打完之間，機砲先停
+	if int(m.burst) <= 0 and float(m.cd) <= 0.0 and d < float(k.gun_d) and off < float(k.gun_off) and gun_ok and not rockets:
 		m.burst = int(k.burst)
-		m.cd = randf_range(2.5, 3.5) * _crowd() * (float(k.run_cd) if running else 1.0)
+		m.cd = randf_range(k.rest[0], k.rest[1]) * _crowd() * (float(k.run_cd) if running else 1.0)
 	if int(m.burst) > 0 and float(m.tick) <= 0.0 and b.muzzle:
 		m.tick = float(k.gap)
 		m.burst = int(m.burst) - 1
@@ -442,9 +453,9 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 		b.next_barrel()                # 大黃蜂的機砲是兩管，輪流打
 	if u.kind != "v":
 		return
-	# 大黃蜂的火箭莢艙：鎖定 2.6 秒後齊射 6 發
+	# 大黃蜂的火箭莢艙：等機砲這一串打完，鎖定 2.6 秒後齊射 6 發
 	m.pod = float(m.pod) - dt
-	if float(m.lock) < 0.0 and float(m.pod) <= 0.0 and d < 75.0:
+	if float(m.lock) < 0.0 and float(m.pod) <= 0.0 and int(m.burst) <= 0 and d < 75.0 and not _pods(u).is_empty():
 		m.lock = 2.6
 		ai.combat.noted.emit(_body(u), "火箭鎖定", "r")
 	if float(m.lock) >= 0.0:

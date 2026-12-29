@@ -226,7 +226,7 @@ one_case 飛機掉下來 plane-fall --nocine --at=-400,400 --grace=9999 --calm &
 for P in gun,burst lob; do one_case 砲彈飛到底$P shell-land --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 wait
 one_case 隨機事件 random-events --nocine --at=-400,400 --grace=0 --calm &
-for P in deck muzzle; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --calm & done
+for P in deck muzzle range; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --calm & done
 wait
 one_case 飛機飛多高 air-height --nocine --at=-400,-100 --grace=0 --calm &
 one_case 座機死後 after-death --nocine --nofoes --at=-400,-100 --grace=0 --calm &
