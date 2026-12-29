@@ -65,10 +65,14 @@ func suppress(dt: float, own: LandingCraft) -> void:
 	if _tracer > 0.0:
 		return
 	_tracer = 0.09
-	var boats: Array[LandingCraft] = [own]
+	var boats: Array[LandingCraft] = []
+	if Sound.i.shelter >= 1.0:           # 鏡頭在自己船艙裡等放跳板：頭頂那兩挺先停火，留一段安靜
+		boats.append(own)
 	for r in runs:
 		if not r.burning:
 			boats.append(r.craft)
+	if boats.is_empty():
+		return
 	var boat := boats[randi() % boats.size()]
 	var p := boat.to_global(LandingCraft.GUNS[randi() % 2])
 	var at := Vector3(boat.position.x + randf_range(-22, 22), randf_range(5, 13), MapGeo.beach_back)

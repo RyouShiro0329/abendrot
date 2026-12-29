@@ -4,11 +4,13 @@
 
 等著挑的：
 
-- **搶灘開場的配樂**（2026-12-29）：四首都由 `abendrot-godot/tools/sound/landing_music.py` 剪（起點、響度曲線、收尾都寫在裡面），和「戰鬥時的音樂和機砲」一樣是遊戲實際錄下的整段聲音，這個資料夾沒有音檔。
-  - 甲：〈Laments of the War〉，Cethiel，CC0，https://opengameart.org/content/laments-of-the-war
-  - 乙：〈Adventure Intro Title Cinematic Epic〉，nene，CC0，https://opengameart.org/content/adventure-intro-title-cinematic-epic
-  - 丙：〈War Horns〉，Eldritch Grim（基地曲同一位作者），CC0，https://opengameart.org/content/war-horns
-  - 丁：遊戲原本的戰場曲 `combat.ogg`（主人提供的），濾掉高音做成隔著船艙聽的樣子
+- **搶灘開場的配樂（第二輪，2026-12-29）**：四首都由 `abendrot-godot/tools/sound/landing_music.py` 產生，剪接點、響度曲線、收尾都寫在裡面；和「戰鬥時的音樂和機砲」一樣是遊戲實際錄下的整段聲音，這個資料夾沒有音檔。第一輪四首（〈Laments of the War〉、〈Adventure Intro〉、〈War Horns〉、隔著船艙聽的戰場曲）主人都不要。
+  - 甲：霍爾斯特〈火星，戰爭使者〉，美國空軍樂隊，公有領域，https://opengameart.org/content/holst-the-planets-suite
+  - 乙、丙：本專案自己作曲（`landing_score.py`），樂器取樣 VSCO-2 CE 與 VCSL，CC0，https://github.com/sgossner/VSCO-2-CE （經由 npm 套件 `tiny-orchestra`、`@minicut/music-samples-1`、`-2` 取得，授權照套件裡附的文字）
+  - 丁：布拉姆斯第一號交響曲第一樂章，捷克國家交響樂團，Musopen 錄音，CC0，https://archive.org/details/MusopenKickstarterRecordings
+- **戰艦主砲**（2026-12-29）：`naval_a0.ogg`、`naval_b0.ogg`，由 `abendrot-godot/tools/sound/mix_naval.py --cand` 剪成
+  - 甲：Freesound 162365，qubodup，CC0，https://freesound.org/s/162365/
+  - 乙：《FLOATING FORTRESS》（1952，美國國防部），CC0，https://archive.org/details/gov.dod.dimoc.800824
 
 已定案的：
 

@@ -552,6 +552,8 @@
     - 鏡頭順序改成 turret 砲塔特寫 → guns 登陸艇掠過、戰艦在後面齊射 → over 越過座機肩膀，砲彈從頭上飛過砸在岸上 → eye 開機（維持原樣）→ battery 岸砲口仰拍 → well 近失彈 → shore → bow → gate 從座機兩腿間看跳板倒下 → walk → follow → hand。手持攝影的飄移與震動在 `landing_cams.gd` 的 `_hand_held()`。
     - 戰艦：前兩個鏡頭的齊射照劇本（`warships.gd` 的 `CUES`），砲聲照看起來的距離（實際距離 ÷ 縮小比例）除以聲速晚到；開完砲砲管不放低。
     - 聲音：`tools/sound/mix_naval.py` 剪出 `naval`、`naval_far`、`flyover`、`daze`；`Sound.daze()` 用匯流排音量做「耳朵聾掉」，不靠引擎效果器，網頁版也有。
+    - 收音照鏡頭的位置：齊射只有第一座砲塔最響，背景的齊射只剩一聲悶響（`warships.gd` 的 `FIRST`、`REST`、`BACKDROP`）；放跳板之前鏡頭在船艙裡，外面的槍砲聲剩三成（`Sound.shelter`），砸下去才整個進來。改之前現場聲從第 2 秒起一直頂在 −12 dB，改完在 −28～−8 dB 之間起伏。
+    - 繪製次數：越過肩膀看灘頭的鏡頭原本要 527 次、82 萬面。在畫面上不到 7 個像素高的單位、被懸崖整塊擋住的地塊先不畫（`landing_stage.gd` 的 `sight()`、`terrain.gd` 的 `behind()`），降到 253 次、52 萬面；全程最重的是接回平常鏡頭時的 323 次（平常戰鬥 557 次）。
     - 近失彈 `landing_fire.gd` 的 `near_miss()` 只是演出；船被推歪再盪回來。順手修掉兩個舊毛病：船一歪，浪花從艙底透出來（`wake.gdshader` 船身裡不畫）；M272 射口兩端的草皮從牆角冒進來（規格表 `floor` 多兩塊）。過場中流彈的「未擊穿」不再跳字。
   - 測試：`tests/landing-scene.gd` 加 `--case=story`（配樂時間、砲彈落點、鏡頭不跟著砲彈跑、砲聲晚到幾秒、近失彈後的耳鳴、岸砲拍不拍得到、對話、合併繪製）；`tests/ruins.gd` 多查場景物件有沒有多畫。
   - 未測試：手機實機的幀數與觀感。

@@ -7,10 +7,14 @@ extends RefCounted
 const BEHIND := 45.0             # 崖腳往內陸幾公尺以外就看不到
 const ASIDE := 230.0             # 離航道兩側多遠
 
+const SMALL := 7.0                # 單位在畫面上不到幾個像素高就不畫（畫面短邊 288）：兩三百公尺外的機槍坑只有四、五個像素，一座卻要畫十幾次
 const MANY := 3                   # 同一種模型有這麼多個，才合成一次畫
 
 var _hidden: Array[Node3D] = []
 var _crowds: Array[MultiMeshInstance3D] = []
+var _far: Array[Node3D] = []      # 懸崖後面的地塊
+var _tiny: Array[Unit] = []       # 這個鏡頭裡太小而不畫的單位
+var _tall := {}                   # 單位 → 有多高
 var _keep := Vector3.INF
 
 ## keep＝岸砲還擊那個鏡頭要拍的砲：它和旁邊的東西不藏
@@ -24,6 +28,38 @@ func clear(battle: Node, x: float, keep: Unit = null) -> void:
 	for u: Unit in battle.combat.units:
 		_hide(u, u.pos.x, u.pos.z, x)
 	_gather(battle)
+	var sea := MapGeo.shore(x)
+	for g in battle.map.terrain.behind([Vector3(x, 6, sea - 210.0), Vector3(x, 5, sea - 100.0), Vector3(x, 6, sea - 8.0)] as Array[Vector3], 420.0):
+		var mid: Vector3 = (g as MeshInstance3D).get_aabb().get_center()
+		if mid.z > MapGeo.cliff(mid.x) and (keep == null or not (g as MeshInstance3D).get_aabb().grow(30.0).has_point(Vector3(keep.pos.x, mid.y, keep.pos.z))):
+			g.visible = false
+			_far.append(g)
+
+## 換鏡頭了：在這個鏡頭裡只剩幾個像素高的單位先不畫。snap＝準備交還鏡頭，地面和單位全部放回來
+func sight(battle: Node, cam: Camera3D, snap: bool) -> void:
+	for u in _tiny:
+		if is_instance_valid(u):
+			u.visible = true
+	_tiny.clear()
+	if snap:
+		for g in _far:
+			g.visible = true
+		_far.clear()
+		return
+	var scale := 288.0 * 0.5 / tan(deg_to_rad(cam.fov * 0.5))
+	for u: Unit in battle.combat.units:
+		if u != battle.player and u.visible and _height(u) / maxf(1.0, cam.global_position.distance_to(u.global_position)) * scale < SMALL:
+			u.visible = false
+			_tiny.append(u)
+
+func _height(u: Unit) -> float:
+	if not _tall.has(u):
+		var top := 0.0
+		for m: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
+			if m.mesh:
+				top = maxf(top, (m.global_transform * m.get_aabb()).end.y - u.global_position.y)
+		_tall[u] = top
+	return _tall[u]
 
 ## 同一種模型的場景物件先藏起來，換成一個 MultiMesh：顏色、編號兩個畫面各只畫一次（影子也只有一次）
 func _gather(battle: Node) -> void:
@@ -60,6 +96,7 @@ func _hide(n: Node3D, nx: float, nz: float, x: float) -> void:
 		_hidden.append(n)
 
 func restore() -> void:
+	sight(null, null, true)
 	for n in _hidden:
 		if is_instance_valid(n):
 			n.visible = true

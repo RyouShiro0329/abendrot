@@ -37,6 +37,7 @@ const ALERT_WAIT := 2.0              # 前面還有提示音在響就排隊；�
 static var i: Sound                  # 目前的音效系統（整個遊戲只有一個）
 
 var listener := Vector3.INF          # 鏡頭位置；INF＝不做距離衰減（選單）
+var shelter := 1.0                   # 鏡頭隔著船艙的鋼板：離鏡頭 14 公尺外的聲音剩幾成（搶灘過場放跳板之前）
 var _streams := {}                   # 名稱 → [AudioStream…]
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -130,7 +131,8 @@ func apply_settings() -> void:
 func _att(at: Vector3) -> float:
 	if at == Vector3.INF or listener == Vector3.INF:
 		return 1.0
-	return pow(clampf(1.12 - at.distance_to(listener) / 170.0, 0.0, 1.0), 1.5)
+	var d := at.distance_to(listener)
+	return pow(clampf(1.12 - d / 170.0, 0.0, 1.0), 1.5) * (1.0 if d < 14.0 else shelter)
 
 ## 播一個取樣。at＝發聲位置（INF＝不衰減）；delay＝幾秒後才響。回傳這一次的號碼，要提早收掉時交給 fade
 func play(key: String, volume := 1.0, rate := 1.0, at := Vector3.INF, delay := 0.0) -> Vector2i:

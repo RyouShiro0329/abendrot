@@ -112,7 +112,7 @@ func _battery(fleet: Warships) -> void:
 			for j in ship.spec.bores.size():
 				var mouth: Vector3 = ship.global_transform * ship.barrel(i, j) * Vector3(0, 0, tip)
 				var before: int = bt.fx.particles._fresh.size()
-				fleet._fire(ship, i, j)
+				fleet._fire(ship, i, j, 1.0)
 				var made: Array = bt.fx.particles._fresh.slice(before)
 				var hot := made.filter(func(d: Particles.Dot) -> bool: return d.kind in [2, 3])
 				off = maxf(off, INF if hot.size() != 2 else 0.0)
@@ -231,6 +231,7 @@ func _story() -> void:
 	var rode := INF                    # 砲彈飛的時候，鏡頭離座機那艘船最遠多少（跟著砲彈跑就會很遠）
 	var missed := -1.0                 # 近失彈落下
 	var quietest := 1.0                # 耳朵聾掉時，聲音剩幾成
+	var muffled := [1.0, 1.0]          # 放跳板前在船艙裡聽外面剩幾成、砸下去之後
 	var deaf_at := -1.0                # 聲音完全回來是第幾秒
 	var single := 0                    # 過場時一個一個分開畫的場景物件
 	var kinds := {}                    # 過場時合起來畫的模型
@@ -281,6 +282,10 @@ func _story() -> void:
 			shown += 1 if _in_view(bt.ai.brain(gun).muzzle.global_position) else 0
 		if release < 0.0 and land.craft.angle > LandingCraft.RAMP_UP + 0.001:
 			release = land._t
+		if release > 0.0 and slam < 0.0 and not land._slammed:
+			muffled[0] = minf(muffled[0], snd._att(snd.listener + Vector3(0, 0, 60)) / maxf(snd._att(snd.listener + Vector3(0, 0, 13)), 0.01))
+		if slam > 0.0:
+			muffled[1] = snd._att(snd.listener + Vector3(0, 0, 60)) / maxf(snd._att(snd.listener + Vector3(0, 0, 13)), 0.01)
 		if slam < 0.0 and land._slammed:
 			slam = land._t
 			gap_level = level
@@ -295,6 +300,7 @@ func _story() -> void:
 	var travel: float = Warships.SPOTS.guns[0][1] / Warships.SCALE / 343.0
 	say(flash > 0.0 and absf(heard - flash - travel) < 0.25, "先看到戰艦的火光，砲聲照看起來的距離晚到", "晚 %.2f 秒（聲速算出來 %.2f 秒）" % [heard - flash, travel])
 	say(absf(missed - 14.9) < 0.15 and quietest < 0.3 and deaf_at > missed + 1.5 and deaf_at < missed + 3.0, "近失彈：耳朵先聾掉，再慢慢恢復", "第 %.1f 秒落下，聲音剩 %.0f%%，第 %.1f 秒恢復" % [missed, quietest * 100.0, deaf_at])
+	say(muffled[0] < 0.3 and muffled[1] > 0.6, "放跳板前在船艙裡，外面的槍砲聲隔著鋼板；砸下去才全部進來", "60 公尺外剩 %.0f%%，砸下後 %.0f%%" % [muffled[0] * 100.0, muffled[1] * 100.0])
 	say(worse == 0, "　只是畫面，岸上的東西一個都沒少", "少血 %d 個" % worse)
 	say(dark and bright, "座機開機：感測鏡片先暗後亮", "")
 	if gun:
@@ -344,6 +350,7 @@ func _skip() -> void:
 	for l in me._legs:
 		foot = maxf(foot, Vector2(l.foot.x - me.pos.x, l.foot.z - me.pos.z).length())
 	say(not land.active and absf(me.pos.z - goal) < 0.1 and foot < 2.6 and not me.riding(), "「%s」時跳過：直接站在沙灘上" % want, "腳離車體 %.1f 公尺" % foot)
+	say(is_equal_approx(Sound.i.shelter, 1.0), "　聲音恢復成平常的聽法", "")
 	say(land.craft.angle >= land.craft.ramp_floor() - 0.01 and bt.hud.cine == "" and is_equal_approx(bt.view.camera.near, 2.0), "　跳板已放下、介面恢復", "")
 	var gone: int = range(bt.map.props.size()).filter(func(i: int) -> bool: return bt.map.props[i] != null and not bt.map.props[i].visible).size()
 	say(gone == 0 and bt.combat.units.all(func(u: Unit) -> bool: return u.visible), "　過場時先不畫的東西都放回來", "還藏著 %d 件" % gone)

@@ -49,6 +49,30 @@ func open_pits() -> void:
 			_chunks[i].mesh = _chunk(w.x, w.y, w.z, w.w, near)
 			(_chunks[i].get_node("Ident") as MeshInstance3D).mesh = _chunks[i].mesh      # 描邊用的分身要跟著剪，不然描邊以為坑口還蓋著草皮
 
+## 從這幾個地方往 +z 望過去，被前面的地勢整塊擋住的地塊（搶灘過場用：從海上看，懸崖後面那一大片內陸不必畫）。
+## 做法和人眼一樣：朝每個方向一步步往外走，記住目前最高的仰角，比它低的就是被擋住了
+func behind(eyes: Array[Vector3], reach: float) -> Array[Node3D]:
+	var seen := {}
+	var size := data.cell * CHUNK
+	var wide := ceili((data.nx - 1) / float(CHUNK))
+	for eye in eyes:
+		for a in range(-70, 71):
+			var dir := Vector2(sin(deg_to_rad(a)), cos(deg_to_rad(a)))
+			var top := -INF
+			var d := 0.0
+			while d < reach:
+				d += 9.0
+				var at := Vector2(eye.x, eye.z) + dir * d
+				var up := (data.height(at.x, at.y) - eye.y) / d
+				if up >= top - 0.002:      # 留一點餘裕：鏡頭會晃、會往前走
+					seen[floori((at.y - data.origin.y) / size.y) * wide + floori((at.x - data.origin.x) / size.x)] = true
+					top = maxf(top, up)
+	var out: Array[Node3D] = []
+	for i in _chunks.size():
+		if not seen.has(i):
+			out.append(_chunks[i])
+	return out
+
 func height(x: float, z: float) -> float:
 	return data.height(x, z)
 

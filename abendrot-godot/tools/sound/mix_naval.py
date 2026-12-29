@@ -4,7 +4,7 @@
   實艦錄音：戰艦砲塔射擊的影片（Freesound 162365，CC0；頁面沒寫是哪一艘）
   紀錄片《FLOATING FORTRESS》（1952，韓戰中的戰艦，國防部編號 800824，archive.org 標 CC0）：406 公釐主砲在畫面上開火的那一聲，前後沒有旁白
 用 tools/sound/setup.sh 裝好的 Python 執行：~/.cache/lunexia/earshot/bin/python tools/sound/mix_naval.py [輸出資料夾] [--cand]
---cand 另外輸出工作台要挑的三種（naval_a 實艦錄音、naval_b 紀錄片、naval_c 兩種疊起來）"""
+--cand 另外輸出工作台要挑的三種（naval_a0 實艦錄音、naval_b0 紀錄片、naval_c0 兩種疊起來）"""
 import io, subprocess, sys, tarfile, urllib.request
 import numpy as np
 import soundfile as sf
@@ -58,6 +58,16 @@ def film(name, a, b):
     return top(prompt(cut(reel(name, a, b), 35)))
 
 
+def settle(x, *points):
+    """讓尾巴自然往下掉：points 是 (第幾秒, 降幾分貝)。錄音拉到夠響之後尾巴會跟著墊高，連著幾發就糊成一片，聽不出哪一下是開火"""
+    t = np.arange(len(x)) / SR
+    return x * 10 ** (-np.interp(t, *zip(*points)) / 20)
+
+
+GUN = (0.2, 0), (0.9, 5), (2.5, 11), (5.0, 18)
+ROLL = (0.6, 0), (2.0, 5), (5.0, 13)
+
+
 def close():
     """近處：第一下要有爆裂的硬邊，後面是滾過海面的長尾巴。三種輪流用，幾座砲塔依序打才不會像同一聲重播"""
     long, short = ship(2.40, 6.66), ship(6.93, 8.60)
@@ -73,15 +83,15 @@ def close():
 def main():
     real, reel_only, guns = close()
     if CAND:
-        for name, x in (("naval_a", real), ("naval_b", reel_only), ("naval_c", guns[0])):
-            save(name, fade(tidy(crisp(x, 1800, 0.5), -9.5, 0.3), 0.001, 1.2), q="5")
+        for name, x in (("naval_a0", real), ("naval_b0", reel_only), ("naval_c0", guns[0])):
+            save(name, fade(settle(tidy(crisp(x, 1800, 0.5), -9.5, 0.3), *GUN), 0.001, 1.2), q="5")
         return
     for i, x in enumerate(guns):
-        save(f"naval_{i}", fade(tidy(crisp(x, 1800, 0.5), -9.5, 0.3), 0.001, 1.4), q="4")
+        save(f"naval_{i}", fade(settle(tidy(crisp(x, 1800, 0.5), -9.5, 0.3), *GUN), 0.001, 1.4), q="4")
     # 遠處：空氣先吃掉高音，邊緣糊掉，只剩一聲悶的、滾很久的隆隆聲
     for i, x in enumerate((film("94", 6.95, 13.6), film("185", 1.35, 4.55))):
         far = mix((0, 1, dull(x, 1100)), (0.16, 0.5, dull(x, 700)), (0.37, 0.35, dull(x, 500)))
-        save(f"naval_far_{i}", fade(tidy(far, -13.0, 0.4), 0.02, 2.2), q="3")
+        save(f"naval_far_{i}", fade(settle(tidy(far, -13.0, 0.4), *ROLL), 0.02, 2.2), q="3")
     # 大口徑砲彈從頭上飛過去，由遠而近再遠去
     for i, (a, b) in enumerate(((4.3, 8.7), (21.4, 26.0))):
         x = fade(cut(clip("486027_2524442", a, b, 1.35), 260), 1.0, 1.0)

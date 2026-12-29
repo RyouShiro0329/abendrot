@@ -100,8 +100,9 @@ func _strike(i: int) -> void:
 		d.drag = 0.35
 		d.grow = 1.1
 	var far: float = 0.0 if Sound.i.listener == Vector3.INF else _at[i].distance_to(Sound.i.listener)
-	Sound.i.play("naval_far", 1.0 if i < 4 else 0.75, 1.15, Vector3.INF, far / 343.0)
-	Sound.i.play("xboom", 0.55, 0.62, Vector3.INF, far / 343.0)
+	if i % 4 == 0:                     # 一波四發，隆隆的尾巴只要一聲，其他的只留炸開那一下
+		Sound.i.play("naval_far", 0.7 if i == 0 else 0.3, 1.15, Vector3.INF, far / 343.0)
+	Sound.i.play("xboom", 0.55 if i < 4 else 0.35, 0.62, Vector3.INF, far / 343.0)
 
 func clear() -> void:
 	for n in _nodes:

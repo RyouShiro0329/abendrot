@@ -15,6 +15,7 @@ extends Node
 const SCENES := [["turret", 2.8, 160.0], ["guns", 3.8, 140.0], ["over", 3.6, 118.0], ["eye", 2.3, 94.0], ["battery", 2.0, 80.0], ["well", 3.0, 66.0], ["shore", 4.0, 37.0], ["bow", 0.0, 5.4]]      # 鏡頭、幾秒、開始時船頭離岸幾公尺（bow 演到擱淺為止）。改秒數要連 tools/sound/landing_music.py 一起改
 const FIRED_ON := 3              # 從第幾個鏡頭開始挨岸砲打
 const NEAR_MISS := 0.4           # 艙內那個鏡頭第幾秒，剛才那門岸砲的砲彈落在船邊
+const HULL := 0.3                    # 在船艙裡聽，外面的槍砲聲剩三成
 const RADIO := {                 # 無線電對話：鏡頭 → [[第幾秒, 誰, 說什麼]…]，%d＝離岸幾公尺
 	"turret": [[0.2, "旗艦", "主砲齊射，全部打向岸上。"]],
 	"guns": [[1.4, "觀測員", "砲彈在途。"]],
@@ -39,6 +40,7 @@ var fire := LandingFire.new()
 var scene := ""
 var _cams := LandingCams.new()
 var _stage := LandingStage.new()
+var _seen := ""                  # 哪個鏡頭已經挑過「太小不畫」的單位
 var _x := 0.0
 var _gap := 0.0                  # 船頭離靠岸點還有幾公尺
 var _t := 0.0                    # 整段演了幾秒
@@ -141,6 +143,9 @@ func _process(dt: float) -> void:
 		_beached(dt)
 	if active:
 		_cams.frame(scene, dt)
+		if scene != _seen:
+			_seen = scene
+			_stage.sight(battle, battle.view.camera, scene in ["follow", "hand"])
 		fleet.sight(scene, battle.view.camera)
 		battle.rig.shake = maxf(battle.rig.shake, fleet.jolt())
 	battle.rig.shake *= exp(-dt * 6.0)
@@ -218,6 +223,7 @@ func _beached(dt: float) -> void:
 		player.tilt_target.x += 0.09 * exp(-_aground * 4.0)      # 座機跟著往前晃
 		if _aground > 0.35 and scene == "bow":
 			_show("gate")
+			Sound.i.shelter = HULL
 		if _aground > 0.5:
 			if craft.angle <= LandingCraft.RAMP_UP:
 				Sound.i.hush(0.3)              # 音樂先收掉，只剩鏈條聲；砸下去那一刻才進戰場曲
@@ -227,6 +233,7 @@ func _beached(dt: float) -> void:
 				battle.rig.shake = 0.5
 				CraftRun.slam(battle.fx, craft)
 				_slammed = true
+				Sound.i.shelter = 1.0          # 跳板砸下去，外面的槍聲一下子全進來
 				Sound.i.cue("combat")
 		return
 	_ramp_down += dt
@@ -299,6 +306,7 @@ func skip() -> void:
 
 func _finish() -> void:
 	active = false
+	Sound.i.shelter = 1.0
 	if not _slammed:
 		Sound.i.music("combat")
 	if _shells:

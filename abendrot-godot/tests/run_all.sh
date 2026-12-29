@@ -166,6 +166,7 @@ one_case 海岸砲威脅 landing-scene --case=odds --nofoes &
 wait
 one_case 近看戰艦時跳過過場 landing-scene --case=skip --at_scene=turret --dz=0 &
 one_case 岸上跳過過場 landing-scene --case=skip --at_scene=shore --dz=1 &
+one_case 艙內跳過過場 landing-scene --case=skip --at_scene=gate --dz=1 &
 one_case 下船時跳過過場 landing-scene --case=skip --at_scene=walk --dz=2 &
 wait
 one_case 平常冒的煙 idle-smoke --nocine --at=-200,-640 --grace=99 --calm &
