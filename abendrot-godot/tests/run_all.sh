@@ -7,6 +7,9 @@
 # 第二輪是看真實時間的（觸控、瀏覽器），只同時跑兩段，免得太忙造成假失敗。每段的輸出先存起來，最後照順序印。
 # 不包含 web-cloud.mjs（會讀寫正式的 Firebase 專案，只在主人同意時另外跑）。
 cd "$(dirname "$0")/.." || exit 1
+FREE=$(df -Pm "${TMPDIR:-/tmp}" | awk 'NR==2{print $4}')      # 空間不夠時匯出會失敗，看起來像遊戲壞掉（2026-12-29 發生過）
+[ "$FREE" -gt 2000 ] || { echo "失敗 磁碟只剩 $FREE MB，至少要 2000 MB 才能測。先清空間再跑"; exit 1; }
+TMPDIR=$(mktemp -d); export TMPDIR; trap 'rm -rf "$TMPDIR"' EXIT; trap 'exit 1' INT TERM      # 暫存檔都放這裡，跑完一起清掉
 FAIL=0
 say() { echo; echo "== $1 =="; }
 need() { if echo "$OUT" | grep -q -e "$1"; then echo "通過 $2"; else echo "失敗 $2"; FAIL=1; fi; }
@@ -216,6 +219,11 @@ for P in gun,burst lob; do one_case 砲彈飛到底$P shell-land --part=$P --noc
 wait
 one_case 隨機事件 random-events --nocine --at=-400,400 --grace=0 --calm &
 for P in deck muzzle; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --calm & done
+wait
+one_case 飛機飛多高 air-height --nocine --at=-400,-100 --grace=0 --calm &
+for P in own foe; do one_case 飛機過地形$P flight-level --part=$P --nocine --at=-30,-600 --grace=99 --calm & done
+wait
+for P in land port; do one_case 鎖定敵機的鏡頭$P sky-view --part=$P --nocine --at=-400,-100 --grace=0 --calm & done
 wait
 for P in fight home; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --allopt & done
 one_case 探照燈哨站 searchlight --nocine --at=-284,380 --grace=0 --calm --allopt &

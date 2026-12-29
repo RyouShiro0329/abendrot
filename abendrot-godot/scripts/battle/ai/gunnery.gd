@@ -145,6 +145,8 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		if b.sight_tick <= 0.0:
 			b.sight_tick = 0.5
 			b.sees = ai.line_of_sight(_muzzle(u, b), tp)
+			if b.sees and b.squad.fighting:
+				ai.contact.seen(u)
 	else:
 		b.sees = false
 	var exact := b.sees or ai.observer_sees("fcp", 420.0) and mode == "coast" or ai.observer_sees("ost", 150.0)

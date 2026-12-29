@@ -14,11 +14,17 @@ const CLEAR := 200.0             # 返航的飛機離座機這麼遠才消失，
 var ai: EnemyAI
 var _falling := {}               # 正在墜落的單位 → 它怎麼翻、轉速剩多少（flight_pose.gd 用）
 
+## 平常離地幾公尺。樹和民房高約 11 公尺、教堂 21 公尺：巡航要在這上面，攻擊時最低也不能低於樹頂，不然會穿過樹冠和屋頂
+## （主人 2026-12-29：「現在的飛行單位感覺有點太多貼地面了 我覺得可以合理的調整一下」）。也不要再高：平常的視角往下看，越高越容易跑出畫面上緣，挨打卻看不到是誰。把關：tests/air-height.gd。直升機的在下面 HELI
+const HIGH := {"tv": 32.0, "rb": 34.0, "geier": 32.0}
+const CLEAR_OF := 12.0            # 低飛時離前方的地面至少這麼高：正好在樹頂上面
+const DIVE_LOW := {"rb": 13.0, "geier": 13.0}      # 俯衝最低降到多高
+
 ## 直升機兩種機型的數值
 const HELI := {
-	"th": {"alt": 9.0, "near": 36.0, "far": 28.0, "far_d": 60.0, "v_near": 9.0, "v_far": 9.0, "run_d": 70.0, "run_wait": [5.0, 9.0], "run_after": [9.0, 13.0], "run_back": 28.0, "run_v": 13.0, "run_alt": 6.0,
+	"th": {"alt": 14.0, "near": 36.0, "far": 28.0, "far_d": 60.0, "v_near": 9.0, "v_far": 9.0, "run_d": 70.0, "run_wait": [5.0, 9.0], "run_after": [9.0, 13.0], "run_back": 28.0, "run_v": 13.0, "run_alt": 12.5,
 		"gun_d": 55.0, "gun_off": 0.3, "burst": 10, "gap": 0.1, "sp": 0.035, "spd": 85.0, "lead": 0.6, "pen": 22.0, "dmg": 2.6, "run_cd": 0.6, "bombs": true, "label": "低空掃射", "apart": 12.0},
-	"v": {"alt": 13.0, "near": 42.0, "far": 30.0, "far_d": 70.0, "v_near": 8.0, "v_far": 12.0, "run_d": 75.0, "run_wait": [6.0, 10.0], "run_after": [11.0, 15.0], "run_back": 32.0, "run_v": 14.0, "run_alt": 8.5,
+	"v": {"alt": 18.0, "near": 42.0, "far": 30.0, "far_d": 70.0, "v_near": 8.0, "v_far": 12.0, "run_d": 75.0, "run_wait": [6.0, 10.0], "run_after": [11.0, 15.0], "run_back": 32.0, "run_v": 14.0, "run_alt": 13.5,
 		"gun_d": 75.0, "gun_off": 0.15, "burst": 6, "gap": 0.12, "sp": 0.03, "spd": 90.0, "lead": 0.5, "pen": 45.0, "dmg": 8.0, "run_cd": 0.55, "bombs": false, "label": "俯衝掃射", "apart": 14.0},
 }
 
@@ -42,7 +48,7 @@ func step(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> voi
 		m.merge({"speed": 0.0, "state": "circle", "t": randf_range(5.0, 9.0), "cd": randf_range(2.5, 3.5), "burst": 0, "tick": 0.0, "run": randf_range(5.0, 9.0), "mark": 0.0, "sight": 0.0,
 			"bombs": 2, "pod": randf_range(10.0, 13.0), "lock": -1.0, "salvo": 0, "warned": false})
 	if u.fly_height < 0.0:
-		u.fly_height = float(u.data.get("bodyH", 10.0))
+		u.fly_height = cruise(u)
 	if not u.mobile or not u.alive:
 		return                         # 正在墜落，由 tick() 處理
 	Rotor.spin(u, dt)
@@ -101,6 +107,12 @@ func tick(dt: float) -> void:
 static func hear_range(u: Unit) -> float:
 	return 110.0 if u.kind == "v" else (100.0 if flies_as(u) == "th" else 140.0)
 
+## 平常飛多高
+static func cruise(u: Unit) -> float:
+	if is_heli(u):
+		return float(HELI["v" if u.kind == "v" else "th"].alt)
+	return float(HIGH.get("geier" if u.kind == "b" else flies_as(u), u.data.get("bodyH", 10.0)))
+
 static func is_heli(u: Unit) -> bool:
 	return u.kind == "v" or flies_as(u) == "th"
 
@@ -144,12 +156,19 @@ func _fly(u: Unit, b: EnemyAI.Brain, tx: float, tz: float, alt: float, v: float,
 	u.yaw += turn * dt
 	b.mem.speed = float(b.mem.speed) + (v - float(b.mem.speed)) * minf(1.0, dt * 0.8)
 	u.vel = Vector3(sin(u.yaw), 0, cos(u.yaw)) * float(b.mem.speed)
-	u.pos += u.vel * dt
-	var climb := clampf(alt - u.fly_height, -10.0 * dt, 6.0 * dt)
-	u.fly_height += climb
-	u.climb = climb / maxf(dt, 0.001)
+	_level(u, alt, 6.0, 10.0, 8.0, dt)
 	u.aim_yaw = u.yaw
-	FlightPose.wing(u, climb / maxf(dt, 0.001), turn)
+	FlightPose.wing(u, u.climb, turn)
+
+## 往前移動這一幀，並把高度往「附近地勢上方 alt 公尺」帶（flight_level.gd）。up／down＝每秒最多爬升、下降幾公尺，pull＝每秒最多改變多少。
+## fly_height 是離正下方地面多高；地面起伏時改的是它，飛機本身的海拔不會跟著跳
+func _level(u: Unit, alt: float, up: float, down: float, pull: float, dt: float) -> void:
+	var at := u.pos.y + u.fly_height
+	u.pos += u.vel * dt
+	u.pos.y = Gfx.height(u.pos.x, u.pos.z)
+	var want := maxf(FlightLevel.ground(u.pos.x, u.pos.z) + alt, Gfx.height(u.pos.x + u.vel.x, u.pos.z + u.vel.z) + minf(alt, CLEAR_OF))
+	u.climb = FlightLevel.climb(at, want, u.climb, up, down, pull, dt)
+	u.fly_height = maxf(1.0, at + u.climb * dt - u.pos.y)
 
 func _orbit(u: Unit, b: EnemyAI.Brain, c: Vector3, radius: float, lead: float, alt: float, v: float, rate: float, dt: float) -> void:
 	var a := atan2(u.pos.x - c.x, u.pos.z - c.z) + lead
@@ -161,10 +180,7 @@ func _hover(u: Unit, tx: float, tz: float, alt: float, v: float, face: float, dt
 	var left := to.length()
 	var want := to / left * v if left > 1.0 else Vector3.ZERO
 	u.vel = u.vel.lerp(want, minf(1.0, dt * 1.6))
-	u.pos += u.vel * dt
-	var climb := clampf(alt - u.fly_height, -6.0 * dt, 5.0 * dt)
-	u.fly_height += climb
-	u.climb = climb / maxf(dt, 0.001)
+	_level(u, alt, 5.0, 6.0, 5.0, dt)
 	u.yaw = rotate_toward(u.yaw, face, 1.5 * dt)
 	FlightPose.heli(u)
 	FlightPose.wash(u, ai.fx, dt)
@@ -183,7 +199,7 @@ func _go_home(u: Unit, b: EnemyAI.Brain, dt: float) -> void:
 	var base: Vector3 = b.mem.home
 	var to := exit_point(u, base)
 	var left := Vector2(to.x - u.pos.x, to.z - u.pos.z).length()
-	var high := 13.0 if is_heli(u) else 32.0
+	var high := cruise(u)
 	var alt := clampf(left * 0.16, 3.0, high) if to == base else high      # 快到跑道時降低高度
 	if is_heli(u):
 		_hover(u, to.x, to.z, alt, 16.0, atan2(u.vel.x, u.vel.z) if u.vel.length() > 1.0 else u.yaw, dt)
@@ -197,6 +213,11 @@ func _go_home(u: Unit, b: EnemyAI.Brain, dt: float) -> void:
 func remove(u: Unit) -> void:
 	ai.withdraw(u)
 
+## 現在放手，炸彈幾秒後落地（帶著飛機下降的速度往下掉）。照這個時間提早放手，炸彈才是自己掉下去的，不是被往下射
+static func _fall(u: Unit) -> float:
+	var down := maxf(0.0, -u.climb)
+	return (sqrt(down * down + 19.6 * maxf(u.fly_height, 1.0)) - down) / 9.8
+
 ## 投彈：兩枚從左右掛架掉下去（模型上標了 bombQ），落在 center 附近 spread 公尺內；回傳兩個落點
 func _drop(u: Unit, center: Vector3, spread: float, radius: float, damage: float, size: float) -> Array[Vector3]:
 	var racks: Array = u.data.bombQ if u.data.get("bombQ") is Array else []
@@ -205,7 +226,10 @@ func _drop(u: Unit, center: Vector3, spread: float, radius: float, damage: float
 		var t := center + Vector3(randf_range(-spread, spread), 0, randf_range(-spread, spread))
 		t.y = Gfx.height(t.x, t.z)
 		var from := (u.get_node(racks[i % racks.size()]) as Node3D).global_position if not racks.is_empty() else _body(u) + Vector3(0, -0.6, 0)
-		ai.rockets.launch(u, from, t, 0.12, true, radius, damage).bomb = size
+		var s := ai.rockets.launch(u, from, t, 0.12, true, radius, damage)
+		var sec := _fall(u)
+		s.bomb = size
+		s.v = Vector3(t.x - from.x, t.y - from.y + 4.9 * sec * sec, t.z - from.z) / sec
 		out.append(t)
 	return out
 
@@ -223,7 +247,7 @@ func _pods(u: Unit) -> Array[Node3D]:
 ## 沒交戰：定翼機繞著巡邏點盤旋，直升機一個點一個點飛
 func _idle(u: Unit, b: EnemyAI.Brain, dt: float, heli: bool) -> void:
 	var route: Array = b.squad.info.get("r", [])
-	var alt := float(u.data.get("bodyH", 10.0))
+	var alt := cruise(u)
 	if route.is_empty():
 		if not heli:
 			_orbit(u, b, u.pos + Vector3(sin(u.yaw + 1.2), 0, cos(u.yaw + 1.2)) * 50.0, 50.0, 0.6, alt, 10.0, 0.7, dt)
@@ -243,7 +267,7 @@ func _idle(u: Unit, b: EnemyAI.Brain, dt: float, heli: bool) -> void:
 func _spotter(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 	var player := ai.combat.player
 	var m := b.mem
-	_orbit(u, b, player.pos, 70.0, 0.5, 30.0, 13.0, 0.5, dt)
+	_orbit(u, b, player.pos, 70.0, 0.5, cruise(u), 13.0, 0.5, dt)
 	m.sight = float(m.sight) - dt
 	if float(m.sight) > 0.0:
 		return
@@ -254,12 +278,12 @@ func _spotter(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 		if float(m.mark) >= 2.5:
 			ai.report_time = ai.now()
 			ai.report_pos = player.pos
+			ai.contact.seen(u)
 			if not m.warned:
 				m.warned = true
 				ai.combat.noted.emit(_body(u), "座標標定完成", "r")
 				ai.combat.announced.emit("報死鳥在頭上盤旋，替砲兵報你的座標")
 				Sound.i.alert("radio", 0.4)
-				Morse.report(Morse.POSITION, Morse.who(u), player.pos, b.squad.name, 0.45)
 	else:
 		m.mark = maxf(0.0, float(m.mark) - 1.0)
 		if float(m.mark) <= 0.0:
@@ -269,7 +293,8 @@ func _spotter(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomber: bool) -> void:
 	var player := ai.combat.player
 	var m := b.mem
-	var high := 30.0 if bomber else 32.0
+	var high := cruise(u)
+	var low: float = DIVE_LOW["geier" if bomber else "rb"]
 	m.t = float(m.t) - dt
 	if bomber:                             # 炸彈丟掉之後翼下就空了，補好彈才又掛上
 		var load := u.get_node_or_null(u.data.get("bombM", ^"")) as Node3D
@@ -291,11 +316,12 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 				ai.combat.noted.emit(_body(u), "俯衝轟炸" if bomber else "俯衝攻擊", "r")
 				ai.combat.announced.emit("Geier 俯衝轟炸！" if bomber else "渡鴉俯衝：瞄準你的頂部裝甲")
 		"dive":
-			var lead := player.pos + player.vel * (1.1 if bomber else 0.6)
+			var fall := _fall(u)
+			var lead := player.pos + player.vel * (fall if bomber else 0.6)
 			# 渡鴉沿著固定的下滑線飛（每前進 100 公尺降 21 公尺，約 12 度），機鼻一路指著座機；以前是一口氣降到底，離七十公尺就得拉起，一趟打不到兩發
-			_fly(u, b, lead.x, lead.z, 10.0 if bomber else 8.0 + maxf(0.0, d - 20.0) * 0.21, 32.0 if bomber else 34.0, 0.45 if bomber else 0.7, dt)
+			_fly(u, b, lead.x, lead.z, low + (0.0 if bomber else maxf(0.0, d - 20.0) * 0.21), 32.0 if bomber else 34.0, 0.45 if bomber else 0.7, dt)
 			if bomber:
-				if (d < 30.0 and u.fly_height < 15.0) or d < 10.0:
+				if d < maxf(10.0, u.vel.length() * fall):
 					for t in _drop(u, lead, 4.0, 7.0, 55.0, 0.45):
 						ai.combat.noted.emit(t + Vector3(0, 1, 0), "炸彈落點", "r")
 					m.bombs = 0
@@ -314,7 +340,7 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 					m.state = "pull"
 					m.t = 4.0
 		"pull":
-			_fly(u, b, u.pos.x + sin(u.yaw) * 60.0, u.pos.z + cos(u.yaw) * 60.0, 32.0, 30.0, 0.7, dt)
+			_fly(u, b, u.pos.x + sin(u.yaw) * 60.0, u.pos.z + cos(u.yaw) * 60.0, high, 30.0, 0.7, dt)
 			if float(m.t) <= 0.0:
 				if bomber:
 					m.state = "away"
@@ -324,7 +350,7 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 					m.state = "circle"
 					m.t = randf_range(6.0, 10.0) * _crowd()
 		"away":
-			_fly(u, b, player.pos.x - sin(bearing) * 170.0, player.pos.z - cos(bearing) * 170.0, 40.0, 28.0, 0.7, dt)
+			_fly(u, b, player.pos.x - sin(bearing) * 170.0, player.pos.z - cos(bearing) * 170.0, high + 8.0, 28.0, 0.7, dt)
 			if float(m.t) <= 0.0:
 				m.bombs = 2
 				m.state = "circle"
@@ -339,7 +365,7 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 	if running:
 		var t: Vector3 = m.to
 		var left := _hover(u, t.x, t.z, float(k.run_alt), float(k.run_v), atan2(u.vel.x, u.vel.z) if u.vel.length() > 1.0 else u.yaw, dt)
-		if k.bombs and int(m.bombs) > 0 and d < 7.0:
+		if k.bombs and int(m.bombs) > 0 and d < maxf(7.0, u.vel.length() * _fall(u)):
 			_drop(u, player.pos, 2.5, 5.0, 40.0, 0.3)
 			m.bombs = 0
 			ai.combat.noted.emit(_body(u), "炸彈", "r")

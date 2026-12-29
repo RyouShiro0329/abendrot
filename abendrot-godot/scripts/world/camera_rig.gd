@@ -21,6 +21,7 @@ var target: Unit
 var orbit := 0.0                 # 鏡頭繞座機的角度（0＝從 -Z 往 +Z 看）
 var pitch_off := -0.3            # 俯角修正（定案值）
 var zoom := 1.0
+var sky := SkyTilt.new()         # 鎖定敵機時自動抬高
 var shake := 0.0                 # 畫面震動幅度（開砲、中彈時設定，會自己退掉）
 var _focus := Vector3.INF
 var free := false                # 自由瞄準
@@ -52,18 +53,12 @@ func _process(dt: float) -> void:
 	var mid := target.pos + fw * DEPTH * lead + Vector3(0, 1.1 + clampf(1.0 - zoom, 0.0, 0.5) * 2.0, 0)
 	_focus = mid if _focus == Vector3.INF else _focus.lerp(mid, minf(1.0, dt * 3.0))
 	var dist := ((19.0 + DEPTH * 0.85) if land else (17.0 + DEPTH * 0.78)) * zoom
-	var pt := clampf((0.8 if land else 0.9) + pitch_off, 0.06, 1.4)
-	var low := clampf((0.55 - pt) / 0.45, 0.0, 1.0)   # 俯角很低時把鏡頭往旁邊、往上挪，免得被座機擋住
-	var p := _focus + Vector3(-sin(orbit) * cos(pt) * dist - cos(orbit) * low * 5.5 * zoom, sin(pt) * dist + low * 3.0, -cos(orbit) * cos(pt) * dist + sin(orbit) * low * 5.5 * zoom)
-	p.y = maxf(p.y, Gfx.height(p.x, p.z) + 1.2)
-	view.camera.look_at_from_position(p, _focus)
-	var up := clampf((-0.74 - pitch_off) * 0.65, 0.0, 0.55)   # 俯角壓到最低後再往上拖：鏡頭抬頭看遠方（照舊版）
-	if up > 0.0:
-		view.camera.rotate_object_local(Vector3.RIGHT, up)
+	var base_fov := 34.0 if land else 50.0
+	var size := view.camera.get_viewport().get_visible_rect().size
+	view.camera.global_transform = sky.look(dt, pitch_off, orbit, target, _stand.bind(land, dist), base_fov, size.x / maxf(1.0, size.y))
 	scope_k = move_toward(scope_k, 1.0 if scope else 0.0, dt / 0.28)
 	_mag_now = lerpf(_mag_now, scope_mag, minf(1.0, dt * 10.0))
 	var ks := scope_k * scope_k * (3.0 - 2.0 * scope_k)
-	var base_fov := 34.0 if land else 50.0
 	view.camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) / 2.0) / lerpf(1.0, _mag_now, ks)))
 	if free:
 		_free_camera(dt, land)
@@ -77,6 +72,15 @@ func _process(dt: float) -> void:
 	if Game.settings.get("shk", true):     # 系統設定可以關掉畫面震動
 		var sk := shake * (0.35 if scope else 1.0)      # 瞄準鏡放大後同樣的位移看起來大很多，縮小一點（仍比一般視角晃）
 		view.camera.position += Vector3(randf_range(-sk, sk), randf_range(-sk, sk), 0.0)
+
+## 平常鏡頭站在哪裡、朝哪裡看。off＝俯角修正
+func _stand(off: float, land: bool, dist: float) -> Transform3D:
+	var pt := clampf((0.8 if land else 0.9) + off, 0.06, 1.4)
+	var low := clampf((0.55 - pt) / 0.45, 0.0, 1.0)   # 俯角很低時把鏡頭往旁邊、往上挪，免得被座機擋住
+	var p := _focus + Vector3(-sin(orbit) * cos(pt) * dist - cos(orbit) * low * 5.5 * zoom, sin(pt) * dist + low * 3.0, -cos(orbit) * cos(pt) * dist + sin(orbit) * low * 5.5 * zoom)
+	p.y = maxf(p.y, Gfx.height(p.x, p.z) + 1.2)
+	var up := clampf((-0.74 - off) * 0.65, 0.0, 0.55)   # 俯角壓到最低後再往上拖：鏡頭抬頭看遠方（照舊版）
+	return Transform3D(Basis.looking_at(_focus - p) * Basis(Vector3.RIGHT, up), p)
 
 ## 看飛機：0.25 秒轉過去、放開 0.25 秒轉回來。飛機遠的時候把視角縮窄（像拿望遠鏡），看得清楚，要畫的東西也少
 func _watch(dt: float) -> void:
@@ -158,6 +162,7 @@ func look(delta: Vector2) -> void:
 	if free:
 		free_pitch = clampf(free_pitch - delta.y * 0.004 * _sens(), -0.7, 1.1)
 		return
+	sky.drag(delta.y)
 	pitch_off = clampf(pitch_off + delta.y * 0.004, -1.6, 0.6)
 
 ## 電腦的滾輪：一格一格。拉近到底再滾一格進瞄準鏡，鏡裡滾輪換倍率，縮到最小再滾一格退出（不用像兩指那樣多拉一段）

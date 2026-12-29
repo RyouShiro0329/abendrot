@@ -483,6 +483,7 @@ func _move(dt: float) -> void:
 func _aim_point() -> Vector3:
 	var a := rig.orbit
 	targeting.update(unit, a)
+	rig.sky.foe = targeting.foe if targeting.foe and targeting.foe.data.get("air", false) and not rig.free else null
 	_scout()
 	var part := targeting.part()
 	if rig.free:

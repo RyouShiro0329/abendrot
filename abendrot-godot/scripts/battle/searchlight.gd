@@ -147,7 +147,6 @@ func _step(l: Lamp, dt: float) -> void:
 				l.told = true
 				ai.combat.announced.emit("探照燈照住你，正在把你的座標報給砲兵")
 				Sound.i.alert("radio", 0.4)
-				Morse.report(Morse.POSITION, Morse.who(l.unit), me.pos, ai.brain(l.unit).squad.name, 0.45)
 	else:
 		l.caught = 0.0
 		l.left -= dt
