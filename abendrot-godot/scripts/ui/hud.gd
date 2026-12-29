@@ -59,6 +59,7 @@ var cine := "":                  # 過場中（字幕）：只畫上下黑邊、
 		cine = v
 		if is_inside_tree():
 			_layout()
+var radio := ""                  # 過場中的無線電對話，寫在下面的黑邊裡
 ## 編輯完成（存檔或取消），要回設定頁
 signal edit_done(saved: bool)
 var layout := HudLayout.new()
@@ -424,10 +425,11 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, s.x, s.y * 0.11), Color.BLACK)
 		draw_rect(Rect2(0, s.y * 0.89, s.x, s.y * 0.11), Color.BLACK)
 		_text(Vector2(_u * 2.0, s.y * 0.89 - _u * 2.4), cine, YELLOW, _fs * 2)
-		if mission:
+		if mission and cine != " ":
 			_text(Vector2(_u * 2.0, s.y * 0.89 - _u * 0.8), mission.title, TEXT)
 		if _banner_t > 0.0:
 			_text(Vector2(0, s.y * 0.11 + _fs * 1.8), _banner, YELLOW, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		_text(Vector2(0, s.y * 0.945 + _fs * 0.4), radio, TEXT, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 		_notes.draw(self)
 		if controls.buttons.has("skip"):
 			_button("skip", "skip", "跳過")

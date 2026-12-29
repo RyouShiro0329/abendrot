@@ -34,9 +34,10 @@ func build(map_key: String) -> void:
 		add_child(part)
 		for p: Node3D in part.get_children():
 			var ident := bare if p.get_meta("prop").has("bare") else Gfx.ident_material(Gfx.next_obj(), 0.0)
+			var parts := p.find_children("*", "MeshInstance3D", true, false)      # 先列好再穿：穿了會多出編號分身，不能連分身也再穿一次（以前這樣每個物件多畫一次）
 			if p is MeshInstance3D:
-				Gfx.dress(p, surface, ident)
-			for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
+				parts.append(p)
+			for mi: MeshInstance3D in parts:
 				Gfx.dress(mi, surface, ident)
 			var info: Dictionary = p.get_meta("prop")
 			_grid_add(props.size(), info)

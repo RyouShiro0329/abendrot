@@ -24,6 +24,7 @@ func start(owner: Node, x: float, gap: float) -> void:
 	battle = owner
 	runs_x = x
 	ships = Warships.new(battle.fx)
+	ships.lane = x
 	battle.view.world.add_child(ships)
 	for l: Array in LANES:
 		if not lanes(x).has(x + l[0]):
@@ -38,6 +39,11 @@ func start(owner: Node, x: float, gap: float) -> void:
 func jump(gap: float) -> void:
 	for r in runs:
 		r.jump(gap + float(r.get_meta("lag")))
+
+func show_boats(on: bool) -> void:
+	for r in runs:
+		if not r.done:
+			r.craft.visible = on
 
 ## 岸上那個鏡頭裡，離座機最近的兩艘有一艘會中彈。avoid＝被前景擋住的那一側（不要挑那邊）
 func lose_one(avoid := 0.0) -> void:

@@ -7,6 +7,7 @@ extends RefCounted
 const FLIGHT := 1.6              # 砲聲到落彈隔幾秒
 const HIT := 5.0                 # 落在船多近算中彈
 const EVERY := Vector2(3.4, 6.0)  # 隔幾秒打一發
+const NEAR := 330.0              # 離航道這麼近的海岸砲才拿來拍開火的鏡頭
 
 var landing: Landing
 var hits := 0
@@ -33,6 +34,33 @@ func approach(dt: float) -> void:
 	if _shell <= 0.0:
 		_shell = randf_range(EVERY.x, EVERY.y)
 		_coastal_gun()
+
+## 岸砲還擊那個鏡頭拍哪一座：近的 15 公分海岸砲，太遠就改拍灘頭的側射砲廓。都不在了就回傳 null（跳過這個鏡頭）
+func gun() -> Unit:
+	var best: Unit = null
+	var least := INF
+	for u: Unit in landing.battle.combat.units:
+		var eid := str(u.data.get("eid", ""))
+		var b: EnemyAI.Brain = landing.battle.ai.brain(u)
+		if not u.alive or not eid in ["m272", "c677", "r667"] or b == null or b.muzzle == null or not Spec.armed(u, b.reserve):
+			continue
+		var d := absf(u.pos.x - landing._x)
+		var rank := d if eid == "m272" and d < NEAR else d + 1000.0
+		if rank < least:
+			least = rank
+			best = u
+	return best
+
+## 那座砲開火（只有畫面和聲音，落彈另外照機會算）
+func show_gun(u: Unit) -> void:
+	var b: EnemyAI.Brain = landing.battle.ai.brain(u)
+	var p := b.muzzle.global_position
+	var dir := GunLay.bore(b.muzzle)
+	Gunfire.fire(landing.battle.fx, p, dir, Gunfire.HEAVY)
+	Gunfire.ground(landing.battle.fx, p, dir, Gunfire.HEAVY)
+	Sound.i.cannon(p, 1.35)
+	u.recoil = 1.0
+	landing.battle.rig.shake = maxf(landing.battle.rig.shake, 0.35)
 
 ## 已經在空中的砲彈
 func step(dt: float) -> void:

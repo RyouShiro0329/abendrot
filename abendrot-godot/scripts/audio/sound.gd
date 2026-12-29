@@ -25,7 +25,7 @@ const STEADY := ["type", "siren", "howl", "bell", "bell2", "supply",            
 	"mgP", "mgPf", "mgPh", "smoke", "whistle", "chain"]                          # 節奏或長度要和動畫對上的，也不能忽快忽慢
 const FADE := 1.35
 const NONE := Vector2i(-1, 0)       # 沒有播（太遠、還沒到時間）
-const TUNES := {"base": "base-home", "combat": "combat", "win": "victory-return"}      # 三首都照原本的大小播，交火時也不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）
+const TUNES := {"base": "base-home", "combat": "combat", "win": "victory-return", "landing": "landing"}      # 三首都照原本的大小播，交火時也不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）
 const FALLING := 1.17                # 砲彈呼嘯聲有幾秒：落地前這麼久開始響，剛好在落地那一刻收尾
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
 const REST := 2.5                    # 同一段錄音隔這麼多秒才再用（最長的爆炸聲放慢後大約這麼長）
@@ -47,6 +47,7 @@ var _fell := -9.0                    # 上一枚火箭的呼嘯是什麼時候
 var _music := {}                     # 名稱 → AudioStreamPlayer
 var _music_gain := {}                # 名稱 → 目前音量（0～1）
 var _music_want := ""
+var _music_pace := FADE              # 現在淡入淡出要幾秒（平常 FADE）
 var _auto := AutoFire.new()          # 連發武器
 var _serial: Array[int] = []         # 每個播放器播到第幾次（同一個播放器已經換播別的，就不要去收它）
 var _fades := []                     # 正在收掉的：[哪一次, 再等幾秒, 每秒降幾分貝]
@@ -86,7 +87,7 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Music"
 		var s: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % TUNES[k])
-		s.loop = k != "win"
+		s.loop = k in ["base", "combat"]
 		p.stream = s
 		p.volume_db = -80.0
 		add_child(p)
@@ -341,8 +342,21 @@ func click() -> void:
 ## 換曲：base 基地、combat 戰場、空字串＝淡出
 func music(which: String) -> void:
 	_music_want = which
+	_music_pace = FADE
 	if which != "" and not (_music[which] as AudioStreamPlayer).playing:
 		(_music[which] as AudioStreamPlayer).play()
+
+## 從頭、立刻用原本的大小播：過場的配樂要對準畫面上的那一刻，不能慢慢淡入。前一首照常淡出
+func cue(which: String) -> void:
+	music(which)
+	_music_gain[which] = 1.0
+	(_music[which] as AudioStreamPlayer).volume_db = 0.0
+	(_music[which] as AudioStreamPlayer).play()
+
+## 音樂在 sec 秒內收掉
+func hush(sec: float) -> void:
+	_music_want = ""
+	_music_pace = sec
 
 func victory() -> void:
 	_music_want = ""
@@ -354,10 +368,10 @@ func _process(dt: float) -> void:
 	_clock += dt
 	_auto.step(_clock)
 	_fade(dt)
-	for k in ["base", "combat"]:
+	for k in ["base", "combat", "landing"]:
 		var p: AudioStreamPlayer = _music[k]
 		var target := 1.0 if k == _music_want else 0.0
-		var g: float = move_toward(float(_music_gain[k]), target, dt / FADE)
+		var g: float = move_toward(float(_music_gain[k]), target, dt / _music_pace)
 		_music_gain[k] = g
 		p.volume_db = linear_to_db(maxf(g, 0.0001))
 		if g <= 0.0 and target <= 0.0 and p.playing:

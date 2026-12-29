@@ -24,6 +24,8 @@ func cases() -> void:
 	say(not list.is_empty(), "地圖上有打得垮的 %s" % kind, "%d 座" % list.size())
 	if list.is_empty():
 		return
+	var twice: Array = bt.map.props.filter(func(q: Node3D) -> bool: return q is MeshInstance3D and (q.find_children("Ident", "MeshInstance3D", true, false).size() != 1 or q.get_node("Ident").layers != Gfx.LAYER_IDENT))
+	say(twice.is_empty(), "場景物件的顏色、編號兩個畫面各只畫一次", "%d 個物件，%d 個多畫" % [bt.map.props.size(), twice.size()])
 	var i: int = list[0]
 	var p: Dictionary = bt.map.prop_info[i]
 	var n: MeshInstance3D = bt.map.props[i]

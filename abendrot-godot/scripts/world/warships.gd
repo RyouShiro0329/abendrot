@@ -7,7 +7,8 @@ extends Node3D
 
 const LINE := [["ship_bismarck", 1.5], ["ship_rodney", -1.62]]      # 哪一艘、船頭朝哪裡（±1.57 是正側舷對岸）
 ## 每個鏡頭裡兩艘船各擺在哪：[鏡頭正前方偏左（負）或偏右（正）幾度, 離鏡頭幾公尺]。挑登陸艇和障礙物之間看得到海平面的地方；朝岸上看的鏡頭不用管
-const SPOTS := {"sea": [[-27.0, 132.0], [-11.0, 200.0]], "shore": [[-9.8, 230.0], [10.2, 230.0]], "bow": [[37.0, 200.0], [53.0, 250.0]], "walk": [[-50.0, 230.0], [-35.0, 140.0]]}
+const CLOSE := Vector3(0, 0, -95)        # 開場近看俾斯麥號的鏡頭：船在航道外海多遠（從水邊量）。羅德尼號在它後面
+const SPOTS := {"shells": [[168.0, 90.0], [-160.0, 150.0]], "eye": [[-30.0, 230.0], [24.0, 190.0]], "shore": [[-9.8, 230.0], [10.2, 230.0]], "bow": [[37.0, 200.0], [53.0, 250.0]], "walk": [[-50.0, 230.0], [-35.0, 140.0]]}
 const EVERY := Vector2(1.7, 2.15)        # 隔幾秒換下一艘齊射
 const RIPPLE := Vector2(0.2, 0.32)       # 一次齊射裡，下一座砲塔晚多久：各砲塔依序打，不是同一瞬間
 const STAGGER := 0.05                    # 同一座砲塔裡，下一根砲管晚多久
@@ -16,11 +17,13 @@ const SPEED := 155.0                     # 砲彈（畫面上的）飛多快
 
 var fx: Fx
 var ships: Array[Battleship] = []
-var _next := 0.4
-var _turn := 1                           # 上一艘打的是誰：俾斯麥先打，海面那個鏡頭一開始就看得到它
+var lane := 0.0                          # 座機那艘船的航道
+var _next := 0.45
+var _turn := 1                           # 上一艘打的是誰：俾斯麥先打，開場第一個鏡頭看的就是它
 var _scene := ""
 var _queue: Array[Array] = []            # 還沒打的砲管：[幾秒後, 哪艘船, 第幾座砲塔, 第幾根]
 var _t := 0.0
+var loud := 0.3                          # 砲聲多大：近看那個鏡頭開到最大，其他是遠遠的背景
 
 func _init(effects: Fx) -> void:
 	fx = effects
@@ -35,6 +38,12 @@ func sight(scene: String, cam: Camera3D) -> void:
 	if scene == _scene:
 		return
 	_scene = scene
+	loud = 1.0 if scene == "guns" else 0.3
+	if scene == "guns":
+		ships[0].position = Vector3(lane, 0, MapGeo.shore(lane)) + CLOSE
+		ships[1].position = ships[0].position + Vector3(62, 0, -110)
+		for ship in ships:
+			ship.lay_on(Vector3(0, 0, 1), true)
 	if not SPOTS.has(scene):
 		return
 	var ahead := -cam.global_basis.z
@@ -83,7 +92,7 @@ func _fire(ship: Battleship, i: int, j: int) -> void:
 	puff.grow = 1.0
 	puff.drag = 1.6
 	_churn(Vector3(p.x, 0, p.z), Vector3(dir.x, 0, dir.z).normalized())
-	Sound.i.artillery(ship.global_position, 0.3)
+	Sound.i.artillery(ship.global_position, loud)
 
 ## 砲口風壓把底下的海面震出一片白浪：貼著水面往外推開，很快就散
 func _churn(at: Vector3, out: Vector3) -> void:
