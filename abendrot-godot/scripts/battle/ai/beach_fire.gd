@@ -2,6 +2,7 @@ class_name BeachFire
 extends Node
 ## 灘頭預先標定火力（照舊版，主人 2026-12-19：登陸要有搶灘的感覺）：
 ## 座機在低潮線到卵石堤後之間時，灘頭還能打的機槍朝座機周圍掃射、迫擊砲朝座機周圍落彈，不必先看到座機。
+## 迫擊砲選好要打哪裡之後，先把砲轉過去再打，砲彈沿著砲管飛（units/gun_lay.gd）。
 ## 卵石堤背面是死角：機槍打不到，只剩曲射。打掉一座就少一份火力。
 ## 簡化：舊版每挺機槍有固定射線與遮蔽檢查，這裡用「在射界內且視線沒被擋住」代替。
 
@@ -24,6 +25,8 @@ var fx: Fx
 var _on := false
 var _mg := 2.0
 var _mortar := 4.0
+var _laying: Array[Unit] = []    # 正在轉過去的迫擊砲
+const SLOW := 8.0                # 迫擊砲轉太久（方向機壞了）就算了
 var _queue: Array[Round] = []
 
 func _shore(x: float) -> float:
@@ -45,6 +48,7 @@ func _process(dt: float) -> void:
 		_queue.clear()
 		return
 	_fire_queue(dt)
+	_lay_mortars(dt)
 	var u := player.pos.z - _shore(player.pos.x)
 	if u < -6.0 or u > MapGeo.tide(player.pos.x) + SHINGLE + 4.0:
 		_on = false
@@ -75,21 +79,45 @@ func _process(dt: float) -> void:
 	if _mortar <= 0.0 and not safe:
 		var tubes: Array[Unit] = []
 		for m in _sources(MORTARS, 340.0):      # 每門只打自己射程內、安全距離外的地方
-			if Spec.in_reach(ai.brain(m).spec, Vector2(m.pos.x - player.pos.x, m.pos.z - player.pos.z).length()):
+			if Spec.in_reach(ai.brain(m).spec, Vector2(m.pos.x - player.pos.x, m.pos.z - player.pos.z).length()) and not ai.brain(m).mem.has("beach"):
 				tubes.append(m)
 		_mortar = randf_range(3.5, 6.0) / sqrt(float(tubes.size())) if not tubes.is_empty() else 5.0
 		if not tubes.is_empty():
 			var m := tubes[randi() % tubes.size()]
-			var b := ai.brain(m)
 			var a := randf() * TAU
 			var r := randf_range(5.0, 28.0)
-			var t := Vector3(player.pos.x + cos(a) * r, 0, player.pos.z + sin(a) * r + player.vel.z * randf_range(0.5, 1.5))
-			t.y = maxf(0.0, Gfx.height(t.x, t.z))
-			var he: Array = b.spec.get("he", [7.1, 48.0])
-			var muzzle := b.muzzle.global_position if b.muzzle else m.pos + Vector3(0, 2, 0)
-			rockets.launch(m, muzzle, t, 1.15, true, float(he[0]), float(he[1]))
+			ai.brain(m).mem.beach = {"off": Vector3(cos(a) * r, 0, sin(a) * r), "ahead": randf_range(0.5, 1.5), "left": SLOW}
+			_laying.append(m)
+
+## 輪到的迫擊砲：轉過去，對準了才打。落點跟著座機走，和以前一樣是打出去那一刻的位置
+func _lay_mortars(dt: float) -> void:
+	var player := combat.player
+	var keep: Array[Unit] = []
+	for m in _laying:
+		var b := ai.brain(m) if is_instance_valid(m) and m.alive else null
+		if b == null or not b.mem.has("beach"):
+			continue
+		var o: Dictionary = b.mem.beach
+		o.left -= dt
+		if o.left < 0.0 or ai.is_safe() or b.muzzle == null or not Spec.armed(m, b.reserve):
+			b.mem.erase("beach")
+			continue
+		var t: Vector3 = player.pos + o.off + Vector3(0, 0, player.vel.z * float(o.ahead))
+		var off := ai.gunnery._turn_to(m, b, ai.gunnery._toward(m, b, t), float(b.spec.tr) if Spec.role_ok(m, "tur") else 0.0, dt)
+		m.wake()
+		if absf(off) > GunLay.AIMED:
+			keep.append(m)
+			continue
+		b.mem.erase("beach")
+		var he: Array = b.spec.get("he", [7.1, 48.0])
+		var muzzle := b.muzzle.global_position
+		var dir := GunLay.bore(b.muzzle)
+		t = GunLay.fall(muzzle, dir, t)
+		t.y = maxf(0.0, t.y)
+		if rockets.lob(m, muzzle, dir, t, GunLay.hang("mort", Vector2(t.x - muzzle.x, t.z - muzzle.z).length()), true, float(he[0]), float(he[1])):
 			Sound.i.cannon(muzzle, 0.7)
-			Gunfire.lob(fx, muzzle, (t - muzzle + Vector3(0, muzzle.distance_to(t), 0)).normalized(), "mort")
+			Gunfire.lob(fx, muzzle, dir, "mort")
+	_laying = keep
 
 ## 登陸過場用：灘頭看得到船頭的機槍朝 at 掃一串（升降坑口的先把槍升起來）。回傳有沒有打。
 func rake(at: Vector3) -> bool:

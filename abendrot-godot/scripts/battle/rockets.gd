@@ -15,6 +15,7 @@ class Shell:
 	var radius := 0.0            # 爆風半徑（0＝用預設）
 	var damage := 0.0            # 爆風傷害（0＝用預設）
 	var home: Part               # 追蹤的部位（沒有＝照拋物線飛）
+	var fall := 9.8              # 每秒往下掉多快。大多是 9.8；照砲管方向打的曲射砲每發不同，見 lob()
 	var bomb := 0.0              # 炸彈的大小（0＝不是炸彈）：飛機丟下來的，沒有尾焰與曳光
 	var whistled := false        # 落下前的呼嘯聲播過了沒
 	var mark := Vector3.INF      # 座機自己打的曲射砲：落點在地上閃紅光，看得到會打在哪
@@ -55,9 +56,35 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	Gunfire.rocket(fx, from, s.v.normalized())
 	return s
 
+## 敵方的曲射砲：砲彈從砲口 from 沿著砲管的方向 dir 飛出去，time 秒後落在 to（要在砲管的方位上，見 units/gun_lay.gd 的 fall）。
+## 方向、落點、飛行時間都定了，剩下能配合的只有「掉得多快」，所以每一發的 fall 不一樣。目標比砲管指的還高、打不到時回傳 null。
+func lob(by: Unit, from: Vector3, dir: Vector3, to: Vector3, time: float, big: bool, radius: float, damage: float, src := "") -> Shell:
+	var way := Vector2(dir.x, dir.z)
+	var d := Vector2(to.x - from.x, to.z - from.z).length()
+	var rise := d * dir.y / maxf(way.length(), 0.01)      # 不往下掉的話，飛到落點時有多高
+	var fall := 2.0 * (rise - (to.y - from.y)) / (time * time)
+	if fall < 1.0:
+		return null
+	var s := Shell.new()
+	s.by = by
+	s.p = from
+	s.v = Vector3(way.x, 0, way.y).normalized() * d / time + Vector3(0, rise / time, 0)
+	s.fall = fall
+	s.life = maxf(25.0 if big else 6.0, 1.5 * time + 4.0)
+	s.big = big
+	s.radius = radius
+	s.damage = damage
+	s.src = src if src != "" else BattleStats.name_of(by)
+	s.exclude = by.hit_rids.duplicate()
+	_shells.append(s)
+	if not big:
+		Sound.i.missile(from)
+		Gunfire.rocket(fx, from, dir)
+	return s
+
 ## 照拋物線算，還有幾秒落地
 static func _left(s: Shell) -> float:
-	return (s.v.y + sqrt(s.v.y * s.v.y + 19.6 * maxf(0.0, s.p.y - Gfx.height(s.p.x, s.p.z)))) / 9.8
+	return (s.v.y + sqrt(s.v.y * s.v.y + 2.0 * s.fall * maxf(0.0, s.p.y - Gfx.height(s.p.x, s.p.z)))) / s.fall
 
 ## 這一發還在飛嗎
 func flying(s: Shell) -> bool:
@@ -78,7 +105,7 @@ func _process(dt: float) -> void:
 			var want := (s.home.aim_point() - s.p).normalized() * maxf(34.0, s.v.length())
 			s.v = s.v.lerp(want, minf(1.0, dt * 3.2))
 		else:
-			s.v.y -= 9.8 * dt
+			s.v.y -= s.fall * dt
 		var step := s.v.length() * dt
 		var dir := s.v.normalized()
 		# 大口徑砲彈、敵方火箭快落到座機附近（60 公尺內）時有呼嘯聲，落地那一刻剛好收尾

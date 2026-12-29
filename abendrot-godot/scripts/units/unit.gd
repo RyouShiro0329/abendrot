@@ -116,6 +116,7 @@ func _ready() -> void:
 	_body = get_node_or_null(data.get("body", ^""))
 	_tur = get_node_or_null(data.get("tur", ^""))
 	_arm = get_node_or_null(data.get("arm", ^""))
+	GunLay.fit(self)
 	for d: Dictionary in data.get("legs", []):
 		var l := Leg.from_data(self, d)
 		_legs.append(l)
