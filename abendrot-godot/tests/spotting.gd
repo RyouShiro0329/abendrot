@@ -142,7 +142,8 @@ func _gap(all: Array) -> void:
 						ai.spotting._last = ai.now()
 					else:
 						ai.spotting.stop()
-						ai.spotting._tick = 9.0            # 射擊指揮所也看不到
+						if str(Spec.of(u).mode) == "coast":      # 海岸砲有指揮所時，只要有人正看著座機就算準的：這裡要的是「剛才看過、現在沒人看」
+							ai.contact.time = ai.now() - 2.0
 					_heal()
 					await process_frame
 					if b.cooldown > 4.01:             # 剛收到座標會先等 1.5～4 秒算諸元，那不是裝填

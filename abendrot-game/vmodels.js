@@ -155,14 +155,12 @@ export const MODELS=[
   ['shell','M272 砲廓','2 公尺以上的鋼筋混凝土，圓形砲室，正面 120° 的寬射口，上方有遮簷擋從上面掉下來的砲彈；後面敞開通往兩間彈藥室。從海上打只會打到厚牆和遮簷。'],
   ['roof','屋頂','可以拿掉看內部。'],['earth','覆土','兩側堆土。']]}}},
 {id:'fcp',n:'瓦勒岬砲台射擊指揮所',build(root,add,PAL){
- const M={};for(const k of['shell','roof','earth'])M[k]=add('fc_'+k,PAL.conc);M.comp=add('fc_comp',PAL.slate);
- const g=new T.Group();g.position.set(0,0,.75);root.add(g);M.rf=add('fc_rf',PAL.slate,g);M.rf.position.z=-.75;M.eye=add('fc_eye',PAL.slate,g);M.eye.position.z=-.75;
- return {M,tgt:[0,1.8,0],dist:28,grp:{roof:['roof'],earth:['earth'],cas:['shell','roof','earth']},look:[g],inside:['comp'],
-  INFO:[['rf','座台與旋轉鼓','原本室內那具 4 公尺測距儀拆掉，AI 在屋頂前緣澆一圈混凝土座台，上面是電動旋轉鼓（齒環＋兩具驅動馬達）。'],
-  ['eye','大圓頂感測罩（AI 的眼睛）','旋轉鼓上一座全場最大的圓頂鑄鋼罩，整座跟著鼓轉過來盯著你，正面寬紅色鏡片窗、兩側各一扇小窗：罩內是長基線雙鏡測距儀，罩有多寬、基線就有多長。四門 15 公分砲自己沒有眼睛，全靠它。【弱點】圓頂本身，打掉後砲台只能盲射。'],
-  ['comp','射擊計算機與同步發送器','下層：大型齒輪射擊計算機算出方向、距離與提前量，右牆四個同步發送器各對應一門砲，電纜束從後門沿交通壕送到砲廓；左邊蓄電池，前面一支備用觀測鏡（一般玻璃鏡片）。'],
-  ['shell','指揮所本體','照隆格砲台的兩層指揮所：下層半埋，有觀測縫；上層原本的測距室現在只留一道備用觀察縫與遮簷，測距改由屋頂圓頂負責，蓋在崖邊、砲台前方 40 公尺（真實 300 公尺 ÷ 7.5）。'],
-  ['roof','屋頂','可以拿掉看上層。'],['earth','地面與崖邊','僅檢視頁展示地面用；不另建覆土（遊戲內覆土統一由地形處理）。']]}}},
+ const M={};for(const k of['shell','roof'])M[k]=add('fc_'+k,PAL.conc);for(const k of['cool','comp'])M[k]=add('fc_'+k,PAL.slate);
+ return {M,tgt:[0,1.8,0],dist:30,grp:{roof:['roof','cool'],cas:['shell','roof','cool']},inside:['comp'],
+  INFO:[['comp','射擊計算機','整排齒輪與真空管計算機：各處的觀測點把你的位置報進來，它算出四門 15 公分砲各自的方位、仰角與擊發時刻。日夜不停地算，燙得受不了。【弱點】它就在背後敞開的散熱口裡，只有繞到陸地那一側才打得到。'],
+  ['cool','散熱系統','AI 把後牆切開一個大口、兩扇裝甲門永遠敞開，屋頂裝兩具大風扇，把計算機的熱氣抽上來排掉。'],
+  ['shell','算彈所本體','低矮厚重的混凝土，藏在四門砲的正中央。正面朝海那道觀測縫已經用鋼板焊死：它不看海，只聽各處的回報。兩側四條裝甲電纜管鑽進地裡，一門砲一條。'],
+  ['roof','屋頂與天線','厚屋頂上再加一層，立著交叉環形測向天線：岸上哪裡發報都聽得到。']]}}},
 {id:'pak43',n:'8.8 公分 PaK 43 十字砲架＋彈藥拖車',build(root,add,PAL){
  const M={};M.pos=add('p43_pos',PAL.conc);const car=new T.Group();root.add(car);M.car=add('p43_car',PAL.slate,car);const gun=new T.Group();gun.position.set(0,.6,0);car.add(gun);M.gun=add('p43_gun',PAL.slate,gun);
  return {M,tgt:[0,1,-1],dist:30,inside:[],

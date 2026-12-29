@@ -7,7 +7,7 @@
 - Godot 版（現在開發的）：網頁 https://ryoushiro0329.github.io/abendrot/abendrot-godot/web/ ；Android APK 與 Windows 版在倉庫的 Releases，合併到 `main` 就自動打包
 - 舊網頁版（three.js，連線合作只有這版有）：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
-- **開發分支 `claude/jolly-wozniak-3qgq9x` 有一批還沒部署**（要主人說可以才合併）：碉堡、指揮所、機庫、雷達站、哨站整座垮掉，油庫、導彈井、野戰彈藥掩體整個炸掉；關鍵部位被打掉的只燒黑、照樣站著；曲射砲先抬砲管再開火；重榴彈砲、海岸砲、列車砲、迫擊砲改成橢圓散布，重榴彈砲開火有砲口火光；通報分普通通報與彈著觀測（列車砲也吃普通通報）；岸砲由射擊指揮所統一齊射、指揮中樞當通報的總機；大黃蜂保持距離；K-011、K-012、K-013、K-018 已修。經過見該分支的 commit 與 `docs/VERSIONS.md`
+- **開發分支 `claude/jolly-wozniak-3qgq9x` 有一批還沒部署**（要主人說可以才合併）：碉堡、指揮所、機庫、雷達站、哨站整座垮掉，油庫、導彈井、野戰彈藥掩體整個炸掉；關鍵部位被打掉的只燒黑、照樣站著；曲射砲先抬砲管再開火；重榴彈砲、海岸砲、列車砲、迫擊砲改成橢圓散布，重榴彈砲開火有砲口火光；通報分普通通報與彈著觀測（列車砲也吃普通通報）；岸砲由射擊指揮所統一齊射（指揮所整棟重做、藏到四門砲正中央，存在就有效果）、指揮中樞當通報的總機；大黃蜂保持距離；K-011、K-012、K-013、K-018 已修。經過見該分支的 commit 與 `docs/VERSIONS.md`
 - 倉庫建立：2026-12-17，公開倉庫 `RyouShiro0329/abendrot`
 
 ## 2. 進行中的 PR

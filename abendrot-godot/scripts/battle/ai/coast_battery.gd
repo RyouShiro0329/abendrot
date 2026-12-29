@@ -1,9 +1,10 @@
 class_name CoastBattery
 extends RefCounted
 ## 瓦勒岬砲台的四門海岸砲怎麼一起打（主人 2026-12-29：「感覺指揮所有點沒有存在感 岸砲也是」→「岸砲跟指揮所都照你說的改」）。
-## 射擊指揮所還在：射得到座機的幾門等大家都裝好、對準了才一起齊射。指揮所自己看得到座機、或有人在觀測彈著（spotting.gd）時打得準。
+## 射擊指揮所（算彈所，藏在四門砲正中央）還在：射得到座機的幾門等大家都裝好、對準了才一起齊射。
+##   它不必自己看得到座機（主人 2026-12-29：「讓他不用真的看到就好了 改為只要他存在就有效果」）：任何敵人正看著座機，它就用回報來的位置算出準的諸元。
+##   沒有人看著的時候，砲兵手上只剩最後一次通報的座標，打在附近（和其他砲兵一樣）。
 ## 射擊指揮所沒了：各打各的，觀測單位的修正也沒有人替它們換算諸元，所以又散又慢（gunnery.gd：散布 3 倍、一律照普通通報的間隔）。
-## 史實依據：隆格砲台的四門砲由前方崖邊的指揮所統一下射擊諸元。
 
 const POST := "fcp"
 const PATIENCE := 8.0             # 第一門就緒以後，最多再等其他門幾秒：剛收到座標時，有的砲要轉大半個射界（裝填機構壞掉的那一門不等）
@@ -23,9 +24,9 @@ var _go := {}                     # 已經下令的砲 → 幾點擊發
 func led() -> bool:
 	return _led
 
-## 海岸砲打得準不準：要有指揮所，而且有人看得到座機
+## 海岸砲打得準不準：指揮所還在，而且現在有任何敵人看著座機
 func exact() -> bool:
-	return _led and (ai.spotting.directed() or ai.spotting.on())
+	return _led and (ai.contact.live() or ai.spotting.on())
 
 ## 這一門現在射得到座機；left＝還要裝幾秒，ready＝裝好也對準了。回傳可不可以擊發
 func may_fire(u: Unit, left: float, ready: bool) -> bool:
@@ -82,7 +83,7 @@ func _order(set_: Array[Unit], now: float) -> void:
 		_go[set_[i]] = now + i * RIPPLE
 	pace = randf_range(0.95, 1.25)
 	salvos += 1
-	ai.combat.announced.emit("瓦勒岬砲台%s（%s）" % ["齊射　%d 門" % set_.size() if set_.size() > 1 else "開火", "射擊指揮所盯著你，打得準" if ai.spotting.directed() else ("彈著觀測中，打得準" if ai.spotting.on() else "普通通報，打不準")])
+	ai.combat.announced.emit("瓦勒岬砲台%s（%s）" % ["齊射　%d 門" % set_.size() if set_.size() > 1 else "開火", "射擊指揮所算好諸元，打得準" if exact() else "沒有人看著你，打在最後回報的位置"])
 
 func _gun(u: Unit) -> bool:
 	return u.alive and str(u.data.get("eid", "")) == "m272" and ai.brain(u) != null and Spec.armed(u, ai.brain(u).reserve)

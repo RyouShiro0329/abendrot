@@ -7,6 +7,7 @@ extends RefCounted
 
 const REPORT_AFTER := 1.0         # 發現之後隔幾秒才發報：先聽清楚命中聲，敵人也要先判斷是誰、在哪一格（主人 2026-12-29）
 const RELAY := 6.0               # 指揮中樞沒了，後方砲兵晚幾秒才收到座標
+const LIVE := 1.0                 # 這麼久以內有敵人看到座機，就算「現在有人看著」（各單位半秒看一次，遠的慢一點）
 const LOST := 10.0                 # 砲兵手上的座標也是過這麼久作廢
 
 var ai: EnemyAI
@@ -43,6 +44,10 @@ func forget() -> void:
 func fresh(rear := false) -> bool:
 	var late := _late(rear)
 	return ai.now() - late - (time if late <= 0.0 else _told().w) < LOST
+
+## 現在有沒有敵人看著座機
+func live() -> bool:
+	return ai.now() - time < LIVE
 
 ## 砲兵手上的座標是哪裡
 func where(rear := false) -> Vector3:

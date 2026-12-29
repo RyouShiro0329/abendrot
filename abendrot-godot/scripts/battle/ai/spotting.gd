@@ -9,11 +9,10 @@ extends RefCounted
 const VAGUE := 1.2                # 普通通報的座標最多差多少：爆風半徑的幾倍。實測站著不動，每一發的平均傷害剩彈著觀測的一半（44～55%）
 const SLOW := 1.5                 # 普通通報時，裝填與齊射的間隔乘幾倍
 const HOLD := 0.7                 # 看一眼算數多久：大家都是每半秒看一次
-const POSTS := {"ost": [150.0, "sch"], "fcp": [700.0, "rf"]}      # 觀測用的固定設施：看多遠、用哪個部位看
+const POSTS := {"ost": [150.0, "sch"]}      # 觀測用的固定設施：看多遠、用哪個部位看
 
 var ai: EnemyAI
 var _last := -1e9                 # 最近一次有觀測單位看著座機
-var _directed := -1e9             # 最近一次射擊指揮所看得到座機
 var _tick := 0.0
 
 ## by 正在觀測彈著（看得到座機的時候一直叫）。text＝怎麼告訴玩家；停了一陣子之後再開始，才會再說一次
@@ -31,10 +30,6 @@ func watch(by: Unit, text: String) -> void:
 func on() -> bool:
 	return ai.now() - _last < HOLD
 
-## 射擊指揮所現在看不看得到座機
-func directed() -> bool:
-	return ai.now() - _directed < HOLD
-
 func tick(dt: float) -> void:
 	_tick -= dt
 	if _tick > 0.0:
@@ -45,14 +40,9 @@ func tick(dt: float) -> void:
 	var ost := _post("ost")
 	if ost:
 		watch(ost, "前沿觀測所正在觀測彈著")
-	var fcp := _post("fcp")
-	if fcp:
-		_directed = ai.now()
-		ai.contact.seen(fcp)
 
 func stop() -> void:
 	_last = -1e9
-	_directed = -1e9
 
 ## 看得到座機的那一座設施，沒有就是 null
 func _post(eid: String) -> Unit:

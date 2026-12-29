@@ -1,7 +1,8 @@
 extends "res://tests/battle_case.gd"
 # 岸砲與指揮所（主人 2026-12-29：「感覺指揮所有點沒有存在感 岸砲也是」→「好 岸砲跟指揮所都照你說的改」）：
-# post：射擊指揮所搬到崖邊之後看得到大半個灘頭，也不擋在任何一門海岸砲的射線上。
-# salvo：指揮所還在，射得到座機的幾門一起齊射、畫面有提示；指揮所看得到座機時打得準。
+# post：射擊指揮所藏在四門砲正中央：灘頭打不到、登陸點看不到、不擋射線；弱點（計算機）只有繞到背後才打得到
+#   （主人：「放這麼外面不會一開始就被玩家直接打掉最上面的那顆」「讓他不用真的看到就好了 改為只要他存在就有效果」）。
+# salvo：指揮所還在，射得到座機的幾門一起齊射、畫面有提示；有任何敵人看著座機就打得準，沒有人看著就打在最後回報的位置。
 # alone：指揮所打掉：有訊息，各打各的、間隔變長、落點散開，觀測單位也幫不上忙。
 # relay：指揮中樞還在，後方砲兵馬上拿到座標；全部打掉就晚 6 秒，砲彈落在座機剛才的位置；前線的迫擊砲不受影響。
 # 用法：…-s tests/coast-battery.gd -- --norotate --battle --seed=3 --nocine --at=0,-430 --grace=0 --calm --allopt --part=post｜salvo｜alone｜relay
@@ -25,7 +26,7 @@ func cases() -> void:
 	bt.combat.announced.connect(func(t: String) -> void: said.append(t))
 	await seconds(0.5)
 	match DevArgs.text("part"):
-		"post": _post()
+		"post": await _post()
 		"salvo": await _salvo()
 		"alone": await _alone()
 		"relay": await _relay()
@@ -41,25 +42,49 @@ func _heal() -> void:
 
 func _post() -> void:
 	var fcp: Unit = _eid("fcp")[0]
-	var eye: Vector3 = (fcp.parts.rf as Part).center()
+	var comp: Part = fcp.parts.comp
 	var guns := _eid("m272")
-	var seen := 0
-	var all := 0
 	var shut := []
-	for x in range(-320, 601, 40):
-		for t: float in [0.1, 0.3, 0.5, 0.7]:
+	var near := INF
+	for x in range(-290, 601, 20):
+		for t: float in [0.05, 0.3, 0.5, 0.7]:
 			var p := Vector3(x, 0, lerpf(MapGeo.shore(x) + 8.0, MapGeo.cliff(x), t))
-			p.y = Gfx.height(p.x, p.z) + 3.0
-			all += 1
-			seen += int(p.distance_to(fcp.pos) < float(Spotting.POSTS.fcp[0]) and ai.line_of_sight(eye, p))
+			p.y = Gfx.height(p.x, p.z) + 3.5
+			if p.y > 12.0 + 3.5:                          # 已經爬上瓦勒岬的崖頂（高 16 公尺），不算灘頭
+				continue
+			for up: float in [2.0, 5.5]:               # 本體、屋頂的風扇
+				if ai.line_of_sight(p, fcp.pos + Vector3(0, up, 0)):
+					near = minf(near, p.distance_to(fcp.pos))
 			for g: Unit in guns:
 				var a := Vector2(g.pos.x, g.pos.z)
 				var b := Vector2(p.x, p.z)
 				var f := Vector2(fcp.pos.x, fcp.pos.z)
-				if ai.gunnery._in_arc(g, ai.brain(g), atan2(b.x - a.x, b.y - a.y)) and Geometry2D.get_closest_point_to_segment(f, a, b).distance_to(f) < 7.0:
+				if ai.gunnery._in_arc(g, ai.brain(g), atan2(b.x - a.x, b.y - a.y)) and Geometry2D.get_closest_point_to_segment(f, a, b).distance_to(f) < 9.0:
 					shut.append("(%.0f, %.0f)→(%.0f, %.0f)" % [a.x, a.y, b.x, b.y])
-	say(seen > all * 0.6, "射擊指揮所看得到大半個灘頭", "%d 點裡看得到 %d 點（%d%%）" % [all, seen, 100 * seen / all])
+	var far := 0.0                                 # 座機最遠的直射彈飛多遠
+	for k: String in Arsenal.SHELLS:
+		far = maxf(far, float(Arsenal.SHELLS[k].v) * Arsenal.SHELL_LIFE)
+	say(near > far, "灘頭打不到射擊指揮所", "灘頭看得到它的地方最近 %s，座機的砲彈最遠飛 %.0f 公尺" % ["%.0f 公尺" % near if near < INF else "一個都沒有", far])
+	var dz: Array = bt.map.info.dz
+	say(dz.all(func(d: Dictionary) -> bool: return not ai.line_of_sight(Vector3(d.p[0], Gfx.height(d.p[0], d.p[1]) + 3.5, d.p[1]), fcp.pos + Vector3(0, 5.5, 0))), "三個登陸點都看不到它", "離 %s 公尺" % [dz.map(func(d: Dictionary) -> int: return roundi(Vector2(d.p[0] - fcp.pos.x, d.p[1] - fcp.pos.z).length()))])
 	say(shut.is_empty(), "射擊指揮所沒有擋在海岸砲的射線上", "、".join(shut))
+	# 射擊計算機只有從背後（陸地那一側）的散熱口打得到
+	fcp.wake()
+	await wait(3)
+	var space := fcp.get_world_3d().direct_space_state
+	var open := {true: 0, false: 0}
+	for r: float in [15.0, 30.0, 60.0, 100.0]:
+		for k in 36:
+			var a := TAU * k / 36.0
+			var p := fcp.pos + Vector3(sin(a), 0, cos(a)) * r
+			p.y = Gfx.height(p.x, p.z) + 3.5
+			for o: Vector2 in [Vector2(-1.4, 0), Vector2(0, 0), Vector2(1.4, 0), Vector2(0, 0.5)]:
+				var q := comp.center() + Basis(Vector3.UP, fcp.yaw) * Vector3(o.x, o.y, 0)
+				var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, q + (q - p).normalized() * 1.5))
+				if h and (h.collider as Object).get_meta("part", null) == comp:
+					open[absf(angle_difference(a, fcp.yaw + PI)) < PI * 0.5] += 1
+					break
+	say(open[true] >= 24 and open[false] == 0, "計算機只有從背後的散熱口打得到", "背後那半圈 72 個位置打得到 %d 個，朝海那半圈 %d 個" % [open[true], open[false]])
 
 # ───────────── 齊射 ─────────────
 
@@ -110,17 +135,20 @@ func _salvo() -> void:
 	var gaps := range(1, sets.size()).map(func(i: int) -> float: return sets[i][0] - sets[i - 1][0])
 	say(got.size() == 16 and sets.size() == 4 and sets.all(func(g: Array) -> bool: return g.size() == 4 and g[-1] - g[0] < 2.0), "指揮所還在：四門一起齊射", "%d 發分成 %d 輪，每輪 %s 發" % [got.size(), sets.size(), sets.map(func(g: Array) -> int: return g.size())])
 	say(gaps.all(func(g: float) -> bool: return g > 27.0 and g < 46.0), "兩輪之間照原本的裝填時間", "間隔 %s 秒" % [gaps.map(func(g: float) -> int: return roundi(g))])
-	say(ai.spotting.directed(), "指揮所看得到座機", "離 %.0f 公尺" % (_eid("fcp")[0] as Unit).pos.distance_to(me.pos))
+	var fcp: Unit = _eid("fcp")[0]
+	say(ai.coast.exact() and not ai.line_of_sight(fcp.pos + Vector3(0, 5.5, 0), me.hull().center()), "指揮所自己看不到座機，有別的敵人看著就算得準", "離 %.0f 公尺" % fcp.pos.distance_to(me.pos))
 	var banners := said.filter(func(t: String) -> bool: return t.begins_with("瓦勒岬砲台齊射　4 門"))
 	say(banners.size() == 4 and MessageFilter.shows(banners[0]) and "打得準" in banners[0], "每一輪都有橫幅，不會被訊息過濾擋掉", str(said))
 	print("（平均偏離 %.1f 公尺）" % _off(got))
+	ai.contact.time = ai.now() - 2.0
+	say(ai.reported() and not ai.coast.exact(), "跟丟之後：手上還有座標，但是打不準", "")
 
 func _alone() -> void:
 	var fcp: Array = _eid("fcp")
 	_field(_eid("m272") + fcp)
 	var led := await _shots(12, false)
 	said.clear()
-	bt.combat.break_part((fcp[0] as Unit).parts.rf, Vector3.UP)
+	bt.combat.break_part((fcp[0] as Unit).parts.comp, Vector3.UP)
 	await seconds(1.0)
 	var told := said.filter(func(t: String) -> bool: return t.begins_with("瓦勒岬砲台失去射擊指揮"))
 	say(told.size() == 1 and MessageFilter.shows(told[0]), "指揮所打掉：畫面有訊息", str(told))

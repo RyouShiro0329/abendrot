@@ -179,7 +179,7 @@ static func specs(u: Unit, armor: Vector4) -> Array:
 		rows.append(["裝甲", "正面 %d　側面 %d　背面 %d　頂面 %d" % [int(armor.x), int(armor.y), int(armor.z), int(armor.w)] if _faced(u, hull) else "%d" % int(hull.armor)])
 	var sp: Dictionary = u.data.get("sp") if u.data.get("sp") is Dictionary else {}
 	if sp.has("mode"):
-		rows.append(["武器", str(MODE.get(str(sp.mode), str(sp.mode)))])
+		rows.append(["武器", "不開火" if str(sp.mode) == "obs" and float(sp.get("see", 0.0)) <= 0.0 else str(MODE.get(str(sp.mode), str(sp.mode)))])
 	if float(sp.get("rng", 0.0)) > 0.0:
 		rows.append(["射程", ("%d～%d 公尺" % [int(sp.min), int(sp.rng)]) if float(sp.get("min", 0.0)) > 0.0 else "%d 公尺" % int(sp.rng)])
 	if float(sp.get("pen", 0.0)) > 0.0:
