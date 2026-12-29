@@ -92,7 +92,7 @@ static func worth(u: Unit) -> Array:
 		var p: Part = u.parts[k]
 		if not p.alive or p.main:
 			continue
-		if ["key", "gun", "brain", "tur", "feed"].has(roles.get(k, "")) or ARMS.has(k):
+		if ["key", "gun", "brain", "tur", "feed"].has(roles.get(k, "")) or ARMS.has(k) or p.flag("weapon"):
 			arms.append(k)
 		elif k == "eng" or k == "amm" or roles.get(k, "") == "pow" or VITAL.any(func(f: String) -> bool: return p.flag(f)):
 			vital.append(k)

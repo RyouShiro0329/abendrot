@@ -168,6 +168,7 @@
 | `tools/blender/kit.py` | Blender 建模共用工具（收集三角形、算法線與環境遮蔽、匯出） |
 | `tools/blender/boats.py` | 登陸艇（完好與殘骸）、跳板、補給雪橇的模型；轉檔用 `tools/import_flora.gd -- boats`，成品在 `assets/boats/`（**產生出來的，不手改**） |
 | `tools/blender/ships.py`、`ships_kit.py` | 外海的兩艘戰艦（俾斯麥號、羅德尼號，尺寸與年份寫在檔頭）；`ships_kit.py` 是艦體、砲管、高射砲、小艇等零件的做法。轉檔用 `tools/import_flora.gd -- ships`，成品在 `assets/ships/`（**產生出來的，不手改**） |
+| `tools/blender/ships.py -- --fine`、`ships_guns.py`、`tools/import_warships.gd` | 參戰的戰艦（110 與 95 公尺，四、五十個部位）：和過場的小版同一份尺寸，成品是 `assets/units/bismarck.scn`、`rodney.scn`（**產生出來的，不手改**）；部位名稱、耐久、仰角、射界寫在 `import_warships.gd`。改完要重跑 `tools/bake_aim.gd -- bismarck rodney`。執行時的程式是 `scripts/units/warship.gd`；還沒排進任何地圖 |
 | `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`railway.py`、`tools/import_flora.gd` | 植被、障礙物、房屋、鐵路與橋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/`、`assets/railway/`。每次產生都會跑模型檢查（面朝內、破口） |
 | `tools/blender/turntable.py` | 列車砲轉車台會轉的鋼梁橋；轉檔用 `tools/import_flora.gd -- turntable`，成品在 `assets/turntable/`（**產生出來的，不手改**） |
 | `tools/blender/gunsite.py` | 列車砲陣地的配套設施（彈體庫、裝藥庫、送彈台車、吊臂、配電房、射擊指揮掩體、照明桿、偽裝網、備用砲管、沙包、庫房殘骸）；轉檔用 `tools/import_flora.gd -- gunsite`，成品在 `assets/gunsite/`（**產生出來的，不手改**） |

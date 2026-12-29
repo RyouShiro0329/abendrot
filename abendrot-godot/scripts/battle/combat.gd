@@ -18,7 +18,7 @@ signal hit(unit: Unit)
 var last_hit := {}
 
 const SHOCK := 0.12                  # 打在外掛部位的傷害，另外有這麼多會傳到車體
-const STATIC_ARMOR := "agkqryoj"     # 這些種類的車體不分正面側面，一律用部位自己的裝甲值
+const STATIC_ARMOR := "agkqryojf"    # 這些種類的車體不分正面側面，一律用部位自己的裝甲值
 
 var fx: Fx
 var map: GameMap
@@ -296,6 +296,7 @@ func _detach(p: Part, mi: MeshInstance3D, vel: Vector3) -> void:
 	if p.unit.is_player:
 		_tear(p, mi, vel)
 		return
+	p.unit.unhook(mi)
 	for c in mi.get_children():
 		if c is StaticBody3D:
 			p.unit.hit_rids.erase(c.get_rid())
@@ -393,7 +394,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 	var out := c - u.pos
 	out.y = 0.0
 	out = out.normalized() if out.length() > 0.01 else Vector3(dir.x, 0, dir.z).normalized()
-	var vel := func() -> Vector3: return out * randf_range(2, 5) + Vector3(randf_range(-1, 1), randf_range(4, 7), randf_range(-1, 1))
+	var vel := func() -> Vector3: return u.toss(p, out)
 	fx.splinter(c, 8, _tone(u), 5.0)
 	Sound.i.rubble(c)
 	fx.sparks(c, 14, out)
@@ -585,7 +586,13 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 					noted.emit(u.hull().center(), "油料起火　殉爆", "r")
 					kill(u, true))
 	else:
-		if Hanging.carries_gun(p):
+		if p.info.has("blast"):                       # 裝著待發彈的大砲塔：炸開
+			fx.boom(c, float(p.info.blast))
+		if p.flag("weld"):                            # 戰艦的上層建築：和船焊在一起，燒黑留在原地、照樣擋砲彈；架在上面的砲與測距儀震落
+			p.set_burn(0.8)
+			for q in Hanging.parts(p):
+				_come_off(q, vel)
+		elif Hanging.carries_gun(p):
 			_seize(p)
 		elif Hanging.room(p):
 			_seize(p, 0.6)
@@ -627,6 +634,8 @@ func _armed(u: Unit) -> bool:
 			return Spec.armed(u, b.reserve if b else 0)
 		"r", "y", "o", "j", "i", "b":
 			return true
+		"f":
+			return (u as Warship).armed()
 		"n", "w":
 			return _alive(u, "tur") and _alive(u, "gun")
 		"d":

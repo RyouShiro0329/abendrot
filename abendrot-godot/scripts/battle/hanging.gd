@@ -18,7 +18,7 @@ const WITH := {
 static func parts(p: Part) -> Array[Part]:
 	var out: Array[Part] = []
 	var file := p.unit.scene_file_path.get_file().get_basename()
-	for k: String in (WITH.get(file, {}) as Dictionary).get(p.key, []):
+	for k: String in (WITH.get(file, {}) as Dictionary).get(p.key, p.info.get("bears", [])):      # 戰艦的名單由轉檔工具照模型排好，寫在部位資料的 bears
 		var q: Part = p.unit.parts.get(k)
 		if q and q.alive:
 			out.append(q)
