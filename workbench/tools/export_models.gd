@@ -33,7 +33,7 @@ func _run(only: Array) -> void:
 			list.append(row)
 	for group: Array in SCENERY:
 		for f in DirAccess.get_files_at("res://assets/%s" % group[0]):
-			if f.ends_with(".res") and (only.is_empty() or only.has(f.get_basename())) and not SKIP.has(f.get_basename()):
+			if f.ends_with(".res") and (only.is_empty() or only.has(f.get_basename())) and not SKIP.has(f.get_basename()) and (group[0] != "ships" or Battleship.CLASSES.has(f.get_basename())):
 				var m: Resource = load("res://assets/%s/%s" % [group[0], f])
 				if m is ArrayMesh:
 					list.append(_prop(group, f.get_basename(), m))
@@ -44,9 +44,9 @@ func _run(only: Array) -> void:
 	quit()
 
 # ---- 場景物件：資料夾、放在哪一組 ----
-const SCENERY := [["flora", "植物"], ["houses", "房屋"], ["manor", "莊園"], ["railway", "鐵路"], ["obstacles", "障礙物"], ["gunsite", "砲兵陣地"], ["turntable", "轉車台"], ["boats", "船艦"]]
+const SCENERY := [["flora", "植物"], ["houses", "房屋"], ["manor", "莊園"], ["railway", "鐵路"], ["obstacles", "障礙物"], ["gunsite", "砲兵陣地"], ["turntable", "轉車台"], ["boats", "船艦"], ["ships", "船艦"]]
 const SKIP := ["grass"]
-const NAMES := {"apple": "蘋果樹", "bush": "灌木", "grove": "樹叢", "hedge": "樹籬", "hedge_oak": "長橡樹的樹籬", "hedge_s": "短樹籬", "oak": "橡樹", "poplar": "白楊", "barn": "穀倉", "church": "教堂", "cottage": "農舍", "house": "民房", "longhouse": "長屋", "ruin": "房屋廢墟", "stone_wall": "石牆", "windmill": "風車", "fountain": "噴泉", "staff_car": "指揮車", "truck": "卡車", "ammo_bunker": "彈藥庫", "bridge_side": "鐵路橋側梁", "buffer_stop": "軌道止擋", "causeway_rail": "堤道護欄", "crates": "木箱", "gate_pillar": "門柱", "goods_shed": "貨倉", "platform": "月台", "rail_track": "鐵軌", "signal": "號誌桿", "station": "車站", "wagon_box": "棚車", "wagon_flat": "平車", "water_tower": "水塔", "at_wall": "反戰車牆", "belgian_gate": "比利時門", "dragon_tooth": "龍齒", "hedgehog": "捷克刺蝟", "mine_sign": "地雷警告牌", "ramp": "斜木架", "stake": "木樁", "stake_mine": "綁地雷的木樁", "wire": "鐵絲網", "camo_net": "偽裝網", "charge_cart": "藥包車", "charge_magazine": "藥包庫", "drive_house": "驅動機房", "fire_control": "射控所", "jib_crane": "旋臂吊車", "lamp_post": "燈柱", "magazine_ruin": "彈藥庫殘骸", "sandbags": "沙包", "shell_cart": "砲彈車", "shell_magazine": "砲彈庫", "spare_barrel": "備用砲管", "bridge": "轉車台橋面", "lcm_hull": "登陸艇艇身", "lcm_ramp": "登陸艇跳板", "lcm_sled": "登陸艇滑橇", "lcm_wreck": "登陸艇殘骸", "ship_cruiser": "巡洋艦", "ship_destroyer": "驅逐艦"}
+const NAMES := {"apple": "蘋果樹", "bush": "灌木", "grove": "樹叢", "hedge": "樹籬", "hedge_oak": "長橡樹的樹籬", "hedge_s": "短樹籬", "oak": "橡樹", "poplar": "白楊", "barn": "穀倉", "church": "教堂", "cottage": "農舍", "house": "民房", "longhouse": "長屋", "ruin": "房屋廢墟", "stone_wall": "石牆", "windmill": "風車", "fountain": "噴泉", "staff_car": "指揮車", "truck": "卡車", "ammo_bunker": "彈藥庫", "bridge_side": "鐵路橋側梁", "buffer_stop": "軌道止擋", "causeway_rail": "堤道護欄", "crates": "木箱", "gate_pillar": "門柱", "goods_shed": "貨倉", "platform": "月台", "rail_track": "鐵軌", "signal": "號誌桿", "station": "車站", "wagon_box": "棚車", "wagon_flat": "平車", "water_tower": "水塔", "at_wall": "反戰車牆", "belgian_gate": "比利時門", "dragon_tooth": "龍齒", "hedgehog": "捷克刺蝟", "mine_sign": "地雷警告牌", "ramp": "斜木架", "stake": "木樁", "stake_mine": "綁地雷的木樁", "wire": "鐵絲網", "camo_net": "偽裝網", "charge_cart": "藥包車", "charge_magazine": "藥包庫", "drive_house": "驅動機房", "fire_control": "射控所", "jib_crane": "旋臂吊車", "lamp_post": "燈柱", "magazine_ruin": "彈藥庫殘骸", "sandbags": "沙包", "shell_cart": "砲彈車", "shell_magazine": "砲彈庫", "spare_barrel": "備用砲管", "bridge": "轉車台橋面", "lcm_hull": "登陸艇艇身", "lcm_ramp": "登陸艇跳板", "lcm_sled": "登陸艇滑橇", "lcm_wreck": "登陸艇殘骸", "ship_bismarck": "俾斯麥號戰艦", "ship_rodney": "羅德尼號戰艦"}
 
 ## 檔名 → 中文名；_a、_b、_c 是同一種的不同樣子
 func _title(file: String) -> String:
@@ -56,13 +56,28 @@ func _title(file: String) -> String:
 	return "%s %s" % [NAMES.get(file.left(-2), file.left(-2)), ["甲", "乙", "丙"][i]] if i >= 0 else file
 
 func _prop(group: Array, name: String, mesh: ArrayMesh) -> Dictionary:
+	var pieces: Array[Array] = [[name, mesh, Transform3D.IDENTITY]]
+	if Battleship.CLASSES.has(name):         # 戰艦的主砲塔、砲管是分開的模型：照遊戲裡的位置組回去
+		var ship := Battleship.new(name)
+		pieces = ship.parts()
+		ship.free()
+	var nodes := []
 	var meshes := []
+	var index := {}
 	var blob := PackedByteArray()
-	_mesh(mesh, meshes, blob)
-	var box := mesh.get_aabb()
-	var head := {"file": name, "name": _title(name), "nodes": [{"n": name, "p": -1, "t": _flat(Transform3D.IDENTITY), "m": 0, "c": 0, "k": ""}], "pals": [PackedInt32Array(ModelKit.AIR)], "meshes": meshes, "parts": {}, "prop": true}
+	var box := AABB()
+	var tri := 0
+	for p: Array in pieces:
+		if not index.has(p[1]):
+			index[p[1]] = meshes.size()
+			_mesh(p[1], meshes, blob)
+		var b: AABB = p[2] * (p[1] as Mesh).get_aabb()
+		box = b if nodes.is_empty() else box.merge(b)
+		nodes.append({"n": p[0], "p": -1, "t": _flat(p[2]), "m": index[p[1]], "c": 0, "k": ""})
+		tri += _tris(p[1])
+	var head := {"file": name, "name": _title(name), "nodes": nodes, "pals": [PackedInt32Array(ModelKit.AIR)], "meshes": meshes, "parts": {}, "prop": true}
 	_save(name, head, blob)
-	return {"file": name, "name": _title(name), "cat": "land", "group": group[1], "gen": 0, "role": "", "tri": _tris(mesh), "size": [snappedf(box.size.x, 0.1), snappedf(box.size.y, 0.1), snappedf(box.size.z, 0.1)]}
+	return {"file": name, "name": _title(name), "cat": "land", "group": group[1], "gen": 0, "role": "", "tri": tri, "size": [snappedf(box.size.x, 0.1), snappedf(box.size.y, 0.1), snappedf(box.size.z, 0.1)]}
 
 func _unit(e: Dictionary) -> Dictionary:
 	var u: Unit = (load("res://assets/units/%s.scn" % e.file) as PackedScene).instantiate()

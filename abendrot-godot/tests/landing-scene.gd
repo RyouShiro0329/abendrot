@@ -1,7 +1,7 @@
 extends "res://tests/battle_case.gd"
 # 開場搶灘過場與登陸艇（battle/landing*.gd、battle/craft_run.gd、world/landing_craft.gd）。
 # 用法：godot --headless --fixed-fps 30 --path abendrot-godot -s tests/landing-scene.gd -- --norotate --battle --dz=0 [--case=scene|leave|skip|odds]
-# --case=scene 從頭演到尾：鏡頭順序、船速、船浮在水面、座機站在甲板上、不擦到船舷
+# --case=scene 從頭演到尾：鏡頭順序、船速、船浮在水面、座機站在甲板上、不擦到船舷；外海的戰艦浮在水上、砲塔朝岸、火光從砲口出來
 # --case=leave 演完之後：旁邊的船推下補給、退灘離開，座機那艘也開走，船和船、障礙物不相撞
 # --case=skip 每個鏡頭按跳過都要能正常開始
 # --case=odds 海岸砲打中登陸艇的機會和舊版一樣
@@ -31,6 +31,8 @@ func _scene() -> void:
 	var frames := 0
 	var walls := LandingCraft.HINGE.y + 1.6
 	var guards := 0
+	var fleet := {}                    # 外海的戰艦：每艘一筆，記整段過場裡最差的情況
+	_battery(land.fleet.ships)
 	while land.active and t < 40.0:
 		await process_frame
 		t += 1.0 / 30.0
@@ -43,6 +45,8 @@ func _scene() -> void:
 		last = c.position
 		lift = maxf(lift, absf(c.position.y))
 		guards += 1 if bt.ai.is_safe() else 0
+		if land.fleet.ships and Warships.SPOTS.has(land.scene):
+			_watch(land.fleet.ships, land.scene, fleet)
 		frames += 1
 		if land._ramp_down < 0.2:
 			for l in me._legs:
@@ -60,6 +64,13 @@ func _scene() -> void:
 	say(t > 18.0 and t < 24.0, "全長約 21 秒", "%.1f 秒" % t)
 	say(top <= CraftRun.CRUISE + 0.3, "船速不超過真實登陸艇的 11 節", "最快 %.1f 節" % (top * KNOTS))
 	say(lift < 0.2, "船浮在水面上", "上下最多 %.2f 公尺" % lift)
+	say(fleet.size() == Warships.LINE.size(), "外海擺著每一艘戰艦", "、".join(fleet.keys()))
+	for ship: String in fleet:
+		var f: Dictionary = fleet[ship]
+		say(f.keel < -0.3 and f.bob < 0.1, "%s：船底一直在水面下，沒有懸空" % ship, "船底最高 %.2f 公尺、起伏 %.2f 公尺" % [f.keel, f.bob])
+		say(f.shore > 0.8 and f.wings > 0.95, "　主砲塔、朝岸那一舷的副砲塔都對著岸", "主砲 %.2f、副砲 %.2f（1 是正對著岸）" % [f.shore, f.wings])
+		say(f.shots > 0 and f.guns > 0.95, "　每次開砲，砲管都已經抬到該有的仰角", "%d 次，最低抬到 %.0f%%" % [f.shots, f.guns * 100.0])
+		say(f.seen > 45, "　過場鏡頭看得到", "在畫面裡 %.1f 秒" % (f.seen / 30.0))
 	var drawn: Terrain = Gfx.terrain
 	var bad := 0
 	for i in range(0, drawn.data.nx, 7):
@@ -76,6 +87,59 @@ func _scene() -> void:
 	say(land.fleet.runs.filter(func(r: CraftRun) -> bool: return r.burning).size() == 1, "船隊有一艘中彈", "%d 艘裡" % land.fleet.runs.size())
 	var cam: Camera3D = bt.view.camera
 	say(not me.riding() and me.pos.y > 0.0 and is_equal_approx(cam.near, 2.0) and is_equal_approx(cam.far, PixelView.FAR) and bt.hud.cine == "", "結束後座機踩在沙灘上、鏡頭與介面恢復", "高 %.2f 公尺" % me.pos.y)
+
+## 戰艦的零件對不對得上：砲塔坐在座圈上，砲口、火光、砲彈都在砲管的最前端，開砲時砲管往後縮
+func _battery(fleet: Warships) -> void:
+	for ship in fleet.ships:
+		var hull: PackedVector3Array = ship._part("").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var gap := 0.0                 # 砲塔和座圈頂差多少
+		for at: Vector3 in ship.spec.seats:
+			var near := INF
+			for v in hull:
+				if Vector2(v.x - at.x, v.z - at.z).length() < 1.3 and v.y > at.y - 0.3:
+					near = minf(near, absf(v.y - at.y))
+			gap = maxf(gap, near)
+		say(gap < 0.03, "%s：砲塔坐在座圈上" % ship.kind, "最多差 %.3f" % gap)
+		var tip := 0.0                 # 砲管網格最前面在哪
+		for v: Vector3 in ship._part("_gun").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			tip = maxf(tip, v.z)
+		var off := 0.0
+		var back := INF
+		for i in ship.bearing.size():
+			for j in ship.spec.bores.size():
+				var mouth: Vector3 = ship.global_transform * ship.barrel(i, j) * Vector3(0, 0, tip)
+				var before: int = bt.fx.particles._fresh.size()
+				fleet._fire(ship, i, j)
+				var made: Array = bt.fx.particles._fresh.slice(before)
+				var hot := made.filter(func(d: Particles.Dot) -> bool: return d.kind in [2, 3])
+				off = maxf(off, INF if hot.size() != 2 else 0.0)
+				for d: Particles.Dot in hot:                      # 火舌往砲口前面挪一點點，只能在砲管的延長線上
+					var ahead: Vector3 = d.pos - mouth
+					off = maxf(off, ahead.length() if ahead.length() < 0.05 else ahead.slide(ship.aim(i)).length() + maxf(0.0, ahead.length() - 1.0))
+				ship._kick[i * ship.spec.bores.size() + j] = 0.1
+				back = minf(back, (ship.barrel(i, j).origin - ship.cradle(i).origin).dot(-ship.cradle(i).basis.z))
+				ship._kick[i * ship.spec.bores.size() + j] = 99.0
+		ship._since.fill(99.0)                                    # 剛才是試射，不算這艘船真的開過砲
+		say(off < 0.05, "　火光和砲彈從每一根砲管的砲口出來", "最多偏 %.3f" % off)
+		say(back > 0.2, "　開砲時砲管往後縮", "%.2f" % back)
+
+func _watch(fleet: Warships, scene: String, out: Dictionary) -> void:
+	var cam: Camera3D = bt.view.camera
+	for ship in fleet.ships:
+		var f: Dictionary = out.get_or_add(ship.kind, {keel = -INF, bob = 0.0, shore = INF, guns = INF, wings = INF, shots = 0, seen = 0})
+		f.keel = maxf(f.keel, ship.position.y + ship._part("").get_aabb().position.y)
+		f.bob = maxf(f.bob, absf(ship.position.y))
+		for i in ship.bearing.size():
+			f.shore = minf(f.shore, ship.aim(i).z)
+			if ship._since[i] < 0.05:                       # 這一幀才開的砲；裝填時砲管本來就會放低
+				f.shots += 1
+				f.guns = minf(f.guns, ship.pitch[i] / float(ship.spec.lay))
+		var facing: Array = range(ship._side.size()).map(func(i: int) -> float: return (ship.global_basis * ship.wing(i).basis.z).z)
+		facing.sort()
+		f.wings = minf(f.wings, facing[-3])                   # 朝岸的三座
+		var p := cam.global_transform.affine_inverse() * ship.global_position
+		if p.z < 0.0 and absf(p.x / p.z) < tan(deg_to_rad(cam.fov) * 0.5) * 20.0 / 9.0 and scene != "well":
+			f.seen += 1
 
 func _leave() -> void:
 	var land: Landing = bt.landing

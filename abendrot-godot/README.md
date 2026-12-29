@@ -79,14 +79,15 @@
 | `scripts/battle/flak.gd` | 敵方防空砲打友軍支援機：一門砲一次顧一個目標、要先轉過去、打前置點 |
 | `scripts/battle/landing.gd` | 開場搶灘過場的流程：鏡頭的先後、座機上船與下船、跳過、結束後交出操作 |
 | `scripts/battle/landing_cams.gd` | 搶灘過場的鏡頭：站哪裡、看哪裡、視角、看多遠 |
-| `scripts/battle/landing_fleet.gd` | 搶灘過場裡旁邊一起衝灘的船隊、外海的軍艦、哪一艘中彈 |
+| `scripts/battle/landing_fleet.gd` | 搶灘過場裡旁邊一起衝灘的船隊、外海的戰艦、哪一艘中彈 |
 | `scripts/battle/landing_fire.gd` | 搶灘過場裡打過來的火力：海岸砲落彈、水柱、跳板放下後的機槍 |
 | `scripts/battle/landing_stage.gd` | 過場時從海上看不到的東西先不畫，結束後放回來 |
 | `scripts/battle/craft_run.gd` | 一艘登陸艇的全程：開進來、放跳板、推補給、退灘、掉頭離開；中彈就漂上岸變殘骸 |
 | `scripts/battle/mines.gd` | 灘頭的地雷 |
 | `scripts/battle/beach_ambience.gd` | 灘頭氣氛：落彈、燃燒殘骸、後續波次的登陸艇 |
 | `scripts/world/landing_craft.gd` | 登陸艇：載入模型、擺在水面上、收放跳板與鋼索、浪花、站在甲板上的高度、擱淺後擋路 |
-| `scripts/world/warships.gd` | 外海軍艦的剪影與齊射 |
+| `scripts/world/warships.gd` | 搶灘過場外海的俾斯麥號、羅德尼號：每個鏡頭擺在哪、什麼時候齊射、砲口的火光與砲彈 |
+| `scripts/world/battleship.gd` | 一艘戰艦：艦體、會轉的砲塔、會抬會後座的砲管、副砲塔（同一種零件一次畫完） |
 | `shaders/wake.gdshader` | 船頭浪與尾浪（畫在水面上） |
 | `scripts/render/model_kit.gd` | 用模型檔直接組出不是單位的東西（支援飛機、補給箱） |
 | `scripts/battle/ai/beach_fire.gd` | 灘頭預先標定火力：登陸時的機槍掃射與迫擊砲落彈 |
@@ -165,7 +166,8 @@
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
 | `tools/import_map.gd`、`bake_minimap.gd` | 把 `tools/map/build_map.py` 的成品轉成 Godot 的地圖檔；畫小地圖底圖 |
 | `tools/blender/kit.py` | Blender 建模共用工具（收集三角形、算法線與環境遮蔽、匯出） |
-| `tools/blender/boats.py` | 登陸艇（完好與殘骸）、跳板、補給雪橇、軍艦的模型；轉檔用 `tools/import_flora.gd -- boats`，成品在 `assets/boats/`（**產生出來的，不手改**） |
+| `tools/blender/boats.py` | 登陸艇（完好與殘骸）、跳板、補給雪橇的模型；轉檔用 `tools/import_flora.gd -- boats`，成品在 `assets/boats/`（**產生出來的，不手改**） |
+| `tools/blender/ships.py`、`ships_kit.py` | 外海的兩艘戰艦（俾斯麥號、羅德尼號，尺寸與年份寫在檔頭）；`ships_kit.py` 是艦體、砲管、高射砲、小艇等零件的做法。轉檔用 `tools/import_flora.gd -- ships`，成品在 `assets/ships/`（**產生出來的，不手改**） |
 | `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`railway.py`、`tools/import_flora.gd` | 植被、障礙物、房屋、鐵路與橋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/`、`assets/railway/`。每次產生都會跑模型檢查（面朝內、破口） |
 | `tools/blender/turntable.py` | 列車砲轉車台會轉的鋼梁橋；轉檔用 `tools/import_flora.gd -- turntable`，成品在 `assets/turntable/`（**產生出來的，不手改**） |
 | `tools/blender/gunsite.py` | 列車砲陣地的配套設施（彈體庫、裝藥庫、送彈台車、吊臂、配電房、射擊指揮掩體、照明桿、偽裝網、備用砲管、沙包、庫房殘骸）；轉檔用 `tools/import_flora.gd -- gunsite`，成品在 `assets/gunsite/`（**產生出來的，不手改**） |

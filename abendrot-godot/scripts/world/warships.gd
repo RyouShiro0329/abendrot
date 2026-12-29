@@ -1,48 +1,95 @@
 class_name Warships
 extends Node3D
-## 搶灘過場的遠景：外海的軍艦側舷對著岸，輪流朝內陸開砲。只在過場時存在，演完就整組拿掉。
-## 模型是縮小的（tools/blender/boats.py）：巡洋艦 39 公尺、擺在 270 公尺外，看起來像 1.3 公里外的 190 公尺大船。
+## 搶灘過場的遠景：外海的俾斯麥號與羅德尼號側舷對著岸，輪流朝內陸齊射。只在過場時存在，演完就整組拿掉。
+## 船是縮小的（tools/blender/ships.py）：251 公尺的俾斯麥縮成 51 公尺、擺在鏡頭外 130～250 公尺，看起來像在 640～1200 公尺外。
+## 船怎麼組、砲塔怎麼轉在 world/battleship.gd；這裡只管擺在哪裡、什麼時候開砲、砲口的火光與砲彈。
+## 鏡頭每次換位置，船就跟著重新擺到看得到的地方；同一個鏡頭裡船不動，只隨浪起伏。
 
-const LINE := [["ship_cruiser", 62.0, 262.0, 1.35], ["ship_cruiser", -46.0, 280.0, 1.7], ["ship_destroyer", 14.0, 226.0, 1.5], ["ship_destroyer", 112.0, 240.0, -1.45], ["ship_destroyer", -104.0, 236.0, 1.7], ["ship_cruiser", 168.0, 290.0, -1.75]]
-const SIZE := 1.5
-const MUZZLE := {"ship_cruiser": Vector3(0, 2.3, 7.5), "ship_destroyer": Vector3(0, 1.2, 4.8)}      # 前後主砲塔的位置（模型座標）
+const LINE := [["ship_bismarck", 1.5], ["ship_rodney", -1.62]]      # 哪一艘、船頭朝哪裡（±1.57 是正側舷對岸）
+## 每個鏡頭裡兩艘船各擺在哪：[鏡頭正前方偏左（負）或偏右（正）幾度, 離鏡頭幾公尺]。挑登陸艇和障礙物之間看得到海平面的地方；朝岸上看的鏡頭不用管
+const SPOTS := {"sea": [[-27.0, 132.0], [-11.0, 200.0]], "shore": [[-9.8, 230.0], [10.2, 230.0]], "bow": [[37.0, 200.0], [53.0, 250.0]], "walk": [[-50.0, 230.0], [-35.0, 140.0]]}
+const EVERY := Vector2(1.7, 2.15)        # 隔幾秒換下一艘齊射
+const RIPPLE := Vector2(0.2, 0.32)       # 一次齊射裡，下一座砲塔晚多久：各砲塔依序打，不是同一瞬間
+const STAGGER := 0.05                    # 同一座砲塔裡，下一根砲管晚多久
+const FOAM := Color(0.92, 0.95, 0.95)
+const SPEED := 155.0                     # 砲彈（畫面上的）飛多快
 
 var fx: Fx
-var _next := 0.5
+var ships: Array[Battleship] = []
+var _next := 0.4
+var _turn := 1                           # 上一艘打的是誰：俾斯麥先打，海面那個鏡頭一開始就看得到它
+var _scene := ""
+var _queue: Array[Array] = []            # 還沒打的砲管：[幾秒後, 哪艘船, 第幾座砲塔, 第幾根]
+var _t := 0.0
 
-func _init(effects: Fx, x: float, z: float) -> void:
+func _init(effects: Fx) -> void:
 	fx = effects
-	var surface := ShaderMaterial.new()
-	surface.shader = Gfx.UNIT_SHADER
 	for s: Array in LINE:
-		var mi := MeshInstance3D.new()
-		mi.mesh = load("res://assets/boats/%s.res" % s[0])
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = Vector3(x + s[1], 0, z - s[2])
-		mi.rotation.y = s[3]
-		mi.scale = Vector3.ONE * SIZE
-		mi.set_meta("ship", s[0])
-		Gfx.dress(mi, surface, Gfx.ident_material(Gfx.next_obj(), 0.0))
-		add_child(mi)
+		var ship := Battleship.new(s[0])
+		ship.rotation.y = s[1]
+		add_child(ship)
+		ships.append(ship)
+
+## 換到這個鏡頭了：擺好船，砲塔對著岸
+func sight(scene: String, cam: Camera3D) -> void:
+	if scene == _scene:
+		return
+	_scene = scene
+	if not SPOTS.has(scene):
+		return
+	var ahead := -cam.global_basis.z
+	for i in ships.size():
+		var a := atan2(ahead.x, -ahead.z) + deg_to_rad(SPOTS[scene][i][0])
+		var far: float = SPOTS[scene][i][1]
+		ships[i].position = Vector3(cam.global_position.x + sin(a) * far, 0, cam.global_position.z - cos(a) * far)
+		ships[i].lay_on(Vector3(0, 0, 1), true)
 
 func _process(dt: float) -> void:
+	_t += dt
+	for i in ships.size():               # 幾萬噸的船在長浪裡只會很慢、很小地起伏
+		ships[i].position.y = sin(_t * 0.55 + i * 2.1) * 0.05
+		ships[i].rotation.z = sin(_t * 0.42 + i * 1.3) * 0.007
 	_next -= dt
-	if _next > 0.0:
-		return
-	_next = randf_range(0.3, 0.8)
-	_salvo(get_child(randi() % get_child_count()))
+	if _next <= 0.0:
+		_next = randf_range(EVERY.x, EVERY.y)
+		_turn = (_turn + 1) % ships.size()
+		var wait := 0.0
+		for i in ships[_turn].bearing.size():
+			for j in ships[_turn].spec.bores.size():
+				_queue.append([wait + j * STAGGER, ships[_turn], i, j])
+			wait += randf_range(RIPPLE.x, RIPPLE.y)
+	for q in _queue.duplicate():
+		q[0] -= dt
+		if q[0] <= 0.0:
+			_queue.erase(q)
+			_fire(q[1], q[2], q[3])
 
-## 一次齊射：砲塔轉到岸這一側，火光、往內陸飛的砲彈、晚到的砲聲
-func _salvo(ship: MeshInstance3D) -> void:
-	var m: Vector3 = MUZZLE[ship.get_meta("ship")]
-	for end: float in [1.0, -1.0]:
-		var p := ship.to_global(Vector3(m.x, m.y, m.z * end)) + Vector3(0, 0, 2.4)
-		var star := fx.dot(p, Vector3.ZERO, 9.0, Color(1, 0.62, 0.22), 0.14, 1)
-		star.fade = false
-		var tongue := fx.dot(p, Vector3(0, 2.0, 14.0), 4.2, Color(1, 0.6, 0.2), 0.34, 3)
-		tongue.grow = 1.2
-		var shell := fx.dot(p, Vector3(randf_range(-12, 12), 38.0, 150.0), 0.5, Color(1, 0.75, 0.4), 3.2, 2)
-		shell.gravity = -22.0
-		shell.stretch = 2.2
-		shell.fade = false
+## 一根砲管開砲：砲口噴火、砲管後座、往內陸飛的砲彈。蓋過整座砲塔的閃光、一小團順風的煙、海面的白浪和砲聲，一座砲塔只算一次
+func _fire(ship: Battleship, i: int, j: int) -> void:
+	var dir := ship.aim(i)
+	var p := ship.muzzles(i)[j]
+	var tongue := fx.dot(p + dir * 0.8, dir * 15.0, 2.6, Color(1, 0.6, 0.2), 0.32, 3)
+	tongue.grow = 1.0
+	tongue.drag = 3.0
+	var shell := fx.dot(p, dir * SPEED + Vector3(randf_range(-6, 6), 0, 0), 0.5, Color(1, 0.75, 0.4), 3.2, 2)
+	shell.gravity = -22.0
+	shell.stretch = 2.2
+	shell.fade = false
+	ship.fire(i, j)
+	if j > 0:
+		return
+	fx.dot(p + dir * 0.6, Vector3.ZERO, 6.0, Color(1, 0.62, 0.22), 0.14, 1).fade = false
+	var puff := fx.dot(p + dir * 3.0, dir * 7.0 + Vector3(2.4, 0.4, 0), 2.2, Color(0.66, 0.56, 0.47, 0.8), 1.8, 0)
+	puff.grow = 1.0
+	puff.drag = 1.6
+	_churn(Vector3(p.x, 0, p.z), Vector3(dir.x, 0, dir.z).normalized())
 	Sound.i.artillery(ship.global_position, 0.3)
+
+## 砲口風壓把底下的海面震出一片白浪：貼著水面往外推開，很快就散
+func _churn(at: Vector3, out: Vector3) -> void:
+	for n in 9:
+		var away := out.rotated(Vector3.UP, randf_range(-1.1, 1.1))
+		var d := fx.dot(at + away * randf_range(0.3, 3.4) + Vector3(0, 0.12, 0), away * randf_range(1.5, 4.0) + Vector3(0, 0.25, 0), randf_range(0.5, 0.95), FOAM.darkened(randf() * 0.12), randf_range(0.6, 1.2), 0)
+		d.drag = 1.5
+		d.grow = 0.6
+		d.delay = 0.05

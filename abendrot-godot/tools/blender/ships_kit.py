@@ -1,0 +1,370 @@
+# 戰艦的建模工具：基本形狀（全部用實船公尺寫）、艦體外形、各種砲座、小艇、救生筏、探照燈、吊車。兩艘船本身在 ships.py。
+# 座標：x 左右（+x 是左舷）、y 向上（0＝水線）、z 往艦艏；s 從艦艏往後量。朝向 yaw：0＝艦艏、pi＝艦艉、pi/2＝左舷。
+import os, sys, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy, bmesh
+bpy.ops.wm.read_factory_settings(use_empty=True)
+from kit import *
+
+K = .2053                                       # 縮小比例：251 公尺的船變 51 公尺；擺在 200 公尺外，看起來像 970 公尺外的實船
+PLAIN, ARMOR, STL, GRILLE, WD, CLOTH, PAINT = 0, 1, 2, 4, 5, 6, 7        # 材質種類（shaders/unit.gdshader）
+DARK, STEEL, RUST, RED = rgb(0x26282a), rgb(0x44474a), rgb(0x6a4a38), rgb(0x5f372e)
+TEAK = [rgb(c) for c in (0x9a845f, 0x8d7856, 0xa48e69)]                  # 柚木甲板：三種深淺的木條
+BOAT, KEEL, CANVAS, BOOT = rgb(0x9aa0a3), rgb(0x4a5258), rgb(0x8d8468), rgb(0x33373a)
+RAFT, NET, GLASS, STREAK = rgb(0x8f866e), rgb(0x5a5446), rgb(0xb9b48f), rgb(0x5d4638)
+
+def P(x, y, z): return V((x * K, -z * K, y * K))
+
+def table(rows):
+    """折線表：[(位置, 數值)…] → 可以查任何位置的函式"""
+    def f(t):
+        if t <= rows[0][0]: return rows[0][1]
+        for (a, u), (b, v) in zip(rows, rows[1:]):
+            if t <= b: return u + (v - u) * (t - a) / (b - a)
+        return rows[-1][1]
+    return f
+
+# ---- 基本形狀（實船公尺） ----
+
+def solid(m, verts, faces, cols, kind=PAINT, soft=()):
+    """封閉的零件：面自動轉成朝外。cols 是一個顏色或每面一個；soft 是要平滑相接的面（同一批弧面），其他面都是硬邊。"""
+    seen = {}; ids = []; b = bmesh.new()
+    for v in verts:                                # 位置重疊的頂點併成一個，高度是零的色帶才不會破洞
+        k = tuple(round(c, 3) for c in v)
+        if k not in seen: seen[k] = b.verts.new(P(*v))
+        ids.append(seen[k])
+    many = isinstance(cols, list); soft = set(soft); have = set()
+    for i, f in enumerate(faces):
+        ring = [v for j, v in enumerate(ids[k] for k in f) if v is not ids[f[j - 1]]]
+        key = frozenset(id(v) for v in ring)
+        if len(set(ring)) < 3 or key in have: continue
+        have.add(key); b.faces.new(ring).material_index = i
+    bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); bmesh.ops.triangulate(b, faces=b.faces[:])
+    b.verts.index_update(); vs = []; cs = []; fs = []; at = {}
+    for f in b.faces:
+        i = f.material_index; col = cols[i] if many else cols; tri = []
+        for v in f.verts:
+            k = (v.index, col) if i in soft else (v.index, f.index, i, len(fs))
+            if k not in at: at[k] = len(vs); vs.append(v.co.copy()); cs.append(col)
+            tri.append(at[k])
+        fs.append(tri)
+    b.free(); m.add(vs, fs, cs, kind, smooth=True)
+
+def sweep(m, rings, col, kind=PAINT, soft=False):
+    """一圈一圈接起來、頭尾封口：rings＝[[(x, y, z)…]…]"""
+    n = len(rings[0]); vs = [p for r in rings for p in r]; k = len(rings) - 1
+    fs = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(k) for i in range(n)]
+    solid(m, vs, fs + [list(range(n)), [k * n + i for i in range(n)]], col, kind, range(k * n) if soft else ())
+
+def prism(m, plan, y0, y1, col, roof=None, top=1., kind=PAINT, soft=False, lift=None):
+    """平面圖 plan＝[(x, z)…] 往上拉成的一層甲板室。top＝頂面縮放、roof＝頂面顏色、lift(z)＝頂面隨前後位置加高"""
+    n = len(plan); cx = sum(p[0] for p in plan) / n; cz = sum(p[1] for p in plan) / n; lift = lift or (lambda z: 0.)
+    vs = [(x, y0, z) for x, z in plan] + [(cx + (x - cx) * top, y1 + lift(z), cz + (z - cz) * top) for x, z in plan]
+    fs = [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)] + [list(range(n)), list(range(n, n * 2))]
+    solid(m, vs, fs, [col] * (n + 1) + [roof or col], kind, range(n) if soft else ())
+
+def oval(x, z, rx, rz, n=12): return [(x + rx * math.cos((i + .5) / n * math.tau), z + rz * math.sin((i + .5) / n * math.tau)) for i in range(n)]
+
+def post(m, x, z, y0, y1, r, col, r1=None, roof=None, n=12, kind=PAINT):
+    prism(m, oval(x, z, r, r, n), y0, y1, col, roof, (r1 or r) / r, kind, True)
+
+def block(m, size, at, col, kind=PAINT, rot=(0, 0, 0), taper=1.):
+    box(m, (size[0] * K, size[2] * K, size[1] * K), P(*at), col, rot=(rot[0], -rot[2], rot[1]), kind=kind, taper=taper)
+
+class At:
+    """局部座標：放在 (x, y, z)、朝 yaw。呼叫時給（左, 上, 前）"""
+    def __init__(self, x, y, z, yaw=0.): self.o = (x, y, z); self.yaw = yaw; self.c, self.s = math.cos(yaw), math.sin(yaw)
+    def __call__(self, u, v, w): return (self.o[0] + u * self.c + w * self.s, self.o[1] + v, self.o[2] - u * self.s + w * self.c)
+
+def slab(m, f, size, at, col, kind=PAINT, taper=1.): block(m, size, f(*at), col, kind, (0, f.yaw, 0), taper)
+
+def rod_steps(m, f, u, v, w, rows, col, lift=0., n=6, kind=STL):
+    """粗細分段的砲管：rows＝[(離起點幾公尺, 半徑)…]，lift＝仰角"""
+    tube(m, [P(*f(u, v + d * math.sin(lift), w + d * math.cos(lift))) for d, _ in rows], [r * K for _, r in rows], col, n=n, kind=kind)
+
+def bar(m, a, b, r, col, r1=None, kind=STL, n=5): tube(m, [P(*a), P(*b)], [r * K, (r1 or r) * K], col, n=n, kind=kind)
+
+def dome(m, x, y, z, r, col, tall=1., n=10, kind=PAINT, drop=.5):
+    """圓頂（測距儀罩、探照燈罩）：下面接一小截直筒，埋進底座"""
+    rows = [(r, y - drop)] + [(r * math.cos(a), y + r * tall * math.sin(a)) for a in (0., .5, .95, 1.35)]
+    sweep(m, [[(x + q * math.cos(i / n * math.tau), h, z + q * math.sin(i / n * math.tau)) for i in range(n)] for q, h in rows], col, kind, True)
+
+def studs(m, spots, col=DARK, size=.42):
+    """舷窗：貼在牆上的小四角錐（六個面），遠看就是一排黑點。spots＝[(x, y, z, 朝哪一邊[, 牆面往前斜幾弧度])…]"""
+    vs = []; fs = []
+    for x, y, z, sd, *lean in spots:
+        q = lean[0] if lean else 0.; c, s = math.cos(q), math.sin(q); at = lambda out, up, along: (x + sd * (out * c - along * s), y + up, z + out * s + along * c)
+        n = len(vs); vs += [at(-.3, a * size, b * size) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [at(.22, 0, 0)]
+        fs += [[n, n + 1, n + 2, n + 3]] + [[n + i, n + (i + 1) % 4, n + 4] for i in range(4)]
+    # 一次交出去：全部算同一個零件，遠看才不會每個窗都描一圈線
+    b = len(m.parts); solid(m, vs, fs, col, PLAIN); return b
+
+def group(m, start, like=None):
+    """從第 start 個零件起全部用同一個編號：細碎的小東西之間不描線，遠看才不會糊成一團黑。like＝跟哪個零件同號（貼在牆上的門、窗、鏽痕跟著牆）"""
+    g = m.parts[start if like is None else like][4]
+    for i in range(start, len(m.parts)): m.parts[i] = m.parts[i][:4] + (g,) + m.parts[i][5:]
+
+def lattice(m, a, b, w, col, bays=6, r=.13, wide=0.):
+    """吊桿：上下弦桿夾斜撐；wide＞0 時左右各一片，成為立體桁架"""
+    s = len(m.parts); a, b = V(a), V(b); up = V((0, w, 0)); d = (b - a).cross(up); d = d.normalized() * wide / 2
+    for o, k in ((d, 1), (-d, -1)) if wide else ((d, 1),):
+        bar(m, a - up / 2 + o, b - up * .15 + o * .4, r, col, n=4); bar(m, a + up / 2 + o, b + up * .15 + o * .4, r, col, n=4)
+        for i in range(bays):
+            p, q = a.lerp(b, i / bays) + o * (1 - .6 * i / bays), a.lerp(b, (i + 1) / bays) + o * (1 - .6 * (i + 1) / bays); wp, wq = 1 - .7 * i / bays, 1 - .7 * (i + 1) / bays; sg = k if i % 2 else -k
+            bar(m, p - up / 2 * wp * sg, q + up / 2 * wq * sg, r * .7, col, n=3)
+    group(m, s)
+
+def launch(m, x, y, z, L, w, h, col, yaw=0., cabin=True):
+    """汽艇、交通艇：深色船底、淺色乾舷、木甲板；cabin＝有艙房，沒有就是蓋著帆布的划艇。y 是龍骨高度"""
+    f = At(x, y, z, yaw); n0 = len(m.parts); vs = []; fs = []; cs = []
+    st = [(-.5, .62, .98), (-.3, .92, .92), (0., 1., .9), (.24, .86, .95), (.4, .5, 1.03), (.5, .06, 1.12)]
+    for t, k, e in st:
+        half = [(w * .06, 0. if t < .4 else h * .3), (w * .4 * k, h * .42), (w * .5 * k, h * e)]
+        vs += [f(u, v, L * t) for u, v in half] + [f(-u, v, L * t) for u, v in half[::-1]]
+    for j in range(5):
+        for i in range(6): fs.append([j * 6 + i, j * 6 + (i + 1) % 6, (j + 1) * 6 + (i + 1) % 6, (j + 1) * 6 + i]); cs.append((KEEL, col, TEAK[0], col, KEEL, KEEL)[i])
+    solid(m, vs, fs + [list(range(6)), [30 + i for i in range(6)]], cs + [col, col], PAINT)
+    if cabin:
+        slab(m, f, (w * .66, h * .75, L * .2), (0, h * 1.2, L * .12), TEAK[1], WD, .86); slab(m, f, (w * .7, h * .28, L * .15), (0, h * 1.32, L * .13), DARK, PLAIN)
+        slab(m, f, (w * .6, h * .4, L * .26), (0, h * 1.05, -L * .16), CANVAS, CLOTH, .8)
+    else: sweep(m, [[f(-w * .38, h * .8, L * t), f(w * .38, h * .8, L * t), f(0, h * 1.35, L * t)] for t in (-.42, .3)], CANVAS, CLOTH)
+    group(m, n0)
+
+def raft(m, c, u, v, L, W, r=.28, col=None):
+    """卡利救生筏：扁長的一圈浮筒，中間是深色的網底。c 中心、u 長軸方向、v 短軸方向"""
+    c, u, v = V(c), V(u).normalized(), V(v).normalized(); up = u.cross(v); vs = []; n = 8; col = col or RAFT
+    for i in range(n):
+        a = (i + .5) / n * math.tau; k = math.copysign(abs(math.cos(a)) ** .6, math.cos(a)), math.copysign(abs(math.sin(a)) ** .6, math.sin(a))
+        d = (u * math.cos(a) + v * math.sin(a)).normalized(); o = c + u * k[0] * (L / 2 - r) + v * k[1] * (W / 2 - r)
+        vs += [tuple(o + d * r * math.cos(b) + up * r * math.sin(b)) for b in (.5, 2.64, 4.71)]
+    s = len(m.parts)
+    solid(m, vs, [[i * 3 + j, i * 3 + (j + 1) % 3, (i + 1) % n * 3 + (j + 1) % 3, (i + 1) % n * 3 + j] for i in range(n) for j in range(3)], col, CLOTH, range(n * 3))
+    q = lambda a, b, h: tuple(c + u * a * (L / 2 - r) + v * b * (W / 2 - r) + up * h)
+    sweep(m, [[q(-.8, -.8, h), q(.8, -.8, h), q(.8, .8, h), q(-.8, .8, h)] for h in (-.06, .06)], NET, PLAIN); group(m, s)
+
+def vent(m, x, y, z, h, r, col, n=6):
+    """蘑菇頭通風筒"""
+    s = len(m.parts); post(m, x, z, y - .2, y + h, r, col, n=n); post(m, x, z, y + h - .1, y + h + r * .8, r * 1.7, col, r * .9, n=n); group(m, s)
+
+def bitts(m, x, y, z, col, yaw=0.):
+    """纜樁：一塊底板上兩根短柱"""
+    s = len(m.parts); f = At(x, y, z, yaw); slab(m, f, (.9, .3, 2.2), (0, .1, 0), col)
+    for d in (-.65, .65): q = f(0, 0, d); post(m, q[0], q[2], y + .1, y + .95, .34, col, .4, n=5)
+    group(m, s)
+
+def hatch(m, x, y, z, w, d, col, lid, h=.7, yaw=0.):
+    """艙口：圍板加一片略大的蓋子"""
+    s = len(m.parts); f = At(x, y, z, yaw); slab(m, f, (w, h, d), (0, h / 2 - .1, 0), col); slab(m, f, (w * 1.14, .22, d * 1.1), (0, h, 0), lid); group(m, s)
+
+def reel(m, x, y, z, r, w, col, yaw=0.):
+    """纜索捲盤：兩片圓盤夾著纜索"""
+    f = At(x, y, z, yaw); rows = [(-w / 2, r), (-w / 2 + .14, r), (-w / 2 + .15, r * .62), (w / 2 - .15, r * .62), (w / 2 - .14, r), (w / 2, r)]
+    s = len(m.parts); tube(m, [P(*f(d, r, 0)) for d, _ in rows], [q * K for _, q in rows], col, n=7, kind=PAINT); 
+    for sd in (-1, 1): slab(m, f, (.2, r * 1.35, r * .7), (sd * (w / 2 + .1), -r * .5, 0), STEEL)      # 兩側的支架從甲板撐到輪軸
+    group(m, s)
+
+def lamp(m, f, r, col):
+    """探照燈：圓筒燈身、玻璃、U 形架"""
+    s = len(m.parts); rows = [(-r * .95, r * .5), (-r * .6, r * .95), (r * .6, r * 1.08), (r * .8, r * 1.08)]
+    tube(m, [P(*f(0, r * 1.45, d)) for d, _ in rows], [q * K for _, q in rows], col, n=8, kind=PAINT)
+    tube(m, [P(*f(0, r * 1.45, r * .7)), P(*f(0, r * 1.45, r * .86))], [r * .9 * K] * 2, GLASS, n=8, kind=PLAIN)
+    for sd in (-1, 1): slab(m, f, (r * .2, r * 1.5, r * .7), (sd * r * 1.14, r * .8, 0), col)
+    slab(m, f, (r * 2.5, r * .3, r * .9), (0, r * .1, 0), col); group(m, s)
+
+def stairs(m, a, b, w, col, steps=5):
+    """斜梯：兩側梯樑、幾片踏板。a 下端、b 上端"""
+    s = len(m.parts); a, b = V(a), V(b); d = (b - a); side = V((d.z, 0, -d.x)).normalized() * w / 2; yaw = math.atan2(d.x, d.z)
+    for k in (-1, 1): bar(m, a + side * k, b + side * k, .14, col, n=4)
+    for i in range(steps): p = a.lerp(b, (i + .5) / steps); block(m, (w, .14, .42), tuple(p), col, rot=(0, yaw, 0))
+    group(m, s)
+
+def rungs(m, x, y0, y1, z, yaw, col, w=.7, n=4):
+    """貼在牆上的爬梯"""
+    f = At(x, 0, z, yaw); s = len(m.parts)
+    for i in range(n): slab(m, f, (w, .16, .24), (0, y0 + (y1 - y0) * (i + .5) / n, .06), col)
+    group(m, s)
+
+def gusset(m, x, y, z, out, down, sd, col, t=.25):
+    """平台底下的三角撐板"""
+    sweep(m, [[(x - sd * .3, y, z + d), (x + sd * out, y, z + d), (x - sd * .3, y - down, z + d)] for d in (-t, t)], col)
+
+# ---- 艦體 ----
+
+class Hull:
+    """艦體外形：u＝0 艦艏、1 艦艉。甲板半寬 deck(s)、水線半寬 water(u)、甲板高 high(s)、艏柱 stem(h) 與艉端 stern(h) 在哪個 s"""
+    def __init__(self, L, deck, water, high, stem, stern, us):
+        self.L, self.deck, self.water, self.high, self.stem, self.stern = L, table(deck), table(water), table(high), table(stem), table(stern); self.us = us
+    def z(self, s): return self.L / 2 - s
+    def at(self, u, h):
+        """艦體表面的一點（左舷）"""
+        top = self.high(u * self.L); w = self.water(u); t = max(0., min(1., h / top)); a, b = self.stem(h), self.stern(h)
+        x = w * (1 + .05 * h) if h < 0 else w + (self.deck(u * self.L) - w) * t ** 1.35
+        return x, h, self.z(a + u * (b - a))
+    def side(self, s, h):
+        """離艦艏 s 公尺、高 h 的舷側半寬"""
+        a, b = self.stem(h), self.stern(h); return self.at((s - a) / (b - a), h)[0]
+
+    def build(self, m, bands, rim):
+        """bands(u)＝由下往上的色帶 [(上緣高度, 顏色)…]，最後一條到甲板；rim＝甲板邊的顏色"""
+        rows = [[-3.] + [min(h, self.high(u * self.L)) for h, _ in bands(u)] for u in self.us]
+        n = len(rows[0]); tones = [c for _, c in bands(0)]; k = len(rows); vs = []; fs = []; cs = []; soft = []
+        for u, r in zip(self.us, rows):
+            r[-1] = self.high(u * self.L)
+            for h in r: x, y, z = self.at(u, h); vs += [(x, y, z), (-x, y, z)]
+        i = lambda a, b, sd: (a * n + b) * 2 + sd
+        for a in range(k - 1):
+            for sd in (0, 1):
+                for b in range(n - 1): soft.append(len(fs)); fs.append([i(a, b, sd), i(a + 1, b, sd), i(a + 1, b + 1, sd), i(a, b + 1, sd)]); cs.append(tones[b])
+            fs.append([i(a, n - 1, 0), i(a + 1, n - 1, 0), i(a + 1, n - 1, 1), i(a, n - 1, 1)]); cs.append(rim)
+            fs.append([i(a, 0, 0), i(a + 1, 0, 0), i(a + 1, 0, 1), i(a, 0, 1)]); cs.append(RED)
+        for a in (0, k - 1):                      # 艏柱與艉端封口
+            for b in range(n - 1): fs.append([i(a, b, 0), i(a, b, 1), i(a, b + 1, 1), i(a, b + 1, 0)]); cs.append(tones[b])
+        solid(m, vs, fs, cs, PAINT, soft)
+
+    def planks(self, m, s0, s1, inset=.7, strips=24):
+        """木甲板：鋪在鋼甲板上面，一條一條深淺不同的木板，四周留一圈鋼邊"""
+        ss = [s0] + [u * self.L for u in self.us if s0 + 1 < u * self.L < s1 - 1] + [s1]; n = strips + 1; start = len(m.parts)
+        vs = []; fs = []; cs = []; k = len(ss); o = k * n
+        for s in ss:
+            w = self.deck(s) - inset; vs += [(-w + 2 * w * i / strips, self.high(s) + .22, self.z(s)) for i in range(n)]
+        for s in ss: w = self.deck(s) - inset; vs += [(-w, self.high(s) - .3, self.z(s)), (w, self.high(s) - .3, self.z(s))]          # 看不到的底面只留左右兩點
+        for a in range(k - 1):
+            for i in range(strips): fs.append([a * n + i, a * n + i + 1, (a + 1) * n + i + 1, (a + 1) * n + i]); cs.append(TEAK[(i * 5 + i // 3 + a * 2 * (i % 2)) % 3])
+            b = o + a * 2; fs += [[a * n, (a + 1) * n, b + 2, b], [a * n + n - 1, (a + 1) * n + n - 1, b + 3, b + 1], [b, b + 1, b + 3, b + 2]]; cs += [TEAK[1]] * 3
+        for a in (0, k - 1): fs.append([a * n + i for i in range(n)] + [o + a * 2 + 1, o + a * 2]); cs.append(TEAK[1])
+        solid(m, vs, fs, cs, PLAIN)
+
+    def ports(self, m, ss, drop, size=.42):
+        """一排舷窗：在甲板下 drop 公尺"""
+        studs(m, [(sd * self.side(s, self.high(s) - drop), self.high(s) - drop, self.z(s), sd) for s in ss for sd in (-1, 1)], size=size)
+
+    def belt(self, m, s0, s1, h0, h1, out, cols, step=11.):
+        """舷側裝甲帶：比艦體厚出來一階，一塊一塊的裝甲板深淺略不同"""
+        n = max(2, round((s1 - s0) / step)); start = len(m.parts)
+        for sd in (-1, 1):
+            vs = []
+            for i in range(n + 1):
+                s = s0 + (s1 - s0) * i / n; z = self.z(s); o = out if 0 < i < n else .05
+                vs += [(sd * (self.side(s, h) + d), h, z) for h, d in ((h0, -.6), (h0, o), (h1, o), (h1, -.6))]
+            fs = [[k * 4 + j, k * 4 + (j + 1) % 4, k * 4 + 4 + (j + 1) % 4, k * 4 + 4 + j] for k in range(n) for j in range(4)]
+            solid(m, vs, fs + [[0, 1, 2, 3], [n * 4 + j for j in range(4)]], [cols[k % len(cols)] for k in range(n) for _ in range(4)] + [cols[0]] * 2)
+        group(m, start)
+
+    def streaks(self, m, spots, col=None):
+        """排水孔、錨孔下面往下流的鏽痕：spots＝[(s, 上緣高度, 長, 寬)…]，跟艦體同號、不描線"""
+        start = len(m.parts)
+        for s, h, L, w in spots:
+            for sd in (-1, 1): sweep(m, [[(sd * (self.side(s, h - d) + o), h - d, self.z(s) + q) for o, q in ((-.4, -k), (.16, -k), (.16, k), (-.4, k))] for d, k in ((0, w / 2), (L * .5, w * .4), (L, w * .12))], col or STREAK)
+        group(m, start, 0)
+
+    def breakwater(self, m, pts, tall, col, braces=0):
+        """甲板上的擋浪板：pts＝左舷由中間往外的折線 [(離中線幾公尺, s)…]，右舷對稱；背面有撐板"""
+        a = len(m.parts)
+        for sd in (-1, 1): sweep(m, [[(sd * x, self.high(s) - .2, self.z(s) + d) for d in (-.05, -.45)] + [(sd * x, self.high(s) + tall, self.z(s) + d) for d in (-.25, .15)] for x, s in pts], col)
+        for sd in (-1, 1):
+            for i in range(braces):
+                k = (i + .7) / (braces + .2); (x0, s0), (x1, s1) = pts[-2:]; x, s = x0 + (x1 - x0) * k, s0 + (s1 - s0) * k; y = self.high(s)
+                sweep(m, [[(sd * x + d, y - .1, self.z(s) - .3), (sd * x + d, y - .1, self.z(s) - 1.5), (sd * x + d, y + tall * .85, self.z(s) - .3)] for d in (-.12, .12)], col)
+        group(m, a)
+
+    def ground_tackle(self, m, s0, s1, x0, x1, col):
+        """艏錨、錨鏈（一節一節的鏈環）、止鏈器與起錨機"""
+        a = len(m.parts)
+        for sd in (-1, 1):
+            n = 14; pts = []
+            for i in range(n + 1):
+                k = i / n; s = s0 + 1.6 + (s1 - s0 - 1.6) * k; pts.append(P(sd * (x0 + (x1 - x0) * k), self.high(s) + .42, self.z(s)))
+            tube(m, [P(sd * (self.deck(s0) - .2), self.high(s0) + .1, self.z(s0))] + pts, [.3 * K] + [(.36 if i % 2 else .2) * K for i in range(n + 1)], DARK, n=4, kind=STL)
+            y = self.high(s1); z = self.z(s1); x = sd * x1
+            post(m, x, z, y - .2, y + .5, 1.5, col, 1.45, DARK, 12); post(m, x, z, y + .4, y + 1.2, .95, col, .85, None, 10); post(m, x, z, y + 1.1, y + 1.55, 1.3, col, 1.1, DARK, 12)
+            f = At(sd * (x0 + (x1 - x0) * .22), self.high(s0 + 5) + .1, self.z(s0 + 5.4)); slab(m, f, (1.1, .8, 1.5), (0, .4, 0), col); slab(m, f, (1.5, .3, .5), (0, .9, 0), DARK)       # 止鏈器
+            h = self.high(s0) - 2.; q = self.side(s0, h); z = self.z(s0)              # 錨：錨桿、兩支錨爪、錨孔的厚邊
+            tube(m, [P(sd * (q - .8), h + 1.4, z), P(sd * (q + .28), h + 1.4, z)], [1.05 * K, .95 * K], col, n=10, kind=PAINT)
+            block(m, (.6, 2.8, .55), (sd * (q + .25), h + .1, z), DARK, STL, taper=.7); block(m, (.7, .6, 3.), (sd * (q + .12), h - 1.2, z), DARK, STL)
+            for d in (-1.2, 1.2): block(m, (.55, 1.5, .7), (sd * (q + .3), h - .5, z + d), DARK, STL, (0, 0, 0), .4)
+        group(m, a)
+
+# ---- 砲 ----
+
+def tube_gun(m, profile, bore, col, n=8):
+    """一根砲管（沿 z 往前）：profile＝[(離耳軸幾公尺, 半徑)…]；砲口內凹成真的砲膛"""
+    end, r = profile[-1]; rows = [(d, q) for d, q in profile] + [(end, bore), (end - 1.4, bore * .95)]
+    rings = [[(q * math.cos(i / n * math.tau), q * math.sin(i / n * math.tau), d) for i in range(n)] for d, q in rows]
+    k = len(rings) - 1; vs = [p for g in rings for p in g]
+    fs = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(k) for i in range(n)]
+    cs = [col if j < len(profile) else DARK for j in range(k) for _ in range(n)]
+    solid(m, vs, fs + [list(range(n)), [k * n + i for i in range(n)]], cs + [DARK, DARK], STL, range((len(profile) - 1) * n))
+
+def bag(m, f, rows, col, n=8):
+    """砲管根部的帆布砲衣：一圈一圈鼓起來的皺摺。rows＝[(離起點幾公尺, 半徑, 下垂)…]"""
+    sweep(m, [[f(q * math.cos(i / n * math.tau), q * math.sin(i / n * math.tau) - dr, d) for i in range(n)] for d, q, dr in rows], col, CLOTH, True)
+
+def house(m, rings, col, roof=None, f=None):
+    """砲塔本體：rings＝[(z, [(半寬, y) 由下到上…])…]，左右對稱，頂面可以另一個顏色；f＝放在哪裡、朝哪邊"""
+    f = f or (lambda u, v, w: (u, v, w)); q = len(rings[0][1]); n = q * 2; vs = []
+    for z, half in rings: vs += [f(w, y, z) for w, y in half] + [f(-w, y, z) for w, y in half[::-1]]
+    k = len(rings) - 1; fs = []; cs = []
+    for j in range(k):
+        for i in range(n): fs.append([j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i]); cs.append(roof if roof and i == q - 1 and 0 < j < k - 1 else col)
+    solid(m, vs, fs + [list(range(n)), [k * n + i for i in range(n)]], cs + [col, col], PAINT)
+
+def twin_flak(m, x, y, z, yaw, col, lift=.32):
+    """10.5 公分雙聯裝高射砲：圓底座、前高後低的砲盾、兩根各自的砲管、後面的操作平台"""
+    a = len(m.parts); f = At(x, y, z, yaw); post(m, x, z, y - .3, y + .8, 1.6, col, 1.3, n=10)
+    house(m, [(2.1, [(1.1, 1.), (1.25, 1.5), (1.05, 2.1)]), (1.2, [(1.75, .7), (1.8, 1.8), (1.4, 3.)]), (-.4, [(1.8, .6), (1.8, 1.9), (1.45, 2.8)]), (-1.3, [(1.6, .6), (1.6, 1.3), (1.3, 1.9)])], col, None, f)
+    slab(m, f, (3., .3, 1.7), (0, .75, -2.), col); slab(m, f, (1.5, .8, .9), (0, 1.7, -1.7), STEEL)
+    for u in (-.5, .5): rod_steps(m, f, u, 1.75, 1.2, [(0, .34), (1.7, .3), (1.75, .2), (5.4, .13)], STEEL, lift, 5)
+    for u in (-1.75, 1.75): slab(m, f, (.5, 1., 1.1), (u, 1.6, .4), STEEL)
+    group(m, a)
+
+def light_flak(m, x, y, z, yaw, col, lift=.5):
+    """3.7 公分雙聯裝機砲：三腳座、搖架、兩根細砲管"""
+    a = len(m.parts); f = At(x, y, z, yaw); post(m, x, z, y - .2, y + .9, 1., col, .5, n=6); slab(m, f, (1.9, .7, 1.4), (0, 1.3, -.2), col); slab(m, f, (.5, .9, .5), (.9, 1.2, -.9), DARK)
+    for u in (-.32, .32): rod_steps(m, f, u, 1.5, .2, [(0, .17), (1.2, .15), (3.2, .09)], STEEL, lift, 4)
+    group(m, a)
+
+def single_flak(m, x, y, z, yaw, col, lift=.55, tub=0.):
+    """20 公厘單管機砲：錐座、砲管、小砲盾；tub＝外面一圈矮圍牆的半徑"""
+    a = len(m.parts); f = At(x, y, z, yaw)
+    if tub: post(m, x, z, y - .2, y + 1.05, tub, col, tub * 1.06, DARK, 9)
+    y1 = y + (.9 if tub else 0.); f = At(x, y1, z, yaw); post(m, x, z, y1 - .1, y1 + 1.1, .45, col, .22, n=6); rod_steps(m, f, 0, 1.2, -.5, [(0, .17), (2.9, .08)], STEEL, lift, 4)
+    for u in (-.5, .5): slab(m, f, (.75, 1., .12), (u, 1.45, .35), col)
+    group(m, a)
+
+def quad_flak(m, x, y, z, yaw, col, lift=.5):
+    """2 公分四聯裝機砲：底座、兩側砲盾、四根砲管"""
+    a = len(m.parts); f = At(x, y, z, yaw); post(m, x, z, y - .2, y + .6, 1., col, .7, n=8); slab(m, f, (1.1, .9, 1.2), (0, 1.1, -.1), STEEL)
+    for u in (-.95, .95): slab(m, f, (.8, 1.3, .14), (u, 1.4, .6), col)
+    for u in (-.5, .5):
+        for v in (1., 1.5): rod_steps(m, f, u, v, .1, [(0, .13), (2.5, .07)], STEEL, lift, 4)
+    group(m, a)
+
+def pom_pom(m, x, y, z, yaw, col, lift=.45, barrels=8):
+    """2 磅砰砰砲：轉盤、方形砲架、左右彈藥箱、兩排砲管（八聯裝或四聯裝）"""
+    a = len(m.parts); f = At(x, y, z, yaw); w = 1.5 if barrels > 4 else .9; post(m, x, z, y - .2, y + .7, 1.7 if barrels > 4 else 1.2, col, n=10); slab(m, f, (w * 1.7, 1.5, 1.9), (0, 1.35, -.3), col, taper=.85)
+    for sd in (-1, 1): slab(m, f, (.7, 1.3, 1.5), (sd * w * 1.15, 1.5, -.2), STEEL)
+    slab(m, f, (w * 1.9, .8, .16), (0, 1.1, .8), col); cols = [(-.75 + .5 * i) * w * .9 for i in range(4)] if barrels > 4 else [-.45, .45]
+    for u in cols:
+        for v in (1.25, 1.8): rod_steps(m, f, u, v, .4, [(0, .2), (1.4, .13), (2.6, .15)], STEEL, lift, 4)
+    group(m, a)
+
+def high_angle(m, x, y, z, yaw, col, lift=.42):
+    """4.7 吋高射砲（1942 年還沒有砲盾）：圓形平台、砲座、搖架、分段的砲管"""
+    a = len(m.parts); f = At(x, y, z, yaw); post(m, x, z, y - .3, y + .25, 2.3, col, n=10); post(m, x, z, y + .2, y + 1.2, 1., col, .7, n=7)
+    for u in (-.65, .65): slab(m, f, (.28, 1.5, 1.3), (u, 1.7, 0), col)
+    slab(m, f, (.9, .8, 2.), (0, 2., -.5), STEEL); rod_steps(m, f, 0, 2., -.6, [(0, .42), (1.9, .38), (1.95, .27), (5.6, .17)], STEEL, lift, 7)
+    for u in (-1.15, 1.15): slab(m, f, (.7, .5, 1.1), (u, 1.2, -.3), DARK)
+    group(m, a)
+
+def director(m, x, y0, y1, z, r, col, arm, head=(3.8, 2.4, 3.2), pole=0., mat=0.):
+    """射控指揮儀：圓座、斜角方頭、左右伸出去的測距儀（兩端粗一圈）、頂上的觀測罩。mat＝雷達床墊天線的寬度，裝在正面（負的裝在背面）"""
+    post(m, x, z, y0, y1, r, col, r * .86, n=12); w, h, d = head; a = len(m.parts); y = y1 - .1; c = .22
+    prism(m, [(x + u * w / 2, z + v * d / 2) for u, v in ((1 - c, 1), (1, 1 - c), (1, c - 1), (1 - c, -1), (c - 1, -1), (-1, c - 1), (-1, 1 - c), (c - 1, 1))], y, y + h, col, None, .9)
+    e = arm / 2; tube(m, [P(x + u, y1 + h * .55, z) for u in (-e, -e + .9, -e + .95, e - .95, e - .9, e)], [q * K for q in (.62, .62, .42, .42, .62, .62)], col, n=8, kind=PAINT)
+    post(m, x + w * .2, z - d * .1, y + h - .1, y + h + .5, .55, col, .4, DARK, 8); slab(m, At(x, y, z), (w * .5, h * .28, .2), (0, h * .62, d * .49), DARK, PLAIN)
+    if pole: bar(m, (x, y + h - .3, z), (x, y + h + pole, z), .16, STEEL, .1, n=4)
+    if mat:
+        k = 1 if mat > 0 else -1; q = z + k * (d / 2 + .5); w = abs(mat); block(m, (w, 2., .24), (x, y1 + h * .5, q), STEEL, GRILLE)
+        for v in (-1.05, 1.05): block(m, (w + .3, .22, .34), (x, y1 + h * .5 + v, q), col)
+        for u in (-1, 1): block(m, (.22, 2.2, .34), (x + u * w / 2, y1 + h * .5, q), col); block(m, (.2, .2, .8), (x + u * w * .3, y1 + h * .5, z + k * (d / 2 + .1)), col)
+    group(m, a)
