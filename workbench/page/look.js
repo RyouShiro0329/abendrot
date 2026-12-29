@@ -20,7 +20,7 @@ export class Look {
   list(box) {
     const h = this.h, w = this.wait(), row = i => h('button', {class: 'row' + (this.said(i) ? '' : ' hot'), onclick: () => this.go('look', i.id)}, h('img', {src: `v/look_${i.id}.webp`, alt: '', loading: 'lazy', width: 400, height: 180}), h('div', {}, h('b', {}, i.name), h('small', {}, i.when)), h('span', {class: this.said(i) ? '' : 'gold'}, NAME[this.said(i)] || '等您看'));
     const part = (t, l) => l.length ? [h('h2', {}, t), h('div', {class: 'rows'}, l.map(row))] : [];
-    box.replaceChildren(...part(`等您看　${w.length} 個`, w), ...part('看過的', this.items.filter(i => this.said(i))));
+    box.replaceChildren(...part(`等您看　${w.length} 個`, w), ...part('看過的', this.items.filter(i => this.said(i))), ...(this.items.length ? [] : [h('p', {}, '目前沒有要看的畫面。')]));
   }
   open(id) {
     const i = this.items.find(x => x.id === id), $ = this.$; if (!i) return false; if (this.item === i) { this.marks(); return true; }

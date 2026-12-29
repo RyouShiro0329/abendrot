@@ -37,7 +37,7 @@ if (!D.items.some(i => i.o.length > 1)) {
 
 for (const [w, h] of [[360, 740], [412, 915], [915, 412], [1280, 800]]) {
   const p = await open(w, h), tag = `${w}x${h}`, many = D.items.find(i => i.o.length > 1);
-  for (const [name, go] of [['聲音清單', () => workbench.go('sound')], ['挑聲音', `workbench.go('sound','${many.id}')`], ['已定案的聲音', "workbench.go('sound','gat')"], ['畫面清單', () => workbench.go('look')], ['畫面', `workbench.go('look','${L[0].id}')`], ['模型清單', () => { workbench.at.cat = 'land'; workbench.go('model'); }], ['模型', "workbench.go('model','mob_tm')"], ['送出', () => workbench.go('send')]]) {
+  for (const [name, go] of [['聲音清單', () => workbench.go('sound')], ['挑聲音', `workbench.go('sound','${many.id}')`], ['已定案的聲音', "workbench.go('sound','gat')"], ['畫面清單', () => workbench.go('look')], ...(L.length ? [['畫面', `workbench.go('look','${L[0].id}')`]] : []), ['模型清單', () => { workbench.at.cat = 'land'; workbench.go('model'); }], ['模型', "workbench.go('model','mob_tm')"], ['送出', () => workbench.go('send')]]) {
     await p.evaluate(go); if (name === '模型') { await p.waitForFunction(() => document.querySelector('#wait').hidden); await p.evaluate(() => workbench.stage.render()); } await p.waitForTimeout(250);
     const f = await fits(p); ok(!f.length, `${tag} ${name}版面${f.length ? '：' + f.slice(0, 5).join('、') : ''}`); await shot(p, `${tag}-${name}`);
   }
@@ -53,7 +53,8 @@ for (const [w, h] of [[360, 740], [412, 915], [915, 412], [1280, 800]]) {
   }, D.items); ok(!r.length, `${D.items.length} 項聲音與影片都解得開、長度一致${r.length ? '：' + r.join('、') : ''}`); await p.context().close();
 }
 
-{ // 畫面：新舊一樣長、都有聲音，播到一半互換、慢速、拖時間、表態
+if (L.length < 2) console.log('（畫面', L.length, '項，不到兩項，略過新舊互換的檢查）');
+else { // 畫面：新舊一樣長、都有聲音，播到一半互換、慢速、拖時間、表態
   const mem = {}, p = await open(412, 915, mem), r = await p.evaluate(async items => {
     const c = new OfflineAudioContext(1, 48000, 48000), out = [];
     for (const i of items) { const len = []; for (const k of ['old', 'new']) { const u = `v/look_${i.id}_${k}.mp4`, v = document.createElement('video'); v.muted = true; v.src = u; const e = await new Promise(r => { v.onloadeddata = () => r(''); v.onerror = () => r('放不出來'); setTimeout(() => r('逾時'), 8000); }); len.push(v.duration); if (e || v.videoWidth !== 800 || Math.abs(v.duration - i.sec) > .08) out.push(`${i.id} ${k} ${e} ${v.duration}`); try { const x = (await c.decodeAudioData(await (await fetch(u)).arrayBuffer())).getChannelData(0); let m = 0; for (const q of x) m = Math.max(m, Math.abs(q)); if (m < .02 || m > 1.05) out.push(`${i.id} ${k} 聲音 ${m.toFixed(2)}`); } catch { out.push(`${i.id} ${k} 沒有聲音`); } } if (!(await fetch(`v/look_${i.id}.webp`)).ok) out.push(i.id + ' 沒有封面'); }
