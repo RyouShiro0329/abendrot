@@ -209,7 +209,7 @@ func evac_blocked() -> bool:
 
 ## 在戰場某一點跳出一段文字（該不該顯示由 message_filter.gd 決定）。style "k"＝擊毀類的大字
 func note(at: Vector3, text: String, style: String) -> void:
-	if not MessageFilter.shows(text):
+	if not MessageFilter.shows(text) or (cine != "" and style != "r"):      # 過場中只留紅色的警告（登陸艇中彈），流彈的「未擊穿」不跳出來破壞畫面
 		return
 	_notes.add(at, text, STYLES.get(style, TEXT), style == "k")
 	if MessageFilter.warns(text):

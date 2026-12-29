@@ -18,6 +18,7 @@ const SAMPLES := {
 	"step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
 	"crack": 11, "timber": 1,            # 樹折斷（一聲一聲照順序，倒到哪裡放哪一聲，見 fx/tree_fall.gd）、樹冠著地
 	"whistle": 3, "crate": 1,                                                                            # 砲彈落下前的呼嘯、空投箱落地
+	"naval": 3, "naval_far": 2, "flyover": 2, "daze": 1,                                                  # 搶灘過場：戰艦主砲（近、遠）、砲彈從頭上飛過、耳鳴
 	"siren": 1, "howl": 1, "radio": 3, "wind": 1, "bell": 1, "bell2": 1, "supply": 1,         # 提示音（見 alert）
 	"tap": 1, "tick": 8, "weld": 3, "wrench": 1, "latch": 1, "clank": 1, "parts": 1, "click": 1, "type": 1,      # 裝炸藥、維修、介面
 }
@@ -28,6 +29,7 @@ const NONE := Vector2i(-1, 0)       # 沒有播（太遠、還沒到時間）
 const TUNES := {"base": "base-home", "combat": "combat", "win": "victory-return", "landing": "landing"}      # 三首都照原本的大小播，交火時也不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）
 const FALLING := 1.17                # 砲彈呼嘯聲有幾秒：落地前這麼久開始響，剛好在落地那一刻收尾
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
+const DEAF := 0.22                   # 耳朵被震聾的時候，外面的聲音剩幾成
 const REST := 2.5                    # 同一段錄音隔這麼多秒才再用（最長的爆炸聲放慢後大約這麼長）
 const ALERT_GAP := 8.0               # 同一種提示音隔這麼多秒才再響
 const ALERT_WAIT := 2.0              # 前面還有提示音在響就排隊；要等超過這麼多秒就不響了（文字已經顯示）
@@ -55,6 +57,8 @@ var _clock := 0.0
 var _last := {}                      # AudioStream → 上次播的時間（_pick 用）
 var _loops := {}                     # 名稱 → 循環播放的播放器（開始畫面的雨聲）
 var played := {}                     # 開發用：各取樣播了幾次
+var _daze := 0.0                     # 耳鳴還剩幾秒（見 daze）
+var _daze_all := 1.0
 
 func _init() -> void:
 	i = self
@@ -116,9 +120,10 @@ func apply_settings() -> void:
 	var vol := float(Game.settings.get("vol", 1.0))
 	var mus := float(Game.settings.get("mus", 1.0))
 	var sfx: bool = Game.settings.get("snd", true)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Sfx"), linear_to_db(maxf(vol, 0.0001)))
+	var heard := deaf()
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Sfx"), linear_to_db(maxf(vol * heard, 0.0001)))
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Sfx"), not sfx or vol <= 0.0)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), linear_to_db(maxf(vol * mus, 0.0001)))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), linear_to_db(maxf(vol * mus * heard, 0.0001)))
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), vol * mus <= 0.0)
 
 ## 距離衰減：0（聽不到）～1
@@ -315,6 +320,25 @@ func hold(key: String, volume: float) -> void:
 func release() -> void:
 	_work.stop()
 
+## 砲彈在旁邊炸開，耳朵一時聽不見：所有聲音連配樂一起退到很遠，只剩耳鳴，sec 秒內慢慢回來（《搶救雷恩大兵》灘頭那一場的做法）。
+## 炸的那一聲要先播，隔一下才聾，所以等 after 秒
+func daze(sec: float, after := 0.15) -> void:
+	get_tree().create_timer(after).timeout.connect(func():
+		_daze = sec
+		_daze_all = sec
+		var p := _free_player()
+		var n := _pool.find(p)
+		_serial[n] += 1
+		played["daze"] = int(played.get("daze", 0)) + 1
+		p.stream = _streams["daze"][0]
+		p.pitch_scale = 1.0
+		p.volume_db = linear_to_db(1.0 / DEAF)      # 整條音效匯流排都壓低了，耳鳴要補回來
+		p.play())
+
+## 現在聽得到幾成：平常 1，剛炸完 DEAF，後半段才慢慢回來
+func deaf() -> float:
+	return 1.0 if _daze <= 0.0 else lerpf(1.0, DEAF, smoothstep(0.0, 0.7, _daze / _daze_all))
+
 ## 循環播放的環境聲（開始畫面的雷雨）。on＝false 停掉
 func loop(name: String, path: String, volume: float, on: bool) -> void:
 	if not _loops.has(name):
@@ -368,6 +392,9 @@ func _process(dt: float) -> void:
 	_clock += dt
 	_auto.step(_clock)
 	_fade(dt)
+	if _daze > 0.0:
+		_daze = maxf(0.0, _daze - dt)
+		apply_settings()
 	for k in ["base", "combat", "landing"]:
 		var p: AudioStreamPlayer = _music[k]
 		var target := 1.0 if k == _music_want else 0.0

@@ -84,6 +84,14 @@ func sight(scene: String, cam: Camera3D) -> void:
 	if ships:
 		ships.sight(scene, cam)
 
+## 砲聲剛傳到鏡頭這裡，要震多大
+func jolt() -> float:
+	if ships == null:
+		return 0.0
+	var k := ships.jolt
+	ships.jolt = 0.0
+	return k
+
 func dismiss_ships() -> void:
 	if ships:
 		ships.queue_free()

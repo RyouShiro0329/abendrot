@@ -15,11 +15,9 @@ const CLASSES := {
 		"side": [Vector3(2.46, 1.77, -11.63), Vector3(2.28, 2.26, -13.27), Vector3(1.93, 1.77, -14.98)], "tops": {"_roof_b": [1], "_roof_c": [2]}, "hood": -1},
 }
 const HOOD := Vector3(0.7, 0.92, 0.45)   # 副砲塔的測距儀比主砲塔的小多少
-const LOAD := 0.05               # 裝填時砲管放到幾乎水平（史實 2.5～3 度）
+const REST := 0.05               # 沒有在打的時候，砲管放到幾乎水平
 const TRAIN := 0.09              # 砲塔迴旋（弧度／秒），史實每秒 4～5.4 度
-const ELEVATE := 0.32            # 砲管俯仰；史實每秒 6～10 度，過場短，放快一點
-const HOLD := 0.35               # 開完砲停多久才放低裝填
-const RAM := 1.7                 # 開完砲幾秒後裝填好、重新抬起來
+const ELEVATE := 0.21            # 砲管俯仰（弧度／秒）；史實每秒 6～10 度，過場短，放快一點。開完砲不放低（主人 2026-12-29：「開砲後應該不用把砲管往下吧」）
 const RECOIL := 0.34             # 砲管後座多長：比實砲的一公尺左右再放大一點，遠看才看得出來
 const RUNOUT := 0.9              # 後座之後幾秒推回原位
 
@@ -57,7 +55,7 @@ func _init(ship: String) -> void:
 	_kick.fill(99.0)
 	for i in n:                          # 預設的樣子：前面的砲塔朝船頭、後面的朝船尾，砲管放平
 		bearing[i] = 0.0 if (spec.seats[i] as Vector3).z > 0.0 else PI
-		pitch[i] = LOAD
+		pitch[i] = REST
 		_since[i] = 99.0
 	_side = PackedFloat32Array([0.0, 0.0, PI, 0.0, 0.0, PI])
 	var set_out := _placed()
@@ -142,6 +140,11 @@ func lay_on(dir: Vector3, at_once := false) -> void:
 	set_process(true)
 	_pose()
 
+## 砲管先放平，再慢慢抬到射擊的仰角
+func lower() -> void:
+	pitch.fill(REST)
+	_pose()
+
 ## 第 i 座砲塔的砲口（世界座標）與砲管方向
 func muzzles(i: int) -> PackedVector3Array:
 	var t := global_transform * cradle(i)
@@ -153,7 +156,7 @@ func muzzles(i: int) -> PackedVector3Array:
 func aim(i: int) -> Vector3:
 	return (global_basis * cradle(i).basis.z).normalized()
 
-## 第 i 座砲塔的第 j 根砲管開砲：先後座，砲塔停住，再放低裝填，裝好重新抬起來
+## 第 i 座砲塔的第 j 根砲管開砲：砲管往後縮再推回原位，仰角不動
 func fire(i: int, j: int) -> void:
 	_since[i] = 0.0
 	_kick[i * spec.bores.size() + j] = 0.0
@@ -164,8 +167,7 @@ func _process(dt: float) -> void:
 	for i in bearing.size():
 		_since[i] += dt
 		bearing[i] = rotate_toward(bearing[i], _want[i], TRAIN * dt)
-		var goal: float = LOAD if _since[i] > HOLD and _since[i] < RAM else (pitch[i] if _since[i] <= HOLD else float(spec.lay))
-		pitch[i] = move_toward(pitch[i], goal, ELEVATE * dt)
+		pitch[i] = move_toward(pitch[i], spec.lay, ELEVATE * dt)
 	_pose()
 
 func _pose() -> void:

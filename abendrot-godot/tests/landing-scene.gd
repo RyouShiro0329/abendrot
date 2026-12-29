@@ -2,7 +2,7 @@ extends "res://tests/battle_case.gd"
 # 開場搶灘過場與登陸艇（battle/landing*.gd、battle/craft_run.gd、world/landing_craft.gd）。
 # 用法：godot --headless --fixed-fps 30 --path abendrot-godot -s tests/landing-scene.gd -- --norotate --battle --dz=0 [--case=scene|leave|skip|odds]
 # --case=scene 從頭演到尾：鏡頭順序、船速、船浮在水面、座機站在甲板上、不擦到船舷；外海的戰艦浮在水上、砲塔朝岸、火光從砲口出來
-# --case=story 開場每一段該有的都有：配樂從第一秒開始、跳板砸下才換戰場曲、砲彈砸在岸上但不打壞東西、岸砲真的拍得到、座機開機、對話講完
+# --case=story 開場每一段該有的都有：配樂從第一秒開始、跳板砸下才換戰場曲、砲彈砸在岸上但不打壞東西、鏡頭不跟著砲彈跑、先看到火光聲音晚到、近失彈之後耳朵先聾再恢復、岸砲真的拍得到、座機開機、對話講完
 # --case=leave 演完之後：旁邊的船推下補給、退灘離開，座機那艘也開走，船和船、障礙物不相撞
 # --case=skip 每個鏡頭按跳過都要能正常開始
 # --case=odds 海岸砲打中登陸艇的機會和舊版一樣
@@ -47,7 +47,7 @@ func _scene() -> void:
 		last = c.position
 		lift = maxf(lift, absf(c.position.y))
 		guards += 1 if bt.ai.is_safe() else 0
-		if land.fleet.ships and (land.scene == "guns" or Warships.SPOTS.has(land.scene)):
+		if land.fleet.ships and (land.scene == "turret" or Warships.SPOTS.has(land.scene)):
 			_watch(land.fleet.ships, land.scene, fleet)
 		frames += 1
 		if land._ramp_down < 0.2:
@@ -62,7 +62,7 @@ func _scene() -> void:
 		var eye: Vector3 = bt.view.camera.global_position
 		if eye.y < Gfx.height(eye.x, eye.z) + 0.3:
 			blocked += 1
-	say(order == (["guns", "shells", "eye", "well", "battery", "shore", "bow", "walk", "follow", "hand"] as Array[String]), "鏡頭照順序演完", " → ".join(order))
+	say(order == (["turret", "guns", "over", "eye", "battery", "well", "shore", "bow", "gate", "walk", "follow", "hand"] as Array[String]), "鏡頭照順序演完", " → ".join(order))
 	say(t > 28.0 and t < 33.0, "全長約 31 秒", "%.1f 秒" % t)
 	say(top <= CraftRun.CRUISE + 0.3, "船速不超過真實登陸艇的 11 節", "最快 %.1f 節" % (top * KNOTS))
 	say(lift < 0.2, "船浮在水面上", "上下最多 %.2f 公尺" % lift)
@@ -72,6 +72,7 @@ func _scene() -> void:
 		say(f.keel < -0.3 and f.bob < 0.1, "%s：船底一直在水面下，沒有懸空" % ship, "船底最高 %.2f 公尺、起伏 %.2f 公尺" % [f.keel, f.bob])
 		say(f.shore > 0.8 and f.wings > 0.95, "　主砲塔、朝岸那一舷的副砲塔都對著岸", "主砲 %.2f、副砲 %.2f（1 是正對著岸）" % [f.shore, f.wings])
 		say(f.shots > 0 and f.guns > 0.95, "　每次開砲，砲管都已經抬到該有的仰角", "%d 次，最低抬到 %.0f%%" % [f.shots, f.guns * 100.0])
+		say(f.drop > 0.99, "　開完砲砲管不放低", "最低 %.0f%%" % (f.drop * 100.0))
 		say(f.seen > 45, "　過場鏡頭看得到", "在畫面裡 %.1f 秒" % (f.seen / 30.0))
 	var drawn: Terrain = Gfx.terrain
 	var bad := 0
@@ -128,14 +129,16 @@ func _battery(fleet: Warships) -> void:
 func _watch(fleet: Warships, scene: String, out: Dictionary) -> void:
 	var cam: Camera3D = bt.view.camera
 	for ship in fleet.ships:
-		var f: Dictionary = out.get_or_add(ship.kind, {keel = -INF, bob = 0.0, shore = INF, guns = INF, wings = INF, shots = 0, seen = 0})
+		var f: Dictionary = out.get_or_add(ship.kind, {keel = -INF, bob = 0.0, shore = INF, guns = INF, drop = INF, wings = INF, shots = 0, seen = 0})
 		f.keel = maxf(f.keel, ship.position.y + ship._part("").get_aabb().position.y)
 		f.bob = maxf(f.bob, absf(ship.position.y))
 		for i in ship.bearing.size():
 			f.shore = minf(f.shore, ship.aim(i).z)
-			if ship._since[i] < 0.05:                       # 這一幀才開的砲；裝填時砲管本來就會放低
+			if ship._since[i] < 0.05:                       # 這一幀才開的砲
 				f.shots += 1
 				f.guns = minf(f.guns, ship.pitch[i] / float(ship.spec.lay))
+			elif ship._since[i] < 30.0:                     # 開過砲之後：砲管要一直抬著，不能放下去
+				f.drop = minf(f.drop, ship.pitch[i] / float(ship.spec.lay))
 		var facing: Array = range(ship._side.size()).map(func(i: int) -> float: return (ship.global_basis * ship.wing(i).basis.z).z)
 		facing.sort()
 		f.wings = minf(f.wings, facing[-3])                   # 朝岸的三座
@@ -222,6 +225,13 @@ func _story() -> void:
 	var slam := -1.0
 	var gap_level := 1.0               # 砸下去的前一刻音樂還剩多少
 	var hit_level := -1.0              # 砸下去之後那一刻戰場曲多大聲
+	var flash := -1.0                  # 遠景那個鏡頭：戰艦開火、砲聲傳到各在第幾秒
+	var heard := -1.0
+	var booms := 0
+	var rode := INF                    # 砲彈飛的時候，鏡頭離座機那艘船最遠多少（跟著砲彈跑就會很遠）
+	var missed := -1.0                 # 近失彈落下
+	var quietest := 1.0                # 耳朵聾掉時，聲音剩幾成
+	var deaf_at := -1.0                # 聲音完全回來是第幾秒
 	var single := 0                    # 過場時一個一個分開畫的場景物件
 	var kinds := {}                    # 過場時合起來畫的模型
 	for m in land._stage._crowds:
@@ -238,11 +248,25 @@ func _story() -> void:
 		await process_frame
 		if land._t < 1.5:
 			early = minf(early, snd._music_gain["landing"] if (snd._music["landing"] as AudioStreamPlayer).playing else 0.0)
-		if bt.hud.radio != "":
+		if bt.hud.radio != "" and not said.has(bt.hud.radio):      # 記它在哪個鏡頭開始講
 			said[bt.hud.radio] = land.scene
-		if land.scene == "guns":
+		if land.scene == "turret":
 			close += land.fleet.runs.filter(func(r: CraftRun) -> bool: return r.craft.is_visible_in_tree()).size() + int(land.craft.visible) + int(me.visible)
+		var ships: Warships = land.fleet.ships
+		if land.scene == "guns" and flash < 0.0 and ships.ships[0]._since[2] < 0.05:
+			flash = land._t
+			booms = int(snd.played.get("naval_0", 0))      # 特寫那一輪已經響過的不算
+		if flash > 0.0 and heard < 0.0 and int(snd.played.get("naval_0", 0)) > booms:
+			heard = land._t
+		if missed < 0.0 and land._missed:
+			missed = land._t
+		if missed > 0.0 and deaf_at < 0.0:
+			quietest = minf(quietest, snd.deaf())
+			if land._t > missed + 1.0 and snd.deaf() >= 1.0:
+				deaf_at = land._t
 		if land._shells:
+			rode = (0.0 if rode == INF else rode)
+			rode = maxf(rode, bt.view.camera.global_position.distance_to(land.craft.position))
 			salvo = land._shells._at.duplicate()
 			if landed < 0.0 and land._shells.progress(0) >= 1.0:
 				landed = land._t
@@ -263,10 +287,14 @@ func _story() -> void:
 			hit_level = snd._music_gain["combat"]
 	say(early > 0.99, "配樂從第一秒就用原本的大小播", "前 1.5 秒最小 %.2f" % early)
 	say(gap_level < 0.02 and hit_level > 0.99, "跳板鬆開後音樂先收掉，砸到沙灘的那一刻戰場曲才進來", "砸下前 %.2f、砸下時 %.2f" % [gap_level, hit_level])
-	say(absf(landed - 8.0) < 0.35 and absf(release - 23.9) < 0.35 and absf(slam - 25.3) < 0.35, "落彈、鬆跳板、砸下的時間和配樂剪的一樣（tools/sound/landing_music.py）", "%.1f、%.1f、%.1f 秒" % [landed, release, slam])
+	say(absf(landed - 8.4) < 0.15 and absf(release - 23.9) < 0.15 and absf(slam - 25.3) < 0.15, "落彈、鬆跳板、砸下的時間和配樂剪的一樣（tools/sound/landing_music.py）", "%.1f、%.1f、%.1f 秒" % [landed, release, slam])
 	say(close == 0, "近看戰艦時旁邊沒有登陸艇和座機（戰艦是縮小的，擺在一起會穿幫）", "%d" % close)
 	var inland := salvo.filter(func(p: Vector3) -> bool: return p.z > MapGeo.shore(p.x) + 20.0)
-	say(salvo.size() == LandingShells.OFFSETS.size() and inland.size() == salvo.size(), "跟拍的砲彈全部砸在岸上", "%d 發" % inland.size())
+	say(salvo.size() == LandingShells.OFFSETS.size() and inland.size() == salvo.size(), "從頭上飛過的砲彈全部砸在岸上", "%d 發" % inland.size())
+	say(rode < 12.0, "　鏡頭留在船上，不跟著砲彈跑", "離船最遠 %.1f 公尺" % rode)
+	var travel: float = Warships.SPOTS.guns[0][1] / Warships.SCALE / 343.0
+	say(flash > 0.0 and absf(heard - flash - travel) < 0.25, "先看到戰艦的火光，砲聲照看起來的距離晚到", "晚 %.2f 秒（聲速算出來 %.2f 秒）" % [heard - flash, travel])
+	say(absf(missed - 14.9) < 0.15 and quietest < 0.3 and deaf_at > missed + 1.5 and deaf_at < missed + 3.0, "近失彈：耳朵先聾掉，再慢慢恢復", "第 %.1f 秒落下，聲音剩 %.0f%%，第 %.1f 秒恢復" % [missed, quietest * 100.0, deaf_at])
 	say(worse == 0, "　只是畫面，岸上的東西一個都沒少", "少血 %d 個" % worse)
 	say(dark and bright, "座機開機：感測鏡片先暗後亮", "")
 	if gun:
@@ -302,7 +330,7 @@ func _in_view(at: Vector3) -> bool:
 	return true
 
 func _skip() -> void:
-	var want := DevArgs.text("at_scene", "guns")
+	var want := DevArgs.text("at_scene", "turret")
 	var land: Landing = bt.landing
 	var t := 0.0
 	while land.scene != want and t < 30.0:

@@ -164,7 +164,7 @@ one_case 登陸過場內容 landing-scene --case=story --dz=2 &
 one_case 登陸艇退灘 landing-scene --case=leave --dz=1 &
 one_case 海岸砲威脅 landing-scene --case=odds --nofoes &
 wait
-one_case 近看戰艦時跳過過場 landing-scene --case=skip --at_scene=guns --dz=0 &
+one_case 近看戰艦時跳過過場 landing-scene --case=skip --at_scene=turret --dz=0 &
 one_case 岸上跳過過場 landing-scene --case=skip --at_scene=shore --dz=1 &
 one_case 下船時跳過過場 landing-scene --case=skip --at_scene=walk --dz=2 &
 wait

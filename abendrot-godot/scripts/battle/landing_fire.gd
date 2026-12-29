@@ -2,7 +2,7 @@ class_name LandingFire
 extends RefCounted
 ## 搶灘過場裡打過來的東西：岬角海岸砲的砲彈、四周的落彈水柱、跳板放下後灘頭機槍的掃射。
 ## 海岸砲的規則照舊版：射擊指揮所還在就打得準；落在船 5 公尺內座機車體受傷 48，不會低於三成。
-## 過場比以前長（開進來的時間從 7.5 秒變成約 14 秒），所以間隔跟著拉長，一趟仍然是兩到四發，挨打的機會和以前一樣（tests/landing-scene.gd 有算）。
+## 過場比以前長（挨打的時間從 7.5 秒變成約 13 秒），所以間隔跟著拉長，一趟仍然是兩到四發，挨打的機會和以前一樣（tests/landing-scene.gd 有算）。
 
 const FLIGHT := 1.6              # 砲聲到落彈隔幾秒
 const HIT := 5.0                 # 落在船多近算中彈
@@ -12,7 +12,7 @@ const NEAR := 330.0              # 離航道這麼近的海岸砲才拿來拍開
 var landing: Landing
 var hits := 0
 var fired := 0
-var _shell := 3.6
+var _shell := 2.4
 var _splash := 0.8
 var _mg := 0.3
 var _incoming: Array[Vector3] = []      # x、z＝離船中心多遠，y＝還有幾秒落下
@@ -61,6 +61,31 @@ func show_gun(u: Unit) -> void:
 	Sound.i.cannon(p, 1.35)
 	u.recoil = 1.0
 	landing.battle.rig.shake = maxf(landing.battle.rig.shake, 0.35)
+
+## 剛才那門岸砲打出來的砲彈：差一點點，落在船邊。水柱衝得比船還高，水灑進艙裡，船被推歪，耳朵一時聽不見。演出用，不傷座機
+func near_miss() -> void:
+	var fx: Fx = landing.battle.fx
+	var c := landing.craft
+	var at := c.to_global(Vector3(-5.8, 0.0, 4.5))
+	at.y = 0.1
+	Sound.i.boom(at, 1.6)
+	Sound.i.play("spray", 0.9, 0.8, c.position, 0.25)
+	Sound.i.daze(2.2)
+	fx.flash(at + Vector3(0, 1.0, 0), 3.0, 6.0)
+	Impact.water(fx, at, 2.6)
+	for n in 26:                       # 又高又白的水柱
+		var up := randf_range(9.0, 21.0)
+		var d := fx.dot(at + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)), Vector3(randf_range(-1.2, 1.6), up, randf_range(-1.5, 1.5)), randf_range(1.4, 2.8), Impact.FOAM.darkened(randf() * 0.16), 0.5 + up * 0.1, 0)
+		d.gravity = -13.0
+		d.drag = 0.3
+		d.grow = 0.8
+	for n in 90:                       # 晚一點灑下來的水珠：掉進船艙，也掉在鏡頭前面
+		var d := fx.dot(c.to_global(Vector3(randf_range(-3.0, 3.4), randf_range(6.5, 10.0), randf_range(-5.5, 8.0))), Vector3(randf_range(0.5, 2.5), randf_range(-3.0, 0.0), randf_range(-1.0, 1.0)), randf_range(0.07, 0.2), Impact.FOAM.darkened(randf() * 0.2), 1.0, 0)
+		d.gravity = -14.0
+		d.fade = false
+		d.delay = randf_range(0.35, 1.3)
+	landing.battle.rig.shake = 1.0
+	landing.shove = 1.0
 
 ## 已經在空中的砲彈
 func step(dt: float) -> void:

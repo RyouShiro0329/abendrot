@@ -1,25 +1,29 @@
 class_name Landing
 extends Node
-## 開場的搶灘過場，約 31 秒，可以按「跳過」：俾斯麥號側舷齊射 → 跟著砲彈飛過船隊、砸在岸上 → 座機在艙內開機 → 岸砲還擊 → 旁邊的船中彈 → 擱淺放跳板 → 下船。
-## （主人 2026-12-29：「感覺開場動畫可以大更新一次 然後下音樂的部分也能改一下 不然前面太空了 一點聲音都沒有」，分鏡「照你說的做」）
+## 開場的搶灘過場，約 31 秒，可以按「跳過」：戰艦砲塔特寫、齊射 → 登陸艇從鏡頭前掠過，戰艦在後面開火 → 砲彈從頭上飛過、岸上炸開 → 座機開機
+## → 岸砲還擊 → 近失彈 → 旁邊的船中彈 → 擱淺 → 從座機背後看跳板倒下、灘頭整個露出來 → 下船。
+## 鏡頭照戰爭片的做法（主人 2026-12-29：「希望可以弄得像電影鏡頭一樣可以參考看看業界怎麼處理」）：鏡頭留在人的位置上，不跟著砲彈飛；前景一定有東西擋一角；
+## 先看到火光、聲音晚到；岸砲一開火就切到水柱；炸在旁邊之後耳朵先聾掉；灘頭到跳板倒下才整個露出來；最大聲之前先靜下來。
 ## 這裡只管先後順序與座機，其他各有檔案：
-##   鏡頭 landing_cams.gd、並排的船與戰艦 landing_fleet.gd、跟拍的艦砲砲彈 landing_shells.gd、打過來的砲彈與機槍 landing_fire.gd、
+##   鏡頭 landing_cams.gd、並排的船與戰艦 landing_fleet.gd、從頭上飛過的艦砲砲彈 landing_shells.gd、打過來的砲彈與機槍 landing_fire.gd、
 ##   每艘船的全程 craft_run.gd、看不到的東西先不畫 landing_stage.gd。
 ## 船速照真的 LCM(6)（最高約 11 節），靠換鏡頭省掉中間的路程，不讓船飆速。
 ## 過場期間敵人不會發現座機；結束後還有 6 秒保護時間。
 ## 配樂（assets/music/landing.ogg）從第一秒開始鋪，跳板鬆開時收掉，砸到沙灘的那一刻戰場曲從頭播。灘頭的機槍坑在岸上那個鏡頭升起來。
 ## 連線時每人一艘船的部分沒有搬（連線合作延後，見 docs/HANDOFF.md T-017）。
 
-const SCENES := [["guns", 5.0, 205.0], ["shells", 4.3, 118.0], ["eye", 2.3, 94.0], ["well", 3.2, 80.0], ["battery", 2.2, 58.0], ["shore", 4.2, 37.0], ["bow", 0.0, 6.5]]      # 鏡頭、幾秒、開始時船頭離岸幾公尺（bow 演到座機下船為止）
-const FIRED_ON := 2              # 從第幾個鏡頭開始挨岸砲打
+const SCENES := [["turret", 2.8, 160.0], ["guns", 3.8, 140.0], ["over", 3.6, 118.0], ["eye", 2.3, 94.0], ["battery", 2.0, 80.0], ["well", 3.0, 66.0], ["shore", 4.0, 37.0], ["bow", 0.0, 5.4]]      # 鏡頭、幾秒、開始時船頭離岸幾公尺（bow 演到擱淺為止）。改秒數要連 tools/sound/landing_music.py 一起改
+const FIRED_ON := 3              # 從第幾個鏡頭開始挨岸砲打
+const NEAR_MISS := 0.4           # 艙內那個鏡頭第幾秒，剛才那門岸砲的砲彈落在船邊
 const RADIO := {                 # 無線電對話：鏡頭 → [[第幾秒, 誰, 說什麼]…]，%d＝離岸幾公尺
-	"guns": [[0.3, "旗艦", "主砲齊射，全部打向岸上。"]],
-	"shells": [[0.6, "觀測員", "砲彈在途。"], [3.1, "觀測員", "命中岸上陣地。"]],
-	"eye": [[0.2, "艇長", "離岸 %d 公尺，座機開機。"]],
-	"well": [[0.9, "駕駛", "感測器正常，武裝就緒。"]],
-	"battery": [[0.75, "瞭望", "岸砲開火！"]],
-	"shore": [[2.3, "艇長", "旁邊那艘中彈了！穩住，繼續開！"]],
-	"bow": [[1.2, "艇長", "觸底！放跳板！"]],
+	"turret": [[0.2, "旗艦", "主砲齊射，全部打向岸上。"]],
+	"guns": [[1.4, "觀測員", "砲彈在途。"]],
+	"over": [[1.95, "觀測員", "命中岸上陣地。"], [3.2, "艇長", "離岸 %d 公尺，座機開機。"]],
+	"eye": [[1.4, "駕駛", "感測器正常，武裝就緒。"]],
+	"battery": [[1.0, "瞭望", "岸砲開火！"]],
+	"well": [[0.9, "艇長", "近失彈！抓穩！"]],
+	"shore": [[2.2, "艇長", "旁邊那艘中彈了！穩住，繼續開！"]],
+	"bow": [[1.75, "艇長", "觸底！放跳板！"]],
 }
 const STAND := 2.6               # 座機站在船中心往前幾公尺
 const WALK := 3.6
@@ -48,6 +52,8 @@ var _gun: Unit                   # 岸砲還擊那個鏡頭拍的砲
 var _said := 0                   # 這個鏡頭的對話講到第幾句
 var _quiet := 0.0                # 上一句講完幾秒後把字收掉
 var _lit := false
+var _missed := false             # 近失彈落下了
+var shove := 0.0                 # 船被近失彈推歪，還剩多少（1＝剛推）
 var _slammed := false            # 跳板砸到沙灘了
 var _own: CraftRun               # 過場結束後，座機那艘自己退灘
 
@@ -96,13 +102,13 @@ func _cut() -> void:
 		_shells.clear()
 		_shells = null
 	match scene:
-		"shells":
+		"over":
 			_shells = LandingShells.new()
-			_shells.fire(battle, _x)
+			_shells.fire(battle, craft.position)
 		"eye": _power(0.0)
-	fleet.show_boats(scene != "guns")      # 戰艦是縮小的，近看的時候旁邊不能有照實際大小畫的登陸艇
-	craft.visible = scene != "guns"
-	player.visible = scene != "guns"
+	fleet.show_boats(scene != "turret")      # 戰艦是縮小的，近看的時候旁邊不能有照實際大小畫的登陸艇
+	craft.visible = scene != "turret"
+	player.visible = scene != "turret"
 	_cams.cut(scene)
 
 func _show(next: String) -> void:
@@ -136,11 +142,14 @@ func _process(dt: float) -> void:
 	if active:
 		_cams.frame(scene, dt)
 		fleet.sight(scene, battle.view.camera)
+		battle.rig.shake = maxf(battle.rig.shake, fleet.jolt())
 	battle.rig.shake *= exp(-dt * 6.0)
+	shove = move_toward(shove, 0.0, dt / 2.4)
 
 func _float() -> void:
 	var s := CraftRun.swell(_t, _gap)
-	craft.float_at(Vector3(_x, s.x, berth_z() - _gap), 0.0, s.y, s.z)
+	var rock := shove * sin((1.0 - shove) * 9.0)      # 被水柱推歪，盪兩下；水把船整個抬高一點
+	craft.float_at(Vector3(_x, s.x + 0.4 * shove * (1.0 - shove), berth_z() - _gap), 0.0, s.y, s.z - rock * 0.085)
 
 ## 座機站在甲板上，跟著船搖
 func _ride() -> void:
@@ -155,21 +164,22 @@ func _sail(dt: float) -> void:
 	craft.set_wake(CraftRun.speed(_gap) / CraftRun.CRUISE)
 	if _index >= FIRED_ON:
 		fire.approach(dt)
-	if scene == "battery" and _left < SCENES[_index][1] - 0.7 and _gun:
+	var t: float = SCENES[_index][1] - _left
+	if scene == "battery" and t > 0.9 and _gun:
 		fire.show_gun(_gun)
 		_gun = null
 	_bow_spray(dt)
 	if scene == "shore" or scene == "bow":
 		battle.beach.raise(dt)
 		fleet.suppress(dt, craft)
-		if scene == "shore" and _left < 2.2:
+		if scene == "shore" and _left < 2.0:
 			fleet.lose_one(_cams.gate_side)
 	if scene == "eye":                 # 座機開機：感測鏡片閃兩下亮起來
-		_power(SCENES[_index][1] - _left)
-	if scene == "well":                # 砲塔左右轉一下，歸零朝前
-		player.aim_yaw = sin(clampf((3.2 - _left - 0.4) / 2.2, 0.0, 1.0) * TAU) * 0.22
-	else:
-		player.aim_yaw = 0.0
+		_power(t)
+	if scene == "well" and t > NEAR_MISS and not _missed:
+		_missed = true
+		fire.near_miss()
+	player.aim_yaw = sin(clampf((t - 0.7) / 2.0, 0.0, 1.0) * TAU) * 0.22 if scene == "well" else 0.0      # 炸完之後砲塔左右找一下，歸零朝前
 	if _gap <= 0.0:
 		_gap = 0.0
 		_aground = 0.0
@@ -206,6 +216,8 @@ func _beached(dt: float) -> void:
 	if _ramp_down < 0.0:
 		_ride()
 		player.tilt_target.x += 0.09 * exp(-_aground * 4.0)      # 座機跟著往前晃
+		if _aground > 0.35 and scene == "bow":
+			_show("gate")
 		if _aground > 0.5:
 			if craft.angle <= LandingCraft.RAMP_UP:
 				Sound.i.hush(0.3)              # 音樂先收掉，只剩鏈條聲；砸下去那一刻才進戰場曲
@@ -232,7 +244,7 @@ func _beached(dt: float) -> void:
 		player.vel = player.vel.lerp(Vector3.ZERO, minf(1.0, dt * 4.0))
 	var out := player.pos.z - berth_z() - LandingCraft.BOW      # 離船頭多遠
 	match scene:
-		"bow":
+		"bow", "gate":
 			if _ramp_down > 0.95:
 				_show("walk")
 		"walk":
@@ -282,8 +294,7 @@ func skip() -> void:
 	craft.float_at(Vector3(_x, 0.0, berth_z()))
 	craft.set_ramp(craft.ramp_floor())
 	fleet.jump(3.0)
-	if scene != "bow" and _aground < 0.0:
-		fleet.lose_one()
+	fleet.lose_one()
 	_finish()
 
 func _finish() -> void:
