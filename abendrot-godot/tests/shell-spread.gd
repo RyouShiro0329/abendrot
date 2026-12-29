@@ -16,7 +16,11 @@ func cases() -> void:
 	Supply.frozen = true
 	await seconds(0.5)
 	var all: Array = bt.combat.units.duplicate()
+	var rail: RailGun = bt.ai.rail_gun
+	var idle := RailGun.new()                  # 量別種砲的時候列車砲不要插手：現在它收到普通通報就會打
+	idle.ai = bt.ai
 	for part in DevArgs.text("part").split(","):
+		bt.ai.rail_gun = rail if part == "rail" else idle
 		match part:
 			"how": await _heavy()
 			"mort":
@@ -32,11 +36,11 @@ func cases() -> void:
 				await _light("emp_nw41", 200.0, 0.0, 2.6, all)
 				_need = SHELLS
 
-## 重榴彈砲由戰區連動下令：四門在 200 公尺外
+## 重榴彈砲由戰區連動下令：四門在 200 公尺外。用乙陣地：甲陣地靠變電所供電，清場時變電所一起清掉，它就斷電停擺、一發都不打
 func _heavy() -> void:
 	bt.combat.units.clear()
 	var me: Vector3 = bt.player.pos
-	var squad: Squad = bt.ai.new_squad("甲砲兵陣地", {"r": [[me.x, me.z + 200]]})
+	var squad: Squad = bt.ai.new_squad("乙砲兵陣地", {"r": [[me.x, me.z + 200]]})
 	for i in 4:
 		var u: Unit = bt.spawn("emp_sfh", me.x + (i - 1.5) * 14.0, me.z + 200.0, PI)
 		bt.combat.units.append(u)

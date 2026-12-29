@@ -10,8 +10,8 @@ const STEP := 1.0 / 30.0
 
 func cases() -> void:
 	bt._ended = true
+	await _walls()                   # 先量牆：後面每一種建築都在同一個地點垮掉，留下的瓦礫會堆在大門口
 	await _fall()
-	_walls()
 
 ## 三種毀法同時來：彈藥殉爆、失去戰力（沒有殉爆）、先把每個部位都打掉再擊毀。量的是車體模型本身有沒有動，不是外層節點。
 ## 鐵道車輛順便一起量：車輪還在鐵軌上，只能歪一點點，不能車頭插進地裡（以前最多歪 10 度，10 公尺長的車廂等於插進去 0.9 公尺）
@@ -100,3 +100,5 @@ func _walls() -> void:
 		line.append("%s 停在牆外 %.1f 公尺" % [w[0], gap])
 		ok = ok and gap > 0.3 and gap < 4.0
 	say(ok, "機庫的牆擋得住，也沒有空氣牆", "　".join(line))
+	u.queue_free()
+	await wait(2)
