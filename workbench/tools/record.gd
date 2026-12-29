@@ -368,18 +368,18 @@ func do_post_fall() -> void:
 
 ## 兩種毀法：先只打掉屋頂的感測罩（失去戰力，建築還站著），再轟主體，整座垮掉
 func do_post_soft() -> void:
-	var u := await _site("emp_fcp", 1, 16.0, 0.75, -0.35)
-	var eye: Part = u.parts.rf
+	var u := await _site("emp_fcp", 4.5, 19.0, 0.75, -0.35)      # 弱點在背後（朝陸地）的散熱口
+	var comp: Part = u.parts.comp
 	bt.beach.set_process(false)           # 這裡在灘頭機槍的射程內，流彈的叮叮聲會混進坍塌的尾音
 	_roll("post_soft")
 	await seconds(0.8)
-	eye.hp = 1.0
+	comp.hp = 1.0
 	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
-	var dir := from.direction_to(eye.center())
+	var dir := from.direction_to(comp.center())
 	Gunfire.sound(from, Gunfire.MEDIUM, true)
 	Gunfire.fire(bt.fx, from, dir, Gunfire.MEDIUM)
 	await seconds(0.1)
-	bt.combat.hurt(eye, 999.0, 900.0, -dir, dir, eye.center(), true, true)
+	bt.combat.hurt(comp, 999.0, 900.0, -dir, dir, comp.center(), true, true)
 	await seconds(4.1)
 	_breach(u, 2.0)
 	await seconds(7.0)

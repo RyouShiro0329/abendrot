@@ -46,6 +46,12 @@ func _bunker(kind: String) -> void:
 		if Bunkers.role(mi, how) == "cut":
 			var b := to.affine_inverse() * mi.global_transform * mi.mesh.get_aabb()
 			box = b if box.size == Vector3.ZERO else box.merge(b)
+	if u.parts.has("comp"):                    # 固定在室內的計算機：燒黑留在原地，不能穿過屋頂飛出去
+		var comp: Part = u.parts.comp
+		var was := comp.center()
+		bt.combat.break_part(comp, Vector3.UP)
+		await wait(40)
+		say(not comp.alive and comp.meshes.all(func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree() and u.is_ancestor_of(m)) and comp.center().distance_to(was) < 0.1, "%s 的計算機打掉後留在室內" % kind, "")
 	bt.combat.kill(u, false)
 	await wait(40)
 	say(not u.alive and bt.fx.ruins.busy() == 0 and Bunkers.stands(u) and u.hull().meshes.all(func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree()), "%s 只是失去戰力時還站著" % kind, "")
