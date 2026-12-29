@@ -7,14 +7,6 @@
   來源：https://opengameart.org/content/i-want-to-go-home
   遊戲檔：base-home.ogg（由原曲裁掉開頭與結尾空白、循環接點交叉淡化後，以 Vorbis 約 80 kbps 重新編碼）
 
-搶灘開場（2026-12-29 起先試「第一輪齊射就放戰場曲」，這一首暫時沒有用到；主人挑定後再換掉或刪掉）
-  行星組曲〈火星，戰爭使者〉
-  作曲：古斯塔夫・霍爾斯特
-  演奏：美國空軍樂隊（The United States Air Force Heritage of America Band），1998 年錄音
-  授權：公有領域（美國政府著作；來源頁標示 CC0）
-  來源：https://opengameart.org/content/holst-the-planets-suite
-  遊戲檔：landing.ogg（由 tools/sound/landing_music.py 剪接、對上過場畫面的 25 秒，調整響度，以 Vorbis 約 96 kbps 重新編碼）
-
 戰場
   使用者提供的作戰曲
   遊戲檔：combat.ogg（裁掉結尾空白、循環接點交叉淡化後，以 Vorbis 約 80 kbps 重新編碼）

@@ -41,7 +41,7 @@ static func _unit_boxes(u: Unit) -> Array:
 				by_part[pk] = b
 	var file := u.scene_file_path.get_file().get_basename()
 	for pk: String in by_part:
-		out.append([pk, Footprint.of_part(file, pk, by_part[pk])])
+		out.append([pk, Footprint.of_part(file, pk, by_part[pk], u.has_meta("ruin"))])
 	u.set_meta("_obbs", out)
 	return out
 

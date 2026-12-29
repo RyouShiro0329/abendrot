@@ -10,7 +10,7 @@
 | `scripts/game.gd` | 整個遊戲共用的狀態：畫面設定（存在裝置上）、登陸點、上一場的結果 |
 | `scripts/audio/morse.gd` | 敵方無線電的摩斯電碼：電碼表、節拍、波形、同一頻道排隊；由發現座機、觀測彈著、呼叫增援等時機呼叫 |
 | `scripts/audio/engines.gd` | 引擎聲：直升機、螺旋槳飛機、登陸艇、列車砲的循環錄音，沒人再呼叫就自動淡出，飛近飛遠會變音高 |
-| `scripts/audio/sound.gd` | 音效與音樂：不破音的總音量限制、音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
+| `scripts/audio/sound.gd` | 音效與音樂：音效壓縮、音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
 | `scripts/cloud_save.gd` | 雲端存檔（網頁版與 Android 版）：登入、上傳、下載；只改雲端存檔裡的 `abendrot-godot` 這一項。網頁版走 Firebase 的 JS 程式庫 |
 | `scripts/world/map_art.gd` | 小地圖與出擊頁地點地圖的底圖（讀 minimap.png，沒有就用地表顏色） |
 | `scripts/cloud_android.gd` | Android 版的雲端存檔：Firebase REST API（登入、權杖更新、Firestore 讀寫），Google 登入交給外掛；登入狀態存在 `user://cloud_session.json` |
@@ -81,6 +81,8 @@
 | `scripts/battle/landing_cams.gd` | 搶灘過場的鏡頭：站哪裡、看哪裡、視角、看多遠 |
 | `scripts/battle/landing_fleet.gd` | 搶灘過場裡旁邊一起衝灘的船隊、外海的戰艦、哪一艘中彈 |
 | `scripts/battle/landing_fire.gd` | 搶灘過場裡打過來的火力：海岸砲落彈、水柱、跳板放下後的機槍 |
+| `scripts/battle/naval_support.gd` | 外海戰艦支援登陸：挑登陸點左右各一座灘頭砲廓、第二輪齊射、之後背景的艦砲 |
+| `scripts/battle/landing_shells.gd` | 從頭上飛過的艦砲砲彈：怎麼飛、落地的樣子和聲音 |
 | `scripts/battle/landing_stage.gd` | 過場時從海上看不到的東西先不畫，結束後放回來 |
 | `scripts/battle/craft_run.gd` | 一艘登陸艇的全程：開進來、放跳板、推補給、退灘、掉頭離開；中彈就漂上岸變殘骸 |
 | `scripts/battle/mines.gd` | 灘頭的地雷 |

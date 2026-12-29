@@ -694,7 +694,8 @@ func kill(u: Unit, ammo: bool) -> void:
 	if ammo and Bunkers.stands(u):
 		cave_in(u)
 	if not u.is_player:
-		noted.emit(c + Vector3(0, 2.5, 0), KillText.big(u, ammo), "k")
+		if not u.by_navy:
+			noted.emit(c + Vector3(0, 2.5, 0), KillText.big(u, ammo), "k")
 		units.erase(u)
 		wrecks.append(u)
 	killed.emit(u, ammo)

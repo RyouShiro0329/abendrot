@@ -223,7 +223,7 @@ func _ready() -> void:
 	if not DevArgs.has("at") and not DevArgs.has("nocine") and not Game.edit_layout and (map.info.dz[Game.drop_zone] as Dictionary).get("land", 0):
 		landing.start(dz.x, str(map.info.dz[Game.drop_zone].n))
 	else:
-		Sound.i.music("combat")          # 有登陸過場時，跳板放下才響（landing.gd）
+		Sound.i.music("combat")          # 有登陸過場時，第一輪齊射才響（landing.gd）
 	frames_log.battle = self
 	add_child(frames_log)
 	dev_walk = DevArgs.number("walk", 5.5) if DevArgs.has("walk") else 0.0
@@ -274,7 +274,7 @@ func _on_killed(u: Unit, _ammo: bool) -> void:
 		Sound.i.music("")                 # 座機被擊毀：音樂淡出
 		Sound.i.release()
 		_keep_tick = 0.0                  # 馬上記下來：這時候關掉遊戲，維修費照付
-	if u != player:
+	if u != player and not u.by_navy:
 		ledger.kill(u)
 	if u == player and DevArgs.has("log"):
 		print("［戰場］座機被擊毀")

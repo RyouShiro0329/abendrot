@@ -1,8 +1,8 @@
 extends "res://tests/battle_case.gd"
-# 聲音（主人 2026-12-28）：不破音的限制有裝上、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲、
+# 聲音（主人 2026-12-28）：只壓音效、不壓音樂與總輸出、口徑越大越響、敵機與列車的引擎聲有響而且會停、每一種聲音都有檔案、不臨時用程式算、主砲開火沒有彈殼聲、
 # 提示音又短又不會疊在一起、長的呼嘯聲由真正在俯衝的飛機與落下的火箭發出、敵方電報的內容和戰場實況一致、發現座機只報一次、空投的聲音由運輸機與箱子發出、安裝炸藥中斷就沒聲音。
 # 背景音樂照原本的大小播、交火時不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）；座機的機砲聽得到（主人 2026-12-28：「我的機砲沒有音效」）。
-# 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量，網頁版的限制在 web-sound.mjs。
+# 這裡檢查「叫了哪些聲音、開多大聲」；實際錄下來有多響、有沒有破音用 tools/sound/listen.py 量。
 
 func cases() -> void:
 	bt._ended = true
@@ -29,12 +29,8 @@ func _guard() -> void:
 	var press := 0
 	for i in AudioServer.get_bus_effect_count(sfx):
 		press += int(AudioServer.get_bus_effect(sfx, i) is AudioEffectCompressor and AudioServer.is_bus_effect_enabled(sfx, i))
-	var top := 9.0
-	for i in AudioServer.get_bus_effect_count(0):
-		var e := AudioServer.get_bus_effect(0, i)
-		if e is AudioEffectHardLimiter and AudioServer.is_bus_effect_enabled(0, i):
-			top = e.ceiling_db
-	say(press == 1 and top <= -0.5, "總音量有限制，不會破音", "壓縮 %d 個，最後輸出上限 %.1f 分貝" % [press, top])
+	var top := AudioServer.get_bus_effect_count(0) + AudioServer.get_bus_effect_count(AudioServer.get_bus_index("Music"))
+	say(press == 1 and top == 0, "只壓音效，總輸出與音樂不設上限：大爆炸不會把音樂往下壓（主人 2026-12-29 決定）", "音效壓縮 %d 個，音樂與總輸出上的效果 %d 個" % [press, top])
 
 ## 連著炸好幾下，不會聽到同一段錄音從頭再播一次（主人 2026-12-29：「爆炸聲音好像重播了」：0.5 秒內抽到同一段）
 func _takes() -> void:

@@ -5,9 +5,10 @@
   165808 四公斤黃色炸藥引爆地雷（土石噴出去再落下來）、251401 山上炸岩石（山谷回聲）、768370 炸掉電廠煙囪、530163 樹林裡炸斷枯樹（碎木落地）
   182429 美國政府影片裡的爆炸（低頻厚）、381645 大石頭滾下坡
 262436 不能用：頁面說是戰地實錄，量出來槍聲和爆炸是同一段重複貼上的，原始出處不明。
+主人同一天選了分層的那一組，並說「可以考慮配上原本火炮落地的爆炸聲」：再疊上遊戲原本的爆炸聲（xboom，放慢成重砲的低沉度）。
 用 tools/sound/setup.sh 裝好的 Python 執行：~/.cache/lunexia/earshot/bin/python tools/sound/mix_impact.py [輸出資料夾] [--cand]
---cand 輸出工作台要挑的三組：impact_a* 實彈與炸彈、impact_b* 工程爆破加落石、impact_c* 分層疊起來；不加就把丙組存成 impact_0～3"""
-import subprocess, sys, urllib.request
+--cand 輸出工作台的對照組：impact_a* 沒有疊原本爆炸聲的上一版；不加就輸出遊戲用的 impact_0～3。沒選上的兩組（只用炸彈實錄、工程爆破加落石）在提交 4dd59cd"""
+import pathlib, subprocess, sys, urllib.request
 import numpy as np
 import soundfile as sf
 CAND = "--cand" in sys.argv
@@ -16,6 +17,7 @@ if CAND:
 from cutter import KEEP, SR, clip, crisp, cut, dull, fade, glide, mix, prompt, save, tidy
 
 FILM = "https://archive.org/download/gov.dod.dimoc.26392/gov.dod.dimoc.26392.mpeg"
+SFX = pathlib.Path(__file__).resolve().parents[2] / "assets/sfx"
 BYTES = 330000000, 333200000      # 只抓有炸彈聲的那 6 秒，整支 398 MB 不用下載
 LOUD = -14.0                      # 手機喇叭聽得到的部分，最響的 0.3 秒有多響。每段都一樣，工作台上比的才是音色，不是誰比較大聲
 
@@ -80,26 +82,21 @@ def ied(i, speed=1.0):
     return clip("189778_71257", a, b, speed)
 
 
-def real():
-    """甲：實彈與炸彈。只剪、濾波、放慢一點，不混別的錄音"""
-    return [shape(chest(hit(film(0.9, 6.0, 0.9)), 0.8), 2.5, edge=0.9), shape(chest(hit(ied(2, 0.8)), 1.0), 2.5),
-            shape(chest(hit(ied(0, 0.72)), 1.0), 2.4), shape(chest(hit(ied(1, 0.78)), 1.0), 2.4)]
+def usual(i, speed):
+    """遊戲原本的爆炸聲（砲彈落地都用它），放慢成大口徑的低沉度"""
+    x, _ = sf.read(SFX / f"xboom_{i}.ogg", always_2d=True)
+    return glide(x.mean(1), speed, speed)
 
 
-def quarry():
-    """乙：工程爆破，落石重一點"""
-    tnt, cliff, wood, stack = (hit(clip(*k)) for k in (("165808_2872744", 2.05, 7.0, 0.9), ("251401_1661766", 0.0, 5.0, 0.9),
-                                                       ("530163_8338966", 0.0, 5.0, 0.85), ("768370_8058339", 5.1, 8.0, 0.8)))
-    rocks = [clip("381645_5486695", a, b, v) for a, b, v in ((0.6, 3.4, 0.9), (9.2, 12.0, 0.9), (20.0, 23.0, 0.85))]
-    return [shape(chest(tnt, 0.8), 2.5, fall(rocks[0], 0.35, 2.0, 9)), shape(sink(chest(cut(cliff, 90), 0.6), 0.7, 1.4, 4), 2.5, fall(rocks[2], 0.4, 2.0, 9), edge=1.2),
-            shape(chest(wood, 0.6), 2.5, fall(rocks[1], 0.5, 1.9, 11)), shape(chest(stack, 0.8), 2.4, fall(rocks[0][int(0.7 * SR):], 0.3, 2.0, 9), edge=0.9)]
-
-
-def layered():
-    """丙：爆裂＋沉的一記＋滾開的回聲＋土石，四段各用不同的組合，連著砸才不像同一聲重播"""
+def layered(usual_too=True):
+    """爆裂＋沉的一記＋滾開的回聲＋土石，四段各用不同的組合，連著砸才不像同一聲重播；usual_too＝再疊上原本的爆炸聲"""
+    todo = iter(range(4))
     def one(crack, thump, roll, *dirt):
         x = mix((0, 1, hit(crack, 120)), (0, 0.85, dull(hit(thump, 60), 1200)), (0.1, 0.4, fade(dull(hit(roll), 2500), 0.1, 1.0)))
-        return shape(chest(x, 0.8), 2.5, *dirt, edge=0.6, dip=3.5)
+        x, i = chest(x, 0.8), next(todo)
+        if usual_too:
+            x = mix((0, 0.8, top(x)), (0, 1, hit(usual(i, 0.8))))
+        return shape(x, 2.5, *dirt, edge=0.6, dip=3.5)
     tnt, cliff, wood, stack, rocks = "165808_2872744", "251401_1661766", "530163_8338966", "768370_8058339", "381645_5486695"
     return [one(ied(2, 0.85), clip(tnt, 2.05, 6.5, 0.75), film(0.9, 6.0, 0.9), fall(clip(wood, 1.0, 4.0, 0.9), 0.35, 2.1, 10)),
             one(clip(wood, 0.0, 4.0, 0.85), clip("182429_71257", 0.0, 1.6, 0.8), clip(cliff, 0.0, 5.0, 0.85), fall(clip(rocks, 0.6, 3.4), 0.4, 2.0, 11)),
@@ -108,13 +105,8 @@ def layered():
 
 
 def main():
-    if CAND:
-        for tag, group in (("a", real()), ("b", quarry()), ("c", layered())):
-            for i, x in enumerate(group):
-                save(f"impact_{tag}{i}", x, q="4")
-        return
-    for i, x in enumerate(layered()):
-        save(f"impact_{i}", x, q="4")
+    for i, x in enumerate(layered(not CAND)):
+        save(f"impact_{'a' if CAND else ''}{i}", x, q="4")
 
 
 if __name__ == "__main__":

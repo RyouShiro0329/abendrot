@@ -139,6 +139,7 @@ func fell(u: Unit, m: GameMap, push: Vector3) -> void:
 				u.hit_rids.erase(body.get_rid())
 				body.queue_free()
 	u.set_meta("ruin", true)
+	u.remove_meta("_obbs")               # 擋路外形重新量（battle/mover.gd）
 	r.unit = u
 	_begin(r, how, box.get_center(), surface, ident)
 	var c := r.box.get_center()

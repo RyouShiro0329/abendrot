@@ -14,7 +14,7 @@
   {"id": "mg", "cat": "fire", "name": "敵方 MG 42", "when": "沙包機槍、碉堡機槍連射", "scene": "mg", "keys": ["mgE"], "far": true, "now": "您指定維持的電子音"},
   {"id": "foegun", "cat": "fire", "name": "敵方大口徑砲", "when": "8.8 公分砲開火", "scene": "foegun", "keys": ["rf_", "thump"], "far": true, "now": "錄音，口徑越大越響"},
   {"id": "naval", "cat": "fire", "name": "戰艦主砲", "when": "搶灘開場，俾斯麥號、羅德尼號對岸射擊", "scene": "landing", "keys": ["naval_0", "naval_1", "naval_2"], "done": 1, "now": "您選的：兩種真的艦砲錄音疊起來，開火那一下的爆裂，加上滾過海面的長尾巴"},
-  {"id": "impact", "cat": "hit", "name": "戰艦砲彈落地", "when": "搶灘開場，一噸重的高爆彈連著七發砸在岸上", "scene": "landing", "keys": ["impact_0", "impact_1", "impact_2", "impact_3"], "rev": 1, "now": "分層疊起來：爆裂、沉的一記、滾開的回聲，再加被掀起來的土石掉下來", "cand": [{"v": "a", "t": "只用炸彈與引爆的實錄，最乾脆，一發一發最分明"}, {"v": "b", "t": "採石、爆破的實錄，加上比較多的落石聲"}]},
+  {"id": "impact", "cat": "hit", "name": "戰艦砲彈落地", "when": "搶灘開場，一噸重的高爆彈砸在岸上", "scene": "landing", "keys": ["impact_0", "impact_1", "impact_2", "impact_3"], "rev": 2, "now": "您選的分層疊法，再照您說的疊上遊戲原本的爆炸聲（放慢成大口徑的低沉度）", "cand": [{"v": "a", "t": "上一版：沒有疊原本的爆炸聲"}]},
   {"id": "msl", "cat": "fire", "name": "座機飛彈發射", "when": "背部飛彈艙發射", "scene": "missile", "keys": ["msl"], "now": "錄音"},
   {"id": "smoke", "cat": "fire", "name": "煙幕彈", "when": "按下煙幕鍵", "scene": "smoke", "keys": ["smoke"], "done": 1, "now": "您選的甲：發射筒連著三發，再短短噴一口煙"},
   {"id": "breech", "cat": "fire", "name": "換彈種", "when": "按下換彈種鍵", "scene": "shell", "keys": ["breech"], "done": 1, "now": "您選的丙：砲彈推進去滑一下，再鎖上"},
@@ -50,6 +50,6 @@
   {"id": "tap", "cat": "work", "name": "安裝炸藥", "when": "貼牆安裝的 3 秒", "scene": "charge", "keys": ["tap"], "now": "您選的鬧鐘上發條"},
   {"id": "tick", "cat": "work", "name": "引爆倒數", "when": "炸藥裝好到爆炸前", "scene": "charge", "keys": ["tick_"], "now": "您選的老鬧鐘滴答"},
 
-  {"id": "landing_music", "cat": "music", "name": "搶灘開場的配樂", "when": "從灘頭出擊的開場約 31 秒，遊戲實際的聲音。第三輪。「現在的」＝照主人說的，第一輪齊射就放戰鬥曲；甲乙丙＝照戰鬥曲的味道新找的三首，跳板砸到沙灘那一刻才換成戰鬥曲", "scene": "landing", "crf": 46, "mix": true, "hot": 0, "rev": 3, "now": "第一輪齊射那一刻就放戰鬥曲：座機開機時退到後面，跳板鬆開收掉，砸下去全部回來", "cand": [{"v": "a", "t": "〈Hurricane〉：弦樂頓弓加大鼓，和戰鬥曲同調、味道最接近"}, {"v": "b", "t": "只有戰鼓、木棒和鑼，沒有旋律，壓迫感最重"}, {"v": "c", "t": "〈Honor Bound〉：秒針一樣的撥弦，加整團的重擊"}]}
+  {"id": "landing_music", "cat": "music", "name": "搶灘開場的配樂", "when": "從灘頭出擊的開場約 34 秒，遊戲實際的聲音", "scene": "landing", "crf": 46, "mix": true, "hot": 0, "done": 3, "now": "您選的：第一輪齊射那一刻就放戰鬥曲，之後一路不變小"}
  ]
 }

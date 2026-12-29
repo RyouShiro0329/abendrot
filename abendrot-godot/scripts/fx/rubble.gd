@@ -6,7 +6,7 @@ extends RefCounted
 const STEP := 0.3                # 比這矮的石塊踩得過去，不擋路（公尺）
 const EDGES := 700               # 一格最多量幾條邊
 const FACES := 9000              # 命中外形一塊最多幾個頂點
-const GRAIN := 0.3               # 邊上隔多遠取一點（公尺）
+const GRAIN := 0.2               # 邊上隔多遠取一點（公尺）
 
 var done := false
 var full: ArrayMesh              # 併好的整堆

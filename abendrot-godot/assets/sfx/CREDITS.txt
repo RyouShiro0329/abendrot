@@ -58,6 +58,7 @@
 
 戰艦砲彈落地的爆炸（impact_0～3.ogg，由 tools/sound/mix_impact.py 剪成）
 主人 2026-12-29：「艦炮落地後爆炸聲也需要找適合的」。同一天逐頁到來源頁確認授權，全部是 CC0。
+最後再疊上遊戲原本的爆炸聲（xboom_1～3，放慢成重砲的低沉度；出處見本檔最後）。
 
 - Explosive.flac，qubodup：https://freesound.org/s/189778/（美軍引爆土製炸彈，取自美國政府拍的影片）
 - AIR FORCE TACTICAL FIREPOWER（1963，美國國防部，編號 26392），CC0：https://archive.org/details/gov.dod.dimoc.26392（炸彈落在靶場那一聲）

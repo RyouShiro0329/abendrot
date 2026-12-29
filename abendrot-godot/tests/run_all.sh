@@ -162,6 +162,7 @@ wait
 one_case 登陸過場 landing-scene --case=scene --dz=0 &
 one_case 登陸過場內容 landing-scene --case=story --dz=2 &
 one_case 登陸艇退灘 landing-scene --case=leave --dz=1 &
+one_case 戰艦支援登陸 landing-scene --case=navy --dz=1 &
 one_case 海岸砲威脅 landing-scene --case=odds --nofoes &
 wait
 one_case 近看戰艦時跳過過場 landing-scene --case=skip --at_scene=turret --dz=0 &
@@ -316,7 +317,6 @@ sleep 1
 SHOTS=${SHOTS:-/tmp}
 for t in web-smoke web-portrait; do OUT=$(timeout 600 node tests/$t.mjs "$SHOTS" 2>&1); need "沒有錯誤訊息" "$t（截圖在 $SHOTS，要親眼看）"; done
 OUT=$(timeout 300 node tests/web-import.mjs 2>&1); need "^通過" "web-import 匯入舊版進度"
-OUT=$(timeout 150 node tests/web-sound.mjs 2>&1); need "^通過" "$OUT"
 kill $SRV
 }
 

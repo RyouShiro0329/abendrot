@@ -2,7 +2,7 @@ class_name Sound
 extends Node
 ## 音效與音樂。用 Godot 的音訊匯流排：「音效」「音樂」各一條，音量照系統設定。
 ## 音效：依離鏡頭的距離衰減（照舊版的式子，170 公尺外聽不到），每次播放音高略有變化；同一處的機槍聲會節流。
-## 戰場上很多聲音疊在一起會超過上限而破音，所以「音效」先壓縮、最後輸出再限制一次（_guard；網頁版吃不到引擎的效果器，由 tools/web_audio.js 在瀏覽器裡做）。
+## 戰場上很多聲音疊在一起時「音效」先壓縮一點（_guard）；總輸出不設上限，音樂才不會被大爆炸壓下去（docs/DESIGN.md「總音量不設上限」）。
 ## 飛機、登陸艇、列車砲的引擎聲在 audio/engines.gd，連發武器在 audio/autofire.gd，大型建築倒塌在 audio/ruin_sound.gd。
 ## 聲音要和畫面上的動作對上（主人 2026-12-28）：動作發生的那一刻才叫，音檔開頭不能有空白，動作停了聲音跟著收（fade）。tests/sync.gd 把關。
 ## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
@@ -26,7 +26,7 @@ const STEADY := ["type", "siren", "howl", "bell", "bell2", "supply",            
 	"mgP", "mgPf", "mgPh", "smoke", "whistle", "chain"]                          # 節奏或長度要和動畫對上的，也不能忽快忽慢
 const FADE := 1.35
 const NONE := Vector2i(-1, 0)       # 沒有播（太遠、還沒到時間）
-const TUNES := {"base": "base-home", "combat": "combat", "win": "victory-return", "landing": "landing"}      # 三首都照原本的大小播，交火時也不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）
+const TUNES := {"base": "base-home", "combat": "combat", "win": "victory-return"}      # 三首都照原本的大小播，交火時也不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）
 const FALLING := 1.17                # 砲彈呼嘯聲有幾秒：落地前這麼久開始響，剛好在落地那一刻收尾
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
 const DEAF := 0.22                   # 耳朵被震聾的時候，外面的聲音剩幾成
@@ -50,7 +50,6 @@ var _fell := -9.0                    # 上一枚火箭的呼嘯是什麼時候
 var _music := {}                     # 名稱 → AudioStreamPlayer
 var _music_gain := {}                # 名稱 → 目前音量（0～1）
 var _music_want := ""
-var _music_level := 1.0              # 現在這首放到幾成（見 dip）
 var _music_pace := FADE              # 現在淡入淡出要幾秒（平常 FADE）
 var _auto := AutoFire.new()          # 連發武器
 var _serial: Array[int] = []         # 每個播放器播到第幾次（同一個播放器已經換播別的，就不要去收它）
@@ -101,7 +100,8 @@ func _ready() -> void:
 		_music_gain[k] = 0.0
 	apply_settings()
 
-## 不破音：很多槍砲同時響時先把整體壓低一點，再不准超過上限
+## 很多槍砲同時響時先把音效壓低一點。只壓音效：總輸出不設上限，不然每一聲大爆炸都會把音樂一起往下壓
+## （主人 2026-12-29：「乾脆不要那個限制　反正音效音樂玩家可以自己調整」）
 func _guard() -> void:
 	var sfx := AudioServer.get_bus_index("Sfx")
 	if AudioServer.get_bus_effect_count(sfx) > 0:
@@ -112,20 +112,15 @@ func _guard() -> void:
 	press.attack_us = 2000.0
 	press.release_ms = 160.0
 	AudioServer.add_bus_effect(sfx, press)
-	var limit := AudioEffectHardLimiter.new()
-	limit.ceiling_db = -0.8
-	limit.release = 0.12
-	AudioServer.add_bus_effect(0, limit)
 
 ## 照系統設定調整音量（總音量、音樂音量、音效開關）
 func apply_settings() -> void:
 	var vol := float(Game.settings.get("vol", 1.0))
 	var mus := float(Game.settings.get("mus", 1.0))
 	var sfx: bool = Game.settings.get("snd", true)
-	var heard := deaf()
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Sfx"), linear_to_db(maxf(vol * heard, 0.0001)))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Sfx"), linear_to_db(maxf(vol * deaf(), 0.0001)))
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Sfx"), not sfx or vol <= 0.0)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), linear_to_db(maxf(vol * mus * heard, 0.0001)))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), linear_to_db(maxf(vol * mus, 0.0001)))
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), vol * mus <= 0.0)
 
 ## 距離衰減：0（聽不到）～1
@@ -323,7 +318,8 @@ func hold(key: String, volume: float) -> void:
 func release() -> void:
 	_work.stop()
 
-## 砲彈在旁邊炸開，耳朵一時聽不見：所有聲音連配樂一起退到很遠，只剩耳鳴，sec 秒內慢慢回來（《搶救雷恩大兵》灘頭那一場的做法）。
+## 砲彈在旁邊炸開，耳朵一時聽不見：戰場的聲音退到很遠，只剩耳鳴，sec 秒內慢慢回來（《搶救雷恩大兵》灘頭那一場的做法）。
+## 音樂不跟著退（主人 2026-12-29：「為什麼播某些音效的時候音樂直接不見超詭異」）。
 ## 炸的那一聲要先播，隔一下才聾，所以等 after 秒
 func daze(sec: float, after := 0.15) -> void:
 	get_tree().create_timer(after).timeout.connect(func():
@@ -370,7 +366,6 @@ func click() -> void:
 func music(which: String) -> void:
 	_music_want = which
 	_music_pace = FADE
-	_music_level = 1.0
 	if which != "" and not (_music[which] as AudioStreamPlayer).playing:
 		(_music[which] as AudioStreamPlayer).play()
 
@@ -380,11 +375,6 @@ func cue(which: String) -> void:
 	_music_gain[which] = 1.0
 	(_music[which] as AudioStreamPlayer).volume_db = 0.0
 	(_music[which] as AudioStreamPlayer).play()
-
-## 現在這首在 sec 秒內降到（或回到）幾成，曲子照樣往下走，不會從頭來過
-func dip(level: float, sec: float) -> void:
-	_music_level = level
-	_music_pace = sec
 
 ## 音樂在 sec 秒內收掉
 func hush(sec: float) -> void:
@@ -404,9 +394,9 @@ func _process(dt: float) -> void:
 	if _daze > 0.0:
 		_daze = maxf(0.0, _daze - dt)
 		apply_settings()
-	for k in ["base", "combat", "landing"]:
+	for k in ["base", "combat"]:
 		var p: AudioStreamPlayer = _music[k]
-		var target := _music_level if k == _music_want else 0.0
+		var target := 1.0 if k == _music_want else 0.0
 		var g: float = move_toward(float(_music_gain[k]), target, dt / _music_pace)
 		_music_gain[k] = g
 		p.volume_db = linear_to_db(maxf(g, 0.0001))

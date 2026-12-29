@@ -861,9 +861,6 @@ func do_landing() -> void:
 	await wait(20)
 	var spot: Dictionary = bt.map.info.dz[int(OS.get_environment("DZ")) if OS.has_environment("DZ") else 1]
 	Sound.i.hush(0.1)                      # 真的從基地出擊時，這裡只剩基地曲的尾巴
-	if OS.has_environment("TUNE"):         # 換一首開場專用的配樂錄：挑候選時用，空的＝沒有配樂。不設＝遊戲現在的樣子（齊射那一刻放戰場曲）
-		bt.landing.opening = "landing"
-		(Sound.i._music["landing"] as AudioStreamPlayer).stream = AudioStreamOggVorbis.load_from_file(OS.get_environment("TUNE")) if OS.get_environment("TUNE") != "" else AudioStreamGenerator.new()
 	await wait(15)
 	RenderingServer.render_loop_enabled = not OS.has_environment("BLIND")      # 只要聲音時不畫（畫面用另一次錄的）。錄影一律 --fixed-fps，演出不受影響
 	Game.settings.mus = 1.0                # 錄影平常不放音樂，這一段就是要聽配樂
