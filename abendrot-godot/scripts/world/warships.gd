@@ -23,7 +23,7 @@ var _turn := 1                           # 上一艘打的是誰：俾斯麥先�
 var _scene := ""
 var _queue: Array[Array] = []            # 還沒打的砲管：[幾秒後, 哪艘船, 第幾座砲塔, 第幾根]
 var _t := 0.0
-var loud := 0.3                          # 砲聲多大：近看那個鏡頭開到最大，其他是遠遠的背景
+var loud := 0.2                          # 砲聲多大：近看那個鏡頭開到最大，其他是遠遠的背景
 
 func _init(effects: Fx) -> void:
 	fx = effects
@@ -38,7 +38,7 @@ func sight(scene: String, cam: Camera3D) -> void:
 	if scene == _scene:
 		return
 	_scene = scene
-	loud = 1.0 if scene == "guns" else 0.3
+	loud = 1.0 if scene == "guns" else 0.2
 	if scene == "guns":
 		ships[0].position = Vector3(lane, 0, MapGeo.shore(lane)) + CLOSE
 		ships[1].position = ships[0].position + Vector3(62, 0, -110)

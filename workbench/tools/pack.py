@@ -24,7 +24,7 @@ for s in sorted({i['scene'] for i in spec['items']}):
         else: c['c'] = [[k[0] - cut, *k[1:]] for k in c['c']]
     r['from'] += round(cut * FPS); a, b = r['from'], r['to']; r['sec'] = (b - a) / FPS
     if (ONLY and s not in ONLY) or s not in where or not where[s].exists(): continue
-    film(where[s], a, b, OUT / f'v/{s}.mp4')
+    film(where[s], a, b, OUT / f'v/{s}.mp4', crf=next((i['crf'] for i in spec['items'] if i['scene'] == s and 'crf' in i), 36))
     hot = next((c['t'] for c in r['cues'] if 't' in c and any(c['s'].startswith(k) for i in spec['items'] if i['scene'] == s for k in i.get('keys', []))), next((i['hot'] for i in spec['items'] if i['scene'] == s and 'hot' in i), .5))
     still(OUT / f'v/{s}.mp4', min(hot + .25, r['sec'] - .2), OUT / f'v/{s}.webp')
     print('［影片］', s, f"{r['sec']:.1f} 秒", (OUT / f'v/{s}.mp4').stat().st_size // 1024, 'KB')

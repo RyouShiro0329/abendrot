@@ -237,7 +237,7 @@ func _story() -> void:
 		var level: float = maxf(snd._music_gain["combat"], snd._music_gain["landing"])
 		await process_frame
 		if land._t < 1.5:
-			early = minf(early, snd._music_gain["landing"])
+			early = minf(early, snd._music_gain["landing"] if (snd._music["landing"] as AudioStreamPlayer).playing else 0.0)
 		if bt.hud.radio != "":
 			said[bt.hud.radio] = land.scene
 		if land.scene == "guns":

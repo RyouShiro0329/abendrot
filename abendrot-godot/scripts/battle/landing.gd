@@ -271,7 +271,7 @@ func _talk(dt: float) -> void:
 ## 柴油引擎：開進來時轉得快，靠岸後降成怠速
 func _engine_sound(dt: float) -> void:
 	var rev := 1.0 if _aground < 0.0 else 0.55
-	Sound.i.engine(craft.get_instance_id(), "diesel", lerpf(0.5, 1.0, rev), lerpf(0.55, 0.95, rev), craft.position, dt)
+	Sound.i.engine(craft.get_instance_id(), "diesel", lerpf(0.3, 0.55, rev), lerpf(0.55, 0.95, rev), craft.position, dt)      # 要讓出位置給配樂和對話
 
 ## 跳過過場：直接站到沙灘上
 func skip() -> void:

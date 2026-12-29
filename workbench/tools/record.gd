@@ -865,8 +865,10 @@ func do_landing() -> void:
 		(Sound.i._music["landing"] as AudioStreamPlayer).stream = AudioStreamOggVorbis.load_from_file(OS.get_environment("TUNE")) if OS.get_environment("TUNE") != "" else AudioStreamGenerator.new()
 	await wait(15)
 	RenderingServer.render_loop_enabled = not OS.has_environment("BLIND")      # 只要聲音時不畫（畫面用另一次錄的）。錄影一律 --fixed-fps，演出不受影響
+	Game.settings.mus = 1.0                # 錄影平常不放音樂，這一段就是要聽配樂
+	Sound.i.apply_settings()
+	_roll("landing")                       # 要在過場開始前：_roll 會把正在響的都停掉，連配樂也會停
 	bt.landing.start(float(spot.p[0]), str(spot.n))
-	_roll("landing")
 	while bt.landing.active:
 		await process_frame
 	await seconds(1.0)

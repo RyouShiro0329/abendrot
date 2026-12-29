@@ -37,7 +37,17 @@ func _run(only: Array) -> void:
 				var m: Resource = load("res://assets/%s/%s" % [group[0], f])
 				if m is ArrayMesh:
 					list.append(_prop(group, f.get_basename(), m))
-	var file := FileAccess.open(out + "/models%s.json" % tag, FileAccess.WRITE)
+	var was := out + "/models%s.json" % tag
+	if not only.is_empty() and FileAccess.file_exists(was):      # 只匯出幾台：清單裡其他的照舊，不能整份蓋掉
+		var old: Array = JSON.parse_string(FileAccess.get_file_as_string(was)).list
+		for e: Dictionary in list:
+			var at := old.find_custom(func(o: Dictionary) -> bool: return o.file == e.file)
+			if at < 0:
+				old.append(e)
+			else:
+				old[at] = e
+		list = old
+	var file := FileAccess.open(was, FileAccess.WRITE)
 	file.store_string(JSON.stringify({"cats": BookData.cats() + [["land", "地形與場景"]], "gens": BookData.text().gens, "list": list}))
 	file.close()
 	print("匯出 ", list.size(), " 個模型")
