@@ -1,4 +1,5 @@
 // 畫面：同一個場面的新舊兩版。兩支影片一起播、只顯示和出聲其中一支，所以播到一半切換不會重來。
+// 只有新版的（solo）沒有另一支可以換，切換鈕收起來。
 // 影片本身就帶那一版整個場面的聲音。滑桿可以拖著一格一格看，拖的時候停住。
 const NAME = {yes: '用新的', fix: '新的再改', keep: '維持現在的'};
 
@@ -25,7 +26,8 @@ export class Look {
   open(id) {
     const i = this.items.find(x => x.id === id), $ = this.$; if (!i) return false; if (this.item === i) { this.marks(); return true; }
     this.stop(); this.item = i; this.side = 'new'; $('#lName').textContent = i.name; $('#lWhen').textContent = i.when; $('#lAsk').textContent = i.ask; $('#lNote').value = this.store.get('look', i.id).note || ''; $('#lSeek').value = 0; this.say('#lMsg', '');
-    for (const k in this.v) { this.v[k].src = `v/look_${i.id}_${k}.mp4`; this.v[k].poster = `v/look_${i.id}.webp`; }
+    for (const k in this.v) { this.v[k].poster = `v/look_${i.id}.webp`; if (k === 'new' || !i.solo) this.v[k].src = `v/look_${i.id}_${k}.mp4`; else this.v[k].removeAttribute('src'); }
+    $('#lOld').parentElement.hidden = !!i.solo;
     const n = this.items.indexOf(i); $('#lPrev').disabled = !n; $('#lNext').disabled = n === this.items.length - 1; this.rate(); this.marks(); return true;
   }
   close() { this.stop(); if (this.item) for (const k in this.v) { this.v[k].removeAttribute('src'); this.v[k].load(); } this.item = null; }

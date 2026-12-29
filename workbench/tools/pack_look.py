@@ -1,7 +1,7 @@
 """把同一個場面的新舊兩版錄影做成「畫面」分頁的對照。
 用法：python3 -I pack_look.py 新版錄影 舊版錄影 輸出資料夾 [只重切這些,逗號分開]
   兩個錄影資料夾都是 record.gd 的輸出，場面與起訖格數要一樣，網頁才能播到一半互換。舊版的音檔後來換掉的，在舊版錄影資料夾放一個 sfx（捷徑到那一版的 assets/sfx）。
-  looks.json 的 real＝用影片裡遊戲實際輸出的聲音（要比音樂、整體大小時用）；沒寫就照記下的聲音重混，才不會有錄影時的雜事。
+  looks.json 的 solo＝只有新版（舊版沒有這種東西可以比），網頁不放新舊切換；要排在有新舊的後面。real＝用影片裡遊戲實際輸出的聲音（要比音樂、整體大小時用）；沒寫就照記下的聲音重混，才不會有錄影時的雜事。
 輸出：v/look_<項目>_<old|new>.mp4（畫面加上那一版整個場面的聲音）、v/look_<項目>.webp 封面（新版）、look.json 清單。"""
 import json, pathlib, sys
 import numpy as np
@@ -11,7 +11,7 @@ NEW, OLD, OUT = map(pathlib.Path, sys.argv[1:4]); ONLY = sys.argv[4].split(',') 
 (OUT / 'v').mkdir(parents=True, exist_ok=True); out = []
 for it in json.loads((HERE / 'looks.json').read_text()):
     span = {}
-    for v, rec in (('new', NEW), ('old', OLD)):
+    for v, rec in (('new', NEW),) if it.get('solo') else (('new', NEW), ('old', OLD)):
         r = json.loads((rec / f"{it['scene']}.json").read_text()); span[v] = r['to'] - r['from']; mp4 = OUT / f"v/look_{it['id']}_{v}.mp4"
         if ONLY and it['id'] not in ONLY and mp4.exists(): continue
         src = films(rec)[it['scene']]
@@ -21,7 +21,7 @@ for it in json.loads((HERE / 'looks.json').read_text()):
             for c in r['cues']: put(x, c, rec)
             x = soft(x)
         film(src, r['from'], r['to'], mp4, x); print('［對照］', it['id'], v, f'{span[v] / FPS:.1f} 秒', mp4.stat().st_size // 1024, 'KB')
-    if span['new'] != span['old']: sys.exit(f"{it['id']} 新舊長度不同：{span}")
+    if len(set(span.values())) > 1: sys.exit(f"{it['id']} 新舊長度不同：{span}")
     still(OUT / f"v/look_{it['id']}_new.mp4", it.get('still', 1.5), OUT / f"v/look_{it['id']}.webp")
     out.append({k: v for k, v in it.items() if k not in ('still', 'real')} | {'sec': round(span['new'] / FPS, 3)})
 (OUT / 'look.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':'))); print('畫面', len(out), '項')
