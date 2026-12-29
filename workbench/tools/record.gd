@@ -10,6 +10,7 @@ extends "res://tests/battle_case.gd"
 ##   一次可以錄好幾個場面，之後由 pack.py 照格數切開。
 ## 輸出 OUT/<場面>.json：from、to＝影片的第幾格；cues＝聲音：s 檔名、t 第幾秒、g 音量（已含距離衰減）、r 音高、d 提早停掉的話響了幾秒；
 ##   一直在響的（引擎）是 loop：c＝[[秒, 音量, 音高]…]。發報機的聲音是當場產生的，存成 OUT/<場面>_n.wav。
+##   stir＝有建築在垮的場面，每一幀 [秒, 磚石動得多厲害]（重量乘速度，平均到整棟，每秒幾公尺），給 fall_sync.py 量聲音和動畫對不對得上。
 
 const STEP := 3                  # 引擎聲每幾格記一次
 
@@ -21,6 +22,9 @@ var start := -1
 var cues := []
 var live := {}                   # 播放器 → 正在記的那一筆
 var made := 0
+var stir := []
+var was := {}                    # 磚石 → 上一幀在哪
+var hushed := false              # 電報頻道被 _site 占住
 
 func cases() -> void:
 	out = OS.get_environment("OUT")
@@ -54,6 +58,8 @@ func _roll(name: String) -> void:
 	cues = []
 	live = {}
 	made = 0
+	stir = []
+	was = {}
 
 func _cut() -> void:
 	if name_now == "":
@@ -62,7 +68,7 @@ func _cut() -> void:
 	for c: Dictionary in cues:
 		c.erase("_pos")
 	var f := FileAccess.open("%s/%s.json" % [out, name_now], FileAccess.WRITE)
-	f.store_string(JSON.stringify({"from": start, "to": now, "cues": cues}))
+	f.store_string(JSON.stringify({"from": start, "to": now, "cues": cues}.merged({} if stir.is_empty() else {"stir": stir})))
 	f.close()
 	var heard := {}
 	for c: Dictionary in cues:
@@ -74,6 +80,7 @@ func _listen() -> void:
 	if name_now == "":
 		return
 	var t := (Engine.get_process_frames() - start) / 30.0
+	_watch(t)
 	for p: AudioStreamPlayer in Sound.i.find_children("*", "AudioStreamPlayer", true, false):
 		if p.bus != "Sfx" or p.stream == null:
 			continue
@@ -102,6 +109,18 @@ func _listen() -> void:
 		elif c:
 			c._pos = pos
 
+## 正在垮的那一棟，磚石動得多厲害
+func _watch(t: float) -> void:
+	if bt.fx.ruins._ruins.is_empty():
+		return
+	var r: Object = bt.fx.ruins._ruins[-1]
+	var sum := 0.0
+	for q: Object in r.pieces:
+		if was.has(q) and not q.gone:
+			sum += q.mass * (q.pos as Vector3).distance_to(was[q]) * 30.0
+		was[q] = q.pos
+	stir.append([snappedf(t, 0.001), snappedf(sum / maxf(r.mass, 0.001), 0.001)])
+
 func _name(s: AudioStream, keep := "") -> String:
 	if s.resource_path != "":
 		return s.resource_path.get_file().get_basename()
@@ -117,6 +136,9 @@ func _name(s: AudioStream, keep := "") -> String:
 func _clear() -> void:
 	bt.ai.set_process(false)
 	pilot.targeting.foe = null
+	if hushed:
+		hushed = false
+		Morse._free_at = 0.0
 	if pilot.repair.working:
 		pilot.repair.stop("")
 	for k: String in me.parts:             # 前一個場面受的傷不要帶過來（會自己開始焊）
@@ -134,6 +156,7 @@ func _stand(x: float, z: float, yaw := 0.0) -> void:
 	me.vel = Vector3.ZERO
 	bt.rig.orbit = yaw
 	bt.rig.pitch_off = -0.3
+	bt.rig.zoom = 1.0
 
 func _foe(id: String, off: Vector3, yaw := PI) -> Unit:
 	var u: Unit = bt.spawn(id, me.pos.x + off.x, me.pos.z + off.z, yaw)
@@ -303,6 +326,57 @@ func do_church() -> void: await _smash("church", 1688, 38.0, 1, 5.0, LOW)
 func do_windmill() -> void: await _smash("windmill", 2454, 27.0, 1, 5.0, LOW * Vector2(-1, 1))
 func do_bunker() -> void: await _smash("bunker", 2401, 20.0, 1, 5.0)
 func do_grove() -> void: await _smash("grove", 217, 20.0)
+
+## 地圖上的碉堡、指揮所（file＝單位檔名）：站在它的第 side 個方向（0＝正面，每 45 度一個），退 back 公尺，整座都看得到。zoom、low＝鏡頭遠近與俯角
+func _site(file: String, side: int, back: float, zoom: float, low: float) -> Unit:
+	_clear()
+	var u: Unit = bt.combat.units.filter(func(x: Unit) -> bool: return x.scene_file_path.get_file().get_basename() == file)[0]
+	var a := u.yaw + TAU * side / 8.0
+	_stand(u.pos.x + sin(a) * back, u.pos.z + cos(a) * back, a + PI)
+	bt.rig.zoom = zoom
+	bt.rig.pitch_off = low
+	hushed = true
+	Morse._free_at = Sound.i.clock() + 60.0      # 先占住電報頻道：敵人這時發現座機，電報聲會疊在坍塌的尾音上，聽不出聲音收在哪裡
+	await wait(75)
+	return u
+
+## 主砲朝外牆打一發，主體的耐久只剩最後一點：打穿就是彈藥殉爆。up＝打在離地多高
+func _breach(u: Unit, up: float) -> void:
+	u.hull().hp = 1.0
+	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
+	Gunfire.sound(from, Gunfire.MEDIUM, true)
+	bt.shots.fire(me, from, u.pos + Vector3(0, up, 0), 0.0, 260.0, 999.0, 900.0, true)
+
+func do_bunker_fall() -> void:
+	var u := await _site("emp_c677", 7, 18.0, 0.8, -0.3)
+	_roll("bunker_fall")
+	await seconds(0.8)
+	_breach(u, 1.6)
+	await seconds(7.2)
+
+func do_post_fall() -> void:
+	var u := await _site("gefechtsstand", 7, 22.0, 1.0, -0.42)
+	_roll("post_fall")
+	await seconds(0.8)
+	_breach(u, 3.0)
+	await seconds(7.7)
+
+## 兩種毀法：先只打掉屋頂的感測罩（失去戰力，建築還站著），再轟主體，整座垮掉
+func do_post_soft() -> void:
+	var u := await _site("emp_fcp", 1, 16.0, 0.75, -0.35)
+	var eye: Part = u.parts.rf
+	_roll("post_soft")
+	await seconds(0.8)
+	eye.hp = 1.0
+	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
+	var dir := from.direction_to(eye.center())
+	Gunfire.sound(from, Gunfire.MEDIUM, true)
+	Gunfire.fire(bt.fx, from, dir, Gunfire.MEDIUM)
+	await seconds(0.1)
+	bt.combat.hurt(eye, 999.0, 900.0, -dir, dir, eye.center(), true, true)
+	await seconds(4.1)
+	_breach(u, 2.0)
+	await seconds(7.0)
 
 ## 找一排連著的（至少五塊），而且旁邊站得開
 func _row(kind: String) -> int:
