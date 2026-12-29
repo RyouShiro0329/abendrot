@@ -1,6 +1,7 @@
 extends "res://tests/battle_case.gd"
 # 參戰的戰艦（units/warship.gd）：每個部位都打得到、打得掉，打掉之後底下有斷口、上面的東西不會浮在半空；
 # 每座砲照史實的射界轉一圈、俯仰、後座，不會撞到自己的船；開砲之後仰角不變；面數與部位數不超過主人定的上限。
+# 舷窗整片貼在牆外，沒有一角陷進船殼（參戰版與開場小版都查）。
 # 接觸關係是量模型表面算的，不看匯入工具排的名單（bears），名單漏了才抓得到。
 # 用法：godot --headless --fixed-fps 30 --path abendrot-godot -s tests/warship.gd -- --norotate --battle --nocine --nofoes --calm --at=-400,400 --grace=9999 --ship=bismarck
 
@@ -18,6 +19,7 @@ func cases() -> void:
 	var u := await _new()
 	_count(u)
 	_contacts(u)
+	_ports(u)
 	await _reach(u)
 	await _turn(u)
 	await _sweep(u)
@@ -109,6 +111,66 @@ func _floating(u: Warship) -> Array:
 		for b: String in _touch[open.pop_back()]:
 			if here.erase(b): open.append(b)
 	return here.keys()
+
+# ---- 舷窗 ----
+
+## 每個舷窗整片露在牆外、前面沒有東西擋著、背後就是牆（主人 2026-12-29：有一角陷進傾斜的船殼，看起來像缺角的三角形）。
+## 直接從模型的三角形裡找舷窗：大版是正六角片（四個面共用第一個頂點），開場小版是凸出 20 公分的小四角錐（四個側面共用尖端）
+func _ports(u: Warship) -> void:
+	var faces := PackedVector3Array()
+	for m: MeshInstance3D in _meshes(u):
+		if m.get_parent() == u._base() and not m.has_meta("batch"): faces.append_array((u._base().global_transform.affine_inverse() * m.global_transform) * m.mesh.get_faces())
+	var small: PackedVector3Array = (load("res://assets/ships/ship_%s.res" % ship) as Mesh).get_faces()
+	for row: Array in [["參戰版", faces, 6, 0.44, 200], ["開場小版", small, 4, 0.2053, 130]]:
+		var found := _find_ports(row[1], row[2], row[3])
+		var bad := _sunk(row[1], found, row[2], row[3])
+		if found.size() < row[4]: bad.append("只找到 %d 個" % found.size())
+		_report(bad, "%s的舷窗整片貼在牆外" % row[0], "%d 個" % found.size())
+
+## 舷窗從第幾個三角形開始
+func _find_ports(f: PackedVector3Array, n: int, k: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var hub := 0 if n == 6 else 1                              # 四個面共用的頂點排在第幾個
+	var i := 0
+	while i + 12 <= f.size():
+		var same := true
+		for j in range(1, 4): same = same and f[i + hub] == f[i + j * 3 + hub]
+		if same:
+			var rim := _rim(f, i, n)
+			var c := _middle(rim)
+			var r := c.distance_to(rim[0])
+			if r < 0.2 and rim.all(func(p: Vector3) -> bool: return absf(c.distance_to(p) - r) < r * 0.02) and absf(rim[0].distance_to(rim[1]) - r * 2.0 * sin(PI / n)) < r * 0.03 and (n == 6 or absf(c.distance_to(f[i + 1]) - 0.2 * k) < 0.004 * k):
+				out.append(i / 3)
+				i += 12
+				continue
+		i += 3
+	return out
+
+func _rim(f: PackedVector3Array, i: int, n: int) -> Array:
+	return [f[i], f[i + 2], f[i + 1], f[i + 4], f[i + 7], f[i + 10]] if n == 6 else [f[i], f[i + 3], f[i + 6], f[i + 9]]
+
+func _middle(rim: Array) -> Vector3:
+	return rim.reduce(func(a: Vector3, b: Vector3) -> Vector3: return a + b, Vector3.ZERO) / rim.size()
+
+## 從牆外 30 公分（實船）對著外框、邊、中心打：先碰到的要是這個舷窗；再往裡 15 公分內要有牆
+func _sunk(f: PackedVector3Array, ports: PackedInt32Array, n: int, k: float) -> Array:
+	var all := TriangleMesh.new()
+	all.create_from_faces(f)
+	var bad := []
+	for at in ports:
+		var rim := _rim(f, at * 3, n)
+		var c := _middle(rim)
+		var out := (rim[1] - rim[0] as Vector3).cross(rim[2] - rim[0]).normalized()
+		var why := ""
+		for j in n * 2 + 1:
+			var p := c if j == n * 2 else c.lerp((rim[j / 2] + rim[(j / 2 + j % 2) % n]) / 2.0, 0.96)
+			p += (rim[1] - rim[0]) * 0.013 + (rim[2] - rim[1]) * 0.007      # 避開三角形的接縫，射線才不會從縫裡漏過去
+			var hit := all.intersect_segment(p + out * 0.3 * k, p - out * 0.01 * k)
+			if hit.is_empty() or int(hit.face_index) < at or int(hit.face_index) >= at + (4 if n == 6 else 6): why = "有一角被蓋住"
+			var wall := all.intersect_segment(p - out * 0.01 * k, p - out * 0.15 * k)
+			if wall.is_empty(): why = "離牆太遠"
+		if why != "": bad.append("(%.1f, %.1f, %.1f) %s" % [c.x / k, c.y / k, c.z / k, why])
+	return bad
 
 # ---- 打得到 ----
 

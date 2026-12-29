@@ -236,7 +236,7 @@ def bismarck_more(m, S, fw, aw, w1, w2):
         rail(m, [(sd * x, 29.04, Z(s)) for s, x in ((106.1, 2.3), (108.2, 4.9), (115, 4.9), (116.2, 3.5))] + ([(0, 29.04, Z(116.2))]), STEEL, .95, 2.4, z1); bar(m, (sd * 1.1, 11.4, Z(115.)), (sd * 1.1, 27., Z(114.5)), .17, SD, n=5); block(m, (.8, 1., .8), (sd * 1.7, 29.5, Z(107.6)), SD, taper=.8); post(m, sd * 3.6, Z(113.6), 29., 30.1, .3, STEEL, .2, DARK, 7)
         bar(m, (sd * 2.6, 20.3, Z(114.8)), (sd * .3, 27.2, Z(117.4)), .2, STEEL, n=4); bar(m, (sd * 7.3, 29.8, Z(117.5)), (sd * .2, 38.4, Z(117.6)), .06, STEEL, n=3)
         for x in (3., 5., 7.): bar(m, (sd * x, 29.8, Z(117.5)), (sd * x, 31., Z(117.5)), .1, STEEL, n=3)
-    post(m, 0, Z(117.6), 35.2, 36.4, .9, SG, .95, DARK, 9); bar(m, (-2.2, 38.8, Z(117.6)), (2.2, 38.8, Z(117.6)), .14, STEEL, n=4); studs(m, [(x, 22., Z(105.05), 1) for x in (0,)], size=.2)
+    post(m, 0, Z(117.6), 35.2, 36.4, .9, SG, .95, DARK, 9); bar(m, (-2.2, 38.8, Z(117.6)), (2.2, 38.8, Z(117.6)), .14, STEEL, n=4)
     # 煙囪：蒸汽管、爬梯、平台欄杆、罩子上的接縫、汽笛
     m.zone = 'funnel'; z2 = m.zones.index('funnel'); a = len(m.parts)
     for sd in pair:
@@ -628,18 +628,25 @@ FLEET = {
             control=dict(yaw='rod_control', scar=(1.8, .1)), hood=dict(yaw='rod_hood', scar=(2.2, .04)), highdir=dict(yaw='rod_highdir', scar=(1.2, .1)), second=dict(yaw='rod_second', scar=(1.2, .04)), pomdir=dict(yaw='rod_pomdir', scar=(.65, .04)), crane=dict(yaw='rod_crane', scar=(1.4, .04)))),
 }
 
+def with_ports(ship):
+    """船做完以後貼舷窗，順便檢查每一個都整片露在牆外"""
+    ports = seat_ports(ship)
+    for b in check_ports(ship, ports): print('  ［模型檢查］', ship.name, '舷窗', b, flush=True)
+    return ports
+
 def fine():
     """每一區一個模型、每一種會動的東西一個模型（data/warships/warships.*），外加一份位置表 layout.json 給 tools/import_warships.gd 組裝"""
     models = []; layout = {}
     for name, d in FLEET.items():
-        pre = d['pre']; ship = d['build'](); zones = ship.split(); S, tur, yaws, sides = d['seats']
+        pre = d['pre']; ship = d['build'](); ports = with_ports(ship); zones = ship.split(); S, tur, yaws, sides = d['seats']
         for z, q in zones: q.name = pre + z; models.append(q)
         for (s, h), yaw in zip(tur, yaws): ship.mount('main', 0, h, S.z(s), yaw, 'hull')
         for sd in (1, -1):                         # 副砲塔：前兩座平常朝船頭、最後一座朝船尾
             for i, (s, x, y) in enumerate(sides): ship.mount('side', sd * x, y, S.z(s), math.pi if i == 2 else 0., 'hull')
         for i, build in d.get('roofs', []):        # 砲塔頂上的東西：位置跟著那座砲塔算
             q = build(); q.name = pre + q.name[-6:]; models.append(q); ship.mounts += [dict(r, on='main%d' % i) for r in q.mounts]
-        layout[name] = dict(zones=[z for z, _ in zones], mounts=ship.mounts, kinds=d['kinds'], solids={z: ship.solids(z) for z, _ in zones}, shades={z: ship.shade(z) for z, _ in zones}, k=K, hull=d['hull'])
+        layout[name] = dict(zones=[z for z, _ in zones], mounts=ship.mounts, kinds=d['kinds'], solids={z: ship.solids(z) for z, _ in zones}, shades={z: ship.shade(z) for z, _ in zones}, k=K, hull=d['hull'],
+            ports=[[[round(c, 4) for c in (q.x, q.z, -q.y)] for q in [p['n'], p['at']] + p['rim']] for p in ports])
         for build in d['models']: q = build(); q.name = pre + q.name.split('_')[-1]; models.append(q)
         models += [getattr(G, f)(*d['tints']) for f in dir(G) if f.startswith(pre) and getattr(G, f).__module__ == G.__name__]
     models.append(G.war_scar()); export(models, 'warships', trim)
@@ -647,7 +654,9 @@ def fine():
 
 if __name__ == '__main__' and FINE: fine()
 elif __name__ == '__main__':
-    export([bismarck(), bismarck_turret(), bismarck_ears(), bismarck_gun(), bismarck_side(), rodney(), rodney_turret(), rodney_gun(), rodney_side(), rodney_roof_b(), rodney_roof_c()], 'ships')
+    big = [bismarck(), rodney()]
+    for m in big: with_ports(m)
+    export([big[0], bismarck_turret(), bismarck_ears(), bismarck_gun(), bismarck_side(), big[1], rodney_turret(), rodney_gun(), rodney_side(), rodney_roof_b(), rodney_roof_c()], 'ships')
     v = lambda x, h, s, S: 'Vector3(%.2f, %.2f, %.2f)' % (x * K, h * K, S.z(s) * K)                  # 貼進 scripts/world/battleship.gd 的座圈位置
     print('ship_bismarck', ', '.join(v(0, h, s, BIS) for s, h in B_TUR), '｜副砲', ', '.join(v(x, 5.85, s, BIS) for s, x in SIDE_B))
     print('ship_rodney', ', '.join(v(0, h, s, ROD) for s, h in R_TUR), '｜副砲', ', '.join(v(x, 8.1 + up, s, ROD) for s, x, up in SIDE_R))

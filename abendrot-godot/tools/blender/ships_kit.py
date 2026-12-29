@@ -34,7 +34,7 @@ class Ship(Model):
         """命中用的簡單外形：只留這一區裡三個方向都超過 least 公尺的大塊，欄杆、舷窗、管線都不算"""
         vs = []; fs = []
         for (v, f, *_), k in zip(self.parts, self.zones):
-            if k != zone or min(max(p[i] for p in v) - min(p[i] for p in v) for i in range(3)) < least * K: continue
+            if k != zone or id(v) in PLATES or min(max(p[i] for p in v) - min(p[i] for p in v) for i in range(3)) < least * K: continue
             n = len(vs); vs += [(round(p.x, 3), round(p.z, 3), round(-p.y, 3)) for p in v]; fs += [(n + a, n + c, n + b) for a, b, c in f]
         return [c for t in fs for i in t for c in vs[i]]
 
@@ -42,6 +42,7 @@ class Ship(Model):
         """投影用的外形：只留大塊與平台，表面往內縮幾公分。光線幾乎貼著牆面時，用原本的模型投影會在自己身上印出一條條斜紋；欄杆、爬梯這些細東西的影子也只是雜點"""
         out = []
         for (v, f, *_), k in zip(self.parts, self.zones):
+            if id(v) in PLATES: continue
             size = sorted(max(p[i] for p in v) - min(p[i] for p in v) for i in range(3))
             if k != zone or size[1] < 1.2 * K: continue
             key = lambda p: tuple(round(c, 3) for c in p); push = {}
@@ -55,22 +56,29 @@ class Ship(Model):
             q = [moved(p) for p in v]; out += [round(x, 3) for a, b, c in f for i in (a, c, b) for x in (q[i].x, q[i].z, -q[i].y)]
         return out
 
+def buried(q, near):
+    """q 有沒有埋在 near 的哪個封閉零件裡面。near＝[(外框低角, 外框高角, 射線樹, 頂點)…]"""
+    for lo, hi, tree, _ in near:
+        if any(q[i] < lo[i] or q[i] > hi[i] for i in range(3)): continue
+        o = q.copy(); d = V((.137, .291, .947)).normalized(); n = 0
+        while n < 60:
+            h = tree.ray_cast(o, d)
+            if h[0] is None: break
+            n += 1; o = h[0] + d * 1e-5
+        if n % 2: return True
+    return False
+
 def trim(m):
     """看不到的面不畫：整片都埋在別的零件裡面的三角形（箱子的底、管子插進牆裡的那一頭、甲板底下的艦體頂面）拿掉。外觀不變，大版省下四分之一的面"""
     around = getattr(m, 'around', m.parts); solids = []
-    for v, f, *_ in around: solids.append(([min(p[i] for p in v) for i in range(3)], [max(p[i] for p in v) for i in range(3)], BVHTree.FromPolygons(v, f), v))
-    def inside(q, near):
-        for lo, hi, tree, _ in near:
-            if any(q[i] < lo[i] or q[i] > hi[i] for i in range(3)): continue
-            o = q.copy(); d = V((.137, .291, .947)).normalized(); n = 0
-            while n < 60:
-                h = tree.ray_cast(o, d)
-                if h[0] is None: break
-                n += 1; o = h[0] + d * 1e-5
-            if n % 2: return True
-        return False
+    for v, f, *_ in around:
+        if v and id(v) not in PLATES: solids.append(([min(p[i] for p in v) for i in range(3)], [max(p[i] for p in v) for i in range(3)], BVHTree.FromPolygons(v, f), v))
     out = []
     for verts, faces, cols, *rest in m.parts:
+        if id(verts) in PLATES:                 # 舷窗：背面貼著牆，不畫
+            a, b = PLATES[id(verts)][1:]; keep = [f for i, f in enumerate(faces) if i % (a + b) < a]; used = {i: k for k, i in enumerate(i for f in keep for i in f)}
+            if keep: out.append(([verts[i] for i in used], [[used[i] for i in f] for f in keep], [cols[i] for i in used], *rest))
+            continue
         lo = [min(p[i] for p in verts) for i in range(3)]; hi = [max(p[i] for p in verts) for i in range(3)]
         near = [s for s in solids if s[3] is not verts and all(s[0][i] <= hi[i] and s[1][i] >= lo[i] for i in range(3))]; keep = []
         for f in faces:
@@ -78,7 +86,7 @@ def trim(m):
             if n.length < 1e-9: continue
             n = n.normalized() * .004; k = max(2, min(14, int(max((b - a).length, (c - b).length, (a - c).length) / .25)))
             pts = [a + (b - a) * (i + .02 * (1 - 3 * i / k)) / k + (c - a) * (j + .02 * (1 - 3 * j / k)) / k for i in range(k + 1) for j in range(k + 1 - i)]
-            if not all(inside(p + n, near) for p in pts): keep.append(f)
+            if not all(buried(p + n, near) for p in pts): keep.append(f)
         used = {i: k for k, i in enumerate(dict.fromkeys(i for f in keep for i in f))}
         if keep: out.append(([verts[i] for i in used], [[used[i] for i in f] for f in keep], [cols[i] for i in used], *rest))
     return out
@@ -157,16 +165,72 @@ def dome(m, x, y, z, r, col, tall=1., n=10, kind=PAINT, drop=.5):
     rows = [(r, y - drop)] + [(r * math.cos(a), y + r * tall * math.sin(a)) for a in (0., .5, .95, 1.35)]
     sweep(m, [[(x + q * math.cos(i / n * math.tau), h, z + q * math.sin(i / n * math.tau)) for i in range(n)] for q, h in rows], col, kind, True)
 
-DEEP, OUT_ = (-.1, .09) if FINE else (-.3, .22)          # 舷窗埋多深、凸多少：小版要凸一點遠處才看得到，大版近看會像一根根尖刺
+PLATES = {}                                     # 舷窗零件的頂點清單 → 一片有幾個面（先是看得到的，再來是貼著牆的背面；背面大版不匯出）
 def studs(m, spots, col=DARK, size=.42):
-    """舷窗：貼在牆上的小四角錐（六個面），遠看就是一排黑點。spots＝[(x, y, z, 朝哪一邊[, 牆面往前斜幾弧度])…]"""
-    vs = []; fs = []
-    for x, y, z, sd, *lean in spots:
-        q = lean[0] if lean else 0.; c, s = math.cos(q), math.sin(q); at = lambda out, up, along: (x + sd * (out * c - along * s), y + up, z + out * s + along * c)
-        n = len(vs); vs += [at(DEEP, a * size, b * size) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [at(OUT_, 0, 0)]
-        fs += [[n, n + 1, n + 2, n + 3]] + [[n + i, n + (i + 1) % 4, n + 4] for i in range(4)]
-    # 一次交出去：全部算同一個零件，遠看才不會每個窗都描一圈線
-    b = len(m.parts); solid(m, vs, fs, col, PLAIN); return b
+    """舷窗：spots＝[(x, y, z, 朝哪一邊[, 牆面往前斜幾弧度])…]。這裡只登記；船做完以後 seat_ports 才量牆面真正在哪裡、朝哪裡，貼上去。
+    全部算同一個零件，遠看才不會每個窗都描一圈線"""
+    b = len(m.parts); m.add([], [], [], PLAIN); m.__dict__.setdefault('studs', []).append((b, spots, col, size)); return b
+
+class Wall:
+    """做完的整艘船，用來找牆面：port 把一個舷窗貼到 spot 附近朝外的第一片牆上"""
+    def __init__(self, m):
+        vs = []; fs = []; self.solids = []
+        for v, f, *_ in m.parts:
+            if not v or id(v) in PLATES: continue
+            n0 = len(vs); vs += v; fs += [[n0 + i for i in q] for q in f]; self.solids.append(([min(p[i] for p in v) for i in range(3)], [max(p[i] for p in v) for i in range(3)], BVHTree.FromPolygons(v, f), v))
+        self.tree = BVHTree.FromPolygons(vs, fs); self.done = []
+    def port(self, spot, r, n, clear):
+        """照當地牆面的法線擺，外框每一點都在牆外至少 clear。回傳 (dict(at, n, rim), 哪裡不行)"""
+        x, y, z, sd, *lean = spot; q = lean[0] if lean else 0.; o = P(x, y, z); d = V((sd * math.cos(q), -math.sin(q), 0)); hits = []; a = o + d * .3 * K; left = 1. * K
+        while left > 0:
+            h = self.tree.ray_cast(a, -d, left)
+            if h[0] is None: break
+            if h[1].dot(d) > .3: hits.append(h)
+            left -= h[3] + 1e-4; a = h[0] - d * 1e-4
+        if not hits: return None, '附近沒有牆'
+        c, nor = hits[0][0], hits[0][1].normalized(); spread = [(0., 0.)] + [(k * math.cos(i / 12 * math.tau), k * math.sin(i / 12 * math.tau)) for k in (.55, 1.) for i in range(12)]
+        for turn in range(3):                                            # 窗跨在兩片牆面的接縫上：取平均的方向
+            up = (V((0, 0, 1)) - nor * nor.z).normalized(); side = up.cross(nor)
+            got = [self.tree.ray_cast(c + (side * u + up * w) * r + nor * .2 * K, -nor, .6 * K) for u, w in spread]
+            if any(h[0] is None for h in got): return None, '有一角懸在牆外'
+            if turn < 2: nor = sum((h[1] for h in got), V((0, 0, 0))).normalized()
+        high = [(h[0] - c).dot(nor) for h in got]; c = c + nor * (max(high) + clear)
+        if max(high) - min(high) > .1 * K: return None, '牆面不平，差 %.2f 公尺' % ((max(high) - min(high)) / K)
+        rim = [c + (side * math.cos((i + .5) / n * math.tau) + up * math.sin((i + .5) / n * math.tau)) * r for i in range(n)]; p = dict(at=c, n=nor, rim=rim)
+        return p, self.blocked(p) or ('和別的舷窗太近' if any((c - q).length < r + s + .3 * K for q, s in self.done) else '')
+    def blocked(self, p):
+        """外框與中心有沒有埋在別的零件裡、前面 30 公分內有沒有東西擋著、背後 15 公分內是不是牆"""
+        c = p['at']; pts = [c] + [c + (a + (b - a) * i / 4 - c) * k for k in (.35, .7, 1.) for a, b in zip(p['rim'], p['rim'][1:] + p['rim'][:1]) for i in range(4)]; near = [s for s in self.solids if all(s[0][i] < c[i] + K and s[1][i] > c[i] - K for i in range(3))]
+        if any(buried(q, near) for q in pts): return '埋在別的零件裡'
+        if any(self.tree.ray_cast(q, p['n'], .3 * K)[0] for q in pts): return '被前面的東西擋住'
+        return '離牆太遠' if any(self.tree.ray_cast(q, -p['n'], .15 * K)[0] is None for q in pts) else ''
+
+def seat_ports(m):
+    """把登記的舷窗貼到牆上，整個外框都在牆外（主人 2026-12-29：船殼是斜的，正對左右舷擺會有一角陷進去，看起來像缺角的三角形）。
+    位置不乾淨（被箱子、門、砲座蓋到，或跨在轉角上）就沿著牆前後挪，上下一組的一起挪；兩公尺內都不行就不畫。
+    大版是貼在牆外 2 公分的六角片（背面往牆裡收成淺錐，零件才是封閉的）；小版是凸出來的小四角錐，隔兩百公尺才看得到。回傳 [dict(at, n, rim)…]（縮小後的 Blender 座標）與沒畫的清單"""
+    wall = Wall(m); out = []; lost = []; moved = 0; n = 6 if FINE else 4
+    for part, spots, col, size in m.__dict__.get('studs', []):
+        V_ = []; F_ = []; r = size * (.55 if FINE else .6) * K; sets = {}
+        for q in spots: sets.setdefault((q[0], q[2], q[3:]), []).append(q)
+        for (x, z, face), rows in sets.items():
+            sd, lean = face[0], face[1] if len(face) > 1 else 0.; why = ''
+            for d in [0.] + [s * k * .4 for k in range(1, 6) for s in (1, -1)]:
+                got = [wall.port((x - sd * math.sin(lean) * d, y, z + math.cos(lean) * d, *face), r, n, (.045 if FINE else .03) * K) for _, y, *_ in rows]
+                if not any(b for _, b in got): break
+                why = why or next(b for _, b in got if b)
+            else: lost.append('(%.1f, %.1f, %.1f) %s' % (x, rows[0][1], z, why)); continue
+            moved += d != 0.
+            for p, _ in got:
+                ring = p['rim'] + [p['at'] + p['n'] * (-.12 if FINE else .2) * K]; flat = [[0, i, i + 1] for i in range(1, n - 1)]; cone = [[i, (i + 1) % n, n] for i in range(n)]; turned = lambda fs: [f[::-1] for f in fs]
+                for f in flat + turned(cone) if FINE else cone + turned(flat): b = len(V_); V_ += [ring[i] for i in f]; F_.append([b, b + 1, b + 2])          # 每一面各有自己的頂點，才是硬邊
+                out.append(p); wall.done.append((p['at'], r))
+        m.parts[part] = (V_, F_, [col] * len(V_)) + m.parts[part][3:]; PLATES[id(V_)] = (V_, n - 2, n) if FINE else (V_, n, n - 2)
+    print('　舷窗', m.name, len(out), '個，挪開', moved, '組，沒畫', len(lost), '組：', '；'.join(lost), flush=True); return out
+
+def check_ports(m, ports):
+    """全部貼好之後再看一次：每個舷窗整片露在牆外"""
+    wall = Wall(m); return ['%s %s' % ('(%.1f, %.1f, %.1f)' % (p['at'].x / K, p['at'].z / K, -p['at'].y / K), b) for p in ports for b in [wall.blocked(p)] if b]
 
 def group(m, start, like=None):
     """從第 start 個零件起全部用同一個編號：細碎的小東西之間不描線，遠看才不會糊成一團黑。like＝跟哪個零件同號（貼在牆上的門、窗、鏽痕跟著牆）"""
