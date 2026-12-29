@@ -20,7 +20,7 @@
 | `tools/cut_metal.py` | 煙幕彈、換彈種怎麼從原始錄音剪出來的（直接輸出到遊戲） |
 | `tools/pack.py` | 切影片、照遊戲實際時間把候選混成一樣長的音軌、拉成一樣響 |
 | `tools/pack_look.py` | 同一個場面的新舊兩版切成一樣長的影片，聲音照各自的實況混進去 |
-| `tools/mix.py` | 上面兩支共用的混音與切影片；戰場背景聲含音樂，大小照 `sound.gd` 的 `TUNES` |
+| `tools/mix.py` | 上面兩支共用的混音與切影片；戰場背景聲含音樂，大小和遊戲裡一樣（檔案原本的大小） |
 | `tools/page.mjs` | 組成一個可以直接上傳的資料夾（加 `--thumbs` 重畫縮圖） |
 | `tools/check.mjs` | 檢查：版面、影音、換候選、留話、送出、每一台都畫得出來 |
 
@@ -30,7 +30,7 @@
 2. `sounds.json` 那一項加 `cand`，`rev` 加一（`rev` 變了就會重新排到「等您選」，上一輪選的留在紀錄裡）。
 3. 場面沒變就不用重錄；要重錄時先在專案的**副本**放 `override.cfg`（視窗 800×360，不要放進正式專案），再跑：
    `POP=hedge,wall OUT=錄影資料夾 godot --write-movie 錄影資料夾/b.avi --fixed-fps 30 --path 專案 -s workbench/tools/record.gd -- --norotate --battle --seed=3 --nocine --grace=999 --allopt --calm > 錄影資料夾/b.log`
-4. `python3 -I workbench/tools/pack.py 錄影資料夾 聲音資料夾`
+4. `python3 -I workbench/tools/pack.py 錄影資料夾 聲音資料夾`（需要 `numpy`、`scipy`）。只重錄幾段時，先把線上的 `data.json` 放進聲音資料夾，沒重錄的項目就照原本的沿用，更新頁面時只換有變的檔案。
 5. `node workbench/tools/page.mjs 模型資料夾 聲音資料夾 網頁資料夾`，再 `node workbench/tools/check.mjs 網頁資料夾`，全部通過才更新頁面。
 
 主人選定後照 `docs/DESIGN.md`「音效」放進遊戲：檔案搬到 `abendrot-godot/assets/sfx/`，音量乘上 `data.json` 裡那個候選的 `gain`，出處抄進 `CREDITS.txt`，`sounds.json` 的 `now` 改寫、拿掉 `cand`。

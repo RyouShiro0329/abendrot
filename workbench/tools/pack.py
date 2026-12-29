@@ -14,9 +14,10 @@ for d in ('v', 'a'): (OUT / d).mkdir(parents=True, exist_ok=True)
 where = films(REC)
 
 spec = json.loads((HERE / 'sounds.json').read_text()); scenes = {}
+had = {i['id']: i for i in json.loads((OUT / 'data.json').read_text())['items']} if (OUT / 'data.json').exists() else {}      # 只重錄幾段時，其他項目沿用輸出資料夾裡原本的（先把線上的 data.json 放進去）
 for s in sorted({i['scene'] for i in spec['items']}):
     p = REC / f'{s}.json'
-    if not p.exists(): print('［還沒錄］', s); continue
+    if not p.exists(): print('［這次沒重錄］', s); continue
     r = json.loads(p.read_text()); scenes[s] = r; cut = spec.get('skip', {}).get(s, 0)
     for c in r['cues']:                        # skip：開頭鏡頭還沒跟上的場面，略過前幾秒
         if 't' in c: c['t'] -= cut
@@ -31,14 +32,18 @@ for s in sorted({i['scene'] for i in spec['items']}):
 if (REC / 'battle.json').exists():
     r = json.loads((REC / 'battle.json').read_text()); x = np.zeros(int((r['to'] - r['from']) / FPS * SR))
     for c in r['cues']: put(x, c, REC)
-    tune, g = re.search(r'"combat": \["(.+?)", ([\d.]+)\]', (SFX.parent.parent / 'scripts/audio/sound.gd').read_text()).groups()      # 戰場音樂照遊戲裡的大小墊在底下，挑的聲音才知道會不會被蓋掉
+    tune = re.search(r'"combat": "(.+?)"', (SFX.parent.parent / 'scripts/audio/sound.gd').read_text())[1]      # 戰場音樂照遊戲裡的大小（檔案原本的大小）墊在底下，挑的聲音才知道會不會被蓋掉
     m = subprocess.run(['ffmpeg', '-v', 'error', '-ss', '40', '-i', str(SFX.parent / f'music/{tune}.ogg'), '-af', 'pan=mono|c0=.5*c0+.5*c1', '-ar', str(SR), '-t', str(len(x) / SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
-    save(soft(x + np.frombuffer(m, '<f4')[:len(x)] * float(g)), OUT / 'a/battle.mp3')
+    save(soft(x + np.frombuffer(m, '<f4')[:len(x)]), OUT / 'a/battle.mp3')
 
 out = []
 for it in spec['items']:
     s = scenes.get(it['scene'])
-    if not s: continue
+    if not s:
+        e = had.get(it['id'])
+        if e and e.get('rev') == it.get('rev') and [o['v'] for o in e['o'][1:]] == [k['v'] for k in it.get('cand', [])]: out.append({k: v for k, v in it.items() if k not in ('keys', 'cand', 'only')} | {k: e[k] for k in ('sec', 'hot')} | {'o': [{**o, 't': t} for o, t in zip(e['o'], [it['now']] + [k['t'] for k in it.get('cand', [])])]})
+        else: print('［沒有錄影，頁面上不會有這一項］', it['id'])
+        continue
     if it.get('mix'):                          # 整段實況：每個候選都是遊戲真的錄下來的完整聲音，錄在 <錄影資料夾>/<場面>_<old|a|b|c>/，演出要一模一樣
         e = {k: v for k, v in it.items() if k != 'cand'}; e['sec'] = round(s['sec'], 3); e['o'] = []
         save(np.zeros(int(s['sec'] * SR)), OUT / f"a/{it['id']}_base.mp3")

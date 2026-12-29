@@ -6,7 +6,7 @@ import fs from 'node:fs'; import path from 'node:path'; import http from 'node:h
 const here = path.dirname(fileURLToPath(import.meta.url)), bench = path.dirname(here), root = path.dirname(bench), nm = path.join(root, 'abendrot-game/node_modules');
 const [models, sounds, out] = process.argv.slice(2), redo = process.argv.includes('--thumbs'), src = path.join(bench, 'page');
 fs.mkdirSync(path.join(out, 'm'), {recursive: true}); fs.mkdirSync(path.join(out, 'v'), {recursive: true}); fs.mkdirSync(path.join(out, 'a'), {recursive: true});
-const copy = (a, b) => { const s = fs.statSync(a); if (!fs.existsSync(b) || fs.statSync(b).mtimeMs < s.mtimeMs || fs.statSync(b).size !== s.size) fs.copyFileSync(a, b); };
+const copy = (a, b) => fs.copyFileSync(a, b);                 // 一律蓋過去：同樣長度的音檔大小一模一樣，不能用大小或時間判斷要不要換
 for (const f of fs.readdirSync(models)) if (/\.bin$/.test(f)) copy(path.join(models, f), path.join(out, 'm', f));
 const list = JSON.parse(fs.readFileSync(path.join(models, 'models.json'), 'utf8')); fs.writeFileSync(path.join(out, 'm/models.json'), JSON.stringify(list));
 for (const d of ['v', 'a']) for (const f of fs.readdirSync(path.join(sounds, d))) copy(path.join(sounds, d, f), path.join(out, d, f));
