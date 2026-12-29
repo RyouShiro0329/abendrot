@@ -9,6 +9,8 @@ const DT := 1.0 / 30.0
 const LONG := 60.0               # 一種最多等幾秒
 const AWAY := {"mort": 130.0, "coast": 130.0, "rock": 150.0, "mg": 26.0, "flame": 18.0, "auto": 40.0}
 
+var _was := {}                           # 砲口 → [上一格的位置, 這一格的位置]
+
 func cases() -> void:
 	bt._ended = true
 	bt.ai.grace = 0.0
@@ -57,6 +59,7 @@ func _one(file: String) -> bool:
 		return false
 	var seen := {}                         # 攻擊方式 → {"at": [第幾幀], "off": 離砲口最遠多少, "from": 用過的砲口}
 	var known := {}
+	_was.clear()
 	var frame := 0
 	var more := 8.0                        # 全部都看到之後再多看幾秒：至少 8 秒，而且要看完一整輪，才量得到間隔與每一個砲口
 	for a in arms:
@@ -74,6 +77,10 @@ func _one(file: String) -> bool:
 			if mode in ["mort", "rock"]:
 				u.pos = Vector3(me.x, u.pos.y, me.z + away)
 		await process_frame
+		for a in arms:                     # 砲彈是在這台移動之前或之後射出來的都有可能：砲口這一格、上一格的位置都留著比
+			for path: NodePath in a.muz:
+				var now: Vector3 = (u.get_node(path) as Node3D).global_position
+				_was[path] = [(_was[path][1] as Vector3) if _was.has(path) else now, now]
 		for s: Object in bt.shots._shots:
 			if s.by == u and not known.has(s):
 				known[s] = true
@@ -121,7 +128,7 @@ func _note(seen: Dictionary, what: String, frame: int, at: Vector3, u: Unit, arm
 	for a in arms:
 		if _word(a) != what: continue
 		for path: NodePath in a.muz:
-			var d := (u.get_node(path) as Node3D).global_position.distance_to(at)
+			var d: float = minf((_was[path][0] as Vector3).distance_to(at), (_was[path][1] as Vector3).distance_to(at))
 			if d < best:
 				best = d
 				which = path

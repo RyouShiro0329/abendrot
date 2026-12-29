@@ -26,7 +26,7 @@ const DIVE_LOW := {"rb": 13.0, "geier": 13.0}      # 俯衝最低降到多高
 ## rest：每隔幾秒點射一串（從這一串開始打算到下一串）。bombs：掛了小炸彈，每隔一陣子要衝過座機頭上投彈（run_* 都是那一段）。
 ## keep、v_back：座機走進 keep 公尺內就邊橫移邊退開，越近越快，最快 v_back。座機走得再快也追不到它底下（平常每秒 5.4 公尺、最快約 9）。把關：tests/air-raid.gd 的 range
 const HELI := {
-	"th": {"alt": 14.0, "near": 36.0, "far": 28.0, "far_d": 60.0, "v_near": 9.0, "v_far": 9.0, "run_d": 70.0, "run_wait": [5.0, 9.0], "run_after": [9.0, 13.0], "run_back": 28.0, "run_v": 13.0, "run_alt": 12.5,
+	"th": {"alt": 14.6, "near": 36.0, "far": 28.0, "far_d": 60.0, "v_near": 9.0, "v_far": 9.0, "run_d": 70.0, "run_wait": [5.0, 9.0], "run_after": [9.0, 13.0], "run_back": 28.0, "run_v": 13.0, "run_alt": 12.5,
 		"gun_d": 55.0, "gun_off": 0.3, "burst": 10, "gap": 0.1, "sp": 0.035, "spd": 85.0, "lead": 0.6, "rest": [2.5, 3.5], "pen": 22.0, "dmg": 2.6, "run_cd": 0.6, "bombs": true, "label": "低空掃射", "apart": 12.0},
 	"v": {"alt": 18.0, "near": 42.0, "far": 30.0, "far_d": 70.0, "v_near": 8.0, "v_far": 12.0, "keep": 35.0, "v_back": 14.0,
 		"gun_d": 75.0, "gun_off": 0.15, "burst": 6, "gap": 0.12, "sp": 0.03, "spd": 90.0, "lead": 0.5, "rest": [1.5, 2.1], "pen": 45.0, "dmg": 8.0, "bombs": false, "apart": 14.0},

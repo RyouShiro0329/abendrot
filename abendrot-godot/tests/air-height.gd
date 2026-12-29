@@ -50,7 +50,7 @@ func _one(file: String) -> void:
 	var mid := all[all.size() / 2]
 	var low := all[0]
 	var under := all.filter(func(h: float) -> bool: return h < TREE).size() * DT
-	var line := "平常 %.0f、最低 %.1f、最高 %.0f 公尺；低於樹頂 %.0f 秒；一百一十公尺內有 %.0f%% 的時間砲管抬不到；挨了 %.0f" % [mid, low, all[-1], under, 100.0 * steep / maxi(1, near), hurt]
+	var line := "平常 %.1f、最低 %.1f、最高 %.0f 公尺；低於樹頂 %.0f 秒；一百一十公尺內有 %.0f%% 的時間砲管抬不到；挨了 %.0f" % [mid, low, all[-1], under, 100.0 * steep / maxi(1, near), hurt]
 	say(mid > ROOF + 3.0 and low > TREE + 0.5, "%s 不貼著地面" % name_, line)
 	say(steep < near * 0.35, "%s 大半時間打得到" % name_, "")
 	if u.data.get("bombQ") is Array:

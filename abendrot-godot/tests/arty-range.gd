@@ -92,6 +92,8 @@ func _fire(u: Unit, all: Array) -> void:
 	bt.combat.units.clear()
 	for v: Unit in (mates if str(s.mode) == "how" else [u]):
 		bt.combat.units.append(v)
+	# 指揮中樞留著：沒有它，後方砲兵的座標晚 6 秒才到（contact.gd 的 RELAY，由 tests/coast-battery.gd 檢查），這裡只看射程
+	bt.combat.units.append_array(all.filter(func(v: Variant) -> bool: return is_instance_valid(v) and (v as Unit).scene_file_path.get_file().get_basename() in ["gefechtsstand", "radarstation"]))
 	b.squad.fighting = true
 	var me: Unit = bt.player
 	var near := float(s.min)
