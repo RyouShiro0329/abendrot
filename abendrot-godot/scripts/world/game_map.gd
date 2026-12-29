@@ -83,9 +83,13 @@ func add_prop(node: Node3D, info: Dictionary) -> void:
 	_has_body.append(0)
 	_line_ready.clear()
 
-## 這個物件的樣子變了（建築垮成瓦礫）：命中外形照 mesh 重做
-func reshape(i: int, mesh: Mesh) -> void:
-	prop_info[i]["hull"] = mesh
+## 這個物件的樣子變了（建築垮成瓦礫）：命中外形換成 hulls，擋路外形換成 shapes
+func reshape(i: int, hulls: Array[Shape3D], shapes: Array) -> void:
+	prop_info[i]["hull"] = hulls
+	if not shapes.is_empty():
+		prop_info[i].shapes = shapes
+		prop_info[i].heap = true             # 細長條：推法不同（Footprint.push_heap）
+		prop_info[i].reach = Footprint.reach(shapes)
 	for body in props[i].find_children("*", "StaticBody3D", true, false):
 		body.queue_free()
 	_has_body[i] = 0
@@ -161,9 +165,10 @@ func _make_body(i: int) -> void:
 		body.collision_layer = Gfx.HIT_PROP
 		body.collision_mask = 0
 		body.set_meta("prop", i)
-		var cs := CollisionShape3D.new()
-		cs.shape = _shape(prop_info[i].hull if mi == p and prop_info[i].has("hull") else mi.mesh)
-		body.add_child(cs)
+		for s: Shape3D in (prop_info[i].hull if mi == p and prop_info[i].has("hull") else [_shape(mi.mesh)]):
+			var cs := CollisionShape3D.new()
+			cs.shape = s
+			body.add_child(cs)
 		mi.add_child(body)
 
 ## 拿掉一個物件（被打壞）。回傳它的節點，呼叫的人決定要刪掉還是當成飛出去的殘骸

@@ -45,9 +45,9 @@ static func _unit_boxes(u: Unit) -> Array:
 	u.set_meta("_obbs", out)
 	return out
 
-## 這個部位的模型是不是已經不在原地了（飛走或整個炸光）
+## 這個部位的模型是不是已經不在原地了（飛走、整個炸光、垮成瓦礫）
 static func _gone(p: Part) -> bool:
-	if p.alive:
+	if p.alive and not p.unit.has_meta("ruin"):
 		return false
 	for m in p.meshes:
 		if is_instance_valid(m) and m.visible and p.unit.is_ancestor_of(m):      # 燒黑留在原地的附屋還是牆，走不過去
@@ -60,15 +60,20 @@ static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
 		return false
 	return _push(u, radius, t, Footprint.box(bb))
 
-## 把 u 推出擋路外形，只在水平面上處理。most：這一幀最多推幾公尺
-static func _push(u: Unit, radius: float, t: Transform3D, shapes: Array, most := INF) -> bool:
+## 把 u 推出擋路外形，只在水平面上處理。most：這一幀最多推幾公尺。heap：瓦礫切成的細長條
+static func _push(u: Unit, radius: float, t: Transform3D, shapes: Array, most := INF, heap := false) -> bool:
 	var p := t.affine_inverse() * u.pos
 	var here := Vector2(p.x, p.z)
-	var free := Footprint.push(here, radius * 0.85, shapes)
+	var free := Footprint.push_heap(here, radius * 0.85, shapes) if heap else Footprint.push(here, radius * 0.85, shapes)
 	if free == here:
 		return false
 	var out := t * Vector3(free.x, p.y, free.y)
 	var way := Vector2(out.x - u.pos.x, out.z - u.pos.z).limit_length(most)
+	if heap and u.last_pos != Vector3.INF:   # 卡進兩堆瓦礫的夾角：被兩邊推得老遠，不如停在上一格的位置
+		var back := Vector2(u.last_pos.x - u.pos.x, u.last_pos.z - u.pos.z)
+		var last := t.affine_inverse() * u.last_pos
+		if way.length() > back.length() and Footprint.push_heap(Vector2(last.x, last.z), radius * 0.85, shapes) == Vector2(last.x, last.z):
+			way = back
 	u.pos.x += way.x
 	u.pos.z += way.y
 	return true
@@ -113,7 +118,7 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 			var most := INF
 			if p.has("late") and u.last_pos != Vector3.INF:      # 房子垮成瓦礫時剛好站在旁邊的凹處：慢慢擠開，不會一下子跳出去；自己往裡走的照樣擋住
 				most = Vector2(u.pos.x - u.last_pos.x, u.pos.z - u.last_pos.z).length() + SHOVE * dt
-			_push(u, radius, map.props[i].global_transform, p.shapes, most)
+			_push(u, radius, map.props[i].global_transform, p.shapes, most, p.has("heap"))
 			continue
 		var d := maxf(Vector2(dx, dz).length(), 0.001)
 		var m: float = radius * 0.75 + float(p.r)
@@ -137,8 +142,8 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 			if rnode and rnode.is_inside_tree():
 				for entry: Array in _unit_boxes(o):
 					var pk: String = entry[0]
-					if pk != "hull" and o.parts.has(pk) and _gone(o.parts[pk]):
-						continue                     # 炸光、飛走的部位不再擋路；燒焦但還立在那裡的照樣擋
+					if (pk != "hull" or o.has_meta("ruin")) and o.parts.has(pk) and _gone(o.parts[pk]):
+						continue                     # 炸光、飛走的部位不再擋路；燒焦但還立在那裡的照樣擋。整座垮掉的由瓦礫擋（fx/collapse.gd）
 					_push(u, radius, rnode.global_transform, entry[1])
 				continue
 		var dx := u.pos.x - o.pos.x

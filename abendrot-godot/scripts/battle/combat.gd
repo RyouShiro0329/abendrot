@@ -416,10 +416,11 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		shaken.emit(0.3)
 		if not quiet:
 			noted.emit(c, p.label + " 斷裂　無法移動", "r")
-	elif p.flag("fuel_tank"):
-		for m in p.meshes.duplicate():
-			_detach(p, m, vel.call())
-		fx.boom(c, 2.4)
+	elif p.flag("fuel_tank"):                         # 整座炸開，火球在 fx/collapse.gd
+		if not (u.alive and Bunkers.blows(u)):
+			for m in p.meshes.duplicate():
+				_detach(p, m, vel.call())
+			fx.boom(c, 2.4)
 		shaken.emit(0.65)
 		if u.alive:
 			noted.emit(c, "油槽殉爆", "r")
@@ -476,9 +477,10 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		if not quiet:
 			noted.emit(c, "輸油管架破裂　油料起火", "r")
 	elif p.flag("ammo"):
-		for m in p.meshes.duplicate():
-			_detach(p, m, vel.call())
-		fx.boom(c, 1.3)
+		if not (u.alive and Bunkers.blows(u)):
+			for m in p.meshes.duplicate():
+				_detach(p, m, vel.call())
+			fx.boom(c, 1.3)
 		if u.alive:
 			noted.emit(c, "彈藥殉爆", "r")
 			kill(u, true)
@@ -488,6 +490,9 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			_detach(p, m, vel.call())
 		if not quiet:
 			noted.emit(c, p.label + " 脫落", "y")
+	elif p.main and _alive(u, "tank") and u.parts.tank.flag("fuel_tank"):      # 油庫的圍堰被打穿、炸藥貼著炸：裡面的油槽跟著爆
+		p.alive = false
+		break_part(u.parts.tank, dir)
 	elif p.main:
 		kill(u, true)
 	elif p.flag("core"):
@@ -626,8 +631,9 @@ func kill(u: Unit, ammo: bool) -> void:
 				var q := u.hull().center()
 				fx.boom(q, 0.8)
 				fx.sparks(q, 18, Vector3.UP))
-	if ammo:
+	if ammo and not Bunkers.blows(u):                 # 裝著油料、彈藥的建築：一處接一處炸，在 fx/collapse.gd
 		fx.boom(c, 2.2)
+	if ammo:
 		fx.smoke(c, 10, 1.4, Fx.SMOKE, 3.0)
 		fx.splinter(c, 24, _tone(u), 8.0, 0.3)
 		var t: Part = u.parts.get("tur")

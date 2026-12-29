@@ -141,7 +141,7 @@
 | `scripts/fx/gunfire.gd` | 開火特效：砲口、彈頭、落地，照口徑分五級（等級由 `tier()` 判斷） |
 | `scripts/fx/impact.gd` | 命中特效：擊穿、跳彈、沒打穿（鋼板與混凝土不同）、打中場景物件、高爆彈與曲射彈爆炸，同樣分級 |
 | `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印、焦痕 |
-| `scripts/fx/collapse.gd`、`masonry.gd`、`bunkers.gd` | 大型建築與碉堡垮掉：怎麼垮、怎麼切成塊、哪些碉堡與指揮所會垮 |
+| `scripts/fx/collapse.gd`、`masonry.gd`、`bunkers.gd`、`rubble.gd` | 大型建築與碉堡垮掉、油庫炸掉：怎麼垮、怎麼切成塊、哪些單位會垮、停下來以後的瓦礫（擋路、命中外形） |
 | `scripts/fx/chips.gd`、`debris.gd` | 飛散的碎塊；被打飛的零件 |
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |

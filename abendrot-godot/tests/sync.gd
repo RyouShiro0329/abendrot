@@ -282,6 +282,7 @@ func _ruin(kind: String) -> void:
 			break
 	var r: Object = bt.fx.ruins._ruins[-1]
 	var from := _t
+	var booms: Array = r.charges.map(func(c: Array) -> float: return c[2])      # 炸開的：每一處在第幾秒
 	var real := [0]                  # 座機自己真的踏了幾步（轉身去看目標），那幾聲不算倒塌的
 	var walk := func(_at: Vector3, _yaw: float) -> void: real[0] += 1
 	bt.player.stepped.connect(walk)
@@ -296,7 +297,7 @@ func _ruin(kind: String) -> void:
 		loud.append(await _hear(["pd_6", "grind"]))
 		var a := 0.0
 		var b := 0.0
-		if r.full == null:
+		if r.pieces.any(func(q: Object) -> bool: return not q.still) and not r.rubble.done:      # 磚石都停了就算停下來（之後那一小段是在算擋路外形，看不出來）
 			for q: Object in r.pieces:
 				if q.gone and was[q][2]:
 					continue
@@ -319,12 +320,21 @@ func _ruin(kind: String) -> void:
 		first += 1
 	var hush := 0                    # 磚石動得正厲害卻幾乎沒聲音的幀數
 	for i in stir.size():
+		if booms.any(func(b: float) -> bool: return i * STEP > b - 0.05 and i * STEP < b + 0.5):
+			continue                 # 這時候聽到的是爆炸聲，上面另外量
 		if stir[i] > r.mass * 0.5 and loud[i] < top * 0.05:
 			hush += 1
 	if DevArgs.has("line"):
 		for i in range(0, loud.size(), 3):
 			print("［倒塌］%.1f 秒　動 %.2f　落地 %.3f　響 %.3f" % [i * STEP, stir[i] / r.mass, land[i] / r.mass, loud[i]])
-	say(first * STEP < 0.1, "%s 被打中的那一刻就有聲音" % kind, "%.2f 秒" % (first * STEP))
+	if booms.is_empty():
+		say(first * STEP < 0.1, "%s 被打中的那一刻就有聲音" % kind, "%.2f 秒" % (first * STEP))
+	else:                            # 裝著油料、彈藥的：每一團火球都有自己的爆炸聲，同一刻響
+		var bang := _began.filter(func(x: Array) -> bool: return str(x[1]).begins_with("xboom")).map(func(x: Array) -> float: return x[0] - from)
+		var off := 0.0 if bang.size() == booms.size() else 9.0
+		for i in mini(bang.size(), booms.size()):
+			off = maxf(off, absf(bang[i] - booms[i]))
+		say(off < 0.1, "%s 每一處炸開的那一刻就有爆炸聲" % kind, "火球在 %s 秒，爆炸聲在 %s 秒" % ["、".join(booms.map(func(x: float) -> String: return "%.2f" % x)), "、".join(bang.map(func(x: float) -> String: return "%.2f" % x))])
 	var feet := _began.filter(func(x: Array) -> bool: return str(x[1]).begins_with("step")).size()
 	bt.player.stepped.disconnect(walk)
 	say(feet == real[0], "%s 倒塌裡沒有腳步聲" % kind, "%d 聲，座機自己踏了 %d 步" % [feet, real[0]])      # 以前拿腳步聲墊低音，聽起來像有人在走路（主人 2026-12-28）

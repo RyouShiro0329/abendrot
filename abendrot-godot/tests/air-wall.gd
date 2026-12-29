@@ -56,6 +56,10 @@ func cases() -> void:
 			some[(bt.map.props[i] as MeshInstance3D).mesh.resource_path] = p
 			if p.has("ruin"):        # 炸掉以後換成的殘骸
 				some["res://assets/%s.res" % p.ruin] = {"kind": "solid", "r": p.r, "col": p.col}
+	if DevArgs.text("part") == "ruins":
+		await _ruined(pick, bad, kept)
+		bt.map._grid = grid
+		return
 	for path: String in some:
 		var name_ := path.get_file().get_basename()
 		if not pick.call(name_):
@@ -91,6 +95,39 @@ func cases() -> void:
 	say(bad.walk.is_empty(), "36 個方向走過去、貼著牆滑、再走開都順", "有問題 %d 種　%s" % [bad.walk.size(), "　".join(bad.walk)])
 	if only.is_empty() or "church" in only:
 		await _falling()
+
+## 垮掉、炸開以後的瓦礫（fx/bunkers.gd 的每一種）：和站著的時候同一套標準（--part=ruins）
+func _ruined(pick: Callable, bad: Dictionary, kept: Array) -> void:
+	var count := 0
+	for file: String in Bunkers.PLANS:
+		if not pick.call(file):
+			continue
+		var u: Unit = bt.spawn(file, HOME.x, HOME.y, 0.0)
+		await wait(2)
+		bt.map._grid = {}
+		var last: int = bt.map.props.size()
+		me.place(HOME.x + 60.0, HOME.y, 0.0)
+		bt.fx.ruins.walker = null
+		bt.fx.ruins.fell(u, bt.map, Vector3.LEFT)
+		var r: Object = bt.fx.ruins._ruins[-1]
+		for k in 300:
+			if not r.rubble.done:
+				bt.fx.ruins._process(DT)
+		r.mound.mesh = r.rubble.full
+		var seen := [r.mound] + u.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.name != "Ident" and m.mesh != null and m.is_visible_in_tree())
+		bt.map.prop_info[last].erase("late")      # 不要慢慢擠開：被彈開要看得出來
+		count += 1
+		var walls := [r.mound] + seen.filter(func(m: MeshInstance3D) -> bool: return Mover.SOLID_PARTS.has(str(m.get_meta("part", ""))))      # 和站著的時候一樣，電線桿不算牆
+		_check("瓦礫 " + file, seen, walls, [u], bad, kept)      # 名字不同：站著的時候那幾個例外（KEEP、POSTS）不能用在瓦礫上
+		bt.fx.ruins._ruins.clear()
+		for p: Object in r.pieces:
+			p.mi.queue_free()
+		bt.map.take_prop(last).queue_free()
+		u.queue_free()
+		await wait(1)
+	say(bad.air.is_empty(), "瓦礫旁邊沒有看不見的牆", "%d 種，離瓦礫超過 %.1f 公尺就被擋住的 %d 種　%s" % [count, AIR, bad.air.size(), "　".join(bad.air)])
+	say(bad.tight.is_empty(), "也不會走進瓦礫裡", "穿進去的 %d 種　%s" % [bad.tight.size(), "　".join(bad.tight)])
+	say(bad.walk.is_empty(), "在瓦礫旁邊走過去、貼著滑、再走開都順", "有問題 %d 種　%s" % [bad.walk.size(), "　".join(bad.walk)])
 
 ## 量一種。seen＝看得到的全部模型，walls＝擋路的那幾個部位
 func _check(name_: String, seen: Array, walls: Array, units: Array, bad: Dictionary, kept: Array) -> void:
@@ -136,12 +173,46 @@ func _check(name_: String, seen: Array, walls: Array, units: Array, bad: Diction
 	if close[0] < TIGHT:
 		bad.tight.append("%s 離牆 %.2f 公尺，在 %s" % [name_, close[0], _at(close[1])])
 	for radius: float in [1.5, 2.6]:         # 座機、戰車
-		var fault := _walk(units, radius)
+		var gap := radius * 0.85
+		var fault := _walk(units, radius, near, gap - (PAD - TIGHT), _clear(_reach(far, gap - (PAD - TIGHT))))
 		if fault != "":
 			bad.walk.append("%s（%s）%s" % [name_, "座機" if radius < 2.0 else "戰車", fault])
 
-## 從 36 個方向走向中心 4 秒（擋住了就會貼著牆滑），再往外走 4 秒
-func _walk(units: Array, radius: float) -> String:
+## 現在站的地方離牆多遠：格子之間內插，不要四捨五入到格子上
+func _between(near: PackedFloat32Array) -> float:
+	var at := (_here() + Vector2(ext, ext)) / G
+	var i := floori(at.x)
+	var j := floori(at.y)
+	if i < 0 or j < 0 or i >= n - 1 or j >= n - 1:
+		return INF
+	return lerpf(lerpf(near[j * n + i], near[j * n + i + 1], at.x - i), lerpf(near[(j + 1) * n + i], near[(j + 1) * n + i + 1], at.x - i), at.y - j)
+
+## 走進炸平的空地中間以後，36 個方向裡有沒有哪一個走得出去（直直走 4 秒）
+func _exits(units: Array, radius: float) -> bool:
+	var from := _here()
+	for a in 36:
+		var dir := Vector2.RIGHT.rotated(a * TAU / 36.0)
+		_stand(from)
+		for k in 120:
+			me.last_pos = me.pos
+			me.vel = Vector3(dir.x, 0, dir.y) * 5.4
+			me.pos += me.vel * DT
+			Mover.block(me, radius, bt.map, units, DT)
+		if _here().distance_to(from) >= 8.0:
+			return true
+	return false
+
+## 中心 1 公尺內有沒有哪一格是走得到的
+func _clear(open: PackedByteArray) -> bool:
+	for j in range(-8, 9):
+		for i in range(-8, 9):
+			if Vector2(i, j).length() * G < 1.0 and open[(n / 2 + j) * n + n / 2 + i]:
+				return true
+	return false
+
+## 從 36 個方向走向中心 4 秒（擋住了就會貼著牆滑），再往外走 4 秒。一路上離牆都不能近過 tight；
+## clear＝照看得到的東西量，中心本來就走得到（導彈井炸光以後只剩平的地坪）
+func _walk(units: Array, radius: float, near: PackedFloat32Array, tight: float, clear: bool) -> String:
 	for a in 36:
 		var dir := Vector2.RIGHT.rotated(a * TAU / 36.0)
 		_stand(dir * (ext + 1.0))
@@ -156,9 +227,12 @@ func _walk(units: Array, radius: float) -> String:
 				Mover.block(me, radius, bt.map, units, DT)
 				if was.distance_to(me.pos) > 0.5:
 					return "%d 度方向在 %s 被彈開 %.1f 公尺" % [a * 10, _here(), was.distance_to(me.pos)]
-				if leg < 0.0 and _here().length() < 1.0:
+				var gap := _between(near)
+				if gap < tight:
+					return "%d 度方向走進牆裡，在 %s 離牆只剩 %.2f 公尺" % [a * 10, _here().snapped(Vector2.ONE * 0.1), gap]
+				if leg < 0.0 and _here().length() < 1.0 and not clear:
 					return "%d 度方向走得進中心" % (a * 10)
-			if leg > 0.0 and _here().distance_to(from) < 8.0:
+			if leg > 0.0 and _here().distance_to(from) < 8.0 and not (clear and _exits(units, radius)):
 				return "%d 度方向走不開，停在 %s" % [a * 10, _here().snapped(Vector2.ONE * 0.1)]
 	return ""
 

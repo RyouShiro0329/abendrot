@@ -5,6 +5,7 @@ extends Node3D
 ## 磚石怎麼切在 fx/masonry.gd。瓦礫堆擋路、擋砲彈，範圍不超過原本的建築，一開始垮就先擋著，座機不會走進正在垮的房子裡；
 ## 摔到這個範圍外面的磚石當場碎光，不會留下穿得過去的石塊，也不會插在旁邊的樹籬裡。
 ## 碉堡是單位，不是場景物件（fell()，名單在 fx/bunkers.gd）：牆基和室內地板留在原地，砲和機具被壓進瓦礫裡，屋頂上的潛望鏡、天線跟著掉下來。
+## 裝著油料、彈藥的（blast，主人 2026-12-29：「存放會爆炸的例如油庫就是整個炸掉」）不是垮，是一處接一處炸開，碎塊往外飛，飛出範圍的落地碎光。
 ## 停下來以後，趁鏡頭沒看著的時候把整堆併成一個網格（一棟要畫的東西由一百多件變一件）。
 
 const G := 11.0
@@ -12,6 +13,9 @@ const SWEEP := 1.15              # 從這一面垮到另一面要幾秒
 const SAG := 7.5                 # 失去支撐的牆往下坐得多快（比自由落體慢：底下還在一層層壓碎）
 const CELL := 2.0                # 瓦礫堆高度的格子
 const SPILL := 1.4               # 可以落到原本的牆外幾公尺
+const KEEP := 0.4                # 炸開的時候，幾成的碎塊落回原本的範圍裡（其餘飛出去，落地碎光）
+const TIDY := 0.6                # 炸開後留下來的碎塊，落在原本範圍中間的幾成裡
+const SNAPS := [0.01, 0.16]       # 木塔歪到幾弧度時響一聲折斷
 const PILE := 0.55               # 垮完最高剩原本的幾成（矮的掩體大塊疊大塊，會高到像沒垮一樣）
 
 class Piece:
@@ -33,6 +37,9 @@ class Piece:
 	var base: Transform3D        # 模型座標 → 世界（還沒垮的時候）
 	var size: Vector3            # 長寬高的一半（公尺；模型可能放大過）
 	var press := 0.0             # 放在地板上的機具：被壓下去多深（公尺）
+	var stem := false            # 高的那部分：整根一起歪
+	var flat := Vector3.ZERO     # 躺平時哪一軸朝上（自己的座標）；沒寫就看哪一邊最薄
+	var from := Vector3.INF      # 裝著油料、彈藥的：被哪一處炸飛（世界座標）
 
 class Ruin:
 	var xf: Transform3D          # 這棟的位置與朝向，沒有縮放：下面的「模型座標」都是公尺
@@ -48,6 +55,8 @@ class Ruin:
 	var tilt := 0.0
 	var tip := 0.0               # 最多歪到這裡
 	var tilt_v := 0.0
+	var wood := false            # 木造的（哨塔）：歪倒時有木頭折斷聲
+	var snaps := 0               # 折斷聲放了幾聲
 	var sink := 0.0
 	var sink_v := 0.0
 	var heap := {}               # 瓦礫堆每一格現在多高
@@ -61,7 +70,9 @@ class Ruin:
 	var mid: Vector3
 	var sound: RuinSound         # 跟著磚石走的聲音（audio/ruin_sound.gd）
 	var box: AABB                # 瓦礫堆的範圍（模型座標）
-	var full: ArrayMesh          # 停下來以後併好的整堆
+	var rubble: Rubble           # 停下來的磚石交給它收尾（fx/rubble.gd）
+	var blast := 0.0             # 炸開的碎塊飛多快；0＝不是炸開的
+	var charges: Array[Array] = []      # 還沒炸的地方 [位置（世界座標）, 爆炸多大, 第幾秒]
 
 var fx: Fx
 var map: GameMap
@@ -100,14 +111,16 @@ func fell(u: Unit, m: GameMap, push: Vector3) -> void:
 		var role := Bunkers.role(mi, how)
 		if role == "out":
 			continue
-		if role == "cut":
+		if role == "cut" or role == "ride":
 			var part: Part = u.parts.get(str(mi.get_meta("part", "")))      # 附屬間是獨立的部位，也要一起調
-			(part if part else u.hull()).set_burn(Bunkers.SOOT)
+			(part if part else u.hull()).set_burn(float(how.soot))
 		if role == "cut" and surface == null:
 			surface = mi.material_override
 			box = mi.global_transform * mi.mesh.get_aabb()
 		for b: Masonry.Block in Bunkers.blocks(u, mi, how):
 			var p := _add(r, b, mi.global_transform, mi.material_override, ident)
+			p.stem = p.stem or role == "ride"
+			p.flat = (how.flat as Dictionary).get(str(mi.get_meta("part", "")), Vector3.ZERO)
 			if b.base:
 				p.still = true
 			elif role == "in":
@@ -141,6 +154,7 @@ func _add(r: Ruin, b: Masonry.Block, base: Transform3D, surface: Material, ident
 	Gfx.dress(p.mi, surface, ident)
 	p.home = base * b.at
 	p.pos = p.home
+	p.stem = b.stem
 	r.pieces.append(p)
 	return p
 
@@ -152,20 +166,20 @@ func _begin(r: Ruin, how: Dictionary, mid: Vector3, surface: Material, ident: Ma
 	var stems := 0
 	var foot := Vector3.ZERO
 	for p in r.pieces:
-		if p.still or p.b.whole:
+		if p.still or (p.b.whole and not p.stem):
 			continue
-		p.mass = p.size.x * p.size.y * p.size.z * 8.0
+		p.mass = p.size.x * p.size.y * p.size.z * (1.0 if p.b.whole else 8.0)      # 架在上面的機具是空心的，外框算起來太大
 		r.mass += p.mass
 		var s := p.home.dot(r.way)
 		near = minf(near, s)
 		far = maxf(far, s)
 		if how.has("foot") and not p.b.limb:      # 天線塔不算樓高
 			r.tall = maxf(r.tall, p.home.y + p.size.y - r.xf.origin.y)
-		if p.b.stem and not p.b.limb:
+		if p.stem and not p.b.limb:
 			stem_s += s
 			stems += 1
 			foot += p.home
-			r.tall = maxf(r.tall, p.b.at.y + p.b.half.y)
+			r.tall = maxf(r.tall, p.home.y + p.size.y - r.xf.origin.y)
 	var span := maxf(1.0, far - near)
 	if stems > 0:
 		r.stem_from = (stem_s / stems - near) / span * SWEEP + 0.12
@@ -182,12 +196,53 @@ func _begin(r: Ruin, how: Dictionary, mid: Vector3, surface: Material, ident: Ma
 		p.lean = Vector3.UP.cross((inward.normalized() * 0.7 - r.way * 0.5).normalized()) * randf_range(0.1, 0.45)
 	r.cap = float(how.get("cap", 0.0))
 	r.tumble = float(how.get("tumble", r.tumble))
+	r.wood = how.get("core") == Bunkers.WOOD
+	if how.has("blast"):
+		_arm(r, how)
 	_mound(r, how, surface, ident)
 	_ruins.append(r)
 	r.mid = mid
 	if Sound.i:
 		r.sound = RuinSound.new(r.mass)
-		r.sound.start(mid, float(how.get("burst", 0.6)))
+		if r.blast == 0.0:                       # 炸開的有爆炸聲，不必再加牆面破開那一聲
+			r.sound.start(mid, float(how.get("burst", 0.6)))
+
+## 裝著油料、彈藥的：每一處什麼時候炸（從被打中的那一邊開始），每一塊歸最近的那一處
+func _arm(r: Ruin, how: Dictionary) -> void:
+	r.blast = float(how.blast)
+	var when := []
+	for c: Array in how.charges:
+		when.append(c[4])
+		r.charges.append([r.xf * Vector3(c[0], c[1], c[2]), float(c[3])])
+	r.charges.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector3).dot(r.way) + a[0].y * 0.1 < (b[0] as Vector3).dot(r.way) + b[0].y * 0.1)
+	for k in when.size():
+		r.charges[k].append(when[k])
+	for p in r.pieces:
+		if not p.still:
+			var near: Array = r.charges.reduce(func(a: Array, b: Array) -> Array: return b if p.home.distance_to(b[0]) < p.home.distance_to(a[0]) else a)
+			p.from = near[0]
+			p.start = near[2]
+			p.press = 0.0
+			p.stem = false
+
+## 被炸飛：離爆心越近越快，輕的飛得遠。留在範圍裡的（一部分碎塊、所有整件的鐵器）挑一個落點，算好往那邊飛
+func _hurl(r: Ruin, p: Piece) -> void:
+	p.loose = true
+	var off := p.home - p.from
+	var v := off.normalized() * r.blast * randf_range(0.7, 1.2) / (1.0 + off.length() * 0.08)
+	v.y = maxf(0.0, v.y) * 0.5 + r.blast * randf_range(0.4, 0.95)
+	if p.b.whole or randf() < KEEP:
+		var h := p.home.y - Gfx.height(p.home.x, p.home.z)
+		var air := (v.y + sqrt(v.y * v.y + 2.0 * G * maxf(h, 0.0))) / G
+		var to := r.xf.affine_inverse() * (p.home + Vector3(v.x, 0, v.z) * air)
+		var mid := r.box.get_center()
+		var half := r.box.size * 0.5 * TIDY      # 收在中間一堆，不要東一塊西一塊散在邊上
+		to.x = clampf(to.x, mid.x - half.x, mid.x + half.x) + randf_range(-1.0, 1.0)
+		to.z = clampf(to.z, mid.z - half.z, mid.z + half.z) + randf_range(-1.0, 1.0)
+		var way := r.xf * to - p.home
+		v = Vector3(way.x / air, v.y, way.z / air)
+	p.vel = v
+	p.spin = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * (3.0 if p.b.whole else 5.0)
 
 ## 瓦礫堆從一開始垮就擋路、擋砲彈
 func _block_way(r: Ruin, info: Dictionary) -> void:
@@ -244,6 +299,11 @@ func _mound(r: Ruin, how: Dictionary, surface: Material, ident: Material) -> voi
 					arr[1].append(n if n.y > 0.0 else -n)
 					arr[2].append(Color(tone.r, tone.g, tone.b))
 					arr[3].append_array([15.0 / 255.0, 60.0 / 255.0, 0.0, 1.0])
+	r.rubble = Rubble.new(r.xf, Gfx.height(r.xf.origin.x, r.xf.origin.z) - r.xf.origin.y)
+	r.rubble.heap(arr, nx)
+	for p in r.pieces:
+		if p.still:                          # 留在原地的牆基、室內地板
+			r.rubble.lay(p)
 	r.mound = MeshInstance3D.new()
 	r.mound.mesh = Masonry.build(arr)
 	add_child(r.mound)
@@ -303,12 +363,19 @@ func _step(r: Ruin, dt: float) -> bool:
 		r.sink += r.sink_v * dt
 		r.tilt_v += (0.3 + 2.4 * G / r.tall * sin(r.tilt)) * soft * dt
 		r.tilt = minf(r.tilt + r.tilt_v * dt, r.tip)
+		while r.wood and Sound.i and r.snaps < SNAPS.size() and r.tilt > SNAPS[r.snaps]:
+			Sound.i.crack(r.mid, r.snaps, 1.0, 0.9)      # 和樹倒下去用的同一組（fx/tree_fall.gd）
+			r.snaps += 1
 	var whole := Transform3D()
 	if r.tilt > 0.0 or r.sink > 0.0:
 		var spin := Basis(Vector3.UP.cross(-r.way).normalized(), r.tilt)
 		whole = Transform3D(spin, r.hinge - spin * r.hinge + Vector3.DOWN * r.sink)
 	var moving := 0
 	var stir := 0.0
+	while not r.charges.is_empty() and r.t >= float(r.charges[0][2]):
+		var c: Array = r.charges.pop_front()
+		if fx:
+			fx.boom(c[0], c[1])
 	for p in r.pieces:
 		if p.still:
 			continue
@@ -316,10 +383,13 @@ func _step(r: Ruin, dt: float) -> bool:
 		var was := p.pos
 		if p.loose:
 			_roll(r, p, dt)
-		elif p.b.stem:
+		elif r.blast > 0.0:
+			if r.t >= p.start:
+				_hurl(r, p)
+		elif p.stem:
 			p.pos = whole * p.home
 			p.turn = whole.basis
-			if (p.b.limb and r.t > p.start) or p.pos.y - _reach(r, p) < _floor(r, p.pos) + 0.1:
+			if (p.b.limb and r.t > p.start) or (r.tilt > 0.05 and _dodge(p)) or p.pos.y - _reach(r, p) < _floor(r, p.pos) + 0.1:      # 整根歪下來碰到座機：那一段在它身上斷開，往旁邊落
 				p.vel = Vector3.DOWN * r.sink_v + (Vector3.UP.cross(-r.way).normalized() * r.tilt_v).cross(p.pos - r.hinge)
 				_break(r, p)
 		elif p.press > 0.0:                      # 放在地板上的機具：屋頂壓下來，歪著陷進碎石裡
@@ -336,19 +406,29 @@ func _step(r: Ruin, dt: float) -> bool:
 				_break(r, p)
 		stir += p.mass * was.distance_to(p.pos)
 		_place(r, p)
+		if p.still:
+			r.rubble.lay(p)
 	if r.sound:
 		r.sound.step(r.mid, stir / maxf(dt, 0.001), dt)
-	if moving > 0 and r.t < 9.0:
+	if moving > 0 and r.t > 9.0:             # 還有磚石卡著一直晃：不等了，就停在這裡
+		for p in r.pieces:
+			if not p.still:
+				p.still = true
+				r.rubble.lay(p)
+	elif moving > 0:
+		r.rubble.work(false)
 		return false
 	if r.sound:
 		r.sound.finish()
-	if r.full == null:
-		_merge(r)
-		map.reshape(r.prop, r.full)          # 命中外形照最後的樣子重做
+	if not r.rubble.done:
+		r.rubble.work(true)
+		if not r.rubble.done:
+			return false
+		map.reshape(r.prop, r.rubble.hulls, r.rubble.shapes)      # 命中外形、擋路外形照最後的樣子重做
 	if _seen(r):
 		return false
-	r.mound.mesh = r.full
-	(r.mound.get_node("Ident") as MeshInstance3D).mesh = r.full
+	r.mound.mesh = r.rubble.full
+	(r.mound.get_node("Ident") as MeshInstance3D).mesh = r.rubble.full
 	for p in r.pieces:
 		p.mi.queue_free()
 	return true
@@ -364,21 +444,6 @@ func _seen(r: Ruin) -> bool:
 			return true
 	return false
 
-## 碎石堆和躺在上面的磚石併成一個網格
-func _merge(r: Ruin) -> void:
-	var a := r.mound.mesh.surface_get_arrays(0)
-	var m := [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_COLOR], a[Mesh.ARRAY_CUSTOM0]]
-	var back := r.mound.global_transform.affine_inverse()
-	for p in r.pieces:
-		if p.gone:
-			continue
-		var to := back * p.mi.global_transform
-		m[0].append_array(to * (p.b.arrays[0] as PackedVector3Array))
-		m[1].append_array(Transform3D(to.basis, Vector3.ZERO) * (p.b.arrays[1] as PackedVector3Array))
-		m[2].append_array(p.b.arrays[2])
-		m[3].append_array(p.b.arrays[3])
-	r.full = Masonry.build(m)
-
 ## 這一塊往下伸出多少（照現在的姿勢）
 func _reach(r: Ruin, p: Piece) -> float:
 	var m := p.turn * p.base.basis
@@ -393,21 +458,29 @@ func _break(r: Ruin, p: Piece) -> void:
 	p.vel += out.normalized() * randf_range(0.2, 1.6) + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.8, 0.8)) - r.way * randf_range(0.0, 1.0)
 	p.spin = p.lean * 1.5 + Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * (0.9 if p.b.limb else 1.6)
 
+## 不要砸進座機的模型裡：從旁邊落下。回傳有沒有擋到
+func _dodge(p: Piece) -> bool:
+	if walker == null or not is_instance_valid(walker):
+		return false
+	var off := Vector2(p.pos.x - walker.pos.x, p.pos.z - walker.pos.z)
+	var room := 2.4 + maxf(p.size.x, p.size.z)
+	if off.length() >= room or p.pos.y >= walker.pos.y + 7.0:
+		return false
+	off = off.normalized() * room if off.length() > 0.1 else Vector2(room, 0)
+	p.pos.x = walker.pos.x + off.x
+	p.pos.z = walker.pos.z + off.y
+	return true
+
 func _roll(r: Ruin, p: Piece, dt: float) -> void:
 	p.vel.y -= G * dt
 	p.pos += p.vel * dt
-	if walker and is_instance_valid(walker) and not p.down:      # 不要砸進座機的模型裡：從旁邊落下
-		var off := Vector2(p.pos.x - walker.pos.x, p.pos.z - walker.pos.z)
-		var room := 2.4 + maxf(p.size.x, p.size.z)
-		if off.length() < room and p.pos.y < walker.pos.y + 7.0:
-			off = off.normalized() * room if off.length() > 0.1 else Vector2(room, 0)
-			p.pos.x = walker.pos.x + off.x
-			p.pos.z = walker.pos.z + off.y
+	if not p.down:
+		_dodge(p)
 	var l := p.spin.length()
 	if l > 0.01:
 		p.turn = Basis(p.spin / l, l * dt) * p.turn
 	var low := _rest(r, p) if p.down else _floor(r, p.pos) + _reach(r, p)
-	if p.pos.y > low:
+	if p.pos.y > low or (p.vel.y > 0.0 and not p.down):      # 剛炸飛、還在往上的不算落地
 		return
 	if not p.down:
 		_land(r, p)
@@ -456,6 +529,8 @@ func _land(r: Ruin, p: Piece) -> void:
 		for e: Vector3 in [m.y, m.z]:
 			if absf(e.y) > absf(axis.y):
 				axis = e
+	if p.flat != Vector3.ZERO:
+		axis = m * p.flat
 	axis = axis.normalized() * (1.0 if axis.y >= 0.0 else -1.0)
 	var up := Vector3(randf_range(-r.tumble, r.tumble), 1.0, randf_range(-r.tumble, r.tumble)).normalized()
 	p.lie = Basis(Quaternion(axis, up)) * p.turn

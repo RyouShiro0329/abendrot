@@ -196,9 +196,13 @@ for P in church windmill ammo_bunker; do one_case 建築倒塌$P ruins --part=$P
 wait
 for P in emp_c677,emp_h669,emp_r667 emp_m272,emp_mgb,emp_ost emp_fcp,emp_battgen,gefechtsstand; do one_case 碉堡倒塌$P ruins --part=$P --nocine --at=-400,400 --grace=999 --calm & done
 wait
+for P in flugzeughalle,radarstation emp_wach,emp_wachp treibstofflager,raketensilo; do one_case 碉堡倒塌$P ruins --part=$P --nocine --at=-400,400 --grace=999 --calm & done
+wait
 for P in act church windmill ammo_bunker; do one_case 聲音跟著動作$P sync --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 for P in emp_c677,emp_h669,emp_r667 emp_m272,emp_mgb,emp_ost emp_fcp,emp_battgen,gefechtsstand; do one_case 聲音跟著動作$P sync --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
+wait
+for P in flugzeughalle,radarstation emp_wach,emp_wachp treibstofflager,raketensilo; do one_case 聲音跟著動作$P sync --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 one_case 走不出來的地方 climb --nocine --nofoes --at=-400,400 --grace=999 --calm &
 one_case 目標標記與點選 goal-marks --nocine --at=-400,400 --grace=999 --calm &
@@ -239,6 +243,8 @@ one_case 火箭砲連 rocket-battery --nocine --at=0,120 --grace=0 &
 wait
 for P in m272 c677,r667 h669; do one_case 準星停得住$P aim-steady --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 one_case 看不見的牆 air-wall --nocine --nofoes --at=-400,330 --grace=999 --calm &
+wait
+for P in emp_c677,emp_h669,emp_r667,emp_m272 emp_mgb,emp_ost,emp_fcp,emp_battgen,gefechtsstand radarstation,emp_wach,emp_wachp,treibstofflager,raketensilo flugzeughalle; do one_case 瓦礫的牆$P air-wall --part=ruins --only=$P --nocine --nofoes --at=-400,330 --grace=999 --calm & done
 wait
 for P in 0 1 2; do one_case 打壞部位後換瞄$P next-part --half=$P --nocine --at=-400,400 --grace=999 --calm & done
 one_case 鐵路網 rail-net --nocine --nofoes --at=-400,330 --grace=999 --calm &

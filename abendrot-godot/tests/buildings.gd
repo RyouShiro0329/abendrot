@@ -1,7 +1,7 @@
 extends "res://tests/battle_case.gd"
 # 建築與工事毀掉以後（主人 2026-12-27：機庫壞掉的時候整個沉下去，檢查其他建築物是不是也會這樣）：
 # 一、每一種不會動的東西（建築、工事、火砲陣地）打掉後留在原地：不下沉、不歪斜，而且燒黑到看得出毀了。
-#     碉堡、指揮所（fx/bunkers.gd 的 PLANS）彈藥殉爆時整座垮成瓦礫，怎麼垮由 ruins.gd 檢查；只是失去戰力的照樣站著、燒黑。
+#     碉堡、指揮所、機庫、雷達站、哨站、油庫、導彈井（fx/bunkers.gd 的 PLANS）殉爆時整座垮成瓦礫或炸開，怎麼垮由 ruins.gd 檢查；只是失去戰力的照樣站著、燒黑。
 #     第 168 版機庫沉 2.34 公尺、歪 7 度，指揮所沉 0.86，雷達站 0.48，油庫 0.30。
 # 二、機庫的牆就是牆：座機從四面走過去，停在牆面前面，不會隔著一大段空氣就被擋住，也不會穿進去。
 # 用法見 battle_case.gd；開場參數寫在 run_all.sh 的 sim_moves。
@@ -65,9 +65,9 @@ func _fall() -> void:
 						lit.append(x.data.name)
 			var what := "%s（%s）沉 %.2f 公尺、歪 %.1f 度、燒黑 %.2f" % [x.data.name, WAYS[k], sink, lean, burn]
 			var down := x.has_meta("ruin")
-			if down != (k == 0 and Bunkers.PLANS.has(str(e.file))):
+			if down != (Bunkers.PLANS.has(str(e.file)) and (k == 0 or (k == 2 and Bunkers.blows(x)))):      # 油槽、飛彈被打掉就是殉爆，也會整個炸開
 				odd.append("%s（%s）%s" % [x.data.name, WAYS[k], "垮了" if down else "沒垮"])
-			elif down:
+			elif down and k == 0:
 				fell.append(x.data.name)
 			if u.is_static and (absf(sink) > 0.05 or lean > 0.5 or burn < 0.3):
 				bad.append(what)
@@ -79,7 +79,7 @@ func _fall() -> void:
 			x.queue_free()
 		await wait(1)
 	say(line.size() >= 27 and bad.is_empty(), "建築、工事、砲位毀掉後留在原地、看得出燒毀", "%d 種、三種毀法%s" % [line.size(), "都沒有下沉、歪斜" if bad.is_empty() else "，有問題：" + "　".join(bad)])
-	say(fell.size() == Bunkers.PLANS.size() and odd.is_empty(), "碉堡、指揮所殉爆才整座垮掉，只是失去戰力的還站著", "%d 種%s" % [fell.size(), "" if odd.is_empty() else "，有問題：" + "　".join(odd)])
+	say(fell.size() == Bunkers.PLANS.size() and odd.is_empty(), "碉堡、機庫、哨站、油庫這些殉爆才整座垮掉或炸開，只是失去戰力的還站著", "%d 種%s" % [fell.size(), "" if odd.is_empty() else "，有問題：" + "　".join(odd)])
 	say(lit.is_empty(), "毀掉後感測鏡片與燈都熄了", "、".join(lit))
 	say(rail.size() >= 5 and off.is_empty(), "鐵道車輛毀掉後還在鐵軌上", "%d 種%s" % [rail.size(), "都沒有插進地裡" if off.is_empty() else "，有問題：" + "　".join(off)])
 

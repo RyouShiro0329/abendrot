@@ -2,6 +2,7 @@ extends "res://tests/battle_case.gd"
 # 大型建築被打垮（fx/collapse.gd、fx/masonry.gd）：不會瞬間消失，從被打中的那一面垮到另一面，留下擋得住人、擋得住砲彈的瓦礫。
 # 主人 2026-12-28：「煙幕跟建築倒塌都修」（以前教堂、風車整棟瞬間不見）。
 # 碉堡、指揮所也一樣（主人 2026-12-29：「碉堡被破壞的時候也能像教堂那些的一樣整個壞掉　指揮所那些也是」）；只打掉砲、觀測鏡的不會垮，站著繼續擋路，再轟才垮。
+# 裝著油料、彈藥的（油庫、導彈井、野戰彈藥掩體）不是垮，是一處接一處炸開（主人 2026-12-29：「存放會爆炸的例如油庫就是整個炸掉」）：每一處都要有爆炸聲、碎塊真的飛出去。
 # --part=church｜windmill｜ammo_bunker，或單位檔名（可以好幾個，用逗號隔開）：emp_c677,emp_mgb…
 
 func cases() -> void:
@@ -68,7 +69,7 @@ func _bunker(kind: String) -> void:
 
 ## 地面被剪開的地方（坑、室內地板），垮了以後底下還是有東西：不會看到洞
 func _no_holes(kind: String, u: Unit, r: Object) -> void:
-	var solid: TriangleMesh = r.full.generate_triangle_mesh()
+	var solid: TriangleMesh = r.rubble.full.generate_triangle_mesh()
 	var back: Transform3D = r.mound.global_transform.affine_inverse()
 	var many := 0
 	var bad := []
@@ -117,10 +118,14 @@ func _fall(kind: String, box: AABB, xf: Transform3D, hit: Callable) -> Object:
 	var t0 := Time.get_ticks_usec()
 	hit.call(Vector3(p.x, ground + 1.0, p.z) + side * near, -side)
 	var cost := (Time.get_ticks_usec() - t0) / 1000.0
-	say(bt.fx.ruins.busy() == 1 and Sound.i.played.has("pd_6"), "%s 開始垮，聲音是石頭滾落" % kind, "聲音 %s、當下計算 %.1f 毫秒" % [Sound.i.played.keys(), cost])
-	if bt.fx.ruins.busy() == 0:
+	var r: Object = bt.fx.ruins._ruins[0] if bt.fx.ruins.busy() > 0 else null
+	var blown: bool = r != null and r.blast > 0.0
+	say(bt.fx.ruins.busy() == 1 and (blown or Sound.i.played.has("pd_6")), "%s 開始%s" % [kind, "炸" if blown else "垮，聲音是石頭滾落"], "聲音 %s、當下計算 %.1f 毫秒" % [Sound.i.played.keys(), cost])
+	if r == null:
 		return null
-	var r: Object = bt.fx.ruins._ruins[0]
+	var places: int = r.charges.size()
+	var bang := 0                              # 連環爆炸響了幾聲
+	var fly := 0.0                             # 碎塊最遠飛出原本的範圍多少
 	if r.cap > 0.0:
 		tall = r.tall                              # 碉堡：不含屋頂上的天線塔
 	var pieces: int = r.pieces.size()
@@ -140,6 +145,15 @@ func _fall(kind: String, box: AABB, xf: Transform3D, hit: Callable) -> Object:
 			for q: Object in r.pieces:
 				if not q.still:
 					print("　%.1f 秒還在動 " % time, q.b.at.snappedf(0.1), " 半徑 ", q.size.snappedf(0.1), " 速度 %.2f 高 %.2f 目標 %.2f 落地 %s 差角 %.2f 整件 %s 掛 %s" % [q.vel.length(), q.pos.y - ground, bt.fx.ruins._rest(r, q) - ground, q.down, (q.turn as Basis).get_rotation_quaternion().angle_to((q.lie as Basis).get_rotation_quaternion()), q.b.whole, q.b.limb])
+		if blown and time < 1.2:
+			bang = 0
+			for x: String in Sound.i.played:
+				bang += int(Sound.i.played[x]) if x.begins_with("xboom") else 0
+		if blown:
+			for q: Object in r.pieces:
+				if not q.gone:
+					var at: Vector3 = r.xf.affine_inverse() * q.pos
+					fly = maxf(fly, maxf(maxf(r.box.position.x - at.x, at.x - r.box.end.x), maxf(r.box.position.z - at.z, at.z - r.box.end.z)))
 		if early == 0.0 and time >= 0.5:
 			early = _high(r) - ground
 		for q: Object in r.pieces:
@@ -147,18 +161,20 @@ func _fall(kind: String, box: AABB, xf: Transform3D, hit: Callable) -> Object:
 				first[q] = time
 			if q.mi.visible and q.down == false and q.loose and Vector2(q.pos.x - me.pos.x, q.pos.z - me.pos.z).length() < 1.6 and q.pos.y < me.pos.y + 4.0:
 				inside += 1
-		if r.full != null:
+		if r.rubble.done:
 			still = time
 	var sum := [0.0, 0.0]
 	var many := [0, 0]
 	for q: Object in first:
-		if q.b.stem:
+		if q.stem:
 			continue
 		var k := 0 if (q.home - Vector3(p.x, 0, p.z)).dot(side) > 0.0 else 1
 		sum[k] += first[q]
 		many[k] += 1
 	say(early > tall * 0.7, "%s 不是瞬間消失" % kind, "0.5 秒後還有 %.1f 公尺高（原本 %.1f），共 %d 塊" % [early, tall, pieces])
-	if many[0] > 3 and many[1] > 3:
+	if blown:
+		say(bang == places and fly > 4.0, "%s 一處接一處炸開，碎塊飛出去" % kind, "%d 處、響 %d 聲，碎塊最遠飛到牆外 %.1f 公尺" % [places, bang, fly])
+	elif many[0] > 3 and many[1] > 3:
 		say(sum[1] / many[1] - sum[0] / many[0] > 0.2, "%s 從被打中的那一面先垮" % kind, "這一面平均 %.2f 秒、另一面 %.2f 秒" % [sum[0] / many[0], sum[1] / many[1]])
 	say(still > 1.5 and still < 7.0, "%s 垮完會停下來" % kind, "%.1f 秒" % still)
 	var high := -99.0
@@ -190,41 +206,63 @@ func _fall(kind: String, box: AABB, xf: Transform3D, hit: Callable) -> Object:
 		list.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 		for x: Array in list.slice(0, 6):
 			print("　", x)
-	say(high < tall * 0.62 and high > 0.8 and left > pieces / 3, "%s 留下一堆瓦礫" % kind, "%d 塊留著、最高 %.2f 公尺（原本 %.2f）" % [left, high, tall])
+	say(high < tall * 0.62 and high > (0.3 if blown else 0.8) and left > pieces / 3, "%s 留下一堆瓦礫" % kind, "%d 塊留著、最高 %.2f 公尺（原本 %.2f）" % [left, high, tall])
 	say(hover < 0.3 and out < 1.5, "%s 的瓦礫沒有懸空、沒有散到外面" % kind, "最多離底下 %.2f 公尺、最多出去 %.1f 公尺" % [hover, out])
 	say(inside == 0 and me.pos.distance_to(stood) < 1.0, "%s 垮的時候貼著牆的座機沒被砸進去、沒被推開" % kind, "穿過座機 %d 次、移動 %.2f 公尺" % [inside, me.pos.distance_to(stood)])
-	await _blocks(kind, r, side, near)
+	await _blocks(kind, r, side, near, minf(0.5, high * 0.4))
 	return r
 
 ## 瓦礫擋人、擋砲彈；貼著它的座機走得開
-func _blocks(kind: String, r: Object, side: Vector3, near: float) -> void:
+func _blocks(kind: String, r: Object, side: Vector3, near: float, low: float) -> void:
 	var me: Unit = bt.player
 	var c: Vector3 = r.xf * r.box.get_center()
 	bt.map.ensure_bodies(c.x, c.z, 999)
 	await wait(4)
-	var y := Gfx.height(c.x, c.z) + 0.5
-	var hits := 0
+	var y := Gfx.height(c.x, c.z) + low      # 殘骸越矮打得越低；左右五發都落在瓦礫的範圍裡
+	var apart: float = minf(1.2, r.box.size.z * 0.17)
+	var hits := 0                                     # 哨塔是木頭搭的，倒下來的木條之間本來就有縫，擋得住一半以上就好
 	for k in 5:
-		var start: Vector3 = Vector3(c.x, y, c.z) + side * (near + 4.0) + r.xf.basis.z.normalized() * (k - 2) * 1.2
+		var start: Vector3 = Vector3(c.x, y, c.z) + side * (near + 4.0) + r.xf.basis.z.normalized() * (k - 2) * apart
 		var q := PhysicsRayQueryParameters3D.create(start, start - side * (near + 4.0) * 2.0, Gfx.HIT_PROP)
 		var h: Dictionary = bt.fx.get_world_3d().direct_space_state.intersect_ray(q)
 		if h and int(h.collider.get_meta("prop", -1)) == r.prop:
 			hits += 1
-	say(hits >= 4, "%s 的瓦礫擋得住砲彈" % kind, "5 發平射擋住 %d 發" % hits)
+	say(hits >= (3 if kind.begins_with("emp_wach") else 4), "%s 的瓦礫擋得住砲彈" % kind, "5 發平射擋住 %d 發" % hits)
+	var stones := _stones(r, Vector2(c.x, c.z), Vector2(side.x, side.z))
 	var closest := 99.0
-	for k in 60:                                      # 往瓦礫堆走兩秒
+	for k in 60:                                      # 往瓦礫堆走兩秒：炸平的地方走得進去，但離真正的磚石不能太近
 		me.vel = -side * 5.0
 		me.pos += me.vel / 30.0
 		Mover.block(me, 2.6, bt.map, [], 1.0 / 30.0)
-		var at: Vector3 = r.xf.affine_inverse() * me.pos
-		closest = minf(closest, maxf(maxf(r.box.position.x - at.x, at.x - r.box.end.x), maxf(r.box.position.z - at.z, at.z - r.box.end.z)))
+		if k < 15:                                    # 磚石垮下來時就落在腳邊：前半秒是被擠開
+			continue
+		for v in stones:
+			closest = minf(closest, v.distance_to(Vector2(me.pos.x, me.pos.z)))
 	var from := me.pos
 	for k in 45:                                      # 再退開
 		me.vel = side * 5.0
 		me.pos += me.vel / 30.0
 		Mover.block(me, 2.6, bt.map, [], 1.0 / 30.0)
 	me.vel = Vector3.ZERO
-	say(closest > 1.5 and me.pos.distance_to(from) > 6.0, "%s 的瓦礫擋得住座機，也走得開" % kind, "最近到牆外 %.1f 公尺、退開 %.1f 公尺" % [closest, me.pos.distance_to(from)])
+	say(closest > 2.6 * 0.85 - 0.2 and me.pos.distance_to(from) > 6.0, "%s 的瓦礫擋得住座機，也走得開" % kind, "身體中心離磚石最近 %.1f 公尺（身體半寬 2.2）、退開 %.1f 公尺" % [closest, me.pos.distance_to(from)])
+
+## 離地 0.3 公尺以上的磚石在地面上的位置（世界座標）；只要座機走的那一條路兩旁 6 公尺內的
+func _stones(r: Object, c: Vector2, way: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var vs: PackedVector3Array = r.xf * r.rubble.full.get_faces()
+	var y := Gfx.height(c.x, c.y) + 0.3
+	for t in range(0, vs.size(), 3):
+		if absf((Vector2(vs[t].x, vs[t].z) - c).cross(way.normalized())) > 6.0:
+			continue
+		for k in 3:                                   # 每條邊每 0.2 公尺看一點
+			var a := vs[t + k]
+			var b := vs[t + (k + 1) % 3]
+			var n := maxi(1, ceili(a.distance_to(b) / 0.2))
+			for m in n:
+				var q := a.lerp(b, float(m) / n)
+				if q.y > y:
+					out.append(Vector2(q.x, q.z))
+	return out
 
 ## 鏡頭轉開以後，整堆併成一件，散件都收掉
 func _tidy(kind: String, r: Object) -> void:

@@ -6,6 +6,7 @@ extends RefCounted
 
 const WALL := 0.55               # 牆多厚
 const ROOF := 0.28               # 屋頂多厚
+const SMALL := 0.6               # 工事上比這還小的面（公尺）不補厚度
 const CORE := Color(0.5, 0.46, 0.39)      # 牆的斷面：碎石和灰漿
 const BEAM := Color(0.34, 0.26, 0.18)     # 屋頂底下的木板
 const SOIL := Color(0.36, 0.29, 0.2)      # 覆土的斷面
@@ -17,7 +18,7 @@ const PLANS := {
 	"church": {"stem": [210, 250, 200, 40, 80, 120, 160], "roof": [100, 200], "heap": 1.5, "tip": 0.85, "step": 2.9},
 	"windmill": {"stem": "all", "roof": [100], "heap": 2.0, "tip": 0.26, "step": 2.4,
 		"limbs": [[10, 50, 90, 130, 170], [210, 250, 40, 80, 120], [160, 200, 240, 30], [70, 110, 150, 190, 230], [220]]},
-	"ammo": {"stem": [], "soil": [50], "heap": 0.4, "tip": 0.0, "step": 1.9},
+	"ammo": {"stem": [], "soil": [50], "heap": 0.4, "tip": 0.0, "step": 1.9, "blast": 9.0, "charges": [[0.0, 1.4, -1.0, 2.3, 0.0], [0.0, 1.0, 1.5, 1.6, 0.3]]},      # 野戰彈藥掩體：裡面是彈藥，整個炸開（fx/bunkers.gd 的說明）
 }
 
 class Block:
@@ -30,7 +31,28 @@ class Block:
 	var whole := false           # 整件的鐵器（砲、機具、潛望鏡），不是磚石
 	var tone: Color
 	var arrays: Array            # 併成一整堆瓦礫時要用
+	var _edges := PackedVector3Array()
 	var _box := AABB()
+
+	## 表面的每一條邊（兩個端點一組）：停下來以後量它佔了哪裡。算過就記著
+	func edges() -> PackedVector3Array:
+		if _edges.is_empty():
+			var vs: PackedVector3Array = arrays[0]
+			var ids := {}                    # 頂點 → 編號
+			var seen := {}
+			for t in range(0, vs.size(), 3):
+				var id := Vector3i()
+				for k in 3:
+					id[k] = ids.get_or_add(vs[t + k], ids.size())
+				for k in 3:
+					var a := id[k]
+					var b := id[(k + 1) % 3]
+					var key := (a << 32) + b if a < b else (b << 32) + a      # 相鄰兩面共用的邊只算一次
+					if not seen.has(key):
+						seen[key] = true
+						_edges.append(vs[t + k])
+						_edges.append(vs[t + (k + 1) % 3])
+		return _edges
 	var _v := PackedVector3Array()
 	var _n := PackedVector3Array()
 	var _c := PackedColorArray()
@@ -53,6 +75,7 @@ static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
 	var unit := 1.0 / float(how.get("scale", 1.0))      # 一公尺等於模型裡的幾格（工事的模型放大兩倍擺）
 	var wall := float(how.get("wall", WALL)) * unit
 	var step := float(how.step) * unit
+	var small := float(how.get("small", SMALL)) * unit
 	var foot := float(how.foot) * unit if how.has("foot") else -INF
 	var core: Color = how.get("core", CORE)
 	var solid := mesh.generate_triangle_mesh() if how.has("foot") else null
@@ -111,7 +134,16 @@ static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
 		elif not dark and not skin.has("steel"):
 			skin.d = wall
 		var stem: bool = how.stem is String or part in how.stem
+		var lo := tri[0]
+		var hi := tri[0]
+		for q in tri:
+			lo = lo.min(q)
+			hi = hi.max(q)
+		if solid and (hi - lo).length() < small:      # 螺栓、磚縫、把手：本來就是密密一小塊，不必補厚度
+			skin.d = 0.0
 		for x in xs.size() - 1:
+			if xs[x] > hi.x or xs[x + 1] < lo.x:
+				continue
 			var px := _between(tri, Vector3.RIGHT, xs[x], xs[x + 1])
 			if px.is_empty():
 				continue
@@ -119,6 +151,8 @@ static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
 				grid[x] = _planes(box.position.z, box.end.z, step, rng)
 			var zs: PackedFloat32Array = grid[x]
 			for z in zs.size() - 1:
+				if zs[z] > hi.z or zs[z + 1] < lo.z:
+					continue
 				var pz := _between(px, Vector3.BACK, zs[z], zs[z + 1])
 				if pz.is_empty():
 					continue
@@ -127,6 +161,8 @@ static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
 					grid[key] = _planes(maxf(box.position.y, foot), box.end.y, step, rng)
 				var ys: PackedFloat32Array = grid[key]
 				for y in ys.size() - 1:
+					if ys[y] > hi.y or ys[y + 1] < lo.y:
+						continue
 					var p := _between(pz, Vector3.UP, ys[y], ys[y + 1])
 					if not p.is_empty():
 						if solid and skin.d > 0.0:
@@ -251,17 +287,26 @@ static func _clip(p: PackedVector3Array, axis: Vector3, lo: float) -> PackedVect
 ## 一片外皮：正面照原本的顏色，往裡面長出厚度，斷面與背面是碎石（或木板、泥土）
 static func _face(b: Block, p: PackedVector3Array, skin: Dictionary) -> void:
 	var n: Vector3 = skin.n
-	var q: Array = skin.q
+	var q := PackedFloat32Array(skin.q)
+	var q3 := q + q + q
+	var col: Color = skin.c
+	if b._v.is_empty():
+		b._box = AABB(p[0], Vector3.ZERO)
+	for v in p:
+		b._box = b._box.expand(v)
 	for k in range(1, p.size() - 1):
-		_tri(b, p[0], p[k], p[k + 1], n, skin.c, q)
+		_tri(b, p[0], p[k], p[k + 1], n, col, q3)
 		if skin.has("ao"):
 			for j in range(b._v.size() - 3, b._v.size()):
 				b._q[j * 4 + 3] = _shade(skin, b._v[j])
 	if skin.d <= 0.0:
 		return
 	var back := n * -float(skin.d)
-	var inner := [15.0 / 255.0, q[1], 0.0, q[3]]      # 斷面的顏色直接存在頂點上，不查色票
+	var inner := PackedFloat32Array([15.0 / 255.0, q[1], 0.0, q[3]])      # 斷面的顏色直接存在頂點上，不查色票
+	inner = inner + inner + inner
 	var core: Color = skin["in"]
+	for v in p:
+		b._box = b._box.expand(v + back)
 	for k in range(1, p.size() - 1):
 		_tri(b, p[0] + back, p[k + 1] + back, p[k] + back, -n, core, inner)
 	for k in p.size():
@@ -279,17 +324,22 @@ static func _shade(skin: Dictionary, at: Vector3) -> float:
 	w.z = 1.0 - w.x - w.y
 	return clampf(w.dot(skin.ao), 0.0, 1.0)
 
-static func _tri(b: Block, p0: Vector3, p1: Vector3, p2: Vector3, n: Vector3, c: Color, q: Array) -> void:
+## q＝三個頂點的材質資料接在一起
+static func _tri(b: Block, p0: Vector3, p1: Vector3, p2: Vector3, n: Vector3, c: Color, q: PackedFloat32Array) -> void:
+	b._v.append(p0)
 	if (p2 - p0).cross(p1 - p0).dot(n) < 0.0:      # Godot 的正面是順時針
-		var t := p1
-		p1 = p2
-		p2 = t
-	for p: Vector3 in [p0, p1, p2]:
-		b._box = AABB(p, Vector3.ZERO) if b._v.is_empty() else b._box.expand(p)
-		b._v.append(p)
-		b._n.append(n)
-		b._c.append(c)
-		b._q.append_array(q)
+		b._v.append(p2)
+		b._v.append(p1)
+	else:
+		b._v.append(p1)
+		b._v.append(p2)
+	b._n.append(n)
+	b._n.append(n)
+	b._n.append(n)
+	b._c.append(c)
+	b._c.append(c)
+	b._c.append(c)
+	b._q.append_array(q)
 
 ## [頂點, 法線, 顏色, 材質資料] → 網格（每三個點一個三角形）
 static func build(m: Array) -> ArrayMesh:

@@ -43,6 +43,69 @@ static func of_prop(mesh: Mesh) -> Array:
 static func of_part(file: String, part: String, b: AABB) -> Array:
 	return (UNITS.get(file, {}) as Dictionary).get(part, box(b))
 
+## 一堆瓦礫的擋路外形，分兩步（fx/rubble.gd 用）：strips 把一塊磚石邊線上的點歸到一條一條的格子裡，slabs 把所有磚石的併起來。
+## 同一條裡兩堆中間空得下座機的就分成兩塊。橫著切、直著切各試一次，取圍起來比較小的
+const SLAB := 0.8                # 一條多寬（公尺）：擋路範圍最多比瓦礫大這麼多
+const ROOM := 2.5                # 中間空超過這麼多才分開（座機寬 2.55）
+const MISS := 0.1                # 斜的邊在兩點中間多伸出去的一點點
+
+## 回傳 [橫著切, 直著切]，各是 {第幾條: [Vector4(沿著這一條從哪到哪, 這一條裡最窄到哪到哪), …]}
+static func strips(points: PackedVector2Array) -> Array:
+	var out := []
+	for axis in 2:
+		var side := 1 - axis
+		var rows := {}
+		for v in points:
+			var k := floori(v[axis] / SLAB)
+			if not rows.has(k):
+				rows[k] = PackedVector2Array()
+			rows[k].append(Vector2(v[side], v[axis]))
+		for k: int in rows:
+			var line: PackedVector2Array = rows[k]
+			line.sort()
+			var parts := []
+			var now := Vector4(line[0].x, line[0].x, line[0].y, line[0].y)
+			for v in line:
+				if v.x - now.y >= ROOM:
+					parts.append(now)
+					now = Vector4(v.x, v.x, v.y, v.y)
+				now.y = v.x
+				now.z = minf(now.z, v.y)
+				now.w = maxf(now.w, v.y)
+			parts.append(now)
+			rows[k] = parts
+		out.append(rows)
+	return out
+
+static func slabs(all: Array) -> Array:
+	var best := []
+	var least := INF
+	for axis in 2:
+		var rows := {}
+		for one: Array in all:
+			for k: int in one[axis]:
+				if not rows.has(k):
+					rows[k] = []
+				rows[k].append_array(one[axis][k])
+		var out := []
+		var area := 0.0
+		for k: int in rows:
+			var line: Array = rows[k]
+			line.sort()
+			var now: Vector4 = line[0]
+			for v: Vector4 in line + [Vector4(INF, INF, 0, 0)]:
+				if v.x - now.y < ROOM:
+					now = Vector4(now.x, maxf(now.y, v.y), minf(now.z, v.z), maxf(now.w, v.w))
+					continue
+				area += (now.y - now.x) * (now.w - now.z)
+				now += Vector4(-MISS, MISS, -MISS, MISS)
+				out.append([now.z, now.x, now.w, now.y] if axis == 0 else [now.x, now.z, now.y, now.w])
+				now = v
+		if area < least:
+			least = area
+			best = out
+	return best
+
 ## 離原點最遠伸到幾公尺（先用這個粗篩，太遠的不必細算）
 static func reach(shapes: Array) -> float:
 	var r := 0.0
@@ -59,6 +122,46 @@ static func push(p: Vector2, pad: float, shapes: Array) -> Vector2:
 		if p == was:
 			break
 	return p
+
+## 把 p 推到一堆瓦礫（slabs 切出來的細長條）外面 pad 公尺：人當成圓的，每次從最近的那一條正對著推開，凹角裡推幾次就會停在兩邊都碰不到的地方。
+## 夾在兩堆中間、縫又比人窄的，兩邊推來推去停不下來：改找整堆的出口
+static func push_heap(p: Vector2, pad: float, shapes: Array) -> Vector2:
+	var near := shapes.filter(func(s: Array) -> bool: return p.x > s[0] - pad * 2.0 and p.x < s[2] + pad * 2.0 and p.y > s[1] - pad * 2.0 and p.y < s[3] + pad * 2.0)
+	var from := p
+	for k in 12:
+		var least := pad - 0.001
+		var off := Vector2.ZERO
+		for s: Array in near:
+			var d := Vector2(p.x - clampf(p.x, s[0], s[2]), p.y - clampf(p.y, s[1], s[3]))
+			var l := d.length()
+			if l < least:
+				least = l
+				off = d
+			if l < 0.001:                    # 已經在裡面了：先沿最近的那一邊出去
+				return _out(from, pad, shapes)
+		if least >= pad - 0.001:
+			return p
+		p += off / least * (pad - least)
+	return _out(from, pad, shapes)
+
+## 站在瓦礫正中央（垮下來的時候人就在那裡）：往四個方向各走到底，取最近的出口
+static func _out(p: Vector2, pad: float, shapes: Array) -> Vector2:
+	var best := p
+	var least := INF
+	for axis in 2:
+		for side: float in [-1.0, 1.0]:
+			var q := p
+			var hit := true
+			while hit:
+				hit = false
+				for s: Array in shapes:
+					if q.x > s[0] - pad + 0.001 and q.x < s[2] + pad - 0.001 and q.y > s[1] - pad + 0.001 and q.y < s[3] + pad - 0.001:
+						q[axis] = float(s[axis + (2 if side > 0.0 else 0)]) + pad * side
+						hit = true
+			if absf(q[axis] - p[axis]) < least:
+				least = absf(q[axis] - p[axis])
+				best = q
+	return best
 
 static func _round(p: Vector2, r: float, c: Vector2) -> Vector2:
 	var d := p - c
