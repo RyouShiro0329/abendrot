@@ -1,9 +1,9 @@
-# 任務目標建築的新模型（主人 2026-12-22 翻新指揮所、雷達站；主人 2026-12-27 整座從頭重做機庫與油槽）：
+# 任務目標建築的新模型（主人 2026-12-22 翻新指揮所；主人 2026-12-27 整座從頭重做機庫與油槽）：
 # 機庫（flugzeughalle，約 44×28 公尺）：拆成 hull（主體棚廠）、gen（外置發電機屋）、crane（龍門天車與維修臂）、
 #   ammo（自動彈藥庫與填彈輸送軌）、fab（飛機組裝滑軌與半成品機身）。
 # 油槽（treibstofflager，約 14×12 公尺）：拆成 hull（混凝土防爆圍堰）、tank（雙座大型壓力油槽）、
 #   pump（AI 自動電動泵房）、pipe（高架輸油管架與裝油鶴管）。
-# 指揮所與雷達站維持既有翻新版本（hull 與 ant）。
+# 指揮所維持既有翻新版本（hull 與 ant）。雷達站在 radar.py，這裡只是一起轉檔；只改雷達站時單獨跑 radar.py 就好。
 # 用法：blender --background --python abendrot-godot/tools/blender/buildings.py
 #       godot --headless --path abendrot-godot -s tools/import_buildings.gd
 # 方向：單位的正面是 Godot 的 +z，也就是 Blender 的 -y（機庫大門、油槽泵房與鶴管朝這邊）。原點在地面中心。
@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 bpy.ops.wm.read_factory_settings(use_empty=True)
 from kit import *
+import radar
 
 CON = [rgb(c) for c in (0x9d9785, 0x8c8776, 0xa8a290)]; STONE = [rgb(c) for c in (0xb8ae98, 0xa99f88, 0xc2b8a0)]
 SLATE = rgb(0x50545b); DARK = rgb(0x26241f); STEEL = rgb(0x4b4a46); RUST = rgb(0x6a4a38); WOOD = rgb(0x6b5540)
@@ -640,24 +641,5 @@ def hq():
     for cx in (-5.2, 5.2): rod(a, (cx, -1.6, 6.6), (cx, -1.6, 7.9), .04, STEEL, kind=STL, n=4)
     return m, a
 
-def radar():
-    """雷達站：八角形混凝土基座、鋼筒轉台、旁邊一間操作室；天線（ant）是一面大碟形天線，掛在轉台頂上會轉。碟面朝 Blender 的 -y（Godot 的 +z）。"""
-    m = Model('radarstation_hull')
-    tube(m, [(0, 0, -.2), (0, 0, 2.2)], [1.25, 1.15], CON[0], n=8, kind=CN); tube(m, [(0, 0, 2.2), (0, 0, 2.5)], [1.3, 1.3], CON[2], n=8, kind=CN)
-    tube(m, [(0, 0, 2.5), (0, 0, 5.2), (0, 0, 6.1)], [.62, .55, .8], GREY, n=8, kind=STL)           # 鋼筒與頂上的轉盤
-    box(m, (2.2, 2.2, 2.3), (2.6, 0, 1.15), CON[1], kind=CN); box(m, (2.4, 2.4, .2), (2.6, 0, 2.4), CON[2], kind=CN)   # 操作室
-    box(m, (.08, .8, 1.7), (3.72, 0, .85), rgb(0x3f4a44), kind=STL); box(m, (.9, .08, .5), (2.6, -1.12, 1.6), DARK, kind=0)
-    rod(m, (1.5, 0, 2.3), (.5, 0, 3.4), .08, RUST, kind=STL, n=4)                                   # 往轉台的電纜管
-    for k in range(6): box(m, (.5, .06, .06), (0, -.7, 2.9 + k * .45), STEEL, kind=STL)             # 檢修梯
-    a = Model('radarstation_ant')
-    tube(a, [(0, .55, 0), (0, .25, 0), (0, -.15, 0), (0, -.6, 0)], [.35, 1.3, 2.0, 2.35], GREY, n=14, kind=STL)   # 碟面（從背面的轂往前張開）
-    tube(a, [(0, -.6, 0), (0, -.66, 0)], [2.35, 2.42], rgb(0x46545c), n=14, kind=STL)                # 碟緣
-    tube(a, [(0, -.52, 0), (0, -.56, 0)], [1.9, 1.9], rgb(0x7f9096), n=14, kind=STL)                 # 碟面內側的淺色反射面
-    for k in range(3):
-        an = k * 2.094 + .5; rod(a, (math.cos(an) * 1.7, -.6, math.sin(an) * 1.7), (0, -1.9, 0), .04, STEEL, kind=STL, n=3)
-    box(a, (.3, .3, .3), (0, -1.95, 0), RED, kind=3)                                                # 饋源
-    box(a, (.5, .9, .5), (0, .9, 0), rgb(0x46545c), kind=STL)                                       # 背面的配重
-    return m, a
-
-h1, a1 = hq(); h2, a2 = radar()
-export(hangar() + fuel() + [h1, a1, h2, a2], 'buildings')
+h1, a1 = hq()
+export(hangar() + fuel() + [h1, a1] + radar.station(), 'buildings')

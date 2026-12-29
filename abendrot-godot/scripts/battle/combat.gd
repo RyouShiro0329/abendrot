@@ -355,6 +355,29 @@ func _seize(p: Part, burn := 0.85) -> void:
 				p.unit.hit_rids.erase(b.get_rid())
 				b.queue_free()
 
+const FLING := 9.0               # 天線被打飛的那一角落在離中心幾公尺外
+
+## 裝在座上的大天線：整件飛出去會插進旁邊的牆，也不合理。鎖住俯仰軸的插銷斷了，沿自己的轉軸倒下去、燒黑留在原地；標成 chip 的那一角打飛，挑一個沒有房子的方向，落在圍牆外面。
+## 資料的 slump＝[轉哪個節點, 倒到幾度, 幾秒]（tools/import_buildings.gd）；倒下去會不會撞到別的由 tools/blender/check_radar.py 檢查，那一角落在哪由 tests/radar-set.gd 檢查
+func _slump(p: Part, out: Vector3) -> void:
+	for q: Part in p.unit.parts.values():
+		var to := ((q.center() - p.unit.pos) * Vector3(1, 0, 1)).normalized()
+		if q != p and not q.main and out.dot(to) > 0.35:
+			var side := out.slide(to)
+			out = side.normalized() if side.length() > 0.05 else to.cross(Vector3.UP)
+	for m in p.meshes:
+		if is_instance_valid(m) and m.get_meta("bit", "") == "chip":
+			var at := m.global_transform * m.get_aabb().get_center()
+			var up := randf_range(4.0, 6.0)
+			var air := (up + sqrt(up * up + 2.0 * Debris.G * maxf(0.0, at.y - p.unit.pos.y))) / Debris.G
+			var way := (p.unit.pos + out * FLING - at) / air
+			_detach(p, m, Vector3(way.x, up, way.z))
+	_seize(p, 0.7)
+	var how: Array = p.info.slump
+	var node := p.unit.get_node_or_null(how[0]) as Node3D
+	if node:
+		node.create_tween().tween_property(node, "rotation:x", deg_to_rad(how[1]), how[2]).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
 ## 部位被打掉。依部位種類決定後果：腿斷裂、風扇墜落、履帶斷、彈藥殉爆、裝甲板脫落、砲塔癱瘓或殉爆、火箭莢艙殉爆、引擎起火…
 func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 	if not p.alive:
@@ -455,7 +478,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		fx.sparks(c, 24, out, 14.0)
 		u.burn = maxf(u.burn, 8.0)
 		if not quiet:
-			noted.emit(c, "發電機摧毀　機庫斷電停擺", "r")
+			noted.emit(c, "發電機摧毀　" + str(p.info.get("lost", "機庫斷電停擺")), "r")
 	elif p.flag("repair"):
 		for m in p.meshes.duplicate():
 			_detach(p, m, vel.call())
@@ -566,6 +589,8 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			_seize(p)
 		elif Hanging.room(p):
 			_seize(p, 0.6)
+		elif p.info.has("slump"):
+			_slump(p, out)
 		else:
 			_come_off(p, vel)
 		if not quiet:

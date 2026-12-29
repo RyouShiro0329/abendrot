@@ -325,11 +325,8 @@ func _step(frame_dt: float) -> void:
 		if b.spec.is_empty():
 			if u.data.get("air", false):   # 空襲的禿鷲、大黃蜂沒有規格表
 				air.step(u, b, dt, d, bearing)
-			elif u.data.get("antG") is NodePath and d < 260.0:      # 雷達站的天線：平時慢慢轉，交戰時轉得快；天線被打掉就停
-				var ant: Part = u.parts.get("ant")
-				var dish := u.get_node_or_null(u.data.antG) as Node3D
-				if dish and (ant == null or ant.alive):
-					dish.rotation.y += (1.1 if b.squad.fighting else 0.6) * dt
+			elif RadarSet.has(u) and d < 260.0:
+				RadarSet.step(u, dt, _time, b.squad.fighting)
 			continue
 		var see := Spec.see(u)
 		if b.squad.info.get("amb", false) and u.kind != "e":

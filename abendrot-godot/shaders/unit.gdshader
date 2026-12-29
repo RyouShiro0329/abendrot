@@ -60,7 +60,9 @@ void fragment() {
 			if (e < .05) c *= .62; else if (e < .1) c *= 1.14;
 			vec2 r = fract(uv / .23) * .23; if (e > .1 && e < .2 && length(r - .115) < .052) c *= 1.32;
 		} else if (k > 1.5 && k < 2.5) { c *= .82 + .36 * step(.5, fract(v_lp.y * 1.5 + v_lp.z * 1.5)); c += .12 * step(.78, g2); }   // 砲鋼
-		else if (k > 3.5 && k < 4.5) { c *= fract(uv.x / .15) < .5 ? .45 : 1.2; }   // 格柵
+		else if (k > 3.5 && k < 4.5) {      // 格柵：遠到一個像素塞得下半條紋的時候改畫平均色，不然整片會冒出水波紋、一轉動就閃（雷達站 7.4 公尺的天線一直在轉）
+			float w = uv.x / .15; c *= mix(fract(w) < .5 ? .45 : 1.2, .82, smoothstep(.3, .5, fwidth(w)));
+		}
 		else if (k > 4.5 && k < 5.5) { c *= .8 + .4 * ns(vec3(uv.x * 1.5, uv.y * 11., v_inf.x)); c *= 1. - .3 * step(.76, g2); }   // 木板、石材
 		else if (k > 6.5) { float st = ns(vec3(uv.x * 6., uv.y * .8, v_inf.x)); c *= 1. - .24 * smoothstep(.56, .85, st); c *= .96 + .07 * step(.5, ns(v_lp * 15.)); c = mix(c, vec3(.42, .25, .14), .5 * step(.77, g) * step(.42, g2)); c = mix(c, c * 1.4 + .07, step(.84, g2) * .5); }
 		else if (k > 5.5) { c *= .86 + .28 * step(.5, fract(uv.x * 2.2 + g * .8)); }   // 帆布

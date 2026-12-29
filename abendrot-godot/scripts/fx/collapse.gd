@@ -71,6 +71,7 @@ class Ruin:
 	var mid: Vector3
 	var sound: RuinSound         # 跟著磚石走的聲音（audio/ruin_sound.gd）
 	var box: AABB                # 瓦礫堆的範圍（模型座標）
+	var big := Rect2()           # 比一塊磚石大得多的整件（天線盤、操作艙）中心只能停在這裡面，不然邊緣會插進旁邊的房子（bunkers.gd 的 big）
 	var rubble: Rubble           # 停下來的磚石交給它收尾（fx/rubble.gd）
 	var blast := 0.0             # 炸開的碎塊飛多快；0＝不是炸開的
 	var unit: Unit               # 垮掉的是單位（碉堡、機庫…）時是哪一座；場景物件沒有
@@ -199,6 +200,7 @@ func _begin(r: Ruin, how: Dictionary, mid: Vector3, surface: Material, ident: Ma
 		var inward := Vector3(mid.x - p.home.x, 0, mid.z - p.home.z)
 		p.lean = Vector3.UP.cross((inward.normalized() * 0.7 - r.way * 0.5).normalized()) * randf_range(0.1, 0.45)
 	r.cap = float(how.get("cap", 0.0))
+	r.big = how.get("big", Rect2())
 	r.tumble = float(how.get("tumble", r.tumble))
 	r.wood = how.get("core") == Bunkers.WOOD
 	if how.has("blast"):
@@ -523,8 +525,11 @@ func _roll(r: Ruin, p: Piece, dt: float) -> void:
 	p.vel = Vector3(p.vel.x, maxf(0.0, p.vel.y), p.vel.z) * exp(-dt * 5.0)
 	p.spin *= exp(-dt * 9.0)
 	var here := r.xf.affine_inverse() * p.pos              # 在地上滑也不會滑出範圍
-	here.x = clampf(here.x, r.box.position.x - 0.5, r.box.end.x + 0.5)
-	here.z = clampf(here.z, r.box.position.z - 0.5, r.box.end.z + 0.5)
+	var room := Rect2(r.box.position.x, r.box.position.z, r.box.size.x, r.box.size.z).grow(0.5)
+	if r.big.has_area() and p.b.whole and p.size.length() > 3.0:
+		room = r.big
+	here.x = clampf(here.x, room.position.x, room.end.x)
+	here.z = clampf(here.z, room.position.y, room.end.y)
 	p.pos = p.pos.lerp(r.xf * here, 1.0 - exp(-dt * 6.0))      # 慢慢滑進來，不要一格就跳過去
 	var q := p.turn.get_rotation_quaternion().slerp(p.lie.get_rotation_quaternion(), 1.0 - exp(-dt * 7.0))
 	p.turn = Basis(q)

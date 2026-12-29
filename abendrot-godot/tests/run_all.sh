@@ -209,6 +209,7 @@ one_case 目標標記與點選 goal-marks --nocine --at=-400,400 --grace=999 --c
 for P in walk use; do one_case 貼牆爆破$P demolition --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 one_case 飛機打掉部位 air-break --nocine --nofoes --at=-400,288 --grace=999 --allopt &
+one_case 雷達站天線 radar-set --nocine --nofoes --at=-400,330 --grace=999 --calm &
 for P in c677,h669 r667 m272; do one_case 砲廓弱點$P weak-spot --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 for P in fmg,tbmg,fv38,flak88 pak40,tbr35 pak43,c677,h669,r667 sfh; do one_case 露天砲位轉向$P gun-turn --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done

@@ -4,6 +4,7 @@ extends Node3D
 ## 每一件都裝在一個放在它正中央的轉軸底下：繞著自己的中心翻滾，落地高度照零件真正的厚度算（主人 2026-12-26：碎片浮在半空）。
 
 const LIMIT := 40
+const G := 18.0
 
 class Piece:
 	var node: Node3D           # 轉軸，零件是它的子節點
@@ -68,7 +69,7 @@ func _process(dt: float) -> void:
 	for p in _pieces:
 		if p.rest or not is_instance_valid(p.node):
 			continue
-		p.vel.y -= 18.0 * dt
+		p.vel.y -= G * dt
 		p.node.global_position += p.vel * dt
 		var l := p.spin.length()
 		if l > 0.01:

@@ -16,9 +16,10 @@ const WOOD := Color(0.42, 0.31, 0.2)          # 木頭的斷面
 ## 其餘的都放在室內地板上，被壓進瓦礫裡。
 ## limbs＝混凝土模型裡一整根掉下來的零件編號（射擊指揮所屋頂的環形天線、四條電纜管）。
 ## small＝比這還小的面不補厚度（磚塊、波浪板的摺、木條本身就是密閉的小塊；補了只是多好幾倍的三角形）。
-## 寫模型檔名，沒有單獨存檔的寫部位代號。wall＝牆多厚（公尺）；step＝一塊多大（fine＝旁邊的矮屋另外切細一點，不然一面牆就是一塊，垮了還像站著）；heap＝瓦礫堆多高
+## 寫模型檔名，沒有單獨存檔的寫部位代號（同一個部位有好幾塊模型時寫那一塊自己的名字，tools/import_buildings.gd 的 bit）。wall＝牆多厚（公尺）；step＝一塊多大（fine＝旁邊的矮屋另外切細一點，不然一面牆就是一塊，垮了還像站著）；heap＝瓦礫堆多高
 ## ride＝架在高的那部分上面、跟著一起歪倒的整件（雷達的天線、哨塔上的機槍與探照燈）；stem、tip 和 fx/masonry.gd 的一樣
 ## flat＝整件的東西躺平時哪一軸朝上（天線盤：正面或背面朝上）
+## big＝大片的整件（天線盤、操作艙）倒下來以後中心停在哪個範圍裡（模型座標 x、z；旁邊有別的房子的那一側要收窄）
 ## blast＝裝著油料、彈藥的：不是垮，是整個炸開，碎塊飛出去多快（每秒幾公尺）；charges＝依序炸的地方 [x, y, z, 爆炸多大, 第幾秒]，從被打中的那一邊開始，每一處把附近的東西炸飛
 const PLANS := {
 	"emp_c677": {"cut": ["c677_shell", "c677_roof"], "top": ["c677_exh", "c677_peri"]},
@@ -31,7 +32,7 @@ const PLANS := {
 	"emp_battgen": {"cut": ["gb_shell", "gb_roof"], "top": [], "out": ["gb_ext"], "wall": 0.6, "step": 1.6, "heap": 0.6},
 	"gefechtsstand": {"cut": ["hull"], "top": ["ant"], "scale": 1.0, "step": 2.6, "heap": 1.6},
 	"flugzeughalle": {"cut": ["hull", "gen", "ammo"], "top": [], "scale": 1.0, "foot": 0.35, "wall": 0.5, "step": 4.8, "fine": {"gen": 2.8, "ammo": 2.8}, "small": 1.4, "heap": 2.0, "cap": 0.35},
-	"radarstation": {"cut": ["hull"], "top": [], "ride": ["ant"], "flat": {"ant": Vector3.BACK}, "stem": [140, 90, 130, 170, 210, 250, 40, 80], "tip": 1.1, "scale": 1.0, "wall": 0.5, "step": 1.7, "heap": 0.7},
+	"radarstation": {"cut": ["hull"], "top": [], "ride": ["cab", "eye", "ant", "chip"], "out": ["gen", "freyb", "frey"], "flat": {"ant": Vector3.BACK}, "big": Rect2(-2.4, -3.8, 6.2, 7.6), "tip": 0.4, "scale": 1.0, "wall": 0.45, "step": 1.7, "heap": 0.8},
 	"emp_wach": TOWER,
 	"emp_wachp": TOWER,
 	"treibstofflager": {"cut": ["hull", "tank", "pump", "pipe"], "top": [], "scale": 1.0, "foot": 0.35, "wall": 0.4, "step": 2.6, "small": 1.4, "heap": 0.9, "soot": 0.7,
@@ -65,7 +66,7 @@ static func blows(u: Unit) -> bool:
 ## 這個模型算哪一種：cut 切成塊的、top 屋頂上的、ride 跟著高的部分歪倒的、out 在外面的、in 室內的
 static func role(mi: MeshInstance3D, how: Dictionary) -> String:
 	var file := mi.mesh.resource_path.get_file()
-	var tag: String = str(mi.get_meta("part", "")) if file.contains("::") else file.get_basename()
+	var tag: String = str(mi.get_meta("bit", mi.get_meta("part", ""))) if file.contains("::") else file.get_basename()
 	for k: String in ["cut", "top", "ride", "out"]:
 		if tag in how[k]:
 			return k
