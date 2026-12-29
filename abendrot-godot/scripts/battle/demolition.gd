@@ -216,6 +216,10 @@ func _blow(c: Charge) -> void:
 		u.struck = u.pos - at
 		combat.hit.emit(u)
 		combat.kill(u, true)
+	elif is_instance_valid(u) and Bunkers.stands(u):      # 倒數的時候關鍵機構先被打掉：失去戰力但還站著的建築，照樣炸垮
+		u.wake()
+		u.struck = u.pos - at
+		combat.cave_in(u)
 	for v: Unit in combat.units.duplicate():
 		if v != u and v.alive and v.pos.distance_to(at) < DANGER + 8.0:
 			combat.splash(v, at, DANGER, BLAST, null, NAME)

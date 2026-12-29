@@ -200,7 +200,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 		if u.alive and u.hull().hp <= 0.0:
 			break_part(u.hull(), dir)
 	elif p.hp <= 0.0 and p.main and Bunkers.stands(u):
-		_cave_in(u)                               # 失去戰力但還站著的碉堡：繼續轟，牆撐不住了照樣垮
+		cave_in(u)                               # 失去戰力但還站著的碉堡：繼續轟，牆撐不住了照樣垮
 	elif p.hp <= 0.0 and p.kind != "":
 		break_part(p, dir, true)
 	if u.is_player:
@@ -658,7 +658,7 @@ func kill(u: Unit, ammo: bool) -> void:
 				if _alive(u, k):
 					break_part(u.parts[k], Vector3.UP, true)
 	if ammo and Bunkers.stands(u):
-		_cave_in(u)
+		cave_in(u)
 	if not u.is_player:
 		noted.emit(c + Vector3(0, 2.5, 0), KillText.big(u, ammo), "k")
 		units.erase(u)
@@ -666,7 +666,7 @@ func kill(u: Unit, ammo: bool) -> void:
 	killed.emit(u, ammo)
 
 ## 碉堡、指揮所整座垮掉，留下瓦礫（主體打穿、彈藥殉爆、貼牆爆破）。只是打掉火砲、觀測鏡而失去戰力的不會垮：混凝土沒壞，燒黑、熄燈，照樣站著擋路擋砲彈（主人 2026-12-29 同意）
-func _cave_in(u: Unit) -> void:
+func cave_in(u: Unit) -> void:
 	fx.ruins.walker = player
 	fx.ruins.fell(u, map, u.struck)
 	fx.trees.wake(u.pos.x, u.pos.z)

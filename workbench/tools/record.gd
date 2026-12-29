@@ -382,14 +382,14 @@ func do_post_soft() -> void:
 	bt.pilot.demolition._live.append(c)
 	_roll("post_soft")
 	await seconds(0.8)
-	await _smash(u.parts.shut)
+	await _snipe(u.parts.shut)
 	await seconds(1.7)
-	await _smash(u.parts.comp)
+	await _snipe(u.parts.comp)
 	await seconds(10.4)
 	bt.beach.set_process(true)
 
 ## 主砲打一發，直接把這個部位打掉（鏡頭站的位置不一定射得到，所以不飛砲彈，只有砲口火光與命中）
-func _smash(p: Part) -> void:
+func _snipe(p: Part) -> void:
 	p.hp = 1.0
 	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
 	var dir := from.direction_to(p.center())
