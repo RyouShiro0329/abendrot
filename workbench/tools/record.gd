@@ -902,3 +902,33 @@ func do_landing() -> void:
 		await process_frame
 	await seconds(1.0)
 	bt.hud.visible = false
+
+## 登陸艇載來的友軍戰車（battle/allied_tank.gd）：下跳板、拋掉涉水筒、邊開邊打、停在堤腳支援。過場演完才開始，所以和 landing 分開錄。DZ 選登陸點
+func do_ashore() -> void:
+	_clear()
+	bt.hud.visible = false
+	await wait(20)
+	var spot: Dictionary = bt.map.info.dz[int(OS.get_environment("DZ")) if OS.has_environment("DZ") else 1]
+	bt.landing.start(float(spot.p[0]), str(spot.n))
+	await wait(5)
+	bt.landing.skip()
+	await wait(int(6.0 * 30))
+	var mine: Array = bt.armour.tanks.filter(func(k: AlliedTank) -> bool: return k.kit == "sherman")            # 離座機最近的雪曼（邱吉爾太慢，要一分鐘才到堤腳）
+	mine.sort_custom(func(a: AlliedTank, b: AlliedTank) -> bool: return a.position.distance_to(me.pos) < b.position.distance_to(me.pos))
+	var tank: AlliedTank = mine[0]
+	bt.hud.visible = false
+	_roll("ashore")
+	for i in 46 * 30:
+		_film_tank(tank, i / 30.0)
+		await process_frame
+
+func _film_tank(k: AlliedTank, t: float) -> void:
+	var p := k.global_position
+	if t < 11.0:                           # 正前方的沙灘上，看它下跳板
+		_film(Vector3(p.x + 10.0, 2.6, -845.0), p + Vector3(0, 1.6, 0), 42.0)
+	elif t < 21.0:                         # 跟在旁邊，後面是海和退走的登陸艇
+		_film(p + Vector3(-11.0, 2.6, 9.0), p + Vector3(0, 1.7, 1.0), 48.0)
+	elif t < 33.0:                         # 後上方，看它往工事推進
+		_film(p + Vector3(9.0, 7.0, -21.0), p + Vector3(-3.0, 1.5, 14.0), 50.0)
+	else:                                  # 停在堤腳
+		_film(p + Vector3(7.5, 4.2, -10.0), p + Vector3(-5.0, 2.0, 6.0), 50.0)

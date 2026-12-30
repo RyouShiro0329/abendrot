@@ -52,10 +52,10 @@
 
   {"id": "landing_music", "cat": "music", "name": "搶灘開場的配樂", "when": "從灘頭出擊的開場約 47 秒，遊戲實際的聲音", "scene": "landing", "crf": 46, "mix": true, "hot": 0, "done": 3, "now": "您選的：第一輪齊射那一刻就放戰鬥曲，之後一路不變小"},
   {"id": "voice_cast", "cat": "music", "name": "開場語音：四個位置四個人", "when": "搶灘開場，和遊戲裡一樣各講各的語言", "scene": "landing", "takes": "voice_cast", "crf": 46, "mix": true, "hot": 0, "done": 1, "now": "您選的：艦隊司令是德文丙，羅德尼號是英國腔乙，觀測員是美國腔丙，槍砲官是另外找的年輕德國軍官；四個人都是男聲"},
-  {"id": "voice_gun", "rev": 1, "cat": "music", "name": "德軍槍砲官：換誰念", "when": "俾斯麥號從備妥、開火到修正那幾句；同一段畫面，只有槍砲官換人", "scene": "voice_gun", "mix": true, "hot": 0, "swap": {"part": "gun", "ship": "bismarck"}, "now": "上一輪那個年輕軍官，您說聲音微妙", "cand": [
+  {"id": "voice_gun", "rev": 1, "cat": "music", "name": "德軍槍砲官：換誰念", "when": "俾斯麥號從備妥、開火到修正那幾句；同一段畫面，只有槍砲官換人", "scene": "voice_gun", "mix": true, "hot": 0, "swap": {"part": "gun", "ship": "bismarck"}, "now": "上一輪那個年輕軍官，您說聲音微妙", "src": "de_n_gun_1", "cand": [
     {"v": "a", "t": "沉穩有威嚴的低音，四十多歲", "src": "de_ga_gun_1"},
     {"v": "b", "t": "粗啞的老兵，五十多歲", "src": "de_gb_gun_1"},
-    {"v": "c", "t": "冷硬急促的中低音，三十多歲", "src": "de_gc_gun_1"}
+    {"v": "c", "t": "冷硬急促的中低音，三十多歲（開場影片先用這個）", "src": "de_gc_gun_1"}
   ]}
  ]
 }

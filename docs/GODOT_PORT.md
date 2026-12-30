@@ -610,3 +610,16 @@
   - 主砲迴旋照實砲每秒 2 度，是三艘裡最慢的，轉半圈要 90 秒。`tests/warship.gd` 原本固定等 45 秒，改成比每秒 4 度慢的船照比例加長；俾斯麥號、羅德尼號等的時間不變。
   - 前桅、主桅的上段、橫桁和雷達桿比圖上粗一點。照圖上的粗細，遠看會細於一個像素，桿子不見、橫桁浮在半空；另外兩艘也是放粗的。
   - 未測試：手機實機的幀數與觀感；和另外兩艘一起放進開場的繪製次數。
+- **2026-12-30 三艘戰艦的開場、友軍戰車上岸支援（T-024，還沒部署）**（主人：「這次做 T-024：三艘戰艦的開場重做。還有完善登陸艇上的友軍增援 以及可以增加的模型」；定案內容見 `docs/DESIGN.md`「搶灘過場」）
+  - 過場：鏡頭清單在 `battle/landing.gd` 的 `SCENES`，三艘的開火時間在 `world/warships.gd` 的 `CUES`，第一輪每一組砲彈打哪裡、第幾秒落在 `battle/naval_support.gd` 的 `FIRST_ROUND`，台詞第幾秒在 `battle/landing_radio.gd` 的 `CUES`。**四份要一起改**，改完重錄語音的長度（`workbench/tools/voice_times.gd`、`voice_fit.py`）、跑 `tests/landing-scene.gd --case=story`。
+  - `Warships` 用 `ship.bores(i)` 算一座砲塔幾根砲管，雙聯裝、三聯裝混在一起也對。
+  - 新檔：`battle/allied_armour.gd`（找路、挑停車點、挑目標、敵人什麼時候改打戰車）、`battle/allied_tank.gd`（一輛怎麼開、怎麼打、怎麼壞）、`battle/landing_armada.gd`（遠方船團、氣球、噴火編隊）、`world/allies.gd`（每種車輛的部位怎麼組）。
+  - 戰車不是單位（`Unit`）：敵人的 AI 只認得座機，戰車當成會動的場景物件登記在 `game_map.gd`，擋路、中彈照場景物件算。船上時整輛一個模型，下船後分成車體、砲塔、砲管、涉水筒四組，不是九個部位各畫一次。
+  - 航道表在 `battle/landing_fleet.gd` 的 `LANES`，前 `PLAYERS`（4）條是玩家的。連線合作搬過來時，`start()` 的 `players` 傳人數，別的玩家那幾艘會標上 `player`，不載戰車、不會被岸砲挑中。水邊有岩石的航道不靠船。
+  - 跨射、遠彈的落點遇到障礙物會往旁邊挪，挪太多就和觀測員報的對不上，所以往外最多挪 10 公尺。三個登陸點各抽 60 組目標、共 1,620 發，羅德尼號的跨射全部在目標 44 公尺內、近彈遠彈分明；俾斯麥號的遠彈落在 96～113 公尺。
+  - 模型（面數、部位）：雪曼 25,946 面 9 部位、殘骸 11,985；邱吉爾 25,973、殘骸 11,896；噴火六個部位；氣球 9,534 面 8 部位（遠景 580）；貝爾法斯特號 29,668 面 54 部位（遠景 4,619）、貝菲爾德號 26,296 面 52 部位（遠景 4,537）、戰車登陸艦 20,122 面 42 部位（遠景 4,123）。三艘船的完整版重新產生：`blender --background --python abendrot-godot/tools/blender/convoy.py -- --fine`，再 `godot --headless --path abendrot-godot -s tools/import_warships.gd`；遠景版不加 `--fine`，再 `-s tools/import_flora.gd -- allies`。
+  - 人物樣品：`world/people.gd`、`assets/people/`，由 `tools/blender/people.py` 拍成八方向圖。只有預覽工具 `tools/look_people.gd` 會用到，還沒放進遊戲。
+  - 語音：13 個位置 21 句，濾過無線電效果之後全部判成男聲（1.00），美國腔、英國腔各自判得出來。德軍槍砲官暫用候選丙，主人選了別人就改 `workbench/cand/voice/plan.json` 的 `try`，重跑 `voice_fit.py`。
+  - 效能（橫向 1600 × 720，登陸點 0，和 v0.173.0 比）：過場每幀繪製次數最重 428 次對 426 次、面數最重 68 萬對 62 萬；過場演完後 50 秒內 510～578 次對 510～554 次，面數 20～41 萬對 20～26 萬（多的是上岸的戰車）。
+  - 測試：`tests/landing-scene.gd` 改成新劇本；新增 `tests/allied-tanks.gd`（`drive` 上岸到堤腳、`fight` 挨打、`lanes` 四位玩家的航道）。
+  - 未測試：手機實機的幀數與觀感。
