@@ -68,18 +68,25 @@ static func place(kit: String, key: String) -> Vector3:
 	return at
 
 static var _fused := {}
+const CUSTOM := Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT | Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 
-## 把幾個不會各自動的部位接成一個網格（原點是第一個部位的原點）：戰場上少畫很多次。做過的留著共用。open＝車長艙門打開的樣子
+## 把幾個不會各自動的部位接成一個網格（原點是第一個部位的原點）：戰場上少畫很多次。做過的留著共用。open＝車長艙門打開的樣子。
+## 履帶帶著「怎麼動」的資料（tools/roll_mesh.gd），車體沒有，補零（＝不動）一起接起來
 static func fused(kit: String, keys: Array, open := false) -> ArrayMesh:
 	var name := kit + "/" + "+".join(keys) + ("/open" if open else "")
 	if _fused.has(name):
 		return _fused[name]
 	var all := []
 	var home := place(kit, keys[0])
-	for p: Array in KITS[kit]:
-		if not keys.has(p[0]):
-			continue
+	var used: Array = KITS[kit].filter(func(p: Array) -> bool: return keys.has(p[0]))
+	var tracks: Array = used.filter(func(p: Array) -> bool: return Rolling.has(mesh(p[1])))
+	for p: Array in used:
 		var part := mesh(p[1] + ("_open" if open and p[0] == "hatch" else "")).surface_get_arrays(0)
+		if not tracks.is_empty() and part[Mesh.ARRAY_CUSTOM1] == null:
+			var still := PackedFloat32Array()
+			still.resize((part[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() * 4)
+			part[Mesh.ARRAY_CUSTOM1] = still
+			part[Mesh.ARRAY_CUSTOM2] = still.duplicate()
 		var off := place(kit, p[0]) - home
 		var points: PackedVector3Array = part[Mesh.ARRAY_VERTEX]
 		if off != Vector3.ZERO:
@@ -100,6 +107,9 @@ static func fused(kit: String, keys: Array, open := false) -> ArrayMesh:
 				join.append_array(part[i])
 				all[i] = join
 	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, mesh(KITS[kit][0][1]).surface_get_format(0) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT))
+	var like := mesh((used[0] if tracks.is_empty() else tracks[0])[1])
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, like.surface_get_format(0) & CUSTOM)
+	if not tracks.is_empty():
+		out.set_meta("roll", like.get_meta("roll"))
 	_fused[name] = out
 	return out

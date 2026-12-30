@@ -2,7 +2,7 @@
 # Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3、xvfb-run
 #   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_rules sim_zone sim_moves menu book update_web visual）
 # 一、rules 規則與資料檢查   二、sim_rules／sim_zone 戰場模擬（不開畫面，看戰場訊息）   sim_moves 敵軍動作、支援機、戰場設定（直接讀單位狀態）   menu 選單操作與滑動   book 戰地百科逐台檢查
-# 三、update_web 遊戲內更新與網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、visual 特效看不看得到（tests/fx-look.gd）、敵人命中螢幕不能變（tests/foe-screen.gd）、畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
+# 三、update_web 遊戲內更新與網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、visual 特效看不看得到（tests/fx-look.gd）、履帶與輪子的著色器（tests/rolling.gd --gpu）、敵人命中螢幕不能變（tests/foe-screen.gd）、畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
 # 各段彼此獨立，分兩輪同時跑：第一輪是照固定步長算的（模擬、畫面比對），機器忙也不影響結果；
 # 第二輪是看真實時間的（觸控、瀏覽器），只同時跑兩段，免得太忙造成假失敗。每段的輸出先存起來，最後照順序印。
 # 不包含 web-cloud.mjs（會讀寫正式的 Firebase 專案，只在主人同意時另外跑）。
@@ -34,6 +34,8 @@ OUT=$(timeout 120 godot --headless --path . -s tests/skins.gd -- --norotate --me
 if echo "$OUT" | grep -q "^風格檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 每一頁都能自選介面風格，字不超出、按鍵不重疊（$(echo "$OUT" | grep -c "^風格 通過") 項）"; else echo "失敗 介面風格"; FAIL=1; fi
 OUT=$(timeout 60 godot --headless --path . -s tests/thumbs.gd -- --norotate --menu=loadout 2>&1); echo "$OUT" | grep -E "^縮圖 失敗|SCRIPT ERROR" | head -4
 if echo "$OUT" | grep -q "^縮圖檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 百科、整備、天賦每一格都有圖（$(echo "$OUT" | grep -c "^縮圖 通過") 項）"; else echo "失敗 縮圖或圖示有缺"; FAIL=1; fi
+OUT=$(timeout 120 godot --headless --path . -s tests/rolling.gd 2>&1); echo "$OUT" | grep -E "^履帶 失敗|SCRIPT ERROR" | head -8
+if echo "$OUT" | grep -q "^履帶檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 會移動的車輛與列車，履帶和輪子都照車速轉（$(echo "$OUT" | grep -c "^履帶 通過") 項）"; else echo "失敗 履帶與輪子"; FAIL=1; fi
 OUT=$(timeout 60 godot --headless --path . -s tests/hud-layout.gd 2>&1); echo "$OUT" | grep -E "^按鍵重疊 失敗|SCRIPT ERROR" | head -8
 if echo "$OUT" | grep -q "^按鍵重疊 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰場按鍵互不重疊$(echo "$OUT" | grep -o "（[0-9]* 種排法）")"; else echo "失敗 戰場按鍵互相壓到"; FAIL=1; fi
 for F in 60 12; do
@@ -336,6 +338,9 @@ OUT=$(timeout 150 xvfb-run -a godot --path . --rendering-driver opengl3 --resolu
 if echo "$OUT" | grep -q "^戰場檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then :; else echo "失敗 特效看不看得到"; FAIL=1; fi
 # 著色器寫錯只有開畫面才會報（開場時 render/preheat.gd 會把戰場用到的全部畫一次）
 if echo "$OUT" | grep -q "SHADER ERROR"; then echo "失敗 著色器編不過"; echo "$OUT" | grep -A3 "SHADER ERROR" | head -8; FAIL=1; else echo "通過 戰場用到的著色器都編得過"; fi
+# 履帶與輪子：頂點是著色器搬的，讀回顯示卡真的搬到哪裡，和 rules 段檢查過的公式比
+OUT=$(timeout 150 xvfb-run -a godot --path . --rendering-driver opengl3 -s tests/rolling.gd -- --gpu 2>&1); echo "$OUT" | grep "^履帶 [通失]" | sed 's/^履帶 //'
+if echo "$OUT" | grep -q "^履帶檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR\|SHADER ERROR"; then :; else echo "失敗 履帶與輪子的著色器"; FAIL=1; fi
 # 右上角的敵人命中螢幕：主人指定不能改，選哪一種介面風格都要和換介面之前（第 151 版）拍的圖一樣，不一樣就算失敗
 for K in gold cockpit paper; do echo "（介面風格 $K）"
 D=$(mktemp -d); OUT=$(timeout 100 xvfb-run -a -s "-screen 0 1600x720x24" godot --path . --fixed-fps 30 --rendering-driver opengl3 --resolution 1600x720 -s tests/foe-screen.gd -- --norotate --battle --nocine --nofoes --seed=3 --grace=99 --skin=$K --out="$D" 2>&1); echo "$OUT" | grep "^戰場檢查 [通失]" | sed 's/^戰場檢查 //'

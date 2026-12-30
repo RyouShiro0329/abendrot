@@ -91,7 +91,7 @@ func _models(only := {}) -> int:
 		var off := b.decode_u32(w)
 		w += 8
 		if only.is_empty() or only.has(key):
-			ResourceSaver.save(MeshIO.mesh(b, off, false), "res://assets/models/%s.res" % key, ResourceSaver.FLAG_COMPRESS)
+			ResourceSaver.save(RollMesh.add(MeshIO.mesh(b, off, false), key), "res://assets/models/%s.res" % key, ResourceSaver.FLAG_COMPRESS)
 	return n if only.is_empty() else only.size()
 
 # 把資料裡的 {"$n":編號} 換成節點路徑，三個數字的陣列換成 Vector3

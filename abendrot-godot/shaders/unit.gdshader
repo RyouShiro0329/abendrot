@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode cull_back, specular_disabled, ambient_light_disabled;
 #include "common.gdshaderinc"
+#include "roll.gdshaderinc"
 
 uniform vec3 pal[8];          // 這台單位的色票（sRGB 數值）
 uniform float hit = 0.0;      // 中彈閃白
@@ -28,15 +29,20 @@ varying vec2 v_inf;
 varying vec3 f_col;
 varying float f_glow;
 varying vec3 v_each;
+varying vec4 v_roll;          // 履帶與輪子的花紋座標（roll.gdshaderinc），其他零件是 0
 
 void vertex() {
 	v_each = INSTANCE_CUSTOM.xyz;
 	vec4 q = CUSTOM0 * 255.;
 	int key = int(q.x + .5);
-	float ao = (q.z > 2.5 && q.z < 3.5) ? 1. : .42 + .58 * CUSTOM0.w;
-	v_col = plain > .5 ? vec3(.93, .88, .76) * ao : key > 14 ? COLOR.rgb : (key < 8 ? pal[key] : FIX[key - 8]) * ao;
+	v_lp = VERTEX; v_ln = NORMAL;         // 停著時的位置：零件怎麼轉，鏽斑和條紋都黏在上面
+	float part = q.y, moving;
+	v_roll = roll_move(CUSTOM1, CUSTOM2, VERTEX, NORMAL, part, moving);
+	float dim = key > 14 ? CUSTOM0.w : mix(CUSTOM0.w, CUSTOM2.w, moving);
+	float ao = (q.z > 2.5 && q.z < 3.5) ? 1. : .42 + .58 * dim;
+	vec3 own = key > 14 && moving > 0. ? mix(COLOR.rgb, r_color(CUSTOM2.w), moving) : COLOR.rgb;
+	v_col = plain > .5 ? vec3(.93, .88, .76) * ao : key > 14 ? own : (key < 8 ? pal[key] : FIX[key - 8]) * ao;
 	v_inf = q.yz;
-	v_lp = VERTEX; v_ln = NORMAL;
 	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
@@ -45,8 +51,13 @@ void fragment() {
 	if (cut_r > 0. && book_cut(v_wp, cut_eye, cut_at, cut_r, FRAGCOORD.xy)) discard;
 	if (ghost > 0. && bayer(FRAGCOORD.xy) < ghost) discard;
 	vec3 a = abs(v_ln), c = v_col;
-	vec2 uv = a.x > a.y && a.x > a.z ? v_lp.zy : a.y > a.z ? v_lp.xz : v_lp.xy;
-	float k = v_inf.y, g = ns(v_lp * 2.6 + v_inf.x), g2 = ns(v_lp * 9. + 3.);
+	vec3 at = v_lp;                       // 花紋查哪裡
+	if (v_roll.w > .5) {
+		if (v_roll.w > 1.5) at = vec3(v_lp.x, 0., r_link(v_roll) * v_roll.z);      // 履帶板：查「第幾節」，跳回原位時花紋才接得上
+		if (plain < .5) c *= roll_tone(v_roll);
+	}
+	vec2 uv = a.x > a.y && a.x > a.z ? at.zy : a.y > a.z ? at.xz : at.xy;
+	float k = v_inf.y, g = ns(at * 2.6 + v_inf.x), g2 = ns(at * 9. + 3.);
 	f_glow = 0.;
 	if (plain > .5) {
 		vec2 q = fract(uv / .92 + .5) * .92; float e = min(q.x, q.y);
@@ -62,12 +73,12 @@ void fragment() {
 			vec2 q = fract(uv / .92 + .5) * .92; float e = min(q.x, q.y);
 			if (e < .05) c *= .62; else if (e < .1) c *= 1.14;
 			vec2 r = fract(uv / .23) * .23; if (e > .1 && e < .2 && length(r - .115) < .052) c *= 1.32;
-		} else if (k > 1.5 && k < 2.5) { c *= .82 + .36 * step(.5, fract(v_lp.y * 1.5 + v_lp.z * 1.5)); c += .12 * step(.78, g2); }   // 砲鋼
+		} else if (k > 1.5 && k < 2.5) { c *= .82 + .36 * step(.5, fract(at.y * 1.5 + at.z * 1.5)); c += .12 * step(.78, g2); }   // 砲鋼
 		else if (k > 3.5 && k < 4.5) {      // 格柵：遠到一個像素塞得下半條紋的時候改畫平均色，不然整片會冒出水波紋、一轉動就閃（雷達站 7.4 公尺的天線一直在轉）
 			float w = uv.x / .15; c *= mix(fract(w) < .5 ? .45 : 1.2, .82, smoothstep(.3, .5, fwidth(w)));
 		}
 		else if (k > 4.5 && k < 5.5) { c *= .8 + .4 * ns(vec3(uv.x * 1.5, uv.y * 11., v_inf.x)); c *= 1. - .3 * step(.76, g2); }   // 木板、石材
-		else if (k > 6.5) { float st = ns(vec3(uv.x * 6., uv.y * .8, v_inf.x)); c *= 1. - .24 * smoothstep(.56, .85, st); c *= .96 + .07 * step(.5, ns(v_lp * 15.)); c = mix(c, vec3(.42, .25, .14), .5 * step(.77, g) * step(.42, g2)); c = mix(c, c * 1.4 + .07, step(.84, g2) * .5); }
+		else if (k > 6.5) { float st = ns(vec3(uv.x * 6., uv.y * .8, v_inf.x)); c *= 1. - .24 * smoothstep(.56, .85, st); c *= .96 + .07 * step(.5, ns(at * 15.)); c = mix(c, vec3(.42, .25, .14), .5 * step(.77, g) * step(.42, g2)); c = mix(c, c * 1.4 + .07, step(.84, g2) * .5); }
 		else if (k > 5.5) { c *= .86 + .28 * step(.5, fract(uv.x * 2.2 + g * .8)); }   // 帆布
 		float lum = dot(c, vec3(.3, .5, .2));
 		float soot = max(burn, v_each.y);

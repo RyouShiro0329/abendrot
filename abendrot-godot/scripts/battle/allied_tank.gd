@@ -67,14 +67,13 @@ var _ident: ShaderMaterial
 var _crew: People                # 車長
 var _duck := 0.0                 # 還要躲幾秒
 
-static var _surface: ShaderMaterial
+var _surface := ShaderMaterial.new()      # 每一輛自己一份：履帶各走各的
+var _wheels := Rolling.new()
 
 func _init(what: String) -> void:
 	kit = what
 	hp = DATA[kit].hp
-	if _surface == null:
-		_surface = ShaderMaterial.new()
-		_surface.shader = Gfx.UNIT_SHADER
+	_surface.shader = Gfx.UNIT_SHADER
 	var ident := Gfx.ident_material(Gfx.next_obj(), 0.0)
 	_ident = ident
 	var parts: Array = []
@@ -92,6 +91,7 @@ func _init(what: String) -> void:
 	top.position = Allies.place(kit, "tur")
 	_whole.add_child(top)
 	_crew = People.seat(kit, {"tur": top}, ident)
+	_wheels.add(_nodes.hull, self)
 	_gun_home = _nodes.gun.position
 	_muzzle = _nodes.gun.mesh.get_aabb().end.z
 	_reload = randf_range(1.0, 4.0)
@@ -170,6 +170,7 @@ func step(dt: float) -> void:
 			if to.distance_to(Vector2(position.x, position.z)) > 3.0:
 				state = "drive"
 				_go(Vector2(position.x, position.z), to)
+	_wheels.step(position, yaw)
 	_stand(dt)
 	_fight(dt)
 	_look_out(dt)
