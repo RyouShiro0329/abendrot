@@ -1,4 +1,4 @@
-# 一次性轉檔：把 tools/blender/ships.py -- --fine 的模型與位置表組成兩艘參戰的戰艦（assets/units/bismarck.scn、rodney.scn，程式在 scripts/units/warship.gd）。
+# 一次性轉檔：把 tools/blender/ships.py -- --fine 的模型與位置表組成參戰的戰艦（assets/units/bismarck.scn、rodney.scn、nevada.scn，程式在 scripts/units/warship.gd）。
 # 部位的名稱、耐久、裝甲，每種砲的仰角、迴旋速度、射界寫在這裡；位置與尺寸只寫在 ships.py（實船公尺）。
 # 用法：blender --background --python abendrot-godot/tools/blender/ships.py -- --fine
 #       godot --headless --path abendrot-godot -s tools/import_warships.gd
@@ -7,6 +7,7 @@ extends SceneTree
 ## 每種砲：low／high 俯仰範圍（度）、turn／raise 迴旋與俯仰速度（度／秒）、stow 平常抬幾度、arc 射界（離正中央左右各幾度）；mid 不寫＝朝舷外，"rest"＝朝平常放的方向。
 ## 俾斯麥 38 公分 -5.5～30 度、5.4 與 6 度／秒、射界 290 度；15 公分 9 與 8 度／秒、-10～40 度；10.5 公分 -8～80 度、8 與 10 度／秒（kbismarck.com/armament.html，Wikipedia〈38 cm SK C/34 naval gun〉）。
 ## 羅德尼 16 吋 -3～40 度、6 吋 -5～60 度、4.7 吋 -5～90 度（Wikipedia 各砲條目）。查不到可靠數字的是判斷值：羅德尼的迴旋與俯仰速度、射界（B 砲塔較寬、X 砲塔被前後夾住），還有所有手搖機砲的速度
+## 內華達 14 吋 -5～30 度、迴旋 2 度／秒、俯仰 4 度／秒、射界 ±150 度；5 吋雙聯裝 -15～85 度、迴旋 25 度／秒、俯仰 15 度／秒、舷側射界 ±80 度；20 公厘 -5～87 度（navweaps.com 的 WNUS_14-45_mk10、WNUS_5-38_mk12、WNUS_2cm-70_mk234）。40 公厘的速度、指揮儀與雷達天線的速度是判斷值
 const GUNS := {
 	"bismarck": {
 		"main": {"low": -5.5, "high": 30.0, "turn": 5.4, "raise": 6.0, "stow": 2.5, "arc": [145.0], "mid": "rest"}, "side": {"low": -10.0, "high": 40.0, "turn": 9.0, "raise": 8.0, "stow": 2.0, "arc": [95.0]},
@@ -20,28 +21,42 @@ const GUNS := {
 		"single": {"low": -5.0, "high": 87.0, "turn": 60.0, "raise": 60.0, "stow": 28.0, "arc": [125.0]}, "quad": {"low": -10.0, "high": 80.0, "turn": 25.0, "raise": 25.0, "stow": 18.0, "arc": [170.0], "mid": "rest"},
 		"control": {"turn": 6.0, "arc": [170.0], "mid": "rest"}, "hood": {"turn": 6.0, "arc": [130.0], "mid": "rest"}, "highdir": {"turn": 10.0, "arc": [175.0], "mid": "rest"}, "second": {"turn": 8.0, "arc": [110.0]}, "pomdir": {"turn": 20.0, "arc": [110.0]},
 	},
+	"nevada": {
+		"main": {"low": -5.0, "high": 30.0, "turn": 2.0, "raise": 4.0, "stow": 2.5, "arc": [150.0], "mid": "rest"}, "side": {"low": -15.0, "high": 85.0, "turn": 25.0, "raise": 15.0, "stow": 4.0, "arc": [80.0]},
+		"quad": {"low": -15.0, "high": 90.0, "turn": 26.0, "raise": 24.0, "stow": 22.0, "arc": [110.0]}, "single": {"low": -5.0, "high": 87.0, "turn": 60.0, "raise": 60.0, "stow": 28.0, "arc": [125.0]},
+		"dual": {"turn": 15.0, "arc": [130.0], "mid": "rest"}, "control": {"turn": 6.0, "arc": [160.0], "mid": "rest"}, "search": {"turn": 27.0, "arc": [175.0], "mid": "rest"},
+	},
 }
-## 每個部位：[名稱, 耐久, 裝甲, 炸開多大（0＝不炸）]。船上有好幾座的用 %s 填第幾座；weld＝焊死的，燒黑留在原地
+## 每個部位：[名稱, 耐久, 裝甲, 炸開多大（0＝不炸）]。船上有好幾座的用 %s 填第幾座；weld＝焊死的，燒黑留在原地。同一種有兩款時（內華達號的雙聯裝主砲塔）在 ships.py 的 alt 寫 spec，指到另一行
 const NUM := ["一", "二", "三", "四", "五"]
+const BORE := {2: ["右", "左"], 3: ["右", "中", "左"]}      # 砲管的名字，看一座有幾根
 const PARTS := {
 	"bismarck": {
-		"name": "俾斯麥號", "main": ["安東", "布魯諾", "凱薩", "朵拉"], "bore": ["右", "左"],
+		"name": "俾斯麥號", "main": ["安東", "布魯諾", "凱薩", "朵拉"],
 		"zones": {"hull": ["艦體", 9000.0, 130.0], "bridge": ["裝甲艦橋", 1500.0, 110.0], "tower": ["主塔", 900.0, 40.0], "funnel": ["煙囪", 800.0, 22.0], "mast": ["主桅", 260.0, 12.0], "catapult": ["彈射器", 320.0, 14.0]},
 		"kinds": {"main": ["%s砲塔", 1500.0, 150.0, 2.4], "gun": ["%s%s砲管", 320.0, 70.0, 0.0], "side": ["%s副砲塔", 620.0, 80.0, 1.6], "heavy": ["%s高射砲", 260.0, 20.0, 0.9], "light": ["%s機砲", 130.0, 10.0, 0.0], "quad": ["%s四聯裝機砲", 130.0, 12.0, 0.0],
 			"finder": ["%s測距儀", 300.0, 45.0, 0.0], "sphere": ["%s防空指揮儀", 220.0, 16.0, 0.0], "open": ["%s防空指揮儀", 180.0, 14.0, 0.0], "crane": ["%s吊車", 220.0, 12.0, 0.0], "plane": ["水上機", 90.0, 4.0, 0.8]},
 		"spots": {"finder": ["司令塔", "桅樓", "後艦橋"], "open": ["後段", "艉部"]},
 	},
 	"rodney": {
-		"name": "羅德尼號", "main": ["A ", "B ", "X "], "bore": ["右", "中", "左"],
+		"name": "羅德尼號", "main": ["A ", "B ", "X "],
 		"zones": {"hull": ["艦體", 9000.0, 130.0], "conn": ["司令塔", 1300.0, 130.0], "tower": ["高塔艦橋", 1500.0, 50.0], "funnel": ["煙囪", 700.0, 22.0], "mast": ["主桅", 320.0, 14.0], "roof_c": ["彈射器", 300.0, 14.0]},
 		"kinds": {"main": ["%s砲塔", 1700.0, 150.0, 2.4], "gun": ["%s%s砲管", 320.0, 70.0, 0.0], "side": ["%s副砲塔", 520.0, 60.0, 1.6], "heavy": ["%s高射砲", 220.0, 16.0, 0.7], "pom": ["%s砰砰砲", 240.0, 16.0, 0.6], "quad": ["四聯裝砰砰砲", 160.0, 14.0, 0.4],
 			"control": ["%s射控指揮儀", 300.0, 45.0, 0.0], "hood": ["司令塔測距儀", 280.0, 90.0, 0.0], "highdir": ["高射指揮儀", 200.0, 16.0, 0.0], "second": ["%s副砲指揮儀", 180.0, 16.0, 0.0], "pomdir": ["%s砰砰砲指揮儀", 120.0, 12.0, 0.0], "crane": ["水上機吊車", 220.0, 12.0, 0.0]},
 		"spots": {"control": ["高塔", "後段"]},
 	},
+	# 裝甲照實船比例：砲塔正面三聯裝 18 吋、雙聯裝 16 吋（羅德尼 16 吋、俾斯麥 36 公分），舷側 13.5 吋；1942 年重建後沒有司令塔，艦橋與指揮儀只有薄鋼板。五吋砲塔是防破片的薄殼，不是裝甲砲塔
+	"nevada": {
+		"name": "內華達號", "main": ["一號", "二號", "三號", "四號"],
+		"zones": {"hull": ["艦體", 8500.0, 130.0], "bridge": ["艦橋", 1100.0, 40.0], "fore": ["前桅", 420.0, 16.0], "funnel": ["煙囪", 800.0, 22.0], "mast": ["主桅", 360.0, 14.0], "catapult": ["彈射器", 300.0, 14.0]},
+		"kinds": {"main": ["%s砲塔", 1600.0, 150.0, 2.4], "twin": ["%s砲塔", 1400.0, 145.0, 2.2], "gun": ["%s%s砲管", 300.0, 70.0, 0.0], "side": ["%s副砲塔", 340.0, 26.0, 1.2], "quad": ["%s四聯裝機砲", 170.0, 12.0, 0.4],
+			"dual": ["%s高射指揮儀", 240.0, 20.0, 0.0], "control": ["%s射控雷達", 160.0, 12.0, 0.0], "search": ["對空搜索雷達", 90.0, 6.0, 0.0], "crane": ["水上機吊車", 200.0, 12.0, 0.0], "plane": ["水上機", 90.0, 4.0, 0.8]},
+		"spots": {"quad": ["艦橋前", "後段"], "dual": ["前部", "後部"], "control": ["前桅", "主桅"]},
+	},
 }
 ## 哪幾種跟哪一組一起瞄（後面會再加上左舷、右舷）
-const BATTERY := {"main": "main", "side": "side", "heavy": "heavy", "sphere": "heavy", "light": "light", "single": "light", "quad": "light", "pom": "light", "pomdir": "light", "second": "side"}
-const NO_SHADE := ["single", "light", "quad", "heavy_g", "side_g", "finder", "sphere", "open", "plane", "ears", "pom_g", "second", "pomdir", "hood", "highdir", "roof_b", "control", "crane", "pom"]     # 影子太小看不出來，省一次繪製
+const BATTERY := {"main": "main", "side": "side", "heavy": "heavy", "sphere": "heavy", "light": "light", "single": "light", "quad": "light", "pom": "light", "pomdir": "light", "second": "side", "dual": "side"}
+const NO_SHADE := ["single", "light", "quad", "heavy_g", "side_g", "finder", "sphere", "open", "plane", "ears", "pom_g", "second", "pomdir", "hood", "highdir", "roof_b", "control", "crane", "pom", "quad_g", "dual", "search"]     # 影子太小看不出來，省一次繪製
 const CAM := 72                  # 射界限制：每 5 度一格
 const SKIRT := 0.07              # 砲塔底緣坐在座圈裡的高度（公尺），這以下碰到船身不算
 
@@ -110,6 +125,8 @@ func _ship(ship: String, d: Dictionary) -> void:
 		var side := "L" if x > 0.05 else ("R" if x < -0.05 else "")
 		var n: int = count.get(kind + side, 0)
 		count[kind + side] = n + 1
+		if shape_of.has("alt") and shape_of.alt.has(str(n)):       # 這一座換成另一款模型
+			shape_of = shape_of.merged(shape_of.alt[str(n)], true)
 		var key := kind + side + str(n)
 		var on := str(r.on)
 		var g: Dictionary = guns.get(kind, {"turn": 0.0, "arc": [0.0], "mid": "rest"})
@@ -124,11 +141,11 @@ func _ship(ship: String, d: Dictionary) -> void:
 		# 自己算一個部位，或算在它站的那一塊上面（單管機砲）
 		var pk := key
 		if spec.kinds.has(kind):
-			var info: Array = spec.kinds[kind]
+			var info: Array = spec.kinds[shape_of.get("spec", kind)]
 			var word := ""
 			if str(info[0]).contains("%s"):
 				var spots: Dictionary = spec.spots
-				word = spec.main[n] if kind == "main" else (spots[kind][n] if spots.has(kind) else ({"L": "左舷", "R": "右舷"}.get(side, "艉部") as String) + (NUM[n] + "號" if _many(rows, kind, x) else ""))
+				word = spec.main[n] if kind == "main" else (spots[kind][n] if spots.has(kind) and side == "" else ({"L": "左舷", "R": "右舷"}.get(side, "艉部") as String) + (NUM[n] + "號" if _many(rows, kind, x) else ""))
 			parts[key] = {"label": str(info[0]) % word if word != "" else str(info[0]), "hp": info[1], "max": info[1], "ar": info[2], "bears": []}
 			if float(info[3]) > 0.0:
 				parts[key]["blast"] = info[3]
@@ -171,7 +188,7 @@ func _ship(ship: String, d: Dictionary) -> void:
 					b.position.x = float(shape_of.bores[j]) * k
 					m.barrels.append(NodePath(str(m.arm) + "/bore%d" % j))
 					var info: Array = spec.kinds.gun
-					parts[key + "g%d" % j] = {"label": str(info[0]) % [spec.main[n], spec.bore[j]], "hp": info[1], "max": info[1], "ar": info[2], "bears": []}
+					parts[key + "g%d" % j] = {"label": str(info[0]) % [spec.main[n], BORE[shape_of.bores.size()][j]], "hp": info[1], "max": info[1], "ar": info[2], "bears": []}
 					parts[key].bears.append(key + "g%d" % j)
 					muz.append(Vector3(float(shape_of.bores[j]), 0, float(shape_of.reach)) * k)
 			else:
@@ -220,7 +237,7 @@ func _battery(kind: String, side: String, x: float, z: float) -> String:
 		return "main_f" if z > 0.0 else "main_a"
 	if side != "" and BATTERY.has(kind):
 		return "%s%s" % [BATTERY[kind], side]
-	return "eyes" if ["finder", "control", "hood"].has(kind) else ("eyes_air" if ["open", "highdir"].has(kind) else kind)
+	return "eyes" if ["finder", "control", "hood"].has(kind) else ("eyes_air" if ["open", "highdir", "dual"].has(kind) else kind)
 
 func _put(home: Node3D, name: String, mesh: Mesh, part: String, batch := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

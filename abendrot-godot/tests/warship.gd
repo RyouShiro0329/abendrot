@@ -213,19 +213,22 @@ func _reach(u: Warship) -> void:
 
 func _turn(u: Warship) -> void:
 	var bad := []
+	# 主砲慢的船（內華達號迴旋每秒 2 度、俯仰 4 度）照比例等久一點，迴旋每秒 4 度、俯仰 6 度以上的不加時間：turning＝轉到位給幾秒，laying＝轉完再抬到位給幾秒
+	var main: Warship.Mount = u.mount("main0")
+	var turning := roundi(45.0 * maxf(1.0, deg_to_rad(4.0) / float(main.spec.turn)))
+	var laying := roundi(turning * 4.0 / 3.0 * maxf(1.0, deg_to_rad(6.0) / float(main.spec.raise)))
 	# 每一組對著舷外同一點瞄：轉得到的要在照規格算的時間內轉到位，轉不到的停在射界邊上
 	for g: String in u.batteries:
 		for spot: Vector3 in [Vector3(200, 40, 60), Vector3(-200, 40, -60)]:
 			u.aim(g, u.global_transform * spot)
-			for i in 45 * 30: u._tick(1.0 / 30.0)
+			for i in turning * 30: u._tick(1.0 / 30.0)
 			for m: Warship.Mount in u.batteries[g]:
-				if absf(m.bearing - m.want) > 0.02: bad.append("%s 45 秒還沒轉到位" % m.key)
+				if absf(m.bearing - m.want) > 0.02: bad.append("%s %d 秒還沒轉到位" % [m.key, turning])
 				if m.bearing < float(m.spec.from) - 0.001 or m.bearing > float(m.spec.to) + 0.001: bad.append("%s 超出射界" % m.key)
 				if m.arm and (m.pitch < float(m.spec.low) - 0.001 or m.pitch > float(m.spec.high) + 0.001): bad.append("%s 超出俯仰範圍" % m.key)
 	# 迴旋速度
-	var main: Warship.Mount = u.mount("main0")
 	main.want = float(main.spec.from)
-	for i in 90 * 30: u._tick(1.0 / 30.0)
+	for i in turning * 2 * 30: u._tick(1.0 / 30.0)
 	main.want = main.bearing + 1.0
 	for i in 5 * 30: u._tick(1.0 / 30.0)
 	var speed := (main.bearing - float(main.spec.from)) / 5.0
@@ -233,7 +236,7 @@ func _turn(u: Warship) -> void:
 	# 後座：退回去、再推回原位，砲口跟著動；整個過程仰角與方向都不變（主人 2026-12-29：開砲後不用把砲管往下）
 	for g: String in ["main_f", "main_a"]:
 		u.aim(g, u.global_transform * Vector3(300, 0, 20), deg_to_rad(18.0))
-	for i in 60 * 30: u._tick(1.0 / 30.0)
+	for i in laying * 30: u._tick(1.0 / 30.0)
 	for m: Warship.Mount in u.mounts:
 		if m.kind != "main": continue
 		if not u.laid(m): bad.append("%s 沒有抬到 18 度" % m.key)
@@ -252,7 +255,7 @@ func _turn(u: Warship) -> void:
 		for i in 40: u._tick(1.0 / 30.0)
 		if absf(m.barrels[0].position.z) > 0.01: bad.append("%s 後座沒有推回原位" % m.key)
 	for g: String in u.batteries: u.rest(g)
-	for i in 60 * 30: u._tick(1.0 / 30.0)
+	for i in laying * 30: u._tick(1.0 / 30.0)
 	for m in u.mounts:
 		if absf(angle_difference(float(m.spec.mid) + m.bearing, float(m.spec.rest))) > 0.02: bad.append("%s 沒有收回原位" % m.key)
 	_report(bad, "分組瞄準、迴旋速度、後座（仰角不動）、收回", "%d 組，主砲塔每秒 %.1f 度" % [u.batteries.size(), rad_to_deg(speed)])

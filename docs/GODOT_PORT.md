@@ -594,3 +594,14 @@
     - 工作台的語音工具改成三種語言各自一組聲音：`voice_say.py`、`voice_cut.py`、`voice_fit.py` 都認得 `de`／`gb`／`us`，`voice_fit.py` 的卡司可以寫 `de_a+gb_b+us_c`。
   - 測試：`tests/landing-scene.gd` 加 `--case=navy`（隨機挑目標、背景的艦砲）、`--case=story`（戰場曲什麼時候進來、砲彈落點、鏡頭不跟著砲彈跑、砲聲與爆炸聲有沒有跟著火光、近失彈後的耳鳴、岸砲拍不拍得到、對話、合併繪製）；`tests/ruins.gd` 多查場景物件有沒有多畫。
   - 未測試：手機實機的幀數與觀感。
+- **2026-12-30 第三艘戰艦：內華達號**（主人：「我打算再做一艘同樣規格的 湊齊英 美 德的戰艦 這樣開場就能讓他們各說各的」「好 就用內華達號」）
+  - 做的是 1944 年 6 月 6 日猶他灘外的樣子。**只有模型，還沒放進開場與戰場**，主人看過工作台再決定。
+  - 檔案：船身、主砲塔、五吋砲塔在 `tools/blender/ships_nevada.py`，會動的小東西在 `ships_nevada_guns.py`，兩支都由 `ships.py` 匯出。重新產生的指令和另外兩艘一樣：
+    - 小版：`blender --background --python abendrot-godot/tools/blender/ships.py`，再 `godot --headless --path abendrot-godot -s tools/import_flora.gd -- ships`
+    - 參戰版：前一行加 `-- --fine`，再 `godot --headless --path abendrot-godot -s tools/import_warships.gd`、`-s tools/bake_aim.gd -- nevada`
+  - 大小：參戰版 78 公尺、43,947 面、45 個部位、69 座會動的；小版整艘 24,896 面。
+  - 主砲前後各一座三聯裝、中間兩座雙聯裝，是第一艘砲塔不只一種的船。零件表用 `alt`、匯入表用 `twin`、`battleship.gd` 的 `CLASSES` 用 `twin` 寫哪幾座不一樣；副砲塔有幾座、哪幾座朝船尾也改成各船自己寫。`warships.gd` 的 `_salvo()` 還是照每座砲管一樣多在算，排她進開場時要改用 `ship.bores(i)`。
+  - 根據：位置與高度量自美國海軍造船局 1944 年 10 月的迷彩圖，外觀照 1944 年 5 月 14 日、6 月 6 日、9 月 17 日的照片，塗裝是當時的 Measure 22（下半海軍藍、上半霧灰、甲板漆成深藍灰）。網址寫在兩支腳本的檔頭。
+  - 估的：水線以下的形狀、單舵與螺旋槳的大小、20 公厘砲每一門的位置（總數兩個來源寫 38 與 40，取 40）、門窗櫃子、雷達天線的邊長、40 公厘與指揮儀的迴旋速度。彈射器上的 OS2U 是照編制放的，諾曼第那幾天她的飛行員改飛岸上的噴火式。
+  - 主砲迴旋照實砲每秒 2 度，是三艘裡最慢的，轉半圈要 90 秒。`tests/warship.gd` 原本固定等 45 秒，改成比每秒 4 度慢的船照比例加長；俾斯麥號、羅德尼號等的時間不變。
+  - 未測試：手機實機的幀數與觀感；和另外兩艘一起放進開場的繪製次數。
