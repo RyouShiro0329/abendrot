@@ -1,64 +1,246 @@
 {
  "parts": {
   "cmd": {
-   "permit": {"de": "Feuererlaubnis!", "en": "Permission granted!"},
-   "how_long": {"de": "Wie lange noch?", "en": "How much longer?"}
+   "permit": {
+    "de": "Feuererlaubnis!"
+   },
+   "_1": {
+    "de": "Hier Kommandant. Kurs und Fahrt beibehalten."
+   }
   },
   "gun": {
-   "ready": {"de": "Alle Türme klar. Frage Feuererlaubnis?", "en": "All turrets ready. Permission to open fire?"},
-   "fire_1": {"de": "Vollsalve! Feuer!", "en": "Full salvo! Fire!"},
-   "correct": {"de": "Fünfzig zurück. Nachladen!", "en": "Down fifty. Reload!"},
-   "ten": {"de": "Zehn Sekunden!", "en": "Ten seconds!"},
-   "fire_2": {"de": "Geladen! Feuer!", "en": "Loaded! Fire!"}
+   "ready": {
+    "de": "Batterie ist feuerbereit! Frage Feuererlaubnis?"
+   },
+   "fire_1": {
+    "de": "Vollsalve — feuern!"
+   },
+   "correct": {
+    "de": "Eins zurück!"
+   },
+   "fire_2": {
+    "de": "Salve — feuern!"
+   },
+   "rapid": {
+    "de": "Gut schnell!"
+   }
   },
-  "rod": {
-   "rodney": {"de": "Rodney, alle neun Rohre, Feuer!", "en": "Rodney! Nine-gun broadside! Shoot!"},
-   "loading": {"de": "Rodney lädt noch! Dreißig Sekunden!", "en": "Rodney, still loading! Thirty seconds!"}
+  "plot": {
+   "splash": {
+    "de": "Achtung — Aufschlag!"
+   },
+   "loaded": {
+    "de": "Alle Türme geladen und gesichert!"
+   }
   },
-  "obs": {
-   "splash": {"de": "Achtung! Aufschlag!", "en": "Stand by. Splash!"},
-   "spot_1": {"de": "Ziel eins: Volltreffer! Ziel zwei: fünfzig zu weit.", "en": "Target one, direct hit! Target two, fifty over!"},
-   "battery": {"de": "Mündungsfeuer! Küstenbatterie schießt auf die Boote!", "en": "Muzzle flash! Shore battery's firing on the boats!"},
-   "boat_hit": {"de": "Ein Boot getroffen. Die anderen fahren weiter.", "en": "We lost a boat! All others, keep moving!"},
-   "straddle": {"de": "Salve deckend!", "en": "Straddle!"},
-   "spot_2": {"de": "Treffer! Ziel zwei vernichtet!", "en": "Direct hit! Target two destroyed!"}
+  "spot": {
+   "_1": {
+    "de": "Hier Vormars, ich beobachte."
+   },
+   "over": {
+    "de": "Weit!"
+   },
+   "straddle": {
+    "de": "Deckend!"
+   },
+   "hit": {
+    "de": "Treffer!"
+   }
+  },
+  "rgun": {
+   "rod_ready": {
+    "en": "Ready to open fire, sir."
+   },
+   "rod_fire": {
+    "en": "Broadsides. Shoot!"
+   }
+  },
+  "rcap": {
+   "rod_open": {
+    "en": "Very well, open fire."
+   },
+   "_1": {
+    "en": "Hold her steady on this course."
+   }
+  },
+  "rspot": {
+   "_1": {
+    "en": "Watching the fall of shot."
+   },
+   "rod_straddle": {
+    "en": "Good straddle!"
+   }
+  },
+  "rlook": {
+   "boat_hit": {
+    "en": "One landing craft hit! The rest are still going in!"
+   }
+  },
+  "ntur": {
+   "nev_ready": {
+    "en": "All turrets, manned and ready."
+   }
+  },
+  "nplot": {
+   "nev_plot": {
+    "en": "Plot ready. On target."
+   }
+  },
+  "ngun": {
+   "nev_fire": {
+    "en": "Commence firing, commence firing!"
+   }
+  },
+  "nplane": {
+   "nev_hit": {
+    "en": "First salvo, a direct hit. Target destroyed!"
+   }
+  },
+  "nlook": {
+   "battery": {
+    "en": "Gun flashes! Shore battery opened fire!"
+   }
   }
  },
- "speaks": {"de": [ "German", "de" ], "gb": [ "English", "en" ], "us": [ "English", "en" ]},
- "film": {"cmd": "de", "gun": "de", "rod": "gb", "obs": "us"},
- "cap": {"cmd": 150, "gun": 260, "rod": 140, "obs": 340},
+ "speaks": {
+  "de": [
+   "German",
+   "de"
+  ],
+  "gb": [
+   "English",
+   "en"
+  ],
+  "us": [
+   "English",
+   "en"
+  ]
+ },
+ "film": {
+  "cmd": "de",
+  "gun": "de",
+  "plot": "de",
+  "spot": "de",
+  "rgun": "gb",
+  "rcap": "gb",
+  "rspot": "gb",
+  "rlook": "gb",
+  "ntur": "us",
+  "nplot": "us",
+  "ngun": "us",
+  "nplane": "us",
+  "nlook": "us"
+ },
+ "cap": {
+  "cmd": 150,
+  "gun": 260,
+  "plot": 170,
+  "spot": 170,
+  "rgun": 140,
+  "rcap": 140,
+  "rspot": 130,
+  "rlook": 140,
+  "ntur": 110,
+  "nplot": 110,
+  "ngun": 110,
+  "nplane": 150,
+  "nlook": 130
+ },
  "voice": {
   "de": {
-   "c": {
-    "cmd": {"design": "Native German speaker, male admiral about sixty-five years old, very low gravelly weathered voice, calm and restrained, speaking slowly and quietly into a microphone with long pauses, grave, sincere, no shouting."},
-    "gun": {"like": "de_gun.ogg", "says": "Hier Artillerieoffizier. Die Türme sind geladen, die Werte sind gerechnet. Wir liegen ruhig im Kurs und haben das Ziel klar im Glas. Ich melde mich, sobald die erste Salve unterwegs ist.", "from": "Native German speaker, a man of about thirty, naval officer. Bright firm youthful male voice with a hard metallic edge, brisk disciplined tempo, confident, speaking into a microphone, not shouting."}
+   "n": {
+    "cmd": {
+     "like": "de_c_cmd.ogg",
+     "says": "Feuererlaubnis! ... Wie lange noch?",
+     "who": "俾斯麥號艦長（主人選的）"
+    },
+    "gun": {
+     "like": "de_gun.ogg",
+     "says": "Hier Artillerieoffizier. Die Türme sind geladen, die Werte sind gerechnet. Wir liegen ruhig im Kurs und haben das Ziel klar im Glas. Ich melde mich, sobald die erste Salve unterwegs ist.",
+     "from": "Native German speaker, a man of about thirty, naval officer. Bright firm youthful male voice with a hard metallic edge, brisk disciplined tempo, confident, speaking into a microphone, not shouting.",
+     "who": "俾斯麥號槍砲官（主人選的）"
+    },
+    "plot": {
+     "like": "de_plot.ogg",
+     "says": "Hier Artillerieoffizier. Die Türme sind geladen, die Werte sind gerechnet. Wir liegen ruhig im Kurs und haben das Ziel klar im Glas. Ich melde mich, sobald die erste Salve unterwegs ist.",
+     "from": "Native German speaker, a man of about thirty-eight, naval gunnery officer. Lean dry male tenor-baritone voice, crisp and precise, quick clipped delivery, cool and matter-of-fact. Normal speaking pitch for a man, not shouting.",
+     "who": "俾斯麥號計算室"
+    },
+    "spot": {
+     "like": "de_spot.ogg",
+     "says": "Hier Vormars. Die Sicht ist gut, über dem Strand steht Rauch. Ich sehe beide Stellungen deutlich im Glas. Ich melde jeden Einschlag, sobald die Säulen stehen.",
+     "from": "Native German speaker, a man of about twenty-four, navy lookout high up in the foretop. Light, slightly hoarse young male tenor, keen and quick, raises his voice against the wind, clear articulation. Normal speaking pitch for a man, not shrill.",
+     "who": "俾斯麥號觀測員"
+    }
    }
   },
   "gb": {
-   "b": {
-    "rod": {"like": "gb_lewis.ogg", "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything."}
+   "n": {
+    "rcap": {
+     "like": "gb_lewis.ogg",
+     "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything.",
+     "who": "羅德尼號艦長（主人選的）"
+    },
+    "rgun": {
+     "like": "gb_george.ogg",
+     "says": "Gunnery officer here. All three turrets are bearing, and the director is on the target. We have a steady course and a good range. I shall report as soon as the guns are ready.",
+     "who": "羅德尼號砲術軍官"
+    },
+    "rspot": {
+     "like": "gb_daniel.ogg",
+     "says": "Spotting officer here. I have the target clear in my glass, with some smoke drifting across it. I'll give you the fall of shot as soon as the splashes stand up.",
+     "who": "羅德尼號觀測官"
+    },
+    "rlook": {
+     "like": "gb_fable.ogg",
+     "says": "Starboard lookout here. The landing craft are well past us now, going straight in for the beach. There's a lot of splashes about them, but they're keeping their line.",
+     "who": "羅德尼號瞭望"
+    }
    }
   },
   "us": {
-   "c": {
-    "obs": {"design": "Native American English speaker with a clear General American accent, male spotter pilot about forty-five, low calm laconic voice, flat professional radio talk, never excited."}
+   "n": {
+    "ngun": {
+     "like": "us_c_obs.ogg",
+     "says": "Stand by. Splash! ... Target one, direct hit! Target two, fifty over! ... Muzzle flash! Shore battery's firing on the boats! ... We lost a boat! All others, keep moving! ... Straddle! ... Direct hit! Target two destroyed!",
+     "who": "內華達號槍砲官（主人選的）"
+    },
+    "nplane": {
+     "like": "us_spare_1.ogg",
+     "says": "This is your spotter, two miles off the beach at three thousand feet. Visibility is fair, some smoke over the target. I can see both guns, and I'll call your fall of shot. Standing by.",
+     "from": "Native American English speaker with a Texas drawl, a man of about thirty-five, pilot. Rough warm nasal male baritone, relaxed but alert, normal male speaking pitch, not shouting.",
+     "who": "內華達號校射機"
+    },
+    "nlook": {
+     "like": "us_spare_2.ogg",
+     "says": "This is your spotter, two miles off the beach at three thousand feet. Visibility is fair, some smoke over the target. I can see both guns, and I'll call your fall of shot. Standing by.",
+     "from": "Native American English speaker, General American accent, a man of about twenty-eight, navy spotter pilot. Bright youthful but clearly male voice, quick and alert, talking briskly into a throat microphone, normal male speaking pitch, not shouting.",
+     "who": "內華達號瞭望"
+    },
+    "ntur": {
+     "like": "us_tur.ogg",
+     "says": "Turret one here. Powder and projectiles are up, and all three guns are loaded. The crew is standing by, and we're ready any time you are.",
+     "from": "Native American English speaker with a Brooklyn, New York accent, a man of about thirty, navy turret captain. Thick, husky, chesty male baritone, tough and matter-of-fact, speaking over a ship's telephone, normal male speaking pitch, not shouting.",
+     "who": "內華達號砲塔"
+    },
+    "nplot": {
+     "like": "us_plot.ogg",
+     "says": "Main battery plot here. Range and bearing are matching up nicely, and the solution is steady. I have both batteries on the same target, and I'm standing by for your order.",
+     "from": "Native American English speaker, General American accent with a slight New England touch, a man of about forty, navy fire control officer. Dry, precise, rather nasal male tenor, unhurried and exact, speaking over a ship's telephone, normal male speaking pitch, not shouting.",
+     "who": "內華達號計算室"
+    }
    }
   }
  },
  "take": {
   "de": {
-   "c": {"cmd": 2, "gun": 2}
+   "n": {}
   },
   "gb": {
-   "b": {"rod": 1}
+   "n": {}
   },
   "us": {
-   "c": {"obs": 1}
+   "n": {}
   }
- },
- "spare": {
-  "us_spare_1.ogg": {"says": "This is your spotter, two miles off the beach at three thousand feet. Visibility is fair, some smoke over the target. I can see both guns, and I'll call your fall of shot. Standing by.", "from": "Native American English speaker with a Texas drawl, a man of about thirty-five, pilot. Rough warm nasal male baritone, relaxed but alert, normal male speaking pitch, not shouting."},
-  "us_spare_2.ogg": {"says": "This is your spotter, two miles off the beach at three thousand feet. Visibility is fair, some smoke over the target. I can see both guns, and I'll call your fall of shot. Standing by.", "from": "Native American English speaker, General American accent, a man of about twenty-eight, navy spotter pilot. Bright youthful but clearly male voice, quick and alert, talking briskly into a throat microphone, normal male speaking pitch, not shouting."},
-  "de_spare_1.ogg": {"says": "Hier Artillerieoffizier. Die Türme sind geladen, die Werte sind gerechnet. Wir liegen ruhig im Kurs und haben das Ziel klar im Glas. Ich melde mich, sobald die erste Salve unterwegs ist.", "from": "Native German speaker, a man of about thirty-eight, naval gunnery officer. Lean dry male tenor-baritone voice, crisp and precise, quick clipped delivery, cool and matter-of-fact. Normal speaking pitch for a man, not shouting."}
  }
 }
