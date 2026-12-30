@@ -240,13 +240,29 @@
  },
  "take": {
   "de": {
-   "n": {}
+   "n": {
+    "cmd": 1,
+    "gun": 1,
+    "plot": 4,
+    "spot": 1
+   }
   },
   "gb": {
-   "n": {}
+   "n": {
+    "rcap": 1,
+    "rgun": 1,
+    "rlook": 2,
+    "rspot": 1
+   }
   },
   "us": {
-   "n": {}
+   "n": {
+    "ngun": 1,
+    "nlook": 1,
+    "nplane": 1,
+    "nplot": 2,
+    "ntur": 2
+   }
   }
  },
  "show": [
