@@ -69,9 +69,9 @@ static func place(kit: String, key: String) -> Vector3:
 
 static var _fused := {}
 
-## 把幾個不會各自動的部位接成一個網格（原點是第一個部位的原點）：戰場上少畫很多次。做過的留著共用
-static func fused(kit: String, keys: Array) -> ArrayMesh:
-	var name := kit + "/" + "+".join(keys)
+## 把幾個不會各自動的部位接成一個網格（原點是第一個部位的原點）：戰場上少畫很多次。做過的留著共用。open＝車長艙門打開的樣子
+static func fused(kit: String, keys: Array, open := false) -> ArrayMesh:
+	var name := kit + "/" + "+".join(keys) + ("/open" if open else "")
 	if _fused.has(name):
 		return _fused[name]
 	var all := []
@@ -79,7 +79,7 @@ static func fused(kit: String, keys: Array) -> ArrayMesh:
 	for p: Array in KITS[kit]:
 		if not keys.has(p[0]):
 			continue
-		var part := mesh(p[1]).surface_get_arrays(0)
+		var part := mesh(p[1] + ("_open" if open and p[0] == "hatch" else "")).surface_get_arrays(0)
 		var off := place(kit, p[0]) - home
 		var points: PackedVector3Array = part[Mesh.ARRAY_VERTEX]
 		if off != Vector3.ZERO:

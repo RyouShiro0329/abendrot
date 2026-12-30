@@ -1,4 +1,4 @@
-# 人物圖集：先做高細節的 3D 人，再從八個方位、幾排仰角拍成 2D（主人 2026-12-30：「做成3d然後轉八方向2d」）。3D 模型只拿來拍照，不進遊戲。
+# 人物圖集：先做高細節的 3D 人，再從八個方位（TURNS 可以加倍）、幾排仰角拍成 2D（主人 2026-12-30：「做成3d然後轉八方向2d」）。3D 模型只拿來拍照，不進遊戲。
 # 用法：blender --background --factory-startup --python abendrot-godot/tools/blender/people.py -- --mh=底稿資料夾 [--cache=暫存資料夾] [us_tanker gb_tanker raf_pilot]
 #   → assets/people/<名稱>.png（圖集）與 people.json（各級的位置），接著 godot --headless --path abendrot-godot --import
 # 底稿：MakeHuman 的 hm08 基礎網格、變形檔、骨架權重，CC0（檔頭寫明 2020 年 9 月釋出）。取自 Blender 擴充 MPFB 2.0.18 的 data 資料夾：
@@ -21,12 +21,12 @@ def main():
         for o in list(bpy.data.objects): bpy.data.objects.remove(o)
         t = time.time(); who = importlib.import_module(name); st = photo.Stage(); who.make(opt['mh'], st); st.build(); faces = sum(len(i[1]) for i in st.items); fr = []
         for el in who.ROWS:
-            fr.append([photo.shoot(k * 45, el, who.CENTRE, who.SIZE, os.path.join(wear.CACHE[0], '_photo.exr')) for k in range(8)])
+            turns = getattr(who, 'TURNS', 8); fr.append([photo.shoot(k * 360 / turns, el, who.CENTRE, who.SIZE, os.path.join(wear.CACHE[0], '_photo.exr')) for k in range(turns)])
         for r, el in zip(fr, who.ROWS):
             for s in r:
                 photo.trim(s, who.CENTRE[1], el, who.BELT - .075); s['rgb'] = photo.develop(s); s['far'] = photo.develop(s, .66); e = s['part']; edge = [int((q > 0).sum()) for q in (e[0], e[-1], e[:, 0], e[:, -1])]
                 if edge[0] or edge[2] or edge[3]: print('注意：%s 超出畫面' % name, edge)
-        info = photo.pack(fr, who.ROWS, who.SIZE, os.path.join(OUT, name + '.png'), WEIGHT); info.update(belt=who.BELT, centre=list(who.CENTRE), frame=list(who.SIZE), lean=list(who.LEAN)); data[name] = info
+        info = photo.pack(fr, who.ROWS, who.SIZE, os.path.join(OUT, name + '.png'), WEIGHT, levels=getattr(who, 'LEVELS', photo.LEVELS)); info.update(belt=who.BELT, centre=list(who.CENTRE), frame=list(who.SIZE), lean=list(who.LEAN), turns=turns); data[name] = info
         print('%s：%d 個零件、%d 面，圖集 %d×%d，%d KB，%d 秒' % (name, len(st.items), faces, *info['size'], os.path.getsize(os.path.join(OUT, name + '.png')) // 1024, time.time() - t))
     json.dump(data, open(book, 'w'), separators=(',', ':'), sort_keys=True)
 

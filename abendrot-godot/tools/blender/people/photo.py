@@ -110,17 +110,17 @@ def png(path, a):
     ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d)); z = zlib.compress(b''.join(out), 9)
     open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, {3: 2, 4: 6}[c], 0, 0, 0)) + ch(b'IDAT', z) + ch(b'IEND', b''))
 
-def pack(frames, rows, size, path, weight, span=.55):
+def pack(frames, rows, size, path, weight, span=.55, levels=LEVELS):
     """frames[仰角排][方位]＝shoot 的結果。圖集一格：紅＝色票編號、綠＝法線（橫 16 × 直 16）、藍＝深度（±span 公尺）、透明＝零件編號 ×32（0＝空的）。
     色票排在圖集最下面一列。回傳給遊戲用的資料"""
     cells = []; info = []; y0 = 0; ncol = len(frames[0]); widths = []
-    for ppm in LEVELS:
+    for ppm in levels:
         k = FINE // ppm; w, h = (round(s * FINE) // k for s in size); lv = []
         far = ppm < 40; vote = {k: v * (FAR.get(k, 1.) if far else 1.) for k, v in weight.items()}
         for r in frames: lv.append([tidy(*shrink(s, s['far' if far else 'rgb'], ppm, vote)) for s in r])
         cells.append(lv); info.append([0, y0, w, h, ppm]); widths.append(w * ncol); y0 += h * len(rows)
     W = (max(widths) + 3) // 4 * 4; W = max(W, PALETTE + 1); x = y = 0; info = []; shelf = 0; H = 0; place = []
-    for lv, ppm in zip(cells, LEVELS):                       # 最大的一級占滿寬度，小的往右邊排
+    for lv, ppm in zip(cells, levels):                       # 最大的一級占滿寬度，小的往右邊排
         h, w = lv[0][0][0].shape; bw, bh = w * ncol, h * len(rows)
         if x + bw > W: x = 0; y += shelf; shelf = 0
         info.append([x, y, w, h, ppm]); x += bw; shelf = max(shelf, bh); H = y + shelf

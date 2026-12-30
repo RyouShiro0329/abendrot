@@ -71,7 +71,7 @@ func _aim(az: float, el: float, back: float) -> void:
 	var e := deg_to_rad(el)
 	view.camera.far = back + 300.0
 	if kit.has("glass"):         # 遠的時候網點比人還大，再鏤空一點
-		kit.glass.material_override.set_shader_parameter("ghost", DevArgs.number("glass", 0.8 if back < 12.0 else 0.94))
+		kit.glass.material_override.set_shader_parameter("ghost", DevArgs.number("glass", 0.9 if back < 12.0 else 0.95))
 	view.camera.look_at_from_position(mid + Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e)) * back, mid)
 
 func _snap(crop: Vector2i, zoom: int) -> Image:

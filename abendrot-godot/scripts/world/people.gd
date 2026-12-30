@@ -6,8 +6,7 @@ extends MeshInstance3D
 ## 掛著的東西轉了、傾斜了，挑圖與影子都會跟著對。
 
 const DIR := "res://assets/people/"
-const TURN := PI / 4
-const STICK := deg_to_rad(5.0)      # 超過兩格中線這麼多才換方向；兩排仰角之間用一半
+const STICK := 0.11                 # 超過兩格中線多少才換圖（占一格的幾成）：剛好在中線上時才不會來回抖
 
 ## 誰坐在哪裡：掛在哪個部位、皮帶的位置（那個部位的座標，公尺）、面向（度，正的是往左）、大小
 const SEATS := {
@@ -24,6 +23,7 @@ var ident: ShaderMaterial
 
 var _middle := Vector3.ZERO         # 圖中央（從皮帶量）
 var _rows := PackedFloat32Array()
+var _turns := 8                     # 一圈拍幾個方位
 var _dir := -1
 var _row := 0
 
@@ -53,14 +53,15 @@ func _dress(who: String, mark: Variant) -> void:
 	for l: Array in d.levels:
 		boxes.append(Vector4(l[0], l[1], l[2], l[3]))
 		ppm.append(l[4])
-	var el := Vector3.ZERO
-	var lean := Vector3.ZERO
+	var el := PackedFloat32Array()
+	var lean := PackedFloat32Array()
+	_turns = int(d.get("turns", 8))
 	for i in d.rows.size():
-		el[i] = deg_to_rad(d.rows[i])
-		lean[i] = deg_to_rad(d.lean[i])
+		el.append(deg_to_rad(d.rows[i]))
+		lean.append(deg_to_rad(d.lean[i]))
 		_rows.append(el[i])
 	_middle = Vector3(d.centre[0], d.centre[1] - d.belt, d.centre[2])
-	var same := {"atlas": load(DIR + who + ".png"), "levels": boxes, "ppm": ppm, "row_el": el, "row_lean": lean, "rows": _rows.size(), "frame": Vector2(d.frame[0], d.frame[1]), "centre": _middle, "span": d.span, "pal_y": d.size[1] - 1}
+	var same := {"atlas": load(DIR + who + ".png"), "levels": boxes, "ppm": ppm, "row_el": el, "row_lean": lean, "rows": _rows.size(), "turns": _turns, "frame": Vector2(d.frame[0], d.frame[1]), "centre": _middle, "span": d.span, "pal_y": d.size[1] - 1}
 	for k: String in same:
 		surface.set_shader_parameter(k, same[k])
 		ident.set_shader_parameter(k, same[k])
@@ -91,12 +92,13 @@ func _process(_dt: float) -> void:
 	var v := global_transform.affine_inverse() * cam.global_position - _middle
 	var az := atan2(v.x, v.z)
 	var up := atan2(v.y, Vector2(v.x, v.z).length())
+	var turn := TAU / _turns
 	var d := _dir
-	if d < 0 or absf(angle_difference(d * TURN, az)) > TURN / 2 + STICK:
-		d = posmod(roundi(az / TURN), 8)
+	if d < 0 or absf(angle_difference(d * turn, az)) > turn * (0.5 + STICK):
+		d = posmod(roundi(az / turn), _turns)
 	var r := _row
 	for i in _rows.size():
-		if absf(_rows[i] - up) + STICK < absf(_rows[r] - up):
+		if absf(_rows[i] - up) + STICK * absf(_rows[i] - _rows[r]) < absf(_rows[r] - up):
 			r = i
 	if d != _dir or r != _row:
 		_dir = d

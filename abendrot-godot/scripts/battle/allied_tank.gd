@@ -3,6 +3,7 @@ extends Node3D
 ## 一輛跟著登陸艇上岸的友軍戰車（雪曼、邱吉爾）。開下跳板 → 繞過障礙物開到堤腳 → 停在那裡對灘頭工事開火（主人 2026-12-30：「戰車開到堤腳支援」）。
 ## 傷害很低，打不垮任何一座工事；會被打壞，殘骸留在原地擋路、擋砲彈，座機可以躲在後面。往內陸推進留給拆掉岸砲之後的盟軍登陸（T-023）。
 ## 不是單位（Unit）：敵人的 AI 只認得座機。擋路與中彈當成場景物件（world/game_map.gd 的 add_prop，車子開到哪登記就跟到哪）；敵人什麼時候轉過來打它在 battle/allied_armour.gd。
+## 車長平常探頭出來看路（world/people.gd 的 2D 人物，主人 2026-12-30 點頭），車子一被打到就縮進去關上艙門，過一陣子才再出來。
 ## 模型的組法在 world/allies.gd；原點在履帶底的正中央，車頭朝 +Z。
 
 ## 每一種車：耐久、砂灘上每秒幾公尺（真車越野每小時 20～25、13 公里，鬆砂再打折）、每秒轉幾弧度、裝填幾秒、砲彈打在工事上扣多少、停車時離堤腳幾公尺
@@ -29,6 +30,8 @@ const SHED := 26.0               # 開上沙灘幾公尺後把涉水筒炸掉（
 const TRACK := 1.5               # 每幾公尺壓一段履帶印
 const WIDE := 1.75               # 繞障礙物時，車子算多寬（半徑）
 const COLOR := 0x4f523a
+const DUCK := Vector2(6.0, 11.0)      # 被打到之後，車長躲在裡面幾秒
+const SEEN := 110.0              # 鏡頭多遠以內才畫車長：再遠只剩一兩格
 
 var kit := ""
 var boat: LandingCraft
@@ -61,6 +64,9 @@ var _roll := 0.0
 var _mark := 0.0                 # 離上一段履帶印多遠
 var _burn := 0.0
 var _idle := 0.0                 # 停著沒目標多久了
+var _ident: ShaderMaterial
+var _crew: People                # 車長
+var _duck := 0.0                 # 還要躲幾秒
 
 static var _surface: ShaderMaterial
 
@@ -71,17 +77,22 @@ func _init(what: String) -> void:
 		_surface = ShaderMaterial.new()
 		_surface.shader = Gfx.UNIT_SHADER
 	var ident := Gfx.ident_material(Gfx.next_obj(), 0.0)
+	_ident = ident
 	var parts: Array = []
 	for g: String in GROUPS[kit]:
 		parts.append_array(GROUPS[kit][g])
-	_whole = _skin(self, Allies.fused(kit, parts), ident)
+	_whole = _skin(self, Allies.fused(kit, parts, true), ident)
 	_nodes.hull = _skin(self, Allies.fused(kit, GROUPS[kit].hull), ident)
-	_nodes.tur = _skin(_nodes.hull, Allies.fused(kit, GROUPS[kit].tur), ident)
+	_nodes.tur = _skin(_nodes.hull, Allies.fused(kit, GROUPS[kit].tur, true), ident)
 	_nodes.tur.position = Allies.place(kit, "tur")
 	_nodes.gun = _skin(_nodes.tur, Allies.fused(kit, GROUPS[kit].gun), ident)
 	_nodes.gun.position = Allies.place(kit, "gun") - Allies.place(kit, "tur")
 	_nodes.trunk = _skin(_nodes.hull, Allies.fused(kit, GROUPS[kit].trunk), ident)
 	_nodes.hull.visible = false
+	var top := Node3D.new()          # 還在船上時砲塔不是單獨的模型：車長坐在砲塔原本的位置
+	top.position = Allies.place(kit, "tur")
+	_whole.add_child(top)
+	_crew = People.seat(kit, {"tur": top}, ident)
 	_gun_home = _nodes.gun.position
 	_muzzle = _nodes.gun.mesh.get_aabb().end.z
 	_reload = randf_range(1.0, 4.0)
@@ -113,6 +124,7 @@ func roll_off() -> void:
 	state = "roll"
 	_nodes.hull.visible = true
 	_whole.queue_free()
+	_crew = People.seat(kit, _nodes, _ident)
 	yaw = boat.rotation.y
 	position = Vector3(boat.position.x, 0, boat.position.z + DECK_Z)
 	var gate := Vector2(position.x, boat.position.z + LandingCraft.BOW + LandingCraft.RAMP + 3.4)
@@ -161,6 +173,7 @@ func step(dt: float) -> void:
 				_go(Vector2(position.x, position.z), to)
 	_stand(dt)
 	_fight(dt)
+	_look_out(dt)
 	var near: float = global_position.distance_to(Sound.i.listener)
 	if near < 90.0:
 		Sound.i.engine(get_instance_id(), "diesel", 0.3 + 0.35 * speed / DATA[kit].speed, 0.62 + 0.4 * speed / DATA[kit].speed, position, dt)
@@ -306,6 +319,25 @@ func _shoot(at: Vector3) -> void:
 	Gunfire.sound(m, Gunfire.LIGHT)
 
 # ---- 挨打 ----
+
+## 被打到了（battle/combat.gd 的 hit_prop 呼叫）：車長縮進去，關上艙門
+func duck() -> void:
+	if _duck <= 0.0:
+		_hatch(false)
+	_duck = randf_range(DUCK.x, DUCK.y)
+
+func _look_out(dt: float) -> void:
+	if _duck > 0.0:
+		_duck -= dt
+		if _duck <= 0.0:
+			_hatch(true)
+	_crew.visible = _duck <= 0.0 and global_position.distance_to(battle.view.camera.global_position) < SEEN
+
+func _hatch(open: bool) -> void:
+	var tur: MeshInstance3D = _nodes.tur
+	tur.mesh = Allies.fused(kit, GROUPS[kit].tur, open)
+	(tur.get_node("Ident") as MeshInstance3D).mesh = tur.mesh
+	_crew.visible = open
 
 ## 上了沙灘：登記成擋路、打得到的東西
 func _enlist() -> void:

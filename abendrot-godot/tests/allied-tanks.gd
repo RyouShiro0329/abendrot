@@ -33,7 +33,7 @@ func _drive() -> void:
 	var aim := 0.0                     # 開火時砲管和目標差幾度
 	var fired := {}
 	var trunk_bad := 0
-	while t < TIME and not (t > 40.0 and a.tanks.all(func(k: AlliedTank) -> bool: return k.state == "hold") and a.tanks.reduce(func(sum: int, k: AlliedTank) -> int: return sum + k.shots, 0) >= 12):
+	while t < TIME and not (t > 40.0 and a.tanks.all(func(k: AlliedTank) -> bool: return k.state == "hold") and a.tanks.reduce(func(sum: int, k: AlliedTank) -> int: return sum + k.shots, 0) >= 24):
 		await process_frame
 		t += 1.0 / 30.0
 		bt.ai.grace = 1e9              # 這一段只看它們怎麼開、怎麼打
@@ -66,6 +66,10 @@ func _drive() -> void:
 				var gun: Node3D = tank._nodes.gun
 				aim = maxf(aim, rad_to_deg(gun.global_basis.z.angle_to(Arsenal.launch(gun.global_position, tank.mark, AlliedTank.SHELL))))
 				trunk_bad += int(tank._nodes.has("trunk") and absf(tank._tur) > 1.25)
+	for f in 60:                       # 不再開火，等還在飛的砲彈落地才算中幾發
+		await process_frame
+		for tank: AlliedTank in a.tanks:
+			tank._reload = 99.0
 	var lost := mine.filter(func(k: Variant) -> bool: return not is_instance_valid(k) or not k.alive())
 	var ok := mine.filter(func(k: Variant) -> bool: return is_instance_valid(k) and k.alive())
 	say(lost.size() == 1 and ok.size() >= 3, "開場跟著來的戰車：除了隨船沉掉的那一輛，全部上岸", "上岸 %d 輛、隨船沉掉 %d 輛" % [ok.size(), lost.size()])
@@ -144,8 +148,17 @@ func _fight() -> void:
 	bt.player.pos = was
 	# 機槍打不穿、大砲打得壞
 	bt.map.prop_info[tank._prop].hp = 420.0
+	bt.armour.set_process(false)       # 別的砲先不要來攪和
+	tank._duck = 0.01
+	tank._look_out(0.02)
+	var out: Mesh = tank._nodes.tur.mesh
+	var before: bool = tank._duck <= 0.0
 	bt.combat.hit_prop(tank._prop, tank.center(), 9.0, false)
 	say(is_equal_approx(hp.call(), 420.0), "機槍、機砲打不穿裝甲", "")
+	say(before and not tank._crew.visible and tank._nodes.tur.mesh != out and tank._nodes.tur.get_node("Ident").mesh == tank._nodes.tur.mesh, "　一被打到，車長縮進去、艙門關上", "")
+	tank._look_out(AlliedTank.DUCK.y)
+	say(tank._nodes.tur.mesh == out, "　沒再挨打，過一陣子又探頭出來", "")
+	bt.armour.set_process(true)
 	bt.combat.hit_prop(tank._prop, tank.center(), 150.0, true)
 	say(is_equal_approx(hp.call(), 270.0), "　主砲打得穿，扣耐久", "剩 %.0f" % hp.call())
 	var lost: int = a.lost
