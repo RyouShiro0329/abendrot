@@ -629,3 +629,7 @@
   - 人物圖集（`tools/blender/people.py`）可以每個人各自設方位數 `TURNS`、仰角 `ROWS`、細緻程度 `LEVELS`、切到哪裡 `CUT`、深度範圍 `SPAN`。飛行員 16 方位 5 排；登陸艇船員 8 方位、0～60 度每 15 度一排，全身。`People.SEEN` 以外不畫，`People.inside` 是縮進車裡。
   - 登陸艇的船員：`landing_craft.gd` 的 `CREW`（皮帶的位置），手要對上 `tools/blender/boats.py` 的舵輪與 `gun()` 的握把；改了其中一邊，另一邊要跟著改。船燒起來（`char_black()`）就移除。
   - 友軍戰車的車長：在船上時砲塔不是單獨的模型，坐在 `Allies.place(kit, "tur")` 的位置；`Allies.fused(…, open)` 的 `open` 是艙門打開的版本。
+  - 履帶與輪子：每塊履帶板、輪子、連桿怎麼動寫在網格的 `CUSTOM1`、`CUSTOM2`（`tools/roll_mesh.gd` 的 `SPEC`，尺寸照建模腳本），由頂點著色器搬（`shaders/roll.gdshaderinc`，顏色、編號、影子共用），`units/rolling.gd` 只告訴它左右兩側各走了多遠。不拆節點，所以繪製次數、面數和以前一樣；停著時的外形也一樣（`tests/golden/roll-rest.json`）。
+  - 履帶的速度：同一台機器、沒有顯示卡，8 輛車開著時每幀慢 3～7%、停著慢 0.5～2%（每種只量兩組）；`Rolling` 每輛 3～7 微秒。手機上還沒量。
+  - 履帶已知的缺點：30 幀下車速快時，單節履帶板可能看起來停住或倒走（節距只有 0.12～0.24 公尺），用疏密不規則的泥和亮斑減輕；前輪不會左右轉向；水陸車車尾的螺旋槳不轉。
+  - 按跳過時無線電整個停掉（`landing.gd` 的 `skip()`）：第二輪的口令搬到放跳板的時候之後，下船那個鏡頭跳過，字幕會留到沙灘上，`landing-scene --case=skip --at_scene=walk` 抓到的。

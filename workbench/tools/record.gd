@@ -950,8 +950,8 @@ func do_crew() -> void:
 		_film(mid + Vector3(sin(a) * cos(el), sin(el), cos(a) * cos(el)) * back, mid, 40.0)
 		await process_frame
 
-## 履帶與輪子會轉（units/rolling.gd）：鏡頭貼著車側平行跟，一台幾秒。依序是上岸的雪曼、敵方四種履帶車、半履帶火箭車、六輪卡車、武裝列車
-const ROLL_BY := [["fallbeil", 5.0, 3.6], ["grabwaechter", 4.6, 3.2], ["mob_tg", 6.0, 3.4], ["mob_pz3", 5.4, 3.0], ["mob_tk", 6.0, 3.2], ["emp_opel", 6.6, 3.2]]      # 誰、每秒幾公尺、直走幾秒（之後原地轉或轉彎）
+## 履帶與輪子會轉（units/rolling.gd）：鏡頭貼著車側平行跟，一台幾秒。依序是上岸的雪曼、敵方四種履帶車、半履帶火箭車、輪式觀測車、武裝列車
+const ROLL_BY := [["fallbeil", 5.0, 3.6], ["grabwaechter", 4.6, 3.2], ["mob_tg", 6.0, 3.4], ["mob_pz3", 5.4, 3.0], ["mob_tk", 6.0, 3.2], ["mob_lb", 6.6, 3.2]]      # 誰、每秒幾公尺、直走幾秒（之後原地轉或轉彎）
 func do_roll() -> void:
 	_clear()
 	bt.hud.visible = false
@@ -963,28 +963,27 @@ func do_roll() -> void:
 	bt.hud.visible = false
 	var shermans: Array = bt.armour.tanks.filter(func(k: AlliedTank) -> bool: return k.kit == "sherman")
 	var tank: AlliedTank = shermans[0]
-	while tank.state != "drive" or tank.speed < 1.0:
+	while tank.state != "drive":
+		await process_frame
+	var ramp := tank.position.z
+	while tank.position.z < ramp + 14.0:           # 等它離開跳板、旁邊的船不會擋住鏡頭
 		await process_frame
 	bt.hud.visible = false
 	_roll("roll")
 	for i in 5 * 30:
 		_alongside(tank.global_position, tank.yaw, 5.4, i / 150.0)
 		await process_frame
-	var line: Array[Unit] = []
-	for i in ROLL_BY.size():                    # 一台一台放在空地上，離得夠開，鏡頭裡只有一台
-		var u: Unit = bt.spawn(ROLL_BY[i][0], FIELD.x + 26.0 * i, FIELD.y, 0.0)
-		u.set_meta("actor", true)
-		line.append(u)
-	for i in ROLL_BY.size():
+	for i in ROLL_BY.size():                    # 都在同一塊空地上，演完一台換一台
 		if i == ROLL_BY.size() - 1:             # 列車要先開一段，快輪到它的時候才派
 			bt.events._run("train")
 			bt.ai.set_process(true)
-		var u := line[i]
+		var u: Unit = bt.spawn(ROLL_BY[i][0], FIELD.x, FIELD.y - 6.0, 0.0)
+		u.set_meta("actor", true)
 		var away: float = u.data.get("size", [4.0])[0] if u.data.get("size") is Array else 4.0
 		for f in int((ROLL_BY[i][2] + 1.3) * 30.0):
 			var t := f / 30.0
 			var v: float = ROLL_BY[i][1] * minf(1.0, t / 0.5)
-			var wheeled: bool = ROLL_BY[i][0] == "emp_opel"
+			var wheeled: bool = ROLL_BY[i][0] == "mob_lb"
 			if t > ROLL_BY[i][2]:
 				v = v * 0.5 if wheeled else 0.0
 				u.yaw += (0.35 if wheeled else 0.7) / 30.0
@@ -994,6 +993,8 @@ func do_roll() -> void:
 			_alongside(u.pos, 0.0, 3.6 + away * 0.5, f / ((ROLL_BY[i][2] + 1.3) * 30.0))
 			me.hull().hp = me.hull().max_hp
 			await process_frame
+		u.visible = false
+		u.pos = Vector3(FIELD.x, 0, FIELD.y - 400.0)
 	var tz: ArmoredTrain = bt.events._train
 	if tz == null:
 		print("［roll］派不出列車")
