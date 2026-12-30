@@ -4,12 +4,12 @@
 
 等著挑的：
 
-- **戰艦砲彈落地的爆炸（第二輪）**：「現在的」（遊戲裡的 `impact_0`～`3`）是主人選的分層疊法，再疊上遊戲原本的爆炸聲；甲（`impact_a0`～`a3`）是沒疊的上一版。都由 `abendrot-godot/tools/sound/mix_impact.py` 產生（甲加 `--cand`），錄音全部是 CC0，出處在 `abendrot-godot/assets/sfx/CREDITS.txt`。
+- **搶灘開場的語音**（德文）：不是錄音，也不是照哪個真人的聲音做的。用 Qwen3-TTS 1.7B VoiceDesign（Apache 2.0，https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign ）照文字描述設計出五個虛構的聲線念稿，再加上無線電的窄頻與沙沙聲。只混在工作台的試聽裡，還沒有放進遊戲。
 
 已定案的：
 
 - **搶灘開場的配樂**：2026-12-29 主人聽過三輪十一首候選，選「第一輪齊射那一刻就放戰場曲」，不用另外的曲子。沒選上的剪接表在提交 `4dd59cd` 的 `tools/sound/landing_music.py`。找的過程用程式抓過 Freesound 的搜尋頁，該站 robots.txt 不准（發現後已停）。**之後不要用程式抓 Freesound**：請主人自己開頁面，或改用允許的來源。
-- **戰艦砲彈落地的爆炸（第一輪）**：主人選分層疊起來的那一組。只用炸彈實錄、工程爆破加落石的兩組在提交 `4dd59cd`。
+- **戰艦砲彈落地的爆炸**：第一輪主人選分層疊起來的那一組，只用炸彈實錄、工程爆破加落石的兩組在提交 `4dd59cd`；第二輪疊上遊戲原本的爆炸聲，2026-12-30 主人選疊好的這一版，定案。沒疊的上一版在提交 `e0cf20b` 的 `workbench/cand/`。
 - **戰艦主砲**：2026-12-29 主人選現在用的（實艦錄音與紀錄片兩種疊起來），出處在 `abendrot-godot/assets/sfx/CREDITS.txt`。
 - **大型建築倒塌**：2026-12-28 用大石頭滾下坡、工地磚瓦整堆砸地、重物砸水泥地剪了三組，主人比較後仍選原本的石頭滾落聲（只拿掉腳步聲）。三組的剪法和音檔在提交 `7fd3104` 的 `workbench/cand/building/`，錄音來源（都是 CC0）：https://freesound.org/people/AlanCat/sounds/381645/ 、https://freesound.org/people/xkeril/sounds/703247/ 、https://freesound.org/people/xkeril/sounds/703248/ 。
 - **零件掉到地上**：主人選甲，已搬進遊戲（`thud_0.ogg`、`thud_1.ogg`，剪法在 `abendrot-godot/tools/sound/mix_effects.py`）。

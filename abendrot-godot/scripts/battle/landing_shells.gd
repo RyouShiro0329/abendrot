@@ -1,101 +1,90 @@
 class_name LandingShells
 extends RefCounted
-## 從登陸艇頭上飛過去的艦砲砲彈：從背後的海面飛向岸上，落地炸開。這裡只管怎麼飛、長什麼樣子、什麼聲音。
-## fire()＝開進來時的第一輪：俾斯麥號四發、羅德尼號三發，頭一發直接命中目標，其餘砸在它前面與兩旁。
-## launch()＝打在指定的地方（第二輪用）。落地時呼叫 landed 告訴它是哪一發，打壞什麼由 battle/naval_support.gd 決定。
+## 從登陸艇頭上飛過去的艦砲砲彈：從背後的海面飛向岸上，落地炸開。這裡只管怎麼飛、長什麼樣子、什麼聲音；
+## 打哪裡、打壞什麼由 battle/naval_support.gd 決定（落地時呼叫 landed 告訴它是哪一發）。
+## 用法：每一組齊射 add() 一次（幾根砲管就給幾個落點），最後 launch()。
 ## 鏡頭留在船上，不跟著砲彈跑（主人 2026-12-29：「炮彈飛過去的鏡頭可以改掉」）：人站在船上，看到的就是頭上一道光、一聲呼嘯，然後岸上炸開。
 
 const FLIGHT := 1.25             # 從船尾後方的空中飛到岸上幾秒
-const WAIT := 0.55               # 換到這個鏡頭後幾秒，第一發飛進來
 const LEAD := 0.62               # 呼嘯聲比砲彈早幾秒響：錄音要先由遠而近
-const OFFSETS := [Vector3(0, 0, 0), Vector3(6, 3, 0), Vector3(-5, 5, 0), Vector3(3, 8, 0), Vector3(-9, 2, 0), Vector3(-4, 7, 0), Vector3(-13, 6, 0)]      # 每一發在空中錯開多少
-const AFTER := [0.0, 0.16, 0.3, 0.45, 1.05, 1.2, 1.36]      # 每一發晚幾秒：前四發俾斯麥號，後三發羅德尼號
-const SPREAD := [Vector2(-7, -13), Vector2(12, -9), Vector2(-21, -5), Vector2(4, -19), Vector2(26, -14), Vector2(-34, -11), Vector2(17, -22)]      # 落在工事前面與兩旁多遠
 const LONG := 1.7                # 模型放大：照真的 1.71 公尺畫，幾十公尺外只剩幾個像素
 const FROM := Vector3(3, 21, -30)      # 從船中心的哪個方向飛進來：貼著頭頂過去，才看得到砲彈本身
+const PAIR := 5.0                # 同一座砲塔的砲彈，在空中左右隔多遠：看得出是一發一發的
+const SHIFT := 2.5               # 下一座砲塔的砲彈往旁邊錯開多遠：排在前一座的兩發中間
+const LAYER := 2.6               # 下一座砲塔的砲彈，飛得高多少
 const BANG := "impact"           # 落地的爆炸聲（tools/sound/mix_impact.py）
-const LOUD := [1.5, 0.85, 0.85, 0.85, 1.25, 0.7, 0.7]      # 每一發落地多大聲：兩波的第一發最響，全部一樣大會糊成一片
-const REACH := 170.0             # 岸上的工事離水邊多遠以內才算這一輪的目標
+
+class Shell:
+	var at: Vector3              # 落在哪裡
+	var off: Vector3             # 在空中錯開多少
+	var after: float             # 晚幾秒出現
+	var loud: float              # 落地多大聲
+	var small := false           # 落得遠：塵土少畫一些
+	var node: MeshInstance3D
 
 var battle: Node
 var clock := 0.0
 var landed := Callable()                 # 落地時呼叫，參數＝第幾發
+var shells: Array[Shell] = []
 var _from := Vector3.ZERO
-var _at: Array[Vector3] = []             # 每一發落在哪裡
-var _nodes: Array[MeshInstance3D] = []
-var _after: Array = AFTER
-var _loud: Array = LOUD
-var _whooshes: Array[float] = []         # 還沒播的呼嘯聲：第幾秒播
+var _whooshes: Array[float] = []         # 呼嘯聲：第幾秒播，一組一聲
 var _flown := 0                          # 呼嘯聲播了幾次
 
-## target＝要打的砲廓；沒有就砸在最近的工事前面
-func fire(owner: Node, boat: Vector3, target: Unit) -> void:
-	var x := boat.x
-	battle = owner
-	var forts: Array[Unit] = []
-	for u: Unit in battle.combat.units:
-		if u.alive and Bunkers.PLANS.has(u.scene_file_path.get_file().get_basename()) and absf(u.pos.x - x) < 95.0 and u.pos.z < MapGeo.shore(x) + REACH and u.visible:
-			forts.append(u)
-	forts.sort_custom(func(a: Unit, b: Unit) -> bool: return absf(a.pos.x - x) < absf(b.pos.x - x))
-	var mid := forts[0].pos if not forts.is_empty() else Vector3(x, 0, MapGeo.shore(x) + 125.0)
-	var at: Array[Vector3] = []
-	if target:
-		mid = target.pos
-	for spread: Vector2 in SPREAD:
-		if target and at.is_empty():
-			spread = Vector2.ZERO
-		var p := mid + Vector3(spread.x, 0, spread.y)
-		p.y = Gfx.height(p.x, p.z)
-		at.append(p)
-	launch(owner, Vector3(x, 0, boat.z) + FROM, at, AFTER, LOUD, WAIT)
+## 加一組齊射。barrels＝一座砲塔幾根砲管、at＝每一發落在哪裡、after＝這一組晚幾秒、side＝整組往旁邊錯開多遠、
+## first、rest＝第一發與其他幾發落地多大聲（全部一樣大會糊成一片）、small＝落得遠，塵土少畫一些
+func add(barrels: int, at: Array[Vector3], after: float, side: float, first: float, rest: float, small := false) -> void:
+	_whooshes.append(after - LEAD)
+	for i in at.size():
+		var s := Shell.new()
+		var turret := i / barrels
+		var j := i % barrels
+		s.at = at[i]
+		s.off = Vector3(side + (j - (barrels - 1) * 0.5) * PAIR + turret * SHIFT, turret * LAYER, 0)
+		s.after = after + turret * Warships.RIPPLE + j * Warships.STAGGER      # 和砲口噴火的順序一樣
+		s.loud = first if i == 0 else rest
+		s.small = small
+		shells.append(s)
 
-## 從 from 飛向 at 的每一點：after＝每一發晚幾秒、loud＝落地多大聲、wait＝幾秒後第一發出現
-func launch(owner: Node, from: Vector3, at: Array[Vector3], after: Array, loud: Array, wait: float) -> void:
+## 從 from 飛出去；wait＝幾秒後第一發出現
+func launch(owner: Node, from: Vector3, wait: float) -> void:
 	battle = owner
 	clock = -wait
 	_from = from
-	_at = at
-	_after = after
-	_loud = loud
-	for i in after.size():                     # 隔了半秒以上的算下一輪，再呼嘯一次
-		if i == 0 or after[i] - after[i - 1] > 0.5:
-			_whooshes.append(after[i] - LEAD)
 	var ident := Gfx.ident_material(Gfx.next_obj(), 0.0)
 	var surface := ShaderMaterial.new()
 	surface.shader = Gfx.UNIT_SHADER
-	for i in at.size():
-		var mi := MeshInstance3D.new()
-		mi.mesh = load("res://assets/ships/shell_38.res")
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		Gfx.dress(mi, surface, ident)
-		battle.view.world.add_child(mi)
-		_nodes.append(mi)
+	for s in shells:
+		s.node = MeshInstance3D.new()
+		s.node.mesh = load("res://assets/ships/shell_38.res")
+		s.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Gfx.dress(s.node, surface, ident)
+		battle.view.world.add_child(s.node)
 	step(0.0)
 
 ## 第 i 發飛到全程的幾成時在哪裡：越飛越低，最後陡陡地砸下去
 func path(i: int, u: float) -> Vector3:
-	var from: Vector3 = _from + OFFSETS[i]
-	var p := from.lerp(_at[i], u)
-	p.y = lerpf(from.y, _at[i].y, u * u)
+	var from: Vector3 = _from + shells[i].off
+	var p := from.lerp(shells[i].at, u)
+	p.y = lerpf(from.y, shells[i].at.y, u * u)
 	return p
 
 func progress(i: int) -> float:
-	return clampf((clock - _after[i]) / FLIGHT, 0.0, 1.0)
+	return clampf((clock - shells[i].after) / FLIGHT, 0.0, 1.0)
 
 func step(dt: float) -> void:
 	clock += dt
 	if _flown < _whooshes.size() and clock > _whooshes[_flown]:
 		_flown += 1
 		Sound.i.play("flyover", 0.85 if _flown == 1 else 0.6)
-	for i in _nodes.size():
-		var n := _nodes[i]
+	for i in shells.size():
+		var n := shells[i].node
 		if n == null:
 			continue
-		n.visible = clock > _after[i]
+		n.visible = clock > shells[i].after
 		var u := progress(i)
 		var p := path(i, u)
 		if u >= 1.0:
-			_nodes[i] = null
+			shells[i].node = null
 			n.queue_free()
 			_strike(i)
 			continue
@@ -113,17 +102,18 @@ func step(dt: float) -> void:
 
 ## 砸在岸上：火光、土柱、爆炸聲同一刻（主人 2026-12-29：「音效要配合畫面」；照聲速算要晚 0.6 秒，聽起來像沒對準）。長什麼樣子見 fx/naval_blast.gd
 func _strike(i: int) -> void:
-	NavalBlast.strike(battle.fx, _at[i], randf_range(1.1, 1.45))
-	Sound.i.play(BANG, _loud[i])
+	var s := shells[i]
+	NavalBlast.strike(battle.fx, s.at, randf_range(1.1, 1.45), s.small)
+	Sound.i.play(BANG, s.loud)
 	if landed.is_valid():
 		landed.call(i)
 
 ## 全部落地了
 func over() -> bool:
-	return _nodes.all(func(n: MeshInstance3D) -> bool: return n == null)
+	return shells.all(func(s: Shell) -> bool: return s.node == null)
 
 func clear() -> void:
-	for n in _nodes:
-		if n:
-			n.queue_free()
-	_nodes.clear()
+	for s in shells:
+		if s.node:
+			s.node.queue_free()
+	shells.clear()

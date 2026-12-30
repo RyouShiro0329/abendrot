@@ -1,0 +1,219 @@
+{
+ "lang": "German",
+ "who": {
+  "flag": "Native German speaker, male naval officer about fifty years old, deep resonant commanding voice, giving firing orders over a ship's radio to the whole fleet, brisk, firm, clipped military delivery.",
+  "obs": "Native German speaker, male artillery observer about thirty, clear and crisp voice, reporting quickly over field radio in the middle of a battle, professional, tense, fast.",
+  "cap": "Native German speaker, male landing craft skipper in his forties, rough hoarse voice, shouting over loud engine noise and gunfire, urgent, forceful, fast.",
+  "pil": "Native German speaker, male pilot about thirty, low calm steady voice, reporting coolly over radio, brisk, no emotion.",
+  "look": "Native German speaker, young male sailor on lookout, shouting an alarm in fright, high urgent voice, very fast."
+ },
+ "text": {
+  "flag": "Schwere Artillerie, Vollsalve! Geladen! Zweite Salve, auf die andere Kasematte!",
+  "obs": "Granaten unterwegs! Volltreffer! Zweites Ziel verfehlt, nächste Salve abwarten! Volltreffer! Beide Kasematten zerstört!",
+  "cap": "Fünfundneunzig Meter! Maschine hochfahren! Naheinschlag! Festhalten! Das Boot neben uns ist getroffen! Kurs halten, weiter! Grundberührung! Rampe runter!",
+  "pil": "Sensoren klar. Waffen bereit.",
+  "look": "Achtung! Küstenbatterie feuert!"
+ },
+ "a": {
+  "seed": 1,
+  "lines": [
+   [
+    0.1,
+    "flag_1",
+    0,
+    1.9,
+    1.12,
+    0
+   ],
+   [
+    5.2,
+    "obs_1",
+    0,
+    0.98,
+    1.1,
+    0
+   ],
+   [
+    8.5,
+    "obs_1",
+    1.0,
+    1.74,
+    1.12,
+    0
+   ],
+   [
+    9.35,
+    "obs_1",
+    1.74,
+    4.3,
+    1.18,
+    0
+   ],
+   [
+    11.28,
+    "cap_1",
+    0,
+    2.72,
+    1.3,
+    1
+   ],
+   [
+    13.42,
+    "pil_1",
+    0,
+    2.3,
+    1.35,
+    1
+   ],
+   [
+    14.85,
+    "look_1",
+    0,
+    2.4,
+    1.3,
+    1
+   ],
+   [
+    16.6,
+    "cap_1",
+    2.75,
+    4.68,
+    1.1,
+    1
+   ],
+   [
+    20.9,
+    "cap_1",
+    4.7,
+    8.42,
+    1.12,
+    1
+   ],
+   [
+    24.4,
+    "cap_1",
+    8.42,
+    10.5,
+    1.1,
+    1
+   ],
+   [
+    27.5,
+    "flag_1",
+    1.9,
+    4.9,
+    1.05,
+    0
+   ],
+   [
+    31.75,
+    "obs_1",
+    4.3,
+    6.85,
+    1.08,
+    0
+   ]
+  ]
+ },
+ "b": {
+  "seed": 2,
+  "lines": [
+   [
+    0.1,
+    "flag_2",
+    0,
+    2.0,
+    1.12,
+    0
+   ],
+   [
+    5.2,
+    "obs_2",
+    0,
+    1.6,
+    1.1,
+    0
+   ],
+   [
+    8.5,
+    "obs_2",
+    1.65,
+    2.9,
+    1.12,
+    0
+   ],
+   [
+    9.35,
+    "obs_2",
+    2.92,
+    5.75,
+    1.25,
+    0
+   ],
+   [
+    11.28,
+    "cap_2",
+    0,
+    2.98,
+    1.3,
+    1
+   ],
+   [
+    13.42,
+    "pil_2",
+    0,
+    2.3,
+    1.35,
+    1
+   ],
+   [
+    14.85,
+    "look_2",
+    0,
+    2.55,
+    1.3,
+    1
+   ],
+   [
+    16.6,
+    "cap_2",
+    3.0,
+    4.76,
+    1.1,
+    1
+   ],
+   [
+    20.9,
+    "cap_2",
+    4.78,
+    8.3,
+    1.12,
+    1
+   ],
+   [
+    24.4,
+    "cap_2",
+    8.35,
+    10.4,
+    1.1,
+    1
+   ],
+   [
+    27.5,
+    "flag_2",
+    2.0,
+    4.95,
+    1.05,
+    0
+   ],
+   [
+    31.75,
+    "obs_2",
+    5.78,
+    8.8,
+    1.08,
+    0
+   ]
+  ]
+ }
+}

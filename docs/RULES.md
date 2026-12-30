@@ -60,7 +60,7 @@
 
 ## 五、發布流程（照順序）
 1. 改原始碼、建置、跑測試。
-2. 發布到 claude.ai 作品（slug `7e5fc4c5-a117-4eab-9734-d8ee66ff9a29`，公開，標題 Abendrot）：`publish_files` 帶 `shared_live="public"`、`artifact_title="Abendrot"`，`base_version` 用最新版本。**不另開新作品**。
+2. 真的需要時才更新試玩版（主人 2026-12-30，見 `AGENTS.md` 硬規則第 5 條），平常用工作台給主人看。舊網頁版的試玩版是 claude.ai 作品（slug `7e5fc4c5-a117-4eab-9734-d8ee66ff9a29`，公開，標題 Abendrot）：`publish_files` 帶 `shared_live="public"`、`artifact_title="Abendrot"`，`base_version` 用最新版本。**不另開新作品**。
 3. 寫紀錄（Godot 版的版本號由打包次數自動產生：100＋GitHub Actions 的次數，`tools/export_web.sh` 與打包流程會寫進遊戲，**不要手改版本號**）：`更新說明.txt` 最上面加一段；`docs/VERSIONS.md` 表格最上面加一行；`docs/HANDOFF.md` 照第七節改寫。
 4. 一個 commit（訊息用 `v版本：` 開頭），推上 `main`，或開 PR（主人要求走 PR 時）。
 5. 回報主人。

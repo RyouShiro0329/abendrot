@@ -65,7 +65,7 @@ func _scene() -> void:
 		if eye.y < Gfx.height(eye.x, eye.z) + 0.3:
 			blocked += 1
 	say(order == (["turret", "guns", "over", "eye", "battery", "well", "shore", "bow", "gate", "walk", "follow", "hand"] as Array[String]), "鏡頭照順序演完", " → ".join(order))
-	say(t > 31.0 and t < 36.0, "全長約 34 秒", "%.1f 秒" % t)
+	say(t > 32.0 and t < 37.0, "全長約 35 秒", "%.1f 秒" % t)
 	say(top <= CraftRun.CRUISE + 0.3, "船速不超過真實登陸艇的 11 節", "最快 %.1f 節" % (top * KNOTS))
 	say(lift < 0.2, "船浮在水面上", "上下最多 %.2f 公尺" % lift)
 	say(fleet.size() == Warships.LINE.size(), "外海擺著每一艘戰艦", "、".join(fleet.keys()))
@@ -236,12 +236,22 @@ func _story() -> void:
 	var seen := 0                      # 垮的時候在畫面裡的有幾座
 	var kills: int = bt.hud.kills
 	var earned: int = bt.ledger.xp
-	var flash: Array[float] = []       # 照劇本開火的鏡頭：每一次齊射，第一座砲塔開火在第幾秒
+	var flash: Array[float] = []       # 每一座砲塔開火在第幾秒（從它的第一根砲管算）
+	var shots: Array[Array] = [[], []]       # 每一根砲管開火：[第幾秒, 哪艘船, 第幾根, 第幾輪]，兩輪各一組
+	var waves: Array[Array] = [[], []]       # 每一發落地在第幾秒，兩輪各一組
+	var kick: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]      # 上一幀每根砲管的後座時鐘：變小就是剛開火
+	var overhead := {}                 # 第一輪飛的時候，在畫面裡出現過的是哪幾發
+	var checked := {}
+	var air: LandingShells = null      # 正在飛（或剛飛完）的那一輪
+	var wave := -1
+	var close_by := INF                # 沒命中的落點，離還站著的工事最近多少
+	var blocked := 0                   # 沒命中的落點上有東西的有幾發
+	var crammed := 0                   # 粒子滿了、有東西畫不出來幾幀
 	var heard: Array[float] = []       # 砲聲在第幾秒響
 	var booms := 0
 	var struck: Array[float] = []      # 每一發落地各在第幾秒、爆炸聲各在第幾秒
 	var blasts: Array[float] = []
-	var bangs := 0
+	var bangs := _played(LandingShells.BANG)
 	var rode := INF                    # 砲彈飛的時候，鏡頭離座機那艘船最遠多少（跟著砲彈跑就會很遠）
 	var missed := -1.0                 # 近失彈落下
 	var quietest := 1.0                # 耳朵聾掉時，聲音剩幾成
@@ -272,31 +282,52 @@ func _story() -> void:
 		if land.scene == "turret":
 			close += land.fleet.runs.filter(func(r: CraftRun) -> bool: return r.craft.is_visible_in_tree()).size() + int(land.craft.visible) + int(me.visible)
 		var ships: Warships = land.fleet.ships
-		if land.scene in Warships.CUES:
-			for ship in ships.ships:
-				if range(ship._since.size()).any(func(i: int) -> bool: return ship._kick[i * ship.spec.bores.size()] < 0.05):
-					flash.append(land._t)
-			if _played("naval") > booms:
-				heard.append(land._t)
+		for n in ships.ships.size() if ships else 0:
+			var ship := ships.ships[n]
+			for i in ship._kick.size():
+				if kick[n].size() == ship._kick.size() and ship._kick[i] < kick[n][i]:
+					shots[int(land.scene == "walk")].append([land._t, n, i])
+					if i % ship.spec.bores.size() == 0:
+						flash.append(land._t)
+			kick[n] = ship._kick.duplicate()
+		if _played("naval") > booms:
+			heard.append(land._t)
 		booms = _played("naval")
-		if land._shells:
-			while struck.size() < range(LandingShells.AFTER.size()).filter(func(i: int) -> bool: return land._shells.progress(i) >= 1.0).size():
+		crammed += int(bt.fx.particles._full)
+		if land.navy.shells and land.navy.shells != air:      # 最後一發落地的那一幀它就收掉了，所以留著上一次拿到的
+			air = land.navy.shells
+			wave += 1
+		if air:
+			while waves[wave].size() < range(air.shells.size()).filter(func(i: int) -> bool: return air.progress(i) >= 1.0).size():
+				waves[wave].append(land._t)
 				struck.append(land._t)
-			while blasts.size() < _played(LandingShells.BANG) - bangs:
-				blasts.append(land._t)
-		else:
-			bangs = _played(LandingShells.BANG)
+			for i in air.shells.size():
+				var down: Vector3 = air.shells[i].at
+				if wave == 0 and air.shells[i].node and air.shells[i].node.visible and _in_view(air.shells[i].node.global_position):
+					overhead[i] = true
+				if not checked.has(air):      # 剛飛進來，誰都還沒垮
+					var doomed: Array = air.shells.filter(func(q: LandingShells.Shell) -> bool: return forts.any(func(u: Unit) -> bool: return u.alive and Vector2(u.pos.x - q.at.x, u.pos.z - q.at.z).length() < 1.0))
+					if air.shells[i] in doomed:
+						continue
+					for u: Unit in bt.combat.units:
+						var gap := Vector2(u.pos.x - down.x, u.pos.z - down.z).length()
+						if u != me and u.alive and not doomed.any(func(q: LandingShells.Shell) -> bool: return Vector2(u.pos.x - q.at.x, u.pos.z - q.at.z).length() < 1.0):
+							close_by = minf(close_by, gap)
+					blocked += int(not land.navy.room(down, forts[wave]))
+			checked[air] = true
+		while blasts.size() < _played(LandingShells.BANG) - bangs:
+			blasts.append(land._t)
 		if missed < 0.0 and land._missed:
 			missed = land._t
 		if missed > 0.0 and deaf_at < 0.0:
 			quietest = minf(quietest, snd.deaf())
 			if land._t > missed + 1.0 and snd.deaf() >= 1.0:
 				deaf_at = land._t
-		if land._shells:
+		if wave == 0 and not air.over():
 			rode = (0.0 if rode == INF else rode)
 			rode = maxf(rode, bt.view.camera.global_position.distance_to(land.craft.position))
-			salvo = land._shells._at.duplicate()
-			if landed < 0.0 and land._shells.progress(0) >= 1.0:
+			salvo.assign(air.shells.map(func(q: LandingShells.Shell) -> Vector3: return q.at))
+			if landed < 0.0 and air.progress(0) >= 1.0:
 				landed = land._t
 		if worse < 0 and landed > 0.0 and land._t > landed + 3.0:
 			worse = hp.keys().filter(func(u: Unit) -> bool: return u != land.navy.first() and (not is_instance_valid(u) or _health(u) < hp[u])).size()
@@ -317,14 +348,31 @@ func _story() -> void:
 			slam = land._t
 	say(not flash.is_empty() and absf(tune - flash[0]) < 0.05, "第一輪齊射的那一刻，戰場曲用原本的大小進來", "第 %.2f 秒" % tune)
 	say(thin > 0.99, "音樂放了之後一路不變小，開機、近失彈、放跳板都不讓開", "最小剩 %.0f%%" % (thin * 100.0))
-	say(absf(landed - 8.4) < 0.15 and absf(release - 23.9) < 0.15 and absf(slam - 25.3) < 0.15, "落彈、鬆跳板、砸下的時間沒有跑掉", "%.1f、%.1f、%.1f 秒" % [landed, release, slam])
+	say(absf(landed - 8.4) < 0.15 and absf(release - 25.1) < 0.15 and absf(slam - 26.5) < 0.15, "落彈、鬆跳板、砸下的時間沒有跑掉", "%.1f、%.1f、%.1f 秒" % [landed, release, slam])
 	say(close == 0, "近看戰艦時旁邊沒有登陸艇和座機（戰艦是縮小的，擺在一起會穿幫）", "%d" % close)
 	var inland := salvo.filter(func(p: Vector3) -> bool: return p.z > MapGeo.shore(p.x) + 20.0)
-	say(salvo.size() == LandingShells.OFFSETS.size() and inland.size() == salvo.size(), "第一輪從頭上飛過的砲彈全部砸在岸上", "%d 發" % inland.size())
+	say(shots[0].size() == 17 and waves[0].size() == 17 and inland.size() == 17, "第一輪：俾斯麥號 8 門、羅德尼號 9 門全打，頭上就飛過 17 發，全部砸在岸上", "開了 %d 門、落下 %d 發" % [shots[0].size(), waves[0].size()])
+	say(shots[1].size() == 8 and waves[1].size() == 8 and shots[1].all(func(q: Array) -> bool: return q[1] == 0), "第二輪：只有俾斯麥號裝填好，8 門就是 8 發", "開了 %d 門、落下 %d 發" % [shots[1].size(), waves[1].size()])
+	for n in 2:
+		var beat := 0.0                # 落地的先後間隔和砲口噴火差多少
+		for i in mini(shots[n].size(), waves[n].size()):
+			beat = maxf(beat, absf((shots[n][i][0] - shots[n][0][0]) - (waves[n][i] - waves[n][0])))
+		say(beat < 0.1, "　第%s輪落地的先後間隔和開火一樣" % ["一", "二"][n], "最多差 %.2f 秒" % beat)
+	for n in 2:
+		var rest := INF                # 同一根砲管隔多久又開火
+		var seen_at := {}
+		for q: Array in shots[0] + shots[1]:
+			if q[1] == n:
+				rest = minf(rest, q[0] - seen_at.get(q[2], -INF))
+				seen_at[q[2]] = q[0]
+		say(rest >= Warships.RELOAD[n], "　%s 每一根砲管，裝填好才再開火" % Warships.LINE[n][0], "只開過一次" if rest == INF else "隔 %.1f 秒（至少 %.0f）" % [rest, Warships.RELOAD[n]])
+	say(overhead.size() >= 15, "　飛過頭上的砲彈看得到", "%d／17 發進過畫面" % overhead.size())
+	say(close_by > 15.0 and blocked == 0, "　沒命中的都落在空地上，不會砸在東西上卻沒壞", "離別的工事最近 %.0f 公尺、落點上有東西的 %d 發" % [close_by, blocked])
+	say(crammed == 0, "　兩輪齊射的煙火都畫得出來，粒子沒有滿", "滿了 %d 幀" % crammed)
 	say(rode < 12.0, "　鏡頭留在船上，不跟著砲彈跑", "離船最遠 %.1f 公尺" % rode)
-	say(flash.size() >= 14 and _apart(flash, heard) < 0.05, "戰艦開火：砲聲跟著火光一起響", "%d 次開火，最多差 %.2f 秒" % [flash.size(), _apart(flash, heard)])
-	say(struck.size() == LandingShells.AFTER.size() and _apart(struck, blasts) < 0.05, "砲彈落地：爆炸聲跟著火光一起響", "%d 發，最多差 %.2f 秒" % [struck.size(), _apart(struck, blasts)])
-	say(absf(missed - 14.9) < 0.15 and quietest < 0.3 and deaf_at > missed + 1.5 and deaf_at < missed + 3.0, "近失彈：耳朵先聾掉，再慢慢恢復", "第 %.1f 秒落下，聲音剩 %.0f%%，第 %.1f 秒恢復" % [missed, quietest * 100.0, deaf_at])
+	say(flash.size() == 11 and _apart(flash, heard) < 0.05, "戰艦開火：砲聲跟著火光一起響", "%d 座次砲塔開火，最多差 %.2f 秒" % [flash.size(), _apart(flash, heard)])
+	say(struck.size() == 25 and _apart(struck, blasts) < 0.05, "砲彈落地：爆炸聲跟著火光一起響", "%d 發，最多差 %.2f 秒" % [struck.size(), _apart(struck, blasts)])
+	say(absf(missed - 16.1) < 0.15 and quietest < 0.3 and deaf_at > missed + 1.5 and deaf_at < missed + 3.0, "近失彈：耳朵先聾掉，再慢慢恢復", "第 %.1f 秒落下，聲音剩 %.0f%%，第 %.1f 秒恢復" % [missed, quietest * 100.0, deaf_at])
 	say(muffled[0] < 0.3 and muffled[1] > 0.6, "放跳板前在船艙裡，外面的槍砲聲隔著鋼板；砸下去才全部進來", "60 公尺外剩 %.0f%%，砸下後 %.0f%%" % [muffled[0] * 100.0, muffled[1] * 100.0])
 	say(worse == 0, "　第一輪只打掉它要打的那一座，岸上別的東西一個都沒少", "少血 %d 個" % worse)
 	say(forts.size() == 2 and (forts[0].pos.x - land._x) * (forts[1].pos.x - land._x) < 0.0 and forts.all(func(u: Unit) -> bool: return not u.alive and u.has_meta("ruin")), "兩輪齊射各炸垮一座灘頭砲廓，登陸點左右各一座", "、".join(forts.map(func(u: Unit) -> String: return "%s（%+d 公尺）" % [u.data.eid, u.pos.x - land._x])))
@@ -344,7 +392,7 @@ func _story() -> void:
 	for k: Mesh in kinds:
 		merged += kinds[k]
 	say(single < 40 and merged > 100, "灘頭的障礙物、樹同一種一次畫完（這一幕以前是全遊戲最重的畫面）", "合起來 %d 個、%d 種，分開畫 %d 個" % [merged, kinds.size(), single])
-	say(bt.hud.radio == "" and land._shells == null and land._stage._crowds.is_empty() and land.fleet.runs.all(func(r: CraftRun) -> bool: return r.craft.visible), "結束後對話收掉、船和場景物件都放回來", "")
+	say(bt.hud.radio == "" and land.navy.shells == null and land._stage._crowds.is_empty() and land.fleet.runs.all(func(r: CraftRun) -> bool: return r.craft.visible), "結束後對話收掉、船和場景物件都放回來", "")
 	say(me.parts.values().all(func(p: Part) -> bool: return not p.alive or p.materials.all(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter("dark") in [null, 0.0])), "　座機的燈全部亮著", "")
 
 ## 每一個時間點，離另一組裡最近的那個差幾秒：回傳最差的
@@ -429,14 +477,23 @@ func _navy() -> void:
 		pairs[two.map(func(u: Unit) -> int: return u.get_instance_id())] = true
 	say(wrong == 0 and pairs.size() >= 4, "每次左右各挑一座灘頭砲廓，每場不一樣，第一輪不會先打掉過場要拍的那門砲", "200 次有 %d 種組合" % pairs.size())
 	await seconds(8.0)                 # 第二次齊射打完
-	var before := land.navy.rounds
 	var booms := _played("naval_far")
-	for f in 30 * 180:                 # 不必真的等三分鐘：只讓它自己的時鐘走
+	var total := 0
+	var last := [-INF, -INF]           # 每艘船上一輪在第幾秒
+	var gap := [INF, INF]
+	var count: Array = land.navy.rounds.duplicate()
+	for f in 30 * 300:                 # 不必真的等五分鐘：只讓它自己的時鐘走
 		land.navy._process(1.0 / 30.0)
-	var rounds: int = land.navy.rounds - before
-	say(rounds >= 6 and rounds <= 13, "背景隔一陣子響一輪艦砲（14～30 秒一次）", "三分鐘 %d 輪" % rounds)
+		for n in 2:
+			if land.navy.rounds[n] > count[n]:
+				count[n] = land.navy.rounds[n]
+				gap[n] = minf(gap[n], f / 30.0 - last[n])
+				last[n] = f / 30.0
+				total += 1
+	for n in 2:
+		say(gap[n] >= Warships.RELOAD[n] and count[n] >= 3, "背景的艦砲：%s 裝填好才打下一輪" % Warships.LINE[n][0], "五分鐘 %d 輪，最快隔 %.0f 秒（裝填至少 %.0f 秒）" % [count[n], gap[n], Warships.RELOAD[n]])
 	await seconds(3.0)                 # 一輪裡後面幾聲是延後播的
-	say(_played("naval_far") - booms >= rounds, "　真的有聲音", "響了 %d 聲" % (_played("naval_far") - booms))
+	say(_played("naval_far") - booms >= total * 3, "　真的有聲音", "響了 %d 聲" % (_played("naval_far") - booms))
 	var coast := NavalSupport.loudness(Vector3(x, 0, MapGeo.shore(x)))
 	var deep := NavalSupport.loudness(Vector3(x, 0, MapGeo.shore(x) + 1500.0))
 	say(coast > deep * 2.0 and deep > 0.15, "　離海越遠越小聲，但一直聽得到", "水邊 %.2f、最內陸 %.2f" % [coast, deep])
