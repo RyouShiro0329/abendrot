@@ -154,20 +154,21 @@ def nevada():
     for sd in pair: [block(m, (.2, .74, .2), (sd * x, 21.07, Z(s)), HAZE) for s, x in ((70.3, .5), (70.3, 1.4), (70.7, 2.02), (71.2, 2.4), (72.4, 2.4), (73.6, 2.4), (74.8, 2.4))]
     group(m, a, b3); tub(m, both([(69.6, 2.4), (70.3, 3.9), (75.6, 3.9), (79.9, 2.7)]), 21.5, 23., 21.75, HAZE); prism(m, both([(75., 1.9), (79.4, 1.9)]), 21.6, 23.6, HAZE, DECKC); mk37(m, 0, 21.6, 23.9, Z(72.6), 0)
     for sd in pair: studs(m, [(sd * 4.3, h, Z(s), sd) for h in (13.8,) for s in (68.6, 70.2, 71.8, 73.4, 75., 76.6)] + [(sd * 2.9, 18.2, Z(s), sd) for s in (72.4, 74.2, 76., 77.6)], size=.34)
+    # 前桅、主桅的上段與橫桁比圖上粗一點：照圖上的粗細，從遠處看會比一個像素還細，桿子不見、橫桁浮在半空（另外兩艘也是這樣放粗的）
     # 前桅：一根直柱、兩根往後斜的腿，頂上是主砲射控室；對空搜索雷達、射控雷達、桅頂的水面搜索雷達
     m.zone = 'fore'; bar(m, (0, 22., Z(77.6)), (0, 30., Z(77.6)), .62, HAZE, .55, kind=PAINT, n=10); f1 = m.zones.index('fore')
     for sd in pair:
         bar(m, (sd * 5., 12.2, Z(82.7)), (sd * 1.15, 30.1, Z(78.7)), .48, HAZE, .42, kind=PAINT, n=8)
         prism(m, one(sd, [(79., 1.4), (79., 3.3), (79.7, 4.), (81.4, 4.), (82.2, 3.3), (82.2, 2.35), (80.6, 1.9)]), 24.9, 25.15, HD, DECKC); lamp(m, At(sd * 3.05, 25.1, Z(80.9), sd * .7), .9, HD); bar(m, (sd * 3.6, 24.95, Z(80.6)), (sd * 2.95, 21.8, Z(80.6)), .13, HD, n=4)
-        bar(m, (sd * 1.8, 31.3, Z(78.)), (sd * 9., 31.2, Z(78.)), .2, HD, .1, n=5); bar(m, (sd * 1.8, 33.3, Z(78.)), (sd * 6.6, 31.3, Z(78.)), .1, HD, n=4); block(m, (.3, .75, .3), (sd * 8.9, 31.5, Z(78.)), HD)
+        bar(m, (sd * 1.8, 31.3, Z(78.)), (sd * 9., 31.2, Z(78.)), .34, HD, .26, n=5); bar(m, (sd * 1.8, 33.3, Z(78.)), (sd * 6.6, 31.3, Z(78.)), .16, HD, n=4); block(m, (.3, .75, .3), (sd * 8.9, 31.5, Z(78.)), HD)
     post(m, 0, Z(78.05), 29.3, 30.1, 1.45, HD, 1.98, n=16); post(m, 0, Z(78.05), 30., 32.75, 1.98, HAZE, n=16); f2 = len(m.parts) - 1; post(m, 0, Z(78.05), 32.65, 33.7, 1.86, DARK, n=16, kind=PLAIN); a = len(m.parts)
     for i in range(8): q = i / 8 * math.tau; block(m, (.22, 1., .2), (1.9 * math.sin(q), 33.2, Z(78.05) + 1.9 * math.cos(q)), HAZE, rot=(0, q, 0))
     group(m, a, f2); post(m, 0, Z(78.05), 33.6, 34.1, 2.12, HAZE, 2.05, DECKC, 16); prism(m, both([(79.6, 1.5), (82.6, 1.25), (84.3, .55)]), 33.75, 34.05, HD, DECKC); prism(m, both([(79.45, .45), (80.35, .45)]), 34., 37.5, HD, HD, .8)
     for sd in pair: bar(m, (sd * .5, 33.8, Z(83.4)), (sd * .9, 30.6, Z(79.8)), .14, HD, n=4)
-    bar(m, (0, 33.8, Z(83.7)), (0, 46.2, Z(83.9)), .2, HD, .1, n=6); block(m, (1.25, .4, .5), (0, 46.3, Z(83.9)), HD); a = len(m.parts); [bar(m, (-w, h, Z(83.8)), (w, h, Z(83.8)), .08, HD, n=4) for h, w in ((42.6, 1.6), (44.6, 1.))]; group(m, a)
+    bar(m, (0, 33.8, Z(83.7)), (0, 46.2, Z(83.9)), .36, HD, .26, n=6); block(m, (1.25, .4, .5), (0, 46.3, Z(83.9)), HD); a = len(m.parts); [bar(m, (-w, h, Z(83.8)), (w, h, Z(83.8)), .16, HD, n=4) for h, w in ((42.6, 1.6), (44.6, 1.))]; group(m, a)
     if FINE: post(m, 0, Z(77.35), 34., 35.1, .4, HD, .34, DARK, 8); m.mount('control', 0, 35.1, Z(77.35), 0); m.mount('search', 0, 37.5, Z(79.9), 0)
     else:
-        a = len(m.parts); post(m, 0, Z(77.35), 34., 36.2, .3, HD, n=5); [block(m, (3.7, .5, .5), (0, h, Z(76.7)), STEEL, GRILLE) for h in (35.9, 36.6)]; group(m, a); a = len(m.parts); bar(m, (0, 37.4, Z(79.7)), (0, 42.6, Z(79.7)), .2, HD, n=5)
+        a = len(m.parts); post(m, 0, Z(77.35), 34., 36.2, .3, HD, n=5); [block(m, (3.7, .5, .5), (0, h, Z(76.7)), STEEL, GRILLE) for h in (35.9, 36.6)]; group(m, a); a = len(m.parts); bar(m, (0, 37.2, Z(79.7)), (0, 42.6, Z(79.7)), .5, HD, n=5)
         [block(m, (5.4, .24, .3), (0, h, Z(79.4)), HD) for h in (38.4, 39.65, 40.9, 42.15, 43.4)]; [block(m, (.2, 5.1, .3), (x, 40.9, Z(79.4)), HD) for x in (-2.6, -1.3, 0., 1.3, 2.6)]; group(m, a)
     # 煙囪：下半是方角的外殼，上半往後斜，頂上是前緣翹起來的擋煙罩
     m.zone = 'funnel'; case = lambda k: both([(80.5 - k, 1.5), (81.4, 2.4 + k), (86.4, 2.4 + k), (87.3 + k, 1.5)]); prism(m, case(0), 12.1, 23.3, HAZE, DECKC); u1 = len(m.parts) - 1; prism(m, case(.35), 23.1, 23.4, HD, DECKC); n = 18; lean = lambda h: Z(84.75) - (h - 23.3) * .17
@@ -182,7 +183,7 @@ def nevada():
     bar(m, (0, 16.8, Z(96.4)), (0, 20.7, Z(95.8)), .5, HAZE, .46, kind=PAINT, n=9); [bar(m, (sd * 2.75, 12.7, Z(92.7)), (sd * .95, 20.7, Z(94.7)), .4, HAZE, .36, kind=PAINT, n=8) for sd in pair]
     post(m, 0, Z(95.3), 19.9, 20.6, 1.5, HD, 1.98, n=16); post(m, 0, Z(95.3), 20.5, 23.15, 1.98, HAZE, n=16); t2 = len(m.parts) - 1; post(m, 0, Z(95.3), 23.05, 24.1, 1.86, DARK, n=16, kind=PLAIN); a = len(m.parts)
     for i in range(8): q = i / 8 * math.tau; block(m, (.22, 1., .2), (1.9 * math.sin(q), 23.6, Z(95.3) + 1.9 * math.cos(q)), HAZE, rot=(0, q, 0))
-    group(m, a, t2); post(m, 0, Z(95.3), 24., 24.5, 2.12, HAZE, 2.05, DECKC, 16); bar(m, (0, 24.3, Z(97.2)), (0, 37.4, Z(97.4)), .17, HD, .08, n=6); a = len(m.parts); [bar(m, (-w, h, Z(97.3)), (w, h, Z(97.3)), .08, HD, n=4) for h, w in ((33.4, 2.2), (35.6, 1.2))]; group(m, a)
+    group(m, a, t2); post(m, 0, Z(95.3), 24., 24.5, 2.12, HAZE, 2.05, DECKC, 16); bar(m, (0, 24.3, Z(97.2)), (0, 37.4, Z(97.4)), .4, HD, .26, n=6); a = len(m.parts); [bar(m, (-w, h, Z(97.3)), (w, h, Z(97.3)), .16, HD, n=4) for h, w in ((33.4, 2.2), (35.6, 1.2))]; group(m, a)
     if FINE: post(m, 0, Z(94.75), 24.4, 25.4, .4, HD, .34, DARK, 8); m.mount('control', 0, 25.4, Z(94.75), 0)
     else: a = len(m.parts); post(m, 0, Z(95.1), 24.4, 26.5, .3, HD, n=5); [block(m, (3.7, .5, .5), (0, h, Z(94.5)), STEEL, GRILLE) for h in (26.2, 26.9)]; group(m, a)
     mk37(m, 0, 14.7, 16.9, Z(100.7), AFT)
