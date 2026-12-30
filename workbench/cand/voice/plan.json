@@ -161,10 +161,14 @@
      "who": "俾斯麥號槍砲官（主人選的）"
     },
     "plot": {
-     "like": "de_plot.ogg",
+     "like": "de_plot_high.ogg",
      "says": "Hier Artillerieoffizier. Die Türme sind geladen, die Werte sind gerechnet. Wir liegen ruhig im Kurs und haben das Ziel klar im Glas. Ich melde mich, sobald die erste Salve unterwegs ist.",
-     "from": "Native German speaker, a man of about thirty-eight, naval gunnery officer. Lean dry male tenor-baritone voice, crisp and precise, quick clipped delivery, cool and matter-of-fact. Normal speaking pitch for a man, not shouting.",
-     "who": "俾斯麥號計算室"
+     "who": "俾斯麥號計算室",
+     "shift": [
+      "de_plot.ogg",
+      1.14,
+      150
+     ]
     },
     "spot": {
      "like": "de_top.ogg",
@@ -187,9 +191,14 @@
      "who": "羅德尼號砲術軍官"
     },
     "rspot": {
-     "like": "gb_daniel.ogg",
+     "like": "gb_daniel_low.ogg",
      "says": "Spotting officer here. I have the target clear in my glass, with some smoke drifting across it. I'll give you the fall of shot as soon as the splashes stand up.",
-     "who": "羅德尼號觀測官"
+     "who": "羅德尼號觀測官",
+     "shift": [
+      "gb_daniel.ogg",
+      0.84,
+      150
+     ]
     },
     "rlook": {
      "like": "gb_fable.ogg",
@@ -212,13 +221,13 @@
      "who": "內華達號校射機"
     },
     "nlook": {
-     "like": "us_adam.ogg",
-     "says": "Port lookout here. I can see the whole headland from up here, and there's smoke all along the beach. If those shore guns wake up, I'll be the first to tell you.",
+     "like": "us_eric.ogg",
+     "says": "Turret one here. Powder and projectiles are up, and all three guns are loaded. The crew is standing by, and we're ready any time you are. Port lookout here. I can see the whole headland from up here, and there's smoke all along the beach. If those shore guns wake up, I'll be the first to tell you.",
      "who": "內華達號瞭望"
     },
     "ntur": {
-     "like": "us_echo.ogg",
-     "says": "Turret one here. Powder and projectiles are up, and all three guns are loaded. The crew is standing by, and we're ready any time you are.",
+     "like": "us_onyx.ogg",
+     "says": "Turret one here. Powder and projectiles are up, and all three guns are loaded. The crew is standing by, and we're ready any time you are. Port lookout here. I can see the whole headland from up here, and there's smoke all along the beach. If those shore guns wake up, I'll be the first to tell you.",
      "who": "內華達號砲塔"
     },
     "nplot": {

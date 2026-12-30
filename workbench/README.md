@@ -26,7 +26,10 @@
 | `tools/voice_say.py` → `voice_cut.py` → `voice_times.gd` → `voice_fit.py` | 搶灘開場的語音（德文、英國腔、美國腔）：念稿、聽寫切句（切點對準靜音）、從遊戲量出每一句第幾秒講多久、剪成一句一個檔並疊進開場錄影（稿子、聲線、用哪一次在 `cand/voice/plan.json`）。檔名是 `<語言>_<組>_<段>_<種子>`，語言是 `de` 德文、`gb` 英國腔、`us` 美國腔；`voice_fit.py` 的卡司寫 `de_c+gb_b+us_c`，就是照遊戲裡誰講哪種語言混在一起。一個位置一個人，聲音不能重複，不要女聲（主人 2026-12-30） |
 | `tools/page.mjs` | 組成一個可以直接上傳的資料夾（加 `--thumbs` 重畫縮圖） |
 | `tools/voice_check.py` | 查語音的音高、男女聲、像不像同一個人（模型從哪裡下載寫在檔頭） |
-| `tools/voice_gb.py`、`tools/voice_accent.py` | 英國腔的範本從哪裡來；查英文語音像哪一國的腔調 |
+| `tools/voice_ref.py`、`tools/voice_gb.py`、`tools/voice_shift.py` | 新的人從哪裡來：照文字描述設計（德文、美國腔）、Kokoro 的男聲（英國腔、美國腔）、把已有的合成聲音共鳴調高或調低變成另一個人（兩個位置太像時用） |
+| `tools/voice_accent.py` | 查英文語音像哪一國的腔調 |
+| `tools/voice_radio.py` | 無線電的質感，`voice_fit.py`（放進遊戲）和 `voice_show.py`（試聽）共用一份 |
+| `tools/voice_show.py` | 新過場還沒做好之前先決定聲音：照先後順序接成一段有字幕的影片，順序寫在 `plan.json` 的 `show` |
 | `tools/record.sh` | 錄影：放好 800×360 的設定、跑 `record.gd`、錄完自動清掉。要用專案的副本 |
 | `tools/play.mjs` | 用手機尺寸真的播一次某幾項聲音，查聲音和影片有沒有對上 |
 | `tools/changed.py` | 列出組好的頁面和線上那一份差在哪些檔案，更新頁面時只傳有變的 |
