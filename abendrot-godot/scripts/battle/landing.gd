@@ -1,37 +1,38 @@
 class_name Landing
 extends Node
-## 開場的搶灘過場，約 35 秒，可以按「跳過」：戰艦砲塔特寫、齊射 → 登陸艇從鏡頭前掠過，戰艦在後面開火 → 砲彈從頭上飛過、岸上炸開 → 座機開機
-## → 岸砲還擊 → 近失彈 → 旁邊的船中彈 → 擱淺 → 從座機背後看跳板倒下、灘頭整個露出來 → 下船，俾斯麥號在背後第二次齊射 → 另一側的砲廓被炸垮。
+## 開場的搶灘過場，約 94 秒，可以按「跳過」：開戰前演講（沿著戰艦側舷，主砲轉向岸上 → 登陸艇船隊 → 座機站在艙裡 → 前方的海岸）
+## → 戰艦砲塔特寫、齊射 → 登陸艇從鏡頭前掠過，戰艦在後面開火 → 砲彈從頭上飛過、岸上炸開 → 座機開機
+## → 岸砲還擊 → 近失彈 → 旁邊的船中彈 → 擱淺 → 從座機背後看跳板倒下、灘頭整個露出來 → 下船，俾斯麥號在背後第二次齊射 → 另一側的砲廓先被跨射、再被炸垮。
 ## 鏡頭照戰爭片的做法（主人 2026-12-29：「希望可以弄得像電影鏡頭一樣可以參考看看業界怎麼處理」）：鏡頭留在人的位置上，不跟著砲彈飛；前景一定有東西擋一角；
 ## 先看到火光、聲音晚到；岸砲一開火就切到水柱；炸在旁邊之後耳朵先聾掉；灘頭到跳板倒下才整個露出來；最大聲之前先靜下來。
 ## 這裡只管先後順序與座機，其他各有檔案：
-##   鏡頭 landing_cams.gd、並排的船與戰艦 landing_fleet.gd、艦砲打哪裡 naval_support.gd、從頭上飛過的砲彈 landing_shells.gd、打過來的砲彈與機槍 landing_fire.gd、
+##   無線電 landing_radio.gd、鏡頭 landing_cams.gd、並排的船與戰艦 landing_fleet.gd、艦砲打哪裡 naval_support.gd、從頭上飛過的砲彈 landing_shells.gd、打過來的砲彈與機槍 landing_fire.gd、
 ##   每艘船的全程 craft_run.gd、看不到的東西先不畫 landing_stage.gd。
 ## 船速照真的 LCM(6)（最高約 11 節），靠換鏡頭省掉中間的路程，不讓船飆速。
 ## 過場期間敵人不會發現座機；結束後還有 6 秒保護時間。
-## 配樂：第一輪齊射的那一刻就放戰場曲（主人 2026-12-29 選定），之前只有海浪和引擎；放了之後一路照原本的大小播到戰場上，不為任何音效讓開
+## 配樂：第一輪齊射的那一刻就放戰場曲（主人 2026-12-29 選定），之前的演講只有海浪和引擎墊著；放了之後一路照原本的大小播到戰場上，不為任何音效讓開
 ## （主人 2026-12-29：「為什麼播某些音效的時候音樂直接不見超詭異　例如閘門放下的時候」）。灘頭的機槍坑在岸上那個鏡頭升起來。
 ## 兩輪齊射各炸垮登陸點一側的灘頭砲廓，是真的打掉（battle/naval_support.gd）。
 ## 連線時每人一艘船的部分沒有搬（連線合作延後，見 docs/HANDOFF.md T-017）。
 
-const SCENES := [["turret", 2.8, 160.0], ["guns", 3.8, 140.0], ["over", 4.8, 118.0], ["eye", 2.3, 91.0], ["battery", 2.0, 78.0], ["well", 3.0, 66.0], ["shore", 4.0, 37.0], ["bow", 0.0, 5.4]]      # 鏡頭、幾秒、開始時船頭離岸幾公尺（bow 演到擱淺為止）
-const FIRED_ON := 3              # 從第幾個鏡頭開始挨岸砲打
-const NEAR_MISS := 0.4           # 艙內那個鏡頭第幾秒，剛才那門岸砲的砲彈落在船邊
+const SCENES := [["train", 10.8, 402.0], ["armada", 9.3, 342.0], ["stand", 7.8, 290.0], ["coast", 8.4, 246.0],      # 鏡頭、幾秒、開始時船頭離岸幾公尺：開戰前演講
+	["turret", 7.4, 200.0], ["guns", 5.0, 175.0], ["over", 8.0, 146.0], ["eye", 2.6, 101.0], ["battery", 4.0, 86.0], ["well", 3.8, 64.0], ["shore", 6.8, 43.0], ["bow", 0.0, 8.5]]      # 開打（bow 演到擱淺為止）
+const SALVO := 4                 # 第幾個鏡頭打出第一輪齊射
+const FIRED_ON := 7              # 從第幾個鏡頭開始挨岸砲打
+const GUN_FIRES := 0.9           # 岸砲那個鏡頭第幾秒開火
+const NEAR_MISS := 0.9           # 艙內那個鏡頭第幾秒，剛才那門岸砲的砲彈落在船邊
 const HULL := 0.3                    # 在船艙裡聽，外面的槍砲聲剩三成
-const RADIO := {                 # 無線電對話：鏡頭 → [[第幾秒, 誰, 說什麼]…]，%d＝離岸幾公尺
-	"turret": [[0.2, "旗艦", "主砲齊射，全部打向岸上。"]],
-	"guns": [[2.4, "觀測員", "砲彈在途。"]],
-	"over": [[1.95, "觀測員", "直接命中，一座砲廓垮了！"], [3.25, "觀測員", "另一邊沒打中，等下一輪。"], [4.5, "艇長", "離岸 %d 公尺，座機開機。"]],
-	"eye": [[1.4, "駕駛", "感測器正常，武裝就緒。"]],
-	"battery": [[1.0, "瞭望", "岸砲開火！"]],
-	"well": [[0.9, "艇長", "近失彈！抓穩！"]],
-	"shore": [[2.2, "艇長", "旁邊那艘中彈了！穩住，繼續開！"]],
-	"bow": [[1.75, "艇長", "觸底！放跳板！"]],
-}
+const CALM := 1.4                # 擱淺之後，在艙裡安靜地等幾秒才鬆開跳板
 const STAND := 2.6               # 座機站在船中心往前幾公尺
-const WALK := 3.6
-const OUT := 3.4                 # 走出船頭幾公尺，換成從船艙看岸上
-const BROADSIDE := 1.85          # 下船那個鏡頭開始後幾秒，第二次齊射的砲彈飛進來：前面留給戰艦開火，換到看岸上的鏡頭剛好從頭上過去
+const WALK := 3.0
+const LOOK := 1.5                # 跳板砸下去之後，鏡頭再停幾秒看灘頭
+const OUT := 7.0                 # 走出船頭幾公尺，換成從船艙看岸上
+const BROADSIDE := 3.3           # 下船那個鏡頭開始後幾秒，第二次齊射的砲彈飛進來：前面留給戰艦開火，換到看岸上的鏡頭剛好從頭上過去
+const CALL := 1.5                 # 觀測員在第一發落地前幾秒喊「注意，彈著」
+const REPORT := 0.5              # 落地後幾秒報命中、遠近
+const STRADDLE := 0.35           # 落地後幾秒報跨射
+const CLEAR := 3.0               # 命中之後幾秒，艦隊司令宣布通道打開
+const ORDER := 0.25              # 跳板砸下去之後幾秒，槍砲官下令第二輪
 const END := 9.0                 # 座機走到靠岸點前面幾公尺，交出操作
 
 var battle: Node
@@ -42,6 +43,7 @@ var craft: LandingCraft
 var fleet := LandingFleet.new()
 var fire := LandingFire.new()
 var navy := NavalSupport.new()    # 第二次齊射與之後背景的艦砲
+var radio := LandingRadio.new()
 var scene := ""
 var _cams := LandingCams.new()
 var _stage := LandingStage.new()
@@ -55,13 +57,11 @@ var _aground := -1.0             # 擱淺後幾秒（負的＝還沒）
 var _ramp_down := -1.0           # 跳板放下後幾秒（負的＝還沒）
 var _spray := 0.0
 var _gun: Unit                   # 岸砲還擊那個鏡頭拍的砲
-var _said := 0                   # 這個鏡頭的對話講到第幾句
-var _quiet := 0.0                # 上一句講完幾秒後把字收掉
 var _lit := false
 var _missed := false             # 近失彈落下了
 var shove := 0.0                 # 船被近失彈推歪，還剩多少（1＝剛推）
 var _scored := false             # 戰場曲放了
-var _hit := false                # 第二次齊射報過戰果了
+var _calls := {}                 # 跟著砲彈落地走的那幾句，講過了沒
 var _own: CraftRun               # 過場結束後，座機那艘自己退灘
 
 func _init() -> void:
@@ -99,7 +99,7 @@ func _cut() -> void:
 	if SCENES[_index][0] == "battery" and _gun == null:
 		_index += 1
 	scene = SCENES[_index][0]
-	_said = 0
+	radio.cut()
 	if _index > 0:
 		battle.hud.cine = " "              # 地名只在第一個鏡頭出現（空白：還在過場，但不寫字）
 	_left = SCENES[_index][1]
@@ -110,11 +110,13 @@ func _cut() -> void:
 	match scene:
 		"over":
 			navy.open_fire(craft.position)
-		"eye":
+		"train", "eye":                      # 演講的時候座機還沒開機
 			_power(0.0)
-	fleet.show_boats(scene != "turret")      # 戰艦是縮小的，近看的時候旁邊不能有照實際大小畫的登陸艇
-	craft.visible = scene != "turret"
-	player.visible = scene != "turret"
+	var near := scene in ["train", "turret"]      # 戰艦是縮小的，近看的時候旁邊不能有照實際大小畫的登陸艇
+	fleet.show_boats(not near)
+	fleet.armada.visible = scene in ["armada", "stand", "coast"]      # 開火以後不畫：會擋住戰艦
+	craft.visible = not near
+	player.visible = not near
 	_cams.cut(scene)
 
 func _show(next: String) -> void:
@@ -139,7 +141,7 @@ func _process(dt: float) -> void:
 	_engine_sound(dt)
 	_talk(dt)
 	fire.step(dt)
-	if not _scored and _t >= Warships.CUES.turret[0][0]:
+	if not _scored and (scene == "turret" and SCENES[_index][1] - _left >= Warships.CUES.turret[0][0] or _index > SALVO):
 		_scored = true
 		Sound.i.cue("combat")
 	if _aground < 0.0:
@@ -160,6 +162,8 @@ func _float() -> void:
 	var s := CraftRun.swell(_t, _gap)
 	var rock := shove * sin((1.0 - shove) * 9.0)      # 被水柱推歪，盪兩下；水把船整個抬高一點
 	craft.float_at(Vector3(_x, s.x + 0.4 * shove * (1.0 - shove), berth_z() - _gap), 0.0, s.y, s.z - rock * 0.085)
+	if fleet.armada and fleet.armada.visible:
+		fleet.armada.step(craft.position, _t, _gap)
 
 ## 座機站在甲板上，跟著船搖
 func _ride() -> void:
@@ -175,7 +179,7 @@ func _sail(dt: float) -> void:
 	if _index >= FIRED_ON:
 		fire.approach(dt)
 	var t: float = SCENES[_index][1] - _left
-	if scene == "battery" and t > 0.9 and _gun:
+	if scene == "battery" and t > GUN_FIRES and _gun:
 		fire.show_gun(_gun)
 		_gun = null
 	_bow_spray(dt)
@@ -226,10 +230,10 @@ func _beached(dt: float) -> void:
 	if _ramp_down < 0.0:
 		_ride()
 		player.tilt_target.x += 0.09 * exp(-_aground * 4.0)      # 座機跟著往前晃
-		if _aground > 0.35 and scene == "bow":
+		if _aground > 0.5 and scene == "bow":
 			_show("gate")
 			Sound.i.shelter = HULL
-		if _aground > 0.5:
+		if _aground > CALM:
 			if craft.angle <= LandingCraft.RAMP_UP:
 				Sound.i.play("chain", 0.4, 1.0, craft.position)      # 絞盤鬆開，鏈條一路跑
 			if craft.drop_ramp(dt):
@@ -239,7 +243,7 @@ func _beached(dt: float) -> void:
 				Sound.i.shelter = 1.0          # 跳板砸下去，外面的槍聲一下子全進來
 		return
 	_ramp_down += dt
-	if _ramp_down < 4.6:
+	if _ramp_down < 7.0:
 		fire.rake(dt)
 	if _ramp_down < 0.25:
 		_ride()
@@ -254,18 +258,15 @@ func _beached(dt: float) -> void:
 	var out := player.pos.z - berth_z() - LandingCraft.BOW      # 離船頭多遠
 	match scene:
 		"bow", "gate":
-			if _ramp_down > 0.95:
+			if _ramp_down > LOOK:
 				_show("walk")
 				navy.salvo(craft.position, BROADSIDE)
-				_say("旗艦", "裝填完畢，第二輪齊射，打另一邊的砲廓。")
 		"walk":
 			if out > OUT:
 				_show("follow")
 		"follow":
-			if not _hit and navy.second() and navy.done():
-				_hit = true
-				_say("觀測員", "直接命中，兩邊的砲廓都垮了！")
-			if out > 5.6 and navy.watched():
+			player.aim_yaw = sin(clampf((_ramp_down - 6.5) / 4.5, 0.0, 1.0) * TAU) * 0.3      # 站定之後左右搜索
+			if navy.watched():
 				_show("hand")
 		"hand":
 			if _cams.handed():
@@ -281,21 +282,24 @@ func _power(t: float) -> void:
 		Sound.i.play("tick", 0.5, 0.8)
 	_lit = on
 
-## 無線電對話：照 RADIO 的時間換字，講完停一下就收掉
+## 無線電：平常照 LandingRadio.CUES 的時間；觀測員報彈著的那幾句，跟著砲彈真的落地的那一刻走
 func _talk(dt: float) -> void:
-	_quiet -= dt
-	var lines: Array = RADIO.get(scene, [])
 	var t: float = SCENES[_index][1] - _left
-	if _said < lines.size() and t >= lines[_said][0]:
-		var words: String = lines[_said][2]
-		_say(lines[_said][1], words % (roundi(_gap / 5.0) * 5) if words.contains("%d") else words)
-		_said += 1
-	elif _quiet <= 0.0:
-		battle.hud.radio = ""
+	radio.step(scene if scene != "bow" else "", t, dt)
+	if scene == "over":
+		_call("splash", navy.eta(0) < CALL)
+		_call("spot_1", navy.eta(1) < -REPORT)
+	elif _aground >= 0.0:
+		_call("fire_2", _ramp_down > ORDER)
+		_call("straddle", navy.fired and navy.eta(0) < -STRADDLE)
+		_call("spot_2", navy.fired and navy.eta(1) < -REPORT)
+		_call("clear", navy.fired and navy.eta(1) < -CLEAR)
+	battle.hud.radio = radio.words
 
-func _say(who: String, words: String) -> void:
-	battle.hud.radio = "%s：%s" % [who, words]
-	_quiet = 2.6
+func _call(key: String, now: bool) -> void:
+	if now and not _calls.has(key):
+		_calls[key] = true
+		radio.say(key)
 
 ## 柴油引擎：開進來時轉得快，靠岸後降成怠速
 func _engine_sound(dt: float) -> void:
@@ -316,6 +320,7 @@ func skip() -> void:
 
 func _finish() -> void:
 	active = false
+	radio.stop(_ramp_down < 0.0)
 	Sound.i.shelter = 1.0
 	if not _scored:
 		Sound.i.music("combat")

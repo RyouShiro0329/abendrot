@@ -2,11 +2,11 @@ class_name LandingFire
 extends RefCounted
 ## 搶灘過場裡打過來的東西：岬角海岸砲的砲彈、四周的落彈水柱、跳板放下後灘頭機槍的掃射。
 ## 海岸砲的規則照舊版：射擊指揮所還在就打得準；落在船 5 公尺內座機車體受傷 48，不會低於三成。
-## 過場比以前長（挨打的時間從 7.5 秒變成約 13 秒），所以間隔跟著拉長，一趟仍然是兩到四發，挨打的機會和以前一樣（tests/landing-scene.gd 有算）。
+## 過場比以前長（挨打的時間從 7.5 秒變成約 19 秒），所以間隔跟著拉長，一趟仍然是兩到四發，挨打的機會和以前一樣（tests/landing-scene.gd 有算）。
 
 const FLIGHT := 1.6              # 砲聲到落彈隔幾秒
 const HIT := 5.0                 # 落在船多近算中彈
-const EVERY := Vector2(3.4, 6.0)  # 隔幾秒打一發
+const EVERY := Vector2(5.6, 9.2)  # 隔幾秒打一發
 const NEAR := 330.0              # 離航道這麼近的海岸砲才拿來拍開火的鏡頭
 
 var landing: Landing

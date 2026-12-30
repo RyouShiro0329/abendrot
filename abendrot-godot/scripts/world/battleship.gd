@@ -17,6 +17,7 @@ const CLASSES := {
 const HOOD := Vector3(0.7, 0.92, 0.45)   # 副砲塔的測距儀比主砲塔的小多少
 const REST := 0.05               # 沒有在打的時候，砲管放到幾乎水平
 const TRAIN := 0.09              # 砲塔迴旋（弧度／秒），史實每秒 4～5.4 度
+const AIMED := 0.02              # 離目標方位這麼近就算轉到了
 const ELEVATE := 0.21            # 砲管俯仰（弧度／秒）；史實每秒 6～10 度，過場短，放快一點。開完砲不放低（主人 2026-12-29：「開砲後應該不用把砲管往下吧」）
 const RECOIL := 0.34             # 砲管後座多長：比實砲的一公尺左右再放大一點，遠看才看得出來
 const RUNOUT := 0.9              # 後座之後幾秒推回原位
@@ -145,6 +146,13 @@ func lower() -> void:
 	pitch.fill(REST)
 	_pose()
 
+## 主砲塔先轉開 off 弧度（往船頭船尾的方向），再自己慢慢轉回來對準
+func swing(off: float) -> void:
+	for i in bearing.size():
+		var rest := 0.0 if (spec.seats[i] as Vector3).z > 0.0 else PI      # 沒在打的時候朝哪裡
+		bearing[i] = rotate_toward(_want[i], rest, off)
+	lower()
+
 ## 第 i 座砲塔的砲口（世界座標）與砲管方向
 func muzzles(i: int) -> PackedVector3Array:
 	var t := global_transform * cradle(i)
@@ -167,7 +175,8 @@ func _process(dt: float) -> void:
 	for i in bearing.size():
 		_since[i] += dt
 		bearing[i] = rotate_toward(bearing[i], _want[i], TRAIN * dt)
-		pitch[i] = move_toward(pitch[i], spec.lay, ELEVATE * dt)
+		if absf(angle_difference(bearing[i], _want[i])) < AIMED:      # 轉到定位才抬砲管
+			pitch[i] = move_toward(pitch[i], spec.lay, ELEVATE * dt)
 	_pose()
 
 func _pose() -> void:

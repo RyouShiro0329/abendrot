@@ -104,24 +104,26 @@ func _spotter() -> void:
 
 ## 登陸過場：靠岸前機槍坑把槍升起來，跳板放下後朝船頭掃射；過場結束交出操作
 func _landing() -> void:
-	var guns: Array = bt.beach._sources(BeachFire.MACHINE_GUNS, 300.0)
-	var lifts := guns.filter(func(g: Unit) -> bool: return bt.ai.brain(g).spec.has("lift"))
+	var guns: Array = []               # 開場從 400 公尺外開始，船開到剩幾十公尺（第一個岸上的鏡頭）才數得到灘頭的機槍
 	var first := -1.0
 	var queued := 0
 	var t := 0.0
 	var had := 0
-	while bt.landing.active and t < 40.0:
+	while bt.landing.active and t < 110.0:
 		await process_frame
 		t += 1.0 / 30.0
+		if guns.is_empty() and bt.landing.scene == "shore":
+			guns = bt.beach._sources(BeachFire.MACHINE_GUNS, 300.0)
 		var now: int = bt.beach._queue.size()
 		if now > had:
 			queued += now - had
 			if first < 0.0:
 				first = t
 		had = now
+	var lifts := guns.filter(func(g: Unit) -> bool: return bt.ai.brain(g).spec.has("lift"))
 	say(not lifts.is_empty() and lifts.any(func(g: Unit) -> bool: return bt.ai.brain(g).lift >= 1.0), "機槍坑把槍升起來了", "%d 座機槍，其中 %d 座是升降的" % [guns.size(), lifts.size()])
 	say(first > 0.0 and queued >= 10, "跳板放下後機槍朝船頭掃射", "第 %.1f 秒開始，共 %d 發" % [first, queued])
-	say(t < 40.0 and bt.player.alive, "過場會結束、座機還活著", "%.0f 秒" % t)
+	say(t < 110.0 and bt.player.alive, "過場會結束、座機還活著", "%.0f 秒" % t)
 
 ## 裝甲增援：從地圖資料給的路口出現，沿路行軍（不能卡在房子或樹籬裡、不能開到一半掉頭回去），路上碰到座機就打
 func _reinf() -> void:

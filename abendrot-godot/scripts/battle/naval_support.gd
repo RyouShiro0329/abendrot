@@ -1,8 +1,10 @@
 class_name NavalSupport
 extends Node
 ## 外海戰艦對登陸部隊的支援（主人 2026-12-29：「齊射第一輪先打掉登陸點的一邊砲墎　第二輪齊射是打掉另一個　幫忙掃除登陸障礙」、「然後背景還會再聽到艦炮的聲音」）。
-## 第一輪：開進來的路上，兩艘的主砲全打（8 門＋9 門）。俾斯麥號前面兩座砲塔炸垮登陸點一側的灘頭砲廓，後面兩座打另一側的、沒打中；羅德尼號打內陸。
-## 第二輪：座機走下跳板時，羅德尼號還在裝填，只有俾斯麥號打：前面兩座夾住剛才沒打中的那一座，後面兩座直接命中。先打哪一側、每一側打哪一座都是隨機的。
+## 第一輪：開進來的路上，兩艘的主砲全打（8 門＋9 門）。俾斯麥號前面兩座砲塔炸垮登陸點一側的灘頭砲廓，後面兩座打另一側的、全部打遠；羅德尼號打內陸。
+## 第二輪：座機走下跳板時，羅德尼號還在裝填，只有俾斯麥號打：前面兩座跨射剛才沒打中的那一座，後面兩座直接命中。先打哪一側、每一側打哪一座都是隨機的。
+## 落點照觀測員報的樣子（主人 2026-12-30：「射過去的畫面效果也要符合台詞　例如說是跨射之類的」）：
+##   遠彈＝一次齊射全部落在目標後面；跨射＝同一次齊射有的近、有的遠，目標夾在中間，表示距離對了；命中＝砸在目標上。
 ## 開幾門砲就飛過幾發，間隔也和砲口噴火一樣（主人 2026-12-30：「光俾斯麥就應該飛八發出去」）：都從 Warships.CUES 算出來。
 ## 沒命中的砲彈落在空地上，不炸毀東西（同一則：「可以是打去其他地方但是不用炸毀東西　就當作打偏」）。
 ## 打掉的那兩座是真的打掉，作戰目標跟著少，但不算座機的戰果（沒有功勳、補給券，不列入擊毀數）。
@@ -14,14 +16,15 @@ const REACH := 150.0             # 離航道兩側多遠以內
 const OPENING := ["turret", "guns"]      # 第一輪是在哪幾個鏡頭裡打出去的（Warships.CUES）
 const SECOND := ["walk"]                 # 第二輪
 const HIT := [Vector2.ZERO, Vector2(11, -7), Vector2(-9, 6), Vector2(4, -17)]              # 打中：第一發直接命中，其餘落在旁邊
-const NEAR := [Vector2(-13, -15), Vector2(12, 13), Vector2(-15, 8), Vector2(16, -9)]       # 沒打中：落在目標四周，把它夾住
+const LONG := [Vector2(-8, 47), Vector2(5, 53), Vector2(-3, 50), Vector2(11, 55)]           # 遠彈：四發都落在目標後面約五十公尺
+const STRADDLE := [Vector2(-15, -20), Vector2(13, -22), Vector2(-12, 21), Vector2(17, 20)] # 跨射：前一座砲塔兩發近、後一座兩發遠；左右讓開，才看得到目標夾在中間還站著
 const INLAND := [Vector2(-10, 238), Vector2(18, 246), Vector2(42, 234), Vector2(-46, 252), Vector2(-28, 230), Vector2(8, 260), Vector2(66, 250), Vector2(-74, 240), Vector2(34, 262)]      # 羅德尼號打內陸：離航道偏左右、離水邊多遠
 const SIDES := [0.0, -8.0, 7.0]          # 每一組砲彈在空中往旁邊錯開多遠
-const LOUD := {"hit": [1.5, 0.75], "near": [1.05, 0.6], "inland": [0.95, 0.4]}      # 落地多大聲：第一發、其他幾發
+const LOUD := {"hit": [1.5, 0.75], "long": [1.0, 0.55], "straddle": [1.1, 0.7], "inland": [0.95, 0.4]}      # 落地多大聲：第一發、其他幾發
 const CLEAR := 16.0              # 沒命中的離別的工事至少多遠
 const OPEN := 3.0                # 離樹、障礙物、房子的邊緣至少多遠
 const WAIT := 0.55               # 第一輪：換到看灘頭的鏡頭後幾秒，第一發飛進來
-const WATCH := 1.2               # 被打中之後，鏡頭再停幾秒看它垮
+const WATCH := 4.2               # 被打中之後，鏡頭再停幾秒看它垮
 const LATE := 2.0                # 過場被跳過：先聽到砲聲，隔幾秒砲彈才到
 const FIRST := [Vector2(28.0, 40.0), Vector2(10.0, 16.0)]      # 接手之後幾秒，背景第一次聽到這艘的艦砲：俾斯麥號剛打完，要先裝填
 const EVERY := [Vector2(40.0, 60.0), Vector2(55.0, 80.0)]      # 之後隔幾秒一輪：比裝填慢，打完要等觀測回報再修正
@@ -38,6 +41,7 @@ var rounds := [0, 0]             # 背景響過幾輪，每艘船各算各的
 var shells: LandingShells        # 正在飛的那一輪
 var _hits := {}                  # 這一輪：第幾發 → 直接命中哪一座
 var _since := 0.0                # 最後一次直接命中後幾秒
+var _due: Array[float] = []      # 這一輪每一組的第一發，還有幾秒落地
 var _rumble := [INF, INF]        # 幾秒後背景再響一輪，每艘船各算各的
 
 ## gun＝過場裡要拍它還擊的那門岸砲：第一輪不能先把它打掉
@@ -93,10 +97,10 @@ static func groups(scenes: Array) -> Array[Array]:
 ## 第一輪飛進來。boat＝從哪艘登陸艇的頭上過去
 func open_fire(boat: Vector3) -> void:
 	opened = true
-	_volley(boat, WAIT, groups(OPENING), [["hit", first()], ["near", second()], ["inland", null]])
+	_volley(boat, WAIT, groups(OPENING), [["hit", first()], ["long", second()], ["inland", null]])
 
 ## 第二輪飛進來，打還站著的那幾座。wait＝幾秒後第一發出現。
-## 只剩一座（平常）：前兩座砲塔先夾住它，後兩座直接命中。兩座都還在（過場一開始就跳過）：各打一座
+## 只剩一座（平常）：前兩座砲塔跨射，後兩座直接命中。兩座都還在（過場一開始就跳過）：各打一座
 func salvo(boat: Vector3, wait: float) -> void:
 	if fired:
 		return
@@ -104,27 +108,29 @@ func salvo(boat: Vector3, wait: float) -> void:
 	var left := targets.filter(func(u: Unit) -> bool: return is_instance_valid(u) and u.alive)
 	if left.is_empty():
 		return
-	_volley(boat, wait, groups(SECOND), [["hit" if left.size() > 1 else "near", left[0]], ["hit", left[-1]]])
+	_volley(boat, wait, groups(SECOND), [["hit" if left.size() > 1 else "straddle", left[0]], ["hit", left[-1]]])
 
-## 一輪齊射：plan＝每一組打哪裡 [[hit 打中｜near 沒打中｜inland 打內陸, 目標]…]
+## 一輪齊射：plan＝每一組打哪裡 [[hit 命中｜long 遠彈｜straddle 跨射｜inland 打內陸, 目標]…]
 func _volley(boat: Vector3, wait: float, parts: Array[Array], plan: Array) -> void:
 	if shells:
 		shells.clear()
 	shells = LandingShells.new()
 	_hits = {}
+	_due.clear()
 	for g in parts.size():
 		var how: String = plan[g][0]
 		var u: Unit = plan[g][1]
-		var spread: Array = {"hit": HIT, "near": NEAR, "inland": INLAND}[how]
+		var spread: Array = {"hit": HIT, "long": LONG, "straddle": STRADDLE, "inland": INLAND}[how]
 		var from := u.pos if u else Vector3(boat.x, 0, MapGeo.shore(boat.x) + (0.0 if how == "inland" else 125.0))
 		var barrels := Warships.barrels(parts[g][0])
 		var at: Array[Vector3] = []
+		_due.append(wait + parts[g][2] + LandingShells.FLIGHT)
 		for i in parts[g][1] * barrels:
 			var p := from + Vector3(spread[i].x, 0, spread[i].y)
 			if how == "hit" and i == 0 and u:
 				_hits[shells.shells.size()] = u
 			else:
-				p = _open(p, u if how == "hit" else null)
+				p = _open(p, u if how == "hit" else null, 0.0 if how in ["hit", "inland"] else from.z)
 			p.y = Gfx.height(p.x, p.z)
 			at.append(p)
 		shells.add(barrels, at, parts[g][2], SIDES[g], LOUD[how][0], LOUD[how][1], how == "inland")
@@ -133,13 +139,18 @@ func _volley(boat: Vector3, wait: float, parts: Array[Array], plan: Array) -> vo
 			strike(_hits[i])
 	shells.launch(battle, boat + LandingShells.FROM, wait)
 
-## 沒命中的要落在空地上：砸在別的工事、障礙物、樹上卻什麼都沒壞，就不合理了。從原本那一點往外繞著找，skip＝正要被炸垮的那一座，不用避開
-func _open(p: Vector3, skip: Unit) -> Vector3:
+## 沒命中的要落在空地上：砸在別的工事、障礙物、樹上卻什麼都沒壞，就不合理了。從原本那一點往外繞著找，skip＝正要被炸垮的那一座，不用避開。
+## target＝目標的 z：近的那一發不能繞到目標後面去，遠近也不能差太多，不然和觀測員報的對不上（0＝不管）
+func _open(p: Vector3, skip: Unit, target := 0.0) -> Vector3:
 	for i in 60:
-		var q := p + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * 0.75 * i
+		var q := p + Vector3(cos(i * 2.4) * 0.75, 0, sin(i * 2.4) * (0.75 if target == 0.0 else 0.2)) * i
 		if room(q, skip):
 			return q
 	return p
+
+## 第 g 組的第一發還有幾秒落地（負的＝已經落下幾秒）
+func eta(g: int) -> float:
+	return _due[g] if g < _due.size() else INF
 
 ## 這一點四周有沒有東西會被波及
 func room(p: Vector3, skip: Unit = null) -> bool:
@@ -176,6 +187,8 @@ func stay(boat: Vector3) -> void:
 
 func _process(dt: float) -> void:
 	_since += dt
+	for g in _due.size():
+		_due[g] -= dt
 	if shells:
 		shells.step(dt)
 		if shells.over():

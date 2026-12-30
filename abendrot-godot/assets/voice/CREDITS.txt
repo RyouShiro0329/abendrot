@@ -1,0 +1,5 @@
+搶灘開場的無線電（landing/，德文，一句一個檔；台詞與字幕在 scripts/battle/landing_radio.gd）
+不是真人錄音，也沒有仿照哪個真人：用 Qwen3-TTS 1.7B（Apache 2.0）念的虛構聲線，再加上無線電的窄頻與沙沙聲。
+- 聲線設計：https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+- 用設計好的聲線念新稿：https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base
+稿子、聲線描述、用哪一次念的在 workbench/cand/voice/plan.json，做法在 workbench/tools/voice_*.py。

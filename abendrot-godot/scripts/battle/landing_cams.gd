@@ -1,7 +1,8 @@
 class_name LandingCams
 extends RefCounted
 ## 搶灘過場的鏡頭。每個鏡頭一個函式，只決定「站哪裡、看哪裡、視角多寬、看多遠」；什麼時候換鏡頭由 battle/landing.gd 決定。
-## turret 砲塔特寫、guns 登陸艇掠過而戰艦在後面齊射、over 越過座機肩膀看灘頭、eye 座機開機、battery 岸砲還擊、well 近失彈、
+## 開戰前演講：train 沿著戰艦側舷走，主砲轉向岸上、armada 登陸艇船隊、stand 座機站在艙裡、coast 船隊前方的海岸。
+## 開打：turret 砲塔特寫、guns 登陸艇掠過而戰艦在後面齊射、over 越過座機肩膀看灘頭、eye 座機開機、battery 岸砲還擊、well 近失彈、
 ## shore 障礙物後面看船隊、bow 船頭撞上沙灘、gate 從座機背後看跳板倒下、walk 下船（背後的戰艦第二次齊射）、follow 從船艙看岸上的砲廓被炸垮、hand 接回平常的鏡頭。
 ## 除了 eye（主人 2026-12-29：「那個打開電源的部分我喜歡可以保留」，維持原樣）和接回平常鏡頭的那一段，都帶手持攝影的飄移（_hand_held）。
 
@@ -11,7 +12,7 @@ const INLAND := 215.0            # 朝岸上看的鏡頭看多遠：到懸崖為
 const ASIDE := 1.9               # 鏡頭離船中線多遠（船舷內側 2.72）
 const RISE := 0.07               # 鏡頭抬多高：土柱衝上去要在畫面裡
 const SEA := 520.0               # 朝海上看的鏡頭看多遠
-const SWAY := {"turret": 0.5, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
+const SWAY := {"train": 0.6, "armada": 0.7, "stand": 1.0, "coast": 1.1, "turret": 0.5, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
 
 var landing: Landing
 var cam: Camera3D
@@ -29,7 +30,7 @@ func cut(scene: String) -> void:
 	cam.near = NEAR
 	var c := landing.craft.position
 	match scene:
-		"turret": _mark = Vector3(c.x, 0, MapGeo.shore(c.x)) + Warships.CLOSE
+		"train", "turret": _mark = Vector3(c.x, 0, MapGeo.shore(c.x)) + Warships.CLOSE
 		"guns": _mark = Vector3(c.x, 0, c.z)
 		"battery": _under_barrel()
 		"shore": _mark = _behind_gate(c.x)
@@ -43,6 +44,15 @@ func frame(scene: String, dt: float) -> void:
 	var c := landing.craft
 	var p := landing.player.pos
 	match scene:
+		"train":                       # 貼著俾斯麥號的側舷往船頭走，前面兩座主砲塔慢慢轉過來對著岸上（也就是對著鏡頭這邊）
+			var on := smoothstep(0.0, 1.0, _t / 11.5)
+			_look(_mark + Vector3(lerpf(-9.0, 13.0, on), 2.6 + sin(_t * 1.1) * 0.08, 17.5), _mark + Vector3(lerpf(1.0, 13.5, on), 3.4, 0.0), 44.0, SEA)
+		"armada":                      # 跟著船隊一起往前，回頭看：登陸艇一波接一波，戰艦在後面
+			_look(c.position + Vector3(18.0, 12.0 - _t * 0.3, 32.0), c.position + Vector3(-1.0, 1.0, -30.0), 40.0, SEA)
+		"stand":                       # 從旁邊跟著船走：座機站在艙裡，感測鏡片是暗的，後面是並排的船和海
+			_look(c.position + Vector3(-11.5 + _t * 0.25, 3.3, 7.5 - _t * 0.45), p + Vector3(0.6, 3.1, 0.0), 40.0, SEA)
+		"coast":                       # 從船隊後面往前看：每一艘都朝同一片海岸開
+			_look(c.position + Vector3(7.0, 8.0, -40.0 + _t * 0.5), c.position + Vector3(1.5, 4.6, 60.0), 40.0, 480.0)
 		"turret":                      # 貼著水面，仰頭看俾斯麥號前面兩座砲塔：鏡頭跟著砲管一起抬上去，砲口留在畫面中間偏左，齊射的火球才會整團在畫面裡
 			var up := smoothstep(0.3, 1.8, _t)
 			_look(_mark + Vector3(22.5 - _t * 0.3, 0.9 + sin(_t * 1.3) * 0.06, 9.6), _mark + Vector3(lerpf(9.8, 9.0, up), lerpf(3.6, 6.0, up), lerpf(1.2, 3.4, up)), 54.0, 420.0)

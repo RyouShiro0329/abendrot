@@ -8,11 +8,13 @@ extends Node3D
 const LINE := [["ship_bismarck", 1.5], ["ship_rodney", -1.62]]      # 哪一艘、船頭朝哪裡（±1.57 是正側舷對岸）
 const CLOSE := Vector3(0, 0, -95)        # 砲塔特寫：船在航道外海多遠（從水邊量）。羅德尼號在它後面
 ## 每個鏡頭裡兩艘船各擺在哪：[鏡頭正前方偏左（負）或偏右（正）幾度, 離鏡頭幾公尺]。挑登陸艇和障礙物之間看得到海平面的地方；朝岸上看的鏡頭不用管
-const SPOTS := {"guns": [[3.5, 150.0], [20.5, 200.0]], "eye": [[-30.0, 230.0], [24.0, 190.0]], "shore": [[-9.8, 230.0], [10.2, 230.0]], "bow": [[37.0, 200.0], [53.0, 250.0]], "walk": [[-25.0, 160.0], [-39.0, 230.0]]}
+const SPOTS := {"armada": [[0.5, 150.0], [21.0, 175.0]], "stand": [[-24.0, 230.0], [30.0, 250.0]], "guns": [[3.5, 150.0], [20.5, 200.0]], "eye": [[-30.0, 230.0], [24.0, 190.0]], "shore": [[-9.8, 230.0], [10.2, 230.0]], "bow": [[37.0, 200.0], [53.0, 250.0]], "walk": [[-25.0, 160.0], [-39.0, 230.0]]}
 ## 什麼時候開砲全部照劇本：鏡頭 → [[第幾秒, 哪艘船, 哪幾座砲塔]…]。沒寫的鏡頭就是在裝填，不開火（主人 2026-12-30：「感覺艦炮裝填開火速度有點太頻繁了」）。
-## 第一輪：俾斯麥號前面兩座、後面兩座，接著羅德尼號全部九門。第二輪（座機下船時）只有俾斯麥號裝填好了，前面兩座校正、後面兩座命中。
+## 第一輪：俾斯麥號前面兩座、後面兩座，接著羅德尼號全部九門。第二輪（座機下船時）只有俾斯麥號裝填好了，前面兩座先試（跨射），後面兩座命中。
+## 開火都接在槍砲官喊「放」之後（battle/landing_radio.gd）
 ## 開幾門，頭上就飛過幾發（battle/naval_support.gd 照同一份算）
-const CUES := {"turret": [[1.9, 0, [0, 1]]], "guns": [[0.35, 0, [2, 3]], [1.5, 1, [0, 1, 2]]], "walk": [[0.15, 0, [0, 1]], [1.15, 0, [2, 3]]]}
+const CUES := {"turret": [[6.2, 0, [0, 1]]], "guns": [[0.35, 0, [2, 3]], [3.2, 1, [0, 1, 2]]], "walk": [[0.3, 0, [0, 1]], [2.7, 0, [2, 3]]]}
+const SWING := 0.85                       # 演講開始時，主砲塔離岸上的目標還差幾弧度：鏡頭沿著側舷走的時候剛好轉到
 const RELOAD := [22.0, 40.0]             # 同一根砲管最快幾秒再打一次。俾斯麥號每分鐘約 2.4～3 發；羅德尼號的 16 吋砲，英國海軍軍械局長估計最快也要 40 秒
 const RIPPLE := 0.2                      # 一次齊射裡，下一座砲塔晚多久：各砲塔依序打，不是同一瞬間
 const STAGGER := 0.05                    # 同一座砲塔裡，下一根砲管晚多久
@@ -34,6 +36,7 @@ var _cue := 0
 var _queue: Array[Array] = []            # 還沒打的砲管：[幾秒後, 哪艘船, 第幾座砲塔, 第幾根, 砲聲多大]
 var _glow: Array = [Vector3.ZERO, 0.0]    # 砲口的火光照亮四周：[在哪裡, 還有幾秒]
 var _t := 0.0
+var _wash := 0.0                         # 下一道浪拍上船舷還有幾秒
 
 func _init(effects: Fx) -> void:
 	fx = effects
@@ -54,12 +57,15 @@ func sight(scene: String, cam: Camera3D) -> void:
 	_scene = scene
 	_since = 0.0
 	_cue = 0
-	if scene == "turret":
+	if scene in ["train", "turret"]:
 		ships[0].position = Vector3(lane, 0, MapGeo.shore(lane)) + CLOSE
 		ships[1].position = ships[0].position + Vector3(62, 0, -110)
 		for ship in ships:
 			ship.lay_on(Vector3(0, 0, 1), true)
-		ships[0].lower()                 # 特寫：看著砲管抬上來，停住，開火
+		if scene == "turret":
+			ships[0].lower()             # 特寫：看著砲管抬上來，停住，開火
+		else:
+			ships[0].swing(SWING)
 	if not SPOTS.has(scene):
 		return
 	var ahead := -cam.global_basis.z
@@ -75,6 +81,12 @@ func _process(dt: float) -> void:
 	for i in ships.size():               # 幾萬噸的船在長浪裡只會很慢、很小地起伏
 		ships[i].position.y = sin(_t * 0.55 + i * 2.1) * 0.05
 		ships[i].rotation.z = sin(_t * 0.42 + i * 1.3) * 0.007
+	if _scene in ["train", "turret"]:    # 近看的時候登陸艇離得很遠，聽到的是這艘船自己：主機的低鳴，加上浪一道一道拍過船舷
+		Sound.i.engine(ships[0].get_instance_id(), "diesel", 0.3, 0.45, Vector3.INF, dt)
+		_wash -= dt
+		if _wash <= 0.0:
+			_wash = randf_range(0.7, 1.5)
+			Sound.i.play("spray", randf_range(0.2, 0.34), randf_range(0.42, 0.6))
 	if CUES.has(_scene):
 		var plan: Array = CUES[_scene]
 		if _cue < plan.size() and _since >= plan[_cue][0]:

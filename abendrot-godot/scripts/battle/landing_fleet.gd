@@ -10,6 +10,7 @@ var battle: Node
 var runs: Array[CraftRun] = []
 var runs_x := 0.0                # 座機那艘的航道
 var ships: Warships
+var armada: LandingArmada
 var _tracer := 0.0
 
 ## 這次搶灘會用到的航道（灘頭的殘骸要避開）
@@ -26,6 +27,8 @@ func start(owner: Node, x: float, gap: float) -> void:
 	ships = Warships.new(battle.fx)
 	ships.lane = x
 	battle.view.world.add_child(ships)
+	armada = LandingArmada.new()
+	battle.view.world.add_child(armada)
 	for l: Array in LANES:
 		if not lanes(x).has(x + l[0]):
 			continue
@@ -100,3 +103,5 @@ func dismiss_ships() -> void:
 	if ships:
 		ships.queue_free()
 		ships = null
+		armada.queue_free()
+		armada = null

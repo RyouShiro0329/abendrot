@@ -50,7 +50,7 @@
   {"id": "tap", "cat": "work", "name": "安裝炸藥", "when": "貼牆安裝的 3 秒", "scene": "charge", "keys": ["tap"], "now": "您選的鬧鐘上發條"},
   {"id": "tick", "cat": "work", "name": "引爆倒數", "when": "炸藥裝好到爆炸前", "scene": "charge", "keys": ["tick_"], "now": "您選的老鬧鐘滴答"},
 
-  {"id": "landing_music", "cat": "music", "name": "搶灘開場的配樂", "when": "從灘頭出擊的開場約 35 秒，遊戲實際的聲音", "scene": "landing", "crf": 46, "mix": true, "hot": 0, "done": 3, "now": "您選的：第一輪齊射那一刻就放戰鬥曲，之後一路不變小"},
-  {"id": "landing_voice", "cat": "music", "name": "搶灘開場的德文語音", "when": "開場的對話用德文念出來，字幕照舊是中文", "scene": "landing", "crf": 46, "mix": true, "hot": 0, "rev": 1, "now": "沒有語音，只有字幕", "cand": [{"v": "a", "t": "甲：第一組聲線（五個角色各有各的聲音）"}, {"v": "b", "t": "乙：第二組聲線（同樣的台詞，換一批人）"}]}
+  {"id": "landing_music", "cat": "music", "name": "搶灘開場的配樂", "when": "從灘頭出擊的開場約 94 秒，遊戲實際的聲音", "scene": "landing", "crf": 46, "mix": true, "hot": 0, "done": 3, "now": "您選的：第一輪齊射那一刻就放戰鬥曲，之後一路不變小"},
+  {"id": "landing_voice", "cat": "music", "name": "搶灘開場的德文語音", "when": "這次先挑聲音的風格。五組念的是同一份試聽稿，選好哪一組，再寫正式的台詞、只錄那一組。全部從戰艦這邊講德文，字幕是中文", "scene": "landing", "crf": 46, "mix": true, "hot": 0, "rev": 2, "now": "沒有語音，只有字幕", "cand": [{"v": "a", "t": "甲：您上次選的那一組，演講也是喊話的語氣"}, {"v": "b", "t": "乙：上次的第二組，演講也是喊話的語氣"}, {"v": "c", "t": "丙：沉著的老將，聲音低、講得慢"}, {"v": "d", "t": "丁：前線味，對自己人喊話，口令用吼的"}, {"v": "e", "t": "戊：女性艦隊司令、女性觀測員"}]}
  ]
 }

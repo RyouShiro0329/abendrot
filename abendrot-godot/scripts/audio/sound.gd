@@ -1,6 +1,6 @@
 class_name Sound
 extends Node
-## 音效與音樂。用 Godot 的音訊匯流排：「音效」「音樂」各一條，音量照系統設定。
+## 音效與音樂。用 Godot 的音訊匯流排：「音效」「音樂」「人聲」各一條，音量照系統設定（人聲跟著音效的開關）。
 ## 音效：依離鏡頭的距離衰減（照舊版的式子，170 公尺外聽不到），每次播放音高略有變化；同一處的機槍聲會節流。
 ## 戰場上很多聲音疊在一起時「音效」先壓縮一點（_guard）；總輸出不設上限，音樂才不會被大爆炸壓下去（docs/DESIGN.md「總音量不設上限」）。
 ## 飛機、登陸艇、列車砲的引擎聲在 audio/engines.gd，連發武器在 audio/autofire.gd，大型建築倒塌在 audio/ruin_sound.gd。
@@ -44,6 +44,7 @@ var _next := 0
 var _engines := EngineSound.new()
 var _radio := AudioStreamPlayer.new()   # 敵方無線電
 var _work := AudioStreamPlayer.new()    # 手上正在做的事（安裝炸藥），中斷就停
+var _voice := AudioStreamPlayer.new()   # 人聲（搶灘過場的無線電）：自己一條匯流排，不會和槍砲聲一起被壓低
 var _alerts := {}                    # 提示音名稱 → 上次響的時間
 var _alert_free := 0.0               # 目前的提示音響到什麼時候
 var _fell := -9.0                    # 上一枚火箭的呼嘯是什麼時候
@@ -66,7 +67,7 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _ready() -> void:
-	for bus in ["Sfx", "Music"]:
+	for bus in ["Sfx", "Music", "Voice"]:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
@@ -86,7 +87,10 @@ func _ready() -> void:
 	for p: AudioStreamPlayer in [_radio, _work]:
 		p.bus = "Sfx"
 		add_child(p)
-	_work.process_mode = Node.PROCESS_MODE_PAUSABLE      # 按暫停時跟著停，回來接著響
+	_voice.bus = "Voice"
+	add_child(_voice)
+	for p: AudioStreamPlayer in [_work, _voice]:
+		p.process_mode = Node.PROCESS_MODE_PAUSABLE      # 按暫停時跟著停，回來接著響
 	add_child(_engines)
 	for k: String in TUNES:
 		var p := AudioStreamPlayer.new()
@@ -118,8 +122,9 @@ func apply_settings() -> void:
 	var vol := float(Game.settings.get("vol", 1.0))
 	var mus := float(Game.settings.get("mus", 1.0))
 	var sfx: bool = Game.settings.get("snd", true)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Sfx"), linear_to_db(maxf(vol * deaf(), 0.0001)))
-	AudioServer.set_bus_mute(AudioServer.get_bus_index("Sfx"), not sfx or vol <= 0.0)
+	for bus in ["Sfx", "Voice"]:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), linear_to_db(maxf(vol * deaf(), 0.0001)))
+		AudioServer.set_bus_mute(AudioServer.get_bus_index(bus), not sfx or vol <= 0.0)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), linear_to_db(maxf(vol * mus, 0.0001)))
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), vol * mus <= 0.0)
 
@@ -256,7 +261,7 @@ func hit(at: Vector3, t := Gunfire.MEDIUM) -> void:
 
 ## 引擎一直在轉的聲音，每幀呼叫。power＝0～1 多大聲（還會再照距離衰減）、rate＝音高
 func engine(id: int, kind: String, power: float, rate: float, at: Vector3, dt: float) -> void:
-	_engines.run(id, kind, ENGINE * power * _att(at), rate, 0.0 if listener == Vector3.INF else at.distance_to(listener), dt)
+	_engines.run(id, kind, ENGINE * power * _att(at), rate, 0.0 if Vector3.INF in [at, listener] else at.distance_to(listener), dt)      # 沒有位置的當成一直在旁邊：拿無限遠去算都卜勒，音高會壞掉
 
 ## 蒸汽機車排一口氣
 func chuff(at: Vector3) -> void:
@@ -290,6 +295,14 @@ func radio(stream: AudioStream, volume: float, delay: float, ready := Callable()
 		_radio.stream = stream
 		_radio.volume_db = linear_to_db(volume * 3.0)
 		_radio.play())
+
+## 播一句人聲，前一句還沒講完就換掉；null＝停
+func speak(voice: AudioStream) -> void:
+	_voice.stop()
+	_voice.stream = voice
+	if voice:
+		played["人聲"] = int(played.get("人聲", 0)) + 1
+		_voice.play()
 
 ## 提示音：只提醒發生了什麼事，短短一聲（主人 2026-12-28：乾脆俐落，長的呼嘯聲留給真正在攻擊的飛機）。
 ## 很久才一次的完整播放：起霧的風、武裝列車的汽笛、全部達成與晉升的小號。

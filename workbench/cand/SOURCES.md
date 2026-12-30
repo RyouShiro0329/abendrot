@@ -4,7 +4,7 @@
 
 等著挑的：
 
-- **搶灘開場的語音**（德文）：不是錄音，也不是照哪個真人的聲音做的。用 Qwen3-TTS 1.7B VoiceDesign（Apache 2.0，https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign ）照文字描述設計出五個虛構的聲線念稿，再加上無線電的窄頻與沙沙聲。只混在工作台的試聽裡，還沒有放進遊戲。
+- **搶灘開場的語音**（德文）：不是錄音，也不是照哪個真人的聲音做的。五組都是 Qwen3-TTS 1.7B（Apache 2.0）念的虛構聲線，再加上無線電的窄頻與沙沙聲。丙、丁、戊用 VoiceDesign（https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign ）照 `cand/voice/plan.json` 的文字描述設計；甲、乙是第一輪設計好的聲線，用 Base（https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base ）拿 `cand/voice/` 裡第一輪的錄音當範本，念新的稿子。 丙、丁、戊念出來的試聽稿也留在 `cand/voice/`（`c_`、`d_`、`e_` 開頭，艦隊司令、槍砲官、羅德尼號、觀測員各一檔），選中的話拿它當範本念正式稿，才會是同一個人。
 
 已定案的：
 
