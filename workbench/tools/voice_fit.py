@@ -1,12 +1,13 @@
 """把選好的語音剪成一句一個檔、調速、加無線電質感、照那一刻的背景調好大小：存成遊戲用的 ogg，同時混一份進開場的錄影，給工作台試聽。
-用法：voice_fit.py 風格 錄影.avi 過場在錄影第幾秒開始 時間表.json 語音資料夾 cut.json 輸出資料夾
+用法：voice_fit.py 卡司 錄影.avi 過場在錄影第幾秒開始 時間表.json 語音資料夾 cut.json 輸出資料夾
+  卡司：一種語言（de_a）＝整段都用那一組講；好幾種（de_a+gb_b+us_c）＝照 plan.json 的 film，哪個段子講哪種語言，和遊戲裡一樣。
   時間表.json 由 voice_times.gd 產生，cut.json 由 voice_cut.py 產生；用哪一個種子寫在 plan.json 的 take。錄影要是沒有語音的那一份。
   輸出 <代號>.ogg（選定後放進 abendrot-godot/assets/voice/landing/）與 mix.wav。需要 numpy、scipy、soundfile、ffmpeg"""
 import json, pathlib, subprocess, sys, tempfile
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt
-style, film, t0 = sys.argv[1], sys.argv[2], float(sys.argv[3]); times = json.loads(pathlib.Path(sys.argv[4]).read_text()); voices, cut, out = pathlib.Path(sys.argv[5]), json.loads(pathlib.Path(sys.argv[6]).read_text()), pathlib.Path(sys.argv[7])
-plan = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'cand/voice/plan.json').read_text()); take = plan['take'][style]
+cast, film, t0 = sys.argv[1], sys.argv[2], float(sys.argv[3]); times = json.loads(pathlib.Path(sys.argv[4]).read_text()); voices, cut, out = pathlib.Path(sys.argv[5]), json.loads(pathlib.Path(sys.argv[6]).read_text()), pathlib.Path(sys.argv[7])
+plan = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'cand/voice/plan.json').read_text()); cast = dict(c.split('_') for c in cast.split('+'))
 SR = 48000; OVER = 5.0                         # 人聲聽得到的頻段（500～3000 赫茲）比背景大幾分貝
 hp, lp, hiss = 330, 3600, .020                 # 低切、高切、沙沙聲：戰鬥中的無線電
 QUIET = 'silenceremove=start_periods=1:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_threshold=-42dB,areverse'
@@ -15,9 +16,10 @@ def ff(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], check=
 out.mkdir(parents=True, exist_ok=True); tmp = pathlib.Path(tempfile.mkdtemp()); rng = np.random.default_rng(1)
 ff('-i', film, '-vn', '-ar', SR, '-ac', 2, tmp / 'base.wav'); base, _ = sf.read(tmp / 'base.wav', dtype='float32'); dry = base.copy()
 for part, lines in plan['parts'].items():
-    src = f'{style}_{part}_{take[part]}'
-    for key, _ in lines:
-        at, room = times[key]['at'], times[key]['room']; a, b = cut[src]['lines'][key]; a = max(0, a - .12); b = min(cut[src]['len'], b + .16)
+    lang = next(iter(cast)) if len(cast) == 1 else plan['film'][part]; src = f"{lang}_{cast[lang]}_{part}_{plan['take'][lang][cast[lang]][part]}"
+    for key in lines:
+        at, room = times[key]['at'], times[key]['room']; spans = cut[src]['lines'].values(); a, b = cut[src]['lines'][key]
+        a, b = max([a - .12, 0] + [y for _, y in spans if y <= a]), min([b + .16, cut[src]['len']] + [x for x, _ in spans if x >= b])      # 頭尾多留一點，但不切到隔壁句
         ff('-ss', a, '-t', b - a, '-i', voices / f'{src}.wav', '-af', QUIET, tmp / 'raw.wav'); raw = sf.info(tmp / 'raw.wav').duration
         if raw > room * 1.1:                   # 太長的先把句子中間的停頓縮到 0.2 秒，再不夠才加快
             ff('-i', tmp / 'raw.wav', '-af', 'silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-38dB', tmp / 'tight.wav'); (tmp / 'tight.wav').replace(tmp / 'raw.wav'); raw = sf.info(tmp / 'raw.wav').duration
