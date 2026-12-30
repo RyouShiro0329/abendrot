@@ -2,7 +2,7 @@
  "parts": {
   "cmd": {
    "permit": {
-    "de": "Feuererlaubnis!"
+    "de": "Feuererlaubnis! Na, denn man tau!"
    },
    "_1": {
     "de": "Hier Kommandant. Kurs und Fahrt beibehalten."
@@ -16,13 +16,13 @@
     "de": "Vollsalve — feuern!"
    },
    "correct": {
-    "de": "Eins zurück!"
+    "de": "Eins zurück! Das haben wir gleich!"
    },
    "fire_2": {
     "de": "Salve — feuern!"
    },
    "rapid": {
-    "de": "Gut schnell!"
+    "de": "Gut schnell! Immer feste druff!"
    }
   },
   "plot": {
@@ -38,13 +38,13 @@
     "de": "Hier Vormars, ich beobachte."
    },
    "over": {
-    "de": "Weit!"
+    "de": "Weit! Verdammt!"
    },
    "straddle": {
-    "de": "Deckend!"
+    "de": "Deckend! Na also!"
    },
    "hit": {
-    "de": "Treffer!"
+    "de": "Treffer! Das hat gesessen!"
    }
   },
   "rgun": {
@@ -57,7 +57,7 @@
   },
   "rcap": {
    "rod_open": {
-    "en": "Very well, open fire."
+    "en": "Very well, open fire. Let's get cracking."
    },
    "_1": {
     "en": "Hold her steady on this course."
@@ -68,37 +68,37 @@
     "en": "Watching the fall of shot."
    },
    "rod_straddle": {
-    "en": "Good straddle!"
+    "en": "Good straddle! Bang on!"
    }
   },
   "rlook": {
    "boat_hit": {
-    "en": "One landing craft hit! The rest are still going in!"
+    "en": "One of the boats has copped a packet! The rest are pressing on!"
    }
   },
   "ntur": {
    "nev_ready": {
-    "en": "All turrets, manned and ready."
+    "en": "All turrets, manned and ready. Let's get this show on the road!"
    }
   },
   "nplot": {
    "nev_plot": {
-    "en": "Plot ready. On target."
+    "en": "Plot ready. Right on the button."
    }
   },
   "ngun": {
    "nev_fire": {
-    "en": "Commence firing, commence firing!"
+    "en": "Commence firing, commence firing! Give 'em hell!"
    }
   },
   "nplane": {
    "nev_hit": {
-    "en": "First salvo, a direct hit. Target destroyed!"
+    "en": "First salvo, a direct hit! Scratch one gun!"
    }
   },
   "nlook": {
    "battery": {
-    "en": "Gun flashes! Shore battery opened fire!"
+    "en": "Gun flashes! They're shooting back!"
    }
   }
  },
@@ -133,7 +133,7 @@
  },
  "cap": {
   "cmd": 150,
-  "gun": 260,
+  "gun": 300,
   "plot": 170,
   "spot": 170,
   "rgun": 140,
@@ -175,6 +175,24 @@
      "says": "Hier Vormars. Die Sicht ist gut, über dem Strand steht Rauch. Ich sehe beide Stellungen deutlich im Glas. Ich melde jeden Einschlag, sobald die Säulen stehen.",
      "from": "Native German speaker, a man of about fifty-five, old navy chief petty officer in the foretop. Very deep, rough, gravelly bass voice, weather-beaten and dry, short and certain, clear articulation. Low male speaking pitch.",
      "who": "俾斯麥號觀測員"
+    }
+   },
+   "ga": {
+    "gun": {
+     "design": "A man of about forty-two, hardened tank and gunnery commander. Firm, resonant baritone, authoritative and controlled. Native German speaker with crisp military High German. Low male speaking pitch, chest voice, never shrill. Barks short commands over a noisy intercom in battle: hard consonants, clipped words, every command ends on a falling, final tone. The question at the start is quick and businesslike.",
+     "who": "俾斯麥號槍砲官，候選甲：沉穩有威嚴"
+    }
+   },
+   "gb": {
+    "gun": {
+     "design": "A man of about fifty, veteran officer with a rough, gravelly, smoke-worn voice. Low, coarse, forceful, shouting from the chest. Native German speaker with crisp military High German. Low male speaking pitch, chest voice, never shrill. Barks short commands over a noisy intercom in battle: hard consonants, clipped words, every command ends on a falling, final tone. The question at the start is quick and businesslike.",
+     "who": "俾斯麥號槍砲官，候選乙：粗啞老兵"
+    }
+   },
+   "gc": {
+    "gun": {
+     "design": "A man of about thirty-five, battle-tested combat officer. Dry, hard-edged medium-low baritone, urgent and tense but precise. Native German speaker with crisp military High German. Low male speaking pitch, chest voice, never shrill. Barks short commands over a noisy intercom in battle: hard consonants, clipped words, every command ends on a falling, final tone. The question at the start is quick and businesslike.",
+     "who": "俾斯麥號槍砲官，候選丙：急促冷硬"
     }
    }
   },
@@ -276,7 +294,7 @@
    "permit",
    "bismarck",
    "俾斯麥號艦長",
-   "准許開火！"
+   "准許開火！那就動手吧！"
   ],
   [
    "fire_1",
@@ -294,7 +312,7 @@
    "rod_open",
    "rodney",
    "羅德尼號艦長",
-   "好，開火。"
+   "好，開火。動手吧。"
   ],
   [
    "rod_fire",
@@ -306,19 +324,19 @@
    "nev_ready",
    "nevada",
    "內華達號砲塔",
-   "全部砲塔就位備便。"
+   "全部砲塔就位備便。開工啦！"
   ],
   [
    "nev_plot",
    "nevada",
    "內華達號計算室",
-   "諸元完成，瞄定目標。"
+   "諸元完成，瞄得分毫不差。"
   ],
   [
    "nev_fire",
    "nevada",
    "內華達號槍砲官",
-   "開始射擊！開始射擊！"
+   "開始射擊！開始射擊！給他們好看！"
   ],
   [
    "splash",
@@ -330,37 +348,37 @@
    "nev_hit",
    "nevada",
    "內華達號校射機",
-   "首輪直接命中，目標摧毀！"
+   "首輪直接命中！劃掉一門砲！"
   ],
   [
    "rod_straddle",
    "rodney",
    "羅德尼號觀測官",
-   "跨射，落點良好！"
+   "跨射，漂亮！正中！"
   ],
   [
    "over",
    "bismarck",
    "俾斯麥號觀測員",
-   "遠彈！"
+   "遠彈！該死！"
   ],
   [
    "correct",
    "bismarck",
    "俾斯麥號槍砲官",
-   "減一百！"
+   "減一百！馬上就中！"
   ],
   [
    "battery",
    "nevada",
    "內華達號瞭望",
-   "砲口火光！岸砲開火了！"
+   "砲口火光！他們還手了！"
   ],
   [
    "boat_hit",
    "rodney",
    "羅德尼號瞭望",
-   "一艘登陸艇中彈，其餘繼續前進！"
+   "一艘登陸艇挨了一發！其他的繼續往前衝！"
   ],
   [
    "loaded",
@@ -378,19 +396,19 @@
    "straddle",
    "bismarck",
    "俾斯麥號觀測員",
-   "跨射！"
+   "跨射！這就對了！"
   ],
   [
    "rapid",
    "bismarck",
    "俾斯麥號槍砲官",
-   "好，急速射！"
+   "好，急速射！給我狠狠地打！"
   ],
   [
    "hit",
    "bismarck",
    "俾斯麥號觀測員",
-   "命中！"
+   "命中！打得正著！"
   ]
  ]
 }
