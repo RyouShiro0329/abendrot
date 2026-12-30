@@ -43,7 +43,7 @@ func _run() -> void:
 	var out: Dictionary = {} if only.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(target))
 	var n := 0
 	var turn := -1
-	for e: Dictionary in UnitCatalog.all() + [{"file": "bismarck"}, {"file": "rodney"}, {"file": "nevada"}, {"file": "belfast"}, {"file": "bayfield"}]:      # 戰艦還沒排進戰場，不在清單裡
+	for e: Dictionary in UnitCatalog.all() + [{"file": "bismarck"}, {"file": "rodney"}, {"file": "nevada"}, {"file": "belfast"}, {"file": "bayfield"}, {"file": "lst"}]:      # 戰艦還沒排進戰場，不在清單裡
 		var file := str(e.file)
 		turn += 1
 		if not share.is_empty() and turn % int(share[1]) != int(share[0]):

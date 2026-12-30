@@ -254,7 +254,7 @@ class Lines:
         for p in m.parts[s0:]: b = len(vs); vs += p[0]; fs += [[b + i for i in f] for f in p[1]]
         m.tree = BVHTree.FromPolygons(vs, fs)
 
-    def lay(self, m, verts, faces, camo):
+    def lay(self, m, verts, faces, camo, kind=PAINT):
         """封閉的一塊船殼。faces＝[(頂點, 顏色, 要不要平滑, 是不是外殼)…]；外殼照迷彩的邊界切開、換色"""
         b = bmesh.new(); seen = {}; ids = []; look = []; have = set()
         for v in verts:
@@ -287,7 +287,7 @@ class Lines:
                 if k not in to: to[k] = len(vs); vs.append(v.co.copy()); cs.append(col)
                 tri.append(to[k])
             fs.append(tri)
-        b.free(); m.add(vs, fs, cs, PAINT)
+        b.free(); m.add(vs, fs, cs, kind)
 
 def skin(m, sd, s, h, out=.1):
     """船殼表面的一點：從舷外往中線打一條射線"""

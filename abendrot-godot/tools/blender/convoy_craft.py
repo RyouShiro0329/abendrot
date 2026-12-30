@@ -89,7 +89,7 @@ def bofors(name, n, c, d):
     for sd in SIDES:
         extrude(m, sd * w, [(-.7, .3), (.75, .3), (.38, 1.5), (-.25, 1.5)], .16, c); block(m, (.42, .08, .42), (sd * (w + .5), .78, -.35), DARK, PLAIN); bar(m, (sd * (w + .5), .78, -.35), (sd * (w + .3), .3, -.2), .05, STEEL, n=4); block(m, (.36, .07, .5), (sd * (w + .5), .28, .55), STEEL)
         block(m, (.4, .4, .4), (sd * (w + .3), 1.15, .35), d); ringv = [(sd * (w + .56), 1.15 + .2 * math.cos(a), .35 + .2 * math.sin(a)) for a in (k / 6 * math.tau for k in range(6))]; sweep(m, [ringv, [(x + sd * .05, y, z) for x, y, z in ringv]], DARK, PLAIN); bar(m, (sd * (w + .32), 1.3, .4), (sd * (w + .32), 1.85, .5), .035, STEEL, n=3)
-    group(m, s); s = len(m.parts); block(m, (w * 2 + .9, .08, .95), (0, .56, -1.25), d); bar(m, (0, .55, -1.3), (0, .3, -.7), .12, STEEL, n=4); e = w + .42; rail(m, [(-e, .58, -.85), (-e, .58, -1.68), (e, .58, -1.68), (e, .58, -.85)], STEEL, .8, 1.6, None, 1); group(m, s); return m
+    group(m, s); s = len(m.parts); q = 1.725 if n > 1 else 1.445; block(m, (w * 2 + .9, .08, q - .775), (0, .56, -(q + .775) / 2), d); bar(m, (0, .55, -1.3), (0, .3, -.7), .12, STEEL, n=4); e = w + .42; rail(m, [(-e, .58, -.85), (-e, .58, .045 - q), (e, .58, .045 - q), (e, .58, -.85)], STEEL, .8, 1.6, None, 1); group(m, s); return m
 
 def bofors_g(name, n, c, d):
     """俯仰部分：機匣、彈夾導槽與露出來的砲彈、水套（單管是氣冷的復進簧）、砲管、喇叭形的防火帽"""

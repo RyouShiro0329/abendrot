@@ -1,4 +1,4 @@
-# 一次性轉檔：把 tools/blender/ships.py -- --fine 的模型與位置表組成參戰的戰艦（assets/units/bismarck.scn、rodney.scn、nevada.scn，程式在 scripts/units/warship.gd）。
+# 一次性轉檔：把 tools/blender/ships.py -- --fine 的模型與位置表組成參戰的戰艦（assets/units/bismarck.scn、rodney.scn、nevada.scn，登陸船團是 belfast.scn、bayfield.scn、lst.scn，程式在 scripts/units/warship.gd）。
 # 部位的名稱、耐久、裝甲，每種砲的仰角、迴旋速度、射界寫在這裡；位置與尺寸只寫在 ships.py（實船公尺）。
 # 用法：blender --background --python abendrot-godot/tools/blender/ships.py -- --fine
 #       godot --headless --path abendrot-godot -s tools/import_warships.gd
@@ -35,6 +35,12 @@ const GUNS := {
 		"heavy": {"low": -15.0, "high": 85.0, "turn": 15.0, "raise": 15.0, "stow": 6.0, "arc": [150.0], "mid": "rest"}, "twin": {"low": -10.0, "high": 90.0, "turn": 26.0, "raise": 24.0, "stow": 20.0, "arc": [150.0], "mid": "rest"},
 		"single": {"low": -5.0, "high": 87.0, "turn": 60.0, "raise": 60.0, "stow": 28.0, "arc": [125.0]}, "control": {"turn": 15.0, "arc": [170.0], "mid": "rest"},
 		"lcvp": {"low": -112.0, "high": 0.0, "turn": 0.0, "raise": 40.0, "stow": 0.0, "arc": [0.0], "mid": "rest"}, "lcm": {"low": -108.0, "high": 0.0, "turn": 0.0, "raise": 25.0, "stow": 0.0, "arc": [0.0], "mid": "rest"},
+	},
+	# 艏門的俯仰＝往外開幾度（0＝關著），艏跳板的俯仰＝抬多高（60＝收在門後面、負的＝放下去）；要先開門再放跳板
+	"lst": {
+		"heavy": {"low": -10.0, "high": 90.0, "turn": 26.0, "raise": 24.0, "stow": 20.0, "arc": [150.0], "mid": "rest"}, "single": {"low": -5.0, "high": 87.0, "turn": 60.0, "raise": 60.0, "stow": 28.0, "arc": [125.0]},
+		"lcvp": {"low": -112.0, "high": 0.0, "turn": 0.0, "raise": 40.0, "stow": 0.0, "arc": [0.0], "mid": "rest"}, "ramp": {"low": -14.0, "high": 60.0, "turn": 0.0, "raise": 8.0, "stow": 60.0, "arc": [0.0], "mid": "rest"},
+		"gate": {"low": 0.0, "high": 75.0, "turn": 0.0, "raise": 6.0, "stow": 0.0, "arc": [0.0], "mid": "rest"}, "gater": {"low": 0.0, "high": 75.0, "turn": 0.0, "raise": 6.0, "stow": 0.0, "arc": [0.0], "mid": "rest"},
 	},
 }
 ## 每個部位：[名稱, 耐久, 裝甲, 炸開多大（0＝不炸）]。船上有好幾座的用 %s 填第幾座；weld＝焊死的，燒黑留在原地。同一種有兩款時（內華達號的雙聯裝主砲塔）在 ships.py 的 alt 寫 spec，指到另一行
@@ -78,6 +84,14 @@ const PARTS := {
 		"kinds": {"heavy": ["%s五吋砲", 180.0, 10.0, 0.7], "twin": ["%s機砲", 130.0, 8.0, 0.4], "control": ["射控指揮儀", 130.0, 10.0, 0.0], "search": ["對空雷達", 70.0, 4.0, 0.0], "davit": ["%s吊艇架", 140.0, 8.0, 0.0], "lcvp": ["%s登陸艇", 60.0, 5.0, 0.0], "lcm": ["%s機械化登陸艇", 110.0, 8.0, 0.0],
 			"lcp": ["%s人員登陸艇", 55.0, 4.0, 0.0], "boom": ["%s吊桿", 60.0, 6.0, 0.0], "cover": ["%s艙蓋", 90.0, 5.0, 0.0]},
 		"spots": {"heavy": ["艏", "艉"], "twin": ["艉部上層", "艉部下層"], "cover": ["一號", "二號", "三號", "四號"]},
+	},
+	# 坦克甲板裡的四台車算在艦體上（要開艏門才看得到），甲板上的車每台一個部位
+	"lst": {
+		"name": "戰車登陸艦", "main": [],
+		"zones": {"hull": ["艦體", 3000.0, 14.0], "engine": ["輪機艙", 620.0, 14.0], "steer": ["舵機與螺旋槳", 300.0, 14.0], "house": ["艉甲板室", 460.0, 8.0], "conn": ["駕駛台", 260.0, 10.0], "mast": ["桅杆", 160.0, 8.0], "fore": ["艏砲座", 320.0, 10.0], "aftg": ["艉砲座", 360.0, 10.0]},
+		"kinds": {"heavy": ["%s機砲", 130.0, 8.0, 0.4], "gate": ["左艏門", 260.0, 12.0, 0.0], "gater": ["右艏門", 260.0, 12.0, 0.0], "ramp": ["艏跳板", 240.0, 12.0, 0.0], "lift": ["車輛升降機", 160.0, 8.0, 0.0], "cover": ["艙蓋", 90.0, 5.0, 0.0], "davit": ["%s吊艇架", 140.0, 8.0, 0.0], "lcvp": ["%s登陸艇", 60.0, 5.0, 0.0],
+			"truck": ["%s卡車", 55.0, 3.0, 0.8], "half": ["%s半履帶車", 80.0, 7.0, 0.8]},
+		"spots": {"heavy": ["艏部前", "艏部後", "艉部中央", "艉端"], "truck": ["中排前", "中排後"], "half": ["中排"]},
 	},
 }
 ## 哪幾種跟哪一組一起瞄（後面會再加上左舷、右舷）
@@ -163,7 +177,7 @@ func _ship(ship: String, d: Dictionary) -> void:
 		var node := Node3D.new()
 		node.name = key
 		node.position = _v(r.at)
-		node.rotation.y = rest_yaw
+		node.rotation = Vector3(float(r.lean[0]), rest_yaw, float(r.lean[1])) if r.has("lean") else Vector3(0, rest_yaw, 0)      # lean＝軸是斜的（艏門的鉸鏈）
 		home.add_child(node)
 		# 自己算一個部位，或算在它站的那一塊上面（單管機砲）
 		var pk := key

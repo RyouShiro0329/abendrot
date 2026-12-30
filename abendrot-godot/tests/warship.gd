@@ -179,6 +179,10 @@ func _sunk(f: PackedVector3Array, ports: PackedInt32Array, n: int, k: float) -> 
 
 ## 從四面八方朝每個部位的表面打：至少要有一成的射線先碰到它
 func _reach(u: Warship) -> void:
+	for m: Warship.Mount in u.mounts:                          # 登陸艦的艏跳板收在艏門後面：開門、放下跳板再量
+		if m.kind.begins_with("gate") or m.kind == "ramp":
+			m.pitch = float(m.spec.low if m.kind == "ramp" else m.spec.high)
+			u._pose_mount(m)
 	await physics_frame
 	await physics_frame
 	var space := u.get_world_3d().direct_space_state

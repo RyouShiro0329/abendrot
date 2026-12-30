@@ -49,7 +49,7 @@ def bayfield():
     if FINE: m.mount('control', 0, 18.6, Z(73.4), 0.)
     else: slab(m, f(0, 18.5, 73.4), (3., 1.7, 2.2), (0, .8, 0), PALE, taper=.86); spar(m, [(-2.7, 19.5, Z(73.4)), (2.7, 19.5, Z(73.4))], .3, DIM, 5)                      # 射控指揮儀
     # ---- 煙囪後面的甲板室：加蓋的指揮室、敞開的走廊、通風筒 ----
-    m.go('house', 'after'); tier(m, box_plan(m, 83., 97., 10.3), 5., 7.9, HAZE, DECKC); m.mark('a1'); on_side(m, 10.3, [(90., 6.8, 12., 1.7, SMOKE)]); on_side(m, 10.45, [(s, 6.8, .35, 1.9, PALE) for s in (86., 88., 90., 92., 94.)])
+    m.go('house', 'after'); tier(m, box_plan(m, 83., 97., 10.3), 5., 7.9, HAZE, DECKC); m.mark('a1'); on_side(m, 10.3, [(90.2, 6.8, 10., 1.7, SMOKE)]); on_side(m, 10.45, [(s, 6.8, .35, 1.9, PALE) for s in (86., 88., 90., 92., 94.)])
     tier(m, box_plan(m, 85., 95.8, 6.), 7.6, 19.6, PALE, DECKC); m.mark('a2'); on_side(m, 6., [(s, 18.5, .6, .6) for s in (86.6, 88.4, 90.2, 92.2, 94.1)] + door(94.6, 15.9, HAZE)); on_end(m, 95.8, [(-3., 17.4, 1.1, 1.9, SMOKE), (0, 17.9, 1.6, 1., STEEL), (3., 17.8, .6, .6)], AFT)
     tier(m, box_plan(m, 97.4, 108., 5.2), 5., 15.4, PALE, DECKC); m.mark('a3'); on_side(m, 5.2, [(s, 13.9, .6, .6) for s in (99., 101., 103., 105.)]); on_end(m, 108., [(-2.6, 6.8, 1.2, 2., SMOKE), (2.6, 6.8, 1.2, 2., SMOKE), (0., 11., 1.6, 1.1, STEEL), (-2.6, 11.2, .6, .6), (2.6, 11.2, .6, .6)], AFT)
     m.use('a2') if FINE else None; tier(m, box_plan(m, 82.6, 97.6, 6.5), 9.9, 10.3, DIM, DECKC)
