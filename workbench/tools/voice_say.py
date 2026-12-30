@@ -1,5 +1,5 @@
-"""用 Qwen3-TTS 1.7B（Apache 2.0）念搶灘開場的稿子。德文（de）、英國腔（gb）、美國腔（us）各把整段十五句配完，每種語言有甲到戊幾個人可以挑。
-同一個人的一段一次念完，聲音才會一致，之後由 voice_cut.py 找出每一句在哪裡。
+"""用 Qwen3-TTS 1.7B（Apache 2.0）念搶灘開場的稿子。德文（de）、英國腔（gb）、美國腔（us）三種。
+一個位置一個人，聲音不能重複，不要女聲（主人 2026-12-30）；主人選的三個人給各國的主要指揮官。同一個人的一段一次念完，聲音才會一致，之後由 voice_cut.py 找出每一句在哪裡。
 用法：voice_say.py 模型資料夾 design|like|as 語言_風格,… 種子,… 輸出資料夾 [只念這些段,逗號分開]　　輸出 <語言>_<風格>_<段>_<種子>.wav；段＝cmd 艦隊司令、gun 槍砲官、rod 羅德尼號、obs 觀測員
   plan.json 的 voice 寫每個人的聲音怎麼來：design＝用文字描述設計聲線（模型用 VoiceDesign）；like＝沿用 cand/voice 裡一段錄音（模型用 Base）；
   as＝和這種語言裡的哪一段是同一個人（模型用 Base，要先有那一段的錄音 cand/voice/<語言>_<風格>_<段>.ogg）。
@@ -16,7 +16,7 @@ out.mkdir(parents=True, exist_ok=True); m = Qwen3TTSModel.from_pretrained(model,
 for seed in seeds:
     for lang, v in who:
         for part in only:
-            f = out / f'{lang}_{v}_{part}_{seed}.wav'; cast = plan['voice'][lang][v]; src = cast[part]
+            f = out / f'{lang}_{v}_{part}_{seed}.wav'; cast = plan['voice'][lang][v]; src = cast.get(part, {})      # 那個人不演這一段的跳過
             if f.exists() or how not in src: continue
             if how == 'as':
                 same = src['as']; src = cast[same]

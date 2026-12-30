@@ -1,6 +1,6 @@
 """把選好的語音剪成一句一個檔、調速、加無線電質感、照那一刻的背景調好大小：存成遊戲用的 ogg，同時混一份進開場的錄影，給工作台試聽。
 用法：voice_fit.py 卡司 錄影.avi 過場在錄影第幾秒開始 時間表.json 語音資料夾 cut.json 輸出資料夾
-  卡司：一種語言（de_a）＝整段都用那一組講；好幾種（de_a+gb_b+us_c）＝照 plan.json 的 film，哪個段子講哪種語言，和遊戲裡一樣。
+  卡司：一種語言（de_c）＝整段都用那一組講，那一組四個段子都要有人；好幾種（de_c+gb_b+us_c）＝照 plan.json 的 film，哪個段子講哪種語言，和遊戲裡一樣。
   時間表.json 由 voice_times.gd 產生，cut.json 由 voice_cut.py 產生；用哪一個種子寫在 plan.json 的 take。錄影要是沒有語音的那一份。
   輸出 <代號>.ogg（選定後放進 abendrot-godot/assets/voice/landing/）與 mix.wav。需要 numpy、scipy、soundfile、ffmpeg"""
 import json, pathlib, subprocess, sys, tempfile
