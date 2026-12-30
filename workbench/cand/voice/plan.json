@@ -179,19 +179,25 @@
    },
    "ga": {
     "gun": {
-     "design": "Very deep, resonant bass-baritone voice of a man of about forty-five, a senior naval gunnery officer. Calm iron authority, cold-blooded and commanding. Native German speaker, crisp military High German, hard consonants. Speaks loudly into an intercom but never shouts or screams: the pitch stays low and steady the whole time. Fast, clipped delivery without pauses between words; every order drops in pitch at the end.",
+     "like": "de_gun_a.ogg",
+     "says": "Hier Artillerieoffizier. Alle Türme hören auf mein Kommando. Das Ziel liegt klar im Glas, die Entfernung stimmt. Wir schießen ruhig und genau, Salve auf Salve, bis die Stellung schweigt.",
+     "from": "A man of about forty-five, senior naval gunnery officer. Very deep, resonant bass-baritone voice with calm iron authority, cold-blooded and commanding. Native German speaker, clear military High German with hard consonants. Close to the microphone, firm and controlled, short falling sentences. Very low male speaking pitch, never raised.",
      "who": "俾斯麥號槍砲官，候選甲：沉穩有威嚴"
     }
    },
    "gb": {
     "gun": {
-     "design": "Low, rough, gravelly voice of a man of about fifty-five, an old veteran officer, hoarse from smoke. Grim, gruff and forceful. Native German speaker, crisp military High German, hard consonants. Speaks loudly into an intercom but never shouts or screams: the pitch stays low and steady the whole time. Fast, clipped delivery without pauses between words; every order drops in pitch at the end.",
+     "like": "de_gun_b.ogg",
+     "says": "Hier Artillerieoffizier. Alle Türme hören auf mein Kommando. Das Ziel liegt klar im Glas, die Entfernung stimmt. Wir schießen ruhig und genau, Salve auf Salve, bis die Stellung schweigt.",
+     "from": "A man of about fifty-five, old veteran officer. Low, rough, gravelly voice, hoarse from smoke, grim and gruff. Native German speaker, clear military High German with hard consonants. Close to the microphone, firm and controlled, short falling sentences. Very low male speaking pitch, never raised.",
      "who": "俾斯麥號槍砲官，候選乙：粗啞老兵"
     }
    },
    "gc": {
     "gun": {
-     "design": "Low, dry, hard-edged baritone voice of a man of about thirty-eight, a battle-tested tank commander. Tense, urgent and precise, slight rasp. Native German speaker, crisp military High German, hard consonants. Speaks loudly into an intercom but never shouts or screams: the pitch stays low and steady the whole time. Fast, clipped delivery without pauses between words; every order drops in pitch at the end.",
+     "like": "de_gun_c.ogg",
+     "says": "Hier Artillerieoffizier. Alle Türme hören auf mein Kommando. Das Ziel liegt klar im Glas, die Entfernung stimmt. Wir schießen ruhig und genau, Salve auf Salve, bis die Stellung schweigt.",
+     "from": "A man of about thirty-eight, battle-tested armour commander. Low, dry, hard-edged baritone, tense and precise, slight rasp, brisk tempo. Native German speaker, clear military High German with hard consonants. Close to the microphone, firm and controlled, short falling sentences. Very low male speaking pitch, never raised.",
      "who": "俾斯麥號槍砲官，候選丙：急促冷硬"
     }
    }
