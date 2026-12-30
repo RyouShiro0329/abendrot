@@ -237,6 +237,7 @@ one_case 飛機飛多高 air-height --nocine --at=-400,-100 --grace=0 --calm &
 one_case 座機死後 after-death --nocine --nofoes --at=-400,-100 --grace=0 --calm &
 for P in own foe; do one_case 飛機過地形$P flight-level --part=$P --nocine --at=-30,-600 --grace=99 --calm & done
 wait
+one_case 空襲fight2 air-raid --part=fight2 --nocine --at=-400,-100 --grace=0 --allopt &
 for P in land port; do one_case 鎖定敵機的鏡頭$P sky-view --part=$P --nocine --at=-400,-100 --grace=0 --calm & done
 wait
 for P in fight home; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --allopt & done

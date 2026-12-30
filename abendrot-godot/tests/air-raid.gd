@@ -3,7 +3,8 @@ extends "res://tests/battle_case.gd"
 #   deck    洗牌：一輪每種編隊各一次、不連續兩次同一種、四種飛機都輪得到；機庫受損時派誰
 #   muzzle  全部單位的砲口都在砲管前端，多管的每一根都有自己的砲口（量模型的頂點）
 #   range   大黃蜂保持距離、用機砲和火箭打，不衝過頭上；鬼臉天蛾照樣低空衝過來投彈（主人 2026-12-29）
-#   fight   四種編隊真的打：每一架都有攻擊，渡鴉從兩邊莢艙輪流開火、打掉一具就只剩另一具；打掉引擎、感測吊艙會墜落
+#   fight   編隊真的打（前兩種）：每一架都有攻擊，渡鴉從兩邊莢艙輪流開火、打掉一具就只剩另一具
+#   fight2  同上，打剩下的編隊；再打掉引擎、感測吊艙會墜落。四種一起跑要四分鐘，機器忙的時候會超過時限，所以分成兩場
 #   home    待太久會飛回機場、離座機兩百公尺外才消失、備機補回去；地圖上固定巡邏的渡鴉與鬼臉天蛾靠近就會打
 # 用法：godot --headless --fixed-fps 30 --path abendrot-godot -s tests/air-raid.gd -- --norotate --battle --seed=3 --nocine --at=-400,-100 --grace=0 --calm
 
@@ -19,7 +20,7 @@ func cases() -> void:
 	ev._raid = INF
 	bt.combat.announced.connect(func(t: String): told.append(t))
 	await seconds(1.0)
-	for c: String in ["deck", "muzzle", "range", "fight", "home"]:
+	for c: String in ["deck", "muzzle", "range", "fight", "fight2", "home"]:
 		if not DevArgs.has("part") or c in DevArgs.text("part").split(","):
 			await call("part_" + c)
 
@@ -251,8 +252,15 @@ func part_range() -> void:
 # ---- 真的打 ----
 
 func part_fight() -> void:
+	await _fight(AirRaid.PAIRS.slice(0, 2))
+
+func part_fight2() -> void:
+	await _fight(AirRaid.PAIRS.slice(2))
+	await _shoot_down()
+
+func _fight(crews: Array) -> void:
 	Supply.frozen = true
-	for crew: Array in AirRaid.PAIRS:
+	for crew: Array in crews:
 		ev.raid.send(crew, ev.theater.where("機場設施"), 200.0)
 		var did := {}
 		var from := {}
@@ -293,7 +301,9 @@ func part_fight() -> void:
 			await _pass(10.0)
 			say(not u.alive and u.has_meta("crashed") and not (u.parts["gunR"] as Part).alive, "打掉右翼，右邊莢艙跟著掉，飛機墜落", "")
 		await _clear()
-	# 新的弱點
+
+## 新的弱點
+func _shoot_down() -> void:
 	for q: Array in [["mob_th", "eng", false], ["mob_tv", "eye", false], ["mob_th", "gun", true]]:
 		ev.raid.send([q[0]], ev.theater.where("機場設施"), 90.0)
 		var u: Unit = ev.raid.squad.members[0]
