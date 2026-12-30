@@ -618,9 +618,14 @@
   - 航道表在 `battle/landing_fleet.gd` 的 `LANES`，前 `PLAYERS`（4）條是玩家的。連線合作搬過來時，`start()` 的 `players` 傳人數，別的玩家那幾艘會標上 `player`，不載戰車、不會被岸砲挑中。水邊有岩石的航道不靠船。
   - 跨射、遠彈的落點遇到障礙物會往旁邊挪，挪太多就和觀測員報的對不上，所以往外最多挪 10 公尺。三個登陸點各抽 60 組目標、共 1,620 發，羅德尼號的跨射全部在目標 44 公尺內、近彈遠彈分明；俾斯麥號的遠彈落在 96～113 公尺。
   - 模型（面數、部位）：雪曼 25,946 面 9 部位、殘骸 11,985；邱吉爾 25,973、殘骸 11,896；噴火六個部位；氣球 9,534 面 8 部位（遠景 580）；貝爾法斯特號 29,668 面 54 部位（遠景 4,619）、貝菲爾德號 26,296 面 52 部位（遠景 4,537）、戰車登陸艦 20,122 面 42 部位（遠景 4,123）。三艘船的完整版重新產生：`blender --background --python abendrot-godot/tools/blender/convoy.py -- --fine`，再 `godot --headless --path abendrot-godot -s tools/import_warships.gd`；遠景版不加 `--fine`，再 `-s tools/import_flora.gd -- allies`。
-  - 人物樣品：`world/people.gd`、`assets/people/`，由 `tools/blender/people.py` 拍成八方向圖。只有預覽工具 `tools/look_people.gd` 會用到，還沒放進遊戲。
-  - 語音：13 個位置 21 句，濾過無線電效果之後全部判成男聲（1.00），美國腔、英國腔各自判得出來。德軍槍砲官暫用候選丙，主人選了別人就改 `workbench/cand/voice/plan.json` 的 `try`，重跑 `voice_fit.py`。
+  - 人物樣品：`world/people.gd`、`assets/people/`，由 `tools/blender/people.py` 拍成八方向圖。主人點頭後放進遊戲，見下一條。
+  - 語音：13 個位置 21 句，濾過無線電效果之後全部判成男聲（1.00），美國腔、英國腔各自判得出來。德軍槍砲官主人選了甲（見下一條）；要換人就改 `workbench/cand/voice/plan.json` 的 `try`，重跑 `voice_fit.py`。
   - 效能（橫向 1600 × 720，登陸點 0，和 v0.173.0 比）：過場每幀繪製次數最重 428 次對 426 次、面數最重 68 萬對 62 萬；過場演完後 50 秒內 510～578 次對 510～554 次，面數 20～41 萬對 20～26 萬（多的是上岸的戰車）。
   - 測試：`tests/landing-scene.gd` 改成新劇本；新增 `tests/allied-tanks.gd`（`drive` 上岸到堤腳、`fight` 挨打、`lanes` 四位玩家的航道）。
   - 整套測試（`tests/run_all.sh`）：`rules`、`sim_rules`、`sim_zone`、`menu`、`book`、`update_web`、`visual`（19 個鏡位都和基準圖一致）全部通過。`sim_moves` 有兩項不過（哨塔、油庫的落石聲差 0.3 秒），第 173 版用同樣的亂數也不過，記在 HANDOFF 的 K-020。
   - 未測試：手機實機的幀數與觀感。
+- **2026-12-30 T-024 第二輪：開場剪緊、人物放進遊戲、履帶與輪子會轉（還沒部署）**（主人：「一開始的部分有點太拖沓了 開場的部分沒有很緊湊」「坦克履帶那些沒有動是正常的嗎」「檢查一下所有的包含列車那些看是不是也是這樣之前都沒注意到」「空軍的角色有的角度看起來有點微妙」「運輸船上的也比照處理用3d轉2d」）
+  - 開場：四份資料一起改（`landing.gd` 的 `SCENES`、`warships.gd` 的 `CUES`、`naval_support.gd` 的 `FIRST_ROUND`、`landing_radio.gd` 的 `CUES`）。砲塔開場時就快抬到定位（`battleship.gd` 的 `lower(wait)`，`wait`＝離第一次開火幾秒），所以第一砲不用等仰角。業界做法與出處在 `docs/DESIGN.md`「搶灘過場」。
+  - 人物圖集（`tools/blender/people.py`）可以每個人各自設方位數 `TURNS`、仰角 `ROWS`、細緻程度 `LEVELS`、切到哪裡 `CUT`、深度範圍 `SPAN`。飛行員 16 方位 5 排；登陸艇船員 8 方位、0～60 度每 15 度一排，全身。`People.SEEN` 以外不畫，`People.inside` 是縮進車裡。
+  - 登陸艇的船員：`landing_craft.gd` 的 `CREW`（皮帶的位置），手要對上 `tools/blender/boats.py` 的舵輪與 `gun()` 的握把；改了其中一邊，另一邊要跟著改。船燒起來（`char_black()`）就移除。
+  - 友軍戰車的車長：在船上時砲塔不是單獨的模型，坐在 `Allies.place(kit, "tur")` 的位置；`Allies.fused(…, open)` 的 `open` 是艙門打開的版本。

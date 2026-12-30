@@ -2,10 +2,12 @@ class_name People
 extends MeshInstance3D
 ## 坐在車上、飛機上的人：一片永遠立著面向鏡頭的圖，依鏡頭在他的哪一邊、多高、多遠，從圖集（assets/people/，tools/blender/people.py 拍的）挑一格。
 ## 用法：People.add(掛在哪個節點, "us_tanker", 皮帶的位置, 面向（弧度，0＝朝 +z）, 車子的編號材質) → 回傳節點，不要了就 queue_free()。
+##   站在登陸艇上的人在 world/landing_craft.gd 的 CREW。
 ##   或 People.seat("sherman", 部位, 編號材質)：照 SEATS 坐進車長艙口、座艙；部位是 Allies.build() 回傳的那一份。
 ## 掛著的東西轉了、傾斜了，挑圖與影子都會跟著對。
 
 const DIR := "res://assets/people/"
+const SEEN := 110.0                 # 鏡頭多遠以內才畫：再遠只剩一兩格
 const STICK := 0.11                 # 超過兩格中線多少才換圖（占一格的幾成）：剛好在中線上時才不會來回抖
 
 ## 誰坐在哪裡：掛在哪個部位、皮帶的位置（那個部位的座標，公尺）、面向（度，正的是往左）、大小
@@ -21,6 +23,10 @@ static var _quad: ArrayMesh
 var surface: ShaderMaterial
 var ident: ShaderMaterial
 
+var inside := false:                # 縮進車裡了
+	set(to):
+		inside = to
+		visible = visible and not to
 var _middle := Vector3.ZERO         # 圖中央（從皮帶量）
 var _rows := PackedFloat32Array()
 var _turns := 8                     # 一圈拍幾個方位
@@ -82,12 +88,15 @@ static func _shape() -> ArrayMesh:
 	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
 	_quad = ArrayMesh.new()
 	_quad.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	_quad.custom_aabb = AABB(Vector3(-0.8, -0.5, -0.8), Vector3(1.6, 1.6, 1.6))
+	_quad.custom_aabb = AABB(Vector3(-1.0, -1.2, -1.0), Vector3(2.0, 2.3, 2.0))
 	return _quad
 
 func _process(_dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
+		return
+	visible = not inside and global_position.distance_squared_to(cam.global_position) < SEEN * SEEN
+	if not visible:
 		return
 	var v := global_transform.affine_inverse() * cam.global_position - _middle
 	var az := atan2(v.x, v.z)

@@ -31,7 +31,6 @@ const TRACK := 1.5               # 每幾公尺壓一段履帶印
 const WIDE := 1.75               # 繞障礙物時，車子算多寬（半徑）
 const COLOR := 0x4f523a
 const DUCK := Vector2(6.0, 11.0)      # 被打到之後，車長躲在裡面幾秒
-const SEEN := 110.0              # 鏡頭多遠以內才畫車長：再遠只剩一兩格
 
 var kit := ""
 var boat: LandingCraft
@@ -331,13 +330,12 @@ func _look_out(dt: float) -> void:
 		_duck -= dt
 		if _duck <= 0.0:
 			_hatch(true)
-	_crew.visible = _duck <= 0.0 and global_position.distance_to(battle.view.camera.global_position) < SEEN
 
 func _hatch(open: bool) -> void:
 	var tur: MeshInstance3D = _nodes.tur
 	tur.mesh = Allies.fused(kit, GROUPS[kit].tur, open)
 	(tur.get_node("Ident") as MeshInstance3D).mesh = tur.mesh
-	_crew.visible = open
+	_crew.inside = not open
 
 ## 上了沙灘：登記成擋路、打得到的東西
 func _enlist() -> void:

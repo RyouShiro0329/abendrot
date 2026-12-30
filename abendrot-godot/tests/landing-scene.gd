@@ -91,6 +91,7 @@ func _scene() -> void:
 	say(blocked == 0, "鏡頭沒有鑽到地下", "%d 幀" % blocked)
 	say(guards == frames, "過場期間敵人不會發現座機", "%d／%d 幀" % [guards, frames])
 	say(land.fleet.runs.filter(func(r: CraftRun) -> bool: return r.burning).size() == 1, "船隊有一艘中彈", "%d 艘裡" % land.fleet.runs.size())
+	_crews()
 	var cam: Camera3D = bt.view.camera
 	say(not me.riding() and me.pos.y > 0.0 and is_equal_approx(cam.near, 2.0) and is_equal_approx(cam.far, PixelView.FAR) and bt.hud.cine == "", "結束後座機踩在沙灘上、鏡頭與介面恢復", "高 %.2f 公尺" % me.pos.y)
 
@@ -573,6 +574,7 @@ func _skip() -> void:
 	say(land.navy.targets.size() == 2 and land.navy.targets.all(func(u: Unit) -> bool: return not u.alive), "　兩輪齊射照樣各打掉一座灘頭砲廓", "")
 	say(land._own != null and land._own.state in ["back", "turn"], "　船自己退灘", land._own.state if land._own else "不見了")
 	say(land.fleet.runs.filter(func(r: CraftRun) -> bool: return r.burning).size() == 1, "　船隊有一艘中彈擱淺", "")
+	_crews()
 
 func _navy() -> void:
 	var land: Landing = bt.landing
@@ -636,3 +638,9 @@ func _odds() -> void:
 
 func _old_z(t: float) -> float:
 	return -100.0 * pow(1.0 - minf(1.0, t / 7.5), 1.7)
+
+## 船員：好的船上舵手一名、機槍手兩名（2D 人物），燒掉的那艘不留人
+func _crews() -> void:
+	var right: bool = bt.landing.fleet.runs.all(func(r: CraftRun) -> bool: return r.craft.crew.size() == (0 if r.burning else LandingCraft.CREW.size()))
+	var left: Array = bt.landing.fleet.runs.filter(func(r: CraftRun) -> bool: return r.burning and not r.craft.find_children("*", "People", true, false).filter(func(p: Node) -> bool: return p.get_parent() == r.craft).is_empty())
+	say(right and left.is_empty(), "　每艘船有舵手和兩名機槍手，燒掉的那艘不留人", "%d 艘" % bt.landing.fleet.runs.size())

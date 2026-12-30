@@ -922,6 +922,34 @@ func do_ashore() -> void:
 		_film_tank(tank, i / 30.0)
 		await process_frame
 
+## 登陸艇的船員（world/people.gd 的 2D 人物）：一艘船往灘頭開，鏡頭繞著船尾轉一圈，由低到高再拉遠
+func do_crew() -> void:
+	_clear()
+	bt.hud.visible = false
+	await wait(20)
+	var spot: Dictionary = bt.map.info.dz[int(OS.get_environment("DZ")) if OS.has_environment("DZ") else 0]
+	bt.landing.start(float(spot.p[0]), str(spot.n))
+	await wait(5)
+	bt.landing.skip()
+	await wait(30)
+	bt.hud.visible = false
+	var boat := LandingCraft.new(false, 41)
+	bt.view.world.add_child(boat)
+	boat.stow()
+	boat.set_wake(1.0)
+	var x: float = float(spot.p[0]) + 14.0
+	var from := CraftRun.berth(x) - 190.0
+	_roll("crew")
+	for i in 16 * 30:
+		var t := i / 30.0
+		boat.float_at(Vector3(x, 0.10 * sin(t * 1.9), from + 5.5 * t), 0.0, 0.022 * sin(t * 1.5 + 0.6), 0.03 * sin(t * 1.1))
+		var a := deg_to_rad(150.0 - 27.0 * t)
+		var el := deg_to_rad(lerpf(9.0, 48.0, smoothstep(2.0, 12.0, t)))
+		var back := 8.5 + 26.0 * smoothstep(12.0, 16.0, t)
+		var mid := boat.position + Vector3(0, 3.5, -5.9)
+		_film(mid + Vector3(sin(a) * cos(el), sin(el), cos(a) * cos(el)) * back, mid, 40.0)
+		await process_frame
+
 func _film_tank(k: AlliedTank, t: float) -> void:
 	var p := k.global_position
 	if t < 11.0:                           # 正前方的沙灘上，看它下跳板
