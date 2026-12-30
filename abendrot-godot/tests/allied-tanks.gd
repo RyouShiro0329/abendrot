@@ -78,6 +78,13 @@ func _drive() -> void:
 	say(apart > 4.0, "　戰車彼此不相撞", "最近 %.1f 公尺" % apart)
 	say(lift < 0.45, "　履帶貼著沙地，沒有懸空或陷進去", "最多差 %.2f 公尺" % lift)
 	say(top.keys().all(func(k: AlliedTank) -> bool: return top[k] <= AlliedTank.DATA[k.kit].speed + 0.01), "　速度不超過該有的", "、".join(top.keys().map(func(k: AlliedTank) -> String: return "%s %.1f" % [k.kit, top[k]])))
+	# 履帶（units/rolling.gd）：左右兩條平均走了多遠要和車子開過的距離一樣；停著的不再動
+	var ran: Array = ok.map(func(k: AlliedTank) -> float: return (k._wheels.gears[0].far.x + k._wheels.gears[0].far.y) * 0.5 / k.travelled)
+	say(ran.all(func(k: float) -> bool: return absf(k - 1.0) < 0.05), "　履帶照著開過的距離繞", "是車子走的 %s 倍" % "、".join(ran.map(func(k: float) -> String: return "%.3f" % k)))
+	var parked := ok.filter(func(k: AlliedTank) -> bool: return k.state == "hold" and absf(angle_difference(k.yaw, 0.0)) < 0.001)
+	var belts := parked.map(func(k: AlliedTank) -> Vector3: return k._wheels.gears[0].far)
+	await wait(2)
+	say(not parked.is_empty() and range(parked.size()).all(func(i: int) -> bool: return parked[i].state != "hold" or parked[i]._wheels.gears[0].far == belts[i]), "　停好的戰車履帶不動", "%d 輛" % parked.size())
 	say(ok.all(func(k: AlliedTank) -> bool: return not k._nodes.has("trunk")) and trunk_bad == 0, "　上岸後把涉水筒拋掉", "")
 	var shots: int = ok.reduce(func(sum: int, k: AlliedTank) -> int: return sum + k.shots, 0)
 	var hits: int = ok.reduce(func(sum: int, k: AlliedTank) -> int: return sum + k.hits, 0)

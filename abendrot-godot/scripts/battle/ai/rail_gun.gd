@@ -43,6 +43,7 @@ var power := true                # 陣地的發電機房還在（theater.gd 設�
 var short := 0                   # 彈體庫、裝藥庫少了幾座（theater.gd 設定）
 var marks := FallMark.new()
 var bridge: Node3D               # 會轉的鋼梁橋
+var _runners := Rolling.new()    # 橋兩端在環形軌上滾的走行輪
 var _looked := false
 var _path := PackedVector2Array()
 var _run := PackedFloat32Array() # 每個點離起點多遠
@@ -221,6 +222,7 @@ func _build_bridge() -> void:
 	mi.position = Vector3(_center.x, _deck - RAIL, _center.y)
 	mi.rotation.y = atan2(way.x, way.y)
 	bridge = mi
+	_runners.add(mi, mi)
 
 ## 慢慢轉向 bearing（NAN＝不轉，停下來）。回傳還差多少弧度
 func _turn(bearing: float, dt: float) -> float:
@@ -235,6 +237,7 @@ func _turn(bearing: float, dt: float) -> float:
 	_root().rotation.x = move_toward(_root().rotation.x, 0.0, 0.02 * dt)      # 轉車台是平的
 	if bridge:
 		bridge.rotation.y = unit.yaw
+		_runners.step(bridge.position, unit.yaw)
 	unit.wake()
 	_rumble(dt, 0.6 * absf(_turning) / TURN)
 	return absf(off)

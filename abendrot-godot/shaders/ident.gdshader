@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode unshaded, cull_back;
 #include "common.gdshaderinc"
+#include "roll.gdshaderinc"
 // 編號不能直接當顏色寫：這個算繪器會把很暗的數值壓掉（已實測，20/255 以下明顯失真）。
 // 所以把「零件 6 位元、物件、旗標」合成一個整數，拆成三個 39 進位的數字，各用 64～254 之間、每 5 一階的亮度存。
 uniform float obj = 0.0;
@@ -13,7 +14,12 @@ uniform float cut_r = 0.0;
 uniform float ghost = 0.0;
 varying float v_part;
 varying vec3 v_wp;
-void vertex() { v_part = CUSTOM0.y * 255.; v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
+void vertex() {
+	float moving;
+	v_part = CUSTOM0.y * 255.;
+	roll_move(CUSTOM1, CUSTOM2, VERTEX, NORMAL, v_part, moving);      // 履帶與輪子：和 unit.gdshader 走到同一個位置
+	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+}
 void fragment() {
 	if (cut_r > 0. && book_cut(v_wp, cut_eye, cut_at, cut_r, FRAGCOORD.xy)) discard;
 	if (ghost > 0.) discard;

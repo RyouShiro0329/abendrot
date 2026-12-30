@@ -142,6 +142,7 @@
 | `scripts/units/unit.gd` | 單位：材質、部位、命中外形、移動、瞄準、身體姿勢、落腳、殘骸姿態 |
 | `scripts/units/leg.gd` | 一條腿的資料與關節角度計算 |
 | `scripts/units/rotor.gd`、`sensor_eye.gd`、`mast.gd` | 會動的零件：旋翼與螺旋槳、圓頂感測罩、報喪人的雲梯（戰場與戰地百科共用） |
+| `scripts/units/rolling.gd` | 履帶與輪子照車子實際走的距離轉：敵方車輛、列車、友軍戰車、列車砲轉車台、戰地百科共用。頂點由 `shaders/roll.gdshaderinc` 搬，不多用零件、不增加繪製次數 |
 | `scripts/units/player_builder.gd` | 依配備組出座機：比對各選項的模型差異，接上或拆掉零件 |
 | `scripts/units/unit_catalog.gd` | 單位清單：用序號或檔名產生單位 |
 | `scripts/units/aim_points.gd` | 鎖定射擊要瞄部位的哪裡（資料在 `assets/units/aim.json`，由 `tools/bake_aim.gd` 產生，**單位模型有更新時要重跑**） |
@@ -154,7 +155,7 @@
 | `scripts/fx/chips.gd`、`debris.gd` | 飛散的碎塊；被打飛的零件 |
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
-| `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記）、`damage`、`damage_post`（受損圖與它的描邊後製）、`solid`（單色積木） |
+| `shaders/` | 像素畫風：`common`（光影分階、網點、顏色輸出校正）、`unit`（單位與場景物件表面）、`roll`（履帶與輪子的頂點，`unit` 和 `ident` 共用）、`ground`（地面：底圖、浪花、水流、犁溝、岩層）、`grass*`（草叢）、`ident`（編號畫面）、`post`（描邊、天空、霧、顏色分階）、`particle*`（粒子）、`decal`（地面印記）、`damage`、`damage_post`（受損圖與它的描邊後製）、`solid`（單色積木） |
 | `assets/data/talents.json` | 天賦資料（由舊版 `prog.js` 匯出，**產生出來的，不手改**） |
 | `assets/sfx/`、`assets/music/` | 音效錄音（全部 CC0；大多由 `tools/sound/` 剪成，其餘由舊版 `snd.js` 匯出）與三首音樂，出處見各資料夾的 `CREDITS.txt` |
 | `assets/fonts/px.woff2` | 像素字型（Fusion Pixel 12px，和舊版同一套；授權見同資料夾的 px-LICENSE.txt） |
@@ -167,6 +168,7 @@
 | `assets/units/*.scn`、`catalog.json` | 座機、71 種單位的場景與清單；`pm_*.scn` 是座機各配備選項的模型（**產生出來的，不手改**） |
 | `assets/maps/brv/` | 等級一戰區：地面資料、各分區的場景物件、小地圖、地圖資料（小隊編成、任務、登陸點、道路、增援出發點）（**產生出來的，不手改**） |
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
+| `tools/roll_mesh.gd`、`add_roll.gd` | 履帶與輪子怎麼動的資料：認出模型裡的履帶板、輪子、連桿，寫進網格。轉檔時自動補；只改規則時跑 `add_roll.gd`（`--dry` 只檢查）。**新的車輛要在 `SPEC` 加一行** |
 | `tools/import_map.gd`、`bake_minimap.gd` | 把 `tools/map/build_map.py` 的成品轉成 Godot 的地圖檔；畫小地圖底圖 |
 | `tools/blender/kit.py` | Blender 建模共用工具（收集三角形、算法線與環境遮蔽、匯出） |
 | `tools/blender/boats.py` | 登陸艇（完好與殘骸）、跳板、補給雪橇的模型；轉檔用 `tools/import_flora.gd -- boats`，成品在 `assets/boats/`（**產生出來的，不手改**） |

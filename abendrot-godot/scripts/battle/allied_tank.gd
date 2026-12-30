@@ -62,14 +62,13 @@ var _mark := 0.0                 # 離上一段履帶印多遠
 var _burn := 0.0
 var _idle := 0.0                 # 停著沒目標多久了
 
-static var _surface: ShaderMaterial
+var _surface := ShaderMaterial.new()      # 每一輛自己一份：履帶各走各的
+var _wheels := Rolling.new()
 
 func _init(what: String) -> void:
 	kit = what
 	hp = DATA[kit].hp
-	if _surface == null:
-		_surface = ShaderMaterial.new()
-		_surface.shader = Gfx.UNIT_SHADER
+	_surface.shader = Gfx.UNIT_SHADER
 	var ident := Gfx.ident_material(Gfx.next_obj(), 0.0)
 	var parts: Array = []
 	for g: String in GROUPS[kit]:
@@ -82,6 +81,7 @@ func _init(what: String) -> void:
 	_nodes.gun.position = Allies.place(kit, "gun") - Allies.place(kit, "tur")
 	_nodes.trunk = _skin(_nodes.hull, Allies.fused(kit, GROUPS[kit].trunk), ident)
 	_nodes.hull.visible = false
+	_wheels.add(_nodes.hull, self)
 	_gun_home = _nodes.gun.position
 	_muzzle = _nodes.gun.mesh.get_aabb().end.z
 	_reload = randf_range(1.0, 4.0)
@@ -159,6 +159,7 @@ func step(dt: float) -> void:
 			if to.distance_to(Vector2(position.x, position.z)) > 3.0:
 				state = "drive"
 				_go(Vector2(position.x, position.z), to)
+	_wheels.step(position, yaw)
 	_stand(dt)
 	_fight(dt)
 	var near: float = global_position.distance_to(Sound.i.listener)

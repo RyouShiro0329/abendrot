@@ -61,6 +61,7 @@ var _drop_vel := 0.0
 var _tilt := Vector3.ZERO
 var _slope := Vector2.ZERO         # 載具順著坡面貼合地形的俯仰與側傾（x＝pitch、y＝roll）
 var _ident: ShaderMaterial
+var _wheels: Rolling               # 履帶與輪子（沒有的單位是 null）
 var _burn_tick := 0.0
 
 static var _shapes := {}         # 模型 → 命中外形（同一種模型共用一份）
@@ -115,6 +116,10 @@ func _ready() -> void:
 			(parts[pk] as Part).meshes.append(mi)
 			_add_hit_body(mi, parts[pk])
 	_root = get_node(data.root)
+	_wheels = Rolling.fit(self)
+	if _wheels:                    # 編號畫面也要跟著轉，每一組自己一份（左右兩側走得不一樣遠）
+		for g in _wheels.gears:
+			g.ident.material_override = _ident.duplicate()
 	_body = get_node_or_null(data.get("body", ^""))
 	_tur = get_node_or_null(data.get("tur", ^""))
 	_arm = get_node_or_null(data.get("arm", ^""))
@@ -170,6 +175,10 @@ func _add_hit_body(mi: MeshInstance3D, part: Part) -> void:
 ## 拿掉敵人紅框（擊毀後）
 func clear_flag() -> void:
 	_ident.set_shader_parameter("flag", 0.0)
+	if _wheels:
+		for g in _wheels.gears:
+			if is_instance_valid(g.ident):
+				(g.ident.material_override as ShaderMaterial).set_shader_parameter("flag", 0.0)
 
 ## 車體、砲塔上的一點（模型座標）現在在世界的哪裡
 func body_point(local: Vector3) -> Vector3:
@@ -284,6 +293,8 @@ func _tick(dt: float) -> void:
 	else:
 		_walk(dt)
 	_pose(dt)
+	if _wheels and alive:
+		_wheels.step(pos, yaw)
 	var flashing := false
 	for k in parts:                # 中彈閃白很快退掉
 		var p: Part = parts[k]

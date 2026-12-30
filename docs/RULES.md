@@ -53,6 +53,7 @@
   - **瞄準點與貼地資料要跟著重算**（主人 2026-12-27：之前改了模型沒重算，鎖定會瞄到空的地方）：`tools/bake_aim.gd -- 檔名…`（只算那幾台，幾秒）與 `tools/bake_wreck.gd`（跑完再 `--import` 一次）。
   - **只改規格數字**（射程、裝填、耐久，正本在 `abendrot-game/emplace.js`、`mobile.js`）：`node tools/bake_specs.mjs` → `tools/import_specs.gd`，不必重轉模型。**`P` 裡每個部位的耐久與裝甲例外**：它們存在部位節點上，`import_specs.gd` 不會改到，要跑 `node tools/bake.mjs` → `tools/import_models.gd -- --only=<單位>`。
   - **地圖原稿改了一定要重建**：`tools/map/plan.py`、`build_map.py` 改完要 `python3 tools/map/build_map.py` → `tools/import_map.gd` → `tools/bake_minimap.gd`，原稿和 `assets/maps/brv/` 一起進同一個 commit；再跑 `climb`、`walk-map`、`rail-net` 三支測試。
+- **會開動的車輛，履帶和輪子都要跟著轉**（主人 2026-12-30：「坦克履帶那些沒有動是正常的嗎」）：敵我車輛、列車、拖車都算，轉多快照實際走的距離，停下、打斷、陣亡就不轉。新車輛在 `abendrot-godot/tools/roll_mesh.gd` 的 `SPEC` 加一行、在 `tests/rolling.gd` 的盤點表列進去（沒列就不會過）；百科的「行駛」會自動跟著動。
 - **不會動的東西不是車輛**（主人 2026-12-27：「把設施建築當作車輛了」）：建築、工事、火砲陣地毀掉後留在原地，不下沉、不歪斜；鐵道車輛留在鐵軌上。`scripts/units/unit.gd` 的 `_come_down()` 統一決定，新增固定設施要讓 `is_static` 成立；`tests/buildings.gd` 會自動把所有單位都驗過。
 - 新功能補一支聚焦測試。
 - 觸控測試的 `deviceScaleFactor` 要設 1：設 2 時 puppeteer 送出的 touchMove 座標會減半，會誤判。
