@@ -169,7 +169,6 @@
     "spot": {
      "like": "de_spot.ogg",
      "says": "Hier Vormars. Die Sicht ist gut, über dem Strand steht Rauch. Ich sehe beide Stellungen deutlich im Glas. Ich melde jeden Einschlag, sobald die Säulen stehen.",
-     "from": "Native German speaker, a man of about twenty-four, navy lookout high up in the foretop. Light, slightly hoarse young male tenor, keen and quick, raises his voice against the wind, clear articulation. Normal speaking pitch for a man, not shrill.",
      "who": "俾斯麥號觀測員"
     }
    }
@@ -218,15 +217,13 @@
      "who": "內華達號瞭望"
     },
     "ntur": {
-     "like": "us_tur.ogg",
+     "like": "us_echo.ogg",
      "says": "Turret one here. Powder and projectiles are up, and all three guns are loaded. The crew is standing by, and we're ready any time you are.",
-     "from": "Native American English speaker with a Brooklyn, New York accent, a man of about thirty, navy turret captain. Thick, husky, chesty male baritone, tough and matter-of-fact, speaking over a ship's telephone, normal male speaking pitch, not shouting.",
      "who": "內華達號砲塔"
     },
     "nplot": {
-     "like": "us_plot.ogg",
+     "like": "us_michael.ogg",
      "says": "Main battery plot here. Range and bearing are matching up nicely, and the solution is steady. I have both batteries on the same target, and I'm standing by for your order.",
-     "from": "Native American English speaker, General American accent with a slight New England touch, a man of about forty, navy fire control officer. Dry, precise, rather nasal male tenor, unhurried and exact, speaking over a ship's telephone, normal male speaking pitch, not shouting.",
      "who": "內華達號計算室"
     }
    }

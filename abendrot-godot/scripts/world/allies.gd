@@ -3,7 +3,11 @@ class_name Allies
 ## 這裡記它們怎麼組起來。遊戲和工作台都讀這一份。
 
 ## 名稱 → [部位鑰匙, 檔名（assets/allies/）, 掛在哪個部位上, 原點在那個部位上的位置]；第一個是本體，上層要寫在前面
+## 砲塔左右不限；雪曼的主砲只能往下 10 度（史實 12 度會碰到車尾掛的東西），涉水筒還裝著的時候砲塔不能轉到車尾
 const KITS := {
+	"sherman": [["hull", "sherman_hull", "", Vector3.ZERO], ["eng", "sherman_eng", "hull", Vector3.ZERO], ["trkL", "sherman_trkL", "hull", Vector3.ZERO], ["trkR", "sherman_trkR", "hull", Vector3.ZERO],
+		["trunk", "sherman_trunk", "eng", Vector3.ZERO], ["tur", "sherman_tur", "hull", Vector3(0, 1.95, 0)], ["gun", "sherman_gun", "tur", Vector3(0, 0.285, 0.7)],
+		["mg", "sherman_mg", "tur", Vector3.ZERO], ["hatch", "sherman_hatch", "tur", Vector3.ZERO], ["crew", "sherman_crew", "hatch", Vector3.ZERO]],
 	"spitfire": [["hull", "spitfire_hull", "", Vector3.ZERO], ["eng", "spitfire_eng", "hull", Vector3.ZERO], ["prop", "spitfire_prop", "eng", Vector3(0, 0, 2.24)],
 		["wingL", "spitfire_wingL", "hull", Vector3.ZERO], ["wingR", "spitfire_wingR", "hull", Vector3.ZERO], ["tail", "spitfire_tail", "hull", Vector3.ZERO]],
 	"balloon": [["hull", "balloon", "", Vector3.ZERO], ["rig", "balloon_rig", "hull", Vector3.ZERO]],      # 原點是吊繩收攏的繫點，纜繩從這裡往下畫
