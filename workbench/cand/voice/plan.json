@@ -167,8 +167,9 @@
      "who": "俾斯麥號計算室"
     },
     "spot": {
-     "like": "de_spot.ogg",
+     "like": "de_top.ogg",
      "says": "Hier Vormars. Die Sicht ist gut, über dem Strand steht Rauch. Ich sehe beide Stellungen deutlich im Glas. Ich melde jeden Einschlag, sobald die Säulen stehen.",
+     "from": "Native German speaker, a man of about fifty-five, old navy chief petty officer in the foretop. Very deep, rough, gravelly bass voice, weather-beaten and dry, short and certain, clear articulation. Low male speaking pitch.",
      "who": "俾斯麥號觀測員"
     }
    }
@@ -211,9 +212,8 @@
      "who": "內華達號校射機"
     },
     "nlook": {
-     "like": "us_spare_2.ogg",
-     "says": "This is your spotter, two miles off the beach at three thousand feet. Visibility is fair, some smoke over the target. I can see both guns, and I'll call your fall of shot. Standing by.",
-     "from": "Native American English speaker, General American accent, a man of about twenty-eight, navy spotter pilot. Bright youthful but clearly male voice, quick and alert, talking briskly into a throat microphone, normal male speaking pitch, not shouting.",
+     "like": "us_adam.ogg",
+     "says": "Port lookout here. I can see the whole headland from up here, and there's smoke all along the beach. If those shore guns wake up, I'll be the first to tell you.",
      "who": "內華達號瞭望"
     },
     "ntur": {
@@ -239,5 +239,133 @@
   "us": {
    "n": {}
   }
- }
+ },
+ "show": [
+  [
+   "ready",
+   "bismarck",
+   "俾斯麥號槍砲官",
+   "主砲備便，請求開火許可？"
+  ],
+  [
+   "permit",
+   "bismarck",
+   "俾斯麥號艦長",
+   "准許開火！"
+  ],
+  [
+   "fire_1",
+   "bismarck",
+   "俾斯麥號槍砲官",
+   "全砲齊射，放！"
+  ],
+  [
+   "rod_ready",
+   "rodney",
+   "羅德尼號砲術軍官",
+   "報告，備便，可以開火。"
+  ],
+  [
+   "rod_open",
+   "rodney",
+   "羅德尼號艦長",
+   "好，開火。"
+  ],
+  [
+   "rod_fire",
+   "rodney",
+   "羅德尼號砲術軍官",
+   "全砲齊射，放！"
+  ],
+  [
+   "nev_ready",
+   "nevada",
+   "內華達號砲塔",
+   "全部砲塔就位備便。"
+  ],
+  [
+   "nev_plot",
+   "nevada",
+   "內華達號計算室",
+   "諸元完成，瞄定目標。"
+  ],
+  [
+   "nev_fire",
+   "nevada",
+   "內華達號槍砲官",
+   "開始射擊！開始射擊！"
+  ],
+  [
+   "splash",
+   "bismarck",
+   "俾斯麥號計算室",
+   "注意，彈著！"
+  ],
+  [
+   "nev_hit",
+   "nevada",
+   "內華達號校射機",
+   "首輪直接命中，目標摧毀！"
+  ],
+  [
+   "rod_straddle",
+   "rodney",
+   "羅德尼號觀測官",
+   "跨射，落點良好！"
+  ],
+  [
+   "over",
+   "bismarck",
+   "俾斯麥號觀測員",
+   "遠彈！"
+  ],
+  [
+   "correct",
+   "bismarck",
+   "俾斯麥號槍砲官",
+   "減一百！"
+  ],
+  [
+   "battery",
+   "nevada",
+   "內華達號瞭望",
+   "砲口火光！岸砲開火了！"
+  ],
+  [
+   "boat_hit",
+   "rodney",
+   "羅德尼號瞭望",
+   "一艘登陸艇中彈，其餘繼續前進！"
+  ],
+  [
+   "loaded",
+   "bismarck",
+   "俾斯麥號計算室",
+   "全部砲塔裝填完畢！"
+  ],
+  [
+   "fire_2",
+   "bismarck",
+   "俾斯麥號槍砲官",
+   "齊射，放！"
+  ],
+  [
+   "straddle",
+   "bismarck",
+   "俾斯麥號觀測員",
+   "跨射！"
+  ],
+  [
+   "rapid",
+   "bismarck",
+   "俾斯麥號槍砲官",
+   "好，急速射！"
+  ],
+  [
+   "hit",
+   "bismarck",
+   "俾斯麥號觀測員",
+   "命中！"
+  ]
+ ]
 }

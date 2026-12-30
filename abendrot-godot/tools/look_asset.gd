@@ -3,6 +3,7 @@ extends SceneTree
 ## 用法（要有畫面，走 xvfb；在 abendrot-godot 底下跑）：
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --fixed-fps 30 --resolution 800x360 -s tools/look_asset.gd -- --shot=輸出.png --parts="allies/sherman_hull;allies/sherman_turret@0,1.9,0.2;…"
 ## --parts   用分號隔開，每件「組/檔名@x,y,z,偏航度,俯仰度,側滾度」，@ 後面可以省略，數字可以只寫前幾個。側滾正的是左舷（+x）抬高；原點相同的各部位寫一樣的角度就會整架一起轉
+##           組寫 ship 是整艘戰艦連砲塔（ship/ship_bismarck），寫 kit 是組好的盟軍車輛、飛機（kit/sherman）
 ## --size    模型大約多大（公尺，預設 8），鏡頭照這個退開
 ## --on      ground 平地（預設）、sea 海面、air 空中（沒有地面）
 ## --views   要哪些角度，逗號隔開；預設 front,side,rear,top,low,far。另有 left、back、nose（正前方）、under（從下往上）、at:方位度:仰角度:距離倍數（方位 0＝正前方、90＝左舷）
@@ -37,16 +38,34 @@ func _run() -> void:
 		var bits := item.split("@")
 		var n := (bits[1] if bits.size() > 1 else "").split_floats(",")
 		n.resize(6)
-		var mi := MeshInstance3D.new()
-		mi.mesh = load("res://assets/%s.res" % bits[0].strip_edges())
-		Gfx.dress(mi, surface, ident)
-		view.world.add_child(mi)
-		mi.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(n[4]), deg_to_rad(n[3]), deg_to_rad(n[5]))), Vector3(n[0], n[1], n[2]))
-		var tris: int = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3
+		var at := Transform3D(Basis.from_euler(Vector3(deg_to_rad(n[4]), deg_to_rad(n[3]), deg_to_rad(n[5]))), Vector3(n[0], n[1], n[2]))
+		var path := bits[0].strip_edges()
+		var pieces: Array[MeshInstance3D] = []
+		if path.begins_with("ship/"):
+			var ship := Battleship.new(path.get_file())
+			ship.transform = at
+			view.world.add_child(ship)
+			ship.lay_on(Vector3(0, 0, 1), true)
+			pieces = [ship.get_node("Hull")]
+		elif path.begins_with("kit/"):
+			var holder := Node3D.new()
+			holder.transform = at
+			view.world.add_child(holder)
+			pieces.assign(Allies.build(path.get_file(), holder, surface, ident).values())
+		else:
+			var mi := MeshInstance3D.new()
+			mi.mesh = load("res://assets/%s.res" % path)
+			mi.transform = at
+			Gfx.dress(mi, surface, ident)
+			view.world.add_child(mi)
+			pieces = [mi]
+		var tris := 0
+		for mi in pieces:
+			tris += mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3
+			var b := mi.global_transform * mi.mesh.get_aabb()
+			box = b if box.size == Vector3.ZERO else box.merge(b)
 		total += tris
-		var b := mi.transform * mi.mesh.get_aabb()
-		box = b if box.size == Vector3.ZERO else box.merge(b)
-		print("%s　%d 面" % [bits[0], tris])
+		print("%s　%d 面" % [path, tris])
 	print("合計 %d 面；左右 %.2f、高 %.2f、前後 %.2f 公尺；最低點 y＝%.2f" % [total, box.size.x, box.size.y, box.size.z, box.position.y])
 	var size := DevArgs.number("size", 8.0)
 	var mid := box.get_center()

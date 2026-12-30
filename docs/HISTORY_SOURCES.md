@@ -13,10 +13,15 @@
 | 野戰彈藥掩體、砲彈 | Vf7a、134、S 468 三種彈藥庫；15 公分榴彈長 0.62 公尺、43.5 公斤 | `tools/blender/ammo_bunker.py` 檔頭（網址也在那裡） | https://ww2data.blogspot.com/2017/07/german-projectiles-150mm-projectiles.html |
 | 火砲散布、射程、碉堡規格 | 15 公分 sFH 18 射表等 | `docs/DESIGN.md`（射程、散布、火砲與工事那幾節） | 寫在該節 |
 | 登陸當天外海的東西 | 防空氣球、入侵識別條紋、火箭登陸艇、海王星行動的船團 | `docs/proposals/PROPOSAL_開場台詞與畫面元素.md` | https://en.wikipedia.org/wiki/Operation_Neptune 　https://en.wikipedia.org/wiki/Barrage_balloon 　https://en.wikipedia.org/wiki/Invasion_stripes 　https://en.wikipedia.org/wiki/Landing_craft_tank_(rocket) |
+| 雪曼 M4A1（75） | 登陸日早期小艙門車體；車長 230 吋、車寬 103 吋、火線高 88 吋、離地 17 吋、每側履帶 79 節；裝深涉水進排氣筒上岸 | `tools/blender/sherman.py` 檔頭 | https://afvdatabase.com/usa/m4sherman.html 　https://www.the-blueprints.com/ （三面圖 38690、9103、47624）　https://worldwarphotos.info/gallery/usa/tanks/sherman/tanks-and-other-equipment-loaded-in-a-lct-ready-for-the-invasion-of-france |
+| 邱吉爾 Mk VII | 長 7.44、寬 3.45、高約 2.74 公尺；每側履帶 72 節、路輪 11 個；履帶護板分三段可拆。登陸日上岸的例子：皇家裝甲兵團第 141 團的鱷魚式（同一種底盤）在黃金灘 | `tools/blender/churchill.py` 檔頭 | https://en.wikipedia.org/wiki/Churchill_tank 　https://www.historyofwar.org/ 　AFV Weapons Profile 01（archive.org）　加拿大檔案館 MIKAN 5514351 　https://www.normandywarguide.com/articles/141st-rac-normandy-june-1944 |
+| 噴火 Mk IXC | 翼展 11.23、長 9.47 公尺；四葉槳 3.27 公尺；登陸日條紋單發機每條 18 吋、白黑白黑白 | `tools/blender/spitfire.py` 檔頭 | https://en.wikipedia.org/wiki/Supermarine_Spitfire_(late_Merlin-powered_variants) 　https://airpages.ru/eng/uk/spitf9.shtml 　https://en.wikipedia.org/wiki/Invasion_stripes |
+| 防空氣球（美軍極低空型） | 長約 10.7 公尺、灌氫三千立方呎出頭；第 320 防空氣球營在奧馬哈 | `tools/blender/balloon.py` 檔頭 | https://airandspace.si.edu/stories/editorial/how-black-battalion-protected-d-day-troops-barrage-balloons 　https://www.army.mil/article/119639/ |
+| 遠方船團 | 攻擊運輸艦貝菲爾德號（APA-33）、戰車登陸艦 LST(2)、巡洋艦貝爾法斯特號 | `tools/blender/convoy.py` 檔頭（網址也在那裡） | https://en.wikipedia.org/wiki/Bayfield-class_attack_transport 　https://en.wikipedia.org/wiki/LST_Mk.2 　https://en.wikipedia.org/wiki/HMS_Belfast 　https://www.rmg.co.uk/collections/objects/rmgc-object-50686 |
 
 表裡的 `tools/blender/` 都在 `abendrot-godot/` 底下。
 
 ## 程式讀不到的網站
-2026-12-29～30 用程式開會被擋或頁面已經不在，不要重複嘗試，請換來源或請主人用手機看：hmdb.org、tracesofwar.com（403）；bunkermuseumhanstholm.dk 的三個彈藥庫頁面、history.navy.mil 的幾篇（404）；navweaps.com 的部分頁面、cdvandt.org、panzerworld.com（只給驗證畫面）。
+2026-12-29～30 用程式開會被擋或頁面已經不在，不要重複嘗試，請換來源或請主人用手機看：hmdb.org、tracesofwar.com（403）；bunkermuseumhanstholm.dk 的三個彈藥庫頁面、history.navy.mil 的幾篇（404）；navweaps.com 的部分頁面、cdvandt.org、panzerworld.com（只給驗證畫面）；tapatalk.com（只看得到搜尋摘要）。
 
 彈藥掩體檔頭引用的 tracesofwar.com 與 bunkermuseumhanstholm.dk，直接開都讀不到全文，數字要再用時先另找來源核對。
