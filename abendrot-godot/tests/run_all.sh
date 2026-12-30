@@ -165,7 +165,12 @@ one_case 登陸艇退灘 landing-scene --case=leave --dz=1 &
 one_case 戰艦支援登陸 landing-scene --case=navy --dz=1 &
 one_case 海岸砲威脅 landing-scene --case=odds --nofoes &
 wait
-one_case 近看戰艦時跳過過場 landing-scene --case=skip --at_scene=turret --dz=0 &
+one_case 友軍戰車上岸 allied-tanks --case=drive --dz=0 &
+one_case 友軍戰車上岸二 allied-tanks --case=drive --dz=2 &
+one_case 友軍戰車挨打 allied-tanks --case=fight --dz=1 &
+one_case 玩家的航道 allied-tanks --case=lanes --dz=1 &
+wait
+one_case 近看戰艦時跳過過場 landing-scene --case=skip --at_scene=rodney --dz=0 &
 one_case 岸上跳過過場 landing-scene --case=skip --at_scene=shore --dz=1 &
 one_case 艙內跳過過場 landing-scene --case=skip --at_scene=gate --dz=1 &
 one_case 下船時跳過過場 landing-scene --case=skip --at_scene=walk --dz=2 &
