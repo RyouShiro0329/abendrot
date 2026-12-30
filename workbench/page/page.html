@@ -15,9 +15,11 @@
 <main id="soundOne" hidden>
   <div class="split">
   <div class="film">
-    <video id="video" muted playsinline preload="auto" width="800" height="360"></video>
-    <button id="big" class="big" aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg></button>
-    <div id="seek"><i></i></div>
+    <div class="tv">
+      <video id="video" muted playsinline preload="auto" width="800" height="360"></video>
+      <button id="big" class="big" aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg></button>
+    </div>
+    <div class="bar" id="sBar"><button aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M5 3v18l16-9z"/><path class="no" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button><input type="range" id="sSeek" aria-label="播到哪裡" min="0" max="1000" step="1" value="0"><span></span></div>
   </div>
   <div class="body">
     <h1 id="sName"></h1><p id="sWhen" class="dim"></p><p id="sWas" class="dim" hidden></p>
@@ -35,12 +37,14 @@
 
 <main id="lookOne" hidden>
   <div class="split">
-  <div class="film" id="lFilm">
-    <div class="pair"><video id="lOldV" playsinline preload="auto" width="800" height="360"></video><video id="lNewV" playsinline preload="auto" width="800" height="360"></video></div>
-    <button id="lBig" class="big" aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg></button>
+  <div class="film">
+    <div class="tv" id="lFilm">
+      <div class="pair"><video id="lOldV" playsinline preload="auto" width="800" height="360"></video><video id="lNewV" playsinline preload="auto" width="800" height="360"></video></div>
+      <button id="lBig" class="big" aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg></button>
+    </div>
+    <div class="bar" id="lBar"><button aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M5 3v18l16-9z"/><path class="no" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button><input type="range" id="lSeek" aria-label="播到哪裡" min="0" max="1000" step="1" value="0"><span></span></div>
   </div>
   <div class="body">
-    <label class="sl">時間<input type="range" id="lSeek" min="0" max="1000" step="1" value="0"></label>
     <div class="btns two" role="group" aria-label="新舊比較"><button id="lOld">現在的</button><button id="lNew">新的</button></div>
     <div class="btns tog" role="group" aria-label="怎麼看"><button id="lSlow">慢速播放</button><button id="lLoop">重複播</button></div>
     <h1 id="lName"></h1><p id="lWhen" class="dim"></p><p id="lAsk" class="ask"></p>

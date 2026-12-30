@@ -170,7 +170,7 @@ one_case 岸上跳過過場 landing-scene --case=skip --at_scene=shore --dz=1 &
 one_case 艙內跳過過場 landing-scene --case=skip --at_scene=gate --dz=1 &
 one_case 下船時跳過過場 landing-scene --case=skip --at_scene=walk --dz=2 &
 wait
-one_case 演講時跳過過場 landing-scene --case=skip --at_scene=armada --dz=2 &
+one_case 岸砲打過來時跳過過場 landing-scene --case=skip --at_scene=battery --dz=2 &
 one_case 平常冒的煙 idle-smoke --nocine --at=-200,-640 --grace=99 --calm &
 one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=99 --calm --allopt &
 one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &

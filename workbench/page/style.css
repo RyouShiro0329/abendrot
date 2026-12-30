@@ -25,7 +25,11 @@ main{max-width:1100px;margin:auto;padding:0 14px 24px}
 .film video{display:block;width:100%;height:auto;aspect-ratio:20/9;image-rendering:pixelated;cursor:pointer}
 .pair{position:relative}.pair video+video{position:absolute;inset:0}.pair .off{visibility:hidden}
 .big{position:absolute;left:50%;top:50%;width:76px;height:76px;transform:translate(-50%,-50%);background:#120d09cc;border-color:var(--gold);padding:14px}.big svg{display:block;fill:var(--gold)}
-#seek{height:6px;background:var(--scr)}#seek i{display:block;height:100%;width:0;background:var(--gold)}
+.tv{position:relative}
+.bar{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:10px;padding-right:12px;background:var(--scr);border-bottom:2px solid var(--line)}
+.bar button{height:48px;padding:12px;border:0;background:none}.bar button[aria-pressed=true]{background:none;color:inherit}.bar svg{display:block;fill:var(--gold)}.bar .no,.bar [aria-pressed=true] .go{display:none}.bar [aria-pressed=true] .no{display:inline}
+.bar input{width:100%;height:46px;margin:0;accent-color:var(--gold);touch-action:pan-y}.bar span{font-size:16px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:759px) and (min-height:700px){.film{position:sticky;top:54px;z-index:4}}
 .body{padding-top:10px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.tog button{font-size:16px;padding:8px 10px}.two button{flex:1;padding-inline:4px}
 #cards{display:grid;gap:8px}

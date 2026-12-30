@@ -146,13 +146,6 @@ func lower() -> void:
 	pitch.fill(REST)
 	_pose()
 
-## 主砲塔先轉開 off 弧度（往船頭船尾的方向），再自己慢慢轉回來對準
-func swing(off: float) -> void:
-	for i in bearing.size():
-		var rest := 0.0 if (spec.seats[i] as Vector3).z > 0.0 else PI      # 沒在打的時候朝哪裡
-		bearing[i] = rotate_toward(_want[i], rest, off)
-	lower()
-
 ## 第 i 座砲塔的砲口（世界座標）與砲管方向
 func muzzles(i: int) -> PackedVector3Array:
 	var t := global_transform * cradle(i)

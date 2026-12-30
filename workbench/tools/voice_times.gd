@@ -19,7 +19,7 @@ func cases() -> void:
 		for n in fire.size() if land.fleet.ships else 0:
 			if Array(land.fleet.ships.ships[n]._since).any(func(t: float) -> bool: return t < 0.05):
 				fire[n].append(land._t)
-		if land._missed:
+		if land.fire.missed:
 			near.append(land._t)
 		if land.navy._due.any(func(t: float) -> bool: return t <= 0.0 and t > -0.034):
 			down.append(land._t)

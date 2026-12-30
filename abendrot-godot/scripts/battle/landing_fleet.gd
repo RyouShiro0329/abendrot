@@ -1,7 +1,7 @@
 class_name LandingFleet
 extends RefCounted
 ## 和座機一起衝灘的登陸艇，以及外海的戰艦（world/warships.gd）。
-## 左右各兩艘，各差幾公尺，不會排成一直線；其中一艘在岸上那個鏡頭裡中彈，停在淺水裡變成殘骸。
+## 左右各兩艘，各差幾公尺，不會排成一直線；其中一艘被岸砲打中（battle/landing_fire.gd），起火沉掉。
 ## 其他的照常靠岸、推下補給、退灘離開（battle/craft_run.gd）。
 
 const LANES := [[-27.0, 7.0], [26.0, 11.0], [-54.0, 16.0], [53.0, 4.0]]      # 離座機那艘多遠、落後多少
@@ -10,7 +10,6 @@ var battle: Node
 var runs: Array[CraftRun] = []
 var runs_x := 0.0                # 座機那艘的航道
 var ships: Warships
-var armada: LandingArmada
 var _tracer := 0.0
 
 ## 這次搶灘會用到的航道（灘頭的殘骸要避開）
@@ -27,8 +26,6 @@ func start(owner: Node, x: float, gap: float) -> void:
 	ships = Warships.new(battle.fx)
 	ships.lane = x
 	battle.view.world.add_child(ships)
-	armada = LandingArmada.new()
-	battle.view.world.add_child(armada)
 	for l: Array in LANES:
 		if not lanes(x).has(x + l[0]):
 			continue
@@ -48,13 +45,11 @@ func show_boats(on: bool) -> void:
 		if not r.done:
 			r.craft.visible = on
 
-## 岸上那個鏡頭裡，離座機最近的兩艘有一艘會中彈。avoid＝被前景擋住的那一側（不要挑那邊）
-func lose_one(avoid := 0.0) -> void:
+## 過場被跳過，還沒有船中彈：離座機最近的兩艘挑一艘
+func lose_one() -> void:
 	var near := runs.slice(0, 2)
-	if near.is_empty() or near.any(func(r: CraftRun) -> bool: return r.burning):
-		return
-	var seen := near.filter(func(r: CraftRun) -> bool: return signf(r.x - runs_x) != avoid)
-	(near if seen.is_empty() else seen).pick_random().strike()
+	if not near.is_empty() and not runs.any(func(r: CraftRun) -> bool: return r.burning):
+		near.pick_random().strike()
 
 func step(dt: float) -> void:
 	for r in runs.duplicate():
@@ -103,5 +98,3 @@ func dismiss_ships() -> void:
 	if ships:
 		ships.queue_free()
 		ships = null
-		armada.queue_free()
-		armada = null

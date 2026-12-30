@@ -8,17 +8,19 @@ from scipy.signal import butter, sosfilt
 style, film, t0 = sys.argv[1], sys.argv[2], float(sys.argv[3]); times = json.loads(pathlib.Path(sys.argv[4]).read_text()); voices, cut, out = pathlib.Path(sys.argv[5]), json.loads(pathlib.Path(sys.argv[6]).read_text()), pathlib.Path(sys.argv[7])
 plan = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'cand/voice/plan.json').read_text()); take = plan['take'][style]
 SR = 48000; OVER = 5.0                         # 人聲聽得到的頻段（500～3000 赫茲）比背景大幾分貝
-SPEECH = (230, 5200, .008); ORDER = (330, 3600, .020)      # 低切、高切、沙沙聲：演講是旗艦的大電台，乾淨一點；射擊口令是戰鬥中的無線電
+hp, lp, hiss = 330, 3600, .020                 # 低切、高切、沙沙聲：戰鬥中的無線電
 QUIET = 'silenceremove=start_periods=1:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_threshold=-42dB,areverse'
 BAND = butter(4, [500, 3000], 'band', fs=SR, output='sos'); rms = lambda x: float(np.sqrt((sosfilt(BAND, x) ** 2).mean()))
 def ff(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], check=True)
 out.mkdir(parents=True, exist_ok=True); tmp = pathlib.Path(tempfile.mkdtemp()); rng = np.random.default_rng(1)
 ff('-i', film, '-vn', '-ar', SR, '-ac', 2, tmp / 'base.wav'); base, _ = sf.read(tmp / 'base.wav', dtype='float32'); dry = base.copy()
 for part, lines in plan['parts'].items():
-    src = f'{style}_{part}_{take[part]}'; hp, lp, hiss = SPEECH if part == 'cmd_speech' else ORDER
+    src = f'{style}_{part}_{take[part]}'
     for key, _ in lines:
         at, room = times[key]['at'], times[key]['room']; a, b = cut[src]['lines'][key]; a = max(0, a - .12); b = min(cut[src]['len'], b + .16)
         ff('-ss', a, '-t', b - a, '-i', voices / f'{src}.wav', '-af', QUIET, tmp / 'raw.wav'); raw = sf.info(tmp / 'raw.wav').duration
+        if raw > room * 1.1:                   # 太長的先把句子中間的停頓縮到 0.2 秒，再不夠才加快
+            ff('-i', tmp / 'raw.wav', '-af', 'silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-38dB', tmp / 'tight.wav'); (tmp / 'tight.wav').replace(tmp / 'raw.wav'); raw = sf.info(tmp / 'raw.wav').duration
         tempo = float(np.clip(raw / room, .92, 1.25))      # 念太長的加快一點，太短的放慢一點；再多就聽得出來了
         ff('-i', tmp / 'raw.wav', '-af', f'atempo={tempo},aresample={SR},highpass=f={hp}:p=2,highpass=f={hp}:p=2,lowpass=f={lp}:p=2,lowpass=f={lp}:p=2,acompressor=threshold=-26dB:ratio=6:attack=3:release=80:makeup=8dB,volume=4dB,treble=g=4:f=2500,asoftclip=type=tanh:threshold=0.7,lowpass=f={lp + 500}', '-ac', 1, tmp / 'said.wav')
         v, _ = sf.read(tmp / 'said.wav', dtype='float32'); v = v / np.sqrt((v[abs(v) > .02] ** 2).mean()) * .16
@@ -26,9 +28,9 @@ for part, lines in plan['parts'].items():
         sf.write(tmp / 'n.wav', rng.standard_normal(n).astype(np.float32) * .2, SR); ff('-i', tmp / 'n.wav', '-af', f'highpass=f={hp},lowpass=f={lp}', tmp / 'n2.wav')
         q, _ = sf.read(tmp / 'n2.wav', dtype='float32'); w = q[:n] / q.std() * hiss
         r = int(.006 * SR); w[:r] *= np.linspace(0, 1, r); w[-r:] *= np.linspace(1, 0, r)
-        if part != 'cmd_speech': w[-int(.02 * SR):] *= 3   # 放開通話鍵的那一下「沙」
+        w[-int(.02 * SR):] *= 3                # 放開通話鍵的那一下「沙」
         w[pad:pad + len(v)] += v
-        s = int((t0 + at) * SR); back = rms(dry[s:s + n].mean(1)); g = float(np.clip(back * 10 ** (OVER / 20) / rms(w), .95 if part == 'cmd_speech' else .8, 2.1))
+        s = int((t0 + at) * SR); back = rms(dry[s:s + n].mean(1)); g = float(np.clip(back * 10 ** (OVER / 20) / rms(w), .8, 2.1))
         w = w * g; w = np.where(abs(w) > .8, np.sign(w) * (.8 + .18 * np.tanh((abs(w) - .8) / .18)), w)
         sf.write(tmp / 'w.wav', w, SR, subtype='PCM_16'); ff('-i', tmp / 'w.wav', '-ar', 32000, '-c:a', 'libvorbis', '-q:a', 4, out / f'{key}.ogg')
         m = min(n, len(base) - s); base[s:s + m] += w[:m, None]

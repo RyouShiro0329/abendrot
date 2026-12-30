@@ -15,11 +15,11 @@ var _crowds: Array[MultiMeshInstance3D] = []
 var _far: Array[Node3D] = []      # 懸崖後面的地塊
 var _tiny: Array[Unit] = []       # 這個鏡頭裡太小而不畫的單位
 var _tall := {}                   # 單位 → 有多高
-var _keep := Vector3.INF
+var _keep: Array[Unit] = []
 
-## keep＝岸砲還擊那個鏡頭要拍的砲：它和旁邊的東西不藏
-func clear(battle: Node, x: float, keep: Unit = null) -> void:
-	_keep = keep.pos if keep else Vector3.INF
+## keep＝過場裡會朝這裡開火的岸砲：它和旁邊的東西不藏
+func clear(battle: Node, x: float, keep: Array[Unit] = []) -> void:
+	_keep = keep
 	for i in battle.map.props.size():
 		var p: Node3D = battle.map.props[i]
 		if p:
@@ -31,7 +31,7 @@ func clear(battle: Node, x: float, keep: Unit = null) -> void:
 	var sea := MapGeo.shore(x)
 	for g in battle.map.terrain.behind([Vector3(x, 6, sea - 210.0), Vector3(x, 5, sea - 100.0), Vector3(x, 6, sea - 8.0)] as Array[Vector3], 420.0):
 		var mid: Vector3 = (g as MeshInstance3D).get_aabb().get_center()
-		if mid.z > MapGeo.cliff(mid.x) and (keep == null or not (g as MeshInstance3D).get_aabb().grow(30.0).has_point(Vector3(keep.pos.x, mid.y, keep.pos.z))):
+		if mid.z > MapGeo.cliff(mid.x) and not keep.any(func(u: Unit) -> bool: return (g as MeshInstance3D).get_aabb().grow(30.0).has_point(Vector3(u.pos.x, mid.y, u.pos.z))):
 			g.visible = false
 			_far.append(g)
 
@@ -48,7 +48,7 @@ func sight(battle: Node, cam: Camera3D, snap: bool) -> void:
 		return
 	var scale := 288.0 * 0.5 / tan(deg_to_rad(cam.fov * 0.5))
 	for u: Unit in battle.combat.units:
-		if u != battle.player and u.visible and _height(u) / maxf(1.0, cam.global_position.distance_to(u.global_position)) * scale < SMALL:
+		if u != battle.player and u.visible and not u in _keep and _height(u) / maxf(1.0, cam.global_position.distance_to(u.global_position)) * scale < SMALL:
 			u.visible = false
 			_tiny.append(u)
 
@@ -89,7 +89,7 @@ func _gather(battle: Node) -> void:
 			_crowds.append(mi)
 
 func _hide(n: Node3D, nx: float, nz: float, x: float) -> void:
-	if _keep != Vector3.INF and Vector2(nx - _keep.x, nz - _keep.z).length() < 30.0:
+	if _keep.any(func(u: Unit) -> bool: return Vector2(nx - u.pos.x, nz - u.pos.z).length() < 30.0):
 		return
 	if n.visible and (nz > MapGeo.cliff(nx) + BEHIND or absf(nx - x) > ASIDE):
 		n.visible = false

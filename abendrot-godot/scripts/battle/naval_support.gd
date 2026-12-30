@@ -24,7 +24,7 @@ const LOUD := {"hit": [1.5, 0.75], "long": [1.0, 0.55], "straddle": [1.1, 0.7], 
 const CLEAR := 16.0              # 沒命中的離別的工事至少多遠
 const OPEN := 3.0                # 離樹、障礙物、房子的邊緣至少多遠
 const WAIT := 0.55               # 第一輪：換到看灘頭的鏡頭後幾秒，第一發飛進來
-const WATCH := 4.2               # 被打中之後，鏡頭再停幾秒看它垮
+const WATCH := 1.2               # 被打中之後，鏡頭再停幾秒看它垮
 const LATE := 2.0                # 過場被跳過：先聽到砲聲，隔幾秒砲彈才到
 const FIRST := [Vector2(28.0, 40.0), Vector2(10.0, 16.0)]      # 接手之後幾秒，背景第一次聽到這艘的艦砲：俾斯麥號剛打完，要先裝填
 const EVERY := [Vector2(40.0, 60.0), Vector2(55.0, 80.0)]      # 之後隔幾秒一輪：比裝填慢，打完要等觀測回報再修正
@@ -44,13 +44,12 @@ var _since := 0.0                # 最後一次直接命中後幾秒
 var _due: Array[float] = []      # 這一輪每一組的第一發，還有幾秒落地
 var _rumble := [INF, INF]        # 幾秒後背景再響一輪，每艘船各算各的
 
-## gun＝過場裡要拍它還擊的那門岸砲：第一輪不能先把它打掉
-func setup(owner: Node, x: float, gun: Unit) -> void:
+func setup(owner: Node, x: float) -> void:
 	battle = owner
-	targets = NavalSupport.choose(battle.combat.units, x, gun)
+	targets = NavalSupport.choose(battle.combat.units, x)
 
 ## 隨機挑兩座：登陸點左右各一座，先打哪一側也是隨機的
-static func choose(units: Array[Unit], x: float, gun: Unit = null) -> Array[Unit]:
+static func choose(units: Array[Unit], x: float) -> Array[Unit]:
 	var all: Array[Unit] = []
 	for u in units:
 		if u.alive and str(u.data.get("eid", "")) in FORTS and absf(u.pos.x - x) < REACH:
@@ -58,7 +57,7 @@ static func choose(units: Array[Unit], x: float, gun: Unit = null) -> Array[Unit
 	var side := 1.0 if randi() % 2 else -1.0
 	var out: Array[Unit] = []
 	for s: float in [side, -side]:
-		var some := all.filter(func(u: Unit) -> bool: return signf(u.pos.x - x) == s and (u != gun or not out.is_empty()))
+		var some := all.filter(func(u: Unit) -> bool: return signf(u.pos.x - x) == s)
 		if not some.is_empty():
 			out.append(some.pick_random())
 	return out

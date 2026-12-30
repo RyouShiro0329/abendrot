@@ -1,37 +1,6 @@
 {
- "lang": "German",
  "parts": {
-  "cmd_speech": [
-   [
-    "speech_1",
-    "An alle Schiffe, an alle Boote. Hier spricht das Flottenkommando."
-   ],
-   [
-    "speech_2",
-    "Jahr um Jahr haben uns die Maschinen zurückgedrängt, bis ans Meer."
-   ],
-   [
-    "speech_3",
-    "Was von unseren Armeen übrig ist, liegt heute hier auf See."
-   ],
-   [
-    "speech_4",
-    "Es gibt keine zweite Flotte. Es gibt keinen zweiten Versuch."
-   ],
-   [
-    "speech_5",
-    "Die Maschinen kennen keine Angst. Wir schon. Und trotzdem sind wir hier."
-   ],
-   [
-    "speech_6",
-    "Nehmt diesen Strand, und gebt ihn nie wieder her."
-   ],
-   [
-    "speech_7",
-    "Der Angriff beginnt. Viel Glück euch allen."
-   ]
-  ],
-  "cmd_order": [
+  "cmd": [
    [
     "permit",
     "Feuererlaubnis!"
@@ -39,10 +8,6 @@
    [
     "how_long",
     "Wie lange noch?"
-   ],
-   [
-    "clear",
-    "Der Weg ist frei. Alle Boote, vorwärts!"
    ]
   ],
   "gun": [
@@ -70,117 +35,160 @@
   "rod": [
    [
     "rodney",
-    "Rodney, alle neun Rohre, Feuer!"
+    "Rodney! Nine-gun broadside! Shoot!"
+   ],
+   [
+    "loading",
+    "Rodney, still loading! Thirty seconds!"
    ]
   ],
   "obs": [
    [
     "splash",
-    "Achtung! Aufschlag!"
+    "Stand by. Splash!"
    ],
    [
     "spot_1",
-    "Ziel eins: Volltreffer! Ziel zwei: fünfzig zu weit."
+    "Target one, direct hit! Target two, fifty over!"
    ],
    [
     "battery",
-    "Mündungsfeuer! Küstenbatterie schießt auf die Boote!"
+    "Muzzle flash! Shore battery's firing on the boats!"
    ],
    [
     "boat_hit",
-    "Ein Boot getroffen. Die anderen fahren weiter."
+    "We lost a boat! All others, keep moving!"
    ],
    [
     "straddle",
-    "Salve deckend!"
+    "Straddle!"
    ],
    [
     "spot_2",
-    "Treffer! Ziel zwei vernichtet!"
+    "Direct hit! Target two destroyed!"
    ]
   ]
  },
- "clone": {
-  "a": 1,
-  "b": 2
- },
- "ref": {
-  "cmd": [
-   "flag",
-   "Schwere Artillerie, Vollsalve! Geladen! Zweite Salve, auf die andere Kasematte!"
-  ],
-  "gun": [
-   "cap",
-   "Fünfundneunzig Meter! Maschine hochfahren! Naheinschlag! Festhalten! Das Boot neben uns ist getroffen! Kurs halten, weiter! Grundberührung! Rampe runter!"
-  ],
-  "rod": [
-   "pil",
-   "Sensoren klar. Waffen bereit."
-  ],
-  "obs": [
-   "obs",
-   "Granaten unterwegs! Volltreffer! Zweites Ziel verfehlt, nächste Salve abwarten! Volltreffer! Beide Kasematten zerstört!"
-  ]
- },
- "who": {
-  "c": {
-   "cmd": "Native German speaker, male admiral about sixty-five years old, very low gravelly weathered voice, calm and restrained, speaking slowly and quietly into a microphone with long pauses, grave, sincere, no shouting.",
-   "gun": "Native German speaker, male gunnery officer about fifty, dry cool even voice, precise and unhurried, giving orders as if he had done this a hundred times.",
-   "rod": "Native German speaker, male officer about fifty-five, deep relaxed dry voice, calm order over radio.",
-   "obs": "Native German speaker, male artillery observer about forty, flat calm professional voice, reporting quietly and precisely over radio."
-  },
-  "d": {
-   "cmd": "Native German speaker, hoarse male soldier commander about forty-five, talking to his own comrades over wind and engines, raw urgent voice full of emotion, voice cracking, loud but personal and honest, not a political speech.",
-   "gun": "Native German speaker, male gunnery officer about thirty-five, shouting orders at the top of his lungs over the roar of guns, raw, aggressive, very fast.",
-   "rod": "Native German speaker, male officer about forty, yelling an order over loud guns, rough voice.",
-   "obs": "Native German speaker, young male observer about twenty-five, breathless, shouting into the radio under fire, excited, very fast."
-  },
-  "e": {
-   "cmd": "Native German speaker, female fleet commander about fifty, deep firm warm alto voice, composed authority and conviction, measured pace, addressing the whole fleet over radio.",
-   "gun": "Native German speaker, male gunnery officer about thirty, crisp bright clear voice, brisk disciplined orders.",
-   "rod": "Native German speaker, male officer about fifty, solid baritone voice, brisk order over radio.",
-   "obs": "Native German speaker, female artillery observer about thirty, clear quick alert voice, tense, professional, reporting over field radio."
-  }
+ "lang": {
+  "cmd": "German",
+  "gun": "German",
+  "rod": "English",
+  "obs": "English"
  },
  "cap": {
-  "cmd_speech": 680,
-  "cmd_order": 150,
+  "cmd": 150,
   "gun": 240,
-  "rod": 60,
-  "obs": 300
+  "rod": 130,
+  "obs": 330
+ },
+ "voice": {
+  "a": {
+   "cmd": {
+    "like": "flag_1.ogg",
+    "says": "Schwere Artillerie, Vollsalve! Geladen! Zweite Salve, auf die andere Kasematte!"
+   },
+   "gun": {
+    "like": "cap_1.ogg",
+    "says": "Fünfundneunzig Meter! Maschine hochfahren! Naheinschlag! Festhalten! Das Boot neben uns ist getroffen! Kurs halten, weiter! Grundberührung! Rampe runter!"
+   },
+   "rod": {
+    "like": "gb_george.ogg",
+    "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything."
+   },
+   "obs": {
+    "design": "Native American English speaker with a clear General American accent, male naval gunfire spotter about thirty, energetic, urgent, clipped radio talk, raising his voice over engine noise."
+   }
+  },
+  "b": {
+   "cmd": {
+    "like": "flag_2.ogg",
+    "says": "Schwere Artillerie, Vollsalve! Geladen! Zweite Salve, auf die andere Kasematte!"
+   },
+   "gun": {
+    "like": "cap_2.ogg",
+    "says": "Fünfundneunzig Meter! Maschine hochfahren! Naheinschlag! Festhalten! Das Boot neben uns ist getroffen! Kurs halten, weiter! Grundberührung! Rampe runter!"
+   },
+   "rod": {
+    "like": "gb_lewis.ogg",
+    "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything."
+   },
+   "obs": {
+    "design": "Native American English speaker with a strong Texan Southern drawl, male naval gunfire spotter about thirty-five, tough, warm rough voice, urgent radio talk."
+   }
+  },
+  "c": {
+   "cmd": {
+    "design": "Native German speaker, male admiral about sixty-five years old, very low gravelly weathered voice, calm and restrained, speaking slowly and quietly into a microphone with long pauses, grave, sincere, no shouting."
+   },
+   "gun": {
+    "design": "Native German speaker, male gunnery officer about fifty, dry cool even voice, precise and unhurried, giving orders as if he had done this a hundred times."
+   },
+   "rod": {
+    "like": "gb_george+lewis.ogg",
+    "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything."
+   },
+   "obs": {
+    "design": "Native American English speaker with a clear General American accent, male spotter pilot about forty-five, low calm laconic voice, flat professional radio talk, never excited."
+   }
+  },
+  "d": {
+   "cmd": {
+    "design": "Native German speaker, hoarse male soldier commander about forty-five, talking to his own comrades over wind and engines, raw urgent voice full of emotion, voice cracking, loud but personal and honest, not a political speech."
+   },
+   "gun": {
+    "design": "Native German speaker, male gunnery officer about thirty-five, shouting orders at the top of his lungs over the roar of guns, raw, aggressive, very fast."
+   },
+   "rod": {
+    "like": "gb_fable.ogg",
+    "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything."
+   },
+   "obs": {
+    "design": "Native American English speaker with a strong New York Brooklyn accent, young male soldier about twenty-two, breathless, shouting into the radio under fire, very fast."
+   }
+  },
+  "e": {
+   "cmd": {
+    "design": "Native German speaker, female fleet commander about fifty, deep firm warm alto voice, composed authority and conviction, measured pace, addressing the whole fleet over radio."
+   },
+   "gun": {
+    "design": "Native German speaker, male gunnery officer about thirty, crisp bright clear voice, brisk disciplined orders."
+   },
+   "rod": {
+    "like": "gb_daniel.ogg",
+    "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything."
+   },
+   "obs": {
+    "design": "Native American English speaker with a clear General American accent, female naval gunfire spotter about thirty, clear quick alert voice, tense, professional radio talk."
+   }
+  }
  },
  "take": {
   "a": {
-   "cmd_speech": 2,
-   "cmd_order": 1,
+   "cmd": 1,
    "gun": 1,
    "rod": 1,
    "obs": 1
   },
   "b": {
-   "cmd_speech": 1,
-   "cmd_order": 1,
+   "cmd": 1,
    "gun": 1,
    "rod": 1,
    "obs": 1
   },
   "c": {
-   "cmd_speech": 1,
-   "cmd_order": 1,
+   "cmd": 2,
    "gun": 1,
    "rod": 1,
    "obs": 1
   },
   "d": {
-   "cmd_speech": 1,
-   "cmd_order": 1,
+   "cmd": 1,
    "gun": 2,
    "rod": 1,
    "obs": 1
   },
   "e": {
-   "cmd_speech": 1,
-   "cmd_order": 1,
+   "cmd": 1,
    "gun": 1,
    "rod": 1,
    "obs": 1

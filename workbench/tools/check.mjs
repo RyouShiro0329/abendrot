@@ -1,5 +1,5 @@
 // 工作台網頁的檢查。用法：node workbench/tools/check.mjs 網頁資料夾 [截圖資料夾]
-// 查：版面不超出、按鈕夠大、每個聲音與影片都解得開而且一樣長、播放中換候選不中斷、新舊畫面播到一半互換、每一台模型都畫得出來、點部位留話、送出與重新開啟後還在。
+// 查：版面不超出、按鈕夠大、每個聲音與影片都解得開而且一樣長、播放中換候選不中斷、播放列拖得動、新舊畫面播到一半互換、每一台模型都畫得出來、點部位留話、送出與重新開啟後還在。
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import {createRequire} from 'node:module';
 const {chromium} = createRequire(import.meta.url)('playwright'), [dir, shots] = process.argv.slice(2), type = {html: 'text/html', json: 'application/json', webp: 'image/webp', mp4: 'video/mp4', mp3: 'audio/mpeg'};
 if (shots) fs.mkdirSync(shots, {recursive: true});
@@ -23,6 +23,11 @@ const fits = p => p.evaluate(() => {
   for (const e of document.querySelectorAll('main:not([hidden]) *, header *')) { const r = e.getBoundingClientRect(); if (!r.width || e.closest('.chips') || e.closest('#pinLayer') || e.closest('svg')) continue; if (r.right > W + 1 || r.left < -1) out.push('超出 ' + (e.id || e.className || e.tagName)); if (e.matches('button,input') && (r.height < 43.5 || r.width < 43.5)) out.push('太小 ' + (e.id || e.className || e.textContent) + ' ' + r.width.toFixed(0) + 'x' + r.height.toFixed(0)); if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).overflowX !== 'auto' && e.matches('button,p,h1,b,small,span')) out.push('字被切 ' + e.textContent.slice(0, 20)); }
   return [...new Set(out)];
 });
+// 用手指拖播放列到 f（0～1）；回傳真的拖到哪裡。back＝先拖過頭再拖回來
+const drag = async (p, q, f, back) => {
+  const b = await (await p.$(q)).boundingBox(), y = b.y + b.height / 2, x = k => b.x + 8 + (b.width - 16) * k, now = await p.$eval(q, e => e.value / 1000);
+  await p.mouse.move(x(now), y); await p.mouse.down(); for (const k of back ? [.9, .7, f] : [(now + f) / 2, f]) { await p.mouse.move(x(k), y, {steps: 4}); await p.waitForTimeout(60); } const got = await p.$eval(q, e => e.value / 1000); await p.mouse.up(); return got;
+};
 const shot = async (p, f) => shots && p.screenshot({path: path.join(shots, f + '.png')});
 const D = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'))), R = JSON.parse(fs.readFileSync(path.join(dir, 'review.json'))), L = JSON.parse(fs.readFileSync(path.join(dir, 'look.json'))), M = JSON.parse(fs.readFileSync(path.join(dir, 'm/models.json')));
 
@@ -53,6 +58,12 @@ for (const [w, h] of [[360, 740], [412, 915], [915, 412], [1280, 800]]) {
   }, D.items); ok(!r.length, `${D.items.length} 項聲音與影片都解得開、長度一致${r.length ? '：' + r.join('、') : ''}`); await p.context().close();
 }
 
+if (L.length) { // 畫面的播放列：播到一半拖過去接著播，停住時拖就停在那一格
+  const p = await open(412, 915); await p.evaluate(id => workbench.go('look', id), L[0].id); await p.click('#lBig'); await p.waitForFunction(() => workbench.look.at > .5, null, {timeout: 9000});
+  const at = () => p.evaluate(() => ({t: workbench.look.at, run: !workbench.look.v.new.paused, text: document.querySelector('#lBar span').textContent})), to = await drag(p, '#lSeek', .6) * L[0].sec; await p.waitForTimeout(900); const a = await at(); ok(a.run && a.t > to && a.t < to + 3, `畫面播到一半拖到 ${to.toFixed(1)} 秒，放開就從那裡接著播（${a.text}）`);
+  await p.click('#lBar button'); const back = await drag(p, '#lSeek', .25, true) * L[0].sec; await p.waitForTimeout(500); const b = await at(); ok(!b.run && Math.abs(b.t - back) < .08, '　停住時拖，停在那一格'); await shot(p, '畫面拖過去'); await p.context().close();
+}
+
 if (L.length < 2) console.log('（畫面', L.length, '項，不到兩項，略過新舊互換的檢查）');
 else { // 畫面：新舊一樣長、都有聲音，播到一半互換、慢速、拖時間、表態
   const mem = {}, p = await open(412, 915, mem), r = await p.evaluate(async items => {
@@ -65,7 +76,7 @@ else { // 畫面：新舊一樣長、都有聲音，播到一半互換、慢速�
   await p.waitForFunction(() => workbench.look.v.new.currentTime > .8 && workbench.look.v.old.currentTime > .8, null, {timeout: 9000}); const a = await now(); ok(a.run && a.seen.join() === 'true,false' && a.loud.join() === 'true,false', '播放時只看到、只聽到新的'); 
   await p.click('#lOld'); await p.waitForTimeout(250); const b = await now(); ok(b.run && b.o > a.o && Math.abs(b.o - b.n) < .15 && b.seen.join() === 'false,true' && b.loud.join() === 'false,true', `播到一半換成現在的，不重來（差 ${(Math.abs(b.o - b.n) * 1000).toFixed(0)} 毫秒）`);
   await p.click('#lSlow'); await p.waitForTimeout(100); ok((await now()).rate < .5, '慢速播放'); await p.click('#lSlow');
-  await p.$eval('#lSeek', e => { e.value = 500; e.dispatchEvent(new Event('input')); }); await p.waitForTimeout(300); const c = await now(); ok(!c.run && Math.abs(c.o - L[0].sec / 2) < .05 && Math.abs(c.n - c.o) < .05, '拖時間會停在那一格，兩版一起'); await shot(p, '畫面拖到一半');
+  await p.click('#lBar button'); await p.waitForTimeout(100); ok(!(await now()).run, '播放列的按鈕停得住'); const half = await drag(p, '#lSeek', .5, true); await p.waitForTimeout(400); const c = await now(); ok(!c.run && Math.abs(c.o - half * L[0].sec) < .05 && Math.abs(c.n - c.o) < .05, '停住時拖播放列，停在那一格，兩版一起'); await shot(p, '畫面拖到一半');
   await p.click('#lNew'); ok((await now()).seen[0] && !(await now()).run, '停住時也能互換'); await p.click('#l_fix'); await p.fill('#lNote', '煙再濃一點'); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(150);
   ok(await p.evaluate(id => __db['look/' + id]?.ok === 'fix' && __db['look/' + id].note === '煙再濃一點' && __db['look/' + id].rev, L[0].id), '表態與備註存進資料庫'); await p.click('#lNext'); ok(await p.evaluate(id => workbench.at.look === id && document.querySelector('#lNote').value === '', L[1].id), '下一個'); await p.click('#l_yes');
   await p.evaluate(() => workbench.go('send')); await p.click('#go'); await p.waitForFunction(() => __db['meta/submit']); const t = await p.evaluate(() => __db['meta/submit'].text); ok(t.includes(`${L[0].name}：新的再改（煙再濃一點）`) && t.includes(`${L[1].name}：用新的`), '畫面的表態也送得出去');
@@ -78,6 +89,9 @@ else { // 畫面：新舊一樣長、都有聲音，播到一半互換、慢速�
   await p.click('#big'); await p.waitForFunction(() => workbench.mixer.live, null, {timeout: 9000}); await p.waitForTimeout(900);
   const drift = () => p.evaluate(() => { const m = workbench.mixer, l = m.live; return l && {a: l.sec + .02 + m.ctx.currentTime - l.t0, v: m.v.currentTime, pick: m.pick, n: l.s.length, g: Object.fromEntries(Object.entries(l.g).map(([k, g]) => [k, +g.gain.value.toFixed(2)]))}; });
   const a = await drift(); ok(a && Math.abs(a.a - a.v) < .12, `聲音和畫面對得上，差 ${a && (Math.abs(a.a - a.v) * 1000).toFixed(0)} 毫秒`);
+  { const to = await drag(p, '#sSeek', .5), sec = to * i.sec; await p.waitForFunction(() => workbench.mixer.live, null, {timeout: 9000}); await p.waitForTimeout(700); const d = await drift(); ok(d && d.v > sec && d.v < sec + 3 && Math.abs(d.a - d.v) < .12, `播到一半把播放列拖到 ${sec.toFixed(1)} 秒，放開就從那裡接著播，聲音也對得上（差 ${d && (Math.abs(d.a - d.v) * 1000).toFixed(0)} 毫秒）`); await shot(p, '聲音拖到一半');
+    await p.click('#sBar button'); const v = await p.evaluate(() => workbench.mixer.v.currentTime); await p.waitForTimeout(200); ok(!await drift(), '播放列的按鈕停得住'); await p.click('#sBar button'); await p.waitForFunction(() => workbench.mixer.live, null, {timeout: 9000}); const e = await drift(); ok(e.v >= v - .05 && e.v < v + 1.5, '再按就從停住的地方接下去');
+    await p.click('#sBar button'); const back = await drag(p, '#sSeek', .1, true) * i.sec; await p.waitForTimeout(500); ok(!await drift() && Math.abs(await p.evaluate(() => workbench.mixer.v.currentTime) - back) < .08, '停住時拖，停在那一格'); await p.click('#sBar button'); await p.waitForFunction(() => workbench.mixer.live, null, {timeout: 9000}); await p.waitForTimeout(300); }
   const z = i.o.findLast(o => o.v !== a?.pick).v;      // 點「正在播的那個」是暫停，所以換到另一個（只剩一個候選時，一開始播的就是它）
   await p.click(`.card[data-v=${z}] .scr`); await p.waitForTimeout(250); const b = await drift();
   ok(b && b.pick === z && b.v > a.v && b.g[z] > .9 && b.g[a.pick] < .05, '播到一半換候選，不中斷、只聽得到新的那個');

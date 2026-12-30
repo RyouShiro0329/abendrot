@@ -14,7 +14,7 @@
 | `cand/` | 還在等主人選的候選音檔 `<項目>_<a|b|c><變化>.ogg` 與出處 `SOURCES.md`；選定或淘汰就刪掉 |
 | `looks.json` | 等主人比的畫面改動：場面、說明、`rev`（改過再給看就加一）、`still` 封面取第幾秒、`real`＝直接用遊戲實際輸出的聲音（比音量、看聲音和動作有沒有對上時用，不另外混音）、`solo`＝只有新版，沒有新舊切換、`crf`＝壓縮程度（沒寫是 36，鏡頭一直在轉的檔案太大才調高） |
 | `review.json` | 等主人看的模型：`file`、`title`、`ask`、`rev`；有 `tag` 就能和現在的同角度互換 |
-| `page/` | 網頁：`app.js` 介面、`sound.js` 播放、`look.js` 新舊畫面、`stage.js` 模型、`store.js` 存檔 |
+| `page/` | 網頁：`app.js` 介面、`sound.js` 播放、`look.js` 新舊畫面、`bar.js` 影片下面拖得動的播放列、`stage.js` 模型、`store.js` 存檔 |
 | `tools/record.gd` | 在真的遊戲裡演出每個場面，記下每個聲音的時間、大小、音高 |
 | `tools/export_models.gd` | 把正式模型匯出成網頁讀的檔案 |
 | `tools/cut_metal.py` | 煙幕彈、換彈種怎麼從原始錄音剪出來的（直接輸出到遊戲） |
@@ -22,9 +22,10 @@
 | `tools/pack_look.py` | 同一個場面的新舊兩版切成一樣長的影片，聲音照各自的實況混進去 |
 | `tools/fall_sync.py` | 量切好的影片：建築垮掉時，最響的時刻有沒有落在正在垮的期間、畫面不動了聲音有沒有收 |
 | `tools/mix.py` | 上面兩支共用的混音與切影片；戰場背景聲含音樂，大小和遊戲裡一樣（檔案原本的大小） |
-| `tools/voice_say.py` → `voice_cut.py` → `voice_times.gd` → `voice_fit.py` | 搶灘開場的德文語音：念稿、聽寫切句、從遊戲量出每一句第幾秒講多久、剪成一句一個檔並疊進開場錄影（稿子、聲線、用哪一次在 `cand/voice/plan.json`） |
+| `tools/voice_say.py` → `voice_cut.py` → `voice_times.gd` → `voice_fit.py` | 搶灘開場的語音（德文、英國腔、美國腔）：念稿、聽寫切句（切點對準靜音）、從遊戲量出每一句第幾秒講多久、剪成一句一個檔並疊進開場錄影（稿子、聲線、用哪一次在 `cand/voice/plan.json`） |
 | `tools/page.mjs` | 組成一個可以直接上傳的資料夾（加 `--thumbs` 重畫縮圖） |
-| `tools/check.mjs` | 檢查：版面、影音、換候選、留話、送出、每一台都畫得出來 |
+| `tools/voice_gb.py`、`tools/voice_accent.py` | 英國腔的範本從哪裡來；查英文語音像哪一國的腔調 |
+| `tools/check.mjs` | 檢查：版面、影音、換候選、拖播放列、留話、送出、每一台都畫得出來 |
 
 ## 加一組要挑的聲音
 
