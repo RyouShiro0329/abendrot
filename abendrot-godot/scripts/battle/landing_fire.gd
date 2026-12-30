@@ -121,11 +121,11 @@ func _boat(t: float) -> Vector3:
 func _theirs(t: float) -> Vector3:
 	return Vector3(victim.x, 0, CraftRun.berth(victim.x) - CraftRun.after(landing._gap + float(victim.get_meta("lag")), t))
 
-## 會中彈的那艘：岸砲那一側、離座機最近的。那一側沒有船就挑另一側
+## 會中彈的那艘：岸砲那一側、離座機最近的友軍船（別的玩家坐的不算）。那一側沒有船就挑另一側
 func _neighbour() -> CraftRun:
 	var best: CraftRun = null
 	for r in landing.fleet.runs:
-		if r.state == "in" and (best == null or _rank(r) < _rank(best)):
+		if r.state == "in" and not r.has_meta("player") and (best == null or _rank(r) < _rank(best)):
 			best = r
 	return best
 

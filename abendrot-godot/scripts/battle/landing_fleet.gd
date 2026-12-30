@@ -1,38 +1,55 @@
 class_name LandingFleet
 extends RefCounted
-## 和座機一起衝灘的登陸艇，以及外海的戰艦（world/warships.gd）。
-## 左右各兩艘，各差幾公尺，不會排成一直線；其中一艘被岸砲打中（battle/landing_fire.gd），起火沉掉。
-## 其他的照常靠岸、推下補給、退灘離開（battle/craft_run.gd）。
+## 和座機一起衝灘的登陸艇、外海的戰艦（world/warships.gd）、更遠的船團與飛機（battle/landing_armada.gd）。
+## 正中間 PLAYERS 條航道留給玩家，一人一艘（主人 2026-12-30：「要記得預留玩家的船 玩家最多四人」）；沒有人坐的由友軍的船補上，才不會缺一塊。
+## 友軍的船一艘載一輛戰車（這艘船載重約 46 噸，見 tools/blender/boats.py；雪曼約 30 噸、邱吉爾約 40 噸），靠岸後戰車開到堤腳支援（battle/allied_armour.gd），船退灘離開（battle/craft_run.gd）。
+## 其中一艘被岸砲打中（battle/landing_fire.gd）、起火沉掉，只會是友軍的，不會是玩家的。
 
-const LANES := [[-27.0, 7.0], [26.0, 11.0], [-54.0, 16.0], [53.0, 4.0]]      # 離座機那艘多遠、落後多少
+const PLAYERS := 4               # 最多幾位玩家
+## 每條航道：離座機那艘多遠、落後多少、友軍的船載哪一種戰車（空的＝補給雪橇）。前 PLAYERS 條是玩家的，第一條是座機自己；左右各差幾公尺，不會排成一直線
+const LANES := [[0.0, 0.0, ""], [-27.0, 7.0, "sherman"], [26.0, 11.0, "churchill"], [53.0, 4.0, "sherman"], [-54.0, 16.0, "churchill"], [79.0, 14.0, "sherman"], [-81.0, 8.0, "sherman"]]
 
 var battle: Node
 var runs: Array[CraftRun] = []
 var runs_x := 0.0                # 座機那艘的航道
 var ships: Warships
+var armada: LandingArmada
 var _tracer := 0.0
+
+## 第 i 條航道在不在有沙灘的海灣裡
+static func _open(x: float) -> bool:
+	return x > MapGeo.bay.x + 6.0 and x < MapGeo.bay.y - 6.0
 
 ## 這次搶灘會用到的航道（灘頭的殘骸要避開）
 static func lanes(x: float) -> Array[float]:
-	var out: Array[float] = [x]
+	var out: Array[float] = []
 	for l: Array in LANES:
-		if x + l[0] > MapGeo.bay.x + 6.0 and x + l[0] < MapGeo.bay.y - 6.0:
+		if l[0] == 0.0 or _open(x + l[0]):
 			out.append(x + l[0])
 	return out
 
-func start(owner: Node, x: float, gap: float) -> void:
+## players＝幾位玩家。別的玩家那艘先標記起來（meta 的 player），由連線那邊接手；現在只有單人，一律是 1
+func start(owner: Node, x: float, gap: float, players := 1) -> void:
 	battle = owner
 	runs_x = x
 	ships = Warships.new(battle.fx)
 	ships.lane = x
 	battle.view.world.add_child(ships)
-	for l: Array in LANES:
-		if not lanes(x).has(x + l[0]):
+	armada = LandingArmada.new(x)
+	battle.view.world.add_child(armada)
+	for i in range(1, LANES.size()):
+		var l: Array = LANES[i]
+		if not _open(x + l[0]):
 			continue
 		var boat := LandingCraft.new()
-		boat.stow()
 		var r := CraftRun.new(battle, boat, x + l[0], gap + l[1])
 		r.set_meta("lag", l[1])
+		if i < players:
+			r.set_meta("player", i)
+		elif l[2] == "":
+			boat.stow()
+		else:
+			r.carry(battle.armour.board(l[2], boat))
 		runs.append(r)
 
 ## 換鏡頭：全部移到新的距離
@@ -47,7 +64,7 @@ func show_boats(on: bool) -> void:
 
 ## 過場被跳過，還沒有船中彈：離座機最近的兩艘挑一艘
 func lose_one() -> void:
-	var near := runs.slice(0, 2)
+	var near := runs.filter(func(r: CraftRun) -> bool: return not r.has_meta("player")).slice(0, 2)
 	if not near.is_empty() and not runs.any(func(r: CraftRun) -> bool: return r.burning):
 		near.pick_random().strike()
 
@@ -85,6 +102,7 @@ func suppress(dt: float, own: LandingCraft) -> void:
 func sight(scene: String, cam: Camera3D) -> void:
 	if ships:
 		ships.sight(scene, cam)
+		armada.sight(scene, cam)
 
 ## 戰艦剛開砲，鏡頭要震多大
 func jolt() -> float:
@@ -98,3 +116,5 @@ func dismiss_ships() -> void:
 	if ships:
 		ships.queue_free()
 		ships = null
+		armada.queue_free()
+		armada = null

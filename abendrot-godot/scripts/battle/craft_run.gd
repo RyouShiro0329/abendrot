@@ -1,6 +1,6 @@
 class_name CraftRun
 extends RefCounted
-## 一艘登陸艇從開進來到離開的全程：開進來 → 擱淺 → 放跳板 → 補給雪橇推上沙灘 → 收跳板倒退 → 掉頭 → 開回外海。
+## 一艘登陸艇從開進來到離開的全程：開進來 → 擱淺 → 放跳板 → 戰車自己開下去，或是補給雪橇推上沙灘 → 收跳板倒退 → 掉頭 → 開回外海。
 ## 中彈的會起火、失去動力：靠近岸邊的停在淺水裡變成殘骸，在外面的慢慢沉下去。座機那艘在下船之後也走同一套離開（battle/landing.gd）。
 ## 速度照 LCM(6)：最高約 11 節，靠岸前減速。
 
@@ -13,6 +13,7 @@ const SETTLE := 0.09             # 沉下去每秒幾公尺
 
 var battle: Node
 var craft: LandingCraft
+var tank: AlliedTank             # 船上載的戰車，沒有就是 null（battle/allied_armour.gd）
 var x := 0.0
 var gap := 0.0                   # 船頭離靠岸點還有幾公尺
 var state := "in"                # in 開進來、drop 放跳板、unload 推補給、wait 等、back 倒退、turn 掉頭、away 離開、adrift 失去動力、wreck 殘骸、sink 下沉
@@ -65,6 +66,10 @@ func _init(owner: Node, boat: LandingCraft, at_x: float, distance: float) -> voi
 	if gap > 0.0:
 		_float()
 
+## 載一輛戰車。戰車跟著船搖，靠岸放下跳板之後自己開走
+func carry(what: AlliedTank) -> void:
+	tank = what
+
 ## 已經擱淺、放下跳板的船（座機那艘）：等 seconds 秒後收跳板離開
 func leave_after(seconds: float) -> CraftRun:
 	state = "wait"
@@ -93,6 +98,9 @@ func strike() -> void:
 	craft.char_black()
 	if craft.cargo:
 		craft.cargo.visible = false
+	if tank:                               # 連人帶車燒掉，沉下去的時候一起不見
+		tank.lost()
+		tank = null
 
 func step(dt: float) -> void:
 	_clock += dt
@@ -133,10 +141,18 @@ func step(dt: float) -> void:
 		"drop":
 			if _t <= 0.0 and craft.drop_ramp(dt):
 				CraftRun.slam(battle.fx, craft)
-				state = "unload" if craft.cargo else "wait"
+				state = "unload" if craft.cargo or tank else "wait"
 				_t = 12.0
+				if tank:
+					tank.roll_off()
 		"unload":
-			_unload(dt)
+			if tank:
+				if tank.ashore():
+					tank = null
+					state = "wait"
+					_t = randf_range(3.0, 8.0)
+			else:
+				_unload(dt)
 		"wait":
 			if _t <= 0.0:
 				craft.release(battle.map)

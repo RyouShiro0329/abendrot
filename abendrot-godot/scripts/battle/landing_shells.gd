@@ -30,20 +30,21 @@ var _from := Vector3.ZERO
 var _whooshes: Array[float] = []         # 呼嘯聲：第幾秒播，一組一聲
 var _flown := 0                          # 呼嘯聲播了幾次
 
-## 加一組齊射。barrels＝一座砲塔幾根砲管、at＝每一發落在哪裡、after＝這一組晚幾秒、side＝整組往旁邊錯開多遠、
+## 加一組齊射。barrels＝每座砲塔幾根砲管、at＝每一發落在哪裡、after＝這一組晚幾秒、side＝整組往旁邊錯開多遠、
 ## first、rest＝第一發與其他幾發落地多大聲（全部一樣大會糊成一片）、small＝落得遠，塵土少畫一些
-func add(barrels: int, at: Array[Vector3], after: float, side: float, first: float, rest: float, small := false) -> void:
+func add(barrels: Array[int], at: Array[Vector3], after: float, side: float, first: float, rest: float, small := false) -> void:
 	_whooshes.append(after - LEAD)
-	for i in at.size():
-		var s := Shell.new()
-		var turret := i / barrels
-		var j := i % barrels
-		s.at = at[i]
-		s.off = Vector3(side + (j - (barrels - 1) * 0.5) * PAIR + turret * SHIFT, turret * LAYER, 0)
-		s.after = after + turret * Warships.RIPPLE + j * Warships.STAGGER      # 和砲口噴火的順序一樣
-		s.loud = first if i == 0 else rest
-		s.small = small
-		shells.append(s)
+	var i := 0
+	for turret in barrels.size():
+		for j in barrels[turret]:
+			var s := Shell.new()
+			s.at = at[i]
+			s.off = Vector3(side + (j - (barrels[turret] - 1) * 0.5) * PAIR + turret * SHIFT, turret * LAYER, 0)
+			s.after = after + turret * Warships.RIPPLE + j * Warships.STAGGER      # 和砲口噴火的順序一樣
+			s.loud = first if i == 0 else rest
+			s.small = small
+			shells.append(s)
+			i += 1
 
 ## 從 from 飛出去；wait＝幾秒後第一發出現
 func launch(owner: Node, from: Vector3, wait: float) -> void:

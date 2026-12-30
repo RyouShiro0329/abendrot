@@ -6,7 +6,7 @@ extends Node3D
 ## 每一級的砲：seats＝主砲座圈的位置（由船頭往船尾）、trunnion＝耳軸在砲塔裡的位置、bores＝每根砲管偏左右多少、reach＝耳軸到砲口、lay＝對岸射擊的仰角；
 ## twin＝第幾座主砲塔是砲管比較少的另一種、那一種的砲管偏左右多少（內華達號前後各一座三聯裝、中間兩座雙聯裝）；
 ## side＝左舷的副砲塔（右舷對稱）；astern＝第幾座以後平常朝船尾；tops＝裝在哪幾座主砲塔上的零件；hood＝第幾座副砲塔有測距儀（借主砲塔的那個模型縮小）。
-## 史實最大仰角：俾斯麥 30 度、羅德尼 40 度、內華達 30 度。內華達號還沒排進任何一場戲。數字是縮小後的（tools/blender/ships_kit.py 的 K），改模型要一起改；tests/landing-scene.gd 會核對。
+## 史實最大仰角：俾斯麥 30 度、羅德尼 40 度、內華達 30 度。數字是縮小後的（tools/blender/ships_kit.py 的 K），改模型要一起改；tests/landing-scene.gd 會核對。
 const CLASSES := {
 	"ship_bismarck": {"seats": [Vector3(0, 1.35, 14.44), Vector3(0, 2.09, 10.69), Vector3(0, 2.09, -11.92), Vector3(0, 1.40, -15.61)],
 		"trunnion": Vector3(0, 0.34, 0.53), "bores": [-0.40, 0.40], "reach": 3.10, "lay": 0.38,

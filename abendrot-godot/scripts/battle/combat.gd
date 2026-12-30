@@ -728,8 +728,14 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false, push
 		p.hp = 60.0                                   # 莊園裡的樹地圖資料沒寫耐久：和別的樹一樣，不然座機會直接穿過去
 	if not p.has("hp"):
 		return                                        # 打不壞的（房屋、碉堡）
+	if p.has("tank") and size <= Gunfire.AUTO:
+		return                                        # 戰車的裝甲，機槍、機砲打不穿
 	p.hp -= dmg
 	if p.hp > 0.0:
+		return
+	if p.has("tank"):                                 # 殘骸留在原地擋路、擋砲彈，之後打不壞
+		p.erase("hp")
+		(p.tank as AlliedTank).destroy(push)
 		return
 	var o := Vector3(p.x, Gfx.height(p.x, p.z) + 0.7, p.z)
 	var node := map.take_prop(i)

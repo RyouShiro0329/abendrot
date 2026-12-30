@@ -1,7 +1,7 @@
 class_name LandingCams
 extends RefCounted
 ## 搶灘過場的鏡頭。每個鏡頭一個函式，只決定「站哪裡、看哪裡、視角多寬、看多遠」；什麼時候換鏡頭由 battle/landing.gd 決定。
-## turret 砲塔特寫、guns 登陸艇掠過而戰艦在後面齊射、over 越過座機肩膀看灘頭、eye 座機開機、battery 從海上看遠處的岸砲打過來、well 艙裡看著砲彈落在船邊、
+## bismarck、rodney、nevada 三艘戰艦輪流的砲塔近景、guns 載著戰車的登陸艇從三艘戰艦前面開過去、over 越過座機肩膀看灘頭、eye 座機開機、battery 從海上看遠處的岸砲打過來、well 艙裡看著砲彈落在船邊、
 ## shore 障礙物後面看船隊、bow 船頭撞上沙灘、gate 從座機背後看跳板倒下、walk 下船（背後的戰艦第二次齊射）、follow 從船艙看岸上的砲廓被炸垮、hand 接回平常的鏡頭。
 ## 除了 eye（主人 2026-12-29：「那個打開電源的部分我喜歡可以保留」，維持原樣）和接回平常鏡頭的那一段，都帶手持攝影的飄移（_hand_held）。
 
@@ -14,7 +14,14 @@ const SEA := 520.0               # 朝海上看的鏡頭看多遠
 const FAR := 640.0               # 看得到岬角上岸砲的鏡頭看多遠
 const BACK := 48.0               # 看岸砲的鏡頭，在隔壁那艘船後面多遠
 const BESIDE := 13.0             # 往座機那艘船挪多遠
-const SWAY := {"turret": 0.5, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
+## 戰艦近景（相對那艘船的船中央；+z 往岸上）：[鏡頭開始的位置, 每秒往哪裡移, 先看哪裡, 砲管抬起來之後看哪裡, 視角]。
+## 都貼著水面仰頭看，鏡頭跟著砲管一起抬上去，砲口留在畫面中間偏一側，齊射的火球才會整團在畫面裡；另一側空出來，看得到隊伍裡的另一艘
+const CLOSE := {
+	"bismarck": [Vector3(22.5, 0.9, 9.6), Vector3(-0.3, 0, 0), Vector3(9.8, 3.6, 1.2), Vector3(9.0, 6.0, 3.4), 54.0],      # 從船頭斜前方看前面兩座雙聯裝，砲口朝畫面左邊
+	"rodney": [Vector3(-16.0, 2.2, 10.6), Vector3(0.25, 0, 0), Vector3(-5.2, 3.4, 1.0), Vector3(-4.0, 5.2, 3.0), 50.0],      # 左右相反：三座三聯裝一字排開，砲口朝畫面右邊
+	"nevada": [Vector3(-0.5, 2.6, 8.6), Vector3(-0.15, 0.05, 0), Vector3(-9.0, 2.8, 1.6), Vector3(-8.6, 4.9, 3.0), 50.0],      # 從船舯往船頭看：前面三聯裝、後面雙聯裝，上一艘在船頭前方
+}
+const SWAY := {"bismarck": 0.5, "rodney": 0.5, "nevada": 0.6, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
 
 var landing: Landing
 var cam: Camera3D
@@ -31,7 +38,7 @@ func cut(scene: String) -> void:
 	cam.near = NEAR
 	var c := landing.craft.position
 	match scene:
-		"turret": _mark = Vector3(c.x, 0, MapGeo.shore(c.x)) + Warships.CLOSE
+		"bismarck", "rodney", "nevada": _mark = Vector3(c.x, 0, MapGeo.shore(c.x)) + Warships.CLOSE
 		"guns": _mark = Vector3(c.x, 0, c.z)
 		"battery": _from_the_sea()
 		"shore": _mark = _behind_gate(c.x)
@@ -45,11 +52,12 @@ func frame(scene: String, dt: float) -> void:
 	var c := landing.craft
 	var p := landing.player.pos
 	match scene:
-		"turret":                      # 貼著水面，仰頭看俾斯麥號前面兩座砲塔：鏡頭跟著砲管一起抬上去，砲口留在畫面中間偏左，齊射的火球才會整團在畫面裡
+		"bismarck", "rodney", "nevada":
 			var up := smoothstep(0.3, 1.8, _t)
-			_look(_mark + Vector3(22.5 - _t * 0.3, 0.9 + sin(_t * 1.3) * 0.06, 9.6), _mark + Vector3(lerpf(9.8, 9.0, up), lerpf(3.6, 6.0, up), lerpf(1.2, 3.4, up)), 54.0, 420.0)
+			var shot: Array = CLOSE[scene]
+			_look(_mark + shot[0] + shot[1] * _t + Vector3(0, sin(_t * 1.3) * 0.06, 0), _mark + (shot[2] as Vector3).lerp(shot[3], up), shot[4], SEA)
 		"guns":                        # 長鏡頭從水面往外海看：座機的登陸艇從鏡頭前面掠過去，戰艦在後面一艘接一艘開火
-			_look(_mark + Vector3(9.5, 1.5, 33.0), _mark + Vector3(7.2, 3.4, 0.0), 27.0, SEA)
+			_look(_mark + Vector3(-15.5, 8.6, 36.0), _mark + Vector3(-17.5, 4.4, 0.0), 30.0, SEA)
 		"over":                        # 站在船艙後面，越過座機肩膀看灘頭。聽到呼嘯先抬頭，看著砲彈從頭上過去，再跟著低頭看它們落在岸上
 			var down := smoothstep(0.95, 1.75, _t)
 			var to := landing.navy.first()     # 要打的砲廓在哪一側，就從座機的那一側看出去，才不會被它擋住；低頭時順便轉過去一點

@@ -88,6 +88,17 @@ func add(d: Dot) -> void:
 		d.rot = randf() * 6.0
 	_fresh.append(d)
 
+## 飛在空中的全部移一段距離：過場換鏡頭時戰艦重新擺過，剛才的硝煙要跟著它走（world/warships.gd）
+func shift(by: Vector3) -> void:
+	for d in _fresh:
+		d.pos += by
+	for i in capacity:
+		if _ends[i] > _clock:
+			_buf[i * STRIDE + 3] += by.x
+			_buf[i * STRIDE + 7] += by.y
+			_buf[i * STRIDE + 11] += by.z
+	RenderingServer.multimesh_set_buffer(_mm.get_rid(), _buf)
+
 ## 現在還活著幾顆（測試與量測用）
 func alive() -> int:
 	var n := _fresh.size()

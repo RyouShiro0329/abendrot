@@ -23,6 +23,7 @@ class Shot:
 	var burst := false            # 打到什麼都會爆炸、有爆風（敵方榴彈砲平射）。座機的高爆彈打在地上沒有爆風，不走這條
 	var he_radius := 3.0
 	var exclude: Array[RID] = []
+	var ally: AlliedTank         # 友軍戰車打的（battle/allied_tank.gd）；by 是空的
 
 var combat: Combat
 var fx: Fx
@@ -32,7 +33,7 @@ var _shots: Array[Shot] = []
 ## 開一槍（砲口特效一起放；show＝false 不放，噴火器用）。spread＝散布（方向上加的亂數幅度）。sight＝false：火控算好仰角，打得到 to（鎖定射擊、敵方）；
 ## life＝0：照彈速算，飛滿 GONE 公尺；座機的武器自己給（射程上限）。敵方的砲彈有 he 就是榴彈：打到什麼都爆炸
 ## sight＝true：歸零直瞄，to 只是視線對到的點，比歸零距離遠就會偏低（自由瞄準、瞄準鏡）
-func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 0.0, he_radius := 3.0, sight := false, show := true) -> void:
+func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 0.0, he_radius := 3.0, sight := false, show := true) -> Shot:
 	var d := Arsenal.zeroed(to - from, speed) if sight else Arsenal.launch(from, to, speed)
 	d = (d + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))).normalized()
 	var s := Shot.new()
@@ -48,6 +49,7 @@ func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen
 	if by:
 		s.exclude = by.hit_rids.duplicate()
 	_shots.append(s)
+	return s
 
 func _process(dt: float) -> void:
 	if _shots.is_empty():
@@ -88,6 +90,9 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 	var body: Object = hit.collider
 	if body.has_meta("part"):
 		var part: Part = body.get_meta("part")
+		if s.ally:
+			s.ally.armour.struck(s.ally, part, at, n)
+			return
 		var live := part.unit.alive
 		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.mine, s.src, s.he > 0.0 and not s.burst)
 		if live and s.mine:

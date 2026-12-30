@@ -7,7 +7,7 @@ class_name Allies
 const KITS := {
 	"sherman": [["hull", "sherman_hull", "", Vector3.ZERO], ["eng", "sherman_eng", "hull", Vector3.ZERO], ["trkL", "sherman_trkL", "hull", Vector3.ZERO], ["trkR", "sherman_trkR", "hull", Vector3.ZERO],
 		["trunk", "sherman_trunk", "eng", Vector3.ZERO], ["tur", "sherman_tur", "hull", Vector3(0, 1.95, 0)], ["gun", "sherman_gun", "tur", Vector3(0, 0.285, 0.7)],
-		["mg", "sherman_mg", "tur", Vector3.ZERO], ["hatch", "sherman_hatch", "tur", Vector3.ZERO], ["crew", "sherman_crew", "hatch", Vector3.ZERO]],
+		["mg", "sherman_mg", "tur", Vector3.ZERO], ["hatch", "sherman_hatch", "tur", Vector3.ZERO]],
 	"churchill": [["hull", "churchill_hull", "", Vector3.ZERO], ["eng", "churchill_eng", "hull", Vector3.ZERO], ["trkL", "churchill_trkL", "hull", Vector3.ZERO], ["trkR", "churchill_trkR", "hull", Vector3.ZERO],
 		["trunk", "churchill_trunk", "eng", Vector3.ZERO], ["mg", "churchill_mg", "hull", Vector3(0.31, 1.33, 2.1)], ["tur", "churchill_tur", "hull", Vector3(0, 1.68, 0.18)], ["gun", "churchill_gun", "tur", Vector3(0, 0.36, 0.78)],
 		["hatch", "churchill_hatch", "tur", Vector3.ZERO]],      # 艙門打開的樣子是 churchill_hatch_open，原點相同，直接換
@@ -46,4 +46,52 @@ static func build(kit: String, parent: Node3D, material: Material, ident: Materi
 		(out.get(p[2], parent) as Node3D).add_child(mi)
 		Gfx.dress(mi, material, ident)
 		out[p[0]] = mi
+	return out
+
+## 部位的原點在本體座標上的位置（一路往上加到本體）
+static func place(kit: String, key: String) -> Vector3:
+	var at := Vector3.ZERO
+	while key != "":
+		for p: Array in KITS[kit]:
+			if p[0] == key:
+				at += p[3]
+				key = p[2]
+				break
+	return at
+
+static var _fused := {}
+
+## 把幾個不會各自動的部位接成一個網格（原點是第一個部位的原點）：戰場上少畫很多次。做過的留著共用
+static func fused(kit: String, keys: Array) -> ArrayMesh:
+	var name := kit + "/" + "+".join(keys)
+	if _fused.has(name):
+		return _fused[name]
+	var all := []
+	var home := place(kit, keys[0])
+	for p: Array in KITS[kit]:
+		if not keys.has(p[0]):
+			continue
+		var part := mesh(p[1]).surface_get_arrays(0)
+		var off := place(kit, p[0]) - home
+		var points: PackedVector3Array = part[Mesh.ARRAY_VERTEX]
+		if off != Vector3.ZERO:
+			for i in points.size():
+				points[i] += off
+			part[Mesh.ARRAY_VERTEX] = points
+		if all.is_empty():
+			all = part
+			continue
+		var index: PackedInt32Array = part[Mesh.ARRAY_INDEX]
+		var base: int = all[Mesh.ARRAY_VERTEX].size()
+		for i in index.size():
+			index[i] += base
+		part[Mesh.ARRAY_INDEX] = index
+		for i in Mesh.ARRAY_MAX:
+			if part[i] != null:
+				var join: Variant = all[i]
+				join.append_array(part[i])
+				all[i] = join
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, mesh(KITS[kit][0][1]).surface_get_format(0) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT))
+	_fused[name] = out
 	return out

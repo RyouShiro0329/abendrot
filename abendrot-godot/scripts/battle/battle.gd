@@ -22,6 +22,7 @@ var gun_recon := GunRecon.new()
 var trains := TrainStrike.new()    # 行駛中的列車撞到座機
 var support := Support.new()
 var landing := Landing.new()
+var armour := AlliedArmour.new()
 var ambience := BeachAmbience.new()
 var damage_smoke := DamageSmoke.new()
 var engine_fire := EngineFire.new()
@@ -195,6 +196,9 @@ func _ready() -> void:
 	mission.setup((map.info.get("ms", [{}]) as Array)[0])
 	mission.refresh(combat.units, ai, true)
 	controls.button_up.connect(_on_button)
+	armour.battle = self
+	ai.armour = armour
+	add_child(armour)
 	landing.battle = self
 	landing.player = player
 	add_child(landing)
