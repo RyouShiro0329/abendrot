@@ -319,6 +319,7 @@ func skip() -> void:
 	craft.set_ramp(craft.ramp_floor())
 	fleet.jump(3.0)
 	fleet.lose_one()
+	radio.stop(true)                       # 按了跳過就整個停，講到一半的也停；正常演完才讓最後一句講完
 	_finish()
 
 func _finish() -> void:
