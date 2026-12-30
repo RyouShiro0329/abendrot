@@ -179,7 +179,7 @@ function partBox() {
   if (!spot) return b.replaceChildren(h('p', {class: 'dim'}, '點一下模型，看是哪個部位，也可以在那裡留話。一指轉動，兩指縮放和移動。'));
   const n = spot.part?.n || '車體', t = h('input', {type: 'text', id: 'pinText', placeholder: '這裡要怎麼改', 'aria-label': '留言內容', autocomplete: 'off', enterkeyhint: 'done', onkeydown: e => e.key === 'Enter' && add()});
   const add = () => { const v = t.value.trim(); if (!v) return t.focus(); const w = stage.view, r = D.review.find(x => x.file === at.model); store.put('pins', 'p' + Date.now().toString(36), {file: at.model, name: row(at.model).name, tag: stage.useAlt ? r?.tag || '' : '', part: n, text: v, node: spot.node, p: spot.at, cam: [w.yaw, w.pitch, w.dist, w.x, w.y, w.z].map(q => +q.toFixed(3)), tur: [stage.cur.yaw, stage.cur.pitch]}); spot = null; partBox(); };
-  b.replaceChildren(h('b', {}, n), spot.part?.hp ? h('small', {}, `耐久 ${spot.part.hp}`) : null, spot.part?.text ? h('p', {}, spot.part.text) : null, h('div', {class: 'add'}, t, h('button', {onclick: add}, '留話')));
+  b.replaceChildren(h('b', {}, n), spot.part?.hp ? h('small', {}, `耐久 ${spot.part.hp}`) : '', spot.part?.text ? h('p', {}, spot.part.text) : '', h('div', {class: 'add'}, t, h('button', {onclick: add}, '留話')));
 }
 function modelMarks() {
   const m = row(at.model), r = D.review.find(x => x.file === at.model), v = r ? judged(r) : store.get('model', at.model).ok || ''; if (!m) return;

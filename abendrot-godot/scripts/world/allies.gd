@@ -3,15 +3,21 @@ class_name Allies
 ## 這裡記它們怎麼組起來。遊戲和工作台都讀這一份。
 
 ## 名稱 → [部位鑰匙, 檔名（assets/allies/）, 掛在哪個部位上, 原點在那個部位上的位置]；第一個是本體，上層要寫在前面
-## 砲塔左右不限；雪曼的主砲只能往下 10 度（史實 12 度會碰到車尾掛的東西），涉水筒還裝著的時候砲塔不能轉到車尾
+## 涉水筒還裝著的時候，砲塔要固定朝前，往後轉會撞到。拆掉之後左右不限
 const KITS := {
 	"sherman": [["hull", "sherman_hull", "", Vector3.ZERO], ["eng", "sherman_eng", "hull", Vector3.ZERO], ["trkL", "sherman_trkL", "hull", Vector3.ZERO], ["trkR", "sherman_trkR", "hull", Vector3.ZERO],
 		["trunk", "sherman_trunk", "eng", Vector3.ZERO], ["tur", "sherman_tur", "hull", Vector3(0, 1.95, 0)], ["gun", "sherman_gun", "tur", Vector3(0, 0.285, 0.7)],
 		["mg", "sherman_mg", "tur", Vector3.ZERO], ["hatch", "sherman_hatch", "tur", Vector3.ZERO], ["crew", "sherman_crew", "hatch", Vector3.ZERO]],
+	"churchill": [["hull", "churchill_hull", "", Vector3.ZERO], ["eng", "churchill_eng", "hull", Vector3.ZERO], ["trkL", "churchill_trkL", "hull", Vector3.ZERO], ["trkR", "churchill_trkR", "hull", Vector3.ZERO],
+		["trunk", "churchill_trunk", "eng", Vector3.ZERO], ["mg", "churchill_mg", "hull", Vector3(0.31, 1.33, 2.1)], ["tur", "churchill_tur", "hull", Vector3(0, 1.68, 0.18)], ["gun", "churchill_gun", "tur", Vector3(0, 0.36, 0.78)],
+		["hatch", "churchill_hatch", "tur", Vector3.ZERO], ["crew", "churchill_crew", "hatch", Vector3.ZERO]],
 	"spitfire": [["hull", "spitfire_hull", "", Vector3.ZERO], ["eng", "spitfire_eng", "hull", Vector3.ZERO], ["prop", "spitfire_prop", "eng", Vector3(0, 0, 2.24)],
 		["wingL", "spitfire_wingL", "hull", Vector3.ZERO], ["wingR", "spitfire_wingR", "hull", Vector3.ZERO], ["tail", "spitfire_tail", "hull", Vector3.ZERO]],
 	"balloon": [["hull", "balloon", "", Vector3.ZERO], ["rig", "balloon_rig", "hull", Vector3.ZERO]],      # 原點是吊繩收攏的繫點，纜繩從這裡往下畫
 }
+const LIFT := {"sherman": 25.0, "churchill": 20.0}        # 主砲最多抬高幾度（史實）
+## 主砲最多往下幾度：[離正前方幾度以內, 幾度]。再低砲管會碰到翹起的履帶、引擎蓋或車尾掛的東西
+const DROP := {"sherman": [[180.0, 10.0]], "churchill": [[15.0, 12.0], [45.0, 10.0], [135.0, 12.0], [180.0, 5.5]]}
 const PART := {"hull": "車體", "eng": "引擎", "trkL": "左履帶", "trkR": "右履帶", "tur": "砲塔", "gun": "主砲", "mg": "機槍", "hatch": "車長艙門", "crew": "車長", "trunk": "涉水筒",
 	"wingL": "左主翼", "wingR": "右主翼", "tail": "機尾", "prop": "螺旋槳", "rig": "吊繩"}
 const NAMES := {"sherman": "雪曼 M4A1 戰車", "churchill": "邱吉爾 Mk VII 步兵戰車", "spitfire": "噴火戰鬥機 Mk IX", "balloon": "防空氣球"}

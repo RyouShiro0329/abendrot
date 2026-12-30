@@ -119,6 +119,8 @@ func _kit(kit: String) -> Dictionary:
 		tri += _tris(m)
 		_mesh(m, meshes, blob)
 	var spin := [[keys.find("prop"), 2, Rotor.PROP]] if keys.has("prop") else []
+	if box.position.y < -0.3:                # 飛機的原點在機身中線上：抬離地面，機翼才不會埋進土裡
+		nodes[0].t = _flat(Transform3D(Basis.IDENTITY, Vector3(0, 1.5 - box.position.y, 0)))
 	_save(kit, {"file": kit, "name": Allies.NAMES[kit], "nodes": nodes, "pals": [PackedInt32Array(ModelKit.AIR)], "meshes": meshes, "parts": parts,
 		"tur": keys.find("tur"), "arm": keys.find("gun"), "spin": spin, "prop": true}, blob)
 	return {"file": kit, "name": Allies.NAMES[kit], "cat": "land", "group": "盟軍", "gen": 0, "role": "", "tri": tri, "size": [snappedf(box.size.x, 0.1), snappedf(box.size.y, 0.1), snappedf(box.size.z, 0.1)]}
