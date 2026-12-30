@@ -1,4 +1,5 @@
 """英國腔從這裡來：用 Kokoro-82M（Apache 2.0）的英國男聲念一段範本，給 voice_say.py 沿用。聲音是合成的，不是哪個真人。
+模型：https://huggingface.co/hexgrad/Kokoro-82M 。美國男聲（voices/am_*.pt）也能用同一個做法當範本，量過都是男聲
 用法：voice_gb.py Kokoro資料夾（config.json、kokoro-v1_0.pth、voices/bm_*.pt）　　輸出 cand/voice/gb_<名字>.ogg；名字兩個用 + 連起來＝兩種聲音各半
   需要 pip install torch soundfile numpy phonemizer-fork espeakng-loader，再 pip install --no-deps kokoro misaki 與 addict、regex、num2words、loguru、transformers。"""
 import json, pathlib, sys, types

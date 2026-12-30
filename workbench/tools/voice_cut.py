@@ -1,5 +1,5 @@
 """聽寫 voice_say.py 念出來的整段語音，和稿子對齊，找出每一句從第幾秒到第幾秒，順便看有沒有念錯。
-用法：voice_cut.py faster-whisper模型資料夾 cut.json 語音.wav …　　已經聽寫過的會跳過；需要 pip install faster-whisper torchaudio soundfile"""
+用法：voice_cut.py faster-whisper模型資料夾 cut.json 語音.wav …　　已經聽寫過的會跳過；模型：https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2 ；需要 pip install faster-whisper torchaudio soundfile"""
 import difflib, json, pathlib, re, sys, numpy as np, soundfile as sf, torch, torchaudio
 from faster_whisper import WhisperModel
 plan = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'cand/voice/plan.json').read_text())

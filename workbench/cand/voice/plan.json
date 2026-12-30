@@ -55,5 +55,10 @@
   "us": {
    "c": {"obs": 1}
   }
+ },
+ "spare": {
+  "us_spare_1.ogg": {"says": "This is your spotter, two miles off the beach at three thousand feet. Visibility is fair, some smoke over the target. I can see both guns, and I'll call your fall of shot. Standing by.", "from": "Native American English speaker with a Texas drawl, a man of about thirty-five, pilot. Rough warm nasal male baritone, relaxed but alert, normal male speaking pitch, not shouting."},
+  "us_spare_2.ogg": {"says": "This is your spotter, two miles off the beach at three thousand feet. Visibility is fair, some smoke over the target. I can see both guns, and I'll call your fall of shot. Standing by.", "from": "Native American English speaker, General American accent, a man of about twenty-eight, navy spotter pilot. Bright youthful but clearly male voice, quick and alert, talking briskly into a throat microphone, normal male speaking pitch, not shouting."},
+  "de_spare_1.ogg": {"says": "Hier Artillerieoffizier. Die Türme sind geladen, die Werte sind gerechnet. Wir liegen ruhig im Kurs und haben das Ziel klar im Glas. Ich melde mich, sobald die erste Salve unterwegs ist.", "from": "Native German speaker, a man of about thirty-eight, naval gunnery officer. Lean dry male tenor-baritone voice, crisp and precise, quick clipped delivery, cool and matter-of-fact. Normal speaking pitch for a man, not shouting."}
  }
 }

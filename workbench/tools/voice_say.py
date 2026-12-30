@@ -5,6 +5,7 @@
   as＝和這種語言裡的哪一段是同一個人（模型用 Base，要先有那一段的錄音 cand/voice/<語言>_<風格>_<段>.ogg）。
   英國腔一定要用 like：VoiceDesign 不管怎麼描述，念出來都是美國腔（2026-12-30 用 voice_accent.py 查過），所以範本改由 voice_gb.py 產生。
   以後要念別的句子：在 parts 加一段，voice 寫 as，出來就是同一個人。
+  模型：https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign 與 https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base ，各約 4.3 GB
   需要 pip install qwen-tts soundfile 與 CPU 版 torch；記憶體約 5 GB，4 核一秒語音要念 3～10 秒。已經有的檔案會跳過。"""
 import json, pathlib, sys, soundfile as sf, torch
 from qwen_tts import Qwen3TTSModel
