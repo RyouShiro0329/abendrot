@@ -1,7 +1,7 @@
 class_name Warship
 extends Unit
-## 參戰的戰艦（俾斯麥號、羅德尼號，約 110 公尺長）：四、五十個部位，每座砲各自轉、各自俯仰、各自打得掉。
-## 模型與位置由 tools/blender/ships.py -- --fine 產生，tools/import_warships.gd 組成 assets/units/bismarck.scn、rodney.scn。船頭朝 +Z，高度 0＝水線。
+## 參戰的戰艦（俾斯麥號、羅德尼號、內華達號，78～110 公尺長）：四、五十個部位，每座砲各自轉、各自俯仰、各自打得掉。
+## 模型與位置由 tools/blender/ships.py -- --fine 產生，tools/import_warships.gd 組成 assets/units/bismarck.scn、rodney.scn、nevada.scn。船頭朝 +Z，高度 0＝水線。
 ## 這裡只管「船怎麼動、怎麼畫」；打誰、什麼時候開火、怎麼沉還沒寫（主人還沒決定它在哪一場、是敵是友）。
 ##
 ## 省繪製次數：同一種零件（八根砲管、八座高射砲…）合成一批畫。每個零件在節點樹上仍有自己的模型節點，但那個節點不畫（layers＝0），

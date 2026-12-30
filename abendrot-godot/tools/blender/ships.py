@@ -1,4 +1,4 @@
-# 搶灘過場外海的兩艘戰艦：俾斯麥號、羅德尼號（Blender 腳本）。艦體、主砲塔、砲管、副砲塔、砲塔頂的零件分開匯出，遊戲裡砲塔才轉得動、砲管才抬得起來。
+# 戰艦（Blender 腳本）：俾斯麥號、羅德尼號做在這支，內華達號在 ships_nevada.py（尺寸根據寫在那支的檔頭），三艘都由這支匯出。艦體、主砲塔、砲管、副砲塔、砲塔頂的零件分開匯出，遊戲裡砲塔才轉得動、砲管才抬得起來。
 # 用法：blender --background --python abendrot-godot/tools/blender/ships.py
 #       godot --headless --path abendrot-godot -s tools/import_flora.gd -- ships
 # 尺寸全部照實船寫（公尺），匯出時乘 K 縮小：過場把船擺在鏡頭外 130～250 公尺，看起來像 640～1200 公尺外的實船。
@@ -10,7 +10,7 @@
 #     第三座砲塔頂的彈射器只有羅德尼有，是和同級的納爾遜號最好認的差別；之後就拆掉了，所以選這一年。
 #     塗裝：這次大修後的破碎迷彩（深橄欖、灰白、淺藍灰的波浪大色塊），彩度照本作的畫風壓低。
 #   砲塔與上層建築的前後位置、高度量自兩艦的線圖（s＝離艦艏幾公尺，h＝離水線幾公尺）。
-# 參戰的大版（俾斯麥 110 公尺、羅德尼 95 公尺，一艘不超過 4.4 萬面）用同一份尺寸，多一層近看細節、照區拆開，會動的砲座在 ships_guns.py：
+# 參戰的大版（俾斯麥 110 公尺、羅德尼 95 公尺、內華達 78 公尺，一艘不超過 4.4 萬面）用同一份尺寸，多一層近看細節、照區拆開，會動的砲座在 ships_guns.py（內華達號的在 ships_nevada_guns.py）：
 #       blender --background --python abendrot-godot/tools/blender/ships.py -- --fine
 #       godot --headless --path abendrot-godot -s tools/import_warships.gd         （仰角、射界、部位名稱與耐久寫在這支）
 #   水線以下：俾斯麥吃水 9.3 公尺、三軸三槳、兩片平行的舵；羅德尼吃水 9.2 公尺、兩軸兩槳、中間一片舵。螺旋槳直徑是照圖估的。
@@ -20,6 +20,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ships_kit import *
 import ships_guns as G
+import ships_nevada as N
 
 # ---- 俾斯麥 ----
 
@@ -614,6 +615,7 @@ def rodney_roof_c():
 
 # ---- 大版：零件表 ----
 # yaw＝轉盤模型、pitch＝俯仰的模型（gun＝一根一根分開、會後座的砲管）、axis＝耳軸在轉盤裡的位置、muz／bores＝砲管離中線多遠、reach＝耳軸到砲口、scar＝打掉以後斷口的半徑與離座圈的高度；數字是實船公尺，匯入時乘 k
+# guns＝會動的東西在哪支程式（不寫就是 ships_guns.py）、side_yaws＝一側每座副砲塔平常朝哪裡、alt＝第幾座主砲塔換成另一款（只寫不一樣的欄位）
 FLEET = {
     'bismarck': dict(build=bismarck, pre='bis_', tints=(SG, SD, ROOF), hull=dict(length=250.5, beam=36., draft=9.3), models=[bismarck_turret, bismarck_ears, bismarck_gun, bismarck_side],
         seats=(BIS, B_TUR, (0., 0., math.pi, math.pi), [(s, x, 5.85) for s, x in SIDE_B]), kinds=dict(
@@ -626,6 +628,7 @@ FLEET = {
             heavy=dict(yaw='rod_heavy', pitch='rod_heavy_g', axis=(0, 2., 0), muz=[(0, .05)], reach=4.65, scar=(2.1, .04)), pom=dict(yaw='rod_pom', pitch='rod_pom_g', axis=(0, 1.75, 0), muz=[(x, y) for y in (-.3, .3) for x in (-1.17, -.42, .42, 1.17)], reach=2.7, scar=(1.9, .04)),
             quad=dict(pitch='rod_quad', axis=(0, 0, 0), muz=[(-.42, -.3), (.42, -.3), (-.42, .3), (.42, .3)], reach=2.7, scar=(.8, -.56)), single=dict(pitch='rod_single', axis=(0, 0, .28), muz=[(0, .03)], reach=1.6),
             control=dict(yaw='rod_control', scar=(1.8, .1)), hood=dict(yaw='rod_hood', scar=(2.2, .04)), highdir=dict(yaw='rod_highdir', scar=(1.2, .1)), second=dict(yaw='rod_second', scar=(1.2, .04)), pomdir=dict(yaw='rod_pomdir', scar=(.65, .04)), crane=dict(yaw='rod_crane', scar=(1.4, .04)))),
+    'nevada': N.ENTRY,
 }
 
 def with_ports(ship):
@@ -641,22 +644,23 @@ def fine():
         pre = d['pre']; ship = d['build'](); ports = with_ports(ship); zones = ship.split(); S, tur, yaws, sides = d['seats']
         for z, q in zones: q.name = pre + z; models.append(q)
         for (s, h), yaw in zip(tur, yaws): ship.mount('main', 0, h, S.z(s), yaw, 'hull')
-        for sd in (1, -1):                         # 副砲塔：前兩座平常朝船頭、最後一座朝船尾
-            for i, (s, x, y) in enumerate(sides): ship.mount('side', sd * x, y, S.z(s), math.pi if i == 2 else 0., 'hull')
+        for sd in (1, -1):                         # 副砲塔：沒寫 side_yaws 的，前兩座平常朝船頭、最後一座朝船尾
+            for (s, x, y), yaw in zip(sides, d.get('side_yaws', (0., 0., math.pi))): ship.mount('side', sd * x, y, S.z(s), yaw, 'hull')
         for i, build in d.get('roofs', []):        # 砲塔頂上的東西：位置跟著那座砲塔算
             q = build(); q.name = pre + q.name[-6:]; models.append(q); ship.mounts += [dict(r, on='main%d' % i) for r in q.mounts]
         layout[name] = dict(zones=[z for z, _ in zones], mounts=ship.mounts, kinds=d['kinds'], solids={z: ship.solids(z) for z, _ in zones}, shades={z: ship.shade(z) for z, _ in zones}, k=K, hull=d['hull'],
             ports=[[[round(c, 4) for c in (q.x, q.z, -q.y)] for q in [p['n'], p['at']] + p['rim']] for p in ports])
         for build in d['models']: q = build(); q.name = pre + q.name.split('_')[-1]; models.append(q)
-        models += [getattr(G, f)(*d['tints']) for f in dir(G) if f.startswith(pre) and getattr(G, f).__module__ == G.__name__]
+        g = d.get('guns', G); models += [getattr(g, f)(*d['tints']) for f in dir(g) if f.startswith(pre) and getattr(g, f).__module__ == g.__name__]
     models.append(G.war_scar()); export(models, 'warships', trim)
     json.dump(layout, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'warships', 'layout.json'), 'w'))
 
 if __name__ == '__main__' and FINE: fine()
 elif __name__ == '__main__':
-    big = [bismarck(), rodney()]
+    big = [bismarck(), rodney(), N.nevada()]
     for m in big: with_ports(m)
-    export([big[0], bismarck_turret(), bismarck_ears(), bismarck_gun(), bismarck_side(), big[1], rodney_turret(), rodney_gun(), rodney_side(), rodney_roof_b(), rodney_roof_c()], 'ships')
+    export([big[0], bismarck_turret(), bismarck_ears(), bismarck_gun(), bismarck_side(), big[1], rodney_turret(), rodney_gun(), rodney_side(), rodney_roof_b(), rodney_roof_c(), big[2]] + [f() for f in N.ENTRY['models']], 'ships')
     v = lambda x, h, s, S: 'Vector3(%.2f, %.2f, %.2f)' % (x * K, h * K, S.z(s) * K)                  # 貼進 scripts/world/battleship.gd 的座圈位置
     print('ship_bismarck', ', '.join(v(0, h, s, BIS) for s, h in B_TUR), '｜副砲', ', '.join(v(x, 5.85, s, BIS) for s, x in SIDE_B))
     print('ship_rodney', ', '.join(v(0, h, s, ROD) for s, h in R_TUR), '｜副砲', ', '.join(v(x, 8.1 + up, s, ROD) for s, x, up in SIDE_R))
+    print('ship_nevada', ', '.join(v(0, h, s, N.NEV) for s, h in N.N_TUR), '｜副砲', ', '.join(v(x, h, s, N.NEV) for s, x, h in N.N_SIDE))

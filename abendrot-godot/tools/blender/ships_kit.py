@@ -1,4 +1,4 @@
-# 戰艦的建模工具：基本形狀（全部用實船公尺寫）、艦體外形、各種砲座、小艇、救生筏、探照燈、吊車。兩艘船本身在 ships.py，大版會動的砲座在 ships_guns.py。
+# 戰艦的建模工具：基本形狀（全部用實船公尺寫）、艦體外形、各種砲座、小艇、救生筏、探照燈、吊車。船本身在 ships.py 與 ships_nevada.py，大版會動的砲座在 ships_guns.py 與 ships_nevada_guns.py。
 # 尺寸只寫一份，匯出兩種大小：平常是搶灘過場遠景用的小版（一整塊艦體，砲塔另外幾個模型）；加上 -- --fine 是參戰用的大版（K＝.44，照區拆成獨立部位，多一層近看的細節）。
 # 座標：x 左右（+x 是左舷）、y 向上（0＝水線）、z 往艦艏；s 從艦艏往後量。朝向 yaw：0＝艦艏、pi＝艦艉、pi/2＝左舷。
 import os, sys, math
@@ -237,14 +237,14 @@ def group(m, start, like=None):
     g = m.parts[start if like is None else like][4]
     for i in range(start, len(m.parts)): m.parts[i] = m.parts[i][:4] + (g,) + m.parts[i][5:]
 
-def lattice(m, a, b, w, col, bays=6, r=.13, wide=0.):
+def lattice(m, a, b, w, col, bays=6, r=.13, wide=0., kind=STL):
     """吊桿：上下弦桿夾斜撐；wide＞0 時左右各一片，成為立體桁架"""
     s = len(m.parts); a, b = V(a), V(b); up = V((0, w, 0)); d = (b - a).cross(up); d = d.normalized() * wide / 2
     for o, k in ((d, 1), (-d, -1)) if wide else ((d, 1),):
-        bar(m, a - up / 2 + o, b - up * .15 + o * .4, r, col, n=4); bar(m, a + up / 2 + o, b + up * .15 + o * .4, r, col, n=4)
+        bar(m, a - up / 2 + o, b - up * .15 + o * .4, r, col, kind=kind, n=4); bar(m, a + up / 2 + o, b + up * .15 + o * .4, r, col, kind=kind, n=4)
         for i in range(bays):
             p, q = a.lerp(b, i / bays) + o * (1 - .6 * i / bays), a.lerp(b, (i + 1) / bays) + o * (1 - .6 * (i + 1) / bays); wp, wq = 1 - .7 * i / bays, 1 - .7 * (i + 1) / bays; sg = k if i % 2 else -k
-            bar(m, p - up / 2 * wp * sg, q + up / 2 * wq * sg, r * .7, col, n=3)
+            bar(m, p - up / 2 * wp * sg, q + up / 2 * wq * sg, r * .7, col, kind=kind, n=3)
     group(m, s)
 
 def well(m, x, z, y0, y1, r, col, n=24, wall=.55, deep=1.3, foot=None):
@@ -424,17 +424,17 @@ class Hull:
         """甲板邊的折線（欄杆、電纜用）"""
         n = max(1, round((s1 - s0) / step)); return [(sd * (self.deck(s) - inset), self.high(s) + up, self.z(s)) for s in (s0 + (s1 - s0) * i / n for i in range(n + 1))]
 
-    def planks(self, m, s0, s1, inset=.7, strips=30 if FINE else 24):
-        """木甲板：鋪在鋼甲板上面，一條一條深淺不同的木板，四周留一圈鋼邊"""
+    def planks(self, m, s0, s1, inset=.7, strips=30 if FINE else 24, tones=TEAK):
+        """木甲板：鋪在鋼甲板上面，一條一條深淺不同的木板，四周留一圈鋼邊。tones＝三種深淺（漆過的甲板不是柚木色）"""
         ss = [s0] + [u * self.L for u in self.us if s0 + 1 < u * self.L < s1 - 1] + [s1]; n = strips + 1; start = len(m.parts)
         vs = []; fs = []; cs = []; k = len(ss); o = k * n
         for s in ss:
             w = self.deck(s) - inset; vs += [(-w + 2 * w * i / strips, self.high(s) + .22, self.z(s)) for i in range(n)]
         for s in ss: w = self.deck(s) - inset; vs += [(-w, self.high(s) - .3, self.z(s)), (w, self.high(s) - .3, self.z(s))]          # 看不到的底面只留左右兩點
         for a in range(k - 1):
-            for i in range(strips): fs.append([a * n + i, a * n + i + 1, (a + 1) * n + i + 1, (a + 1) * n + i]); cs.append(TEAK[(i * 5 + i // 3 + a * 2 * (i % 2)) % 3])
-            b = o + a * 2; fs += [[a * n, (a + 1) * n, b + 2, b], [a * n + n - 1, (a + 1) * n + n - 1, b + 3, b + 1], [b, b + 1, b + 3, b + 2]]; cs += [TEAK[1]] * 3
-        for a in (0, k - 1): fs.append([a * n + i for i in range(n)] + [o + a * 2 + 1, o + a * 2]); cs.append(TEAK[1])
+            for i in range(strips): fs.append([a * n + i, a * n + i + 1, (a + 1) * n + i + 1, (a + 1) * n + i]); cs.append(tones[(i * 5 + i // 3 + a * 2 * (i % 2)) % 3])
+            b = o + a * 2; fs += [[a * n, (a + 1) * n, b + 2, b], [a * n + n - 1, (a + 1) * n + n - 1, b + 3, b + 1], [b, b + 1, b + 3, b + 2]]; cs += [tones[1]] * 3
+        for a in (0, k - 1): fs.append([a * n + i for i in range(n)] + [o + a * 2 + 1, o + a * 2]); cs.append(tones[1])
         solid(m, vs, fs, cs, PLAIN)
 
     def ports(self, m, ss, drop, size=.42):
@@ -489,14 +489,14 @@ class Hull:
 
 # ---- 砲 ----
 
-def tube_gun(m, profile, bore, col, n=8):
+def tube_gun(m, profile, bore, col, n=8, kind=STL):
     """一根砲管（沿 z 往前）：profile＝[(離耳軸幾公尺, 半徑)…]；砲口內凹成真的砲膛"""
     end, r = profile[-1]; rows = [(d, q) for d, q in profile] + [(end, bore), (end - 1.4, bore * .95)]
     rings = [[(q * math.cos(i / n * math.tau), q * math.sin(i / n * math.tau), d) for i in range(n)] for d, q in rows]
     k = len(rings) - 1; vs = [p for g in rings for p in g]
     fs = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(k) for i in range(n)]
     cs = [col if j < len(profile) else DARK for j in range(k) for _ in range(n)]
-    solid(m, vs, fs + [list(range(n)), [k * n + i for i in range(n)]], cs + [DARK, DARK], STL, range((len(profile) - 1) * n))
+    solid(m, vs, fs + [list(range(n)), [k * n + i for i in range(n)]], cs + [DARK, DARK], kind, range((len(profile) - 1) * n))
 
 def bag(m, f, rows, col, n=8):
     """砲管根部的帆布砲衣：一圈一圈鼓起來的皺摺。rows＝[(離起點幾公尺, 半徑, 下垂)…]"""

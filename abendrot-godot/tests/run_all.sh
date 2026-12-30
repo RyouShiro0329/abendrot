@@ -263,7 +263,7 @@ one_case 曲射砲管百科 gun-lay --menu=book &
 wait
 for P in post salvo alone relay; do one_case 岸砲與指揮所$P coast-battery --part=$P --nocine --at=0,-430 --grace=0 --calm --allopt & done
 wait
-for P in bismarck rodney; do one_case 參戰的戰艦$P warship --ship=$P --nocine --nofoes --calm --at=-400,400 --grace=9999 & done
+for P in bismarck rodney nevada; do one_case 參戰的戰艦$P warship --ship=$P --nocine --nofoes --calm --at=-400,400 --grace=9999 & done
 wait
 for P in tell gap gap2 half; do one_case 通報分兩種$P spotting --part=$P --nocine --at=-330,60 --grace=0 --calm & done
 wait
