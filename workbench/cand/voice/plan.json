@@ -265,7 +265,7 @@
  "take": {
   "de": {
    "n": {
-    "cmd": 1,
+    "cmd": 2,
     "gun": 1,
     "plot": 4,
     "spot": 1
@@ -273,7 +273,7 @@
   },
   "gb": {
    "n": {
-    "rcap": 1,
+    "rcap": 2,
     "rgun": 1,
     "rlook": 2,
     "rspot": 1
@@ -281,13 +281,16 @@
   },
   "us": {
    "n": {
-    "ngun": 1,
-    "nlook": 1,
-    "nplane": 1,
+    "ngun": 2,
+    "nlook": 2,
+    "nplane": 2,
     "nplot": 2,
     "ntur": 2
    }
   }
+ },
+ "try": {
+  "gun": "de_gc_gun_1"
  },
  "show": [
   [

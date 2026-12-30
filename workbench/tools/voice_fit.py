@@ -1,7 +1,7 @@
 """把選好的語音剪成一句一個檔、調速、加無線電質感、照那一刻的背景調好大小：存成遊戲用的 ogg，同時混一份進開場的錄影，給工作台試聽。
 用法：voice_fit.py 卡司 錄影.avi 過場在錄影第幾秒開始 時間表.json 語音資料夾 cut.json 輸出資料夾
   卡司：一種語言（de_c）＝整段都用那一組講，那一組四個段子都要有人；好幾種（de_c+gb_b+us_c）＝照 plan.json 的 film，哪個段子講哪種語言，和遊戲裡一樣。
-  時間表.json 由 voice_times.gd 產生，cut.json 由 voice_cut.py 產生；用哪一個種子寫在 plan.json 的 take。錄影要是沒有語音的那一份。
+  時間表.json 由 voice_times.gd 產生，cut.json 由 voice_cut.py 產生；用哪一個種子寫在 plan.json 的 take，還在讓主人挑的先用哪一個寫在 try（段 → 語音檔名）。錄影要是沒有語音的那一份。
   輸出 <代號>.ogg（選定後放進 abendrot-godot/assets/voice/landing/）與 mix.wav。需要 numpy、scipy、soundfile、ffmpeg"""
 import json, pathlib, subprocess, sys, tempfile
 import numpy as np, soundfile as sf
@@ -14,12 +14,12 @@ BAND = butter(4, [500, 3000], 'band', fs=SR, output='sos'); rms = lambda x: floa
 out.mkdir(parents=True, exist_ok=True); tmp = pathlib.Path(tempfile.mkdtemp()); rng = np.random.default_rng(1)
 ff('-i', film, '-vn', '-ar', SR, '-ac', 2, tmp / 'base.wav'); base, _ = sf.read(tmp / 'base.wav', dtype='float32'); dry = base.copy()
 for part, lines in plan['parts'].items():
-    lang = next(iter(cast)) if len(cast) == 1 else plan['film'][part]; src = f"{lang}_{cast[lang]}_{part}_{plan['take'][lang][cast[lang]][part]}"
+    lang = next(iter(cast)) if len(cast) == 1 else plan['film'][part]; src = plan.get('try', {}).get(part) or f"{lang}_{cast[lang]}_{part}_{plan['take'][lang][cast[lang]][part]}"
     for key in (k for k in lines if k[0] != '_'):      # 底線開頭的只是讓那個人多講幾個字，聲紋才量得準
         at, room = times[key]['at'], times[key]['room']; raw = clip(voices / f'{src}.wav', cut[src], key, tmp)
         if raw > room * 1.1:                   # 太長的先把句子中間的停頓縮到 0.2 秒，再不夠才加快
             ff('-i', tmp / 'raw.wav', '-af', 'silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-38dB', tmp / 'tight.wav'); (tmp / 'tight.wav').replace(tmp / 'raw.wav'); raw = sf.info(tmp / 'raw.wav').duration
-        tempo = float(np.clip(raw / room, .92, 1.25))      # 念太長的加快一點，太短的放慢一點；再多就聽得出來了
+        tempo = float(np.clip(raw / room, .97, 1.25))      # 念太長的加快一點，再多就聽得出來了；太短的不拉長，拖拖拉拉就不像在打仗
         w = radio(tmp, tempo, rng); n = len(w)
         s = int((t0 + at) * SR); back = rms(dry[s:s + n].mean(1)); g = float(np.clip(back * 10 ** (OVER / 20) / rms(w), .8, 2.1))
         w = w * g; w = np.where(abs(w) > .8, np.sign(w) * (.8 + .18 * np.tanh((abs(w) - .8) / .18)), w)

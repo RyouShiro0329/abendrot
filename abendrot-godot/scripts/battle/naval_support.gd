@@ -16,11 +16,11 @@ const REACH := 150.0             # 離航道兩側多遠以內
 const IN_SIGHT := 0.24           # 和第一輪命中的那座差幾弧度以內，才在同一個畫面裡
 const OPENING := ["bismarck", "rodney", "nevada", "guns"]      # 第一輪是在哪幾個鏡頭裡打出去的（Warships.CUES）
 ## 第一輪落在岸上的先後：[哪艘船, 哪幾座砲塔, 比第一發晚幾秒, 打成什麼樣]。三艘開火前後差十幾秒，離岸遠近不同，演的時候集中到看灘頭的鏡頭裡，一艘落完、觀測員報完，下一艘才落
-const FIRST_ROUND := [[2, [0, 1], 0.0, "hit"], [2, [2, 3], 0.55, "inland"], [1, [0, 1, 2], 2.4, "straddle"], [0, [0, 1], 4.5, "long"], [0, [2, 3], 5.0, "long"]]
+const FIRST_ROUND := [[2, [0, 1], 0.0, "hit"], [2, [2, 3], 0.55, "inland"], [1, [0, 1, 2], 2.4, "straddle"], [0, [0, 1], 4.2, "long"], [0, [2, 3], 4.7, "long"]]
 const SECOND := ["walk"]                 # 第二輪
 const HIT := [Vector2.ZERO, Vector2(11, -7), Vector2(-9, 6), Vector2(4, -17), Vector2(-13, -12)]              # 打中：第一發直接命中，其餘落在旁邊
 const LONG := [Vector2(-8, 97), Vector2(5, 103), Vector2(-3, 100), Vector2(11, 105), Vector2(-17, 101), Vector2(19, 97), Vector2(-24, 105), Vector2(27, 102)]           # 遠彈：全部落在目標後面約一百公尺（德國海軍的修正以一百公尺為單位）
-const STRADDLE := [Vector2(-15, -20), Vector2(13, -22), Vector2(-12, 21), Vector2(17, 20), Vector2(-24, -24), Vector2(25, -20), Vector2(4, 27), Vector2(-26, 23), Vector2(28, 25)] # 跨射：四發的時候前一座砲塔兩發近、後一座兩發遠；九發的時候四近五遠。左右讓開，才看得到目標夾在中間還站著
+const STRADDLE := [Vector2(-15, -20), Vector2(13, -22), Vector2(-12, 21), Vector2(17, 20), Vector2(-24, -24), Vector2(25, -20), Vector2(4, 26), Vector2(-24, 21), Vector2(24, 20)] # 跨射：四發的時候前一座砲塔兩發近、後一座兩發遠；九發的時候四近五遠。左右讓開，才看得到目標夾在中間還站著
 const INLAND := [Vector2(-10, 238), Vector2(18, 246), Vector2(42, 234), Vector2(-46, 252), Vector2(-28, 230)]      # 打內陸：離航道偏左右、離水邊多遠
 const SIDES := [0.0, -8.0, 5.0, -3.0, 8.0]          # 每一組砲彈在空中往旁邊錯開多遠
 const LOUD := {"hit": [1.5, 0.75], "long": [1.0, 0.55], "straddle": [1.1, 0.7], "inland": [0.95, 0.4]}      # 落地多大聲：第一發、其他幾發
@@ -172,7 +172,10 @@ func _volley(boat: Vector3, wait: float, parts: Array, plan: Array) -> void:
 ## target＝目標的 z：近的那一發不能繞到目標後面去，遠近也不能差太多，不然和觀測員報的對不上（0＝不管）
 func _open(p: Vector3, skip: Unit, target := 0.0) -> Vector3:
 	for i in 60:
-		var q := p + Vector3(cos(i * 2.4) * 0.75, 0, sin(i * 2.4) * (0.75 if target == 0.0 else 0.2)) * i
+		var q := p + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * 0.75 * i
+		if target != 0.0:                # 往離開目標的方向可以多挪一點，往目標靠近只能挪一點點
+			var off := (q.z - p.z) * signf(p.z - target)
+			q.z = p.z + clampf(off if off > 0.0 else off * 0.27, -9.0, 10.0) * signf(p.z - target)
 		if room(q, skip):
 			return q
 	return p

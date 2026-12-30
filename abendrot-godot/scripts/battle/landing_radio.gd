@@ -32,12 +32,12 @@ const LINES := {                 # 代號 → [誰, 字幕]；和 workbench/line
 	"rapid": ["俾斯麥號槍砲官", "好，急速射！給我狠狠地打！"],
 	"hit": ["俾斯麥號觀測員", "命中！打得正著！"],
 }
-## 哪個鏡頭的第幾秒講哪一句。跟著砲彈走的（splash、nev_hit、rod_straddle、over、battery、boat_hit、fire_2、straddle、rapid、hit）由 landing.gd 在那一刻呼叫 say
+## 哪個鏡頭的第幾秒講哪一句。羅德尼號、內華達號的「備便」在上一艘剛開完砲的時候就先進來，半秒後畫面才換過去（電影常用的聲音先行，不會一段一段斷開）。跟著砲彈走的（splash、nev_hit、rod_straddle、over、battery、boat_hit、fire_2、straddle、rapid、hit）由 landing.gd 在那一刻呼叫 say
 const CUES := {
-	"bismarck": [[0.1, "ready"], [3.3, "permit"], [5.4, "fire_1"]],
-	"rodney": [[0.1, "rod_ready"], [1.8, "rod_open"], [4.2, "rod_fire"]],
-	"nevada": [[0.05, "nev_ready"], [3.2, "nev_plot"], [5.1, "nev_fire"]],
-	"eye": [[1.2, "correct"]],
+	"bismarck": [[0.05, "ready"], [3.15, "permit"], [5.42, "fire_1"], [6.95, "rod_ready"]],
+	"rodney": [[1.17, "rod_open"], [3.61, "rod_fire"], [5.45, "nev_ready"]],
+	"nevada": [[2.2, "nev_plot"], [3.92, "nev_fire"]],
+	"eye": [[0.8, "correct"]],
 	"shore": [[0.3, "loaded"]],
 }
 const FOLDER := "res://assets/voice/landing/%s.ogg"
