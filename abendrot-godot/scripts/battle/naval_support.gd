@@ -16,7 +16,7 @@ const REACH := 150.0             # 離航道兩側多遠以內
 const IN_SIGHT := 0.24           # 和第一輪命中的那座差幾弧度以內，才在同一個畫面裡
 const OPENING := ["bismarck", "rodney", "nevada", "guns"]      # 第一輪是在哪幾個鏡頭裡打出去的（Warships.CUES）
 ## 第一輪落在岸上的先後：[哪艘船, 哪幾座砲塔, 比第一發晚幾秒, 打成什麼樣]。三艘開火前後差十幾秒，離岸遠近不同，演的時候集中到看灘頭的鏡頭裡，一艘落完、觀測員報完，下一艘才落
-const FIRST_ROUND := [[2, [0, 1], 0.0, "hit"], [2, [2, 3], 0.55, "inland"], [1, [0, 1, 2], 2.4, "straddle"], [0, [0, 1], 4.2, "long"], [0, [2, 3], 4.7, "long"]]
+const FIRST_ROUND := [[2, [0, 1], 0.0, "hit"], [2, [2, 3], 0.55, "inland"], [1, [0, 1, 2], 2.0, "straddle"], [0, [0, 1], 3.5, "long"], [0, [2, 3], 4.0, "long"]]
 const SECOND := ["walk"]                 # 第二輪
 const HIT := [Vector2.ZERO, Vector2(11, -7), Vector2(-9, 6), Vector2(4, -17), Vector2(-13, -12)]              # 打中：第一發直接命中，其餘落在旁邊
 const LONG := [Vector2(-8, 97), Vector2(5, 103), Vector2(-3, 100), Vector2(11, 105), Vector2(-17, 101), Vector2(19, 97), Vector2(-24, 105), Vector2(27, 102)]           # 遠彈：全部落在目標後面約一百公尺（德國海軍的修正以一百公尺為單位）
@@ -26,7 +26,7 @@ const SIDES := [0.0, -8.0, 5.0, -3.0, 8.0]          # 每一組砲彈在空中�
 const LOUD := {"hit": [1.5, 0.75], "long": [1.0, 0.55], "straddle": [1.1, 0.7], "inland": [0.95, 0.4]}      # 落地多大聲：第一發、其他幾發
 const CLEAR := 16.0              # 沒命中的離別的工事至少多遠
 const OPEN := 3.0                # 離樹、障礙物、房子的邊緣至少多遠
-const WAIT := 0.55               # 第一輪：換到看灘頭的鏡頭後幾秒，第一發飛進來
+const WAIT := 0.25               # 第一輪：換到看灘頭的鏡頭後幾秒，第一發飛進來
 const WATCH := 1.2               # 被打中之後，鏡頭再停幾秒看它垮
 const LATE := 2.0                # 過場被跳過：先聽到砲聲，隔幾秒砲彈才到
 const FIRST := [Vector2(28.0, 40.0), Vector2(10.0, 16.0), Vector2(19.0, 25.0)]      # 接手之後幾秒，背景第一次聽到這艘的艦砲：俾斯麥號剛打完，要先裝填

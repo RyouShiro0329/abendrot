@@ -157,9 +157,9 @@ func lay_on(dir: Vector3, at_once := false) -> void:
 	set_process(true)
 	_pose()
 
-## 砲管先放平，再慢慢抬到射擊的仰角
-func lower() -> void:
-	pitch.fill(REST)
+## 砲管先放低，再慢慢抬到射擊的仰角，wait 秒後剛好抬到
+func lower(wait: float) -> void:
+	pitch.fill(maxf(REST, spec.lay - ELEVATE * wait))
 	_pose()
 
 ## 第 i 座砲塔的砲口（世界座標）與砲管方向

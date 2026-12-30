@@ -15,13 +15,13 @@ out.mkdir(parents=True, exist_ok=True); tmp = pathlib.Path(tempfile.mkdtemp()); 
 ff('-i', film, '-vn', '-ar', SR, '-ac', 2, tmp / 'base.wav'); base, _ = sf.read(tmp / 'base.wav', dtype='float32'); dry = base.copy()
 for part, lines in plan['parts'].items():
     lang = next(iter(cast)) if len(cast) == 1 else plan['film'][part]; src = plan.get('try', {}).get(part) or f"{lang}_{cast[lang]}_{part}_{plan['take'][lang][cast[lang]][part]}"
-    for key in (k for k in lines if k[0] != '_'):      # 底線開頭的只是讓那個人多講幾個字，聲紋才量得準
+    for key in (k for k in lines if k in times):      # 底線開頭的只是讓那個人多講幾個字，聲紋才量得準
         at, room = times[key]['at'], times[key]['room']; raw = clip(voices / f'{src}.wav', cut[src], key, tmp)
         if raw > room * 1.1:                   # 太長的先把句子中間的停頓縮到 0.2 秒，再不夠才加快
             ff('-i', tmp / 'raw.wav', '-af', 'silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-38dB', tmp / 'tight.wav'); (tmp / 'tight.wav').replace(tmp / 'raw.wav'); raw = sf.info(tmp / 'raw.wav').duration
         tempo = float(np.clip(raw / room, .97, 1.25))      # 念太長的加快一點，再多就聽得出來了；太短的不拉長，拖拖拉拉就不像在打仗
         w = radio(tmp, tempo, rng); n = len(w)
-        s = int((t0 + at) * SR); back = rms(dry[s:s + n].mean(1)); g = float(np.clip(back * 10 ** (OVER / 20) / rms(w), .8, 2.1))
+        s = int((t0 + at) * SR); back = rms(dry[s:s + n].mean(1)); g = float(np.clip(back * 10 ** (OVER / 20) / rms(w), 1.25, 2.1))      # 最小 1.25：開場第一句「放」背景只有海浪，照比例算會太小聲
         w = w * g; w = np.where(abs(w) > .8, np.sign(w) * (.8 + .18 * np.tanh((abs(w) - .8) / .18)), w)
         sf.write(tmp / 'w.wav', w, SR, subtype='PCM_16'); ff('-i', tmp / 'w.wav', '-ar', 32000, '-c:a', 'libvorbis', '-q:a', 4, out / f'{key}.ogg')
         m = min(n, len(base) - s); base[s:s + m] += w[:m, None]

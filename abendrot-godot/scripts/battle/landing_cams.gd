@@ -17,9 +17,9 @@ const BESIDE := 13.0             # 往座機那艘船挪多遠
 ## 戰艦近景（相對那艘船的船中央；+z 往岸上）：[鏡頭開始的位置, 每秒往哪裡移, 先看哪裡, 砲管抬起來之後看哪裡, 視角]。
 ## 都貼著水面仰頭看，鏡頭跟著砲管一起抬上去，砲口留在畫面中間偏一側，齊射的火球才會整團在畫面裡；另一側空出來，看得到隊伍裡的另一艘
 const CLOSE := {
-	"bismarck": [Vector3(22.5, 0.9, 9.6), Vector3(-0.3, 0, 0), Vector3(9.8, 3.6, 1.2), Vector3(9.0, 6.0, 3.4), 54.0],      # 從船頭斜前方看前面兩座雙聯裝，砲口朝畫面左邊
-	"rodney": [Vector3(-16.0, 2.2, 10.6), Vector3(0.25, 0, 0), Vector3(-5.2, 3.4, 1.0), Vector3(-4.0, 5.2, 3.0), 50.0],      # 左右相反：三座三聯裝一字排開，砲口朝畫面右邊
-	"nevada": [Vector3(-0.5, 2.6, 8.6), Vector3(-0.15, 0.05, 0), Vector3(-9.0, 2.8, 1.6), Vector3(-8.6, 4.9, 3.0), 50.0],      # 從船舯往船頭看：前面三聯裝、後面雙聯裝，上一艘在船頭前方
+	"bismarck": [Vector3(23.6, 0.8, 10.4), Vector3(-1.0, 0.1, -0.35), Vector3(9.8, 3.6, 1.2), Vector3(9.0, 6.0, 3.4), 54.0],      # 從船頭斜前方看前面兩座雙聯裝，砲口朝畫面左邊
+	"rodney": [Vector3(-17.4, 1.8, 11.2), Vector3(1.0, 0.15, -0.25), Vector3(-5.2, 3.4, 1.0), Vector3(-4.0, 5.2, 3.0), 50.0],      # 左右相反：三座三聯裝一字排開，砲口朝畫面右邊
+	"nevada": [Vector3(1.2, 2.2, 9.4), Vector3(-0.9, 0.2, -0.3), Vector3(-9.0, 2.8, 1.6), Vector3(-8.6, 4.9, 3.0), 50.0],      # 從船舯往船頭看：前面三聯裝、後面雙聯裝，上一艘在船頭前方
 }
 const SWAY := {"bismarck": 0.5, "rodney": 0.5, "nevada": 0.6, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
 
@@ -53,7 +53,7 @@ func frame(scene: String, dt: float) -> void:
 	var p := landing.player.pos
 	match scene:
 		"bismarck", "rodney", "nevada":
-			var up := smoothstep(0.3, 1.8, _t)
+			var up := smoothstep(0.1, 1.2, _t)
 			var shot: Array = CLOSE[scene]
 			_look(_mark + shot[0] + shot[1] * _t + Vector3(0, sin(_t * 1.3) * 0.06, 0), _mark + (shot[2] as Vector3).lerp(shot[3], up), shot[4], SEA)
 		"guns":                        # 長鏡頭從水面往外海看：座機的登陸艇從鏡頭前面掠過去，戰艦在後面一艘接一艘開火

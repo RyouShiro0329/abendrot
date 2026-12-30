@@ -66,7 +66,7 @@ func _scene() -> void:
 		if eye.y < Gfx.height(eye.x, eye.z) + 0.3:
 			blocked += 1
 	say(order == (["bismarck", "rodney", "nevada", "guns", "over", "eye", "battery", "well", "shore", "bow", "gate", "walk", "follow", "hand"] as Array[String]), "鏡頭照順序演完", " → ".join(order))
-	say(t > 57.0 and t < 64.0, "全長約 60 秒（登陸點離岸砲越遠，砲彈飛得越久）", "%.1f 秒" % t)
+	say(t > 42.0 and t < 49.0, "全長約 45 秒（登陸點離岸砲越遠，砲彈飛得越久）", "%.1f 秒" % t)
 	say(top <= CraftRun.CRUISE + 0.3, "船速不超過真實登陸艇的 11 節", "最快 %.1f 節" % (top * KNOTS))
 	say(lift < 0.2, "船浮在水面上", "上下最多 %.2f 公尺" % lift)
 	say(fleet.size() == Warships.LINE.size(), "外海擺著每一艘戰艦", "、".join(fleet.keys()))
@@ -361,9 +361,12 @@ func _story() -> void:
 			muffled[1] = snd._att(snd.listener + Vector3(0, 0, 60)) / maxf(snd._att(snd.listener + Vector3(0, 0, 13)), 0.01)
 		if slam < 0.0 and land._ramp_down >= 0.0:
 			slam = land._t
+	say(not flash.is_empty() and flash[0] < 2.0, "一開頭就開火：第一砲在 2 秒內", "第 %.2f 秒" % (flash[0] if flash else INF))
+	var lengths: Array = range(1, cuts.size()).map(func(i: int) -> float: return cuts.values()[i] - cuts.values()[i - 1])
+	say(cuts.guns < 9.5 and lengths.slice(0, 4).max() < 3.2, "三艘戰艦輪流齊射，一個鏡頭 3 秒左右就換", "、".join(lengths.map(func(q: float) -> String: return "%.1f" % q)))
 	say(not flash.is_empty() and absf(tune - flash[0]) < 0.05, "第一輪齊射的那一刻，戰場曲用原本的大小進來", "第 %.2f 秒" % tune)
 	say(thin > 0.99, "音樂放了之後一路不變小，開機、近失彈、放跳板都不讓開", "最小剩 %.0f%%" % (thin * 100.0))
-	say(absf(landed - 25.9) < 0.15 and absf(release - missed - 7.8) < 0.2 and absf(slam - missed - 9.2) < 0.2, "落彈、鬆跳板、砸下的時間沒有跑掉", "第 %.1f 秒落彈，近失彈之後 %.1f 秒鬆跳板、%.1f 秒砸下" % [landed, release - missed, slam - missed])
+	say(absf(landed - 12.9) < 0.15 and absf(release - missed - 6.7) < 0.2 and absf(slam - missed - 8.2) < 0.2, "落彈、鬆跳板、砸下的時間沒有跑掉", "第 %.1f 秒落彈，近失彈之後 %.1f 秒鬆跳板、%.1f 秒砸下" % [landed, release - missed, slam - missed])
 	say(close == 0, "近看戰艦時旁邊沒有登陸艇和座機（戰艦是縮小的，擺在一起會穿幫）", "%d" % close)
 	var inland := salvo.filter(func(p: Vector3) -> bool: return p.z > MapGeo.shore(p.x) + 20.0)
 	var by := range(3).map(func(n: int) -> int: return shots[0].filter(func(q: Array) -> bool: return q[1] == n).size())
@@ -477,13 +480,14 @@ func _lines(said: Dictionary, order: Array[String], shots: Array[Array], waves: 
 		var wait: float = shots[q[1]].filter(func(f: Array) -> bool: return f[1] == q[2])[0][0] - said[q[0]][0]
 		var after: float = wait - (said[q[0]][1] - said[q[0]][0])
 		say(after > -0.25 and after < 0.7, "　「%s」講完就開火" % LandingRadio.LINES[q[0]][1], "隔 %.2f 秒" % after)
-	for q: Array in [["bismarck", "ready", "permit", "fire_1"], ["rodney", "rod_ready", "rod_open", "rod_fire"], ["nevada", "nev_ready", "nev_plot", "nev_fire"]]:
-		var early: float = cuts[q[0]] - said[q[1]][0]      # 「備便」可以比畫面早一點進來，聲音先行
-		say(said[q[2]][0] > said[q[1]][1] and said[q[3]][0] > said[q[2]][1] and said[q[2]][2] == q[0] and said[q[3]][2] == q[0] and early < 0.8, "　%s：備便、准許（諸元完成）、放，照順序在自己的近景裡講完" % LandingRadio.LINES[q[3]][0].left(4), "「備便」比畫面早 %.2f 秒" % maxf(0.0, early))
+	for q: Array in [["rodney", "rod_fire", 0, 0], ["nevada", "nev_fire", 0, 1]]:      # 聲音先行：下一艘的口令比畫面早進來，但要等上一艘開完火，而且過半在自己的近景裡講
+		var early: float = cuts[q[0]] - said[q[1]][0]
+		var last: float = shots[0].filter(func(f: Array) -> bool: return f[1] == q[3] and f[0] < cuts[q[0]]).map(func(f: Array) -> float: return f[0]).max()
+		say(early > 0.0 and said[q[1]][0] > last + 0.2 and said[q[1]][1] - cuts[q[0]] > early, "　%s的口令先進來，畫面才換過去" % LandingRadio.LINES[q[1]][0].left(4), "早 %.2f 秒，離上一艘開火 %.2f 秒" % [early, said[q[1]][0] - last])
 	var lead: float = waves[0][0] - said.splash[1]
 	say(lead > -0.1 and lead < 1.0, "　「注意，彈著」講完，砲彈就落地", "隔 %.2f 秒" % lead)
 	say(said.nev_hit[0] > waves[0][0] and said.rod_straddle[0] > waves[0][10] and said.over[0] > waves[0][19] and said.straddle[0] > waves[1][0] and said.hit[0] > waves[1][4], "　落地之後才報命中、跨射、遠彈", "")
-	say(said.correct[0] > said.over[1] and said.loaded[0] > said.correct[1] and said.fire_2[0] > said.loaded[1], "　報了遠彈才修正，裝填完畢才下令第二輪", "")
+	say(said.correct[0] > said.over[1] and said.ready[0] > said.correct[1] and said.permit[0] > said.ready[1] and said.fire_2[0] > said.permit[1], "　報了遠彈才修正；第二輪照德國海軍的程序：備便請求、艦長准許、放", "")
 
 ## 落點照觀測員報的樣子：遠彈八發都在目標後面約一百公尺；跨射有近有遠、左右都有；命中的那一發砸在目標上
 func _pattern(where: Array[Array], forts: Array[Unit]) -> void:

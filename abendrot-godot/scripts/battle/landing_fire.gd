@@ -8,9 +8,9 @@ extends RefCounted
 
 const FIRST := 0.35              # 鏡頭帶到岸砲之後幾秒，第一門開火
 const RIPPLE := 0.65             # 第二門晚幾秒
-const TAIL := 1.6                # 隔壁的船中彈之後，鏡頭再停幾秒
-const NEAR_MISS := 2.5           # 艙內那個鏡頭第幾秒，第三發落在船邊
-const LAST := 2.4                # 岸上那個鏡頭第幾秒，第四發落下
+const TAIL := 1.5                # 隔壁的船中彈之後，鏡頭再停幾秒
+const NEAR_MISS := 2.2           # 艙內那個鏡頭第幾秒，第三發落在船邊
+const LAST := 1.5                # 岸上那個鏡頭第幾秒，第四發落下
 const RISK := {true: 0.23, false: 0.085}     # 第四發打中座機那艘船的機會：射擊指揮所還在、被打掉了（tests/landing-scene.gd 拿舊版抽樣比）
 const HIT := 5.0                 # 落在船多近算中彈
 const WIDE := 0.6                # 砲彈畫多粗（同 battle/rockets.gd：爆風越大越粗）

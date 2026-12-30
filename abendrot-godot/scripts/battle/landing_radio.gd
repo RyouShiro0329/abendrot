@@ -2,22 +2,18 @@ class_name LandingRadio
 extends RefCounted
 ## 搶灘過場聽到的無線電，三艘戰艦各講各的話，字幕是中文：俾斯麥號講德文、羅德尼號英國腔英文、內華達號美國腔英文
 ## （主人 2026-12-30：「語音不要中文　可以是德文」、「可以增加英國腔跟美國腔的英文　這樣聽起來就更有聯軍的感覺了」、「湊齊英 美 德的戰艦 這樣開場就能讓他們各說各的」）。
-## 一個位置一個人，十三個位置聲音都不一樣，不要女聲（同一天：「不同位置我覺得聲音要不一樣」）。
+## 一個位置一個人，聲音都不一樣，不要女聲（同一天：「不同位置我覺得聲音要不一樣」）。
 ## 只有戰艦這邊講話，登陸艇上的人不出聲（同一天：「全部都以戰艦那的為主」）。
-## 口令照各國海軍的程序，一字不改；俚語接在口令後面（同一天：「英國可以講俚語 或是口語化例如Let's get this show on the road. 其他兩國也是」），出處在 docs/terms/。
+## 口令照各國海軍的程序，一字不改（第一輪只喊最後那句「放」）；俚語接在口令後面（同一天：「英國可以講俚語 或是口語化例如Let's get this show on the road. 其他兩國也是」），出處在 docs/terms/。
 ## 「請求開火許可？」「准許開火」是俾斯麥號 1941 年在丹麥海峽開第一砲之前真的講過的（Frage Feuererlaubnis?／Feuererlaubnis!）。
 ## 觀測員報什麼，畫面就炸成什麼樣子（同一天：「畫面效果也要符合台詞　例如說是跨射之類的」），見 battle/naval_support.gd。
 ## 台詞的錄音在 assets/voice/landing/，一句一個檔，檔名就是這裡的代號；怎麼做出來的見 workbench/cand/voice/。
 
-const LINES := {                 # 代號 → [誰, 字幕]；和 workbench/lines.json 的 open 那一組一樣，主人 2026-12-30 點過頭
+const LINES := {                 # 代號 → [誰, 字幕]；從 workbench/lines.json 的 open 那一組挑的，主人 2026-12-30 點過頭；重剪後沒用到的五句錄音在 workbench/cand/voice/spare/
 	"ready": ["俾斯麥號槍砲官", "主砲備便，請求開火許可？"],
 	"permit": ["俾斯麥號艦長", "准許開火！那就動手吧！"],
 	"fire_1": ["俾斯麥號槍砲官", "全砲齊射，放！"],
-	"rod_ready": ["羅德尼號砲術軍官", "報告，備便，可以開火。"],
-	"rod_open": ["羅德尼號艦長", "好，開火。動手吧。"],
 	"rod_fire": ["羅德尼號砲術軍官", "全砲齊射，放！"],
-	"nev_ready": ["內華達號砲塔", "全部砲塔就位備便。開工啦！"],
-	"nev_plot": ["內華達號計算室", "諸元完成，瞄得分毫不差。"],
 	"nev_fire": ["內華達號槍砲官", "開始射擊！開始射擊！給他們好看！"],
 	"splash": ["俾斯麥號計算室", "注意，彈著！"],
 	"nev_hit": ["內華達號校射機", "首輪直接命中！劃掉一門砲！"],
@@ -26,19 +22,18 @@ const LINES := {                 # 代號 → [誰, 字幕]；和 workbench/line
 	"correct": ["俾斯麥號槍砲官", "減一百！馬上就中！"],
 	"battery": ["內華達號瞭望", "砲口火光！他們還手了！"],
 	"boat_hit": ["羅德尼號瞭望", "一艘登陸艇挨了一發！其他的繼續往前衝！"],
-	"loaded": ["俾斯麥號計算室", "全部砲塔裝填完畢！"],
 	"fire_2": ["俾斯麥號槍砲官", "齊射，放！"],
 	"straddle": ["俾斯麥號觀測員", "跨射！這就對了！"],
 	"rapid": ["俾斯麥號槍砲官", "好，急速射！給我狠狠地打！"],
 	"hit": ["俾斯麥號觀測員", "命中！打得正著！"],
 }
-## 哪個鏡頭的第幾秒講哪一句。羅德尼號、內華達號的「備便」在上一艘剛開完砲的時候就先進來，半秒後畫面才換過去（電影常用的聲音先行，不會一段一段斷開）。跟著砲彈走的（splash、nev_hit、rod_straddle、over、battery、boat_hit、fire_2、straddle、rapid、hit）由 landing.gd 在那一刻呼叫 say
+## 哪個鏡頭的第幾秒講哪一句。跟著砲彈走的（splash、nev_hit、rod_straddle、over、battery、boat_hit、fire_2、straddle、rapid、hit）由 landing.gd 在那一刻叫 say()。
+## 第一輪一艘只喊一句「放」：下一艘的口令在這一艘的火球還沒散的時候就先進來，畫面才換過去（電影常用的聲音先行）。備便、請求開火許可那一整套程序留到第二輪之前，那時自己的船快靠岸了，才有理由再問一次
 const CUES := {
-	"bismarck": [[0.05, "ready"], [3.15, "permit"], [5.42, "fire_1"], [6.95, "rod_ready"]],
-	"rodney": [[1.17, "rod_open"], [3.61, "rod_fire"], [5.45, "nev_ready"]],
-	"nevada": [[2.2, "nev_plot"], [3.92, "nev_fire"]],
-	"eye": [[0.8, "correct"]],
-	"shore": [[0.3, "loaded"]],
+	"bismarck": [[0.05, "fire_1"], [2.7, "rod_fire"]],
+	"rodney": [[2.0, "nev_fire"]],
+	"eye": [[1.25, "correct"]],
+	"shore": [[0.05, "ready"], [2.8, "permit"]],
 }
 const FOLDER := "res://assets/voice/landing/%s.ogg"
 const HOLD := 0.5                # 講完之後，字幕再留幾秒
