@@ -217,9 +217,10 @@ func _reach(u: Warship) -> void:
 func _turn(u: Warship) -> void:
 	var bad := []
 	# 主砲慢的船（內華達號迴旋每秒 2 度、俯仰 4 度）照比例等久一點，迴旋每秒 4 度、俯仰 6 度以上的不加時間：turning＝轉到位給幾秒，laying＝轉完再抬到位給幾秒
+	# 運輸艦、登陸艦沒有主砲：只查分組瞄準與收回
 	var main: Warship.Mount = u.mount("main0")
-	var turning := roundi(45.0 * maxf(1.0, deg_to_rad(4.0) / float(main.spec.turn)))
-	var laying := roundi(turning * 4.0 / 3.0 * maxf(1.0, deg_to_rad(6.0) / float(main.spec.raise)))
+	var turning := roundi(45.0 * maxf(1.0, deg_to_rad(4.0) / float(main.spec.turn))) if main else 45
+	var laying := roundi(turning * 4.0 / 3.0 * maxf(1.0, deg_to_rad(6.0) / float(main.spec.raise))) if main else 60
 	# 每一組對著舷外同一點瞄：轉得到的要在照規格算的時間內轉到位，轉不到的停在射界邊上
 	for g: String in u.batteries:
 		for spot: Vector3 in [Vector3(200, 40, 60), Vector3(-200, 40, -60)]:
@@ -230,12 +231,14 @@ func _turn(u: Warship) -> void:
 				if m.bearing < float(m.spec.from) - 0.001 or m.bearing > float(m.spec.to) + 0.001: bad.append("%s 超出射界" % m.key)
 				if m.arm and (m.pitch < float(m.spec.low) - 0.001 or m.pitch > float(m.spec.high) + 0.001): bad.append("%s 超出俯仰範圍" % m.key)
 	# 迴旋速度
-	main.want = float(main.spec.from)
-	for i in turning * 2 * 30: u._tick(1.0 / 30.0)
-	main.want = main.bearing + 1.0
-	for i in 5 * 30: u._tick(1.0 / 30.0)
-	var speed := (main.bearing - float(main.spec.from)) / 5.0
-	if absf(speed - float(main.spec.turn)) > float(main.spec.turn) * 0.1: bad.append("主砲塔每秒轉 %.1f 度，規格 %.1f" % [rad_to_deg(speed), rad_to_deg(main.spec.turn)])
+	var speed := 0.0
+	if main:
+		main.want = float(main.spec.from)
+		for i in turning * 2 * 30: u._tick(1.0 / 30.0)
+		main.want = main.bearing + 1.0
+		for i in 5 * 30: u._tick(1.0 / 30.0)
+		speed = (main.bearing - float(main.spec.from)) / 5.0
+		if absf(speed - float(main.spec.turn)) > float(main.spec.turn) * 0.1: bad.append("主砲塔每秒轉 %.1f 度，規格 %.1f" % [rad_to_deg(speed), rad_to_deg(main.spec.turn)])
 	# 後座：退回去、再推回原位，砲口跟著動；整個過程仰角與方向都不變（主人 2026-12-29：開砲後不用把砲管往下）
 	for g: String in ["main_f", "main_a"]:
 		u.aim(g, u.global_transform * Vector3(300, 0, 20), deg_to_rad(18.0))
@@ -432,7 +435,7 @@ func _break_all() -> void:
 		if not f.is_empty(): bad.append("輪到%s時 %s 浮著" % [p.label, f[0]])
 	if u.armed(): bad.append("砲都沒了還算能打")
 	var shown := u._slot.keys().filter(func(n: Node) -> bool: return n.has_meta("scar")).size()
-	if shown > u._scars.visible_instance_count or shown < 10: bad.append("斷口 %d 個" % shown)
+	if shown > u._scars.visible_instance_count or shown < mini(10, u._scars.instance_count): bad.append("斷口 %d 個" % shown)
 	bt.combat.break_part(u.hull(), Vector3.UP, true)
 	await seconds(3.0)
 	if u.alive: bad.append("艦體打穿了還活著")

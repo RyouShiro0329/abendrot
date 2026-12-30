@@ -31,6 +31,11 @@ const GUNS := {
 		"pom": {"low": -10.0, "high": 80.0, "turn": 25.0, "raise": 25.0, "stow": 20.0, "arc": [110.0]}, "light": {"low": -10.0, "high": 70.0, "turn": 40.0, "raise": 40.0, "stow": 26.0, "arc": [125.0]}, "single": {"low": -5.0, "high": 87.0, "turn": 60.0, "raise": 60.0, "stow": 28.0, "arc": [125.0]},
 		"control": {"turn": 6.0, "arc": [170.0], "mid": "rest"}, "dual": {"turn": 15.0, "arc": [130.0], "mid": "rest"}, "lamp": {"turn": 20.0, "arc": [110.0]}, "tubes": {"turn": 8.0, "arc": [95.0]}, "crane": {"turn": 4.0, "arc": [80.0]},
 	},
+	"bayfield": {
+		"heavy": {"low": -15.0, "high": 85.0, "turn": 15.0, "raise": 15.0, "stow": 6.0, "arc": [150.0], "mid": "rest"}, "twin": {"low": -10.0, "high": 90.0, "turn": 26.0, "raise": 24.0, "stow": 20.0, "arc": [150.0], "mid": "rest"},
+		"single": {"low": -5.0, "high": 87.0, "turn": 60.0, "raise": 60.0, "stow": 28.0, "arc": [125.0]}, "control": {"turn": 15.0, "arc": [170.0], "mid": "rest"},
+		"lcvp": {"low": -112.0, "high": 0.0, "turn": 0.0, "raise": 40.0, "stow": 0.0, "arc": [0.0], "mid": "rest"}, "lcm": {"low": -108.0, "high": 0.0, "turn": 0.0, "raise": 25.0, "stow": 0.0, "arc": [0.0], "mid": "rest"},
+	},
 }
 ## 每個部位：[名稱, 耐久, 裝甲, 炸開多大（0＝不炸）]。船上有好幾座的用 %s 填第幾座；weld＝焊死的，燒黑留在原地。同一種有兩款時（內華達號的雙聯裝主砲塔）在 ships.py 的 alt 寫 spec，指到另一行
 const NUM := ["一", "二", "三", "四", "五", "六", "七", "八"]
@@ -66,10 +71,19 @@ const PARTS := {
 			"control": ["%s射控指揮塔", 200.0, 20.0, 0.0], "dual": ["%s高射指揮儀", 150.0, 12.0, 0.0], "search": ["對海雷達", 80.0, 6.0, 0.0], "tubes": ["%s魚雷管", 160.0, 10.0, 1.6], "crane": ["%s吊車", 160.0, 10.0, 0.0], "launch": ["%s汽艇", 60.0, 4.0, 0.0], "cutter": ["%s划艇", 50.0, 3.0, 0.0], "whaler": ["%s捕鯨艇", 45.0, 3.0, 0.0]},
 		"spots": {"control": ["艦橋", "後部"], "dual": ["後部"]},
 	},
+	# 商船船體：沒有裝甲，水密隔艙也少，比巡洋艦容易沉。艏跳板、吊桿是小艇與桅杆的一部分，小艇掛在吊艇架上，架子壞了一起掉
+	"bayfield": {
+		"name": "貝菲爾德號", "main": [],
+		"zones": {"hull": ["艦體", 4200.0, 16.0], "engine": ["輪機艙", 800.0, 16.0], "steer": ["舵機與螺旋槳", 340.0, 16.0], "bridge": ["艦橋", 520.0, 10.0], "after": ["後甲板室", 520.0, 8.0], "funnel": ["煙囪", 300.0, 8.0], "king": ["艏吊桿柱", 240.0, 10.0], "mastf": ["前桅", 240.0, 10.0], "masta": ["主桅", 220.0, 10.0], "gunf": ["艏砲座", 320.0, 10.0], "guna": ["艉砲座", 340.0, 10.0]},
+		"kinds": {"heavy": ["%s五吋砲", 180.0, 10.0, 0.7], "twin": ["%s機砲", 130.0, 8.0, 0.4], "control": ["射控指揮儀", 130.0, 10.0, 0.0], "search": ["對空雷達", 70.0, 4.0, 0.0], "davit": ["%s吊艇架", 140.0, 8.0, 0.0], "lcvp": ["%s登陸艇", 60.0, 5.0, 0.0], "lcm": ["%s機械化登陸艇", 110.0, 8.0, 0.0],
+			"lcp": ["%s人員登陸艇", 55.0, 4.0, 0.0], "boom": ["%s吊桿", 60.0, 6.0, 0.0], "cover": ["%s艙蓋", 90.0, 5.0, 0.0]},
+		"spots": {"heavy": ["艏", "艉"], "twin": ["艉部上層", "艉部下層"], "cover": ["一號", "二號", "三號", "四號"]},
+	},
 }
 ## 哪幾種跟哪一組一起瞄（後面會再加上左舷、右舷）
 const BATTERY := {"main": "main", "side": "side", "heavy": "heavy", "sphere": "heavy", "light": "light", "single": "light", "quad": "light", "pom": "light", "pomdir": "light", "second": "side", "dual": "side"}
 const NO_SHADE := ["single", "light", "quad", "heavy_g", "side_g", "finder", "sphere", "open", "plane", "ears", "pom_g", "second", "pomdir", "hood", "highdir", "roof_b", "control", "crane", "pom", "quad_g", "dual", "search"]     # 影子太小看不出來，省一次繪製
+const FRAME := ["davit", "boom"]      # 鏤空的架子：命中外形用模型本身，包成凸塊的話裡面掛的小艇就打不到了
 const CAM := 72                  # 射界限制：每 5 度一格
 const SKIRT := 0.07              # 砲塔底緣坐在座圈裡的高度（公尺），這以下碰到船身不算
 
@@ -261,9 +275,10 @@ func _put(home: Node3D, name: String, mesh: Mesh, part: String, batch := false) 
 		mi.set_meta("batch", true)
 		var file: String = _mesh.find_key(mesh)
 		mi.set_meta("shade", not NO_SHADE.any(func(s: String) -> bool: return file.ends_with("_" + s)))
-		if not _hits.has(mesh):
-			_hits[mesh] = mesh.create_convex_shape(true, true)
-		mi.set_meta("hit_shape", _hits[mesh])
+		if not FRAME.any(func(s: String) -> bool: return file.get_slice("_", 1).begins_with(s)):
+			if not _hits.has(mesh):
+				_hits[mesh] = mesh.create_convex_shape(true, true)
+			mi.set_meta("hit_shape", _hits[mesh])
 	home.add_child(mi)
 	return mi
 

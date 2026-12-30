@@ -413,6 +413,10 @@ def ladder(m, x, s, y0, y1, yaw, col=STEEL, w=.6):
     """貼牆的爬梯：兩根邊桿、一格一格的踏桿"""
     i = len(m.parts); f = At(x, 0, m.Z(s), yaw); n = max(2, round((y1 - y0) / .85)); [slab(m, f, (.07, y1 - y0, .07), (d * w / 2, (y0 + y1) / 2, .16), col) for d in SIDES]; [bar(m, f(-w / 2, y, .16), f(w / 2, y, .16), .05, col, n=3) for y in (y0 + (y1 - y0) * (k + .5) / n for k in range(n))]; stick(m, i)
 
+def irons(m, x, y0, y1, z, yaw, col, w=.5, n=8):
+    """焊在柱子、煙囪上的一級一級踏鐵"""
+    i = len(m.parts); f = At(x, 0, z, yaw); [bar(m, f(-w / 2, y, .1), f(w / 2, y, .1), .07, col, n=3) for y in (y0 + (y1 - y0) * (k + .5) / n for k in range(n))]; group(m, i)
+
 def steps(m, a, b, w, col, n=None):
     """斜梯：一階一階的踏板（一整條鋸齒）、兩側扶手"""
     i = len(m.parts); n = n or max(3, round(abs(b[1] - a[1]) / .6)); a, b = V(a), V(b); d = b - a; side = V((d.z, 0, -d.x)).normalized() * w / 2; up = V((0, 1., 0)); run = V((d.x, 0, d.z)) / n; rise = V((0, d.y / n, 0))
@@ -447,6 +451,21 @@ def forty(m, f, col, barrels=2, lift=.55, kind='heavy', racks=0.):
     slab(m, f, (w + .9, 1.1, 1.5), (0, 1.15, -.2), col, taper=.8); slab(m, f, (w + 1.5, .5, .7), (0, .85, -.75), STEEL)
     for i in range(barrels):
         u = (i - (barrels - 1) / 2) * .55; spar(m, [f(u, 1.5, 0), f(u, 1.5 + 1.4 * s_, 1.4 * c), f(u, 1.5 + 3.6 * s_, 3.6 * c)], [.24, .17, .12], STEEL, 3, STL)
+
+def machinery(m, floor, boilers, turbines, shafts):
+    """輪機艙裡面：鍋爐（圓頂的方箱、兩側的水鼓）、汽輪機（一大一小兩個圓筒）與減速齒輪箱、往後的大軸。艙頂掀開才看得到"""
+    for x, s in boilers:
+        i = len(m.parts); block(m, (4.4, 4.4, 5.6), (x, floor + 2.3, m.Z(s)), LAGGING, PLAIN, taper=.8); post(m, x, m.Z(s), floor + 4.4, floor + 6.6, 1.2, STEEL, 1., SMOKE, 8); [tube(m, [P(x + d * 2.1, floor + .9, m.Z(s) - 2.9), P(x + d * 2.1, floor + .9, m.Z(s) + 2.9)], [.55 * K] * 2, STEEL, n=6, kind=STL) for d in SIDES]; block(m, (3., .8, .2), (x, floor + 1.4, m.Z(s) + 2.85), DARK, STL); group(m, i)
+    for x, s in turbines:
+        i = len(m.parts); rows = [(-2.6, .5), (-2.2, 1.), (.2, 1.3), (.9, 1.3), (1.2, .6)]; tube(m, [P(x - .9, floor + 1.7, m.Z(s) - d) for d, _ in rows], [r * K for _, r in rows], LAGGING, n=8, kind=PLAIN); bar(m, (x + 1.3, floor + 1.7, m.Z(s) + 1.9), (x + 1.3, floor + 1.7, m.Z(s) - 1.1), .75, LAGGING, n=7, kind=PLAIN); block(m, (3.8, 2.6, 1.7), (x, floor + 1.4, m.Z(s) - 2.1), rgb(0x59664f), taper=.86); block(m, (3.4, .5, 4.4), (x, floor + .2, m.Z(s) + .4), STEEL); group(m, i)
+    for x, s0, s1 in shafts: bar(m, (x, floor + 1.1, m.Z(s0)), (x, floor + 1.1, m.Z(s1)), .22, STEEL, n=7)
+
+def five_inch(m, f, col, lift=.45):
+    """5 吋 L/38 單管砲（沒有砲盾的那一型）：底座、砲架、搖架、砲管（長 38 倍徑，約 4.8 公尺）"""
+    if FINE: x, y, z = f(0, 0, 0); post(m, x, z, y - .1, y + .1, 1.75, col, 1.7, DARK, 14); return m.mount('heavy', x, y + .08, z, f.yaw)
+    sweep(m, [[f(r * math.cos(i * math.tau / 7), y, r * math.sin(i * math.tau / 7)) for i in range(6)] for r, y in ((1.7, -.1), (1.3, .7))], col); c, s_ = math.cos(lift), math.sin(lift)
+    for u in SIDES: slab(m, f, (.4, 1.7, 1.9), (u * .75, 1.4, -.1), col, taper=.7)
+    slab(m, f, (1.1, .9, 2.4), (0, 1.8, -.9), STEEL); spar(m, [f(0, 2. - .9 * s_, -.9 * c), f(0, 2. + 1.8 * s_, 1.8 * c), f(0, 2. + 1.9 * s_, 1.9 * c), f(0, 2. + 5. * s_, 5. * c)], [.42, .38, .27, .2], col, 4)
 
 # ---- 登陸艇：背景版的外形（完整版在 convoy_craft.py） ----
 

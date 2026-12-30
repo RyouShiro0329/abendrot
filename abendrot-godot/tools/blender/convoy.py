@@ -1,4 +1,4 @@
-# 登陸船團的小版：攻擊運輸艦、戰車登陸艦、巡洋艦。一艘一個網格，每艘 4,500 面以內（手機同時會有五、六艘）；遠看剪影、近看零件都要認得出來。
+# 登陸船團的小版：攻擊運輸艦、戰車登陸艦、巡洋艦。一艘一個網格，每艘 4,000～5,000 面（手機同時會有五、六艘）；遠看剪影、近看零件都要認得出來。
 # 用法：blender --background --python abendrot-godot/tools/blender/convoy.py
 #       godot --headless --path abendrot-godot -s tools/import_flora.gd -- allies
 # 全部用實船公尺寫，匯出縮成 K＝.2053，和戰艦的小版一樣（見 ships_kit.py）：擺在 200～500 公尺外，看起來像 1～2.5 公里外。
@@ -211,87 +211,6 @@ def lcm(m, x, y, s, col, inner):
     """機械化登陸艇 LCM(3)（長 15.2、寬 4.3 公尺）：比 LCVP 長一半，船尾有舵手的鋼板圍座"""
     lcvp(m, x, y, s, col, inner, 0., True, 15.2, 4.3, 2.5); f = At(x, y, m.Z(s)); slab(m, f, (1.7, 1.5, 1.7), (0, 3.4, -5.2), col, taper=.9); plates(m, [flat(x, y + 4.1, m.Z(s) - 5.2, 1.2, 1.2, SMOKE)])
 
-def transport():
-    NAVY, HAZE, PALE, DIM, DECKC, LC = rgb(0x47535f), rgb(0x98a1a3), rgb(0xa8b0b0), rgb(0x7e8a8e), rgb(0x56616a), rgb(0x6f7a7c); WELL = rgb(0x4d5550)
-    m = Boat('convoy_transport', 150.1); Z = m.Z; f = lambda x, y, s, yaw=0.: At(x, y, Z(s), yaw)
-    # ---- 船殼：主甲板以下海軍藍、以上霧灰；水線一道污漬 ----
-    shell(m, [(1., .4, 3.2, .2, 12.), (4.4, 2.7, 6., 1.2, 11.3), (8., 4.6, 9., 2.4, 10.7), (15.5, 6.8, 16., 4.8, 10.), (18.7, 7.5, 18.9, 5.7, 7.4), (32., 9.7, 32., 8.7, 6.7), (48., 10.6, 48., 10.3, 5.9), (70., 10.6, 70., 10.6, 5.5), (92., 10.6, 92., 10.6, 5.5), (112., 10.6, 112., 10.3, 5.6), (130., 9., 130., 7., 6.1), (142., 6., 140.5, 3., 6.8), (147.6, 3.6, 143.6, 1., 7.), (150.1, 1.6, 145.4, .4, 7.1)], [(.45, SMOKE), (.95, SCUM), (5.1, NAVY), (99., HAZE)], DECKC)
-    LINE, SEAM, FEND = rgb(0x363f49), rgb(0x3b4550), rgb(0x5f6c78)
-    strake(m, 2.3, 8., 141., LINE); strake(m, 3.7, 6.4, 144., LINE)
-    seams(m, [(s, 2.5, 3.7) for s in (27., 57., 86., 118.)] + [(s, 1., 2.3) for s in (40., 70., 101., 130.)] + [(s, 3.9, 5.) for s in (22., 49., 75., 98., 124.)], SEAM)
-    seams(m, [(s, 1.3, 4.6) for s in (45., 61., 78., 94., 110., 125.)], FEND, .4)                                 # 舷側的護條（照片裡一根一根直的）
-    ports(m, [(s, 8.7) for s in (9., 11.6, 14.2)]); ports(m, [(s, 6.1) for s in (16.4, 20.5, 24., 134., 138., 142.)], .45)
-    rust(m, [(22.6, 5.2, 2.6, .5), (55., 5., 3., .55), (71.4, 4.9, 2.2, .45), (97., 5., 3.2, .5), (116.4, 5., 2.4, .5), (136., 5.4, 2.6, .5)]); anchor(m, 4.6, 9.2, SMOKE)
-    m.tag = 'rafts'; climb_net(m, 31., 4.4, 6.9, .7); climb_net(m, 106.6, 4.4, 5.8, .7)
-    hullside(m, [([(66.6, 5.6), (67.6, 5.9), (73.4, 1.3), (72.6, .9)], PALE)], (-1,), out=.55)                   # 右舷放下的舷梯
-    slab(m, f(-11.5, 1., 73.2), (1.2, .2, 1.4), (0, 0, 0), PALE)
-    # ---- 甲板：起錨機、艙口、桅樓、捲揚機 ----
-    m.tag = 'deck'
-    for sd in SIDES: post(m, sd * 1.5, Z(9.4), 10.4, 12., .8, DIM, .6, SMOKE, 7); spar(m, [(sd * 1.5, 11.1, Z(8.6)), (sd * 2.3, 11.5, Z(4.8))], .2, SMOKE, 3, STL); [slab(m, f(sd * (m.wide(s) - .7), m.high(s), s), (.6, .9, 1.8), (0, .2, 0), SMOKE) for s in (12.4,)]
-    slab(m, f(0, 10.6, 7.6), (2.2, .9, 1.6), (0, .3, 0), DIM)
-    hatch(m, 22.4, 30., 3.4, 6.9, 1.2, DIM); hatch(m, 37.4, 48.6, 5.4, 6.1, 1.4, DIM); hatch(m, 54.4, 68., 5.4, 5.6, 1.4, DIM); hatch(m, 115.6, 127., 4., 5.7, 1.3, DIM); hatch(m, 99., 105., 1.3, 15.2, .8, DIM)
-    p = tier(m, [(5.2, Z(32.2)), (5.2, Z(36.4)), (-5.2, Z(36.4)), (-5.2, Z(32.2))], 6., 9.4, HAZE, DECKC); q = tier(m, box_plan(m, 50., 53.6, 4.6), 5.6, 8.6, HAZE, DECKC)
-    on_end(m, 36.4, [(0, 7.2, 1.1, 2., SMOKE)], AFT); on_end(m, 53.6, [(2.6, 7., 1.1, 2., SMOKE), (-2.6, 7., 1.1, 2., SMOKE)], AFT); on_side(m, 5.2, [(34.3, 8.2, .6, .6)]); on_side(m, 4.6, [(51.8, 7.3, .6, .6)])
-    for x, s, y, yaw in ((2.4, 32.9, 9.4, 0.), (-2.4, 32.9, 9.4, 0.), (2.9, 52.97, 8.6, AFT), (-2.9, 52.97, 8.6, AFT), (2., 114.6, 5.7, AFT), (-2., 114.6, 5.7, AFT)): winch(m, x, s, y, DIM, yaw)
-    for x, s, y in ((7.6, 39.6, 6.3), (-7.6, 39.6, 6.3), (8., 66.6, 5.5), (-8., 66.6, 5.5)): vent(m, x, s, y, 1.6, .5, HAZE)
-    # ---- 艦橋：前緣是圓弧，兩層橫貫全寬的翼台，中間夾著有窗的駕駛室 ----
-    m.tag = 'bridge'
-    bow = lambda w, s0, s1: side_plan(m, [(s0, w * .5), (s0 + .7, w * .82), (s0 + 1.8, w), (s1, w)])
-    a = tier(m, bow(10.3, 69.8, 83.), 5., 10.9, HAZE, DECKC); b = tier(m, bow(8.2, 71., 82.4), 10.7, 13.2, HAZE); cup(m, bow(10.9, 70.2, 81.8), 12.9, 14.7, PALE, DECKC, 1.1)
-    c = tier(m, bow(6., 71., 80.6), 13.4, 16.2, HAZE); cup(m, bow(10.9, 70.2, 77.6), 16.1, 17.3, PALE, DECKC, 1.)
-    glaze(m, a, 9.4, .55, .55, 2., z0=Z(74.)); glaze(m, b, 11.9, .6, .6, 1.7); glaze(m, c, 15.4, .8, .75, 1.12)
-    on_side(m, 10.3, door(76., 5.6, PALE) + door(81.9, 5.6, PALE)); m.tag = 'house'; post(m, 0, Z(73.4), 15.6, 18.6, 1.9, DIM, 1.7, DECKC, 8)
-    slab(m, f(0, 18.5, 73.4), (3., 1.7, 2.2), (0, .8, 0), PALE, taper=.86); spar(m, [(-2.7, 19.5, Z(73.4)), (2.7, 19.5, Z(73.4))], .3, DIM, 5)                      # 射控指揮儀
-    # ---- 煙囪後面的甲板室：加蓋的指揮室、敞開的走廊、通風筒 ----
-    g = tier(m, box_plan(m, 83., 97., 10.3), 5., 7.9, HAZE, DECKC); on_side(m, 10.3, [(90., 6.8, 12., 1.7, SMOKE)]); on_side(m, 10.45, [(s, 6.8, .35, 1.9, PALE) for s in (86., 88., 90., 92., 94.)])
-    e = tier(m, box_plan(m, 85., 95.8, 6.), 7.6, 19.6, PALE, DECKC); h = tier(m, box_plan(m, 97.4, 108., 5.2), 5., 15.4, PALE, DECKC); tier(m, box_plan(m, 82.6, 97.6, 6.8), 9.9, 10.3, DIM, DECKC)
-    on_side(m, 6., [(s, 18.2, .6, .6) for s in (86.6, 88.4, 90.2, 92., 93.8)] + door(94.6, 15.9, HAZE)); on_side(m, 5.2, [(s, 13.9, .6, .6) for s in (99., 101., 103., 105.)]); on_end(m, 95.8, [(-3., 17.4, 1.1, 1.9, SMOKE), (0, 17.9, 1.6, 1., STEEL), (3., 17.8, .6, .6)], AFT); on_end(m, 108., [(-2.6, 6.8, 1.2, 2., SMOKE), (2.6, 6.8, 1.2, 2., SMOKE), (0., 11., 1.6, 1.1, STEEL), (-2.6, 11.2, .6, .6), (2.6, 11.2, .6, .6)], AFT)
-    slab(m, f(0, 19.6, 92.4), (6., 1.7, 4.), (0, .8, 0), HAZE); slab(m, f(-3.6, 19.6, 87.6), (2.4, 1.2, 2.6), (0, .5, 0), DIM)
-    for x, s, y in ((4.4, 87.6, 19.6), (-4.4, 95., 19.6), (4.2, 95., 19.6), (3.6, 98.4, 15.4), (-3.6, 98.4, 15.4)): vent(m, x, s, y, 1.3, .45, DIM)
-    for sd in SIDES:                                                                  # 後桅兩旁的小甲板室，頂上一座機砲
-        r = tier(m, box_plan(m, 109.2, 113.6, 1.9, sd * 7.8), 5.2, 10.6, HAZE, DECKC); plates(m, [tile(At(sd * 7.8, y, Z(113.6), AFT), 0, 0, W, H, SMOKE) for y, W, H in ((6.9, 1.1, 1.9), (9.4, .6, .6))])
-    # ---- 煙囪 ----
-    m.tag = 'funnel'; o = lambda k, y, ds=0.: [(x * k, y - (z - Z(81.)) * .02, z + ds) for x, z in [(1.75 * math.cos(t) , Z(81.) + 3.1 * math.sin(t)) for t in ((i + .5) / 10 * math.tau for i in range(10))]]
-    sweep(m, [o(1.12, 9.), o(1.05, 13.6), o(1., 14.), o(1., 22.6)], HAZE, soft=True); q = o(1., 22.4) + o(1.16, 22.9, -.25) + o(1.16, 24.6, -.35) + o(.86, 24.4, -.35) + o(.79, 22.75, -.3)
-    solid(m, q, [[j * 10 + i, j * 10 + (i + 1) % 10, j * 10 + 10 + (i + 1) % 10, j * 10 + 10 + i] for j in range(4) for i in range(10)] + [list(range(10)), list(range(40, 50))], SMOKE, PAINT, range(10, 20))
-    spar(m, [(0, 14., Z(77.6)), (0, 25.4, Z(77.6)), (0, 26., Z(78.3))], .24, DIM, 4); on_side(m, 1.86, [(80.4, 20.6, 1.5, 1., STEEL), (82.4, 20.6, 1., 1., STEEL), (81., 16., .9, 1.8, DIM)])
-    # ---- 吊艇架與登陸艇：前後兩組、每組三層，左右共 12 艘 ----
-    for sd in SIDES:
-        for s0, y in ((89.8, 7.9), (103.2, 5.6)):
-            m.tag = 'davits'
-            for ds in (-5.95, 5.95):
-                slab(m, f(sd * 10.3, y, s0 + ds), (.42, 9.4, .5), (0, 4.6, 0), PALE); slab(m, f(sd * 8., y, s0 + ds), (6., .6, .6), (0, 9.2, 0), PALE)
-            slab(m, f(sd * 9.7, y, s0), (.4, .5, 12.4), (0, 9.3, 0), PALE)
-            for k in range(3): spar(m, [f(sd * 8.6, y, s0)(0, .34 + k * 2.75, d) for d in (-6., 6.)], .24, DIM)
-            for k in range(3): m.tag = 'boats%d' % (k % 2); lcvp(m, sd * 8.6, y + .5 + k * 2.75, s0, LC, WELL, 0., k == 2)
-    for sd in SIDES: m.tag = 'boats0'; lcm(m, sd * 3.2, 8.65, 44.2, LC, WELL); slab(m, f(sd * 3.2, 7.3, 40.6), (3.4, 1.5, .8), (0, .65, 0), DIM); m.tag = 'boats1'; lcm(m, sd * 3.2, 7.2, 61.4, LC, WELL); lcvp(m, sd * 2.4, 7.1, 121.4, LC, rgb(0x605f55), 0., False, 11., 3.2, 2.)
-    # ---- 桅杆、吊桿、滑車索 ----
-    m.tag = 'rig'; SPAR = rgb(0x6d777a)
-    for sd in SIDES:
-        spar(m, [(sd * 4.2, 6., Z(34.4)), (sd * 4.2, 22.2, Z(34.4)), (sd * 4.2, 23., Z(34.4))], [.55, .48, .7], PALE, 6); spar(m, [(sd * 5.2, 15.2, Z(96.6)), (sd * 5.2, 20.7, Z(96.6))], [.45, .6], PALE, 6)
-        for a, b, c in (((sd * 4.4, 9.8, 33.4), (sd * 5.4, 21.6, 24.2), (sd * 4.2, 22.6, 34.2)), ((sd * .8, 11.9, 51.), (sd * 4.6, 21.2, 40.8), (sd * 1.6, 20., 51.2)), ((sd * .8, 11.9, 52.6), (sd * 4.6, 20.8, 63.6), (sd * 1.6, 20., 52.4)), ((sd * 1.3, 8., 113.9), (sd * 3.4, 22.6, 125.6), (sd * 1.6, 23., 113.2))):
-            p, q, r = (V((u, v, Z(s))) for u, v, s in (a, b, c)); spar(m, [p, p.lerp(q, .5), q], [.24, .32, .2], HAZE, 3); spar(m, [r, q], .09, SPAR); e = max(q.y - 9.5, 10.2); spar(m, [q, (q.x, e, q.z), (q.x, e - .2, q.z), (q.x, e - 1., q.z)], [.09, .09, .34, .3], SMOKE)          # 吊桿、頂索、垂下來的滑車
-    spar(m, [(0, 5.4, Z(51.8)), (0, 19.6, Z(51.8)), (0, 25., Z(51.8))], [.72, .52, .24], PALE, 8); spar(m, [(0, 5.4, Z(112.8)), (0, 23., Z(112.8))], [.72, .5], PALE, 8); spar(m, [(0, 22.8, Z(112.8)), (0, 30.6, Z(112.8))], [.32, .14], SPAR, 4)
-    for s, y, w in ((51.8, 19.6, 3.4), (112.8, 22.4, 2.8)): prism(m, [(x * .42, z) for x, z in box_plan(m, s - 1.3, s + 1.3, w)], y - 1.3, y, DIM, top=1.); cup(m, box_plan(m, s - 1.4, s + 1.4, w), y - .1, y + .9, DIM, DECKC, .8, .2)
-    block(m, (3.4, 2.1, .18), (0, 26., Z(51.4)), STEEL, GRILLE); [block(m, (3.7, .16, .26), (0, y, Z(51.4)), DIM) for y in (24.9, 27.1)]                     # 對空搜索雷達的床墊天線
-    spar(m, [(-2.6, 27.6, Z(112.8)), (2.6, 27.6, Z(112.8))], .13, SPAR); spar(m, [(0, 26., Z(112.8)), (0, 28.4, Z(117.))], .13, SPAR)
-    spar(m, [(0, 16.2, Z(77.3)), (0, 25., Z(77.3)), (0, 33.4, Z(77.3))], [.4, .3, .12], SPAR, 6); spar(m, [(-3.6, 29.6, Z(77.3)), (3.6, 29.6, Z(77.3))], .14, SPAR); slab(m, f(0, 32.6, 77.3), (.9, .7, .9), (0, 0, 0), SMOKE)
-    # ---- 砲：艏艉各一門 5 吋、艉部兩座 40 公厘、兩舷的 20 公厘 ----
-    m.tag = 'guns'
-    t = tier(m, box_plan(m, 12.8, 20.4, 3.8), 7., 11.9, HAZE, DECKC); on_side(m, 3.8, [(19.4, 9.4, .6, .6), (17.6, 11., .6, .6)]); on_end(m, 20.4, [(-2., 8.6, 1.1, 2., SMOKE), (2., 8.6, 1.1, 2., SMOKE), (0, 10.6, .6, .6)], AFT)
-    cup(m, oval(0, Z(16.2), 4.4, 3.9, 9), 11.4, 13.1, PALE, DECKC, 1.1, foot=.9); five_inch(m, f(0, 12., 16.2), HAZE)
-    j = tier(m, box_plan(m, 130., 138.4, 5.3), 5.9, 9.2, HAZE, DECKC); on_side(m, 5.3, [(s, 7.7, .6, .6) for s in (131.4, 133.4, 137.2)] + door(135.4, 6.2, PALE)); post(m, 0, Z(132.4), 9., 11.2, 2.4, HAZE, None, None, 8)
-    cup(m, oval(0, Z(132.4), 3.6, 3.4, 8), 10.6, 12.5, PALE, DECKC, 1.2, foot=.86); forty(m, f(0, 11.3, 132.4, AFT), HAZE); cup(m, oval(0, Z(139.6), 3.3, 3.1, 8), 7.6, 10.2, PALE, DECKC, 1.2, foot=.92); post(m, 0, Z(139.6), 6., 8., 1.6, DIM, None, None, 6); forty(m, f(0, 9., 139.6, AFT), HAZE)
-    five_inch(m, f(0, 6.9, 144., AFT), HAZE);
-    for sd in SIDES:
-        for x, s, y, yaw in ((4.1, 11., 10.1, .8), (8.3, 33.6, 6.5, 1.2), (7.8, 111.4, 10.5, 1.8)): cup(m, oval(sd * x, Z(s), 1.7, 1.7, 6), y, y + 1.3, PALE, DECKC, 1.); twenty(m, f(sd * x, y + .3, s, sd * yaw), HAZE)
-    # ---- 救生浮筏：艦橋側面靠牆的架子、後桅旁、艏部 ----
-    m.tag = 'rafts'
-    for sd in SIDES:
-        for x, s, y in ((10.3, 73.6, 8.7), (10.3, 79., 8.7), (9.7, 111.4, 7.9)): float_raft(m, f(sd * x, y, s, sd * math.pi / 2), 2.2, 3.6)
-        float_raft(m, f(sd * 9.1, 7.6, 26.2, sd * 1.3), 2.6, 1.8)
-    return m.seal()
-
 def wheel(m, f, y, z, r=.52, w=2.3, n=6): spar(m, [f(-w / 2, y + r, z), f(w / 2, y + r, z)], r, TYRE, n, PLAIN)
 
 def truck(m, x, s, y):
@@ -369,8 +288,8 @@ def lst():
 
 # ---- 匯出 ----
 
-import convoy_cruiser
-FULL = {'belfast': convoy_cruiser.ENTRY}
+import convoy_cruiser, convoy_transport
+FULL = {'belfast': convoy_cruiser.ENTRY, 'bayfield': convoy_transport.ENTRY}
 only = [a[7:].split(',') for a in sys.argv if a.startswith('--only=')]          # 完整版只重做其中幾艘：-- --fine --only=belfast
 if __name__ == '__main__' and FINE: import ships; ships.fine({k: v for k, v in FULL.items() if not only or k in only[0]})
-elif __name__ == '__main__': export([f() for f in (transport, lst, convoy_cruiser.belfast)], 'allies', trim)
+elif __name__ == '__main__': export([f() for f in (convoy_transport.bayfield, lst, convoy_cruiser.belfast)], 'allies', trim)

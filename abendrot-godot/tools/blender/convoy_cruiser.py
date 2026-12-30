@@ -7,6 +7,7 @@
 #   雷達：六吋射控 284、四吋射控 285、對海 273（艦橋後面的燈籠）、對空 281（兩支桅頂）。水上飛機 1943 年 6 月就卸下岸了，所以彈射器是空的、機庫關著。
 #   估計的：20 公厘砲每一座的位置（總數有依據；B 砲塔頂上那座照竣工圖）、螺旋槳與舵的大小、砲塔各面的斜度、小艇配色。砰砰砲比竣工圖往後挪 2 公尺（圖上 s108），圍牆才不會和旁邊的四吋砲轉到一起；魚雷管的轉軸偏後，轉出去時尾端才不會撞到甲板室；機艙裡鍋爐與汽輪機的排法（四座鍋爐、四具汽輪機有依據）。海軍部 25 型破碎迷彩只取大塊的深淺交錯，不是照原圖樣。中間那根六吋砲管實船退後 0.76 公尺，完整版三根齊平（遊戲的砲管只會往後座，不支援各根錯開）。
 from convoy_kit import *
+from convoy_craft import oerlikon20
 from ships_guns import extrude, tubes, rod_pom, rod_pom_g
 
 DEEP, MID, LITE, LIGHT, PALE, DIM, DECKC = rgb(0x4e5a62), rgb(0x6f7b80), rgb(0x8a9493), rgb(0x99a19f), rgb(0xa2a9a5), rgb(0x7d8787), rgb(0x565d5e)
@@ -157,14 +158,6 @@ def belfast():
 
 # ---- 完整版的細節 ----
 
-def machinery(m, floor, boilers, turbines, shafts):
-    """輪機艙裡面：鍋爐（圓頂的方箱、兩側的水鼓）、汽輪機（一大一小兩個圓筒）與減速齒輪箱、往後的大軸。艙頂掀開才看得到"""
-    for x, s in boilers:
-        i = len(m.parts); block(m, (4.4, 4.4, 5.6), (x, floor + 2.3, m.Z(s)), LAGGING, PLAIN, taper=.8); post(m, x, m.Z(s), floor + 4.4, floor + 6.6, 1.2, DIM, 1., SMOKE, 8); [tube(m, [P(x + d * 2.1, floor + .9, m.Z(s) - 2.9), P(x + d * 2.1, floor + .9, m.Z(s) + 2.9)], [.55 * K] * 2, STEEL, n=6, kind=STL) for d in SIDES]; block(m, (3., .8, .2), (x, floor + 1.4, m.Z(s) + 2.85), DARK, STL); group(m, i)
-    for x, s in turbines:
-        i = len(m.parts); rows = [(-2.6, .5), (-2.2, 1.), (.2, 1.3), (.9, 1.3), (1.2, .6)]; tube(m, [P(x - .9, floor + 1.7, m.Z(s) - d) for d, _ in rows], [r * K for _, r in rows], LAGGING, n=8, kind=PLAIN); bar(m, (x + 1.3, floor + 1.7, m.Z(s) + 1.9), (x + 1.3, floor + 1.7, m.Z(s) - 1.1), .75, LAGGING, n=7, kind=PLAIN); block(m, (3.8, 2.6, 1.7), (x, floor + 1.4, m.Z(s) - 2.1), rgb(0x59664f), taper=.86); block(m, (3.4, .5, 4.4), (x, floor + .2, m.Z(s) + .4), STEEL); group(m, i)
-    for x, s0, s1 in shafts: bar(m, (x, floor + 1.1, m.Z(s0)), (x, floor + 1.1, m.Z(s1)), .22, STEEL, n=7)
-
 def belfast_more(m):
     Z = m.Z; D = m.high; f = lambda x, y, s, yaw=0.: At(x, y, Z(s), yaw); one = lambda sd, rows, y: [(sd * x, y, Z(s)) for s, x in rows]
     # ---- 水線以下：舭龍骨、四軸四槳與人字架、一片舵 ----
@@ -311,13 +304,6 @@ def bel_heavy_g(c, d, roof):
 def bel_pom(c, d, roof): m = rod_pom(c, d, roof); m.name = 'bel_pom'; return m
 def bel_pom_g(c, d, roof): m = rod_pom_g(c, d, roof); m.name = 'bel_pom_g'; return m
 
-def oerlikon20(name, xs, c, d):
-    """20 公厘厄利空的俯仰部分：機匣、砲管、彈鼓、砲盾、肩托"""
-    m = Model(name); s = len(m.parts)
-    for x in xs: block(m, (.2, .26, 1.05), (x, 0, -.1), STEEL, STL); tubes(m, (x,), .03, 0, [(.35, .09), (.9, .07), (.92, .05), (1.75, .045)], STEEL, 5); post(m, x, -.1, .13, .4, .24, DARK, n=8)
-    group(m, s); s = len(m.parts); w = max(xs)
-    for sd in SIDES: block(m, (.52, 1., .05), (sd * (w + .42), .1, .42), c, taper=.85); block(m, (.5, .05, .1), (sd * (w + .42), .1, .46), d); bar(m, (sd * (w + .1), -.05, -.85), (sd * (w + .22), -.05, -1.2), .04, DARK, n=3)
-    block(m, (2 * w + .5, .16, .3), (0, -.16, .1), d); group(m, s); return m
 def bel_single(c, d, roof): return oerlikon20('bel_single', (0.,), c, d)
 def bel_light(c, d, roof):
     """20 公厘雙聯裝 Mk V 動力砲架：轉盤、兩側托架、射手的座位"""
