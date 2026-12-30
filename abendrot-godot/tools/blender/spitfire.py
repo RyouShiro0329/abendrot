@@ -3,7 +3,7 @@
 #       godot --headless --path abendrot-godot -s tools/import_flora.gd -- allies
 # 拆成七件，各部位可以單獨打掉：spitfire_eng 發動機艙、hull 機身中段（含座艙、窗框）、wingL／wingR 主翼、tail 尾段、prop 螺旋槳、glass 座艙玻璃（只有玻璃，程式畫成鏤空網點）。
 #   除了 prop 原點都相同（推力線上、第 5 號隔框＝防火牆的位置，離估計的重心 0.1 公尺以內），直接疊在一起就對齊；prop 原點在槳轂，放在 PROP_AT。
-#   接合面照實機的拆裝面：發動機架鎖在防火牆、主翼鎖在翼根、尾段接在第 19 號隔框。斷面往內凹、封死，看得到增壓器、汽缸體、發動機架、翼梁頭、縱梁頭、操縱鋼索。
+#   接合面照實機的拆裝面：發動機架鎖在防火牆、主翼鎖在翼根、尾段接在第 19 號隔框。斷面看得到翼梁頭、縱梁頭、操縱鋼索；整流罩前後打通，裡面是一整具梅林 66（merlin()，約 1,300 面）。
 # 飛行員的位置（模型裡沒有人）：臀部 (0, -0.24, -1.66)、眼睛 (0, 0.49, -1.66)、頭靠前緣 z -1.85（高 0.36～0.55）；肩膀高度內寬 0.55、座艙口 0.62，罩子頂離眼睛 0.15 公尺。
 # 尺寸來源：
 #   翼展 11.23 公尺、NACA 2200 系列翼剖面、厚度 13% → 9.4%、安裝角 +2 → -0.5 度、上反角 6 度、第 5 號隔框＝防火牆、第 19 號隔框接尾段：https://en.wikipedia.org/wiki/Supermarine_Spitfire
@@ -13,11 +13,15 @@
 #   實機逐部位照片（油箱裝甲蓋板、Aero-Vee 進氣道、卡榫、散熱器、頭靠、門內側的撬棍、圓形後照鏡、反射式瞄準具、右翼根照相槍）：https://ipmsstockholm.se/home/supermarine-spitfire-mk-ix-in-detail
 #   實機照片（ML417，1944 年出廠、標準翼尖、登陸日條紋）：https://commons.wikimedia.org/wiki/File:Supermarine_Spitfire_LF9e_G-BJSG_Duxford_2025_01.jpg
 #   識別條紋：單發機每條 18 吋（0.457 公尺），五條白黑白黑白，機翼上下兩面與後機身；機身那組離水平尾翼前緣 18 吋：https://en.wikipedia.org/wiki/Invasion_stripes
+#   梅林 60 系列：V 型十二汽缸、夾角 60 度、缸徑 137.2 × 行程 152.4 公釐、長 2.253 × 寬 0.782 × 高 1.016 公尺、兩級兩速增壓器、中間冷卻器在第二級和汽缸之間：https://en.wikipedia.org/wiki/Rolls-Royce_Merlin
+#   發動機的長相（全黑漆、斜削的長搖臂蓋和紅色廠牌、黃銅點火線管、銀色冷卻水管、橡實形的減速齒輪箱）看 https://commons.wikimedia.org/wiki/File:RR_Merlin_labeled.jpg （單級增壓的型號，後半段不同）
+#   Mk IX 的發動機後面抬高、上整流罩才有鼓包：https://ipmsstockholm.se/home/supermarine-spitfire-mk-ix-in-detail
 # 取捨：
+#   發動機的後半段（兩級增壓器、中間冷卻器、磁電機、化油器彎管、滑油箱）和曲軸的高度沒查到圖面，是估計；汽缸的位置照排氣管排。冷卻水箱查不到可靠的位置，沒有做。
 #   E 翼 1944 年春天才開始換裝，登陸日 .303 的 C 翼看起來還是比較多（推論，沒有逐中隊的統計：https://forum.il2sturmovik.com/topic/86003-spitfire-ix-armament-changeover-timeline/ ），所以做 C 翼：每邊一門 20 公厘機砲在內側砲位，外側是封起來的短管；.303 槍口用紅膠布封著。
 #   機腹只做副油箱的掛鉤、不掛油箱：查得到 6 月 17 日在 B2 機場掛 45 加侖貼腹油箱的照片，查不到 6 月 6 日的。
 #   機翼條紋照 ML417 照片裡和機砲的相對位置定：從翼根整流片外緣（離中線 0.70）往外排到 2.985 公尺。每條刷兩道，深淺不一。
-#   第 19 號隔框實機略往前斜，這裡做成垂直的。迷彩分界線是照斜帶估的，不是描圖；座艙內部的小東西、增壓器與發動機架的尺寸也是看照片估的。
+#   第 19 號隔框實機略往前斜，這裡做成垂直的。迷彩分界線是照斜帶估的，不是描圖；座艙內部的小東西、發動機架的尺寸也是看照片估的。
 #   不放圓標、編號、尾舵色塊；槳轂罩的天空色和外翼前緣的黃漆是識別色，保留。蒙皮縫比實機寬（約 2 公分），不然遊戲裡看不到。
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -219,6 +223,7 @@ def buried(tree, a, b, c, n):
                 if tree.ray_cast(p, d, .06)[0] is None: return False
     return True
 
+MERLIN = {53, 55, 56, 58, 60, 61, 63}             # 整流罩裡面發動機的編號：關在筒裡，陰影要烤淡一點才看得清楚
 class Craft(Model):
     """每個面自己帶顏色、材質、編號、法線；環境陰影直接烤進頂點顏色（unit.gdshader 對頂點色不另外乘）"""
     def __init__(self, name): super().__init__(name); self.own = {}; self.fix = 1; self.dim = 1.; CRAFTS.append(self)
@@ -266,7 +271,7 @@ class Craft(Model):
                     F.append(seen[q])
         return P, N, I, C, F
     def _vert(self, P, N, I, C, v, n, c, kind, *rest):
-        super()._vert(P, N, I, C, v, n, c, kind, *rest); p = V(P[-1]); a = I[-1][3] / 255; a = .72 + .28 * a if self.name == 'spitfire_hull' and abs(p.x) < .37 and p.y > -.5 and 1.05 < -p.z < 2.3 else a; k = (.5 + .5 * a) * soot(p) if kind != 3 else 1.; C[-1] = tuple(x * k for x in C[-1][:3]) + (1.,)
+        super()._vert(P, N, I, C, v, n, c, kind, *rest); p = V(P[-1]); a = I[-1][3] / 255; a = .72 + .28 * a if self.name == 'spitfire_hull' and abs(p.x) < .37 and p.y > -.5 and 1.05 < -p.z < 2.3 else a; core = self.name == 'spitfire_eng' and rest[0] in MERLIN; k = .85 + .25 * a if core else (.5 + .5 * a) * soot(p) if kind != 3 else 1.; C[-1] = tuple(x * k for x in C[-1][:3]) + (1.,)
 
 TONES = (.90, .95, 1., 1.05, 1.10)
 def plate(m, src, cuts, col, gid, kind=PLAIN, h=0., gap=.009, hole=(), split=(), tone=None, side=0, rim=.62, sink=1., bare=False, near=None, rims=None, both=False):
@@ -442,9 +447,10 @@ def camo(x, y, s, n=None): return top(x, y, -s)
 
 def engine():
     m = Craft('spitfire_eng'); g, gl, gx, gi = 59, 126, 21, 20; F = FUSE.polys
+    # 整流罩底下的殼：前後打通的筒，裡面裝得下一整具發動機；外面那層是蒙皮縫的底
     st = [-2.065, -1.68, -.86, 0]; R = [shrunk(s) for s in st]; a, b = R[0], R[-1]
-    R = [inset(a, .78, .78, 0, .17), inset(a, .80, .80, 0, 0)] + R + [inset(b, .92, .915, -.2, 0), inset(b, .86, .86, -.2, -.42)]
-    shape(m, R, lambda k, x, y, s, n: {-1: INSIDE, 0: INSIDE, 1: BARE, 5: BARE, 6: INSIDE, 7: INSIDE}.get(k, GAP), g, inner=(-1, 0, 1, 5, 6, 7))
+    tube = [inset(b, .93, .93, -.2, 0), shrunk(-.08, -.032), shrunk(-.86, -.032), shrunk(-1.68, -.032), shrunk(-1.96, -.032), inset(a, .87, .87, 0, 0)]
+    shape(m, tube + R + tube[:1], lambda k, x, y, s, n: BARE if k in (0, 4, 5, 9) else mul(INSIDE, 1.5) if k < 4 else GAP, g, caps=(False, False), inner=range(6), flip=True)
     # 上整流罩兩片、左右側片（挖出排氣管的長槽）、下整流罩兩片
     here = [aft(-2.07), fwd(0)]; cam = [rough(lambda x, y, s: CAMO[0](x, y, -s), .02)]
     plate(m, F, here + [above(.16), fwd(-1.72)], camo, g, PAINT, .002, split=cam)
@@ -485,26 +491,79 @@ def engine():
     m.fix = gi
     for sd in (-1, 1):
         for s in (-.88, -.62, -.36): p = [r for r in rows if r[0] <= s][-1]; block(m, (.012, .024, .024), (sd * (p[1] - .004), -.87, -s), STEEL_L, PLAIN)
-    front(m); blower(m); return m
+    merlin(m); return m
+
+# ---------- 梅林 66 ----------
+OIL, OIL_L = rgb(0x44494b), rgb(0x5c6162)            # 發動機的黑漆：本體、搖臂蓋（比實物亮一點，關在整流罩裡才看得出形狀）
+C30, S30 = math.cos(math.pi / 6), .5
+def crank(z): return -.285 - .033 * (z - .85)        # 曲軸中心的高度：機頭那邊低一點（Mk IX 的發動機後面抬高，才有上整流罩那個鼓包）
+def bank(sd, u, v, z): return (sd * (v * S30 + u * C30), crank(z) + v * C30 - u * S30, z)        # 汽缸排的座標：v 離曲軸多遠（往外斜 30 度）、u 往外側多少
+CYL = [1.665 - i * .163 for i in range(6)]           # 六個汽缸的位置，和排氣管對齊
+Z0, Z1 = .765, 1.760                                 # 汽缸排的後端、前端
+def nut(m, at, n, col=STEEL_L, r=.012):
+    """螺帽：三角錐"""
+    p, n = V(at), V(n).normalized(); u = n.cross(V((0, 0, 1)) if abs(n.z) < .9 else V((1, 0, 0))).normalized(); w = n.cross(u); q = [p + (u * math.cos(a) + w * math.sin(a)) * r for a in (0, 2.094, 4.189)]; t = p + n * .016
+    m.put([([a, b, t], None, [col] * 3, PLAIN, 53, True, True) for a, b in zip(q, q[1:] + q[:1])] + [(q[::-1], None, [col] * 3, PLAIN, 53, False, True)])
+
+def merlin(m):
+    """整具發動機：拿掉螺旋槳、整個發動機艙被打掉、或從防火牆那一面往裡看的時候看得到。編號：58 本體、63 搖臂蓋、56 進氣、55 點火線、53 銀色的小件、60 減速齒輪箱、61 增壓器"""
+    ins = range(-1, 20); down = lambda n: n.y < -.9
+    # 曲軸箱和油底殼
+    def case(z, w, low): c = crank(z); return [(sx * x * w, c + y, z) for sx, x, y in ((1, .03, .21), (1, .18, .125), (1, .225, .03), (1, .215, -.10), (1, .13, low), (-1, .13, low), (-1, .215, -.10), (-1, .225, .03), (-1, .18, .125), (-1, .03, .21))]
+    shape(m, [case(.60, .85, -.24), case(.70, 1.06, -.26), case(.80, 1.06, -.27), case(1.05, 1., -.34), case(1.78, .95, -.15)], lambda k, *_: OIL_L if k == 1 else OIL, 58, inner=ins, skip=down, hide=(-1,))
+    for sd in (-1, 1):
+        B = lambda u, v, z: bank(sd, u, v, z); up, out = (sd * S30, C30, 0), (sd * C30, -S30, 0)
+        # 汽缸體與汽缸頭、銀色的接合凸緣、斜削的長搖臂蓋
+        shape(m, [[B(u, v, z) for u, v in ((-.080, .17), (-.080, .405), (-.100, .42), (-.100, .505), (.100, .505), (.100, .42), (.080, .405), (.080, .17))] for z in (Z0, Z1)], OIL, 58, inner=ins)
+        shape(m, [[B(u, v, z) for u, v in ((-.114, .496), (-.114, .513), (.114, .513), (.114, .496))] for z in (Z0 - .014, Z1 + .014)], ALLOY, 53, inner=ins)
+        lid = lambda z, k, h: [B(u, .510 + (v - .510) * h, z) for u, v in ((-.104 * k, .510), (-.104 * k, .538), (-.050 * k, .585), (.050 * k, .585), (.104 * k, .538), (.104 * k, .510))]
+        shape(m, [lid(Z0, .97, .55), lid(Z0 + .04, 1, 1), lid(Z1 - .04, 1, 1), lid(Z1, .97, .55)], OIL_L, 63, inner=ins, crease=.9)
+        slab(m, [B(u, v, z) for u, v, z in ((.095, .555, 1.52), (.095, .555, 1.06), (.065, .581, 1.06), (.065, .581, 1.52))][::sd], .010, RED, 63, inner=True, face=True)                 # 搖臂蓋外側的紅色廠牌
+        for z in (.80, 1.03, 1.26, 1.49, 1.72): nut(m, B(.108, .512, z), up)
+        for u, v in ((-.055, .46), (.055, .46), (-.045, .30), (.045, .30)): nut(m, B(u, v, Z0), (0, 0, -1), ALLOY, .016)
+        # 每一缸：排氣口接到排氣管、外側火星塞的引線（從一條黃銅管分出去）；火星塞底下是銀色的冷卻水進水管
+        m.fix = 53; block(m, (.035, .050, .92), B(.094, .385, 1.26), ALLOY, PLAIN, rot=(0, 0, -sd * math.pi / 6))
+        m.fix = 55; T = lambda z: (sd * .318, crank(z) + .205, z); rod(m, T(.70), T(1.70), .017, BRASS, PLAIN, 5, ends=(False, True))
+        for z in CYL:
+            m.fix = 21; w = table(BODY, -z)[2]; rod(m, B(.085, .470, z), (sd * (w - .02), .104, z), .045, BURNT, PLAIN, 4)
+            m.fix = 55; rod(m, T(z - .06), B(.125, .425, z - .01), .009, ROPE, PLAIN, 3)
+        # 進氣歧管伸到每一對汽缸的支管；旁邊是內側火星塞的點火線管
+        m.fix = 56
+        for z in (.94, 1.26, 1.58): a = V(B(-.095, .455, z)); block(m, (abs(a.x) * 1.1, .050, .13), (a.x * .55, a.y + .012, a.z), ALLOY, PLAIN, rot=(0, 0, sd * .22))
+        m.fix = 55; rod(m, (sd * .062, crank(.70) + .515, .72), (sd * .062, crank(1.68) + .515, 1.68), .012, BRASS, PLAIN, 4, ends=(True, True))
+        # 後端：凸輪軸的斜傳動軸、磁電機和它的線束；前端：冷卻水出口彎頭
+        m.fix = 53; rod(m, (sd * .085, crank(.7) + .10, .695), B(0, .49, .715), .026, ALLOY, PLAIN, 6); block(m, (.11, .07, .06), B(0, .515, .735), ALLOY, PLAIN, rot=(0, 0, -sd * math.pi / 6))
+        m.fix = 58; a, b = (sd * .17, -.20, .66), (sd * .325, -.14, .60); can(m, a, b, .055, OIL_L, PLAIN, 6); m.fix = 55; rod(m, b, T(.71), .016, BRASS, PLAIN, 4)
+        m.fix = 53; can(m, B(-.03, .45, 1.75), (sd * .165, .225, 1.85), .036, ALLOY, PLAIN, 6)
+        # 發動機架的鋼管和腳座
+        m.fix = 61; foot = (sd * .285, crank(1.5) - .02, 1.50);
+        for p, q, r in ((foot, (sd * .345, -.10, .03), .019), ((sd * .22, crank(.95) - .03, .95), (sd * .33, -.40, .03), .019), ((sd * .335, -.12, .50), (sd * .345, .17, .03), .016)): rod(m, p, q, r, STEEL, n=5, ends=(False, True))
+        block(m, (.10, .08, .12), (sd * .25, crank(1.5) - .02, 1.50), OIL_L, PLAIN)
+    # V 形中間的進氣總管：從中間冷卻器往前走，前端收小
+    def duct(z, w, y0, y1): c = crank(z); return [(sx * w * a, c + y, z) for sx, a, y in ((1, 1, y0), (1, 1, y1 - .025), (1, .6, y1), (-1, .6, y1), (-1, 1, y1 - .025), (-1, 1, y0))]
+    shape(m, [duct(.56, .095, .33, .47), duct(.82, .075, .34, .475), duct(1.60, .070, .35, .47), duct(1.68, .045, .36, .44)], ALLOY, 56, inner=ins, crease=.9, skip=down)
+    front(m); blower(m)
 
 def front(m):
-    """螺旋槳掉了以後看到的：減速齒輪箱、輸出軸、兩排凸輪軸蓋的前端、冷卻水管"""
-    m.fix = 60; n = 9
-    def disc(z, r): return [(r * math.cos((i + .5) / n * math.tau), r * math.sin((i + .5) / n * math.tau), z) for i in range(n)]
-    shape(m, [disc(1.87, .20), disc(1.93, .20), disc(1.95, .165), disc(1.99, .15), disc(2.0, .075), disc(2.075, .07)], lambda k, *_: STEEL_L if k > 3 else ALLOY if k % 2 else mul(ALLOY, .82), 60, STL, inner=range(-1, 9))
-    for i in range(4): a = (i + .5) / 4 * math.tau; block(m, (.03, .03, .03), (.182 * math.cos(a), .182 * math.sin(a), 1.935), STEEL_L, PLAIN)
-    for sd in (-1, 1): block(m, (.10, .09, .06), (sd * .15, .20, 1.91), BLACK, PAINT, rot=(0, 0, -sd * .52)); rod(m, (sd * .2, -.12, 1.90), (sd * .12, -.21, 1.93), .022, COPPER, PLAIN, 5)
+    """前端：橡實形的減速齒輪箱（黑漆、一圈螺栓）和輸出軸"""
+    n = 9
+    def disc(z, r, y=0., k=1.): return [(r * math.cos((i + .5) / n * math.tau), y + r * k * math.sin((i + .5) / n * math.tau), z) for i in range(n)]
+    shape(m, [disc(1.77, .235, -.10, 1.1), disc(1.825, .230, -.095, 1.1), disc(1.93, .180, -.01), disc(1.957, .135), disc(1.995, .130), disc(1.997, .075), disc(2.075, .07)], lambda k, *_: (OIL_L, OIL, OIL_L, STEEL_L, ALLOY, STEEL_L, STEEL_L)[max(k, 0)], 60, inner=range(-1, 10), hide=(-1,))
+    for i in range(n): a = i / n * math.tau; nut(m, (.155 * math.cos(a), .155 * math.sin(a), 1.945), (0, 0, 1), r=.014)
 
 def blower(m):
-    """斷面：梅林 60 系列的尾端。兩級增壓器的蝸殼、齒輪箱、中間冷卻器、曲軸箱、左右汽缸體的後端、發動機架的鋼管"""
-    m.fix = 61; n = 10
-    def disc(z, r, y=-.24): return [(r * math.cos((i + .5) / n * math.tau), y + r * math.sin((i + .5) / n * math.tau), z) for i in range(n)]
-    shape(m, [disc(.44, .27), disc(.36, .28), disc(.33, .235), disc(.27, .25), disc(.21, .24), disc(.18, .17), disc(.12, .15), disc(.12, .10), disc(.16, .08)], lambda k, *_: (ALLOY, STEEL_L, ALLOY, mul(ALLOY, 1.1), STEEL, ALLOY, STEEL_L, SOOT, SOOT)[min(max(k, 0), 8)], 61, STL, inner=range(-1, 10))
-    block(m, (.34, .13, .16), (0, .10, .34), ALLOY, PAINT); block(m, (.30, .03, .12), (0, .18, .33), STEEL, STL)              # 中間冷卻器
-    for sd in (-1, 1):
-        block(m, (.15, .22, .06), (sd * .22, .13, .42), BLACK, PAINT, rot=(0, 0, -sd * .52)); block(m, (.13, .05, .08), (sd * .275, .225, .42), BLACK, PLAIN, rot=(0, 0, -sd * .52))     # 汽缸體與凸輪軸蓋
-        rod(m, (sd * .34, .18, .42), (sd * .30, .20, .05), .02, STEEL, n=5); rod(m, (sd * .34, -.34, .42), (sd * .31, -.27, .05), .02, STEEL, n=5); rod(m, (sd * .33, .16, .40), (sd * .32, -.28, .08), .016, STEEL, n=5)
-    rod(m, (-.10, -.10, .22), (-.19, .07, .30), .03, COPPER, PLAIN, 6); rod(m, (.16, -.12, .22), (.24, .03, .36), .022, COPPER, PLAIN, 6); rod(m, (.05, -.44, .24), (.16, -.60, .36), .02, BRASS, PLAIN, 5)
+    """後端：兩級增壓器的蝸殼一前一後、上面的中間冷卻器、往上吸氣的化油器彎管、滑油箱"""
+    n = 9; Y = -.29
+    def disc(z, r, y=Y): return [(r * math.cos((i + .5) / n * math.tau), y + r * math.sin((i + .5) / n * math.tau), z) for i in range(n)]
+    shape(m, [disc(.62, .18), disc(.56, .245), disc(.47, .25), disc(.42, .195), disc(.36, .235), disc(.27, .24), disc(.23, .18), disc(.13, .12), disc(.131, .095), disc(.17, .08)], lambda k, *_: (ALLOY, STEEL_L, ALLOY, ALLOY, STEEL_L, ALLOY, mul(ALLOY, 1.1), STEEL_L, SOOT, SOOT)[min(max(k, 0), 9)], 61, inner=range(-1, 13), crease=.8, hide=(-1,))
+    for i in range(6): a = (i + .5) / 6 * math.tau; nut(m, (.212 * math.cos(a), Y + .212 * math.sin(a), .25), (0, 0, -1), r=.014)
+    # 中間冷卻器：方箱、上下蓋、散熱片；一邊是第二級出口接上來的彎管，另一邊是冷卻水管
+    m.fix = 56; block(m, (.21, .15, .17), (0, .065, .47), ALLOY, PLAIN); block(m, (.25, .025, .21), (0, .15, .47), STEEL_L, PLAIN); block(m, (.25, .025, .21), (0, -.01, .47), STEEL_L, PLAIN)
+    block(m, (.17, .10, .15), (0, -.05, .48), mul(ALLOY, .9), PLAIN)
+    for x in (-.06, 0, .06): slab(m, [(x + .010, .01, .381), (x - .010, .01, .381), (x - .010, .135, .381), (x + .010, .135, .381)], .004, STEEL, 61, inner=True, face=True)
+    m.fix = 53; rod(m, (-.15, -.20, .32), (-.15, .03, .40), .034, COPPER, PLAIN, 6); rod(m, (-.15, .03, .40), (-.09, .10, .44), .034, COPPER, PLAIN, 5); rod(m, (.10, .10, .42), (.20, -.16, .24), .020, COPPER, PLAIN, 5)
+    m.fix = 61; rod(m, (0, Y - .02, .14), (0, Y - .20, .12), .080, ALLOY, PLAIN, 7); block(m, (.19, .13, .15), (0, -.555, .14), OIL_L, PLAIN); block(m, (.13, .16, .12), (0, -.69, .15), ALLOY, PLAIN)
+    block(m, (.40, .15, .78), (0, -.665, .72), STEEL, PLAIN, taper=.9)
 
 # ---------- 機身中段 ----------
 def keel(k): return lambda x, y, s: y - table(BODY, s)[1] - k
@@ -537,7 +596,7 @@ def tub(s):
 
 def hull_mid():
     m = Craft('spitfire_hull'); g, gt, gf, gi = 33, 40, 165, 52; F = FUSE.polys; cams = [rough(lambda x, y, s, f=f: f(x, y, -s), .02) for f in CAMO[1:3]]
-    st = [.005, .93, PIT[0] - .001, PIT[0], 1.40, PIT[1], PIT[1] + .001, PIT[2], PIT[2] + .001, 3.48, JOINT - .005]; R = [tub(s) for s in st]; a, b = R[0], R[-1]
+    st = [.0005, .93, PIT[0] - .001, PIT[0], 1.40, PIT[1], PIT[1] + .001, PIT[2], PIT[2] + .001, 3.48, JOINT - .0005]; R = [tub(s) for s in st]; a, b = R[0], R[-1]
     R = [inset(a, .86, .86, -.2, .07), inset(a, .92, .915, -.2, 0)] + R + [inset(b, .88, .90, -.09, 0), inset(b, .80, .82, -.09, -.13)]; last = len(R) - 1
     def look(k, x, y, s, n):
         if k in (-1, 0, last, last - 1): return INSIDE
@@ -689,12 +748,14 @@ def canopy(m):
     for sd in (-1, 1):
         a, b, c, d = [(sd * x, y, z) for x, y, z in FOOT]
         for p, q, r in ((a, b, .015), (d, c, .015), (a, d, .015)): rod(m, p, q, r, FRAME, PLAIN, 4)
+        for p, q in ((a, d), (d, c)): r = [p, q, *((sd * min(abs(x), half(-z, y - .055) - .012), y - .055, z) for x, y, z in (q, p))]; slab(m, r if sd > 0 else r[::-1], .006, mul(FRAME, .8), g)       # 窗框腳到蒙皮之間的裙板
         rod(m, (sd * .322, SILL + .005, -1.42), (sd * .315, SILL + .005, -1.90), .017, FRAME, PLAIN, 4); rod(m, (sd * (half(1.93, SHELF) + .004), SHELF, -1.93), (sd * (half(2.27, SHELF) + .004), SHELF, -2.27), .013, FRAME, PLAIN, 4)
         for s in (1.04, 1.30): dot(m, FUSE, (sd * .30, .32 - (s - 1.02) * .22, s), STEEL_L, 33, .010, base=.004)
     rod(m, (-.09, .400, -.955), (.09, .400, -.955), .017, FRAME, PLAIN, 4); rod(m, (-.11, .605, -1.262), (.11, .605, -1.262), .015, FRAME, PLAIN, 4)
+    slab(m, [(-.09, .400, -.955), (-.09, .33, -.955), (.09, .33, -.955), (.09, .400, -.955)], .006, mul(FRAME, .8), g)
+    lip = [FOOT[1]] + hood(1.255, 0, LEAN)[3:5]; slab(m, [(-x, y, z) for x, y, z in lip] + lip[::-1], .008, FRAME, g)          # 正面玻璃上緣到弓架頂之間的封板
     m.fix = g; rod(m, (0, .635, -1.26), (0, .715, -1.265), .010, STEEL, PLAIN, 4)                                   # 後照鏡：圓的，鏡面朝後
     shape(m, [[(r * math.cos(a), .755 + r * math.sin(a), z) for a in ((i + .5) / 8 * math.tau for i in range(8))] for z, r in ((-1.235, .025), (-1.25, .050), (-1.275, .052), (-1.276, .043))], lambda k, *_: rgb(0xb8cfce) if k > 2 else mul(GREEN, .85), g)
-    lug(m, FUSE, (0, .4, 1.0), (.03, .12, .02), STEEL, 33)
 
 def glass():
     """只有玻璃：風擋三片（正面是防彈玻璃，厚）、滑動罩、後面固定的一片。鏤空的網點每片都一樣，隔著前面那片看不到後面那片的背面，所以只做外面"""
@@ -702,7 +763,9 @@ def glass():
     def sheet(rows, thick, t=1.): plate(m, soup(rows, thick, wrap=False)[0], [], tint, g, gap=0., tone=t, rims=True)
     sheet([hood(s, 0, l) for s, l in ((1.305, LEAN), (1.42, LEAN * .7), (1.60, .15), (1.885, 0))], .008); sheet([deck(s, .002) for s in (1.94, 2.10, 2.262)], .008, .92)
     a, b, c, d = FOOT; M = lambda p, sd: (p[0] * sd, p[1], p[2]); slab(m, [M(a, 1), M(b, 1), M(b, -1), M(a, -1)], .03, GLASS_L, g)
-    for sd in (-1, 1): e = (.235, .45, -1.33); f = (.175, .55, -1.285); sheet([[M(q, sd) for q in (a, d, c)], [M(q, sd) for q in (b, f, e)]], .008, 1.08)
+    bow = hood(1.255, 0, LEAN); mix = lambda p, q, t: tuple(i + (j - i) * t for i, j in zip(p, q))                    # 側面玻璃的後緣照弓架的中心線走，壓在框底下才不會透縫
+    rows = [(a, d, bow[0])] + [(mix(a, b, t), mix(mix(a, b, t), q, .5), q) for t, q in ((.42, bow[1]), (.80, bow[2]), (1, bow[3]))]
+    for sd in (-1, 1): sheet([[M(q, sd) for q in r] for r in rows], .008, 1.08)
     return m
 
 # ---------- 主翼 ----------
@@ -834,7 +897,7 @@ def tail_depth(p): d = table(TPLAN, min(abs(p.x), 1.605))[1] + p.z; return .025 
 
 def tail():
     m = Craft('spitfire_tail'); g, gfin, grud, gs, ge, gi = 14, 28, 19, 25, 45, 57; F = FUSE.polys
-    a = shrunk(JOINT + .005); shape(m, [inset(a, .80, .82, -.09, .13), inset(a, .88, .90, -.09, 0), a, shrunk(5.70), shrunk(6.185)], lambda k, *_: INSIDE if k < 1 else BARE if k == 1 else GAP, g, inner=(-1, 0, 1), crease=.8)
+    a = shrunk(JOINT + .0005); shape(m, [inset(a, .80, .82, -.09, .13), inset(a, .88, .90, -.09, 0), a, shrunk(5.70), shrunk(6.185)], lambda k, *_: INSIDE if k < 1 else BARE if k == 1 else GAP, g, inner=(-1, 0, 1), crease=.8)
     m.fix = gi
     for x, y in ((-.13, .18), (.13, .18), (-.11, -.36), (.11, -.36)): block(m, (.05, .05, .10), (x, y, -JOINT - .06), SPAR, STL)
     block(m, (.34, .03, .03), (0, -.02, -JOINT - .09), SPAR, PLAIN); rod(m, (-.05, -.05, -JOINT - .13), (-.07, -.08, -JOINT + .02), .008, STEEL_L); rod(m, (.05, -.05, -JOINT - .13), (.05, -.02, -JOINT + .03), .008, STEEL_L)
