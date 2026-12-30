@@ -7,7 +7,7 @@ class_name Allies
 const KITS := {
 	"sherman": [["hull", "sherman_hull", "", Vector3.ZERO], ["eng", "sherman_eng", "hull", Vector3.ZERO], ["trkL", "sherman_trkL", "hull", Vector3.ZERO], ["trkR", "sherman_trkR", "hull", Vector3.ZERO],
 		["trunk", "sherman_trunk", "eng", Vector3.ZERO], ["tur", "sherman_tur", "hull", Vector3(0, 1.95, 0)], ["gun", "sherman_gun", "tur", Vector3(0, 0.285, 0.7)],
-		["mg", "sherman_mg", "tur", Vector3.ZERO], ["hatch", "sherman_hatch", "tur", Vector3.ZERO]],
+		["mg", "sherman_mg", "tur", Vector3.ZERO], ["hatch", "sherman_hatch", "tur", Vector3.ZERO]],      # 艙門打開的樣子是 sherman_hatch_open，原點相同，直接換
 	"churchill": [["hull", "churchill_hull", "", Vector3.ZERO], ["eng", "churchill_eng", "hull", Vector3.ZERO], ["trkL", "churchill_trkL", "hull", Vector3.ZERO], ["trkR", "churchill_trkR", "hull", Vector3.ZERO],
 		["trunk", "churchill_trunk", "eng", Vector3.ZERO], ["mg", "churchill_mg", "hull", Vector3(0.31, 1.33, 2.1)], ["tur", "churchill_tur", "hull", Vector3(0, 1.68, 0.18)], ["gun", "churchill_gun", "tur", Vector3(0, 0.36, 0.78)],
 		["hatch", "churchill_hatch", "tur", Vector3.ZERO]],      # 艙門打開的樣子是 churchill_hatch_open，原點相同，直接換
@@ -24,7 +24,7 @@ const KITS := {
 const LIFT := {"sherman": 25.0, "churchill": 20.0}        # 主砲最多抬高幾度（史實）
 ## 主砲最多往下幾度：[離正前方幾度以內, 幾度]。再低砲管會碰到翹起的履帶、引擎蓋或車尾掛的東西
 const DROP := {"sherman": [[180.0, 10.0]], "churchill": [[15.0, 12.0], [40.0, 10.0], [130.0, 12.0], [180.0, 5.0]]}
-const PART := {"hull": "車體", "eng": "引擎", "trkL": "左履帶", "trkR": "右履帶", "tur": "砲塔", "gun": "主砲", "mg": "機槍", "hatch": "車長艙門", "crew": "車長", "trunk": "涉水筒",
+const PART := {"hull": "車體", "eng": "引擎", "trkL": "左履帶", "trkR": "右履帶", "tur": "砲塔", "gun": "主砲", "mg": "機槍", "hatch": "車長艙門", "trunk": "涉水筒",
 	"wingL": "左主翼", "wingR": "右主翼", "tail": "機尾", "prop": "螺旋槳", "glass": "座艙罩",
 	"bagF": "布囊前段", "bagA": "布囊後段", "finL": "左尾翼", "finR": "右尾翼", "finB": "下尾翼", "rig": "吊索", "ballast": "壓載沙包",
 	"balPit": "沙包固定座", "balGas": "氫氣鋼瓶", "balMat": "鋪地帆布與器材"}
