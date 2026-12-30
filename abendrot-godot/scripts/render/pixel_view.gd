@@ -83,7 +83,7 @@ func add_sun() -> DirectionalLight3D:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 60.0
 	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 0.6
+	sun.shadow_normal_bias = 1.0       # 0.6 時大片弧面近看會有一排排小三角形暗點（自己遮到自己）；再大就只是少掉細部陰影，2.0 整台變平
 	sun.light_cull_mask = Gfx.LAYER_COLOR
 	world.add_child(sun)
 	sun.look_at_from_position(Gfx.SUN * 50.0, Vector3.ZERO)
