@@ -111,7 +111,7 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 			Sound.i.missile(at)
 			_rounds.append({"look": "rocket", "p": at, "v": dir * 40.0, "t": 0.0, "size": 0.9})
 		"missile":                 # 大型導彈：整枚從架上飛走，架子放下來再裝一枚
-			Gunfire.lob(fx, at, dir, "coast")
+			Gunfire.lob(fx, at, dir, "how")
 			Sound.i.missile(at)
 			Sound.i.artillery(at, 1.3)
 			_rounds.append({"look": "rocket", "p": at, "v": dir * 40.0, "t": 0.0, "size": 2.0})

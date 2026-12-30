@@ -13,6 +13,8 @@ extends RefCounted
 
 enum {MG, AUTO, LIGHT, MEDIUM, HEAVY}
 
+const COAST := 1.5               # 15 公分海岸砲的火有多大（見 coast_blast.gd）
+const RAIL := 2.2                # 28 公分列車砲
 const GREY := Color(0.64, 0.6, 0.52)
 const PALE := Color(0.78, 0.75, 0.68)
 const FLAME := Color(1, 0.62, 0.2)
@@ -185,9 +187,9 @@ static func bomb_fall(fx: Fx, p: Vector3, v: Vector3, size: float, dt: float) ->
 	d.stretch = 2.6
 	d.fade = false
 
-## 這種曲射武器開火長什麼樣（lob() 的 kind）：迫擊砲 mort、榴彈砲 how、海岸砲與 28 公分列車砲 coast。s＝單位規格表
+## 這種曲射武器開火長什麼樣（lob() 的 kind）：迫擊砲 mort、榴彈砲 how、海岸砲 coast、28 公分列車砲 rail。s＝單位規格表
 static func lob_style(s: Dictionary) -> String:
-	return "coast" if s.get("mode", "") == "coast" or s.get("blast", false) else ("mort" if s.get("mode", "") == "mort" else "how")
+	return "rail" if s.get("blast", false) else "coast" if s.get("mode", "") == "coast" else ("mort" if s.get("mode", "") == "mort" else "how")
 
 ## 火箭、飛彈飛行中，每幀叫一次：彈尾一直燒，白煙比砲彈粗
 static func rocket_trail(fx: Fx, p: Vector3, dir: Vector3, step: float, dt: float) -> void:
@@ -230,7 +232,7 @@ static func ground(fx: Fx, p: Vector3, dir: Vector3, t: int) -> void:
 			if t == HEAVY:
 				_ring(fx, p, 14, 8.0, 0.55, 0.45)
 
-## 曲射砲開火。kind：mort 迫擊砲、how 榴彈砲、coast 海岸砲與列車砲
+## 曲射砲開火。kind：mort 迫擊砲、how 榴彈砲、coast 海岸砲、rail 列車砲
 static func lob(fx: Fx, at: Vector3, dir: Vector3, kind: String) -> void:
 	var ground := Vector3(at.x, Gfx.height(at.x, at.z), at.z)
 	if kind == "mort":             # 迫擊砲：砲口往上「噗」一口煙，砲座周圍一小圈塵
@@ -242,7 +244,13 @@ static func lob(fx: Fx, at: Vector3, dir: Vector3, kind: String) -> void:
 		_ring(fx, ground, 8, 4.0, 0.4, 0.4)
 		fx.light(at, 2.2)
 		return
-	var k := 1.45 if kind == "coast" else 1.05
+	if kind == "coast" or kind == "rail":      # 海岸砲、列車砲：整套另外做（fx/coast_blast.gd）
+		var big := RAIL if kind == "rail" else COAST
+		CoastBlast.fire(fx, at, dir, ground, big)
+		fx.jolt(at, 0.6 * big)
+		fx.light(at, 12.0)
+		return
+	var k := 1.05
 	fx.jolt(at, 0.6 * k)             # 重砲開火連地都在震，70 公尺外才感覺不到
 	var side := dir.cross(Vector3.UP)
 	side = side.normalized() if side.length() > 0.01 else Vector3.RIGHT

@@ -588,5 +588,9 @@
     - 第二輪的節奏照第五輪改回來：下船 `WALK` 3 公尺／秒、`OUT` 2.4，第二輪一命中（`NavalSupport.WATCH` 1.2 秒）就交還鏡頭。
     - 無線電 15 句；上一句沒講完，下一句排隊等（`LandingRadio._queue`）。新的一句 `loading`：羅德尼號說明為什麼第二輪只有俾斯麥號打。
     - 英文語音：Qwen3-TTS 的 VoiceDesign 不管怎麼描述英國人，念出來都是美國腔（`workbench/tools/voice_accent.py` 查得出來）。羅德尼號改用 Kokoro 的英國男聲做範本，再用 Qwen3-TTS Base 沿用，五組都判定是英格蘭腔。
+  - **2026-12-30 第八輪**（主人：「岸防砲開火特效太陽春了要做好」「德文 英文（美國腔 英國腔）這三種要讓我分開選」）
+    - 新檔 `scripts/fx/coast_blast.gd`（`CoastBlast`）：海岸砲、列車砲的砲口火，用戰艦主砲那種火雲（粒子種類 4），一發 88 顆粒子。`Gunfire.lob()` 收到 `"coast"` 就交給它，所以戰場、百科、開場都一起換；重榴彈砲維持原本那套。
+    - 開場的 `_beacon()`（一團星形的光）拿掉，換成 `LandingFire._flash()`：同一套火，以鏡頭為中心等比例挪到霧前面、縮小再畫，畫面上的位置、大小、動法都不變；超過 260 公尺再照距離放大。整座砲被地形擋住的一樣不畫。
+    - 工作台的語音工具改成三種語言各自一組聲音：`voice_say.py`、`voice_cut.py`、`voice_fit.py` 都認得 `de`／`gb`／`us`，`voice_fit.py` 的卡司可以寫 `de_a+gb_b+us_c`。
   - 測試：`tests/landing-scene.gd` 加 `--case=navy`（隨機挑目標、背景的艦砲）、`--case=story`（戰場曲什麼時候進來、砲彈落點、鏡頭不跟著砲彈跑、砲聲與爆炸聲有沒有跟著火光、近失彈後的耳鳴、岸砲拍不拍得到、對話、合併繪製）；`tests/ruins.gd` 多查場景物件有沒有多畫。
   - 未測試：手機實機的幀數與觀感。

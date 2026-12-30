@@ -493,6 +493,37 @@ func do_gun_lay() -> void:
 func _lay_shot(at: Vector3, ahead: Vector3, side: Vector3, k: float) -> void:
 	_film((at + side * 24.0 + ahead * 4.0 + Vector3(0, 7, 0)).lerp(at + side * 48.0 - ahead * 14.0 + Vector3(0, 16, 0), k), (at + ahead * 2.0 + Vector3(0, 3, 0)).lerp(at + ahead * 17.0 + Vector3(0, 26, 0), k), lerpf(34.0, 61.0, k))
 
+## 瓦勒岬的海岸砲齊射：鏡頭在最近那一門的側前方，看得到砲口的火和旁邊那幾門
+func do_coast_fire() -> void:
+	_clear()
+	var guns: Array = bt.combat.units.filter(func(x: Unit) -> bool: return str(x.data.get("eid", "")) == "m272")
+	guns.sort_custom(func(a: Unit, b: Unit) -> bool: return a.pos.x < b.pos.x)
+	var u: Unit = guns[int(OS.get_environment("GUN")) if OS.has_environment("GUN") else 1]
+	var ahead := Vector3(sin(u.yaw), 0, cos(u.yaw))
+	var side := Vector3(ahead.z, 0, -ahead.x) * (signf(OS.get_environment("SIDE").to_float()) if OS.has_environment("SIDE") else 1.0)
+	_stand(u.pos.x - ahead.x * 60.0, u.pos.z - ahead.z * 60.0)      # 座機在砲的後面，不會入鏡
+	for x: Unit in guns:
+		x.wake()
+	var wait := {}
+	for i in guns.size():
+		wait[guns[i]] = 36 + 7 * i
+	for i in 30 + 180:
+		if i == 30:
+			_roll("coast_fire")
+		_film(u.pos + side * 21.0 + ahead * 19.0 + Vector3(0, 6.5, 0), u.pos + ahead * 5.0 + Vector3(0, 3.6, 0), 50.0)
+		for x: Unit in guns:
+			if i == int(wait[x]) + 30:
+				var b: EnemyAI.Brain = bt.ai.brain(x)
+				var m := b.muzzle.global_position
+				var dir := GunLay.bore(b.muzzle)
+				var to := x.pos + Vector3(sin(x.yaw), 0, cos(x.yaw)) * 420.0
+				bt.ai.rockets.lob(x, m, dir, Vector3(to.x, 0.0, to.z), 6.0, true, 0.0, 0.0)
+				x.recoil = 1.0
+				Sound.i.artillery(m, 1.6)
+				Gunfire.lob(bt.fx, m, dir, "coast")
+		await process_frame
+	bt.rig.set_process(true)
+
 ## 大黃蜂過來打座機。鏡頭拉遠，慢慢跟著它轉
 func do_hornet() -> void:
 	await _field()

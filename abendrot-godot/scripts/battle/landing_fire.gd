@@ -15,6 +15,8 @@ const RISK := {true: 0.23, false: 0.085}     # 第四發打中座機那艘船的
 const HIT := 5.0                 # 落在船多近算中彈
 const WIDE := 0.6                # 砲彈畫多粗（同 battle/rockets.gd：爆風越大越粗）
 const TALL := 5.0                # 砲口往上幾公尺還看得到就算看得到：砲廓頂和火光的高度
+const CLEAR := 200.0             # 多遠以內不會被霧蓋掉
+const SHOWN := 260.0             # 超過這個距離，砲口的火照距離放大，畫面上才不會越來越小
 const MORTAR := 0.8              # 四周落彈從畫面上方掉下來要幾秒
 
 ## 空中的一發
@@ -197,8 +199,7 @@ func _bang(r: Round) -> void:
 	_lay(r)
 	var dir := (r.at(0.01) - r.from).normalized()
 	var fx: Fx = landing.battle.fx
-	Gunfire.lob(fx, r.from, dir, "coast")
-	_beacon(fx, r.from, dir)
+	_flash(fx, r.from, dir)
 	r.gun.recoil = 1.0
 	Sound.i.play("rf", 0.85, 0.6)
 	Sound.i.play("xboom", 0.5, 0.7)
@@ -206,25 +207,19 @@ func _bang(r: Round) -> void:
 		first = 0.0
 		landing.battle.combat.announced.emit("瓦勒岬海岸砲正在打登陸艇")
 
-## 幾百公尺外，照實際大小畫的火光只剩幾個像素，還會被砲廓自己擋住、被霧蓋掉：補一團大的，沿著視線挪到霧前面，畫面上還是在砲口那裡，一眼就看得到是哪裡開火。
+## 砲口的火。和戰場上同一套（fx/coast_blast.gd），只是幾百公尺外會被霧蓋掉、又只剩一點點大：以鏡頭為中心，整團等比例挪到霧前面來畫，畫面上的位置、大小、動法都不變，再放大一點。
 ## 整座砲都被地形擋住的不畫（不然火光會貼在懸崖上）
-func _beacon(fx: Fx, at: Vector3, dir: Vector3) -> void:
+func _flash(fx: Fx, at: Vector3, dir: Vector3) -> void:
 	var eye: Vector3 = landing.battle.view.camera.global_position
 	for i in range(1, 40):
 		var q := eye.lerp(at + Vector3(0, TALL, 0), i / 40.0)
 		if q.y < Gfx.height(q.x, q.z):
 			return
-	var away := minf(at.distance_to(eye) - 9.0, 240.0)
-	var big := away * 0.02
-	var p := eye + (at - eye).normalized() * away + Vector3(0, big * 0.3, 0)
-	fx.dot(p, Vector3.ZERO, big * 3.2, Color(1, 0.86, 0.5), 0.14, 1).fade = false
-	for i in 7:
-		fx.dot(p + dir * randf_range(0.0, 1.6) * big, dir * randf_range(4.0, 14.0) + Vector3(0, randf_range(0.5, 3.0), 0), big * randf_range(0.7, 1.3), Color(1, randf_range(0.5, 0.72), 0.2), randf_range(0.2, 0.42), 3)
-	for i in 8:
-		var d := fx.dot(p + dir * randf_range(0.2, 2.2) * big, dir * randf_range(1.0, 5.0) + Vector3(0.6, randf_range(0.6, 2.0), 0), big * randf_range(0.5, 0.9), Color(0.7, 0.66, 0.6, 0.9), randf_range(1.6, 2.6), 0)
-		d.grow = 1.2
-		d.drag = 1.2
-		d.delay = 0.12
+	var far := at.distance_to(eye)
+	var near := minf(1.0, CLEAR / far)
+	var ground := Vector3(at.x, Gfx.height(at.x, at.z), at.z)
+	CoastBlast.fire(fx, eye.lerp(at, near), dir, eye.lerp(ground, near), Gunfire.COAST * near * maxf(1.0, far / SHOWN))
+	fx.light(at, 12.0)
 
 ## 第一發：落在座機和隔壁的船中間
 func _short(at: Vector3) -> void:

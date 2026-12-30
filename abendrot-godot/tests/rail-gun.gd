@@ -213,7 +213,7 @@ func _fire() -> void:
 	for seen: bool in [true, false]:
 		var miss := []
 		var gaps := []
-		for i in 12:
+		for i in 60:                   # 每一發的偏離差很多（1～35 公尺），打太少發平均會亂跳
 			n = gun.shots
 			gun.reload = 0.0
 			await _run_for(80.0, func() -> bool:
