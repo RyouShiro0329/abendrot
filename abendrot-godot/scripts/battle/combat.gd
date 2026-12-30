@@ -18,7 +18,7 @@ signal hit(unit: Unit)
 var last_hit := {}
 
 const SHOCK := 0.12                  # 打在外掛部位的傷害，另外有這麼多會傳到車體
-const STATIC_ARMOR := "agkqryoj"     # 這些種類的車體不分正面側面，一律用部位自己的裝甲值
+const STATIC_ARMOR := "agkqryojf"    # 這些種類的車體不分正面側面，一律用部位自己的裝甲值
 
 var fx: Fx
 var map: GameMap
@@ -54,11 +54,17 @@ func _process(dt: float) -> void:
 		burning.append(player)
 	for w in burning:
 		if is_instance_valid(w) and w.burn_tick(dt):
-			var hull := w.hull()
-			var c := (hull.center() if hull else w.pos + Vector3(0, 1, 0)) + Vector3(randf_range(-0.6, 0.6), 0.3, randf_range(-0.8, 0.8))
+			var c := ember(w) + Vector3(randf_range(-0.6, 0.6), 0.3, randf_range(-0.8, 0.8))
 			fx.smoke(c, 1, 1.3 * minf(1.0, w.burn / 8.0 + 0.3), Fx.SMOKE, 2.8)
 			if w.burn > 4.0 and randf() < 0.5:
 				fx.fire(c, 0.6)
+
+## 殘骸從哪裡悶燒冒煙：車體中心；整座垮掉的建築是瓦礫堆的頂端（fx/collapse.gd 記的）
+func ember(w: Unit) -> Vector3:
+	if w.has_meta("ember"):
+		return w.get_meta("ember")
+	var hull := w.hull()
+	return hull.center() if hull else w.pos + Vector3(0, 1, 0)
 
 func _later(sec: float, f: Callable) -> void:
 	get_tree().create_timer(sec, false).timeout.connect(f)
@@ -104,6 +110,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	if not p.alive and u.alive and not u.is_player:
 		p = u.hull()
 	u.wake()
+	u.struck = dir
 	var ca := clampf(-n.dot(dir), 0.12, 1.0)          # 入射角越斜，等效裝甲越厚
 	var wall := Pierce.masonry(p)
 	var result := Pierce.judge(pen, _armor(p, n), ca, wall, blunt)
@@ -192,6 +199,8 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 			break_part(p, dir)
 		if u.alive and u.hull().hp <= 0.0:
 			break_part(u.hull(), dir)
+	elif p.hp <= 0.0 and p.main and Bunkers.stands(u):
+		cave_in(u)                               # 失去戰力但還站著的碉堡：繼續轟，牆撐不住了照樣垮
 	elif p.hp <= 0.0 and p.kind != "":
 		break_part(p, dir, true)
 	if u.is_player:
@@ -229,6 +238,7 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null, 
 	if t == null or not is_instance_valid(t):
 		return 0.0
 	var was_alive := t.alive
+	t.struck = t.pos - at
 	if t.is_player and was_alive:
 		stats.hit_by(src)                          # 要在扣血之前記：這一下可能就把座機打掉了
 	var any := false
@@ -286,6 +296,7 @@ func _detach(p: Part, mi: MeshInstance3D, vel: Vector3) -> void:
 	if p.unit.is_player:
 		_tear(p, mi, vel)
 		return
+	p.unit.unhook(mi)
 	for c in mi.get_children():
 		if c is StaticBody3D:
 			p.unit.hit_rids.erase(c.get_rid())
@@ -336,14 +347,37 @@ func _come_off(p: Part, vel: Callable) -> void:
 		for m in q.meshes.duplicate():
 			_detach(q, m, vel.call())
 
-## 還架著砲的砲架：燒黑、卡死在原地，不再擋砲彈（後面的砲、控制櫃才打得到）
-func _seize(p: Part) -> void:
-	p.set_burn(0.85)
+## 還架著砲的砲架、整間的附屋：燒黑、卡死在原地，不再擋砲彈（後面的砲、控制櫃、發電機才打得到）
+func _seize(p: Part, burn := 0.85) -> void:
+	p.set_burn(burn)
 	for m in p.meshes:
 		for b in m.get_children():
 			if b is StaticBody3D:
 				p.unit.hit_rids.erase(b.get_rid())
 				b.queue_free()
+
+const FLING := 9.0               # 天線被打飛的那一角落在離中心幾公尺外
+
+## 裝在座上的大天線：整件飛出去會插進旁邊的牆，也不合理。鎖住俯仰軸的插銷斷了，沿自己的轉軸倒下去、燒黑留在原地；標成 chip 的那一角打飛，挑一個沒有房子的方向，落在圍牆外面。
+## 資料的 slump＝[轉哪個節點, 倒到幾度, 幾秒]（tools/import_buildings.gd）；倒下去會不會撞到別的由 tools/blender/check_radar.py 檢查，那一角落在哪由 tests/radar-set.gd 檢查
+func _slump(p: Part, out: Vector3) -> void:
+	for q: Part in p.unit.parts.values():
+		var to := ((q.center() - p.unit.pos) * Vector3(1, 0, 1)).normalized()
+		if q != p and not q.main and out.dot(to) > 0.35:
+			var side := out.slide(to)
+			out = side.normalized() if side.length() > 0.05 else to.cross(Vector3.UP)
+	for m in p.meshes:
+		if is_instance_valid(m) and m.get_meta("bit", "") == "chip":
+			var at := m.global_transform * m.get_aabb().get_center()
+			var up := randf_range(4.0, 6.0)
+			var air := (up + sqrt(up * up + 2.0 * Debris.G * maxf(0.0, at.y - p.unit.pos.y))) / Debris.G
+			var way := (p.unit.pos + out * FLING - at) / air
+			_detach(p, m, Vector3(way.x, up, way.z))
+	_seize(p, 0.7)
+	var how: Array = p.info.slump
+	var node := p.unit.get_node_or_null(how[0]) as Node3D
+	if node:
+		node.create_tween().tween_property(node, "rotation:x", deg_to_rad(how[1]), how[2]).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 ## 部位被打掉。依部位種類決定後果：腿斷裂、風扇墜落、履帶斷、彈藥殉爆、裝甲板脫落、砲塔癱瘓或殉爆、火箭莢艙殉爆、引擎起火…
 func break_part(p: Part, dir: Vector3, quiet := false) -> void:
@@ -360,7 +394,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 	var out := c - u.pos
 	out.y = 0.0
 	out = out.normalized() if out.length() > 0.01 else Vector3(dir.x, 0, dir.z).normalized()
-	var vel := func() -> Vector3: return out * randf_range(2, 5) + Vector3(randf_range(-1, 1), randf_range(4, 7), randf_range(-1, 1))
+	var vel := func() -> Vector3: return u.toss(p, out)
 	fx.splinter(c, 8, _tone(u), 5.0)
 	Sound.i.rubble(c)
 	fx.sparks(c, 14, out)
@@ -412,10 +446,11 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		shaken.emit(0.3)
 		if not quiet:
 			noted.emit(c, p.label + " 斷裂　無法移動", "r")
-	elif p.flag("fuel_tank"):
-		for m in p.meshes.duplicate():
-			_detach(p, m, vel.call())
-		fx.boom(c, 2.4)
+	elif p.flag("fuel_tank"):                         # 整座炸開，火球在 fx/collapse.gd
+		if not (u.alive and Bunkers.blows(u)):
+			for m in p.meshes.duplicate():
+				_detach(p, m, vel.call())
+			fx.boom(c, 2.4)
 		shaken.emit(0.65)
 		if u.alive:
 			noted.emit(c, "油槽殉爆", "r")
@@ -425,8 +460,11 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			kill(u, true)
 			return
 	elif p.flag("mag"):
-		for m in p.meshes.duplicate():
-			_detach(p, m, vel.call())
+		if Hanging.room(p):
+			_seize(p, 0.6)
+		else:
+			for m in p.meshes.duplicate():
+				_detach(p, m, vel.call())
 		fx.boom(c, 1.5)
 		shaken.emit(0.45)
 		if u.alive:
@@ -441,7 +479,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		fx.sparks(c, 24, out, 14.0)
 		u.burn = maxf(u.burn, 8.0)
 		if not quiet:
-			noted.emit(c, "發電機摧毀　機庫斷電停擺", "r")
+			noted.emit(c, "發電機摧毀　" + str(p.info.get("lost", "機庫斷電停擺")), "r")
 	elif p.flag("repair"):
 		for m in p.meshes.duplicate():
 			_detach(p, m, vel.call())
@@ -469,9 +507,10 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		if not quiet:
 			noted.emit(c, "輸油管架破裂　油料起火", "r")
 	elif p.flag("ammo"):
-		for m in p.meshes.duplicate():
-			_detach(p, m, vel.call())
-		fx.boom(c, 1.3)
+		if not (u.alive and Bunkers.blows(u)):
+			for m in p.meshes.duplicate():
+				_detach(p, m, vel.call())
+			fx.boom(c, 1.3)
 		if u.alive:
 			noted.emit(c, "彈藥殉爆", "r")
 			kill(u, true)
@@ -481,6 +520,9 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			_detach(p, m, vel.call())
 		if not quiet:
 			noted.emit(c, p.label + " 脫落", "y")
+	elif p.main and _alive(u, "tank") and u.parts.tank.flag("fuel_tank"):      # 油庫的圍堰被打穿、炸藥貼著炸：裡面的油槽跟著爆
+		p.alive = false
+		break_part(u.parts.tank, dir)
 	elif p.main:
 		kill(u, true)
 	elif p.flag("core"):
@@ -544,8 +586,18 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 					noted.emit(u.hull().center(), "油料起火　殉爆", "r")
 					kill(u, true))
 	else:
-		if Hanging.carries_gun(p):
+		if p.info.has("blast"):                       # 裝著待發彈的大砲塔：炸開
+			fx.boom(c, float(p.info.blast))
+		if p.flag("weld"):                            # 戰艦的上層建築：和船焊在一起，燒黑留在原地、照樣擋砲彈；架在上面的砲與測距儀震落
+			p.set_burn(0.8)
+			for q in Hanging.parts(p):
+				_come_off(q, vel)
+		elif Hanging.carries_gun(p):
 			_seize(p)
+		elif Hanging.room(p):
+			_seize(p, 0.6)
+		elif p.info.has("slump"):
+			_slump(p, out)
 		else:
 			_come_off(p, vel)
 		if not quiet:
@@ -582,6 +634,8 @@ func _armed(u: Unit) -> bool:
 			return Spec.armed(u, b.reserve if b else 0)
 		"r", "y", "o", "j", "i", "b":
 			return true
+		"f":
+			return (u as Warship).armed()
 		"n", "w":
 			return _alive(u, "tur") and _alive(u, "gun")
 		"d":
@@ -617,8 +671,9 @@ func kill(u: Unit, ammo: bool) -> void:
 				var q := u.hull().center()
 				fx.boom(q, 0.8)
 				fx.sparks(q, 18, Vector3.UP))
-	if ammo:
+	if ammo and not Bunkers.blows(u):                 # 裝著油料、彈藥的建築：一處接一處炸，在 fx/collapse.gd
 		fx.boom(c, 2.2)
+	if ammo:
 		fx.smoke(c, 10, 1.4, Fx.SMOKE, 3.0)
 		fx.splinter(c, 24, _tone(u), 8.0, 0.3)
 		var t: Part = u.parts.get("tur")
@@ -636,11 +691,20 @@ func kill(u: Unit, ammo: bool) -> void:
 			for k in ["cannon", "gat"]:
 				if _alive(u, k):
 					break_part(u.parts[k], Vector3.UP, true)
+	if ammo and Bunkers.stands(u):
+		cave_in(u)
 	if not u.is_player:
-		noted.emit(c + Vector3(0, 2.5, 0), KillText.big(u, ammo), "k")
+		if not u.by_navy:
+			noted.emit(c + Vector3(0, 2.5, 0), KillText.big(u, ammo), "k")
 		units.erase(u)
 		wrecks.append(u)
 	killed.emit(u, ammo)
+
+## 碉堡、指揮所整座垮掉，留下瓦礫（主體打穿、彈藥殉爆、貼牆爆破）。只是打掉火砲、觀測鏡而失去戰力的不會垮：混凝土沒壞，燒黑、熄燈，照樣站著擋路擋砲彈（主人 2026-12-29 同意）
+func cave_in(u: Unit) -> void:
+	fx.ruins.walker = player
+	fx.ruins.fell(u, map, u.struck)
+	fx.trees.wake(u.pos.x, u.pos.z)
 
 ## 場景物件中彈或被撞。i＝物件序號，push＝受力的方向（樹往那邊倒；被撞時就是撞的速度），沒給就照中彈的位置推算；by＝被誰撞的
 func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false, push := Vector3.ZERO, by: Unit = null) -> void:

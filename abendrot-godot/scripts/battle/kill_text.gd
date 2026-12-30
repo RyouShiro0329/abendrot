@@ -1,7 +1,7 @@
 class_name KillText
 extends RefCounted
 ## 打掉敵人時寫什麼。要說清楚打掉的是什麼，不可以一律叫「敵機」（主人 2026-12-28）。
-## 橫幅＝「種類 名稱　結果」：「反戰車砲 PaK 40　摧毀」「中戰車 Totenmesse　擊毀　彈藥殉爆」「觀測機 Totenvogel　擊落」。
+## 橫幅＝「種類 名稱　結果」：「反戰車砲 PaK 40　摧毀」「中戰車 Totenmesse　擊毀　彈藥殉爆」「彈著觀測機 Totenvogel　擊落」。
 ## 戰場上的大字只寫結果。
 
 ## 規格表沒有寫種類（sp.cat）的單位：代號，或「代號/子類」→ 種類

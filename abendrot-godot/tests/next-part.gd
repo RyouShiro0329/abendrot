@@ -44,6 +44,11 @@ func _parts(file: String) -> Array:
 
 func _break(file: String, key: String) -> Array:
 	var u: Unit = bt.spawn(file, -400.0, 330.0, PI)
+	if u is Warship:                               # 半條船就有 55 公尺：船頭朝著座機的話，座機會站在船裡面。改成側面對著座機，離船舷 34 公尺；放在地上，水線以下埋著
+		u.place(-400.0, 330.0, PI / 2.0)
+		u.floor_at = func(_x: float, _z: float) -> float: return Gfx.height(-400.0, 330.0)
+		u.pos.y = Gfx.height(-400.0, 330.0)
+		u._pose(0.0)
 	await wait(2)
 	bt.combat.units.assign([u])
 	bt.player.place(-400.0, 330.0 - FAR, 0.0)

@@ -41,6 +41,8 @@ var fly_height := -1.0           # 飛行單位現在離地多高（-1＝用資�
 var hit_rids: Array[RID] = []    # 這台單位所有命中外形（開火時排除自己）
 var climb := 0.0                 # 飛行單位的垂直速度（公尺／秒，往上為正；由 battle/ai/air.gd 更新），鎖定射擊算前置量用
 var tagged_until := -1e9         # 曳光指示：被座機機砲打中，標記到什麼時候（combat.tagged）
+var by_navy := false             # 被戰艦打掉的：不算座機的戰果（battle/naval_support.gd）
+var struck := Vector3.ZERO        # 上一次從哪個方向被打（碉堡從那一面開始垮，fx/collapse.gd）
 var last_pos := Vector3.INF      # 上一幀的位置（擋路判定用）
 
 var _root: Node3D
@@ -108,7 +110,7 @@ func _ready() -> void:
 			materials[key] = Gfx.surface_material(pal)
 			if parts.has(pk):
 				(parts[pk] as Part).materials.append(materials[key])
-		Gfx.dress(mi, materials[key], _ident)
+		_paint(mi, materials[key])
 		if parts.has(pk):
 			(parts[pk] as Part).meshes.append(mi)
 			_add_hit_body(mi, parts[pk])
@@ -116,6 +118,7 @@ func _ready() -> void:
 	_body = get_node_or_null(data.get("body", ^""))
 	_tur = get_node_or_null(data.get("tur", ^""))
 	_arm = get_node_or_null(data.get("arm", ^""))
+	GunLay.fit(self)
 	for d: Dictionary in data.get("legs", []):
 		var l := Leg.from_data(self, d)
 		_legs.append(l)
@@ -131,6 +134,18 @@ func _ready() -> void:
 	# 混凝土工事、火砲陣地與建築不會晃、不會跟著坡面歪（主人 2026-12-19）：擺好之後就不必每幀更新
 	var sp: Dictionary = data.get("sp", {}) if data.get("sp") is Dictionary else {}
 	is_static = kind == "e" or is_building() or sp.get("stat", false)
+
+## 一個零件怎麼畫：顏色加編號各一份。零件很多的單位自己合批（units/warship.gd）
+func _paint(mi: MeshInstance3D, surface: ShaderMaterial) -> void:
+	Gfx.dress(mi, surface, _ident)
+
+## 這個零件要被拆下來拋出去了（合批的單位要先從批次裡拿掉）
+func unhook(_mi: MeshInstance3D) -> void:
+	pass
+
+## 打掉的部位往哪裡飛。out＝從單位中心往外的水平方向
+func toss(_p: Part, out: Vector3) -> Vector3:
+	return out * randf_range(2, 5) + Vector3(randf_range(-1, 1), randf_range(4, 7), randf_range(-1, 1))
 
 ## 命中外形：跟著模型動的靜態碰撞體。有簡化外形就用簡化的，沒有就用模型本身的三角形。
 func _add_hit_body(mi: MeshInstance3D, part: Part) -> void:

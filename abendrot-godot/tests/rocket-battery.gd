@@ -61,7 +61,7 @@ func _only(guns: Array, at: Vector3) -> void:
 		b.salvo = 0
 		b.mem.clear()
 	bt.ai.gunnery._volley = -1e9
-	bt.ai.report_time = -1e9
+	bt.ai.contact.forget()
 	bt.player.place(at.x, at.z, 0.0)
 	volleys.clear()
 	_last = -1e9

@@ -11,16 +11,16 @@ const CLIMB := 0.5               # 爬矮坎的速度剩幾成
 static var pushed := -1
 
 const BUILDING_EIDS := ["c677", "h669", "r667", "m272", "fcp", "ost", "battgen", "mgb", "wach", "wachp"]
-const SHOVE := 3.0               # 剛摔在旁邊的飛機殘骸，每秒最多把人擠開幾公尺
-const SOLID_PARTS := ["hull", "annex", "gen", "sw", "comp"]
+const SHOVE := 3.0               # 剛摔在旁邊的飛機殘骸、剛垮下來的瓦礫，每秒最多把人擠開幾公尺
+const SOLID_PARTS := ["hull", "annex", "gen", "sw", "comp", "wtank"]
 
-## 回傳建築／碉堡每個實體部位各自的本地外殼 [[part_key, AABB], ...]：主體與室外機／發電機房／配電箱各有獨立緊密碰撞框，不合併成一塊空氣牆
+## 回傳建築／碉堡每個實體部位各自的擋路外形 [[part_key, 形狀清單], ...]（形狀見 world/footprint.gd）：主體與室外機／發電機房／配電箱各自獨立，不合併成一塊空氣牆
 static func _unit_boxes(u: Unit) -> Array:
 	if u.has_meta("_obbs"):
 		return u.get_meta("_obbs")
 	var out: Array = []
 	for w: Array in u.data.get("walls", []):         # 外框裡有空地的建築：牆與機具一塊一塊記（tools/import_buildings.gd 的 walls）
-		out.append([w[0], AABB(Vector3(w[1], 0, w[2]), Vector3(w[3] - w[1], 1, w[4] - w[2]))])
+		out.append([w[0], [w.slice(1)]])
 	if not out.is_empty():
 		u.set_meta("_obbs", out)
 		return out
@@ -39,48 +39,43 @@ static func _unit_boxes(u: Unit) -> Array:
 				by_part[pk] = (by_part[pk] as AABB).merge(b)
 			else:
 				by_part[pk] = b
+	var file := u.scene_file_path.get_file().get_basename()
 	for pk: String in by_part:
-		out.append([pk, by_part[pk]])
+		out.append([pk, Footprint.of_part(file, pk, by_part[pk], u.has_meta("ruin"))])
 	u.set_meta("_obbs", out)
 	return out
 
-## 這個部位的模型是不是已經不在原地了（飛走或整個炸光）
+## 這個部位的模型是不是已經不在原地了（飛走、整個炸光、垮成瓦礫）
 static func _gone(p: Part) -> bool:
-	if p.alive:
+	if p.alive and not p.unit.has_meta("ruin"):
 		return false
 	for m in p.meshes:
-		if is_instance_valid(m) and m.visible and m.has_node("Hit"):
+		if is_instance_valid(m) and m.visible and p.unit.is_ancestor_of(m):      # 燒黑留在原地的附屋還是牆，走不過去
 			return false
 	return true
 
-## 把 u 推出旋轉矩形外殼（OBB，只在水平 XZ 平面處理）。在框內也沿最近那面牆推回外面。
+## 把 u 推出矩形外殼（列車砲這類會轉的東西，t 是它現在的位置與方向）。在框內也沿最近那面牆推回外面。
 static func _obb_push(u: Unit, radius: float, t: Transform3D, bb: AABB) -> bool:
 	if bb.size.x <= 0.01 or bb.size.z <= 0.01:
 		return false
-	var pad := radius * 0.85
+	return _push(u, radius, t, Footprint.box(bb))
+
+## 把 u 推出擋路外形，只在水平面上處理。most：這一幀最多推幾公尺。heap：瓦礫切成的細長條
+static func _push(u: Unit, radius: float, t: Transform3D, shapes: Array, most := INF, heap := false) -> bool:
 	var p := t.affine_inverse() * u.pos
-	var x0 := bb.position.x - pad
-	var x1 := bb.end.x + pad
-	var z0 := bb.position.z - pad
-	var z1 := bb.end.z + pad
-	if p.x <= x0 or p.x >= x1 or p.z <= z0 or p.z >= z1:
+	var here := Vector2(p.x, p.z)
+	var free := Footprint.push_heap(here, radius * 0.85, shapes) if heap else Footprint.push(here, radius * 0.85, shapes)
+	if free == here:
 		return false
-	var dl := p.x - x0
-	var dr := x1 - p.x
-	var df := p.z - z0
-	var db := z1 - p.z
-	var m := minf(minf(dl, dr), minf(df, db))
-	if m == dl:
-		p.x = x0
-	elif m == dr:
-		p.x = x1
-	elif m == df:
-		p.z = z0
-	else:
-		p.z = z1
-	var out := t * p
-	u.pos.x = out.x
-	u.pos.z = out.z
+	var out := t * Vector3(free.x, p.y, free.y)
+	var way := Vector2(out.x - u.pos.x, out.z - u.pos.z).limit_length(most)
+	if heap and u.last_pos != Vector3.INF:   # 卡進兩堆瓦礫的夾角：被兩邊推得老遠，不如停在上一格的位置
+		var back := Vector2(u.last_pos.x - u.pos.x, u.last_pos.z - u.pos.z)
+		var last := t.affine_inverse() * u.last_pos
+		if way.length() > back.length() and Footprint.push_heap(Vector2(last.x, last.z), radius * 0.85, shapes) == Vector2(last.x, last.z):
+			way = back
+	u.pos.x += way.x
+	u.pos.z += way.y
 	return true
 
 ## 要照真正的外框擋、不能只當成一個圓的：建築、碉堡，以及十公尺長的列車車廂（當成圓的話，車廂兩頭站得進去）
@@ -116,13 +111,14 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 				elif float(p.get("hp", 0.0)) < hp:
 					pushed = i
 			continue
-		var reach := maxf(8.0, float(p.r) + radius + 5.0)
+		var reach := maxf(8.0, float(p.get("reach", p.r)) + radius + 5.0)
 		if absf(dx) > reach or absf(dz) > reach:
 			continue
-		var node: Node3D = map.props[i]
-		var is_flora_grove: bool = is_equal_approx(float(p.r), 3.2) and str(p.kind) == "solid"
-		if p.kind == "solid" and not is_flora_grove and float(p.r) >= 3.5 and node is MeshInstance3D and (node as MeshInstance3D).mesh and node.is_inside_tree():
-			_obb_push(u, radius, node.global_transform, p.get("box", (node as MeshInstance3D).mesh.get_aabb()))
+		if p.has("shapes"):                          # 建築：照實際的外形擋
+			var most := INF
+			if p.has("late") and u.last_pos != Vector3.INF:      # 房子垮成瓦礫時剛好站在旁邊的凹處：慢慢擠開，不會一下子跳出去；自己往裡走的照樣擋住
+				most = Vector2(u.pos.x - u.last_pos.x, u.pos.z - u.last_pos.z).length() + SHOVE * dt
+			_push(u, radius, map.props[i].global_transform, p.shapes, most, p.has("heap"))
 			continue
 		var d := maxf(Vector2(dx, dz).length(), 0.001)
 		var m: float = radius * 0.75 + float(p.r)
@@ -146,9 +142,9 @@ static func block(u: Unit, radius: float, map: GameMap, units: Array, dt: float)
 			if rnode and rnode.is_inside_tree():
 				for entry: Array in _unit_boxes(o):
 					var pk: String = entry[0]
-					if pk != "hull" and o.parts.has(pk) and _gone(o.parts[pk]):
-						continue                     # 炸光、飛走的部位不再擋路；燒焦但還立在那裡的照樣擋
-					_obb_push(u, radius, rnode.global_transform, entry[1] as AABB)
+					if (pk != "hull" or o.has_meta("ruin")) and o.parts.has(pk) and _gone(o.parts[pk]):
+						continue                     # 炸光、飛走的部位不再擋路；燒焦但還立在那裡的照樣擋。整座垮掉的由瓦礫擋（fx/collapse.gd）
+					_push(u, radius, rnode.global_transform, entry[1])
 				continue
 		var dx := u.pos.x - o.pos.x
 		var dz := u.pos.z - o.pos.z

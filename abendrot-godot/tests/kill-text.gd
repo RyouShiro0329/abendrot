@@ -59,7 +59,7 @@ func _really_kill() -> void:
 	var hud: Hud = bt.hud
 	var me: Unit = bt.player
 	for c: Array in [["radarstation", true, "雷達站 Radarstation　摧毀", "摧毀"], ["emp_pak40", true, "反戰車砲 PaK 40　摧毀　彈藥殉爆", "摧毀"], ["emp_pak40", false, "反戰車砲 PaK 40　失去戰力", "喪失戰鬥能力"],
-			["mob_tm", true, "中戰車 Totenmesse　擊毀　彈藥殉爆", "擊毀"], ["fallbeil", true, "驅逐戰車 Fallbeil　擊毀　彈藥殉爆", "擊毀"], ["mob_tv", false, "觀測機 Totenvogel　擊落", "擊落"], ["panzerlok", true, "裝甲機關車 Panzerlok　擊毀　彈藥殉爆", "擊毀"]]:
+			["mob_tm", true, "中戰車 Totenmesse　擊毀　彈藥殉爆", "擊毀"], ["fallbeil", true, "驅逐戰車 Fallbeil　擊毀　彈藥殉爆", "擊毀"], ["mob_tv", false, "彈著觀測機 Totenvogel　擊落", "擊落"], ["panzerlok", true, "裝甲機關車 Panzerlok　擊毀　彈藥殉爆", "擊毀"]]:
 		var u: Unit = bt.spawn(c[0], me.pos.x, me.pos.z + 60.0, PI)
 		bt.combat.units.append(u)
 		await wait(2)

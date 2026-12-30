@@ -8,9 +8,9 @@
 |---|---|
 | `scenes/main.tscn`、`scripts/app.gd` | 最外層：在基地選單與戰場之間切換 |
 | `scripts/game.gd` | 整個遊戲共用的狀態：畫面設定（存在裝置上）、登陸點、上一場的結果 |
-| `scripts/audio/morse.gd` | 敵方無線電的摩斯電碼：電碼表、節拍、波形、同一頻道排隊；由發現座機、替砲兵報座標、呼叫增援等時機呼叫 |
+| `scripts/audio/morse.gd` | 敵方無線電的摩斯電碼：電碼表、節拍、波形、同一頻道排隊；由發現座機、觀測彈著、呼叫增援等時機呼叫 |
 | `scripts/audio/engines.gd` | 引擎聲：直升機、螺旋槳飛機、登陸艇、列車砲的循環錄音，沒人再呼叫就自動淡出，飛近飛遠會變音高 |
-| `scripts/audio/sound.gd` | 音效與音樂：不破音的總音量限制、音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
+| `scripts/audio/sound.gd` | 音效與音樂：音效壓縮、音效池、距離衰減、各事件的聲音、音樂交叉淡入淡出、音量設定 |
 | `scripts/cloud_save.gd` | 雲端存檔（網頁版與 Android 版）：登入、上傳、下載；只改雲端存檔裡的 `abendrot-godot` 這一項。網頁版走 Firebase 的 JS 程式庫 |
 | `scripts/world/map_art.gd` | 小地圖與出擊頁地點地圖的底圖（讀 minimap.png，沒有就用地表顏色） |
 | `scripts/cloud_android.gd` | Android 版的雲端存檔：Firebase REST API（登入、權杖更新、Firestore 讀寫），Google 登入交給外掛；登入狀態存在 `user://cloud_session.json` |
@@ -52,14 +52,19 @@
 | `scripts/battle/ai/rail_ride.gd` | 送葬列車沿鐵軌來回走：前後兩個轉向架各自踩在軌面上 |
 | `scripts/battle/ai/road_march.gd` | 車隊沿道路行軍（裝甲增援） |
 | `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
-| `scripts/battle/ai/rail_gun.gd` | 陵寢列車砲：開場沿鐵軌開到轉車台、連同鋼梁一起轉向目標、照偵察機的座標砲擊（數值都在檔頭） |
+| `scripts/battle/scatter.gd` | 曲射砲彈的散布：沿著砲擊方向的細長橢圓（重榴彈砲、海岸砲、列車砲細長，迫擊砲較胖；火箭砲不用這個） |
+| `scripts/units/gun_lay.gd` | 曲射火砲的砲管：要抬多高才打、抬多快、真正的砲口在哪裡；砲彈一律沿著砲管飛 |
+| `scripts/battle/ai/contact.gd` | 整個敵方共用「知不知道座機在哪」：砲兵手上的座標（普通通報）、什麼時候發電報、什麼時候算跟丟；指揮中樞沒了，後方砲兵的座標晚幾秒 |
+| `scripts/battle/ai/coast_battery.gd` | 瓦勒岬砲台：射擊指揮所還在就一起齊射，沒了就各打各的 |
+| `scripts/battle/ai/spotting.gd` | 彈著觀測：誰在看著砲彈落點、普通通報的座標誤差與間隔倍數（數值都在檔頭） |
+| `scripts/battle/ai/rail_gun.gd` | 陵寢列車砲：開場沿鐵軌開到轉車台、連同鋼梁一起轉向目標、照通報的座標砲擊（有彈著觀測才打得準）（數值都在檔頭） |
 | `scripts/battle/ai/flight_pose.gd` | 飛行單位的姿勢與墜落 |
 | `scripts/battle/events.gd`、`event_deck.gd` | 機場空襲與隨機事件（增援、低空空襲、濃霧、補給空投、觀測機、武裝列車）；多久抽一次、輪到誰在 `event_deck.gd` |
 | `scripts/battle/air_raid.gd` | 機場空襲派哪幾架來：四種雙機編隊輪流、待太久返航、飛回機庫補備機 |
 | `scripts/battle/searchlight.gd` | 哨站的探照燈：左右掃、照住座機、連續照住就把座標報給砲兵；光柱的樣子在 `shaders/searchlight.gdshader` |
 | `scripts/battle/armored_train.gd`、`rail_path.gd`、`rail_traffic.gd`、`train_guns.gd` | 武裝列車巡邏：怎麼開、脫鉤、離場；路線的幾何；鐵軌上有沒有被佔住、從哪裡進場；車廂的武器規格 |
 | `scripts/battle/train_strike.gd` | 行駛中的列車碰到座機就撞毀；快開到時鳴汽笛、出橫幅（數值都在檔頭） |
-| `scripts/battle/gun_recon.gd` | 替列車砲標定座標的偵察機：什麼時候派、怎麼飛、什麼時候返航 |
+| `scripts/battle/gun_recon.gd` | 替列車砲觀測彈著的偵察機：什麼時候派、怎麼飛、什麼時候返航 |
 | `scripts/battle/fall_mark.gd` | 列車砲的紅色落點警戒區（整片斜紋，不倒數） |
 | `scripts/battle/wreckage.gd` | 飛機墜毀：掉翅膀、折尾、機身躺在地上（貼地範圍 `assets/models/rest.json` 與斷開的模型 `*__cut0.res`… 由 `tools/bake_wreck.gd` 產生，**模型有更新時要重跑**） |
 | `scripts/battle/support.gd` | 友軍支援：空投、維修箱、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
@@ -74,14 +79,17 @@
 | `scripts/battle/flak.gd` | 敵方防空砲打友軍支援機：一門砲一次顧一個目標、要先轉過去、打前置點 |
 | `scripts/battle/landing.gd` | 開場搶灘過場的流程：鏡頭的先後、座機上船與下船、跳過、結束後交出操作 |
 | `scripts/battle/landing_cams.gd` | 搶灘過場的鏡頭：站哪裡、看哪裡、視角、看多遠 |
-| `scripts/battle/landing_fleet.gd` | 搶灘過場裡旁邊一起衝灘的船隊、外海的軍艦、哪一艘中彈 |
+| `scripts/battle/landing_fleet.gd` | 搶灘過場裡旁邊一起衝灘的船隊、外海的戰艦、哪一艘中彈 |
 | `scripts/battle/landing_fire.gd` | 搶灘過場裡打過來的火力：海岸砲落彈、水柱、跳板放下後的機槍 |
+| `scripts/battle/naval_support.gd` | 外海戰艦支援登陸：挑登陸點左右各一座灘頭砲廓、第二輪齊射、之後背景的艦砲 |
+| `scripts/battle/landing_shells.gd` | 從頭上飛過的艦砲砲彈：怎麼飛、落地的樣子和聲音 |
 | `scripts/battle/landing_stage.gd` | 過場時從海上看不到的東西先不畫，結束後放回來 |
 | `scripts/battle/craft_run.gd` | 一艘登陸艇的全程：開進來、放跳板、推補給、退灘、掉頭離開；中彈就漂上岸變殘骸 |
 | `scripts/battle/mines.gd` | 灘頭的地雷 |
 | `scripts/battle/beach_ambience.gd` | 灘頭氣氛：落彈、燃燒殘骸、後續波次的登陸艇 |
 | `scripts/world/landing_craft.gd` | 登陸艇：載入模型、擺在水面上、收放跳板與鋼索、浪花、站在甲板上的高度、擱淺後擋路 |
-| `scripts/world/warships.gd` | 外海軍艦的剪影與齊射 |
+| `scripts/world/warships.gd` | 搶灘過場外海的俾斯麥號、羅德尼號：每個鏡頭擺在哪、什麼時候齊射、砲聲多大 |
+| `scripts/world/battleship.gd` | 一艘戰艦：艦體、會轉的砲塔、會抬會後座的砲管、副砲塔（同一種零件一次畫完） |
 | `shaders/wake.gdshader` | 船頭浪與尾浪（畫在水面上） |
 | `scripts/render/model_kit.gd` | 用模型檔直接組出不是單位的東西（支援飛機、補給箱） |
 | `scripts/battle/ai/beach_fire.gd` | 灘頭預先標定火力：登陸時的機槍掃射與迫擊砲落彈 |
@@ -99,6 +107,7 @@
 | `scripts/world/game_map.gd` | 一張作戰地圖：載入地面、場景物件、草叢與地圖資料；排出每次出擊的敵方編成；命中外形同一種網格共用一份，座機附近平常就建好，遠處在有砲彈飛過或有人要看過去時才建 |
 | `scripts/world/terrain_data.gd` | 地面資料與查詢：高度、地表種類、減速、深水、陡坡 |
 | `scripts/world/terrain.gd` | 把地面畫出來（切成一塊塊，看不到的不畫） |
+| `scripts/world/footprint.gd` | 建築的擋路外形：座機與車輛走到哪裡停下來 |
 | `scripts/world/pits.gd` | 工事挖在地裡的坑：坑口在哪（規格表的 `dig`）、把地面剪開、不讓座機走進去、砲彈飛得進去 |
 | `scripts/world/grass.gd`、`grass_data.gd` | 跟著座機走的草地 |
 | `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
@@ -120,6 +129,7 @@
 | `scripts/ui/book/book_data.gd`、`book_demo.gd` | 戰地百科的分類資料；動作展示 |
 | `scripts/ui/book/book_arms.gd`、`book_fire.gd` | 百科開火示範：每種單位有哪些武器（數值一律讀戰場的規格，兩邊才會一樣）；怎麼播 |
 | `scripts/ui/book/book_lamp.gd` | 百科的「照明」示範：哨站的探照燈（光柱用戰場同一份） |
+| `scripts/fx/naval_blast.gd` | 戰艦主砲的火光、砲彈落地與落水的長相 |
 | `scripts/fx/beam.gd` | 第四代的軌道砲、光束砲與充能的光 |
 | `scripts/fx/damage_smoke.gd` | 受損單位冒的煙與火（主人：煙只留給受損單位） |
 | `scripts/ui/tac_map.gd` | 戰術地圖本體：底圖、格線、分區、敵我標記，可以縮放拖曳、點格子 |
@@ -140,6 +150,7 @@
 | `scripts/fx/gunfire.gd` | 開火特效：砲口、彈頭、落地，照口徑分五級（等級由 `tier()` 判斷） |
 | `scripts/fx/impact.gd` | 命中特效：擊穿、跳彈、沒打穿（鋼板與混凝土不同）、打中場景物件、高爆彈與曲射彈爆炸，同樣分級 |
 | `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印、焦痕 |
+| `scripts/fx/collapse.gd`、`masonry.gd`、`bunkers.gd`、`rubble.gd` | 大型建築與碉堡垮掉、油庫炸掉：怎麼垮、怎麼切成塊、哪些單位會垮、停下來以後的瓦礫（擋路、命中外形） |
 | `scripts/fx/chips.gd`、`debris.gd` | 飛散的碎塊；被打飛的零件 |
 | `scripts/dev/dev_args.gd` | 開發用參數（指令列或網址） |
 | `scenes/gallery.tscn`、`scripts/dev/gallery.gd` | 單位陳列場：一頁 6 台拍照，檢查模型有沒有轉壞 |
@@ -158,7 +169,9 @@
 | `tools/bake.mjs`、`tools/import_models.gd` | 模型轉檔工具（只在模型有更新時才跑） |
 | `tools/import_map.gd`、`bake_minimap.gd` | 把 `tools/map/build_map.py` 的成品轉成 Godot 的地圖檔；畫小地圖底圖 |
 | `tools/blender/kit.py` | Blender 建模共用工具（收集三角形、算法線與環境遮蔽、匯出） |
-| `tools/blender/boats.py` | 登陸艇（完好與殘骸）、跳板、補給雪橇、軍艦的模型；轉檔用 `tools/import_flora.gd -- boats`，成品在 `assets/boats/`（**產生出來的，不手改**） |
+| `tools/blender/boats.py` | 登陸艇（完好與殘骸）、跳板、補給雪橇的模型；轉檔用 `tools/import_flora.gd -- boats`，成品在 `assets/boats/`（**產生出來的，不手改**） |
+| `tools/blender/ships.py`、`ships_nevada.py`、`ships_kit.py` | 三艘戰艦：俾斯麥號、羅德尼號做在 `ships.py`，內華達號做在 `ships_nevada.py`（尺寸、年份與根據寫在檔頭），都由 `ships.py` 匯出；`ships_kit.py` 是艦體、砲管、高射砲、小艇等零件的做法。轉檔用 `tools/import_flora.gd -- ships`，成品在 `assets/ships/`（**產生出來的，不手改**） |
+| `tools/blender/ships.py -- --fine`、`ships_guns.py`、`ships_nevada_guns.py`、`tools/import_warships.gd` | 參戰的戰艦（110、95、78 公尺，四、五十個部位）：和過場的小版同一份尺寸，成品是 `assets/units/bismarck.scn`、`rodney.scn`、`nevada.scn`（**產生出來的，不手改**）；部位名稱、耐久、仰角、射界寫在 `import_warships.gd`。改完要重跑 `tools/bake_aim.gd -- bismarck rodney nevada`。執行時的程式是 `scripts/units/warship.gd`；還沒排進任何地圖 |
 | `tools/blender/flora.py`、`obstacles.py`、`houses.py`、`railway.py`、`tools/import_flora.gd` | 植被、障礙物、房屋、鐵路與橋的模型（Blender 腳本）與轉檔，成品在 `assets/flora/`、`assets/obstacles/`、`assets/houses/`、`assets/railway/`。每次產生都會跑模型檢查（面朝內、破口） |
 | `tools/blender/turntable.py` | 列車砲轉車台會轉的鋼梁橋；轉檔用 `tools/import_flora.gd -- turntable`，成品在 `assets/turntable/`（**產生出來的，不手改**） |
 | `tools/blender/gunsite.py` | 列車砲陣地的配套設施（彈體庫、裝藥庫、送彈台車、吊臂、配電房、射擊指揮掩體、照明桿、偽裝網、備用砲管、沙包、庫房殘骸）；轉檔用 `tools/import_flora.gd -- gunsite`，成品在 `assets/gunsite/`（**產生出來的，不手改**） |

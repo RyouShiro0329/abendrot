@@ -13,11 +13,13 @@ extends RefCounted
 
 enum {MG, AUTO, LIGHT, MEDIUM, HEAVY}
 
+const COAST := 1.5               # 15 公分海岸砲的火有多大（見 coast_blast.gd）
+const RAIL := 2.2                # 28 公分列車砲
 const GREY := Color(0.64, 0.6, 0.52)
 const PALE := Color(0.78, 0.75, 0.68)
 const FLAME := Color(1, 0.62, 0.2)
 const LINGER := 1.35             # 火焰停留的時間是舊版的幾倍
-const TRAIL_FAR := 190.0           # 曲射砲彈離鏡頭這麼遠以內才畫（主鏡頭看得到 170 公尺）
+const TRAIL_FAR := 190.0           # 曲射砲彈離鏡頭這麼遠以內才畫（主鏡頭看得到 170 公尺；開場的鏡頭看得更遠，就畫到那麼遠）
 const SMOKE_LAG := 0.09          # 先看到火光，硝煙晚這麼多秒才漫開（砲口正對著鏡頭時，煙才不會一出來就把火光擋住）
 
 ## 這一發算哪一級。big＝主砲等級（會擊發後座、畫面震動的那種）
@@ -167,7 +169,7 @@ static func trace(fx: Fx, p: Vector3, dir: Vector3, step: float, dt: float, t: i
 static func shell_trail(fx: Fx, p: Vector3, v: Vector3, step: float, wide := 0.26) -> void:
 	var cam := fx.get_viewport().get_camera_3d()
 	var away := cam.global_position.distance_to(p) if cam else 0.0
-	if away > TRAIL_FAR:
+	if away > (maxf(TRAIL_FAR, cam.far) if cam else TRAIL_FAR):
 		return                          # 遠到鏡頭畫不出來，不浪費粒子
 	var w := maxf(wide, away * 0.005)   # 再遠也至少有兩個像素寬
 	var dir := v.normalized()
@@ -185,9 +187,9 @@ static func bomb_fall(fx: Fx, p: Vector3, v: Vector3, size: float, dt: float) ->
 	d.stretch = 2.6
 	d.fade = false
 
-## 這種曲射武器開火長什麼樣（lob() 的 kind）：迫擊砲 mort、榴彈砲 how、海岸砲與 28 公分列車砲 coast。s＝單位規格表
+## 這種曲射武器開火長什麼樣（lob() 的 kind）：迫擊砲 mort、榴彈砲 how、海岸砲 coast、28 公分列車砲 rail。s＝單位規格表
 static func lob_style(s: Dictionary) -> String:
-	return "coast" if s.get("mode", "") == "coast" or s.get("blast", false) else ("mort" if s.get("mode", "") == "mort" else "how")
+	return "rail" if s.get("blast", false) else "coast" if s.get("mode", "") == "coast" else ("mort" if s.get("mode", "") == "mort" else "how")
 
 ## 火箭、飛彈飛行中，每幀叫一次：彈尾一直燒，白煙比砲彈粗
 static func rocket_trail(fx: Fx, p: Vector3, dir: Vector3, step: float, dt: float) -> void:
@@ -230,7 +232,7 @@ static func ground(fx: Fx, p: Vector3, dir: Vector3, t: int) -> void:
 			if t == HEAVY:
 				_ring(fx, p, 14, 8.0, 0.55, 0.45)
 
-## 曲射砲開火。kind：mort 迫擊砲、how 榴彈砲、coast 海岸砲與列車砲
+## 曲射砲開火。kind：mort 迫擊砲、how 榴彈砲、coast 海岸砲、rail 列車砲
 static func lob(fx: Fx, at: Vector3, dir: Vector3, kind: String) -> void:
 	var ground := Vector3(at.x, Gfx.height(at.x, at.z), at.z)
 	if kind == "mort":             # 迫擊砲：砲口往上「噗」一口煙，砲座周圍一小圈塵
@@ -242,7 +244,13 @@ static func lob(fx: Fx, at: Vector3, dir: Vector3, kind: String) -> void:
 		_ring(fx, ground, 8, 4.0, 0.4, 0.4)
 		fx.light(at, 2.2)
 		return
-	var k := 1.45 if kind == "coast" else 1.05
+	if kind == "coast" or kind == "rail":      # 海岸砲、列車砲：整套另外做（fx/coast_blast.gd）
+		var big := RAIL if kind == "rail" else COAST
+		CoastBlast.fire(fx, at, dir, ground, big)
+		fx.jolt(at, 0.6 * big)
+		fx.light(at, 12.0)
+		return
+	var k := 1.05
 	fx.jolt(at, 0.6 * k)             # 重砲開火連地都在震，70 公尺外才感覺不到
 	var side := dir.cross(Vector3.UP)
 	side = side.normalized() if side.length() > 0.01 else Vector3.RIGHT

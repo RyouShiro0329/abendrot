@@ -1,5 +1,5 @@
 {
- "cats": [["scene", "場景物件"], ["fire", "開火"], ["hit", "命中與爆炸"], ["in", "敵方攻擊落下"], ["move", "行走與載具"], ["note", "提示音"], ["work", "維修與動作"]],
+ "cats": [["scene", "場景物件"], ["fire", "開火"], ["hit", "命中與爆炸"], ["in", "敵方攻擊落下"], ["move", "行走與載具"], ["note", "提示音"], ["work", "維修與動作"], ["music", "音樂"]],
  "skip": {"drop": 1.2},
  "items": [
   {"id": "hedge", "cat": "scene", "name": "樹籬被打爛", "when": "主砲打爛樹籬，或座機直接撞過去", "scene": "hedge", "keys": ["pd_"], "far": true, "done": 1, "now": "您選的石頭滾落聲"},
@@ -13,6 +13,8 @@
   {"id": "gat", "cat": "fire", "name": "旋轉機砲", "when": "左臂機砲連射", "scene": "gat", "keys": ["mgP"], "now": "您選的錄音，2026-12-28 調大聲（以前被音樂蓋掉）"},
   {"id": "mg", "cat": "fire", "name": "敵方 MG 42", "when": "沙包機槍、碉堡機槍連射", "scene": "mg", "keys": ["mgE"], "far": true, "now": "您指定維持的電子音"},
   {"id": "foegun", "cat": "fire", "name": "敵方大口徑砲", "when": "8.8 公分砲開火", "scene": "foegun", "keys": ["rf_", "thump"], "far": true, "now": "錄音，口徑越大越響"},
+  {"id": "naval", "cat": "fire", "name": "戰艦主砲", "when": "搶灘開場，俾斯麥號、羅德尼號對岸射擊", "scene": "landing", "keys": ["naval_0", "naval_1", "naval_2"], "done": 1, "now": "您選的：兩種真的艦砲錄音疊起來，開火那一下的爆裂，加上滾過海面的長尾巴"},
+  {"id": "impact", "cat": "hit", "name": "戰艦砲彈落地", "when": "搶灘開場，一噸重的高爆彈砸在岸上", "scene": "landing", "keys": ["impact_0", "impact_1", "impact_2", "impact_3"], "done": 2, "now": "您選的分層疊法，再疊上遊戲原本的爆炸聲（放慢成大口徑的低沉度）"},
   {"id": "msl", "cat": "fire", "name": "座機飛彈發射", "when": "背部飛彈艙發射", "scene": "missile", "keys": ["msl"], "now": "錄音"},
   {"id": "smoke", "cat": "fire", "name": "煙幕彈", "when": "按下煙幕鍵", "scene": "smoke", "keys": ["smoke"], "done": 1, "now": "您選的甲：發射筒連著三發，再短短噴一口煙"},
   {"id": "breech", "cat": "fire", "name": "換彈種", "when": "按下換彈種鍵", "scene": "shell", "keys": ["breech"], "done": 1, "now": "您選的丙：砲彈推進去滑一下，再鎖上"},
@@ -46,6 +48,9 @@
 
   {"id": "weld", "cat": "work", "name": "焊接", "when": "停車維修時", "scene": "repair", "keys": ["weld_"], "now": "您選的新錄音"},
   {"id": "tap", "cat": "work", "name": "安裝炸藥", "when": "貼牆安裝的 3 秒", "scene": "charge", "keys": ["tap"], "now": "您選的鬧鐘上發條"},
-  {"id": "tick", "cat": "work", "name": "引爆倒數", "when": "炸藥裝好到爆炸前", "scene": "charge", "keys": ["tick_"], "now": "您選的老鬧鐘滴答"}
+  {"id": "tick", "cat": "work", "name": "引爆倒數", "when": "炸藥裝好到爆炸前", "scene": "charge", "keys": ["tick_"], "now": "您選的老鬧鐘滴答"},
+
+  {"id": "landing_music", "cat": "music", "name": "搶灘開場的配樂", "when": "從灘頭出擊的開場約 47 秒，遊戲實際的聲音", "scene": "landing", "crf": 46, "mix": true, "hot": 0, "done": 3, "now": "您選的：第一輪齊射那一刻就放戰鬥曲，之後一路不變小"},
+  {"id": "voice_cast", "cat": "music", "name": "開場語音：四個位置四個人", "when": "搶灘開場，和遊戲裡一樣各講各的語言", "scene": "landing", "takes": "voice_cast", "crf": 46, "mix": true, "hot": 0, "done": 1, "now": "您選的：艦隊司令是德文丙，羅德尼號是英國腔乙，觀測員是美國腔丙，槍砲官是另外找的年輕德國軍官；四個人都是男聲"}
  ]
 }

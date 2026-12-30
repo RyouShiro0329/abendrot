@@ -18,7 +18,7 @@ const WITH := {
 static func parts(p: Part) -> Array[Part]:
 	var out: Array[Part] = []
 	var file := p.unit.scene_file_path.get_file().get_basename()
-	for k: String in (WITH.get(file, {}) as Dictionary).get(p.key, []):
+	for k: String in (WITH.get(file, {}) as Dictionary).get(p.key, p.info.get("bears", [])):      # 戰艦的名單由轉檔工具照模型排好，寫在部位資料的 bears
 		var q: Part = p.unit.parts.get(k)
 		if q and q.alive:
 			out.append(q)
@@ -39,6 +39,11 @@ static func loose(p: Part) -> Array[MeshInstance3D]:
 ## 飛機的主翼
 static func lifts(p: Part) -> bool:
 	return p.unit.data.get("air", false) and p.key.begins_with("wing")
+
+## 建築旁邊的一整間屋子（H669 的發電機附屋、機庫的彈藥庫）、固定在室內的整排機櫃（射擊指揮所與觀測所的計算機）：
+## 毀了就燒黑、留在原地，不能像裝甲碎片一樣整間飛出去，或穿過屋頂飛走
+static func room(p: Part) -> bool:
+	return p.unit.is_static and (p.key == "annex" or p.key == "comp" or p.flag("mag"))
 
 ## 砲架、砲座（規格表的作用是方向機構）上面還架著砲：砲架只會燒黑、卡死，不會整個飛走，不然砲會浮在半空
 static func carries_gun(p: Part) -> bool:

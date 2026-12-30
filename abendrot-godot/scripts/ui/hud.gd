@@ -59,6 +59,7 @@ var cine := "":                  # 過場中（字幕）：只畫上下黑邊、
 		cine = v
 		if is_inside_tree():
 			_layout()
+var radio := ""                  # 過場中的無線電對話，寫在下面的黑邊裡
 ## 編輯完成（存檔或取消），要回設定頁
 signal edit_done(saved: bool)
 var layout := HudLayout.new()
@@ -188,6 +189,8 @@ func _on_button(name: String, inside: bool) -> void:
 ## 敵人被擊毀：擊毀數加一、出橫幅（寫什麼由 battle/kill_text.gd 決定）。座機被擊毀：留 1.5 秒看它垮下來，再出失敗畫面（照舊版）
 func _on_killed(u: Unit, ammo: bool) -> void:
 	if u != combat.player:
+		if u.by_navy:
+			return
 		kills += 1
 		banner(KillText.banner(u, ammo), true)
 		return
@@ -208,7 +211,7 @@ func evac_blocked() -> bool:
 
 ## 在戰場某一點跳出一段文字（該不該顯示由 message_filter.gd 決定）。style "k"＝擊毀類的大字
 func note(at: Vector3, text: String, style: String) -> void:
-	if not MessageFilter.shows(text):
+	if not MessageFilter.shows(text) or (cine != "" and style != "r"):      # 過場中只留紅色的警告（登陸艇中彈），流彈的「未擊穿」不跳出來破壞畫面
 		return
 	_notes.add(at, text, STYLES.get(style, TEXT), style == "k")
 	if MessageFilter.warns(text):
@@ -424,10 +427,11 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, s.x, s.y * 0.11), Color.BLACK)
 		draw_rect(Rect2(0, s.y * 0.89, s.x, s.y * 0.11), Color.BLACK)
 		_text(Vector2(_u * 2.0, s.y * 0.89 - _u * 2.4), cine, YELLOW, _fs * 2)
-		if mission:
+		if mission and cine != " ":
 			_text(Vector2(_u * 2.0, s.y * 0.89 - _u * 0.8), mission.title, TEXT)
 		if _banner_t > 0.0:
 			_text(Vector2(0, s.y * 0.11 + _fs * 1.8), _banner, YELLOW, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		_text(Vector2(0, s.y * 0.945 + _fs * 0.4), radio, TEXT, _fs, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 		_notes.draw(self)
 		if controls.buttons.has("skip"):
 			_button("skip", "skip", "跳過")
@@ -755,10 +759,8 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 		var half := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x / 2.0 + small * 0.3
 		draw_rect(Rect2(p.x - half, p.y + r + small * 0.38, half * 2.0, small * 1.3), Color(dark, 0.6))
 		_text(Vector2(p.x - _u * 4.0, p.y + r + small * 1.35), word, col, small, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
-	if not rig.free and pilot.targeting.no_spot and pilot.targeting.part_key == "hull" and pilot.demolition.fuse() <= 0.0:      # 打不穿的工事，而且從這裡看不到弱點：告訴玩家怎麼辦
-		var tip := "看不到弱點　換位置，或貼牆爆破" if pilot.demolition.left > 0 else "看不到弱點　換個位置"
-		if pilot.pen_hint == 1:
-			tip = "打得穿但很耗彈　可以貼牆爆破" if pilot.demolition.left > 0 else "打得穿但很耗彈"
+	var tip := "" if rig.free or pilot.demolition.fuse() > 0.0 else _bunker_tip()
+	if tip != "":
 		var y := p.y + r + small * 2.75
 		var tw := font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x / 2.0 + small * 0.3
 		draw_rect(Rect2(p.x - tw, y - small * 0.97, tw * 2.0, small * 1.3), Color(dark, 0.6))
@@ -781,6 +783,18 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 		draw_arc(p, rr, a0, a0 + sweep * f, 24, Color8(255, 210, 74), maxf(1.5, _u * 0.12))
 	if wait > 0.0:
 		_text(Vector2(p.x - _u * 4.0, p.y - r - _u * 1.0), "裝填 %.1f" % wait, Color8(255, 210, 74), small, HORIZONTAL_ALIGNMENT_CENTER, _u * 8.0)
+
+## 瞄著打不穿的工事，而且從這裡看不到弱點；或是正在打擋在弱點前面的裝甲：告訴玩家怎麼打比較快。不必提醒就回傳空的
+func _bunker_tip() -> String:
+	var t := pilot.targeting
+	var charges := pilot.demolition.left > 0
+	if t.no_spot and t.part_key == "hull":
+		if pilot.pen_hint == 1:
+			return "打得穿但很耗彈　可以貼牆爆破" if charges else "打得穿但很耗彈"
+		return "看不到弱點　換位置，或貼牆爆破" if charges else "看不到弱點　換個位置"
+	if charges and t.foe != null and is_instance_valid(t.foe) and Spec.role(t.foe, t.part_key) == "door":
+		return "裝甲很厚很耗彈　可以貼牆爆破"
+	return ""
 
 ## 右上角敵機受損圖上面的字（受損圖本身是 _foe_disp）：機名與距離、剛才那一發的結果、瞄準的部位。畫在 _over 上，才會蓋在受損圖上面
 func _draw_foe_view(player: Unit) -> void:

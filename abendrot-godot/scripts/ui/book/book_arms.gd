@@ -10,14 +10,16 @@ extends RefCounted
 ## tests/book-attack.gd 會把每一種敵人放到戰場上真的打一輪，和這裡逐項比對。
 
 ## kind：gun 單發砲、burst 機槍機砲（一串之後停）、salvo 火箭飛彈齊射、lob 曲射砲、bomb 投彈、flame 噴火、missile 大型導彈、rail 軌道砲、beam 光束砲
-## gap 每發間隔、count 一串幾發、rest 兩串之間停多久、first 按下開火後多久打第一發、up 射出去的仰角（弧度）、tier 口徑等級、hull 固定在車體上（不跟砲塔轉）
+## gap 每發間隔、count 一串幾發、rest 兩串之間停多久、first 按下開火後多久打第一發、tier 口徑等級、hull 固定在車體上（不跟砲塔轉）
+## 曲射的（ARC 裡的幾種）往哪裡飛不寫在這裡：砲彈一律沿著砲管飛，砲管抬多高在 units/gun_lay.gd（主人 2026-12-29）
 
+const ARC: Array[String] = ["lob", "salvo", "missile"]
 const HULL_MG := {"kind": "burst", "gap": 0.11, "count": 9, "rest": 3.5, "first": 1.8, "tier": Gunfire.MG}
 const LATER := {
 	"": {"kind": "gun", "gap": 3.8, "tier": Gunfire.MEDIUM},                                  # 四足機甲、一代戰車的主砲
 	"big": {"kind": "gun", "gap": 6.6, "tier": Gunfire.HEAVY},                                # 斷頭台的長砲
 	"k": {"kind": "gun", "gap": 5.7, "tier": Gunfire.HEAVY},                                  # 8.8 公分反戰車砲
-	"a": {"kind": "lob", "gap": 9.0, "lob": "how", "up": 0.85},                               # 輕榴彈砲（戰場 14～18 秒一發，示範縮短）
+	"a": {"kind": "lob", "gap": 9.0, "lob": "how"},                                           # 輕榴彈砲（戰場 14～18 秒一發，示範縮短）
 	"g": {"kind": "burst", "gap": 0.09, "count": 17, "rest": 1.3, "tier": Gunfire.MG},        # 機槍碉堡
 	"q": {"kind": "burst", "gap": 0.05, "count": 36, "rest": 1.6, "tier": Gunfire.MG},        # 四聯機槍：四根輪流
 	"s": {"kind": "burst", "gap": 0.11, "count": 4, "rest": 2.7, "tier": Gunfire.AUTO},       # 偵察艇雙聯 2 公分機砲
@@ -26,9 +28,9 @@ const LATER := {
 	"d": {"kind": "burst", "gap": 0.08, "count": 8, "rest": 2.3, "tier": Gunfire.MG},         # 四旋翼機槍無人機
 	"w": {"kind": "burst", "gap": 0.4, "count": 3, "rest": 6.0, "tier": Gunfire.MEDIUM},      # 三聯裝火砲：一次三發
 	"i": {"kind": "rail", "gap": 6.5, "first": 3.5, "tier": Gunfire.HEAVY},                   # 電磁軌道砲：充能 3.5 秒後一發
-	"M": {"kind": "missile", "gap": 10.0, "first": 5.0, "up": 1.3, "big": true},              # 導彈車：導彈豎起來高拋，一次一枚
+	"M": {"kind": "missile", "gap": 10.0, "first": 5.0, "big": true},                         # 導彈車：導彈豎起來高拋，一次一枚
 }
-const PODS := {"kind": "salvo", "gap": 0.15, "count": 4, "rest": 7.0, "first": 2.6, "up": 0.55}      # 二代的肩掛飛彈莢艙：一輪 4 枚
+const PODS := {"kind": "salvo", "gap": 0.15, "count": 4, "rest": 7.0, "first": 2.6}      # 二代的肩掛飛彈莢艙：一輪 4 枚
 const BEAM := {"kind": "beam", "gap": 7.0, "first": 2.0, "count": 1}                                # 終焉的光束砲：充能 2 秒，左右橫掃 2.2 秒
 
 ## 百科不示範開火的：沒有武器的設施、自爆車、觀測機具、還在井裡的彈道導彈
@@ -63,7 +65,7 @@ static func of(u: Unit) -> Array[Dictionary]:
 		if d.get("muzP") is Dictionary:
 			_put(out, (d.muzP as Dictionary).values(), PODS, {"count": 6} if kind == "u" else {})
 		if d.get("muzH") is NodePath:
-			_put(out, [d.muzH], {"kind": "lob", "gap": 6.0, "first": 2.0, "lob": "how", "up": 0.85})
+			_put(out, [d.muzH], {"kind": "lob", "gap": 6.0, "first": 2.0, "lob": "how"})
 		if d.get("bmuz") is NodePath:
 			_put(out, [d.bmuz], BEAM)
 		if kind == "u":                    # 送葬者沒有主砲，砲塔上只有火箭莢艙；第一件是車體機槍
@@ -91,10 +93,10 @@ static func _foe(u: Unit, s: Dictionary, main: Array, out: Array[Dictionary]) ->
 		"auto":
 			_put(out, main, {"kind": "burst", "gap": float(s.get("mt", 0.15)), "count": int(s.get("clip", 6)), "rest": maxf(cd, 1.0), "tier": Gunfire.tier(dmg, false)})
 		"rock":
-			_put(out, main, {"kind": "salvo", "gap": float(s.get("st", 0.3)), "count": int(s.get("salvo", 6)), "rest": minf(cd, 9.0), "first": 2.2, "up": 0.7})
+			_put(out, main, {"kind": "salvo", "gap": float(s.get("st", 0.3)), "count": int(s.get("salvo", 6)), "rest": minf(cd, 9.0), "first": 2.2})
 		"mort", "coast", "how":            # 重砲的裝填很久，示範最多縮短成 9 秒
 			var style := Gunfire.lob_style(s)
-			_put(out, main, {"kind": "lob", "gap": clampf(cd, 2.0, 9.0), "lob": style, "up": {"mort": 1.15, "coast": RailGun.LAY if s.get("blast", false) else 0.32, "how": 0.85}[style], "first": 3.0 if s.get("blast", false) else 0.6})
+			_put(out, main, {"kind": "lob", "gap": 9.0 if mode == "how" else clampf(cd, 2.0, 9.0), "lob": style, "first": 3.0 if s.get("blast", false) else 0.6})      # 榴彈砲的規格沒有裝填時間（由戰區連動決定），照最久的算
 		_:
 			_put(out, main, {"kind": "gun", "gap": clampf(cd, 1.5, 9.0), "tier": Gunfire.tier(dmg, true)})
 	if u.parts.has("mg") and mode != "mg" and not u.is_static and u.data.get("muz2") is NodePath and u.data.muz2 != u.data.get("muz"):
@@ -111,7 +113,7 @@ static func _plane(u: Unit, s: Dictionary, out: Array[Dictionary]) -> void:
 		_put(out, (u.data.muzP as Dictionary).values(), {"kind": "burst", "gap": AirAI.DIVE.gap / 2.0, "count": 6, "rest": 3.0, "tier": Gunfire.tier(AirAI.DIVE.dmg, true)})
 	else:
 		var k: Dictionary = AirAI.HELI["v" if u.kind == "v" else "th"]
-		_put(out, u.data.muzQ if u.data.get("muzQ") is Array else [u.data.get("muz")], {"kind": "burst", "gap": k.gap, "count": k.burst, "rest": 3.0, "tier": Gunfire.tier(float(AirAI.bite(u).dmg), false)})
+		_put(out, u.data.muzQ if u.data.get("muzQ") is Array else [u.data.get("muz")], {"kind": "burst", "gap": k.gap, "count": k.burst, "rest": (float(k.rest[0]) + float(k.rest[1])) / 2.0, "tier": Gunfire.tier(float(AirAI.bite(u).dmg), false)})
 		if k.bombs:
 			_put(out, _racks(u), AirAI.BOMB, {"kind": "bomb", "rest": 6.0, "first": 3.0, "size": 0.3})
 		if u.data.get("muzP") is Dictionary:
@@ -129,10 +131,10 @@ static func _player(u: Unit, out: Array[Dictionary]) -> void:
 				var g: Dictionary = Arsenal.GATLINGS.get(str(mod.get("gat", "std")), Arsenal.GATLINGS.std)
 				_put(out, [sl.get("muz")], {"kind": "burst", "gap": g.cd, "count": 28, "rest": 1.6, "first": 2.2, "tier": Gunfire.tier(float(g.dmg), false)})
 			"rkt":
-				_put(out, [sl.get("muz")], {"kind": "salvo", "gap": 0.1, "count": 6, "rest": 6.0, "first": 2.2, "up": 0.1})
+				_put(out, [sl.get("muz")], {"kind": "salvo", "gap": 0.1, "count": 6, "rest": 6.0, "first": 2.2})
 			_:
 				_put(out, [sl.get("muz")], {"kind": "gun", "gap": float(Arsenal.SHELLS.ap.cd), "tier": Gunfire.tier(float(Arsenal.SHELLS.ap.dmg), true)})
 	if u.data.get("muzP") is Dictionary:
-		_put(out, (u.data.muzP as Dictionary).values(), {"kind": "salvo", "gap": 0.18, "count": 4, "rest": 9.0, "first": 3.4, "up": 0.5})
+		_put(out, (u.data.muzP as Dictionary).values(), {"kind": "salvo", "gap": 0.18, "count": 4, "rest": 9.0, "first": 3.4})
 	if u.data.get("muzH") is NodePath:
-		_put(out, [u.data.muzH], {"kind": "lob", "gap": 7.0, "first": 3.4, "lob": "how", "up": 0.85})
+		_put(out, [u.data.muzH], {"kind": "lob", "gap": 7.0, "first": 3.4, "lob": "how"})

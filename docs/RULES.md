@@ -51,7 +51,7 @@
   - **百科縮圖同步更新**：凡是模型有改動，必須重跑 `python3 abendrot-godot/tools/bake_thumbs.py` 更新 `assets/ui/book.png`／`gear.png`，再跑 `tests/book-figure.gd --acts` 與 `tests/run_all.sh rules`。
   - **重新轉入 Godot 模型後的必跑補丁**：每次跑完 `abendrot-godot/tools/import_models.gd`，**必須**接著跑 `tools/import_buildings.gd`（否則 `flugzeughalle` 機庫、`treibstofflager` 油庫、`gefechtsstand` 指揮所、`radarstation` 雷達站會被覆蓋回舊外形）以及 `tools/open_embrasure.gd`（否則 H669 砲廓射口會被封死），之後再重拍縮圖與匯出。只改幾台時改用 `tools/import_models.gd -- --only=檔名,檔名`，不會動到別的單位，也就不必跑這兩支補丁。
   - **瞄準點與貼地資料要跟著重算**（主人 2026-12-27：之前改了模型沒重算，鎖定會瞄到空的地方）：`tools/bake_aim.gd -- 檔名…`（只算那幾台，幾秒）與 `tools/bake_wreck.gd`（跑完再 `--import` 一次）。
-  - **只改規格數字**（射程、裝填、耐久，正本在 `abendrot-game/emplace.js`、`mobile.js`）：`node tools/bake_specs.mjs` → `tools/import_specs.gd`，不必重轉模型。
+  - **只改規格數字**（射程、裝填、耐久，正本在 `abendrot-game/emplace.js`、`mobile.js`）：`node tools/bake_specs.mjs` → `tools/import_specs.gd`，不必重轉模型。**`P` 裡每個部位的耐久與裝甲例外**：它們存在部位節點上，`import_specs.gd` 不會改到，要跑 `node tools/bake.mjs` → `tools/import_models.gd -- --only=<單位>`。
   - **地圖原稿改了一定要重建**：`tools/map/plan.py`、`build_map.py` 改完要 `python3 tools/map/build_map.py` → `tools/import_map.gd` → `tools/bake_minimap.gd`，原稿和 `assets/maps/brv/` 一起進同一個 commit；再跑 `climb`、`walk-map`、`rail-net` 三支測試。
 - **不會動的東西不是車輛**（主人 2026-12-27：「把設施建築當作車輛了」）：建築、工事、火砲陣地毀掉後留在原地，不下沉、不歪斜；鐵道車輛留在鐵軌上。`scripts/units/unit.gd` 的 `_come_down()` 統一決定，新增固定設施要讓 `is_static` 成立；`tests/buildings.gd` 會自動把所有單位都驗過。
 - 新功能補一支聚焦測試。
@@ -60,7 +60,7 @@
 
 ## 五、發布流程（照順序）
 1. 改原始碼、建置、跑測試。
-2. 發布到 claude.ai 作品（slug `7e5fc4c5-a117-4eab-9734-d8ee66ff9a29`，公開，標題 Abendrot）：`publish_files` 帶 `shared_live="public"`、`artifact_title="Abendrot"`，`base_version` 用最新版本。**不另開新作品**。
+2. 真的需要時才更新試玩版（主人 2026-12-30，見 `AGENTS.md` 硬規則第 5 條），平常用工作台給主人看。舊網頁版的試玩版是 claude.ai 作品（slug `7e5fc4c5-a117-4eab-9734-d8ee66ff9a29`，公開，標題 Abendrot）：`publish_files` 帶 `shared_live="public"`、`artifact_title="Abendrot"`，`base_version` 用最新版本。**不另開新作品**。
 3. 寫紀錄（Godot 版的版本號由打包次數自動產生：100＋GitHub Actions 的次數，`tools/export_web.sh` 與打包流程會寫進遊戲，**不要手改版本號**）：`更新說明.txt` 最上面加一段；`docs/VERSIONS.md` 表格最上面加一行；`docs/HANDOFF.md` 照第七節改寫。
 4. 一個 commit（訊息用 `v版本：` 開頭），推上 `main`，或開 PR（主人要求走 PR 時）。
 5. 回報主人。

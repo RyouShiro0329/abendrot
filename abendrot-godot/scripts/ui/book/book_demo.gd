@@ -135,7 +135,7 @@ func _move(dt: float) -> void:
 
 ## 瞄準：角度照戰場上真正的來（主人 2026-12-23：碉堡裡的砲往天空打、砲管穿出去——原本自己編了仰角）
 ##   方向：左右掃，範圍是規格表的射界 arc；沒有全向砲塔的固定戰鬥室／無砲塔載具不亂擺砲管，改用轉車身示意。
-##   仰角：照 ai/gunnery.gd——火箭砲 0.7、海岸砲 0.25、其餘（直射砲、迫擊砲、榴彈砲）都是平的
+##   仰角：直射砲是平的；能俯仰的曲射砲（榴彈砲、火箭砲、海岸砲）照 units/gun_lay.gd——瞄準時抬著，開火時快打了才抬起來、打完放平裝填
 func _is_fallbeil() -> bool:
 	return str(unit.data.get("name", "")) == "Fallbeil"
 
@@ -167,7 +167,6 @@ func _hull_turn_demo() -> bool:
 	return false
 
 func _aim(dt: float, firing: bool) -> void:
-	var mode := str(_spec.get("mode", ""))
 	var arc := _gun_arc()
 	var phase := _t * (0.35 if firing else 0.7)
 	if _hull_turn_demo():
@@ -178,5 +177,7 @@ func _aim(dt: float, firing: bool) -> void:
 	else:
 		var sweep := sin(phase) * minf(arc, 1.2)
 		unit.aim_yaw = rotate_toward(unit.aim_yaw, unit.yaw + sweep, dt * 2.0)
-	var want := 0.7 if mode == "rock" else (0.25 if mode == "coast" else 0.0)
-	unit.pitch = lerpf(unit.pitch, want, minf(1.0, dt * 2.5))
+	if GunLay.lifts(unit):
+		GunLay.lay(unit, not firing or guns.raised(), dt)
+	else:
+		unit.pitch = lerpf(unit.pitch, 0.0, minf(1.0, dt * 2.5))

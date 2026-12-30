@@ -173,7 +173,7 @@ def band_z(x, band, off):
 #   背後挖出一塊和地坪同高的「後院」（門、擋爆牆都在裡面），再從後院挖一條轉一個彎的交通壕穿過土堤接回原本的地面（轉彎是為了擋破片）。
 # 數字是實際尺寸（模型在遊戲裡放大 2 倍）：半寬、前緣、後緣、高度
 BASE = {'emp_c677': ('casemate', 5.8, 9.6, -10.8, 6.2), 'emp_h669': ('casemate', 6.6, 7.6, -8.4, 5.2), 'emp_r667': ('casemate', 4.8, 4.0, -12.0, 5.0), 'emp_m272': ('casemate', 6.6, 6.8, -9.8, 5.6),
-        'emp_fcp': ('casemate', 5.6, 4.2, -7.4, 4.0), 'emp_ost': ('casemate', 4.0, 3.2, -6.6, 3.0),
+        'emp_fcp': ('flush', 14.5), 'emp_ost': ('casemate', 4.0, 3.2, -6.6, 3.0),
         'emp_tbmg': ('flush', 6.0), 'emp_tbmo': ('flush', 6.0), 'emp_tbr35': ('flush', 6.0),      # 後面的坑道長 5.6 公尺，整塊都要平
         'emp_wach': ('flush', 5.0), 'emp_wachp': ('flush', 5.0), 'emp_mgb': ('flush', 5.0), 'emp_q151': ('pit', 5.6),
         'emp_fmg': ('pit', 7.2), 'emp_gw34': ('pit', 6.4), 'emp_fv38': ('pit', 8.4), 'emp_opel': ('pit', 8.0),
@@ -673,7 +673,7 @@ for rd in roads:                                                                
 # ---------- 採石場的彈藥掩體（可以打，打掉有效果）；指揮所莊園的圍牆與門柱 ----------
 for k_, ang in enumerate((2.5, 3.6, 4.7)):
     bx2, bz2 = qx + math.cos(ang) * (qr - 7), qz + math.sin(ang) * (qr - 7)
-    thing('railway/ammo_bunker_a' if k_ % 2 else 'railway/ammo_bunker_b', bx2, bz2, math.atan2(bx2 - qx, bz2 - qz), kind='brick', r=4.0, hp=700, col=0x9d9785, hit='彈藥')
+    thing('railway/ammo_bunker_a' if k_ % 2 else 'railway/ammo_bunker_b', bx2, bz2, math.atan2(bx2 - qx, bz2 - qz), kind='solid', r=4.0, hp=700, col=0x9d9785, hit='彈藥')
 thing('railway/crates_a', qx + 4, qz + 3, 1.0, kind='brick', r=1.8, hp=60, col=0x6b5540)
 mx0, mz0 = P.MANOR['p']; mhx, mhz = P.MANOR['hx'], P.MANOR['hz']
 wall_gaps = []                                                                                 # 圍牆除了大門以外被道路穿過的地方（邏輯檢查會列出來：公路不該穿過有圍牆的院子）

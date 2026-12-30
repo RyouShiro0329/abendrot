@@ -1,0 +1,59 @@
+{
+ "parts": {
+  "cmd": {
+   "permit": {"de": "Feuererlaubnis!", "en": "Permission granted!"},
+   "how_long": {"de": "Wie lange noch?", "en": "How much longer?"}
+  },
+  "gun": {
+   "ready": {"de": "Alle Türme klar. Frage Feuererlaubnis?", "en": "All turrets ready. Permission to open fire?"},
+   "fire_1": {"de": "Vollsalve! Feuer!", "en": "Full salvo! Fire!"},
+   "correct": {"de": "Fünfzig zurück. Nachladen!", "en": "Down fifty. Reload!"},
+   "ten": {"de": "Zehn Sekunden!", "en": "Ten seconds!"},
+   "fire_2": {"de": "Geladen! Feuer!", "en": "Loaded! Fire!"}
+  },
+  "rod": {
+   "rodney": {"de": "Rodney, alle neun Rohre, Feuer!", "en": "Rodney! Nine-gun broadside! Shoot!"},
+   "loading": {"de": "Rodney lädt noch! Dreißig Sekunden!", "en": "Rodney, still loading! Thirty seconds!"}
+  },
+  "obs": {
+   "splash": {"de": "Achtung! Aufschlag!", "en": "Stand by. Splash!"},
+   "spot_1": {"de": "Ziel eins: Volltreffer! Ziel zwei: fünfzig zu weit.", "en": "Target one, direct hit! Target two, fifty over!"},
+   "battery": {"de": "Mündungsfeuer! Küstenbatterie schießt auf die Boote!", "en": "Muzzle flash! Shore battery's firing on the boats!"},
+   "boat_hit": {"de": "Ein Boot getroffen. Die anderen fahren weiter.", "en": "We lost a boat! All others, keep moving!"},
+   "straddle": {"de": "Salve deckend!", "en": "Straddle!"},
+   "spot_2": {"de": "Treffer! Ziel zwei vernichtet!", "en": "Direct hit! Target two destroyed!"}
+  }
+ },
+ "speaks": {"de": [ "German", "de" ], "gb": [ "English", "en" ], "us": [ "English", "en" ]},
+ "film": {"cmd": "de", "gun": "de", "rod": "gb", "obs": "us"},
+ "cap": {"cmd": 150, "gun": 260, "rod": 140, "obs": 340},
+ "voice": {
+  "de": {
+   "c": {
+    "cmd": {"design": "Native German speaker, male admiral about sixty-five years old, very low gravelly weathered voice, calm and restrained, speaking slowly and quietly into a microphone with long pauses, grave, sincere, no shouting."},
+    "gun": {"like": "de_gun.ogg", "says": "Hier Artillerieoffizier. Die Türme sind geladen, die Werte sind gerechnet. Wir liegen ruhig im Kurs und haben das Ziel klar im Glas. Ich melde mich, sobald die erste Salve unterwegs ist.", "from": "Native German speaker, a man of about thirty, naval officer. Bright firm youthful male voice with a hard metallic edge, brisk disciplined tempo, confident, speaking into a microphone, not shouting."}
+   }
+  },
+  "gb": {
+   "b": {
+    "rod": {"like": "gb_lewis.ogg", "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything."}
+   }
+  },
+  "us": {
+   "c": {
+    "obs": {"design": "Native American English speaker with a clear General American accent, male spotter pilot about forty-five, low calm laconic voice, flat professional radio talk, never excited."}
+   }
+  }
+ },
+ "take": {
+  "de": {
+   "c": {"cmd": 2, "gun": 2}
+  },
+  "gb": {
+   "b": {"rod": 1}
+  },
+  "us": {
+   "c": {"obs": 1}
+  }
+ }
+}

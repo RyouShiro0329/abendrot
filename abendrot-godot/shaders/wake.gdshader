@@ -10,6 +10,7 @@ varying vec2 v_lp;
 varying vec3 f_col;
 void vertex() { v_lp = VERTEX.xz; v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; }
 void fragment() {
+	if (abs(v_lp.x) < 2.75 && abs(v_lp.y) < 8.8) discard;                             // 船身裡面沒有浪：船一歪，甲板比浪花低，白浪會從艙底透出來
 	float x = abs(v_lp.x), z = v_lp.y, back = 9. - z, wob = ns(vec3(v_wp.xz * .55, TIME * .7)) - .5;
 	float f = 0.;
 	float arm = 3.3 + max(back, 0.) * .3 + wob * .9;                                  // 艏波：約 17 度往後散開，越遠越寬越淡

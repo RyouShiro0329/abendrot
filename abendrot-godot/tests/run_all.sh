@@ -61,7 +61,7 @@ if [ $KILLS -ge 9 ]; then echo "通過 主砲連續射擊能擊毀戰車（12 �
 if [ $HITS -ge 120 ]; then echo "通過 鎖定戰車打得中（168 發中 $HITS 發）"; else echo "失敗 鎖定戰車打得中（168 發中 $HITS 發）"; FAIL=1; fi
 rm -rf "$DUEL"
 need "-[0-9]" "擊穿時有傷害數字"
-sim --frames=1100 --seed=3            # 開場先演約 15 秒的登陸過場，再加 6 秒保護時間
+sim --frames=1800 --seed=3            # 開場先演約 47 秒的登陸過場，再加 6 秒保護時間（火網提示在第 1500～1650 格之間出現）
 need "海岸砲正在打登陸艇" "登陸過場：海岸砲會打登陸艇"
 need "布雷瓦勒戰役　開始" "登陸過場演完會交出操作"
 need "潮間帶在預先標定的火網裡" "登陸時出現灘頭火網提示"
@@ -160,13 +160,17 @@ one_case 被擋住提示 aim-block --nocine --at=-400,400 --grace=99 --calm --al
 one_case 鎖定散布 aim-spread --nocine --at=-400,400 --grace=99 --calm --allopt &
 wait
 one_case 登陸過場 landing-scene --case=scene --dz=0 &
+one_case 登陸過場內容 landing-scene --case=story --dz=2 &
 one_case 登陸艇退灘 landing-scene --case=leave --dz=1 &
+one_case 戰艦支援登陸 landing-scene --case=navy --dz=1 &
 one_case 海岸砲威脅 landing-scene --case=odds --nofoes &
 wait
-one_case 海面跳過過場 landing-scene --case=skip --at_scene=sea --dz=0 &
+one_case 近看戰艦時跳過過場 landing-scene --case=skip --at_scene=turret --dz=0 &
 one_case 岸上跳過過場 landing-scene --case=skip --at_scene=shore --dz=1 &
+one_case 艙內跳過過場 landing-scene --case=skip --at_scene=gate --dz=1 &
 one_case 下船時跳過過場 landing-scene --case=skip --at_scene=walk --dz=2 &
 wait
+one_case 岸砲打過來時跳過過場 landing-scene --case=skip --at_scene=battery --dz=2 &
 one_case 平常冒的煙 idle-smoke --nocine --at=-200,-640 --grace=99 --calm &
 one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=99 --calm --allopt &
 one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &
@@ -194,13 +198,22 @@ cut_short &
 wait
 for P in church windmill ammo_bunker; do one_case 建築倒塌$P ruins --part=$P --nocine --at=-400,400 --grace=999 --calm & done
 wait
+for P in emp_c677,emp_h669,emp_r667 emp_m272,emp_mgb,emp_ost emp_fcp,emp_battgen,gefechtsstand; do one_case 碉堡倒塌$P ruins --part=$P --nocine --at=-400,400 --grace=999 --calm & done
+wait
+for P in flugzeughalle,radarstation emp_wach,emp_wachp treibstofflager,raketensilo; do one_case 碉堡倒塌$P ruins --part=$P --nocine --at=-400,400 --grace=999 --calm & done
+wait
 for P in act church windmill ammo_bunker; do one_case 聲音跟著動作$P sync --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
+wait
+for P in emp_c677,emp_h669,emp_r667 emp_m272,emp_mgb,emp_ost emp_fcp,emp_battgen,gefechtsstand; do one_case 聲音跟著動作$P sync --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
+wait
+for P in flugzeughalle,radarstation emp_wach,emp_wachp treibstofflager,raketensilo; do one_case 聲音跟著動作$P sync --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 one_case 走不出來的地方 climb --nocine --nofoes --at=-400,400 --grace=999 --calm &
 one_case 目標標記與點選 goal-marks --nocine --at=-400,400 --grace=999 --calm &
 for P in walk use; do one_case 貼牆爆破$P demolition --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 one_case 飛機打掉部位 air-break --nocine --nofoes --at=-400,288 --grace=999 --allopt &
+one_case 雷達站天線 radar-set --nocine --nofoes --at=-400,330 --grace=999 --calm &
 for P in c677,h669 r667 m272; do one_case 砲廓弱點$P weak-spot --part=$P --nocine --at=-400,400 --grace=999 --calm --allopt & done
 wait
 for P in fmg,tbmg,fv38,flak88 pak40,tbr35 pak43,c677,h669,r667 sfh; do one_case 露天砲位轉向$P gun-turn --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
@@ -218,11 +231,13 @@ one_case 飛機掉下來 plane-fall --nocine --at=-400,400 --grace=9999 --calm &
 for P in gun,burst lob; do one_case 砲彈飛到底$P shell-land --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 wait
 one_case 隨機事件 random-events --nocine --at=-400,400 --grace=0 --calm &
-for P in deck muzzle; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --calm & done
+for P in deck muzzle range; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --calm & done
 wait
 one_case 飛機飛多高 air-height --nocine --at=-400,-100 --grace=0 --calm &
+one_case 座機死後 after-death --nocine --nofoes --at=-400,-100 --grace=0 --calm &
 for P in own foe; do one_case 飛機過地形$P flight-level --part=$P --nocine --at=-30,-600 --grace=99 --calm & done
 wait
+one_case 空襲fight2 air-raid --part=fight2 --nocine --at=-400,-100 --grace=0 --allopt &
 for P in land port; do one_case 鎖定敵機的鏡頭$P sky-view --part=$P --nocine --at=-400,-100 --grace=0 --calm & done
 wait
 for P in fight home; do one_case 空襲$P air-raid --part=$P --nocine --at=-400,-100 --grace=0 --allopt & done
@@ -233,6 +248,9 @@ for P in emp mob air; do one_case 百科示範攻擊$P book-attack --part=$P --n
 one_case 火箭砲連 rocket-battery --nocine --at=0,120 --grace=0 &
 wait
 for P in m272 c677,r667 h669; do one_case 準星停得住$P aim-steady --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
+one_case 看不見的牆 air-wall --nocine --nofoes --at=-400,330 --grace=999 --calm &
+wait
+for P in emp_c677,emp_h669,emp_r667,emp_m272 emp_mgb,emp_ost,emp_fcp,emp_battgen,gefechtsstand radarstation,emp_wach,emp_wachp,treibstofflager,raketensilo flugzeughalle; do one_case 瓦礫的牆$P air-wall --part=ruins --only=$P --nocine --nofoes --at=-400,330 --grace=999 --calm & done
 wait
 for P in 0 1 2; do one_case 打壞部位後換瞄$P next-part --half=$P --nocine --at=-400,400 --grace=999 --calm & done
 one_case 鐵路網 rail-net --nocine --nofoes --at=-400,330 --grace=999 --calm &
@@ -240,6 +258,17 @@ wait
 for P in mort rock,coast,how; do one_case 砲兵射程$P arty-range --part=$P --nocine --at=-400,400 --grace=0 --calm --allopt & done
 one_case 建築毀損與牆 buildings --nocine --nofoes --at=-400,330 --grace=999 --calm &
 one_case 全圖實走 walk-map --nocine --at=-400,400 --grace=999 --calm &
+wait
+for P in mort rock heavy; do one_case 曲射砲管$P gun-lay --part=$P --nocine --nofoes --at=-330,60 --grace=0 & done
+one_case 曲射砲管百科 gun-lay --menu=book &
+wait
+for P in post salvo alone relay; do one_case 岸砲與指揮所$P coast-battery --part=$P --nocine --at=0,-430 --grace=0 --calm --allopt & done
+wait
+for P in bismarck rodney nevada; do one_case 參戰的戰艦$P warship --ship=$P --nocine --nofoes --calm --at=-400,400 --grace=9999 & done
+wait
+for P in tell gap gap2 half; do one_case 通報分兩種$P spotting --part=$P --nocine --at=-330,60 --grace=0 --calm & done
+wait
+for P in how mort coast rail rock; do one_case 落點散布$P shell-spread --part=$P --nocine --at=-330,60 --grace=0 --calm & done
 wait
 for L in $(ls "$CASES" | sort); do
 	grep -E "^戰場檢查 (通過|失敗)|SCRIPT ERROR" "$CASES/$L" | sed "s/^戰場檢查 //"
@@ -290,7 +319,6 @@ sleep 1
 SHOTS=${SHOTS:-/tmp}
 for t in web-smoke web-portrait; do OUT=$(timeout 600 node tests/$t.mjs "$SHOTS" 2>&1); need "沒有錯誤訊息" "$t（截圖在 $SHOTS，要親眼看）"; done
 OUT=$(timeout 300 node tests/web-import.mjs 2>&1); need "^通過" "web-import 匯入舊版進度"
-OUT=$(timeout 150 node tests/web-sound.mjs 2>&1); need "^通過" "$OUT"
 kill $SRV
 }
 

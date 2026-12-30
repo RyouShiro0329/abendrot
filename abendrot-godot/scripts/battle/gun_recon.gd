@@ -1,8 +1,8 @@
 class_name GunRecon
 extends Node
-## 替列車砲標定座標的偵察機（主人 2026-12-27：列車砲一到定位，機場就像空襲一樣每隔一段時間派一架偵察機給它座標）。
-## 從機場跑道起飛 → 飛到座機上空盤旋（沿用報死鳥的飛法與「座標標定完成」，ai/air.gd）→ 標定的位置交給列車砲（ai/rail_gun.gd）→ 待夠久了就飛回機場。
-## 同時只有一架；打下來就沒有座標，列車砲停火，等下一架。
+## 替列車砲觀測彈著的偵察機（主人 2026-12-27：列車砲一到定位，機場就像空襲一樣每隔一段時間派一架偵察機給它座標）。
+## 從機場跑道起飛 → 飛到座機上空盤旋（沿用報死鳥的飛法，ai/air.gd）→ 觀測彈著，列車砲和其他砲兵都打得準（ai/rail_gun.gd）→ 待夠久了就飛回機場。
+## 同時只有一架；打下來列車砲就打不準（變回普通通報，ai/spotting.gd），等下一架。
 ## 派不出來的情況和機場空襲一樣（events.gd 的 _raid_step）：機場設施全毀、機庫全部沒電。列車砲還沒到定位、被打掉、轉向架斷了也不派，已經在天上的就返航。
 
 const FIRST := [12.0, 20.0]      # 列車砲到定位後，第一架隔幾秒出發
@@ -11,7 +11,7 @@ const STAY := 80.0               # 在座機上空待多久就返航：夠列車
 const CLEAR := AirAI.CLEAR       # 起飛、降落都要離座機這麼遠，不在眼前憑空出現或消失
 const FERRY := 24.0              # 往返的速度（公尺／秒）；盤旋時照報死鳥自己的速度
 const HIGH: float = AirAI.HIGH.tv
-const NEAR := 110.0              # 離座機這麼近就開始盤旋標定
+const NEAR := 110.0              # 離座機這麼近就開始盤旋觀測
 
 var battle: Node                 # battle.gd（生成單位用）
 var combat: Combat
@@ -78,13 +78,12 @@ func _send() -> void:
 	sent += 1
 	_stay = 0.0
 	_home = false
-	combat.announced.emit("敵偵察機自勒弗雷機場升空　替列車砲校射　優先擊落")
+	combat.announced.emit("敵彈著觀測機自勒弗雷機場升空　替列車砲校射　優先擊落")
 	Sound.i.alert("radio", 0.32)
 	Morse.report(Morse.READY, Morse.who(plane), combat.player.pos, _squad.name, 0.6)
 
 func _watch(dt: float, gun: RailGun) -> void:
-	if not is_instance_valid(plane) or not plane.alive or not plane.mobile:      # 被打下來了（正在墜落就不能標定了）
-		gun.lose()
+	if not is_instance_valid(plane) or not plane.alive or not plane.mobile:      # 被打下來了（正在墜落就不能觀測了）
 		plane = null
 		_wait = _gap()
 		return
@@ -93,7 +92,6 @@ func _watch(dt: float, gun: RailGun) -> void:
 		_stay += dt
 	if not _home and (_stay > STAY or not gun.ready()):
 		_home = true
-		gun.lose()
 	if _home and d > CLEAR and _flat(plane.pos, _exit()) < 25.0:
 		_dismiss()
 		_wait = _gap()
@@ -127,7 +125,4 @@ func fly(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 	elif d > NEAR:
 		ai.air._fly(u, b, me.x, me.z, HIGH, FERRY, 0.6, dt)
 	else:
-		var before := float(b.mem.mark)
 		ai.air._spotter(u, b, dt, d)
-		if float(b.mem.mark) > before and float(b.mem.mark) >= 2.5:      # 這一次看到了，而且已經連續看到 2.5 秒
-			ai.rail_gun.report(me)

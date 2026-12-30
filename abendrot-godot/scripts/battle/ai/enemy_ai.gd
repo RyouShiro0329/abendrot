@@ -34,6 +34,7 @@ class Brain:
 	var salvo_tick := 0.0
 	var warned := false
 	var lift := 0.0              # 升降柱升到哪（0～1）
+	var raise := 0.0             # 砲管還要抬著幾秒（曲射砲，見 units/gun_lay.gd）；0 以下就放平裝填
 	var shots := 0
 	var shift_to := NAN          # 換陣地的目標偏移
 	var shift_at := 0.0
@@ -69,24 +70,24 @@ var fx: Fx
 var map: GameMap
 var world: Node3D
 var squads: Array[Squad] = []
-var report_time := -1e9          # 最近一次有人把座機座標回報給砲兵的時間
-var report_pos := Vector3.ZERO
 var grace := 0.0                 # 開場保護時間（秒）：這段期間敵人不會發現座機
 var command := 1.0               # 指揮中樞還在時是 0.8：支援來得更快、叫得更遠
 
-var spotter_time := -1e9         # 最近一次有會飛或升高的觀測單位（報死鳥、報喪人）看到座機的時間
 var air := AirAI.new()
 var gunnery := Gunnery.new()
 var driving := Driving.new()
 var rail_ride := RailRide.new()
 var rail_gun := RailGun.new()
 var searchlight := Searchlight.new()
-var contact := Contact.new()       # 敵方全體知不知道座機在哪裡（發現座機的電報）
+var contact := Contact.new()       # 普通通報：敵方全體知不知道座機在哪裡
+var spotting := Spotting.new()     # 彈著觀測：有沒有人看著砲彈落在哪裡
+var coast := CoastBattery.new()    # 瓦勒岬砲台的齊射與射擊指揮所
 
 var _brains := {}                # Unit → Brain
 var _time := 0.0
 var _fighting_near := 1
 var _report_tick := 0.0
+var _stood_down := false         # 座機已經被擊毀，全體收手了
 
 ## 把一台敵方單位交給行為系統。entry 是 foes.json 的一筆
 func enlist(u: Unit, entry: Dictionary) -> void:
@@ -172,6 +173,8 @@ func _ready() -> void:
 	rail_gun.ai = self
 	searchlight.ai = self
 	contact.ai = self
+	spotting.ai = self
+	coast.ai = self
 	combat.hit.connect(func(u: Unit): alert(u))
 
 func now() -> float:
@@ -181,12 +184,13 @@ func now() -> float:
 func fighting_near() -> int:
 	return _fighting_near
 
-## 小隊進入交戰，並叫附近 60 公尺內的其他小隊（越近越快趕到）
-func alert(u: Unit) -> void:
+## 小隊進入交戰，並叫附近 60 公尺內的其他小隊（越近越快趕到）。tell＝順便通報座機在哪裡
+func alert(u: Unit, tell := true) -> void:
 	var b := brain(u)
-	if b == null:
+	if b == null or not combat.player.alive:
 		return
-	contact.seen(u)
+	if tell:
+		contact.seen(u)
 	if b.squad.fighting:
 		return
 	var squad := b.squad
@@ -216,23 +220,20 @@ func alert(u: Unit) -> void:
 					for m in able:
 						combat.noted.emit(m.pos + Vector3(0, 3, 0), "趕來支援", "y"))
 
+## 現在沒有座機可以發現：開場保護時間，或座機已經被擊毀
 func _safe() -> bool:
-	return _time < grace
+	return _time < grace or combat.player == null or not combat.player.alive
 
 func is_safe() -> bool:
 	return _safe()
 
-## 最近 10 秒內有沒有人把座機座標回報給砲兵
-func reported() -> bool:
-	return _time - report_time < 10.0
+## 砲兵手上有沒有座機的座標
+func reported(rear := false) -> bool:
+	return contact.fresh(rear)
 
-## 開發測試用：當成剛剛有人回報了座機座標
+## 開發測試用：當成剛剛有人通報了座機的座標
 func force_report() -> void:
-	report_time = _time
-	report_pos = combat.player.pos
-
-func observer_sees(eid: String, radius: float) -> bool:
-	return _observer_sees(eid, radius)
+	contact.mark()
 
 ## 兩點之間有沒有被地形或大型物件擋住
 func line_of_sight(a: Vector3, b: Vector3) -> bool:
@@ -271,8 +272,10 @@ func _step(frame_dt: float) -> void:
 	_time += frame_dt
 	_frame += 1
 	var player := combat.player
-	if player == null or not player.alive:
+	if player == null:
 		return
+	if not player.alive and not _stood_down:
+		_stand_down()
 	_fighting_near = 0
 	for u in combat.units:
 		var b := brain(u)
@@ -298,6 +301,8 @@ func _step(frame_dt: float) -> void:
 	searchlight.tick(frame_dt)
 	_squads(frame_dt, report)
 	contact.tick()
+	spotting.tick(frame_dt)
+	coast.tick(frame_dt)
 	for u in list:
 		var b := brain(u)
 		if b == null or not u.alive:
@@ -320,11 +325,8 @@ func _step(frame_dt: float) -> void:
 		if b.spec.is_empty():
 			if u.data.get("air", false):   # 空襲的禿鷲、大黃蜂沒有規格表
 				air.step(u, b, dt, d, bearing)
-			elif u.data.get("antG") is NodePath and d < 260.0:      # 雷達站的天線：平時慢慢轉，交戰時轉得快；天線被打掉就停
-				var ant: Part = u.parts.get("ant")
-				var dish := u.get_node_or_null(u.data.antG) as Node3D
-				if dish and (ant == null or ant.alive):
-					dish.rotation.y += (1.1 if b.squad.fighting else 0.6) * dt
+			elif RadarSet.has(u) and d < 260.0:
+				RadarSet.step(u, dt, _time, b.squad.fighting)
 			continue
 		var see := Spec.see(u)
 		if b.squad.info.get("amb", false) and u.kind != "e":
@@ -336,8 +338,6 @@ func _step(frame_dt: float) -> void:
 			alert(u)
 		# 直接看得到座機的交戰單位，會把座標回報給砲兵
 		if report and b.squad.fighting and d < see and b.muzzle and line_of_sight(b.muzzle.global_position, aim_center):
-			report_time = _time
-			report_pos = player.pos
 			contact.seen(u)
 		if u.data.get("air", false):
 			if u.mobile and not (Spec.role_ok(u, "rot") and Spec.role_ok(u, "eng")):    # 螺旋槳、旋翼或引擎被打掉：墜落
@@ -356,6 +356,20 @@ func _step(frame_dt: float) -> void:
 			rail_ride.step(u, b, dt, d, bearing)
 		else:
 			driving._vehicle(u, b, dt, d, bearing)
+
+## 座機被擊毀：全體脫離交戰，照平常巡邏；正在打它的飛機留在殘骸上空盤旋。
+## 不能整個停掉不算：那樣飛機會定在半空、被打下來的落不了地、履帶在原地空轉，要等玩家按下結算才離開那個畫面
+func _stand_down() -> void:
+	_stood_down = true
+	contact.forget()
+	spotting.stop()
+	for u in combat.units:
+		var b := brain(u)
+		if b and b.squad.fighting and u.data.get("air", false):
+			air.stand_down(b)
+	for sq in squads:
+		sq.fighting = false
+		sq.helping = false
 
 ## 某個位置周圍（九格，至少涵蓋 24 公尺）的單位、殘骸與座機：算碰撞用
 func units_near(pos: Vector3) -> Array:
@@ -420,21 +434,5 @@ func observer_alive(eid: String) -> bool:
 	for u in combat.units:
 		var b := brain(u)
 		if u.alive and str(u.data.get("eid", "")) == eid and b and Spec.armed(u, b.reserve):
-			return true
-	return false
-
-## 觀測所（ost）或射擊指揮所（fcp）有沒有看到座機
-func _observer_sees(eid: String, radius: float) -> bool:
-	if eid == "ost" and _time - spotter_time < 0.7:
-		return true                    # 報死鳥、報喪人看到也算
-	var tp := combat.player.hull().center()
-	for u in combat.units:
-		var b := brain(u)
-		if not u.alive or str(u.data.get("eid", "")) != eid or b == null or not Spec.armed(u, b.reserve):
-			continue
-		if u.pos.distance_to(combat.player.pos) > radius:
-			continue
-		var eye: Part = u.parts.get("sch" if eid == "ost" else "rf")
-		if eye and line_of_sight(eye.center(), tp):
 			return true
 	return false

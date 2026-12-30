@@ -2,7 +2,7 @@ class_name Searchlight
 extends RefCounted
 ## 探照燈（哨站，主人 2026-12-28：「再增加一個哨站 武裝有機槍跟探照燈」）。
 ## 平時左右慢慢掃；光柱照到座機、而且中間沒東西擋著，就停在座機身上，整座哨站開始交戰。
-## 連續照住 HOLD 秒，座標就會報給砲兵（和觀測所、報死鳥同一條路：ai.report_time）。躲到遮蔽物後面、放煙幕、跑出光圈，它就在原地找幾秒，找不到再回去掃。
+## 連續照住 HOLD 秒，座標就會通報給砲兵（普通通報，contact.gd）。躲到遮蔽物後面、放煙幕、跑出光圈，它就在原地找幾秒，找不到再回去掃。
 ## 燈或發電機被打掉就熄。機槍被打掉但燈還亮著，哨站仍然有用（ai/spec.gd 的 armed）。
 ## 光柱與地上的光圈怎麼畫在 shaders/searchlight.gdshader；百科示範也用這裡的 aim() 與 Look。
 
@@ -139,10 +139,8 @@ func _step(l: Lamp, dt: float) -> void:
 		l.caught += dt
 		l.left = SEARCH
 		l.last = body
-		ai.alert(l.unit)
+		ai.alert(l.unit, l.caught >= HOLD)
 		if l.caught >= HOLD:
-			ai.report_time = ai.now()
-			ai.report_pos = me.pos
 			if not l.told:
 				l.told = true
 				ai.combat.announced.emit("探照燈照住你，正在把你的座標報給砲兵")

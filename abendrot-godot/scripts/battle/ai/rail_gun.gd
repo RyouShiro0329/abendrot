@@ -4,8 +4,8 @@ extends RefCounted
 ## 為什麼要有（主人 2026-12-27：「好像一直都沒有受到列車砲攻擊」）：它停在地圖北端，原本的射程只有 900 公尺，灘頭（約 1,640 公尺）、科勒維（約 1,380）、
 ## 地圖中段（剛好 900 多）全部打不到；就算進了射程，裝填又跟著附近交戰的敵人數一起變慢，常常兩分鐘才一發。不是射界問題，原本根本沒有射界限制。
 ## 依據：真的 K5 砲身在車上只能左右擺 1 度，要打別的方向就開上 Vögele 轉車台，連車一起轉。
-## 座標只認機場派來的那架偵察機（battle/gun_recon.gd）標定的位置：把偵察機打下來它就停火。
-##   為什麼不吃小隊的回報：交戰中幾乎一直有人在回報（實測 98% 的時間），那樣打下偵察機就沒有意義了。
+## 座標和其他砲兵一樣（主人 2026-12-29：「列車砲也吃普通通報」，取代先前「只認偵察機」）：普通通報就會打，但打得散、裝填更久；
+##   機場派來的偵察機（battle/gun_recon.gd）或別的觀測單位在觀測彈著時才打得準（spotting.gd）。座機還在海灘的水邊時不打。
 ## 轉向架被打壞：不能走也不能轉，等於廢了（停在原地，不開火，機場也不再派偵察機）。砲身被打掉就是喪失戰鬥能力。
 ## 陣地的配套設施打得壞（theater.gd 看著，擺放在 tools/map/gunsite.py）：發電機房沒了，轉車台只剩車上那台小發電機，轉得很慢；彈體庫、裝藥庫沒了，每一發要等更久。
 ##   依據：K5 車上本來就有一台發電機；真的陣地旁邊有好幾座彈藥庫。所以是變慢，不是停擺。
@@ -25,7 +25,6 @@ const LAY := deg_to_rad(50.0)    # 射擊仰角（K5 的最大仰角）
 const REST := deg_to_rad(12.0)   # 行駛與裝填時砲身放低的角度
 const RAISE := deg_to_rad(4.0)   # 高低機每秒幾度
 const FLIGHT := 11.0             # 砲彈最多飛幾秒。照拋物線從一千多公尺外打過來要 20 秒，紅圈裡早就沒人了；看不到砲口的距離把前段省掉
-const FIX := 10.0                # 座標多久沒更新就作廢（和其他砲兵一樣）
 const LEAD := 40.0               # 目標在走時，提前量最多幾公尺
 const RAIL := 0.32               # 軌面比地面高多少
 const AXLE := 7.9                # 前後轉向架的中心離車中心多遠
@@ -58,8 +57,7 @@ var _cradle: Node3D              # 砲身的俯仰軸
 var _barrel: Node3D
 var _barrel_z := 0.0
 var _kick := 0.0
-var _fix_time := -1e9            # 偵察機最近一次標定的時間與位置
-var _fix := Vector3.ZERO
+var _vague := Spotting.roll()    # 普通通報時，這一發的座標偏到哪裡
 var _pace := Vector3.ZERO        # 目標走動的速度（平滑過）
 var _ahead := 0.6                # 這一發抓幾成的提前量
 
@@ -73,18 +71,6 @@ func ready() -> bool:
 ## 還能打的列車砲在場上（開過來的路上也算）
 func working() -> bool:
 	return unit != null and is_instance_valid(unit) and unit.alive and phase != "stuck"
-
-## 偵察機標定了座機的位置（每半秒一次）
-func report(pos: Vector3) -> void:
-	_fix_time = ai.now()
-	_fix = pos
-
-## 偵察機被打下來或返航：手上的座標作廢
-func lose() -> void:
-	_fix_time = -1e9
-
-func has_fix() -> bool:
-	return ai.now() - _fix_time < FIX
 
 ## 開發測試用：直接放到轉車台上，不等它慢慢開
 func skip_ride() -> void:
@@ -257,29 +243,36 @@ func _turn(bearing: float, dt: float) -> float:
 
 func _serve(dt: float) -> void:
 	unit.vel = Vector3.ZERO
-	reload -= dt / pow(SCARCE, short)      # 庫房被打掉，正在裝的這一發也一起變慢。不看附近有幾台在交戰，沒座標時也照樣裝填：打幾發由偵察機待多久決定
+	reload -= dt / pow(SCARCE, short)      # 庫房被打掉，正在裝的這一發也一起變慢。不看附近有幾台在交戰，沒座標時也照樣裝填
 	var b := ai.brain(unit)
 	_pace = _pace.lerp(ai.combat.player.vel, minf(1.0, dt * 0.8))
 	var aim := Vector3.ZERO
-	var live := has_fix() and not ai.is_safe()
-	if live:                         # 偵察機盯著：目標在走就打它前面
-		aim = _fix + (_pace * FLIGHT * _ahead).limit_length(LEAD)
+	var me := ai.combat.player.pos
+	var live := (ai.reported(true) or ai.spotting.on()) and not ai.is_safe() and me.z >= MapGeo.shore(me.x) + BattleEvents.SHORE_MARGIN
+	if live and ai.spotting.on():    # 有人觀測彈著：目標在走就打它前面
+		aim = me + (_pace * FLIGHT * _ahead).limit_length(LEAD)
+	elif live:
+		var off := Spotting.error(_vague, float((b.spec.he as Array)[0]))
+		aim = ai.contact.where(true) + Vector3(off.x, 0, off.y)
+	if live:
 		live = Spec.in_reach(b.spec, Vector2(aim.x - unit.pos.x, aim.z - unit.pos.z).length())
-	var off := _turn(atan2(aim.x - unit.pos.x, aim.z - unit.pos.z) if live else NAN, dt)
+	var left := _turn(atan2(aim.x - unit.pos.x, aim.z - unit.pos.z) if live else NAN, dt)
 	var up := LAY if live and reload < (LAY - REST) / RAISE else REST      # 裝填時砲身放低，快裝好才抬起來
 	_elev = move_toward(_elev, up, RAISE * dt)
 	if _cradle and is_instance_valid(_cradle):
 		_cradle.rotation.x = -_elev
-	if live and reload <= 0.0 and off < AIMED and _elev >= LAY - 0.001:
+	if live and reload <= 0.0 and left < AIMED and _elev >= LAY - 0.001:
 		_fire(b, aim)
 
 func _fire(b: EnemyAI.Brain, aim: Vector3) -> void:
 	var s := b.spec
 	var he: Array = s.get("he", [16.0, 120.0])
 	var from := ai.gunnery._muzzle(unit, b)
-	var to := ai.gunnery._fall_point(Vector3(aim.x, 0, aim.z), false, float(s.get("sc", 16)))
-	reload = float(s.get("cd", 45.0)) * ai.gunnery._feed(unit) * randf_range(0.9, 1.15)
+	ai.gunnery._roll(b)
+	var to := ai.gunnery._fall_point(b, Vector3(aim.x, 0, aim.z), false, 0.0, INF, Scatter.spread("rail", ai.gunnery._dice(b), float(s.get("sc", 16))))
+	reload = float(s.get("cd", 45.0)) * (1.0 if ai.spotting.on() else Spotting.SLOW) * ai.gunnery._feed(unit) * randf_range(0.9, 1.15)
 	_ahead = randf_range(0.3, 1.0)
+	_vague = Spotting.roll()
 	shots += 1
 	var shell := ai.rockets.launch(unit, from, to, LAY, true, float(he[0]), float(he[1]))
 	# 發射的公式沒有把砲口和落點的高低差算準（砲口比灘頭高 20 多公尺時會近落十幾公尺，掉在紅圈外面）：照拋物線重算初速

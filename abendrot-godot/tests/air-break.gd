@@ -8,7 +8,7 @@ const LOOSE := 20               # 連不到的格子超過這麼多才算懸空�
 ## 會飛的單位，打掉這些部位就要墜落（機身另外算）
 const LIFT := {"mob_tv": ["wingL", "wingR", "prop"], "mob_rb": ["wingL", "wingR", "prop"], "mob_th": ["r1", "r2", "eng"], "mob_tvp": ["wingL", "wingR", "prop"], "mob_thp": ["r1", "r2", "eng"], "geier": ["wingL", "wingR"], "hornisse": ["rot"]}
 ## 打掉之後上面還架著、掛著別的東西的地面單位（gun+car＝先打掉砲、再打掉砲座）
-const GROUND := {"bestatter": ["fanRF", "fanLB"], "dreizack": ["opt"], "emp_pak40": ["car"], "emp_pak43": ["car"], "emp_opel": ["car", "gun+car", "eye", "amm", "ctl"], "emp_q151": ["car", "gun", "gun+car"], "emp_mgb": ["ring", "gun+ring", "net", "gen"], "emp_wach": ["car", "gun+car", "lamp", "gen", "ctl", "amm"], "emp_wachp": ["car", "gun+car", "lamp", "gen", "ctl", "amm"], "emp_m272": ["car"], "emp_h669": ["car"], "emp_r667": ["car"], "emp_tbr35": ["r35"], "mob_gf": ["cas"], "mob_lb": ["l1", "turn"]}
+const GROUND := {"bestatter": ["fanRF", "fanLB"], "dreizack": ["opt"], "emp_pak40": ["car"], "emp_pak43": ["car"], "emp_opel": ["car", "gun+car", "eye", "amm", "ctl"], "emp_q151": ["car", "gun", "gun+car"], "emp_mgb": ["ring", "gun+ring", "net", "gen"], "emp_wach": ["car", "gun+car", "lamp", "gen", "ctl", "amm"], "emp_wachp": ["car", "gun+car", "lamp", "gen", "ctl", "amm"], "emp_m272": ["car", "gun"], "emp_h669": ["car", "annex", "aroof"], "emp_r667": ["car"], "emp_tbr35": ["r35"], "mob_gf": ["cas"], "mob_lb": ["l1", "turn"], "radarstation": ["ant", "frey", "gen", "gen+frey"]}
 
 var _points := {}               # 模型＋縮放 → 表面取樣點（模型自己的座標）
 
@@ -218,4 +218,25 @@ func _ground() -> void:
 		var n: int = _adrift(x[0]) - x[3]
 		if n > LOOSE: bad.append("%s 打掉 %s 有 %d 格" % [x[1], x[2], n])
 		_drop(x[0])
+	await _rooms()
 	say(bad.is_empty(), "地面單位打掉一個部位，上面架著的東西不會浮在半空", "%d 種情況%s" % [list.size(), "" if bad.is_empty() else "；" + "；".join(bad)])
+
+## 建築旁邊的一整間屋子毀了：燒黑、留在原地、還是走不過去的牆，但不再擋砲彈（裡面的發電機才打得到）；不能像裝甲碎片一樣整間飛出去
+func _rooms() -> void:
+	var bad := []
+	for x: Array in [["emp_h669", "annex"], ["flugzeughalle", "ammo"]]:
+		var u: Unit = bt.spawn(x[0], bt.player.pos.x - 90.0, bt.player.pos.z + 60.0, 0.0)
+		bt.combat.units.append(u)
+		await _pass(0.2)
+		var p: Part = u.parts[x[1]]
+		var was := p.meshes.map(func(m: MeshInstance3D) -> Vector3: return m.global_position)
+		bt.combat.break_part(p, Vector3.UP)
+		await _pass(2.0)
+		var stays := p.meshes.size() == was.size()
+		for i in mini(p.meshes.size(), was.size()):
+			var m: MeshInstance3D = p.meshes[i]
+			stays = stays and is_instance_valid(m) and m.is_visible_in_tree() and u.is_ancestor_of(m) and m.global_position.distance_to(was[i]) < 0.01 and m.find_children("*", "StaticBody3D", true, false).is_empty()
+		if not stays or p.alive or Mover._gone(p):
+			bad.append("%s 的%s" % [u.data.name, p.label])
+		_drop(u)
+	say(bad.is_empty(), "整間的附屋毀了燒黑留在原地，不會整間飛出去", "、".join(bad))

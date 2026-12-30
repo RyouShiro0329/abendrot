@@ -48,6 +48,27 @@
 - Steel_On_Steel_Impacts_Many.wav，mickyman5000：https://freesound.org/s/340493/（換彈種）
 - metallic thumps.wav，eardeer：https://freesound.org/s/400866/（換彈種）
 
+搶灘過場的戰艦主砲、砲彈飛過、耳鳴（naval_0～2.ogg、naval_far_0～1.ogg、flyover_0～1.ogg、daze.ogg，由 tools/sound/mix_naval.py 剪成）
+主人 2026-12-29：「音效也要找真正艦炮的音效」。同一天到來源頁確認授權。
+
+- Navy Battleship Soundscape: Turret Gunshots…，qubodup，CC0：https://freesound.org/s/162365/（戰艦砲塔射擊的現場錄音，取自美國政府拍的影片）
+- FLOATING FORTRESS（1952，美國國防部，編號 800824），CC0：https://archive.org/details/gov.dod.dimoc.800824（韓戰中的戰艦紀錄片，406 公釐主砲開火那幾聲）
+- R12-31-Artillery Guns Firing.wav，craigsmith，CC0：https://freesound.org/s/486027/（遠方砲兵射擊、砲彈從頭上飛過）
+- tiny-orchestra 0.2.0（VSCO-2 社群版管弦樂取樣），CC0：https://www.npmjs.com/package/tiny-orchestra（耳鳴：敲三角鐵的餘音）
+
+戰艦砲彈落地的爆炸（impact_0～3.ogg，由 tools/sound/mix_impact.py 剪成）
+主人 2026-12-29：「艦炮落地後爆炸聲也需要找適合的」。同一天逐頁到來源頁確認授權，全部是 CC0。
+最後再疊上遊戲原本的爆炸聲（xboom_1～3，放慢成重砲的低沉度；出處見本檔最後）。
+
+- Explosive.flac，qubodup：https://freesound.org/s/189778/（美軍引爆土製炸彈，取自美國政府拍的影片）
+- AIR FORCE TACTICAL FIREPOWER（1963，美國國防部，編號 26392），CC0：https://archive.org/details/gov.dod.dimoc.26392（炸彈落在靶場那一聲）
+- Explosion with debris - authentic. 4kg TNT，sidohzen：https://freesound.org/s/165808/（柬埔寨引爆地雷）
+- Dynamite explosion in the mountain，felix.blume：https://freesound.org/s/251401/（玻利維亞山上炸岩石）
+- Heavy explosion in forest debris tree falling.flac，wyskoj：https://freesound.org/s/530163/（炸斷枯樹、碎木落地）
+- 2024-11-16 0750 field recording czestochowa zawodzie power plant chimney detonation explosion zoom h4npro，julujanus：https://freesound.org/s/768370/（炸掉電廠煙囪）
+- RockFall1b.wav，AlanCat：https://freesound.org/s/381645/（大石頭滾下坡，當落下來的土石）
+- Explosion，qubodup：https://freesound.org/s/182429/（取自美國政府拍的影片，只取低頻）
+
 電子合成音（mgE、ping、sand、type、siren、howl、bell、supply，由 tools/sound/mix_kept.py 產生）
 本專案自己算出來的波形，沒有外面的素材。主人 2026-12-28 試聽後指定。
 

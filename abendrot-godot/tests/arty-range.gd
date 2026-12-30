@@ -31,8 +31,14 @@ func _specs(guns: Dictionary) -> void:
 		var s := Spec.of(guns[id][0])
 		var far := float(s.get("rng", 0.0))
 		var near := float(s.get("min", 0.0))
-		var he: Array = s.get("he", [14.8, 98.0])      # 重榴彈砲的爆風寫在戰區連動裡（theater.gd）：半徑 14.8、最大散布 27
-		var own := float(he[0]) + float(s.get("sc", 27.0))
+		var he: Array = s.get("he", [14.8, 98.0])      # 重榴彈砲的爆風寫在戰區連動裡（theater.gd）：半徑 14.8、座標最多報錯 27
+		var mode := "rail" if str(s.get("mv", "")) == "rail" else str(s.mode)
+		var sc := float(s.get("sc", 27.0))
+		var own := float(he[0]) + sc                    # 圓的散布（座標報錯、射擊指揮壞掉）
+		if mode == "how":
+			own += 2.0 * float(Scatter.SPREAD.how[1])    # 砲本身的散布最多兩個標準差（scatter.gd）
+		elif Scatter.SPREAD.has(mode):
+			own = float(he[0]) + 2.0 * float(Scatter.SPREAD[mode][1]) * sc
 		line.append("%s %d～%d 公尺" % [s.n, near, far])
 		if far <= near or near < own:
 			bad.append("%s（安全距離 %d，自己的爆風加散布 %.0f）" % [s.n, near, own])
@@ -86,13 +92,15 @@ func _fire(u: Unit, all: Array) -> void:
 	bt.combat.units.clear()
 	for v: Unit in (mates if str(s.mode) == "how" else [u]):
 		bt.combat.units.append(v)
+	# 指揮中樞留著：沒有它，後方砲兵的座標晚 6 秒才到（contact.gd 的 RELAY，由 tests/coast-battery.gd 檢查），這裡只看射程
+	bt.combat.units.append_array(all.filter(func(v: Variant) -> bool: return is_instance_valid(v) and (v as Unit).scene_file_path.get_file().get_basename() in ["gefechtsstand", "radarstation"]))
 	b.squad.fighting = true
 	var me: Unit = bt.player
 	var near := float(s.min)
 	# 射程內的試射點：安全距離外 60 公尺（太遠要等很久才落地，這裡只看有沒有開火），射程很短的取中間
 	var spots := [near * 0.6, minf(near + 60.0, (near + float(s.rng)) / 2.0)]
 	var shots := [0, 0]
-	var rail: RailGun = bt.ai.rail_gun if bt.ai.rail_gun.owns(u) else null      # 列車砲開上轉車台才打，而且只認機場偵察機的座標（tests/rail-gun.gd）
+	var rail: RailGun = bt.ai.rail_gun if bt.ai.rail_gun.owns(u) else null      # 列車砲開上轉車台才打（tests/rail-gun.gd）
 	if rail:
 		rail.skip_ride()
 	for i in 2:
@@ -114,8 +122,6 @@ func _fire(u: Unit, all: Array) -> void:
 			await process_frame
 			me.vel = Vector3.ZERO
 			bt.ai.force_report()
-			if rail:
-				rail.report(me.pos)
 			shots[i] = maxi(shots[i], bt.rockets._shells.size())
 	say(shots[0] == 0 and shots[1] > 0, "%s 安全距離內不開火、射程內會打" % s.n, "離 %d 公尺（安全距離 %d）打 %d 發　離 %d 公尺打 %d 發" % [spots[0], near, shots[0], spots[1], shots[1]])
 

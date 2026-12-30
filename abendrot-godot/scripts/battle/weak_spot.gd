@@ -9,8 +9,8 @@ const THICK := 100.0             # 本體裝甲這麼厚以上的工事才需要
 const RUN_IN := 16.0             # 只檢查飛到目標前最後這幾公尺
 const AROUND := 0.35             # 瞄準點周圍多遠也看得到才算好打（主砲在 40 公尺外的散布約半公尺）
 ## 零件的作用（battle/ai/spec.gd）照打掉後的效果分三批，前一批看得到就不考慮後一批：
-## 關鍵機構 → 砲、控制櫃（打掉就喪失戰力） → 砲架、供彈、發電機（砲轉不動、停擺，擋在前面的也清掉了）
-const TIERS := [["key"], ["gun", "brain"], ["tur", "feed", "pow"]]
+## 關鍵機構 → 砲、控制櫃（打掉就喪失戰力） → 砲架、供彈、發電機、擋在關鍵機構前面的裝甲（砲轉不動、停擺，擋在前面的也清掉了）
+const TIERS := [["key"], ["gun", "brain"], ["tur", "feed", "pow", "door"]]
 
 ## 從哪裡看出去：砲口「轉過去對準那一點之後」的位置，不是現在的位置。
 ## 為什麼：砲口裝在會轉的上半身旁邊，瞄哪裡、砲口就跟著移到哪裡。用現在的位置找的話，瞄砲身時砲口移到看不見砲身的地方，改瞄砲架又移回看得見的地方，
@@ -92,7 +92,7 @@ static func worth(u: Unit) -> Array:
 		var p: Part = u.parts[k]
 		if not p.alive or p.main:
 			continue
-		if ["key", "gun", "brain", "tur", "feed"].has(roles.get(k, "")) or ARMS.has(k):
+		if ["key", "gun", "brain", "tur", "feed"].has(roles.get(k, "")) or ARMS.has(k) or p.flag("weapon"):
 			arms.append(k)
 		elif k == "eng" or k == "amm" or roles.get(k, "") == "pow" or VITAL.any(func(f: String) -> bool: return p.flag(f)):
 			vital.append(k)

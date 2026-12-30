@@ -154,6 +154,16 @@ func _use() -> void:
 	var g: Array = bt.combat.stats.guns.get(Demolition.NAME, [0, 0, 0, 0.0, 0])
 	say(g[0] == 2 and g[1] == 2 and g[3] > 1000.0, "數據報告記到兩份炸藥、炸毀兩座", str(g))
 	say(not pilot.stocked(), "用掉炸藥就算「有缺」，空投彈藥箱領得到", "")
+	# 炸藥貼好以後，關鍵機構先被打掉（失去戰力但還站著）：引爆時照樣整座垮
+	var f := nearest("fcp")
+	await _beside(f, PI, 3.0)
+	pilot.controls.button_down.emit("charge")
+	await seconds(Demolition.TIME + 0.2)
+	bt.combat.break_part(f.parts.comp, Vector3.UP)
+	var stood := not f.alive and Bunkers.stands(f)
+	_stand(Vector2(f.pos.x, f.pos.z) + Vector2(sin(f.yaw), cos(f.yaw)) * -40.0)
+	await seconds(Demolition.FUSE)
+	say(stood and not Bunkers.stands(f), "貼好炸藥後才失去戰力的建築，引爆時照樣整座垮掉", "引爆前%s、引爆後%s" % ["站著" if stood else "已經垮了", "還站著" if Bunkers.stands(f) else "垮了"])
 	demo.left = 0
 	var w := nearest("h669")
 	await _beside(w, PI, 3.0)

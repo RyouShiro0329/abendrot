@@ -2,7 +2,9 @@ extends "res://tests/battle_case.gd"
 # 機場空襲派什麼飛機、從哪裡開火（主人 2026-12-27：除了俯衝轟炸和直升機都沒看過別的；渡鴉的機砲在兩邊機翼，火光卻從機身正下方出來）。--part=名稱 只跑一段：
 #   deck    洗牌：一輪每種編隊各一次、不連續兩次同一種、四種飛機都輪得到；機庫受損時派誰
 #   muzzle  全部單位的砲口都在砲管前端，多管的每一根都有自己的砲口（量模型的頂點）
-#   fight   四種編隊真的打：每一架都有攻擊，渡鴉從兩邊莢艙輪流開火、打掉一具就只剩另一具；打掉引擎、感測吊艙會墜落
+#   range   大黃蜂保持距離、用機砲和火箭打，不衝過頭上；鬼臉天蛾照樣低空衝過來投彈（主人 2026-12-29）
+#   fight   編隊真的打（前兩種）：每一架都有攻擊，渡鴉從兩邊莢艙輪流開火、打掉一具就只剩另一具
+#   fight2  同上，打剩下的編隊；再打掉引擎、感測吊艙會墜落。四種一起跑要四分鐘，機器忙的時候會超過時限，所以分成兩場
 #   home    待太久會飛回機場、離座機兩百公尺外才消失、備機補回去；地圖上固定巡邏的渡鴉與鬼臉天蛾靠近就會打
 # 用法：godot --headless --fixed-fps 30 --path abendrot-godot -s tests/air-raid.gd -- --norotate --battle --seed=3 --nocine --at=-400,-100 --grace=0 --calm
 
@@ -18,7 +20,7 @@ func cases() -> void:
 	ev._raid = INF
 	bt.combat.announced.connect(func(t: String): told.append(t))
 	await seconds(1.0)
-	for c: String in ["deck", "muzzle", "fight", "home"]:
+	for c: String in ["deck", "muzzle", "range", "fight", "fight2", "home"]:
 		if not DevArgs.has("part") or c in DevArgs.text("part").split(","):
 			await call("part_" + c)
 
@@ -186,11 +188,79 @@ func _book() -> void:
 	say(bad.is_empty(), "百科示範的砲口和實戰一樣", "；".join(bad))
 	stage.queue_free()
 
+# ---- 離座機多遠 ----
+
+## 一架和座機打 SPAN 秒（先給它 12 秒飛到定位），量它離多遠、飛多高、開了什麼火。chase：座機一直朝它走過去
+const SPAN := 90.0
+
+func _watch(file: String, chase: bool) -> Dictionary:
+	var me: Unit = bt.player
+	ev.raid.send([file], ev.theater.where("機場設施"), 120.0)
+	var u: Unit = ev.raid.squad.members[0]
+	var id := BattleStats.name_of(u)
+	await _pass(12.0)
+	bt.combat.stats.taken.erase(id)
+	var out := {"near": INF, "far": 0.0, "low": INF, "band": 0.0, "over": 0, "shots": [], "rockets": [], "bombs": 0, "stuck": 0, "off": 0.0}      # shots、rockets：第幾幀射的
+	var known := {}
+	var inside := [false]
+	var was := [u.pos, 0]
+	bt.dev_walk = 5.4 if chase else 0.0          # 座機平常走路的速度
+	await _pass(SPAN, func() -> void:
+		var to := me.pos - u.pos
+		var d := Vector2(to.x, to.z).length()
+		bt.rig.orbit = atan2(-to.x, -to.z)
+		out.near = minf(out.near, d)
+		out.far = maxf(out.far, d)
+		out.low = minf(out.low, u.fly_height)
+		out.band += DT / SPAN if d >= 30.0 and d <= 45.0 else 0.0
+		out.off = maxf(out.off, absf(angle_difference(u.yaw, atan2(to.x, to.z))))
+		if d < 10.0 and not inside[0]: out.over += 1
+		inside[0] = d < 10.0 or inside[0] and d < 20.0
+		was[1] += 1
+		if was[1] % 30 == 0:
+			if u.pos.distance_to(was[0]) < 2.0: out.stuck += 1
+			was[0] = u.pos
+		for r: Object in bt.rockets._shells:
+			if r.by == u and not known.has(r):
+				known[r] = true
+				if r.bomb > 0.0: out.bombs += 1
+				else: out.rockets.append(was[1])
+		for s: Object in bt.shots._shots:
+			if s.by == u and not known.has(s):
+				known[s] = true
+				out.shots.append(was[1]))
+	bt.dev_walk = 0.0
+	out.hurt = float(bt.combat.stats.taken.get(id, [0, 0.0])[1])
+	await _clear()
+	return out
+
+## 火箭鎖定（齊射前 2.5 秒）到這一輪射完之間，機砲打了幾發。shots、rockets：第幾幀射的
+func _mixed(shots: Array, rockets: Array) -> int:
+	return shots.filter(func(f: int) -> bool: return rockets.any(func(r: int) -> bool: return f < r and f > r - 75)).size()
+
+func part_range() -> void:
+	for chase: bool in [false, true]:
+		var w := await _watch("hornisse", chase)
+		var how := "座機一直朝它走過去" if chase else "座機站著不動"
+		say(w.near >= 27.0 and w.far <= 55.0 and w.band >= 0.8 and w.over == 0, "大黃蜂保持距離，不衝過頭上（%s）" % how, "水平距離 %.0f～%.0f 公尺，%.0f%% 的時間在 30～45 公尺；衝過頭上 %d 次" % [w.near, w.far, 100.0 * w.band, w.over])
+		say(w.low >= 14.0 and w.stuck == 0 and w.off < 0.5, "大黃蜂不壓低、不停在原地、機頭朝著座機（%s）" % how, "最低離地 %.1f 公尺、停住 %d 秒、機頭最多偏 %.2f" % [w.low, w.stuck, w.off])
+		var mixed := _mixed(w.shots, w.rockets)
+		say(w.shots.size() >= 45 and w.rockets.size() >= 24 and mixed == 0 and w.hurt > 0.0, "大黃蜂的機砲和火箭輪流打（%s）" % how, "%.0f 秒內機砲 %d 發、火箭 %d 發，火箭鎖定與齊射時機砲打了 %d 發；造成 %.0f 傷害" % [SPAN, w.shots.size(), w.rockets.size(), mixed, w.hurt])
+	var t := await _watch("mob_th", false)
+	say(t.over >= 2 and t.bombs >= 4 and t.shots.size() >= 60 and t.low < 14.0, "鬼臉天蛾照樣低空衝過頭上投彈", "%.0f 秒內衝過 %d 次、投彈 %d 枚、機槍 %d 發，最低離地 %.1f 公尺" % [SPAN, t.over, t.bombs, t.shots.size(), t.low])
+
 # ---- 真的打 ----
 
 func part_fight() -> void:
+	await _fight(AirRaid.PAIRS.slice(0, 2))
+
+func part_fight2() -> void:
+	await _fight(AirRaid.PAIRS.slice(2))
+	await _shoot_down()
+
+func _fight(crews: Array) -> void:
 	Supply.frozen = true
-	for crew: Array in AirRaid.PAIRS:
+	for crew: Array in crews:
 		ev.raid.send(crew, ev.theater.where("機場設施"), 200.0)
 		var did := {}
 		var from := {}
@@ -231,7 +301,9 @@ func part_fight() -> void:
 			await _pass(10.0)
 			say(not u.alive and u.has_meta("crashed") and not (u.parts["gunR"] as Part).alive, "打掉右翼，右邊莢艙跟著掉，飛機墜落", "")
 		await _clear()
-	# 新的弱點
+
+## 新的弱點
+func _shoot_down() -> void:
 	for q: Array in [["mob_th", "eng", false], ["mob_tv", "eye", false], ["mob_th", "gun", true]]:
 		ev.raid.send([q[0]], ev.theater.where("機場設施"), 90.0)
 		var u: Unit = ev.raid.squad.members[0]

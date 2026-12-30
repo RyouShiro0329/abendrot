@@ -2,14 +2,16 @@
 // 每顆粒子只在產生時寫一次資料（見 scripts/fx/particles.gd），位置、大小、淡出都在這裡依 clock（現在時間）推算。資料塞在實例的變換矩陣與顏色裡：
 //   第 0 欄＝（大小、旋轉或拉長倍率、出現的時間）、第 1 欄＝初速、第 2 欄＝（壽命、塞在一起的顏色、種類×64＋亂數種子）、第 3 欄＝起點
 //   實例顏色＝（不透明度，不淡出的加 2、壽命結束時放大幾倍、阻力、重力）
-// 種類：0 煙塵、1 閃光、2 火花曳線、3 火焰
+// 種類：0 煙塵、1 閃光、2 火花曳線、3 火焰、4 翻滾的火球（重砲與大爆炸）
+//   種類 4：一團從白熱燒到橘紅、再冷成煙的火雲，表面一瘤一瘤的，受光面亮、背光面暗，縫裡最後才熄。不透明度那一格改放「前幾成的時間在燒」（0＝沒有火，只是土或煙）；顏色＝冷掉之後的煙色。
+//   爆炸一開始衝得快、後來慢，所以放大也是先快後慢；過了三成壽命才開始從邊緣散掉。
 #include "common.gdshaderinc"
 uniform float clock;
 uniform float veil = 0.;   // 鏡頭到座機的距離（0＝不用）。比這更近、又真的擋在座機前面的煙塵，改成稀疏的網點讓人看得穿
 uniform vec3 veil_at;      // 座機的位置。往旁邊偏開的煙沒有擋到，照原本的樣子畫
 varying vec2 v_u;
 varying vec4 v_c;
-varying vec4 v_m;   // 旋轉、種類、種子、拉長
+varying vec4 v_m;   // 演到全程的幾成、種類、種子、還有多熱（後兩個給種類 4 用）
 varying float v_thin;   // 留下幾成像素（1＝全部）
 
 void vertex() {
@@ -25,10 +27,13 @@ void vertex() {
 			float e = exp(-drag * age); vec3 vt = g / drag;
 			vel = vt + (v0 - vt) * e; pos += vt * age + (v0 - vt) * (1. - e) / drag;
 		} else { vel = v0 + g * age; pos += v0 * age + g * (age * age * .5); }
-		float size = a.x * (1. + grow * u);
-		al = al > 1.5 ? al - 2. : al * (1. - u * u);
+		float size = a.x * (1. + grow * u), heat = 0.;
+		if (kind > 3.5) {
+			float left = 1. - u; size = a.x * (1. + grow * (1. - left * left * left));
+			heat = al > 0. ? clamp(1. - u / al, 0., 1.) : 0.; al = 1. - smoothstep(.3, 1., u) * .96;
+		} else al = al > 1.5 ? al - 2. : al * (1. - u * u);
 		v_c = vec4(mod(b.y, 256.), mod(floor(b.y / 256.), 256.), floor(b.y / 65536.), al * 255.) / 255.;
-		v_m = vec4(a.y, kind, seed, a.y);
+		v_m = vec4(u, kind, seed, heat);
 		vec4 v = VIEW_MATRIX * vec4(pos, 1.);
 		v_thin = 1.01;
 		if (kind < .5 && veil > 0.) {
@@ -57,8 +62,44 @@ float fade_cut(vec2 fc, float d) {
 	return mix(torn, bayer(fc), px_dither);
 }
 
+// 火雲表面的瘤：一顆一顆圓圓鼓起來，彼此擠出縫（花椰菜的樣子）。soft 越小，瘤和瘤之間接得越柔（煙散開之後），越大縫越利（剛爆開）
+// 回傳：xy＝這一點離附近的瘤心多遠（就是它的坡向）、z＝高度（0 縫～1 瘤頂）
+vec3 lumps(vec2 p, float move, float soft) {
+	vec2 cell = floor(p), lean = vec2(0.);
+	float sum = 1e-5;
+	for (int i = 0; i < 9; i++) {
+		vec2 g = cell + vec2(float(i % 3) - 1., float(i / 3) - 1.);
+		vec3 h = fract(vec3(g.xyx) * vec3(.1031, .1030, .0973)); h += dot(h, h.yzx + 33.33); h = fract((h.xxy + h.yzz) * h.zyx);
+		vec2 to = p - g - .5 - .36 * sin(h.xy * 6.283 + move * (h.z + .5));      // 瘤心慢慢挪，看起來在翻滾
+		float w = exp(-soft * dot(to, to));      // 照遠近混合附近幾顆，不是只挑最近的那一顆：接縫才不會像石頭
+		sum += w; lean += to * w;
+	}
+	return vec3(lean / sum, clamp(1. + 1.4 * log(sum) / soft, 0., 1.));
+}
+
+// 種類 4：先決定外形，再看這一點多熱：熱的照燒紅的顏色，冷的照煙色打光
+bool billow_pixel(vec2 fc, inout vec3 c) {
+	float u = v_m.x, heat = v_m.w, r = length(v_u);
+	vec2 at = vec2(v_m.z * 7.3, v_m.z * 3.1);
+	vec2 bend = vec2(ns(vec3(v_u * 2.4, v_m.z)), ns(vec3(v_u * 2.4, v_m.z + 11.))) - .5;      // 把格子扭歪，瘤才不會大小一樣、排得整整齊齊
+	float soft = mix(5., 13., heat);
+	vec3 big = lumps(v_u * (2.2 - .5 * u) + bend * 1.1 + at, u * 3., soft), small = lumps(v_u * (5.4 - 1.4 * u) + bend * 2.6 + at.yx, u * 5., soft);
+	float grain = ns(vec3(v_u * 13., v_m.z + u * 4.)) - .5;      // 最細的那一層：撕碎的煙絲、水沫
+	float d = r - big.z * .2 - small.z * .09 + .22 + bend.x * .3 + grain * .1 * (1. + u);      // 邊緣也是一瘤一瘤的
+	if (d > .8 || v_c.a < fade_cut(fc, d)) return false;
+	vec3 n = normalize(vec3(v_u * .85 + big.xy * 1.2 + small.xy * .8, .8));      // 整團是一顆球，上面鼓著大瘤、小瘤
+	float lit = dot(n, vec3(.47, .66, .58)) * .9 + (big.z * .6 + small.z * .4 - .5) * .3 + grain * .22;      // 光從右上方來，縫裡暗
+	vec3 smoke = c * mix(vec3(.56, .54, .6), vec3(1.38, 1.32, 1.22), clamp(lit, 0., 1.));
+	float t = heat * 1.62 - r * .36 - (big.z * .62 + small.z * .38 - .4) * .42 * smoothstep(1., .55, heat);      // 瘤頂先冷，火最後剩在縫裡
+	vec3 fire = t > .95 ? mix(vec3(1., .86, .42), vec3(1., .985, .86), min((t - .95) * 4., 1.)) : t > .62 ? mix(vec3(.99, .56, .15), vec3(1., .86, .42), (t - .62) / .33) : t > .34 ? mix(vec3(.72, .24, .08), vec3(.99, .56, .15), (t - .34) / .28) : vec3(.72, .24, .08);
+	fire *= .86 + .2 * lit;
+	c = heat > 0. ? mix(smoke, fire, smoothstep(.14, .34, t)) : smoke;
+	return true;
+}
+
 // 回傳 false 表示這個像素要挖掉；c 會被改成這個像素的顏色
 bool particle_pixel(vec2 fc, inout vec3 c) {
+	if (v_m.y > 3.5) return billow_pixel(fc, c);
 	if (bayer(fc) > v_thin) return false;      // 擋在座機前面的煙塵：固定用網點鏤空，和設定裡的網點開關無關
 	float d = length(v_u), al = v_c.a;
 	if (v_m.y < .5) {

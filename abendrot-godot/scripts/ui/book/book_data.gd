@@ -109,6 +109,7 @@ const EFFECT := {
 	"pow": "動力來源。打掉後只剩蓄壓器裡的存量，再打幾發就停。",
 	"feed": "供彈機構。打掉後裝填變慢，大約要兩倍半的時間。",
 	"key": "關鍵機構。打掉後失去戰鬥能力。",
+	"door": "擋在弱點前面的裝甲。打掉之後才打得到裡面。",
 	"deco": "附屬物。會擋子彈，打掉沒有其他影響。",
 	"eng": "引擎。打掉後動彈不得。",
 	"trk": "行走機構。打斷就趴窩，原地變成固定砲台。",
@@ -118,7 +119,7 @@ const EFFECT := {
 const AIR := {
 	"gun": "武器。打掉後這一具不能再開火；全部的武器都沒了就墜毀。",
 	"eng": "引擎。打掉後失去動力，墜毀。",
-	"key": "它唯一的眼睛。打掉就看不見路，不能再標定座標，墜毀。",
+	"key": "它唯一的眼睛。打掉就看不見路，不能再觀測彈著，墜毀。",
 }
 
 ## 「打掉之後會怎樣」：從遊戲規則算出來的一句話
@@ -179,7 +180,7 @@ static func specs(u: Unit, armor: Vector4) -> Array:
 		rows.append(["裝甲", "正面 %d　側面 %d　背面 %d　頂面 %d" % [int(armor.x), int(armor.y), int(armor.z), int(armor.w)] if _faced(u, hull) else "%d" % int(hull.armor)])
 	var sp: Dictionary = u.data.get("sp") if u.data.get("sp") is Dictionary else {}
 	if sp.has("mode"):
-		rows.append(["武器", str(MODE.get(str(sp.mode), str(sp.mode)))])
+		rows.append(["武器", "不開火" if str(sp.mode) == "obs" and float(sp.get("see", 0.0)) <= 0.0 else str(MODE.get(str(sp.mode), str(sp.mode)))])
 	if float(sp.get("rng", 0.0)) > 0.0:
 		rows.append(["射程", ("%d～%d 公尺" % [int(sp.min), int(sp.rng)]) if float(sp.get("min", 0.0)) > 0.0 else "%d 公尺" % int(sp.rng)])
 	if float(sp.get("pen", 0.0)) > 0.0:

@@ -28,6 +28,24 @@ const PART_SPECS := {
 			"pipe": {"label": "輸油管架", "hp": 130.0, "max": 130.0, "ar": 12.0, "pipe": true},
 		},
 	},
+	"radarstation": {
+		"fireP": Vector3(0.0, 2.0, 0.0),
+		# 擋路：圓牆、掩體連後院與正面的沙包、旁邊的配電間、掩體和圓牆之間的電纜溝（scripts/world/footprint.gd 開頭的說明）
+		"walls": [["hull", 0.0, 0.0, 5.05], ["gen", -10.75, -4.2, -6.45, 3.7], ["gen", -11.95, -2.0, -10.75, 3.7], ["gen", -6.45, -2.1, -4.9, 3.7]],
+		# 會動的地方：[位置, 轉幾度]，數字和 tools/blender/radar.py 的 AXIS、TILT、MOUNT、FACE、HINGE、DOME 一樣（x, z, -y）
+		"nodes": {"antG": [Vector3.ZERO, Vector3.ZERO], "antG/n4": [Vector3(0.0, 5.9, 0.35), Vector3(-17.0, 0.0, 0.0)],
+			"antG/eyeG": [Vector3(0.5, 6.0, -1.98), Vector3.ZERO], "freyG": [Vector3(-8.72, 3.06, -0.35), Vector3(0.0, -22.0, 0.0)],
+			"freyG/freyT": [Vector3(0.0, 0.62, 0.0), Vector3.ZERO]},
+		# 模型 → [裝在哪個節點, 算哪個部位]。沒寫的裝在 body 上、部位就是模型自己的名字
+		"on": {"cab": ["antG", "hull"], "eye": ["antG/eyeG", "hull"], "ant": ["antG/n4", "ant"], "chip": ["antG/n4", "ant"], "freyb": ["freyG", "gen"], "frey": ["freyG/freyT", "frey"]},
+		"data": {"look": [^"root/body/antG/eyeG"], "freyG": ^"root/body/freyG"},
+		"parts": {
+			"hull": {"label": "雷達塔", "hp": 380.0, "max": 380.0, "ar": 35.0, "main": true},
+			"ant": {"label": "雷達天線", "hp": 110.0, "max": 110.0, "ar": 15.0, "slump": [^"root/body/antG/n4", 4.0, 0.9]},
+			"gen": {"label": "發電機", "hp": 150.0, "max": 150.0, "ar": 20.0, "power": true, "lost": "天線改用備用電池"},
+			"frey": {"label": "警戒天線", "hp": 70.0, "max": 70.0, "ar": 8.0, "slump": [^"root/body/freyG/freyT", -104.0, 1.1]},
+		},
+	},
 }
 
 func _init() -> void:
@@ -41,23 +59,32 @@ func _init() -> void:
 		if not files.has(file):
 			files[file] = (load("res://assets/units/%s.scn" % file) as PackedScene).instantiate()
 		var root: Node = files[file]
-		var done := false
-		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-			if str(mi.get_meta("part", "")) == part:
-				mi.mesh = MeshIO.mesh(bin, int(index[name].off), true)
-				if mi.has_meta("hit_shape"):
-					mi.remove_meta("hit_shape")      # 舊的簡化命中外形是照舊模型做的：拿掉，改用新模型本身
-				done = true
-		if not done and PART_SPECS.has(file):
-			var body := root.get_node_or_null("root/body") as Node3D
-			if body:
-				var mi := MeshInstance3D.new()
-				mi.name = "parts_%s_mesh" % part
-				mi.mesh = MeshIO.mesh(bin, int(index[name].off), true)
-				mi.set_meta("part", part)
-				body.add_child(mi)
-				mi.owner = root
-				done = true
+		var spec: Dictionary = PART_SPECS.get(file, {})
+		var body := root.get_node_or_null("root/body") as Node3D
+		for path: String in spec.get("nodes", {}):
+			var g := body.get_node_or_null(path) as Node3D
+			if g == null:
+				g = Node3D.new()
+				g.name = path.get_file()
+				(body.get_node(path.get_base_dir()) if path.contains("/") else body).add_child(g)
+				g.owner = root
+			g.position = spec.nodes[path][0]
+			g.rotation_degrees = spec.nodes[path][1]
+		var on: Array = (spec.get("on", {}) as Dictionary).get(part, ["", part])
+		var mi := root.find_child("parts_%s_mesh" % part) as MeshInstance3D
+		if mi == null and not spec.is_empty():
+			mi = MeshInstance3D.new()
+			mi.name = "parts_%s_mesh" % part
+			(body.get_node(str(on[0])) if on[0] != "" else body).add_child(mi)
+			mi.owner = root
+		if mi:
+			mi.mesh = MeshIO.mesh(bin, int(index[name].off), true)
+			mi.set_meta("part", on[1])
+			if on[1] != part:
+				mi.set_meta("bit", part)             # 同一個部位有好幾塊模型：垮掉時各自怎麼處理看這個（fx/bunkers.gd）
+			if mi.has_meta("hit_shape"):
+				mi.remove_meta("hit_shape")          # 舊的簡化命中外形是照舊模型做的：拿掉，改用新模型本身
+		var done := mi != null
 		print(file, " ", part, " ", index[name].tris, " 面", "" if done else "　找不到這個零件")
 	for file: String in files:
 		var root: Node = files[file]
@@ -67,15 +94,17 @@ func _init() -> void:
 			data["fireP"] = spec["fireP"]
 			if spec.has("walls"):
 				data["walls"] = spec["walls"]
+			data.merge(spec.get("data", {}), true)
 			var new_parts := {}
 			var spec_parts: Dictionary = spec["parts"]
 			for pk: String in spec_parts:
-				var path := "root/body/parts_%s_mesh" % pk
+				var own := root.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return str(m.get_meta("part", "")) == pk).map(func(m: MeshInstance3D) -> NodePath: return root.get_path_to(m))
+				var path: NodePath = own[0]
 				var entry: Dictionary = (spec_parts[pk] as Dictionary).duplicate(true)
 				entry["alive"] = true
 				entry["key"] = pk
 				entry["mesh"] = path
-				entry["meshes"] = [path]
+				entry["meshes"] = own
 				entry["nobl"] = true
 				new_parts[pk] = entry
 			data["parts"] = new_parts

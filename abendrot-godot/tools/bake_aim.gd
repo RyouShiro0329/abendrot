@@ -8,7 +8,7 @@ extends SceneTree
 # 車頂的小感測罩這種東西，只求「打得到車」會瞄到底下的砲塔，鎖著它卻永遠打不到它：
 #   選出來的點要是 12 個方向裡不到 FEW 個會先打到那個部位，就改用嚴格的算法重選（正中間那條線要打到選定的部位才算分）。會彎的腳不用嚴格算法，太計較反而一動就落空。
 # 用法：godot --headless --path abendrot-godot -s tools/bake_aim.gd      （全部約 5 分鐘；單位模型有更新時重跑；產生出來的，不手改）
-#       後面加 -- 檔名 檔名… 只重算那幾種，其他保留原樣
+#       後面加 -- 檔名 檔名… 只重算那幾種，其他保留原樣（單位出場的姿勢有亂數，每次重算會差一點點；只重算模型改過的，不要整份換掉）
 #       要快就分四份同時跑：-- share=0/4 … share=3/4（各自寫到 data/aim_0.json…），全部跑完再跑一次 -- merge=4 合起來
 
 const DIRS := 12
@@ -43,7 +43,7 @@ func _run() -> void:
 	var out: Dictionary = {} if only.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(target))
 	var n := 0
 	var turn := -1
-	for e: Dictionary in UnitCatalog.all():
+	for e: Dictionary in UnitCatalog.all() + [{"file": "bismarck"}, {"file": "rodney"}, {"file": "nevada"}]:      # 戰艦還沒排進戰場，不在清單裡
 		var file := str(e.file)
 		turn += 1
 		if not share.is_empty() and turn % int(share[1]) != int(share[0]):
@@ -123,7 +123,7 @@ func _shoot(u: Unit) -> void:
 	var pitch := AIR_PITCH if u.data.get("air", false) else 0.0
 	_r = R_AIR if pitch > 0.0 else R
 	var tall := wide if pitch > 0.0 else b.size.y
-	_cell = maxf(0.1, wide / 90.0)
+	_cell = 0.25 if u is Warship else maxf(0.1, wide / 90.0)      # 戰艦一百多公尺長，照比例算的格子會大到看不見高射砲
 	var mid := b.get_center()
 	var space := root.get_world_3d().direct_space_state
 	_grids.clear()

@@ -1,8 +1,10 @@
-// 工作台介面：聲音（挑候選、配著遊戲畫面聽）、畫面（新舊兩版互換，在 look.js）、模型（轉著看、點部位留話）、送出。
+// 工作台介面：聲音（挑候選、配著遊戲畫面聽）、畫面（新舊兩版互換，在 look.js）、模型（轉著看、點部位留話）、台詞（在 lines.js）、送出。
 import {Store} from './store.js';
 import {Mixer} from './sound.js';
 import {Stage} from './stage.js';
 import {Look} from './look.js';
+import {Lines} from './lines.js';
+import {Bar} from './bar.js';
 
 const $ = s => document.querySelector(s);
 const h = (tag, attr = {}, ...kids) => {                       // 文字一律當文字放進去，不當成標記
@@ -14,10 +16,10 @@ const TAG = {old: '現在的', a: '甲', b: '乙', c: '丙', d: '丁', e: '戊',
 const PLAY = 'M5 3v18l16-9z', STOP = 'M4 4h16v16H4z';
 const icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; };
 
-const D = {sound: null, model: null, review: [], look: []};
-const at = {tab: 'sound', sound: '', look: '', model: '', cat: ''};
+const D = {sound: null, model: null, review: [], look: [], lines: null};
+const at = {tab: 'sound', sound: '', look: '', model: '', lines: '', cat: ''};
 const store = new Store(fresh => { bar(); if (fresh) paint(true); else marks(); });
-let mixer, stage, look, blind = false, order = [];
+let mixer, stage, look, lines, dial, blind = false, order = [];
 
 /* ── 哪些還沒決定 ── */
 const cands = () => D.sound.items.filter(i => i.o.length > 1);
@@ -31,28 +33,29 @@ const waitS = () => cands().filter(i => !picked(i));
 const judged = r => { const e = store.get('model', r.file); return e.rev === r.rev ? e.ok || '' : ''; };
 const waitM = () => D.review.filter(r => !judged(r));
 const pins = file => Object.entries(store.S.pins).filter(([, p]) => p.file === file && !p.gone).sort((a, b) => a[1].at - b[1].at);
-const news = () => ['sound', 'look', 'model', 'pins'].flatMap(k => Object.entries(store.S[k]).filter(([, e]) => (e.at || 0) > store.S.sent).map(([id, e]) => [k, id, e]));
+const news = () => ['sound', 'look', 'model', 'pins', 'lines'].flatMap(k => Object.entries(store.S[k]).filter(([, e]) => (e.at || 0) > store.S.sent).map(([id, e]) => [k, id, e]));
 
 /* ── 上方分頁 ── */
 function bar() {
   if (!D.sound) return;
-  const n = {sound: waitS().length, look: look.wait().length, model: waitM().length, send: news().length};
+  const n = {sound: waitS().length, look: look.wait().length, model: waitM().length, lines: lines.wait().length, send: news().length};
   document.querySelectorAll('#tabs button').forEach(b => { const t = b.dataset.t; b.setAttribute('aria-current', at.tab === t ? 'page' : 'false'); b.querySelector('i').textContent = n[t] || ''; b.querySelector('i').hidden = !n[t]; });
 }
 function go(tab, id = '') {
-  leave(); mixer?.stop(); look?.close(); stage?.stop();
+  leave(); mixer?.stop(); look?.close(); lines?.close(); stage?.stop();
   if (tab !== at.tab || id !== at[tab]) at.scroll = {...at.scroll, [at.tab + (at[at.tab] ? '1' : '0')]: scrollY};
   at.tab = tab; if (tab !== 'send') at[tab] = id; save(); bar(); paint();
   scrollTo(0, id ? 0 : at.scroll?.[tab + '0'] || 0);
 }
-const save = () => { try { localStorage.setItem('abendrot-workbench-at', JSON.stringify({tab: at.tab, sound: at.sound, look: at.look, model: at.model})); } catch {} };
+const save = () => { try { localStorage.setItem('abendrot-workbench-at', JSON.stringify({tab: at.tab, sound: at.sound, look: at.look, model: at.model, lines: at.lines})); } catch {} };
 function paint(keep) {
   const typing = document.activeElement?.matches?.('input,textarea'); if (keep && typing) return marks();
-  if (keep && (at.tab === 'sound' && at.sound || at.tab === 'look' && at.look || at.tab === 'model' && at.model)) return marks();
-  for (const v of ['soundList', 'soundOne', 'lookList', 'lookOne', 'modelList', 'modelOne', 'send']) $('#' + v).hidden = true;
+  if (keep && (at.tab === 'sound' && at.sound || at.tab === 'look' && at.look || at.tab === 'model' && at.model || at.tab === 'lines' && at.lines)) return marks();
+  for (const v of ['soundList', 'soundOne', 'lookList', 'lookOne', 'modelList', 'modelOne', 'linesList', 'linesOne', 'send']) $('#' + v).hidden = true;
   if (at.tab === 'sound') at.sound ? soundOne() : soundList();
   else if (at.tab === 'look') { if (at.look) { show('lookOne'); look.open(at.look) || go('look'); } else look.list(show('lookList')); }
   else if (at.tab === 'model') at.model ? modelOne() : modelList();
+  else if (at.tab === 'lines') { if (at.lines) { show('linesOne'); lines.open(at.lines) || go('lines'); } else lines.list(show('linesList')); }
   else sendPage();
 }
 const show = id => { const e = $('#' + id); e.hidden = false; return e; };
@@ -110,14 +113,15 @@ function marks() {
     document.querySelectorAll('#cards .card').forEach(c => { const v = c.dataset.v, k = c.querySelector('.pick'), on = p === v; c.classList.toggle('on', on); c.classList.toggle('live', mixer.pick === v && mixer.on); if (k) { k.textContent = on ? '已選' : '選這個'; k.setAttribute('aria-pressed', on); } c.querySelector('path').setAttribute('d', mixer.on && mixer.pick === v ? STOP : PLAY); });
     $('#none').setAttribute('aria-pressed', p === 'none'); $('#want').setAttribute('aria-pressed', !!e.want); $('#want').textContent = e.want ? '想換掉（已記下）' : '想換掉這個聲音';
     for (const k of ['solo', 'war', 'far', 'loop']) $('#' + k).setAttribute('aria-pressed', mixer.opt[k]); $('#blind').setAttribute('aria-pressed', blind);
-    $('#big').hidden = mixer.on; waves();
+    $('#big').hidden = mixer.on || mixer.at > .05 && mixer.at < i.sec - .1; waves();
   }
   if (at.tab === 'look' && at.look) look.marks();
   if (at.tab === 'model' && at.model) modelMarks();
+  if (at.tab === 'lines' && at.lines) lines.marks();
   if (at.tab === 'send') sendPage();
 }
 function waves() {
-  const i = cur(); if (!i) return; const css = getComputedStyle(document.documentElement), f = mixer.on ? mixer.at / i.sec : -1;
+  const i = cur(); if (!i) return; const css = getComputedStyle(document.documentElement), f = mixer.on || mixer.at > .05 ? mixer.at / i.sec : -1;
   document.querySelectorAll('#cards .card').forEach(c => {
     const cv = c.querySelector('canvas'), o = i.o.find(x => x.v === c.dataset.v), W = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1; if (!W || !o) return;
     if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
@@ -126,7 +130,7 @@ function waves() {
     o.w.forEach((p, j) => { const a = Math.max(1, Math.sqrt(p) * H * .46); x.globalAlpha = f < 0 || !me ? .75 : j / n <= f ? 1 : .35; x.fillRect(j * s, H / 2 - a, Math.max(1, s - 1), a * 2); });
     x.globalAlpha = 1; if (f >= 0 && me) { x.fillStyle = '#fff'; x.fillRect(Math.min(1, f) * W, 0, 2, H); }
   });
-  $('#seek i').style.width = Math.max(0, f) * 100 + '%';
+  dial.draw();
 }
 function loop() { if (mixer.on) { waves(); requestAnimationFrame(loop); } }
 const say = (q, t, bad) => { const e = $(q); e.textContent = t; e.className = bad ? 'msg bad' : 'msg'; };
@@ -194,22 +198,23 @@ function judge(v) { const m = row(at.model), r = D.review.find(x => x.file === a
 const stepM = k => { const m = row(at.model), l = D.review.some(r => r.file === m.file) && !at.cat ? D.review.map(r => row(r.file)) : D.model.list.filter(x => x.cat === m.cat), n = l.indexOf(m) + k; if (l[n]) go('model', l[n].file); };
 
 /* ── 送出 ── */
-function lines() {
-  const s = [], l = [], m = [];
+function told() {
+  const s = [], l = [], m = [], t = [];
   for (const [k, , e] of news()) {
     if (k === 'sound') { if (e.pick || e.want || e.note) s.push(`${e.name || ''}：${e.pick ? e.label : e.want ? '想換掉' : '備註'}${e.note ? '（' + e.note + '）' : ''}`); }
-    else if (k === 'look') { const t = look.text(e); if (t) l.push(t); }
+    else if (k === 'look') { const x = look.text(e); if (x) l.push(x); }
+    else if (k === 'lines') { const x = lines.text(e); if (x) t.push(x); }
     else if (k === 'model') { if (e.ok || e.note) m.push(`${e.name || ''}：${e.ok === 'yes' ? '可以' : e.ok === 'fix' ? '要改' : '備註'}${e.note ? '（' + e.note + '）' : ''}`); }
     else if (!e.gone) m.push(`${e.name || ''} 的${e.part || ''}：${e.text}`);
   }
-  return [['聲音', s], ['畫面', l], ['模型', m]].filter(q => q[1].length);
+  return [['聲音', s], ['畫面', l], ['模型', m], ['台詞', t]].filter(q => q[1].length);
 }
-const report = () => lines().map(([t, l]) => t + '\n' + l.join('\n')).join('\n\n'), count = () => lines().reduce((n, q) => n + q[1].length, 0);
+const report = () => told().map(([t, l]) => t + '\n' + l.join('\n')).join('\n\n'), count = () => told().reduce((n, q) => n + q[1].length, 0);
 function sendPage() {
-  const box = show('send'), n = count(), left = [['聲音', 'sound', waitS()], ['畫面', 'look', look.wait()], ['模型', 'model', waitM()]].flatMap(([t, k, l]) => l.map(i => h('button', {onclick: () => go(k, i.id ?? i.file)}, `${t}：${i.name ?? i.title}`)));
+  const box = show('send'), n = count(), left = [['聲音', 'sound', waitS()], ['畫面', 'look', look.wait()], ['模型', 'model', waitM()], ['台詞', 'lines', lines.wait()]].flatMap(([t, k, l]) => l.map(i => h('button', {onclick: () => go(k, i.id ?? i.file)}, `${t}：${i.name ?? i.title}`)));
   $('#sendSum').textContent = n ? `這次有 ${n} 項要送出。` : '還沒有新的選擇或留言。';
   $('#sendRest').textContent = left.length ? `還有 ${left.length} 項沒看，點一下直接過去。沒看完也可以先送。` : ''; $('#sendLeft').replaceChildren(...left);
-  $('#sendList').replaceChildren(...lines().map(([t, l]) => h('section', {}, h('h3', {}, t), h('ul', {}, l.map(q => h('li', {}, q))))));
+  $('#sendList').replaceChildren(...told().map(([t, l]) => h('section', {}, h('h3', {}, t), h('ul', {}, l.map(q => h('li', {}, q))))));
   $('#go').disabled = !n; $('#copy').disabled = !n;
   $('#saved').textContent = store.state === 'ok' ? '每選一個就自動存好，關掉再回來會接著選。' : store.state === 'local' ? '現在只存在這支手機。請按「複製結果」，貼回對話給我。' : '';
 }
@@ -218,7 +223,8 @@ function sendPage() {
 function wire() {
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => go(b.dataset.t, b.dataset.t === at.tab || b.dataset.t === 'send' ? '' : at[b.dataset.t]));
   $('#sBack').onclick = () => go('sound'); $('#mBack').onclick = () => go('model');
-  look = new Look({$, h, store, go, say, items: D.look}); mixer = new Mixer($('#video')); let was = false; mixer.onchange = () => { marks(); if (mixer.on && !was) requestAnimationFrame(loop); was = mixer.on; };
+  look = new Look({$, h, store, go, say, items: D.look}); lines = new Lines({$, h, store, go, say, data: D.lines}); mixer = new Mixer($('#video')); let was = false; mixer.onchange = () => { marks(); if (mixer.on && !was) requestAnimationFrame(loop); was = mixer.on; };
+  dial = new Bar($('#sBar'), {get sec() { return cur().sec; }, get at() { return mixer.at; }, get on() { return mixer.on; }, play: s => mixer.play(s).catch(fail), stop: () => mixer.stop(), show: s => mixer.show(s)});
   const press = () => { if (mixer.on) mixer.stop(); else mixer.play().catch(fail); }; $('#big').onclick = press; $('#video').onclick = press;
   for (const k of ['solo', 'war', 'far', 'loop']) $('#' + k).onclick = () => mixer.toggle(k).catch(fail);
   $('#blind').onclick = () => { blind = !blind; soundOne(); }; $('#none').onclick = () => pick('none');
@@ -243,10 +249,10 @@ async function start(old) {
   if (old?.tab) Object.assign(at, old);
   try {
     const j = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-    [D.sound, D.model, D.thumbs, D.look, D.review] = await Promise.all([j('data.json'), j('m/models.json'), j('thumbs.json'), j('look.json'), j('review.json')]);
+    [D.sound, D.model, D.thumbs, D.look, D.review, D.lines] = await Promise.all([j('data.json'), j('m/models.json'), j('thumbs.json'), j('look.json'), j('review.json'), j('lines.json')]);
   } catch { $('#boot').textContent = '資料載入失敗，請重新整理。'; return; }
   $('#boot').remove(); wire(); bar(); paint(); store.link();
 }
-window.workbench = {at, D, store, go, get stage() { return stage; }, get mixer() { return mixer; }, get look() { return look; }, make};
-window.claude?.hot?.snapshot(() => ({tab: at.tab, sound: at.sound, look: at.look, model: at.model, cat: at.cat}));
+window.workbench = {at, D, store, go, get stage() { return stage; }, get mixer() { return mixer; }, get look() { return look; }, get lines() { return lines; }, make};
+window.claude?.hot?.snapshot(() => ({tab: at.tab, sound: at.sound, look: at.look, model: at.model, lines: at.lines, cat: at.cat}));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start({});

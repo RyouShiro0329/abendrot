@@ -268,7 +268,7 @@ func _rate() -> float:
 func _pace() -> float:
 	var gun: RailGun = bt.ai.rail_gun
 	gun.reload = 40.0
-	gun.lose()
+	bt.ai.contact.forget()
 	for i in 30:
 		gun._serve(DT)
 	return 40.0 - gun.reload

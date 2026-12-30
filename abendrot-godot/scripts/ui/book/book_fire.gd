@@ -12,7 +12,6 @@ class Weapon:
 	var rest := 0.0              # 兩串之間停多久
 	var first := 0.6             # 按下開火後多久打第一發
 	var tier := Gunfire.MEDIUM   # 口徑等級
-	var up := 0.0                # 射出去的仰角（曲射、火箭）
 	var lob := "how"             # 曲射砲的種類
 	var size := 0.4              # 炸彈大小
 	var hull := false            # 固定在車體上的：只沿車頭方向打
@@ -30,6 +29,7 @@ var unit: Unit
 var weapons: Array[Weapon] = []
 var _rounds: Array[Dictionary] = []      # 飛行中的彈頭
 var _raise := 0.0                        # 發射架抬起多少（0 放平、1 抬到發射角度）
+var _hold := 0.0                         # 剛打完，砲管再停幾秒才放下
 
 func arm(u: Unit) -> void:
 	unit = u
@@ -62,6 +62,9 @@ func step(dt: float) -> void:
 			_charge(w, dt)
 		if w.timer > 0.0:
 			continue
+		if BookArms.ARC.has(w.kind) and not _laid():      # 砲管還沒抬到位：等它
+			w.timer = 0.0
+			continue
 		var m := w.muzzles[w.next % w.muzzles.size()]
 		w.next += 1
 		if not is_instance_valid(m) or not m.is_inside_tree():
@@ -72,15 +75,30 @@ func step(dt: float) -> void:
 		w.left = (w.left if w.left > 0 else w.count) - 1
 		w.timer = w.gap if w.left > 0 or w.count == 1 else w.rest
 
-## 往哪個方向打：砲塔（或車體）的方位，加上這件武器的仰角；直射的照砲塔俯仰
-func _aim(w: Weapon) -> Vector3:
+## 曲射砲、火箭框抬到位了嗎
+func _laid() -> bool:
+	return GunLay.up(unit) and (not unit.data.get("rkF") is Array or _raise >= 1.0)
+
+## 現在該不該把砲管抬著：快打下一發了、一輪還沒打完、剛打完還沒放下
+func raised() -> bool:
+	for w in weapons:
+		if BookArms.ARC.has(w.kind) and (w.left > 0 or w.timer < GunLay.seconds(unit) + 1.0):
+			return true
+	return _hold > 0.0
+
+## 往哪個方向打：曲射的沿著砲管；其他的看砲塔（或車體）的方位與俯仰
+func _aim(w: Weapon, m: Node3D) -> Vector3:
+	if BookArms.ARC.has(w.kind):
+		return GunLay.bore(m)
 	var yaw := unit.yaw if w.hull else unit.aim_yaw
-	var pitch := w.up if w.up > 0.0 else (0.0 if w.hull else unit.pitch)
+	var pitch := 0.0 if w.hull else unit.pitch
 	return Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 
 func _shoot(w: Weapon, m: Node3D) -> void:
 	var at := m.global_position
-	var dir := _aim(w)
+	var dir := _aim(w, m)
+	if BookArms.ARC.has(w.kind):
+		_hold = GunLay.HOLD
 	var fx := stage.fx
 	match w.kind:
 		"flame":                   # 噴火：一道往前噴的火舌
@@ -93,7 +111,7 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 			Sound.i.missile(at)
 			_rounds.append({"look": "rocket", "p": at, "v": dir * 40.0, "t": 0.0, "size": 0.9})
 		"missile":                 # 大型導彈：整枚從架上飛走，架子放下來再裝一枚
-			Gunfire.lob(fx, at, dir, "coast")
+			Gunfire.lob(fx, at, dir, "how")
 			Sound.i.missile(at)
 			Sound.i.artillery(at, 1.3)
 			_rounds.append({"look": "rocket", "p": at, "v": dir * 40.0, "t": 0.0, "size": 2.0})
@@ -130,7 +148,7 @@ func _charge(w: Weapon, dt: float) -> void:
 	elif w.timer < w.first:
 		Beam.glow(stage.fx, m.global_position, (0.3 if w.kind == "rail" else 0.2) + (w.first - w.timer) * 0.25, dt)
 		if w.kind == "rail" and (int(w.timer * 10.0) % 2 == 1 or w.timer < 0.6):
-			Beam.laser(stage.fx, m.global_position, m.global_position + _aim(w) * 40.0, dt)
+			Beam.laser(stage.fx, m.global_position, m.global_position + _aim(w, m) * 40.0, dt)
 
 ## 飛行中的彈頭：樣子和戰場同一份
 func fly(dt: float) -> void:
@@ -167,8 +185,9 @@ func fly(dt: float) -> void:
 		keep.append(r)
 	_rounds = keep
 
-## 要先抬起來才打得出去的：火箭框（輓歌）、導彈豎起架（導彈車）、列車砲的砲身。firing＝正在播開火
+## 要先抬起來才打得出去的：火箭框（輓歌）、導彈豎起架（導彈車）、列車砲的砲身。firing＝正在播開火。榴彈砲那種砲塔上的砲管在 book_demo.gd 的 _aim
 func pose(dt: float, firing: bool) -> void:
+	_hold -= dt
 	var frames: Array = unit.data.rkF if unit.data.get("rkF") is Array else []
 	var erector: Variant = unit.data.get("ersG")
 	var gun := unit.parts.get("gun") as Part if Spec.of(unit).get("blast", false) else null
@@ -183,8 +202,8 @@ func pose(dt: float, firing: bool) -> void:
 			for mesh in missile.meshes:
 				mesh.visible = w.shots == 0 or w.timer < 5.4 or not firing
 	_raise = move_toward(_raise, 1.0 if firing and loaded else 0.0, dt * (0.22 if erector is NodePath else 0.5))
-	for path: NodePath in frames:
-		(unit.get_node(path) as Node3D).rotation.x = -(0.15 + 0.5 * _raise)      # 和 ai/gunnery.gd 同樣的角度
+	if not frames.is_empty():
+		GunLay.frames(unit, _raise)
 	if erector is NodePath:
 		(unit.get_node(erector) as Node3D).rotation.x = -1.2 * _raise
 	if gun:

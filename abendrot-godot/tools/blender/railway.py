@@ -1,5 +1,5 @@
 # 鐵路、橋與後勤設施的模型（Blender 腳本）：鐵軌段、止衝擋、月台段、車站、貨棚、水塔、信號機、貨車廂兩種、
-# 石拱橋的側牆段（含護欄）、堤道木欄、彈藥掩體、門柱、木箱堆。
+# 石拱橋的側牆段（含護欄）、堤道木欄、門柱、木箱堆。野戰彈藥掩體也放在 assets/railway，但另外寫在 ammo_bunker.py。
 # 用法：blender --background --python abendrot-godot/tools/blender/railway.py
 #       godot --headless --path abendrot-godot -s tools/import_flora.gd -- railway
 # 方向：沿線的東西（鐵軌、月台、車廂、橋的側牆、木欄）長邊沿 Blender 的 y（Godot 的 z）；建築的正面朝 Blender 的 +y（Godot 的 -z）。原點在地面中心。
@@ -13,7 +13,7 @@ from kit import *
 STEEL = rgb(0x4b4a46); RUST = rgb(0x6a4a38); WOOD = rgb(0x6b5540); WOOD_D = rgb(0x5d4a36); TIMBER = rgb(0x4a3a2a)
 STONE = [rgb(c) for c in (0xb8ae98, 0xa99f88, 0xc2b8a0, 0xb0a48a)]; CON = [rgb(c) for c in (0x9d9785, 0x8c8776, 0xa8a290)]
 SLATE = rgb(0x5b5f66); TILE = rgb(0x8a5a44); DARK = rgb(0x2e2b28); RED = rgb(0x9a4f3d); WHITE = rgb(0xd8d2bd)
-WAGON = [rgb(c) for c in (0x6a5a48, 0x5a5f52, 0x70503e)]; TARP = rgb(0x7a7a5a); TURF = rgb(0x6f7f42)
+WAGON = [rgb(c) for c in (0x6a5a48, 0x5a5f52, 0x70503e)]; TARP = rgb(0x7a7a5a)
 STL, WD, CN, CV = 2, 5, 6, 6
 
 def gable(m, w, d, eave, ridge, col, over=.35, along='x', at=(0, 0)):
@@ -162,17 +162,6 @@ def causeway_rail(name):
     box(m, (.08, 6.0, .12), (0, 0, .8), WOOD, kind=WD); box(m, (.08, 6.0, .1), (0, 0, .45), WOOD, kind=WD)
     return m
 
-def ammo_bunker(name, seed):
-    """彈藥掩體：混凝土正面牆與鋼門，後面整個蓋土長草（從空中看不出來），頂上一根通風管。正面朝 Blender 的 +y。"""
-    rnd = random.Random(seed); m = Model(name)
-    box(m, (6.4, .7, 3.0), (0, 2.6, 1.3), CON[0], kind=CN); box(m, (6.8, .9, .3), (0, 2.6, 2.9), CON[2], kind=CN)
-    box(m, (2.0, .12, 2.1), (0, 3.0, 1.05), rgb(0x3f4a44), kind=STL); box(m, (.1, .14, 2.1), (0, 3.02, 1.05), DARK, kind=STL)
-    for sx in (-1, 1): box(m, (.7, 2.6, 2.2), (sx * 3.4, 3.6, .9), CON[1], kind=CN, rot=(0, 0, sx * .5))   # 門口兩側的翼牆
-    m.new_body(link=True)                                                                      # 覆土本來就蓋在掩體上
-    clump(m, (0, -1.0, .4), 3.7, [TURF, mul(TURF, .9), mul(TURF, 1.08)], rnd, sub=2, sc=(1.05, 1.25, .78), lump=.16)   # 覆土
-    tube(m, [(1.2, -1.2, 2.6), (1.2, -1.2, 3.9)], [.14, .14], STEEL, n=5, kind=STL); tube(m, [(1.2, -1.2, 3.9), (1.2, -1.2, 4.05)], [.26, .26], STEEL, n=6, kind=STL)
-    return m
-
 def gate_pillar(name):
     m = Model(name)
     box(m, (.9, .9, 2.6), (0, 0, 1.1), STONE[2], kind=WD); box(m, (1.15, 1.15, .22), (0, 0, 2.5), mul(STONE[0], .85), kind=WD); box(m, (.5, .5, .5), (0, 0, 2.86), STONE[1], kind=WD, taper=.3)
@@ -180,4 +169,4 @@ def gate_pillar(name):
 
 export([rail_track('rail_track'), buffer_stop('buffer_stop'), platform('platform'), station('station'), goods_shed('goods_shed'), water_tower('water_tower'), signal('signal'),
         wagon_box('wagon_box_a', 2), wagon_box('wagon_box_b', 9), wagon_flat('wagon_flat', 5), crates('crates_a', 3), crates('crates_b', 8),
-        bridge_side('bridge_side_a', 1), bridge_side('bridge_side_b', 6), causeway_rail('causeway_rail'), ammo_bunker('ammo_bunker_a', 4), ammo_bunker('ammo_bunker_b', 11), gate_pillar('gate_pillar')], 'railway')
+        bridge_side('bridge_side_a', 1), bridge_side('bridge_side_b', 6), causeway_rail('causeway_rail'), gate_pillar('gate_pillar')], 'railway')

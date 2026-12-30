@@ -10,6 +10,7 @@ extends "res://tests/battle_case.gd"
 ##   一次可以錄好幾個場面，之後由 pack.py 照格數切開。
 ## 輸出 OUT/<場面>.json：from、to＝影片的第幾格；cues＝聲音：s 檔名、t 第幾秒、g 音量（已含距離衰減）、r 音高、d 提早停掉的話響了幾秒；
 ##   一直在響的（引擎）是 loop：c＝[[秒, 音量, 音高]…]。發報機的聲音是當場產生的，存成 OUT/<場面>_n.wav。
+##   stir＝有建築在垮的場面，每一幀 [秒, 磚石動得多厲害]（重量乘速度，平均到整棟，每秒幾公尺），給 fall_sync.py 量聲音和動畫對不對得上。
 
 const STEP := 3                  # 引擎聲每幾格記一次
 
@@ -21,6 +22,9 @@ var start := -1
 var cues := []
 var live := {}                   # 播放器 → 正在記的那一筆
 var made := 0
+var stir := []
+var was := {}                    # 磚石 → 上一幀在哪
+var hushed := false              # 電報頻道被 _site 占住
 
 func cases() -> void:
 	out = OS.get_environment("OUT")
@@ -54,6 +58,8 @@ func _roll(name: String) -> void:
 	cues = []
 	live = {}
 	made = 0
+	stir = []
+	was = {}
 
 func _cut() -> void:
 	if name_now == "":
@@ -62,7 +68,7 @@ func _cut() -> void:
 	for c: Dictionary in cues:
 		c.erase("_pos")
 	var f := FileAccess.open("%s/%s.json" % [out, name_now], FileAccess.WRITE)
-	f.store_string(JSON.stringify({"from": start, "to": now, "cues": cues}))
+	f.store_string(JSON.stringify({"from": start, "to": now, "cues": cues}.merged({} if stir.is_empty() else {"stir": stir})))
 	f.close()
 	var heard := {}
 	for c: Dictionary in cues:
@@ -74,6 +80,7 @@ func _listen() -> void:
 	if name_now == "":
 		return
 	var t := (Engine.get_process_frames() - start) / 30.0
+	_watch(t)
 	for p: AudioStreamPlayer in Sound.i.find_children("*", "AudioStreamPlayer", true, false):
 		if p.bus != "Sfx" or p.stream == null:
 			continue
@@ -102,6 +109,18 @@ func _listen() -> void:
 		elif c:
 			c._pos = pos
 
+## 正在垮的那一棟，磚石動得多厲害
+func _watch(t: float) -> void:
+	if bt.fx.ruins._ruins.is_empty():
+		return
+	var r: Object = bt.fx.ruins._ruins[-1]
+	var sum := 0.0
+	for q: Object in r.pieces:
+		if was.has(q) and not q.gone:
+			sum += q.mass * (q.pos as Vector3).distance_to(was[q]) * 30.0
+		was[q] = q.pos
+	stir.append([snappedf(t, 0.001), snappedf(sum / maxf(r.mass, 0.001), 0.001)])
+
 func _name(s: AudioStream, keep := "") -> String:
 	if s.resource_path != "":
 		return s.resource_path.get_file().get_basename()
@@ -117,6 +136,9 @@ func _name(s: AudioStream, keep := "") -> String:
 func _clear() -> void:
 	bt.ai.set_process(false)
 	pilot.targeting.foe = null
+	if hushed:
+		hushed = false
+		Morse._free_at = 0.0
 	if pilot.repair.working:
 		pilot.repair.stop("")
 	for k: String in me.parts:             # 前一個場面受的傷不要帶過來（會自己開始焊）
@@ -134,6 +156,7 @@ func _stand(x: float, z: float, yaw := 0.0) -> void:
 	me.vel = Vector3.ZERO
 	bt.rig.orbit = yaw
 	bt.rig.pitch_off = -0.3
+	bt.rig.zoom = 1.0
 
 func _foe(id: String, off: Vector3, yaw := PI) -> Unit:
 	var u: Unit = bt.spawn(id, me.pos.x + off.x, me.pos.z + off.z, yaw)
@@ -303,6 +326,230 @@ func do_church() -> void: await _smash("church", 1688, 38.0, 1, 5.0, LOW)
 func do_windmill() -> void: await _smash("windmill", 2454, 27.0, 1, 5.0, LOW * Vector2(-1, 1))
 func do_bunker() -> void: await _smash("bunker", 2401, 20.0, 1, 5.0)
 func do_grove() -> void: await _smash("grove", 217, 20.0)
+
+## 站在 (x, z) 的 a 方向、退 back 公尺，朝它看。zoom、low＝鏡頭遠近與俯角；turn＝鏡頭再往旁邊轉多少，讓高的東西往畫面旁邊倒，不是往裡面倒
+func _view(x: float, z: float, a: float, back: float, zoom: float, low: float, turn := 0.0) -> void:
+	_clear()
+	_stand(x + sin(a) * back, z + cos(a) * back, a + PI)
+	bt.rig.orbit += turn
+	bt.rig.zoom = zoom
+	bt.rig.pitch_off = low
+	hushed = true
+	Morse._free_at = Sound.i.clock() + 60.0      # 先占住電報頻道：敵人這時發現座機，電報聲會疊在坍塌的尾音上，聽不出聲音收在哪裡
+	await wait(75)
+
+## 地圖上第 n 座這種建築（file＝單位檔名）：站在它的第 side 個方向（0＝正面，每 45 度一個），整座都看得到
+func _site(file: String, side: float, back: float, zoom: float, low: float, turn := 0.0, n := 0) -> Unit:
+	var u: Unit = bt.combat.units.filter(func(x: Unit) -> bool: return x.scene_file_path.get_file().get_basename() == file)[n]
+	await _view(u.pos.x, u.pos.z, u.yaw + TAU * side / 8.0, back, zoom, low, turn)
+	return u
+
+## 主砲打一發，部位 part 的耐久只剩最後一點：主體打穿、油罐打爆都是殉爆。up＝打在離地多高，沒給就瞄那個部位
+func _breach(u: Unit, up := NAN, part := "hull") -> void:
+	var p: Part = u.parts[part]
+	p.hp = 1.0
+	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
+	Gunfire.sound(from, Gunfire.MEDIUM, true)
+	bt.shots.fire(me, from, p.aim_point() if is_nan(up) else u.pos + Vector3(0, up, 0), 0.0, 260.0, 999.0, 900.0, true)
+
+func do_bunker_fall() -> void:
+	var u := await _site("emp_c677", 7, 18.0, 0.8, -0.3)
+	_roll("bunker_fall")
+	await seconds(0.8)
+	_breach(u, 1.6)
+	await seconds(7.2)
+
+func do_post_fall() -> void:
+	var u := await _site("gefechtsstand", 7, 22.0, 1.0, -0.42)
+	_roll("post_fall")
+	await seconds(0.8)
+	_breach(u, 3.0)
+	await seconds(7.7)
+
+## 兩種毀法：用打的要先轟開裝甲百葉、再打掉裡面的計算機（失去戰力，建築還站著）；貼在牆邊的炸藥引爆，整座垮掉
+func do_post_soft() -> void:
+	var u := await _site("emp_fcp", 4.5, 19.0, 0.75, -0.35)      # 弱點在背後（朝陸地）的散熱口
+	bt.beach.set_process(false)           # 這裡在灘頭機槍的射程內，流彈的叮叮聲會混進坍塌的尾音
+	var c := Demolition.Charge.new()
+	c.unit = u
+	c.at = (u.get_node(u.data.root) as Node3D).global_transform * Vector3(-4.4, 0, -5.0)
+	c.at.y = Gfx.height(c.at.x, c.at.z) + 0.05
+	c.fuse = 7.4
+	c.node = ModelKit.part("xc_crate")
+	c.node.scale = Vector3.ONE * 0.7
+	c.node.position = c.at
+	bt.view.world.add_child(c.node)
+	bt.pilot.demolition._live.append(c)
+	_roll("post_soft")
+	await seconds(0.8)
+	await _snipe(u.parts.shut)
+	await seconds(1.7)
+	await _snipe(u.parts.comp)
+	await seconds(10.4)
+	bt.beach.set_process(true)
+
+## 主砲打一發，直接把這個部位打掉（鏡頭站的位置不一定射得到，所以不飛砲彈，只有砲口火光與命中）
+func _snipe(p: Part) -> void:
+	p.hp = 1.0
+	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
+	var dir := from.direction_to(p.center())
+	Gunfire.sound(from, Gunfire.MEDIUM, true)
+	Gunfire.fire(bt.fx, from, dir, Gunfire.MEDIUM)
+	await seconds(0.1)
+	bt.combat.hurt(p, 999.0, 900.0, -dir, dir, p.center(), true, true)
+
+func do_hangar_fall() -> void:
+	var u := await _site("flugzeughalle", 1, 42.0, 1.2, -0.46, 0.0, 1)
+	_roll("hangar_fall")
+	await seconds(0.8)
+	_breach(u, 4.0)
+	await seconds(8.7)
+
+func do_tower_fall() -> void:
+	var u := await _site("emp_wach", 7, 16.0, 0.75, -0.4, 0.5, 3)
+	_roll("tower_fall")
+	await seconds(0.8)
+	_breach(u)
+	await seconds(6.7)
+
+func do_radar_fall() -> void:
+	var u := await _site("radarstation", 1, 20.0, 0.8, -0.42, -0.5)
+	_roll("radar_fall")
+	await seconds(0.8)
+	_breach(u)
+	await seconds(7.2)
+
+func do_fuel_blow() -> void:
+	var u := await _site("treibstofflager", 1.7, 23.0, 0.9, -0.38, 0.0, 1)
+	_roll("fuel_blow")
+	await seconds(0.8)
+	_breach(u, NAN, "tank")
+	await seconds(7.2)
+
+## 這張地圖上沒有導彈井，放一座在空地上
+func do_silo_blow() -> void:
+	var u: Unit = bt.spawn("raketensilo", FIELD.x, FIELD.y + 30.0, PI)
+	bt._dig([u])
+	bt.combat.units.append(u)
+	await _site("raketensilo", 5, 19.0, 0.8, -0.32)
+	_roll("silo_blow")
+	await seconds(0.8)
+	_breach(u)
+	await seconds(6.2)
+
+func do_ammo_blow() -> void:
+	var p: Dictionary = bt.map.prop_info[2401]
+	await _view(p.x, p.z, TAU * 2.5 / 8.0, 19.0, 0.8, -0.35)
+	_roll("ammo_blow")
+	await seconds(0.8)
+	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
+	var dir := (Vector3(p.x, Gfx.height(p.x, p.z) + 2.0, p.z) - from).normalized()
+	Gunfire.sound(from, Gunfire.MEDIUM, true)
+	Gunfire.fire(bt.fx, from, dir, Gunfire.MEDIUM)
+	await seconds(0.1)
+	bt.combat.hit_prop(2401, Vector3(p.x, Gfx.height(p.x, p.z) + 1.5, p.z), 9000.0, true, false, dir)
+	await seconds(6.6)
+
+## 鏡頭離開座機，自己擺：從 at 看向 to，fov＝上下幾度。結束要叫 bt.rig.set_process(true)
+func _film(at: Vector3, to: Vector3, fov: float) -> void:
+	bt.rig.set_process(false)
+	var cam: Camera3D = bt.rig.view.camera
+	cam.global_transform = Transform3D(Basis.looking_at(to - at), at)
+	cam.fov = fov
+
+## 地圖上的重砲陣地照戰場的規則對座機打一輪（battle/theater.gd），鏡頭在陣地旁邊。先靠近看砲管抬起來、第一門開火，再退遠看砲彈飛出去和另外兩門開火
+func do_gun_lay() -> void:
+	_clear()
+	var guns: Array = bt.combat.units.filter(func(x: Unit) -> bool: return str(x.data.get("eid", "")) == "sfh")
+	var u: Unit = guns[0]                 # 最旁邊那一門
+	var ahead := Vector3(sin(u.yaw), 0, cos(u.yaw))
+	var side := Vector3(ahead.z, 0, -ahead.x)      # 往沒有別門砲的那一邊
+	var spot: Vector3 = u.pos + ahead * 195.0      # 近到砲彈從真的砲口出去、看得到砲口火光（theater.gd 的 SEEN），遠到打得到
+	_stand(spot.x, spot.z, atan2(-ahead.x, -ahead.z))
+	var grp: String = bt.ai.brain(u).squad.name
+	bt.ai.grace = 0.0
+	bt.ai.set_process(true)
+	hushed = true
+	Morse._free_at = Sound.i.clock() + 60.0
+	bt.theater._arty = 30.0
+	for i in 60:
+		_lay_shot(u.pos, ahead, side, 0.0)
+		await process_frame
+	bt.theater._turn = ["甲砲兵陣地", "乙砲兵陣地", "丙砲兵陣地"].find(grp) - 1
+	bt.theater._arty = 7.0
+	_roll("gun_lay")
+	for i in 390:
+		bt.ai.force_report()
+		for x: Unit in bt.combat.units:       # 別的砲看到座標也會打，天上會多出不相干的砲彈
+			if x not in guns:
+				bt.ai.brain(x).cooldown = 9.0
+		for k: String in me.parts:
+			me.parts[k].hp = me.parts[k].max_hp
+		_lay_shot(u.pos, ahead, side, smoothstep(7.8, 9.2, i / 30.0))
+		await process_frame
+	bt.ai.set_process(false)
+	bt.rig.set_process(true)
+
+func _lay_shot(at: Vector3, ahead: Vector3, side: Vector3, k: float) -> void:
+	_film((at + side * 24.0 + ahead * 4.0 + Vector3(0, 7, 0)).lerp(at + side * 48.0 - ahead * 14.0 + Vector3(0, 16, 0), k), (at + ahead * 2.0 + Vector3(0, 3, 0)).lerp(at + ahead * 17.0 + Vector3(0, 26, 0), k), lerpf(34.0, 61.0, k))
+
+## 瓦勒岬的海岸砲齊射：鏡頭在最近那一門的側前方，看得到砲口的火和旁邊那幾門
+func do_coast_fire() -> void:
+	_clear()
+	var guns: Array = bt.combat.units.filter(func(x: Unit) -> bool: return str(x.data.get("eid", "")) == "m272")
+	guns.sort_custom(func(a: Unit, b: Unit) -> bool: return a.pos.x < b.pos.x)
+	var u: Unit = guns[int(OS.get_environment("GUN")) if OS.has_environment("GUN") else 1]
+	var ahead := Vector3(sin(u.yaw), 0, cos(u.yaw))
+	var side := Vector3(ahead.z, 0, -ahead.x) * (signf(OS.get_environment("SIDE").to_float()) if OS.has_environment("SIDE") else 1.0)
+	_stand(u.pos.x - ahead.x * 60.0, u.pos.z - ahead.z * 60.0)      # 座機在砲的後面，不會入鏡
+	for x: Unit in guns:
+		x.wake()
+	var wait := {}
+	for i in guns.size():
+		wait[guns[i]] = 36 + 7 * i
+	for i in 30 + 180:
+		if i == 30:
+			_roll("coast_fire")
+		_film(u.pos + side * 21.0 + ahead * 19.0 + Vector3(0, 6.5, 0), u.pos + ahead * 5.0 + Vector3(0, 3.6, 0), 50.0)
+		for x: Unit in guns:
+			if i == int(wait[x]) + 30:
+				var b: EnemyAI.Brain = bt.ai.brain(x)
+				var m := b.muzzle.global_position
+				var dir := GunLay.bore(b.muzzle)
+				var to := x.pos + Vector3(sin(x.yaw), 0, cos(x.yaw)) * 420.0
+				bt.ai.rockets.lob(x, m, dir, Vector3(to.x, 0.0, to.z), 6.0, true, 0.0, 0.0)
+				x.recoil = 1.0
+				Sound.i.artillery(m, 1.6)
+				Gunfire.lob(bt.fx, m, dir, "coast")
+		await process_frame
+	bt.rig.set_process(true)
+
+## 大黃蜂過來打座機。鏡頭拉遠，慢慢跟著它轉
+func do_hornet() -> void:
+	await _field()
+	bt.ai.grace = 0.0
+	hushed = true
+	Morse._free_at = Sound.i.clock() + 60.0
+	bt.events.raid.send(["hornisse"], me.pos + Vector3(0, 0, 110), 70.0)
+	var u: Unit = bt.events.raid.squad.alive_members()[-1]
+	u.set_meta("actor", true)
+	bt.ai.set_process(true)
+	var a := 0.0
+	var gap := []
+	for i in 540:
+		if i == 60:
+			_roll("hornet")
+		for k: String in me.parts:
+			me.parts[k].hp = me.parts[k].max_hp
+		if i >= 60 and i % 30 == 0:
+			gap.append(roundi(Vector2(u.pos.x - me.pos.x, u.pos.z - me.pos.z).length()))
+		a += clampf(angle_difference(a, atan2(u.pos.x - me.pos.x, u.pos.z - me.pos.z)) * 0.06, -0.014, 0.014)
+		var to := Vector3(sin(a), 0, cos(a))
+		_film(me.pos - to * 34.0 + Vector3(0, 9, 0), me.pos + to * 20.0 + Vector3(0, 8.5, 0), 40.0)
+		await process_frame
+	bt.ai.set_process(false)
+	bt.rig.set_process(true)
+	print("［距離］每秒量一次，水平幾公尺：", gap)
 
 ## 找一排連著的（至少五塊），而且旁邊站得開
 func _row(kind: String) -> int:
@@ -637,3 +884,21 @@ func do_battle() -> void:
 		if i % 70 < 45: _slot("gat").want = 0.21
 		await process_frame
 	bt.ai.set_process(false)
+
+## 開場的搶灘過場整段（battle/landing.gd），看外海的戰艦。單獨錄一批：演完座機會站在灘頭
+func do_landing() -> void:
+	_clear()
+	bt.hud.visible = true
+	await wait(20)
+	var spot: Dictionary = bt.map.info.dz[int(OS.get_environment("DZ")) if OS.has_environment("DZ") else 1]
+	Sound.i.hush(0.1)                      # 真的從基地出擊時，這裡只剩基地曲的尾巴
+	await wait(15)
+	RenderingServer.render_loop_enabled = not OS.has_environment("BLIND")      # 只要聲音時不畫（畫面用另一次錄的）。錄影一律 --fixed-fps，演出不受影響
+	Game.settings.mus = 1.0                # 錄影平常不放音樂，這一段就是要聽配樂
+	Sound.i.apply_settings()
+	_roll("landing")                       # 要在過場開始前：_roll 會把正在響的都停掉，連配樂也會停
+	bt.landing.start(float(spot.p[0]), str(spot.n))
+	while bt.landing.active:
+		await process_frame
+	await seconds(1.0)
+	bt.hud.visible = false

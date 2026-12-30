@@ -1,0 +1,207 @@
+{
+"ways": [
+["德國",
+ "軍艦開砲前一問一答：槍砲官問「Frage Feuererlaubnis?」，艦長回「Feuererlaubnis!」。三國裡只有德國這樣問。",
+ "落點一個字講完：Kurz（近彈）、Weit（遠彈）、Deckend（跨射）、Treffer（命中），不報差幾公尺。修正以一百公尺為單位，「1 zurück」就是減一百。",
+ "跨射之後喊「Gut schnell!」，各砲塔開始急速射。",
+ "戰車先叫對方、再報自己：「Reblaus von Ahorn, kommen!」不用對方回話就說「fertig」。代號用植物、動物、童話人物。",
+ "戰機的「收到」是 Viktor。敵戰鬥機叫 Indianer（印第安人），四發重轟炸機叫 dicke Autos（胖汽車）。"],
+["英國",
+ "砲術軍官不請求開火，只報告備便：「Ready to open fire, sir.」艦長回「Very well, open fire.」",
+ "全部的砲一起打叫 broadside，一次打一半叫 salvo。",
+ "開火喊「Shoot!」，射擊鈴響兩聲，一兩秒後砲才響。",
+ "軍艦對校射機說「Shot. Ten.」，意思是已發射、十秒後落彈；落地那一刻說「Splash」。",
+ "左舷叫 Red，右舷叫 Green。"],
+["美國",
+ "各部位報「Manned and ready」，槍砲官下「Commence firing」一定念兩遍。只打一次齊射才喊「Shoot!」。",
+ "「Check fire」是暫停、砲裡還裝著彈；「Cease firing」才是停火。",
+ "海軍觀測員直接給修正量：「Down 200, left 400」，單位是碼。陸軍觀測員報的是偏了多少：「200 over」。",
+ "無線電先叫對方、再報自己：「Trumpet, this is Eagle.」要對方回話說 Over，講完了說 Out。"]
+],
+"wrong": [
+["Over and out", "兩個字意思相反，一個要對方回話，一個不要。", "Over. 或 Out."],
+["Fire!（戰艦軍官下令）", "英美軍艦上，Fire 是按下擊發鍵的人喊的。", "英國 Shoot!　美國 Commence firing!"],
+["Reload!", "口令表裡沒有這個字，只有裝填。", "Load!"],
+["Muzzle flash!", "當年的戰報寫的都是 gun flashes。", "Gun flashes!"],
+["Fire mission!", "1947 年的修正才規定叫砲要先說這句。", "Will adjust.（我來試射修正）"],
+["Danger close!", "戰後才有。1944 年是直接講太近了。", "You're too close. You might knock us out, too."],
+["Winchester", "當時英美共用的代號表裡沒有這個字。", "Ammo zero."],
+["Splash one!", "同一份代號表裡，擊落是另一個字。", "Grand Slam!"],
+["Ziel eins vernichtet!", "德國海軍不替目標編號，也不說「摧毀」。", "Treffer!　或 Erster Panzer brennt!"],
+["Verstanden!（戰機）", "查到的德國戰機通話，回的都是另一個字。", "Viktor!"]
+],
+"groups": [
+{"id": "open", "rev": 1, "name": "搶灘開場：三艘戰艦", "when": "整個開場重做一版時用",
+ "ask": "三艘各照自己國家的開火程序，輪流齊射。第二輪只有俾斯麥號，因為它裝填最快。遠彈從五十公尺改成一百公尺，配合德國的修正單位，畫面的落點也會跟著改。順序和講法可以嗎？",
+ "parts": [
+ {"h": "俾斯麥號齊射", "lang": "de", "lines": [
+  ["槍砲官", "主砲備便，請求開火許可？", "Batterie ist feuerbereit! Frage Feuererlaubnis?", "form", "兩個原句接起來：前句出自歐根親王號艦史，後句出自 1939 年德國艦隊年鑑，據轉述俾斯麥號在丹麥海峽也這樣問過"],
+  ["艦長", "准許開火！", "Feuererlaubnis!", "real", "歐根親王號 1941 年 5 月 24 日日誌，丹麥海峽"],
+  ["槍砲官", "全砲齊射，放！", "Vollsalve — feuern!", "form", "Vollsalve 出自 1940 年挪威戰地報導，feuern 出自 1939 年艦隊年鑑"]]},
+ {"h": "羅德尼號齊射", "lang": "en-GB", "lines": [
+  ["砲術軍官", "報告，備便，可以開火。", "Ready to open fire, sir.", "real", "英國海軍部射控手冊"],
+  ["艦長", "好，開火。", "Very well, open fire.", "real", "皇家加拿大海軍砲術軍官回憶"],
+  ["砲術軍官", "全砲齊射，放！", "Broadsides. Shoot!", "form", "兩個口令都出自英國海軍部射控手冊；羅德尼號 1941 年 5 月 27 日的砲術報告也用 broadside"]]},
+ {"h": "內華達號齊射", "lang": "en-US", "lines": [
+  ["砲塔", "全部砲塔就位備便。", "All turrets, manned and ready.", "form", "Manned and Ready 出自美國海軍 1945 年口令手冊"],
+  ["計算室", "諸元完成，瞄定目標。", "Plot ready. On target.", "form", "美國海軍 1945 年口令手冊"],
+  ["槍砲官", "開始射擊！開始射擊！", "Commence firing, commence firing!", "real", "美國海軍 1944 年砲術教科書，規定念兩遍"]]},
+ {"h": "落彈與修正", "lang": "de", "t": "各艦只報自己的彈著。", "lines": [
+  ["俾斯麥號計算室", "注意，彈著！", "Achtung — Aufschlag!", "real", "1939 年德國艦隊年鑑"],
+  ["內華達號校射機", "首輪直接命中，目標摧毀！", "First salvo a direct hit. Target destroyed!", "real", "驅逐艦 Thompson 號 1944 年 6 月 6 日戰報"],
+  ["羅德尼號觀測官", "跨射，落點良好！", "Good straddle!", "real", "羅德尼號 1941 年 5 月 27 日作戰紀錄，當時打的就是俾斯麥號"],
+  ["俾斯麥號觀測員", "遠彈！", "Weit!", "real", "1939 年德國艦隊年鑑"],
+  ["俾斯麥號槍砲官", "減一百！", "Eins zurück!", "real", "德弗林格號槍砲官哈瑟回憶日德蘭海戰"]]},
+ {"h": "岸砲還擊", "lang": "en-US", "lines": [
+  ["內華達號瞭望", "砲口火光！岸砲開火了！", "Gun flashes! Shore battery opened fire!", "form", "驅逐艦 Doyle、Carmick 號 1944 年 6 月 6 日戰報"],
+  ["羅德尼號瞭望", "一艘登陸艇中彈，其餘繼續前進！", "One landing craft hit! The rest are still going in!", "own", "查到的只有事後報告，沒有當場喊的原句"]]},
+ {"h": "俾斯麥號第二輪", "lang": "de", "lines": [
+  ["計算室", "全部砲塔裝填完畢！", "Alle Türme geladen und gesichert!", "form", "沙恩霍斯特號 1940 年回報的格式，原句只報前面兩座砲塔"],
+  ["槍砲官", "齊射，放！", "Salve — feuern!", "real", "1939 年德國艦隊年鑑"],
+  ["觀測員", "跨射！", "Deckend!", "real", "1939 年德國艦隊年鑑"],
+  ["槍砲官", "好，急速射！", "Gut schnell!", "real", "1939 年德國艦隊年鑑；日德蘭海戰也這樣喊"],
+  ["觀測員", "命中！", "Treffer!", "real", "多份當年出版品"]]}
+ ]},
+{"id": "naval", "rev": 1, "name": "戰艦：艦砲支援", "when": "之後在戰術地圖呼叫艦砲時用",
+ "ask": "玩家叫哪一艘，就由那一艘照自己的程序講。羅德尼號那段是它的水上機在替它看彈著。可以嗎？",
+ "parts": [
+ {"h": "俾斯麥號", "lang": "de", "lines": [
+  ["艦長", "槍砲官，准許開火！", "An AO — Feuererlaubnis!", "real", "1941 年德國統帥部戰地報導集"],
+  ["槍砲官", "前方兩座砲塔，一次齊射！", "Anton und Bruno eine Salve!", "real", "沙恩霍斯特號 1940 年，貝克的戰史《Verdammte See》"],
+  ["計算室", "注意，彈著！", "Achtung — Aufschlag!", "real", "1939 年德國艦隊年鑑"],
+  ["觀測員", "近彈！", "Kurz!", "real", "1939 年德國艦隊年鑑"],
+  ["槍砲官", "加兩百！", "Zwo vor!", "form", "日德蘭海戰射擊紀錄「2 vor」；戰時無線電把二念成 zwo"],
+  ["觀測員", "跨射！兩發命中！", "Deckend! Zwei Treffer!", "real", "哈瑟回憶日德蘭海戰"],
+  ["觀測員", "第一輛戰車起火！", "Erster Panzer brennt!", "real", "歐根親王號對岸轟擊"],
+  ["槍砲官", "停！全砲停火！", "Halt! Batterie halt!", "real", "1939 年德國艦隊年鑑，當時拉長音喊"]]},
+ {"h": "羅德尼號與水上機", "lang": "en-GB", "t": "照 1944 年 6 月 6 日英國校射機和戰艦的真實通話，呼號換成這艘船和它的水上機。", "lines": [
+  ["水上機", "羅德尼號，這裡是紅一號，可以開始。", "Rodney, this is Red One. Begin. Over.", "form", "海軍飛行員克羅斯利回憶錄，諾曼第登陸日"],
+  ["羅德尼號", "已發射，十秒後落彈。", "This is Rodney. Shot. Ten. Over.", "form", "同上"],
+  ["水上機", "收到。", "Red One. Roger. Out.", "form", "同上"],
+  ["羅德尼號", "彈著。", "Splash. Over.", "real", "同上"],
+  ["羅德尼號", "開始效力射。", "Firing for effect. Over.", "real", "同上"],
+  ["水上機", "看到了，打得好！", "Seen. Good shooting. Over.", "real", "同上"],
+  ["羅德尼號", "謝謝，完畢。", "This is Rodney. Thanks. Out.", "form", "同上"]]},
+ {"h": "內華達號", "lang": "en-US", "lines": [
+  ["射控官", "岸上目標，開始追瞄。", "Land target. Start tracking.", "form", "美國海軍 1944 年砲術教科書、1945 年口令手冊"],
+  ["射控官", "準備……放！", "Stand by. … Shoot!", "form", "同上"],
+  ["校射機", "減二百，左四百。", "Down 200, left 400.", "real", "美國海軍登陸作戰準則 FTP-167"],
+  ["校射機", "跨射！", "Straddle!", "real", "美國海軍 1944 年砲術教科書"],
+  ["射控官", "急速射！", "Rapid fire!", "real", "同上，跨射之後轉急速射"],
+  ["校射機", "目標已壓制。", "Target neutralized.", "real", "驅逐艦 Baldwin 號 1944 年 6 月 6 日戰報"],
+  ["射控官", "暫停射擊！暫停射擊！", "Check fire, check fire!", "real", "美國海軍 1945 年口令手冊"],
+  ["內華達號", "任務成功。", "Mission successful.", "real", "驅逐艦 Baldwin 號 1944 年 6 月 6 日戰報"]]}
+ ]},
+{"id": "hit", "rev": 1, "name": "戰艦：被岸砲打中", "when": "之後岸砲改打軍艦時用",
+ "ask": "從發現岸砲開火、中彈、砲塔停擺，一路到棄艦。每艘船照自己國家的講法。可以嗎？",
+ "parts": [
+ {"h": "俾斯麥號", "lang": "de", "lines": [
+  ["瞭望", "發現重砲台的砲口火光！", "Mündungsfeuer schwerer Batterie!", "form", "1941 年戰地報導集，原句後面接的是多佛"],
+  ["艦長", "全速前進！", "Äußerste Kraft voraus!", "real", "歐根親王號 1941 年 5 月 24 日日誌"],
+  ["砲位", "中彈！火砲只能有限度迴旋！", "Treffer! Geschütz nur noch beschränkt schwenkbar!", "real", "沙恩霍斯特號，布雷德邁爾艦史"],
+  ["損管", "A 砲塔失去回應，起火，濃煙！", "Turm Anton meldet sich nicht mehr! Brand und starke Rauchentwicklung!", "real", "沙恩霍斯特號最後一戰"],
+  ["B 砲塔", "呼叫損管：彈藥庫注水！", "Turm Bruno an Leckwehr: Flutbefehl! Munitionskammer Turm Bruno fluten!", "real", "沙恩霍斯特號最後一戰"],
+  ["輪機", "主機全部停車，舵機失效。", "Alle Maschinen haben gestoppt. Ruderanlage ausgefallen.", "real", "歐根親王號 1942 年 2 月日誌"],
+  ["艦長", "各部位注意，艦長命令：棄艦！", "An alle Stellen! Vom Kommandanten: Schiff räumen!", "real", "沙恩霍斯特號最後一戰"]]},
+ {"h": "羅德尼號", "lang": "en-GB", "lines": [
+  ["瞭望", "敵人已開火！", "Enemy has opened fire!", "real", "1941 年 5 月追擊俾斯麥號的電報"],
+  ["艦橋", "本艦被跨射！", "Rodney straddled!", "real", "羅德尼號 1941 年 5 月 27 日作戰紀錄"],
+  ["傳話員", "報告艦長，X 砲塔回報，揚彈機起火！", "Captain, sir. From X turret, fire in ammunition hoist!", "real", "巡洋艦 Ajax 號，拉布拉他河口海戰"],
+  ["砲塔", "X 砲塔失去戰力！", "X turret out of action!", "form", "拉布拉他河口海戰戰報"],
+  ["損管", "艦艏進水，向右傾斜七度。", "Flooded forward. List of seven degrees to starboard.", "form", "巡洋艦 Exeter 號戰報"],
+  ["艦長", "棄船！", "Abandon ship!", "real", "英國驅逐艦口述"]]},
+ {"h": "內華達號", "lang": "en-US", "lines": [
+  ["瞭望", "砲口火光！岸砲向本艦開火！", "Gun flashes! Shore battery opened fire on this ship!", "form", "驅逐艦 Doyle、Carmick 號 1944 年 6 月 6 日戰報"],
+  ["艦橋", "被四門砲的齊射跨射！", "Straddled by four gun salvo!", "real", "驅逐艦 1944 年 6 月 6 日戰報"],
+  ["艦長", "右滿舵！", "Right full rudder!", "real", "美國海軍 1945 年口令手冊"],
+  ["舵手", "報告，舵沒有反應！", "She does not answer helm, sir!", "real", "同上"],
+  ["廣播", "失火，二號砲塔！", "Fire, turret two!", "form", "同上，格式是「失火」加位置"],
+  ["艦橋", "回報損傷！", "Report casualties!", "real", "同上"],
+  ["艦長", "棄船！", "Abandon ship!", "own", "一般都這樣下令，但手邊的美國海軍口令手冊沒有收"]]}
+ ]},
+{"id": "tank", "rev": 1, "name": "戰車：盟軍登陸推進", "when": "之後拆掉岸砲、英美戰車上岸一起推進時用",
+ "ask": "英國和美國戰車各講各的。德國那段先備著，以後有德國友軍戰車再用。可以嗎？",
+ "parts": [
+ {"h": "英國戰車", "lang": "en-GB", "lines": [
+  ["連長", "全連，前進！", "Squadron, advance!", "real", "英國陸軍部 1945 年裝甲兵小冊"],
+  ["車長", "七五砲！左轉！慢……對準！八百！敵戰車！教堂左邊！放！", "Seventy-five! Traverse left! Steady! On! Eight hundred! Hornet! Left of church! Fire!", "real", "同上。Hornet 是英軍對敵戰車的代稱"],
+  ["車長", "命中！", "Target!", "real", "同上，英國戰車兵喊「目標」就是打中了"],
+  ["車長", "又打燬一輛敵戰車！注意右邊！", "Have brewed another hornet! Look out right! Off.", "form", "戰車兵陶特回憶 1944 年 8 月諾曼第"],
+  ["排長", "羅傑三全體，上來跟我排成一線。", "All stations Roger Three, move up in line with me. Off.", "real", "陶特回憶錄"],
+  ["車長", "駕駛，倒車！", "Driver, reverse!", "real", "陶特回憶錄"],
+  ["車長", "棄車！棄車！四號查理起火了！", "Bale out! Bale out! Four Charlie has brewed!", "real", "陶特回憶錄。brewed 是「煮開了」，指戰車起火"],
+  ["連部", "四號，支援已經在路上。", "Four, help on way. Off.", "real", "陶特回憶錄"]]},
+ {"h": "美國戰車", "lang": "en-US", "lines": [
+  ["連長", "小號，這裡是老鷹。已過出發點，跟我來。", "Trumpet, this is Eagle. Now past starting point. Follow me. Over.", "real", "美國陸軍 1943 年無線電話程序"],
+  ["一號車", "一號車照辦。", "This is One. Wilco. Out.", "real", "同上"],
+  ["車長", "駕駛，前進！", "Driver, move out!", "real", "M4 戰車 1944 年乘員操典"],
+  ["車長", "射手！戰車！穿甲彈！左轉，慢……停！八百，放！", "Gunner! Tank! Shot! Traverse left… steady… on! Eight hundred! Fire!", "real", "美國陸軍 1943 年戰車砲術教範"],
+  ["車長", "減兩百，放！", "Down 200, fire!", "real", "同上"],
+  ["車長", "射手！戰防砲！高爆彈！右轉，慢……停！六百，放！", "Gunner! Antitank! HE! Traverse right… steady… on! Six hundred! Fire!", "form", "同上，原句距離是一千二百"],
+  ["車長", "車子起火了！跳車！", "We're on fire! Bail out!", "real", "第 3 裝甲師射手斯莫耶回憶"]]},
+ {"h": "德國戰車（備用）", "lang": "de", "lines": [
+  ["連長", "戰車，前進！", "Panzer marsch!", "real", "1942 年陸軍刊物《Unser Heer》"],
+  ["連長", "羽扇豆呼叫全體！十一點鐘，一千八，敵戰車四輛。就位，打掉！完畢！", "Lupine an alle! Elf Uhr, achtzehnhundert, vier Feindpanzer. Stellung! Niederkämpfen! Fertig!", "real", "德國裝甲兵 1944 年 6 月通訊範例，數字改寫成念法"],
+  ["車長", "穿甲彈！一點鐘！六百！戰車！", "Panzer neununddreißig! Ein Uhr! Sechshundert! Panzer!", "real", "1943 年虎式戰車手冊，數字改寫成念法，省略最後的提前量"],
+  ["裝填手", "好！", "Fertig!", "real", "同上"],
+  ["車長", "放！", "Schuß!", "real", "同上，虎式的開火口令不是 Feuer"],
+  ["駕駛", "引擎中彈了！不動了！", "Der Motor hat was abbekommen! Er läuft nicht mehr!", "real", "1942 年波蘭戰役紀實小說"],
+  ["車長", "下車！", "Absitzen!", "real", "同上"]]}
+ ]},
+{"id": "plane", "rev": 1, "name": "友軍支援機", "when": "呼叫偵察、轟炸、空投時用",
+ "ask": "偵察機的原型是野馬 F-6D，轟炸機是 B-25，所以都用美國腔。運輸機沒有指定國家，先一起算美國。空投查不到現成的喊話，那兩句是借來的。可以嗎？",
+ "parts": [
+ {"h": "偵察機", "lang": "en-US", "lines": [
+  ["偵察機", "準備開始觀測。", "I am ready to observe.", "real", "美國陸軍 1945 年野戰砲兵教範，觀測機的回報"],
+  ["偵察機", "你前面有兩輛戰車。", "Couple of tanks ahead of you.", "real", "第 9 戰術空軍司令部 1944 年小冊，P-47 對雪曼"],
+  ["偵察機", "前面轉角有戰防砲，先停一下！", "Enemy antitank gun around the corner ahead of you, hold up a moment!", "form", "《Air Force》雜誌 1944 年 10 月"],
+  ["偵察機", "老天，我正對著一門八八的砲口！", "My God, I'm looking right in the muzzle of an 88!", "real", "同上，低空認目標的 P-47"]]},
+ {"h": "轟炸機", "lang": "en-US", "lines": [
+  ["轟炸機", "我們去炸，怎麼樣？", "How about us bombing them?", "real", "第 9 戰術空軍司令部 1944 年小冊"],
+  ["投彈手", "十二點鐘方向高射砲火，很近！", "Flak at 12 o'clock, close!", "real", "《Air Force》雜誌 1945 年 2 月"],
+  ["機長", "開彈艙門。", "Bomb bay doors open.", "real", "《Air Force》雜誌 1943 年"],
+  ["投彈手", "炸彈投下！快走！", "Bombs away! Let's get out of here!", "real", "《Air Force》雜誌 1943 年，攻擊驅逐艦"],
+  ["轟炸機", "五百磅炸彈兩發直接命中，全毀！", "Two direct hits with 500-pound bombs. Completely destroyed!", "real", "第 19 戰術空軍司令部任務回報"],
+  ["轟炸機", "你太近了，會連你一起炸到！", "You're too close! We might knock you out, too!", "form", "第 9 戰術空軍司令部小冊，原句是戰車對飛機說的"]]},
+ {"h": "運輸機", "lang": "en-US", "lines": [
+  ["機長", "紅燈！……綠燈！", "Red light! … Green light!", "real", "第 81 運兵機中隊史，滑翔機脫離時喊的，借來當投放口令"],
+  ["運輸機", "怎麼樣？", "How's that?", "real", "第 9 戰術空軍司令部小冊，借來當投完的回報"]]},
+ {"h": "被打中（三種飛機共用）", "lang": "en-US", "lines": [
+  ["機組", "右翼外有高射砲火！", "Flak off our right wing!", "real", "《Air Force》雜誌 1945 年 1 月"],
+  ["機長", "大家都沒事吧？", "Everybody O.K.?", "real", "《Air Force》雜誌 1943 年"],
+  ["機長", "求救，求救，求救！", "Mayday, mayday, mayday!", "real", "英美共用無線電話程序"],
+  ["僚機", "跳傘，快跳傘，再不跳就來不及了！", "Bail out, bail out before it's too late!", "real", "《Air Force》雜誌 1944 年"]]}
+ ]},
+{"id": "fighter", "rev": 1, "name": "友軍戰機（之後增加時）", "when": "以後加入友軍戰鬥機、攻擊機時用",
+ "ask": "三國空軍先各備一套，等決定要加哪幾種飛機再定稿。空戰用語英美共用一套代號，德國的暗語自成一格。大方向可以嗎？",
+ "parts": [
+ {"h": "英國戰機", "lang": "en-GB", "lines": [
+  ["管制官", "呼叫老虎二六，這裡是桑普森。返場落地，完畢。", "Hullo Tiger Two Six, this is Sampson. Pancake. Out.", "real", "英國空軍戰鬥機通話講義"],
+  ["長機", "目視敵機！就在右邊！縱隊，走！", "Tally-ho! Bandits just to our right! Line astern, line astern, go!", "real", "中隊長格利德 1942 年回憶"],
+  ["僚機", "兩架從五點鐘方向下來！右急轉！", "Two coming down from five o'clock! Break right!", "form", "強森回憶貝德聯隊，1941 年，拿掉呼號"],
+  ["地面管制", "紅煙放下去了，到第四格，第六區。", "Red smoke going down now. Go to square four, section six.", "real", "颱風式飛行員口述，諾曼第"],
+  ["長機", "黑分隊，俯衝，俯衝，走！", "Black Section, going down, going down, go!", "real", "颱風式中隊長回憶"],
+  ["投彈手", "穩住，右一點，穩住……炸彈已投！", "Steady, steady, right a bit, steady… bombs gone!", "real", "轟炸機組員回憶。美國喊 Bombs away，英國喊 Bombs gone"],
+  ["飛行員", "求救，求救，求救！我要跳傘了！", "Mayday, Mayday, Mayday! Baling out now!", "real", "鄧達斯回憶，1941 年"]]},
+ {"h": "美國戰機", "lang": "en-US", "lines": [
+  ["僚機", "九點鐘方向，不明機！", "Bogies at nine o'clock!", "real", "《Air Force》雜誌 1945 年 2 月，野馬機隊"],
+  ["長機", "白色小隊，十五秒後拋副油箱。", "Drop tanks in 15 seconds, White flight.", "real", "同上"],
+  ["長機", "上了！目視敵機！", "Here we go! Tallyho!", "real", "《Air Force》雜誌 1944 年，彼得森上校"],
+  ["僚機", "有飛機從你六點鐘撲過來！", "There's an airplane coming in on you at 6 o'clock!", "real", "《Air Force》雜誌 1945 年 1 月"],
+  ["長機", "擊落敵機！", "Grand Slam!", "real", "英美共用戰鬥機管制代號表"],
+  ["長機", "彈藥用完。", "Ammo zero.", "real", "同上"],
+  ["管制官", "返場航向一八〇。", "Steer one eight zero.", "real", "同上"]]},
+ {"h": "德國戰機", "lang": "de", "lines": [
+  ["長機", "發現敵機！", "Habe Feindsichtung!", "real", "突擊戰鬥機聯隊長達爾回憶，1944 年"],
+  ["管制官", "准許攻擊！", "Angriff frei!", "real", "同上"],
+  ["僚機", "收到，收到。", "Viktor, Viktor.", "real", "多份回憶錄"],
+  ["長機", "攻擊！攻擊！", "Pauke! Pauke!", "real", "日間、夜間戰鬥機都用，原意是定音鼓"],
+  ["僚機", "敵戰鬥機，左邊！", "Indianer von links!", "real", "達爾回憶，1944 年。Indianer 是印第安人，指敵戰鬥機"],
+  ["斯圖卡", "注意，開始俯衝！", "Achtung, wir stürzen!", "real", "《Der Adler》雜誌 1943 年"],
+  ["斯圖卡", "投彈！……拉起！", "Ich löse aus! … Ich fange ab!", "real", "同上"],
+  ["斯圖卡隊長", "不要投彈！是自己人的戰車！", "Nicht abwerfen! Eigene Panzer!", "real", "《Der Adler》雜誌 1941 年"],
+  ["長機", "擊落！", "Abschuß!", "real", "多份回憶錄"],
+  ["長機", "返航！", "Richtung Heimat!", "real", "《Der Adler》雜誌 1943 年"]]}
+ ]}
+]
+}

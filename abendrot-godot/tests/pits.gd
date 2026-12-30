@@ -2,6 +2,7 @@ extends "res://tests/battle_case.gd"
 # 工事的坑（主人 2026-12-28：「8公分迫擊炮之類的 他好像完全就是真的在土裡面…應該要適當的挖一個坑…確保玩家不會掉進那個坑被卡死」）：
 # 坑口的地面真的有洞、洞外的地面沒被多剪；座機從 16 個方向撞每一個坑都進不去、也都走得開（工事毀掉之後也一樣）；
 # 就算被放進坑裡（撞開、擠進去），走一步就出來；砲彈從上面打得進坑；坑口上沒有壓著別的東西。
+# 砲廓的室內地板（規格表的 floor）：地板和外面的地面一樣高，兩個面會搶著顯示，射口裡一條條紅線和綠斑（HANDOFF K-018），所以室內的草地要剪掉；它不是坑，走路和彈道不能受影響。
 const DT := 1.0 / 30.0
 var me: Unit
 
@@ -13,8 +14,9 @@ func cases() -> void:
 	for u: Unit in bt.combat.units:
 		if u.is_static and Spec.of(u).has("dig"):
 			owners[str(u.data.eid)] = int(owners.get(str(u.data.eid), 0)) + 1
-	say(Pits.all.size() >= 30 and owners.size() >= 7, "有坑的工事都挖了坑", "%d 個坑口，%s" % [Pits.all.size(), str(owners)])
+	say(Pits.indoor >= 30 and owners.size() >= 7, "有坑的工事都挖了坑", "%d 個坑口，%s" % [Pits.indoor, str(owners)])
 	_ground()
+	_floors()
 	_walk()
 	_inside()
 	await _shells()
@@ -44,10 +46,12 @@ func _ground() -> void:
 					covered.append([c, f, k])
 			var out := edge + (edge - c).normalized() * 0.5
 			points += 1
-			if not Pits.has(out.x, out.y) and not _over(tris, out):
+			if not Pits.open(out.x, out.y) and not _over(tris, out):      # 相連的坑、相鄰的房間：外面半公尺是另一塊
 				torn.append([c, k])
 	say(covered.is_empty(), "每個坑口都真的有洞，草皮沒有蓋在上面", "%d 個點，蓋住的 %s" % [points, str(covered.slice(0, 6))])
 	say(torn.is_empty(), "坑口外半公尺的地面還在，沒有多剪", "破掉的 %s" % str(torn.slice(0, 6)))
+	var stale: int = t._chunks.filter(func(m: MeshInstance3D) -> bool: return (m.get_node("Ident") as MeshInstance3D).mesh != m.mesh).size()
+	say(stale == 0, "描邊用的地面也一起剪開（不然坑裡的東西沒有輪廓線、室內地板一條條紅線）", "沒跟著剪的 %d 塊" % stale)
 
 func _triangles(t: Node, c: Vector2) -> Array:
 	var out := []
@@ -66,12 +70,49 @@ func _over(tris: Array, p: Vector2) -> bool:
 	p += Vector2(0.013, 0.007)            # 地面格線在整數公尺上，剛好落在邊線上的點兩邊的三角形都不算
 	return tris.any(func(t: Array) -> bool: return Geometry2D.point_is_inside_triangle(p, t[0], t[1], t[2]))
 
+## 一之二、砲廓室內：看得到的地板不能和草地在同一個高度（差不到 2 公分就會閃）；室內不長草；不能被當成坑
+func _floors() -> void:
+	var seen := {}
+	var bad := []
+	var pit := []
+	for u: Unit in bt.combat.units:
+		var id := str(u.data.get("eid", ""))
+		if not Spec.CASEMATES.has(id):
+			continue
+		seen[id] = int(seen.get(id, 0)) + 1
+		var clash := 0.0
+		for m: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
+			if m.name == "Ident" or m.mesh == null or m.get_meta("part", "") != "hull":
+				continue
+			var f := m.mesh.get_faces()
+			var x := m.global_transform
+			var flip := -1.0 if x.basis.determinant() < 0.0 else 1.0
+			for i in range(0, f.size(), 3):
+				var a := x * f[i]
+				var b := x * f[i + 1]
+				var c := x * f[i + 2]
+				var n := (b - a).cross(c - a) * -flip      # 朝上的面
+				if n.y < n.length() * 0.95 or n.length() < 0.00001:
+					continue
+				var side := mini(24, ceili(sqrt(n.length() * 10.0)))
+				for p in side:
+					for q in side - p:
+						var at := a + (b - a) * ((p + 0.33) / side) + (c - a) * ((q + 0.33) / side)
+						if absf(at.y - Gfx.height(at.x, at.z)) < 0.02 and not Pits.open(at.x, at.z):
+							clash += n.length() / (side * (side + 1))
+						if Pits.open(at.x, at.z) and Pits.has(at.x, at.z):
+							pit.append(id)
+		if clash > 1.0:
+			bad.append("%s %.1f 平方公尺" % [id, clash])
+	say(seen.size() == Spec.CASEMATES.size() and bad.is_empty(), "砲廓的室內地板不會和草地搶著顯示", "%s，還在搶的 %s" % [seen, str(bad)])
+	say(Pits.all.size() > Pits.indoor and pit.is_empty(), "室內地板不算坑，走路和彈道照舊", "%d 塊室內地板，被當成坑的 %d 點" % [Pits.all.size() - Pits.indoor, pit.size()])
+
 ## 二、走路：不算工事本身的碰撞（等於工事已經被炸掉、清走了，最容易掉進去的情況）
 func _walk() -> void:
 	var fell := []
 	var stuck := []
 	var hits := 0
-	for poly in Pits.all:
+	for poly in Pits.all.slice(0, Pits.indoor):
 		var c := _mid(poly)
 		var size := 0.0
 		for p in poly:
@@ -106,7 +147,7 @@ func _free(home: Vector2, d: Vector2) -> bool:
 
 func _inside() -> void:
 	var kept := []
-	for poly in Pits.all:
+	for poly in Pits.all.slice(0, Pits.indoor):
 		_stand(_mid(poly))
 		for i in 3:
 			_go(Vector2(0.3, 1).normalized())

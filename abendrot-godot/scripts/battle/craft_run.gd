@@ -1,19 +1,21 @@
 class_name CraftRun
 extends RefCounted
 ## 一艘登陸艇從開進來到離開的全程：開進來 → 擱淺 → 放跳板 → 補給雪橇推上沙灘 → 收跳板倒退 → 掉頭 → 開回外海。
-## 中彈的會起火、失去動力，停在淺水裡變成殘骸。座機那艘在下船之後也走同一套離開（battle/landing.gd）。
+## 中彈的會起火、失去動力：靠近岸邊的停在淺水裡變成殘骸，在外面的慢慢沉下去。座機那艘在下船之後也走同一套離開（battle/landing.gd）。
 ## 速度照 LCM(6)：最高約 11 節，靠岸前減速。
 
 const CRUISE := 5.5              # 公尺／秒，約 11 節
 const TOUCH := 2.6               # 船頭碰到沙灘時的速度
 const SLED := 1.3                # 雪橇推出去的速度
 const CLEAR := 26.0              # 倒退到離岸這麼遠才掉頭
+const SHALLOW := 22.0            # 船頭離岸這麼近，中彈的船才會坐在淺水裡
+const SETTLE := 0.09             # 沉下去每秒幾公尺
 
 var battle: Node
 var craft: LandingCraft
 var x := 0.0
 var gap := 0.0                   # 船頭離靠岸點還有幾公尺
-var state := "in"                # in 開進來、drop 放跳板、unload 推補給、wait 等、back 倒退、turn 掉頭、away 離開、adrift 失去動力、wreck 殘骸
+var state := "in"                # in 開進來、drop 放跳板、unload 推補給、wait 等、back 倒退、turn 掉頭、away 離開、adrift 失去動力、wreck 殘骸、sink 下沉
 var burning := false
 var done := false                # 開遠了，可以丟掉
 var hit_at := -1.0               # 離岸多遠時中彈（負的＝不會）
@@ -27,6 +29,22 @@ var _puff := 0.0
 
 static func speed(distance: float) -> float:
 	return lerpf(TOUCH, CRUISE, clampf(distance / 14.0, 0.0, 1.0))
+
+## 船頭離靠岸點 gap 公尺，t 秒後剩幾公尺
+static func after(distance: float, t: float) -> float:
+	while t > 0.0 and distance > 0.0:
+		var dt := minf(t, 1.0 / 30.0)
+		distance -= speed(distance) * dt
+		t -= dt
+	return maxf(0.0, distance)
+
+## 反過來：t 秒後要剩 distance 公尺，現在離幾公尺
+static func before(distance: float, t: float) -> float:
+	while t > 0.0:
+		var dt := minf(t, 1.0 / 30.0)
+		distance += speed(distance) * dt
+		t -= dt
+	return distance
 
 ## 靠岸時船中心的位置：船頭剛好到低潮線
 static func berth(at_x: float) -> float:
@@ -70,8 +88,8 @@ func strike() -> void:
 		return
 	burning = true
 	state = "adrift"
-	battle.fx.boom(craft.position + Vector3(0, 1.6, -2.0), 1.7)
-	battle.fx.splinter(craft.position + Vector3(0, 2.0, -2.0), 16, Color(0.36, 0.38, 0.28), 8.0, 0.24)
+	battle.fx.boom(craft.position + Vector3(0, 1.6, -2.0), 2.2)
+	battle.fx.splinter(craft.position + Vector3(0, 2.0, -2.0), 26, Color(0.36, 0.38, 0.28), 8.0, 0.24)
 	craft.char_black()
 	if craft.cargo:
 		craft.cargo.visible = false
@@ -99,8 +117,19 @@ func step(dt: float) -> void:
 			_pos = Vector3(x, -0.35 * sink, CraftRun.berth(x) - gap)
 			craft.float_at(_pos, 0.0, 0.03 * sink, 0.09 * sink)
 			craft.set_wake(_v / CRUISE)
-			if _v <= 0.0:
+			if _v <= 0.0 and gap < SHALLOW:
 				_aground("wreck")
+			elif _v <= 0.0:
+				state = "sink"
+				_yaw = 0.0
+		"sink":                            # 在深水裡：船尾先沉，越來越歪
+			_pos.y -= SETTLE * dt
+			var down := -_pos.y
+			craft.float_at(_pos, 0.0, 0.03 - minf(0.3, down * 0.09), 0.09 + minf(0.3, down * 0.07))
+			craft.set_wake(0.0)
+			if down > 6.0:
+				craft.queue_free()
+				done = true
 		"drop":
 			if _t <= 0.0 and craft.drop_ramp(dt):
 				CraftRun.slam(battle.fx, craft)
@@ -126,7 +155,7 @@ func _aground(next: String) -> void:
 static func slam(fx: Fx, boat: LandingCraft) -> void:
 	var tip := boat.to_global(LandingCraft.HINGE + Vector3(0, 0, LandingCraft.RAMP))
 	Sound.i.hit(tip, Gunfire.HEAVY)
-	Sound.i.play("slam", 0.45, 1.0, tip)
+	Sound.i.play("slam", 0.8, 1.0, tip)
 	for i in 5:
 		fx.dust(Vector3(tip.x - 2.2 + i * 1.1, maxf(0.05, Gfx.height(tip.x, tip.z)), tip.z), 2, 0.6, Color(0.62, 0.55, 0.42))
 

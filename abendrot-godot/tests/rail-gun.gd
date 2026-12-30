@@ -1,8 +1,8 @@
 extends "res://tests/battle_case.gd"
-# 列車砲（主人 2026-12-27：一直沒被列車砲打過 → 開場開到轉車台、360 度砲擊、機場定時派偵察機給它座標）：
+# 列車砲（主人 2026-12-27：一直沒被列車砲打過 → 開場開到轉車台、360 度砲擊、機場定時派偵察機觀測彈著；2026-12-29：也吃普通通報）：
 # ride：開場沿鐵軌開到轉車台、全程貼著鐵軌、到定位前不開火也不派偵察機、站在前面不會被卡住。
-# fire：灘頭、科勒維、機場、河西、聖阿芒五個方向都轉得過去、打得到；紅圈和實際落點一致、來得及走開；沒座標（或只有別隊回報）不開火；安全距離內不開火。
-# recon：偵察機定時派出而且只有一架、標定後才開火、打下來就停火、待太久會返航；機場全毀、機庫沒電、列車砲被打掉或轉向架斷了都不派；沒有轉車台資料時照舊規則、不出錯。
+# fire：灘頭、科勒維、機場、河西、聖阿芒五個方向都轉得過去、打得到；紅圈和實際落點一致、來得及走開；沒有人通報不開火、只有普通通報打得散又慢；安全距離內不開火。
+# recon：偵察機定時派出而且只有一架、開始觀測彈著後開火、打下來又沒人通報就停火、待太久會返航；機場全毀、機庫沒電、列車砲被打掉或轉向架斷了都不派；沒有轉車台資料時照舊規則、不出錯。
 # 用法見 battle_case.gd；開場參數寫在 run_all.sh 的 sim_moves。--part=ride|fire|recon 只跑一部分，不給就全跑。
 # 列車砲、偵察機、砲彈都是照經過的時間算的，所以這裡直接一格一格往前推（_run_for），不等畫面，幾分鐘的作戰幾秒就跑完。
 
@@ -59,6 +59,19 @@ func _run_for(s: float, each := Callable()) -> float:
 			await process_frame
 	return n * DT
 
+## 有人在觀測彈著
+func _watched() -> void:
+	bt.ai.contact.mark()
+	bt.ai.spotting._last = bt.ai.now()
+
+## 沒有人知道座機在哪裡
+func _blind() -> void:
+	bt.ai.contact.forget()
+	bt.ai.spotting.stop()
+
+static func _mean(list: Array) -> float:
+	return list.reduce(func(a: float, x: float) -> float: return a + x, 0.0) / maxi(list.size(), 1)
+
 func _put(x: float, z: float) -> void:
 	bt.player.place(x, z, 0.0)
 	bt.player.vel = Vector3.ZERO
@@ -85,7 +98,7 @@ func _ride() -> void:
 	var worst := {"off": 0.0, "low": 9.0, "high": -9.0, "jump": 0.0, "fast": 0.0, "step": 0.0}
 	var seen := {"last": u.pos, "speed": gun.speed}
 	var took := await _run_for(150.0, func() -> bool:
-		gun.report(bt.player.pos)                        # 就算有座標也不能開火
+		_watched()                                       # 就算有人觀測彈著也不能開火
 		var fwd := Vector2(sin(u.yaw), cos(u.yaw))
 		var root: Node3D = gun._root()
 		for s: float in [-1.0, 1.0]:
@@ -170,7 +183,7 @@ func _fire() -> void:
 		var log := {"mark": Vector3.INF, "last": Vector3.INF, "from": Vector3.ZERO, "t": 0.0, "off": 9.0, "bridge": 9.0}
 		await _run_for(80.0, func() -> bool:
 			if gun.shots == before:
-				gun.report(bt.player.pos)
+				_watched()
 				log.from = gun._root().global_transform.basis.z
 				return false
 			if not gun.marks.list.is_empty():
@@ -184,22 +197,46 @@ func _fire() -> void:
 		var hit: Vector3 = log.last
 		var away := Vector2(hit.x, hit.z).distance_to(at)
 		var gap := Vector2(hit.x, hit.z).distance_to(Vector2(log.mark.x, log.mark.z))
-		say(gun.shots == before + 1 and facing < 0.03 and away < float(s.sc) + 4.0 and gap < 4.0, "打得到%s（%d 公尺外）" % [name, d.length()],
+		say(gun.shots == before + 1 and facing < 0.03 and away < float(Scatter.SPREAD.rail[1]) * 2.0 * float(s.sc) + 2.0 and gap < 4.0, "打得到%s（%d 公尺外）" % [name, d.length()],
 			"轉過去朝向差 %.1f 度，落點離座機 %.1f 公尺，離紅圈中心 %.1f 公尺，紅圈亮了 %.1f 秒" % [rad_to_deg(facing), away, gap, log.t])
 		say(gun.bridge != null and absf(angle_difference(gun.bridge.rotation.y, u.yaw)) < 0.01 and float(log.t) > 6.0, "鋼梁跟著轉、來得及走出紅圈（%s）" % name, "走出 %d 公尺要 %.1f 秒" % [s.he[0], float(s.he[0]) / 5.4])
 	await _put(-30.0, -740.0)
-	gun.lose()
+	# 沒有任何人通報就不打；只有普通通報也會打，但是打得散、裝填更久（主人 2026-12-29：「列車砲也吃普通通報」）
+	_blind()
 	gun.reload = 0.0
 	var n := gun.shots
 	var yaw := u.yaw
-	await _run_for(20.0, func() -> bool:
-		bt.ai.force_report()                               # 別的小隊回報了座標：列車砲不認
-		return false)
-	say(gun.shots == n and absf(angle_difference(u.yaw, yaw)) < 0.05, "沒有偵察機的座標就不開火", "20 秒打 %d 發，轉了 %.1f 度" % [gun.shots - n, rad_to_deg(absf(angle_difference(u.yaw, yaw)))])
+	await _run_for(20.0)
+	say(gun.shots == n and absf(angle_difference(u.yaw, yaw)) < 0.05, "沒有人通報就不開火", "20 秒打 %d 發，轉了 %.1f 度" % [gun.shots - n, rad_to_deg(absf(angle_difference(u.yaw, yaw)))])
+	var far := {}
+	var wait := {}
+	for seen: bool in [true, false]:
+		var miss := []
+		var gaps := []
+		for i in 60:                   # 每一發的偏離差很多（1～35 公尺），打太少發平均會亂跳
+			n = gun.shots
+			gun.reload = 0.0
+			await _run_for(80.0, func() -> bool:
+				if seen:
+					_watched()
+				else:
+					bt.ai.spotting.stop()
+					bt.ai.contact.mark()
+				return gun.shots > n)
+			gaps.append(gun.reload)
+			var at: Vector3 = gun.marks.list[-1].at if not gun.marks.list.is_empty() else Vector3.INF
+			miss.append(Vector2(at.x - bt.player.pos.x, at.z - bt.player.pos.z).length())
+			bt.rockets._shells.clear()
+		far[seen] = _mean(miss)
+		wait[seen] = _mean(gaps)
+	say(far[false] > far[true] * 1.25 and wait[false] > wait[true] * 1.3, "普通通報也會打，但打得散、裝填更久", "平均偏離：彈著觀測 %.0f、普通通報 %.0f 公尺；裝填 %.0f、%.0f 秒" % [far[true], far[false], wait[true], wait[false]])
 	var near := Vector2(u.pos.x, u.pos.z) + Vector2(0, -1) * float(s.min) * 0.6
 	await _put(near.x, near.y)
+	n = gun.shots
+	gun.reload = 0.0
+	_blind()
 	await _run_for(20.0, func() -> bool:
-		gun.report(bt.player.pos)
+		_watched()
 		return false)
 	say(gun.shots == n, "安全距離內不開火", "離 %.0f 公尺（安全距離 %d），20 秒打 %d 發" % [near.distance_to(Vector2(u.pos.x, u.pos.z)), s.min, gun.shots - n])
 	bt.rockets._shells.clear()
@@ -219,7 +256,7 @@ func _recon() -> void:
 	fly = true
 	gun.skip_ride()
 	gun.phase = "ready"
-	gun.lose()
+	_blind()
 	bt.ai.grace = 0.0
 	recon._wait = -1.0
 	await _put(-30.0, -300.0)
@@ -237,24 +274,26 @@ func _recon() -> void:
 		strip = minf(strip, Vector2(f.pos.x - from.x, f.pos.z - from.z).length())
 	say(from.distance_to(bt.player.pos) >= GunRecon.CLEAR and strip < 60.0, "從機場跑道起飛，不在座機眼前出現", "離座機 %.0f 公尺，離最近的機庫 %.0f 公尺" % [from.distance_to(bt.player.pos), strip])
 	var fixed := await _run_for(60.0, func() -> bool:
-		early[0] = early[0] or (gun.shots > n and not gun.has_fix())
-		return gun.has_fix())
-	say(gun.has_fix() and not early[0], "飛到座機上空標定座標", "起飛後 %.0f 秒" % fixed)
+		early[0] = early[0] or (gun.shots > n and not bt.ai.spotting.on())
+		return bt.ai.spotting.on())
+	say(bt.ai.spotting.on() and not early[0], "飛到座機上空開始觀測彈著", "起飛後 %.0f 秒" % fixed)
 	var shot := await _run_for(60.0, func() -> bool: return gun.shots > n)
-	say(gun.shots > n, "標定完成後列車砲開火", "標定後 %.0f 秒" % shot)
+	say(gun.shots > n, "開始觀測後列車砲開火", "%.0f 秒後" % shot)
 	say(Pointers.aircraft(bt.combat).any(func(a: Dictionary) -> bool: return a.unit == recon.plane), "畫面邊緣的紅色方位箭頭指得到偵察機", "離座機 %.0f 公尺" % recon.plane.pos.distance_to(bt.player.pos))
-	_told("偵察機自勒弗雷機場升空")
-	_told("報你的座標")
+	_told("彈著觀測機自勒弗雷機場升空")
+	_told("彈著觀測機在頭上盤旋")
 	_told("陵寢列車砲開火")
 	_shoot_down()
 	await _run_for(2.0)
+	var over: bool = not bt.ai.spotting.on()
+	await _run_for(Contact.LOST)
 	n = gun.shots
 	gun.reload = 0.0
 	await _run_for(50.0)
-	say(gun.shots == n and not gun.has_fix(), "偵察機被打下來就停火", "50 秒打 %d 發" % (gun.shots - n))
+	say(over and gun.shots == n, "觀測機被打下來就沒有彈著觀測；沒有別人通報，10 秒後座標過期就停火", "之後 50 秒打 %d 發" % (gun.shots - n))
 	var sent := recon.sent
 	var again := await _run_for(60.0, func() -> bool: return recon.sent > sent)
-	say(recon.sent == sent + 1 and again + 52.0 >= GunRecon.GAP[0] * bt.ai.command - 1.0 and again + 52.0 <= GunRecon.GAP[1] * bt.ai.command + 1.0, "隔一段時間再派下一架", "上一架被打下來後 %.0f 秒" % (again + 52.0))
+	say(recon.sent == sent + 1 and again + 62.0 >= GunRecon.GAP[0] * bt.ai.command - 1.0 and again + 62.0 <= GunRecon.GAP[1] * bt.ai.command + 1.0, "隔一段時間再派下一架", "上一架被打下來後 %.0f 秒" % (again + 62.0))
 	var plane := recon.plane
 	var life := await _run_for(260.0, func() -> bool:
 		most[0] = maxi(most[0], _planes())
@@ -262,7 +301,7 @@ func _recon() -> void:
 	say(recon.plane == null and recon.sent == sent + 1 and most[0] == 1 and _planes() == 0, "待太久會返航離場，同時只有一架", "起飛後 %.0f 秒離場，同時最多 %d 架" % [life, most[0]])
 	await process_frame
 	var off: bool = not is_instance_valid(plane) or (not bt.combat.units.has(plane) and not bt.combat.wrecks.has(plane) and not bt.ai._brains.has(plane) and not plane.visible and not plane.alive)
-	say(off and not gun.has_fix(), "離場當下就不在戰場上、看不見，座標作廢", "")
+	say(off and not bt.ai.spotting.on(), "離場當下就不在戰場上、看不見，也沒有人觀測彈著", "")
 	await seconds(EnemyAI.LINGER + 1.0)         # 晚幾秒才真的刪掉：半空中的砲彈、鎖定可能還記得它（EnemyAI.withdraw）
 	say(not is_instance_valid(plane), "過 %.0f 秒真的刪掉" % EnemyAI.LINGER, "")
 	await _blocked("機庫全部沒電就不派", func() -> void:
@@ -279,7 +318,7 @@ func _recon() -> void:
 			bt.combat.units.append(f))
 	# 偵察機在天上時把轉向架打斷：停火、偵察機返航，之後不再派
 	recon._wait = 0.0
-	await _run_for(60.0, func() -> bool: return gun.has_fix())
+	await _run_for(60.0, func() -> bool: return bt.ai.spotting.on())
 	bt.combat.break_part(u.parts["bog"], Vector3.UP)
 	n = gun.shots
 	gun.reload = 0.0

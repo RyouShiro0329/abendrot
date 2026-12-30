@@ -3,7 +3,7 @@ extends Node
 ## 戰場上會發生的事（等級一戰區，照舊版 game.js）：
 ## 機場空襲：機場設施還在時，每隔一陣子從機場方向飛來一批（派哪些飛機、待多久在 air_raid.gd；這裡管多久一次、機庫的條件）。
 ## 隨機事件：離開海灘後每隔一段時間抽一件（多久抽、輪到誰在 event_deck.gd），整場持續：
-##   敵軍裝甲增援、低空空襲、濃霧（50 秒，砲兵落點散布 ×1.5）、友軍空投補給箱、敵方砲兵觀測機、武裝列車巡邏（armored_train.gd）。
+##   敵軍裝甲增援、低空空襲、濃霧（50 秒，砲兵落點散布 ×1.5）、友軍空投補給箱、敵方彈著觀測機、武裝列車巡邏（armored_train.gd）。
 ##   同一種還沒結束不會再來一次；事件叫來的敵人還有一批沒解決，就不再叫新的敵人來，免得越疊越多。條件不成立的直接改抽別的，不出聲。
 ##   訊息只說現在發生什麼事，不提它是隨機事件（主人 2026-12-27）。
 ## 計時只在離開海灘、不在開場保護時間內才走。
@@ -185,13 +185,13 @@ func _run(kind: String) -> void:
 			combat.announced.emit("友軍空投補給箱已降落　靠近即可回復耐久與彈藥")
 			Sound.i.alert("supply")
 		"spotter":
-			var squad := ai.new_squad("砲兵觀測機（增派）", {"r": [MapGeo.observer_route[0], [player.pos.x, player.pos.z], MapGeo.observer_route[1]]})
+			var squad := ai.new_squad("彈著觀測機（增派）", {"r": [MapGeo.observer_route[0], [player.pos.x, player.pos.z], MapGeo.observer_route[1]]})
 			squad.fighting = true
 			_parties[kind] = squad
 			var u: Unit = battle.spawn("mob_tv", float(MapGeo.observer_route[0][0]), float(MapGeo.observer_route[0][1]), PI)
 			combat.units.append(u)
 			ai.join(u, squad)
-			combat.announced.emit("敵方砲兵觀測機升空　優先擊落以壓制砲火")
+			combat.announced.emit("敵方彈著觀測機升空　優先擊落，砲擊就打不準")
 			Sound.i.alert("radio", 0.32)
 			Morse.report(Morse.READY, Morse.who(u), player.pos, squad.name, 0.6)
 		"train":
