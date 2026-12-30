@@ -5,6 +5,7 @@ extends RefCounted
 ## 友軍的船一艘載一輛戰車（這艘船載重約 46 噸，見 tools/blender/boats.py；雪曼約 30 噸、邱吉爾約 40 噸），靠岸後戰車開到堤腳支援（battle/allied_armour.gd），船退灘離開（battle/craft_run.gd）。
 ## 其中一艘被岸砲打中（battle/landing_fire.gd）、起火沉掉，只會是友軍的，不會是玩家的。
 
+const ROCK := 1.8                # 水邊的地面比海平面高這麼多，船就靠不上去
 const PLAYERS := 4               # 最多幾位玩家
 ## 每條航道：離座機那艘多遠、落後多少、友軍的船載哪一種戰車（空的＝補給雪橇）。前 PLAYERS 條是玩家的，第一條是座機自己；左右各差幾公尺，不會排成一直線
 const LANES := [[0.0, 0.0, ""], [-27.0, 7.0, "sherman"], [26.0, 11.0, "churchill"], [53.0, 4.0, "sherman"], [-54.0, 16.0, "churchill"], [79.0, 14.0, "sherman"], [-81.0, 8.0, "sherman"]]
@@ -16,9 +17,15 @@ var ships: Warships
 var armada: LandingArmada
 var _tracer := 0.0
 
-## 第 i 條航道在不在有沙灘的海灣裡
+## 這條航道能不能靠岸：在有沙灘的海灣裡，水邊沒有突出來的岩石或防波堤
 static func _open(x: float) -> bool:
-	return x > MapGeo.bay.x + 6.0 and x < MapGeo.bay.y - 6.0
+	if x < MapGeo.bay.x + 6.0 or x > MapGeo.bay.y - 6.0:
+		return false
+	for side: float in [-3.5, 0.0, 3.5]:
+		for along in range(-12, 37, 4):
+			if Gfx.height(x + side, MapGeo.shore(x) + along) > ROCK:
+				return false
+	return true
 
 ## 這次搶灘會用到的航道（灘頭的殘骸要避開）
 static func lanes(x: float) -> Array[float]:

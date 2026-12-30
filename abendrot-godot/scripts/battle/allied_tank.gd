@@ -21,6 +21,8 @@ const TRAVERSE := 0.42           # 砲塔迴旋（弧度／秒）：雪曼的液
 const ELEVATE := 0.25
 const REACH := 115.0             # 打多遠以內的
 const STEADY := 0.006            # 停車時的散布；行進間大三倍
+const EYE := 2.5                 # 砲手的瞄準鏡離地多高
+const BORED := 9.0               # 停著看不到目標多久，就換個位置
 const RECOIL := 0.32             # 砲管後座幾公尺
 const DECK_Z := 1.6              # 在船上停在船中心往前幾公尺
 const SHED := 26.0               # 開上沙灘幾公尺後把涉水筒炸掉（真車用小炸藥解開固定索，裝著的時候砲塔不能往後轉）
@@ -38,6 +40,7 @@ var yaw := 0.0
 var speed := 0.0
 var goal := Vector3.ZERO
 var target: Unit                 # 正在打誰
+var mark := Vector3.INF          # 瞄它的哪裡
 var shots := 0                   # 打了幾發、中了幾發（測試用）
 var hits := 0
 var travelled := 0.0
@@ -57,6 +60,7 @@ var _pitch := 0.0
 var _roll := 0.0
 var _mark := 0.0                 # 離上一段履帶印多遠
 var _burn := 0.0
+var _idle := 0.0                 # 停著沒目標多久了
 
 static var _surface: ShaderMaterial
 
@@ -113,7 +117,10 @@ func roll_off() -> void:
 	position = Vector3(boat.position.x, 0, boat.position.z + DECK_Z)
 	var gate := Vector2(position.x, boat.position.z + LandingCraft.BOW + LandingCraft.RAMP + 3.4)
 	_path = PackedVector2Array([gate])
-	_path.append_array(armour.route(gate, goal_near(position.x)))
+	_go(gate, armour.post(self, position.x))
+
+func _go(from: Vector2, to: Vector2) -> void:
+	_path.append_array(armour.route(from, to))
 	goal = Vector3(_path[-1].x, 0, _path[-1].y)
 
 ## 停在哪裡：堤腳前面，離卵石堤幾公尺
@@ -145,6 +152,13 @@ func step(dt: float) -> void:
 	else:
 		speed = 0.0
 		_face(0.0, dt)
+		_idle = _idle + dt if target == null else 0.0
+		if _idle > BORED:                  # 前面打光了，或是被擋住：換個看得到工事的地方
+			_idle = 0.0
+			var to: Vector2 = armour.post(self, position.x)
+			if to.distance_to(Vector2(position.x, position.z)) > 3.0:
+				state = "drive"
+				_go(Vector2(position.x, position.z), to)
 	_stand(dt)
 	_fight(dt)
 	var near: float = global_position.distance_to(Sound.i.listener)
@@ -247,8 +261,7 @@ func _fight(dt: float) -> void:
 	var want_gun := 0.0
 	var ready := false
 	if target and is_instance_valid(target) and target.alive:
-		var t := armour.aim_point(target) as Vector3
-		var local := basis.inverse() * Arsenal.launch(_pivot(), t, SHELL)
+		var local := basis.inverse() * Arsenal.launch(_pivot(), mark, SHELL)
 		want_yaw = atan2(local.x, local.z)
 		want_gun = asin(clampf(local.y, -1.0, 1.0))
 		ready = not _nodes.has("trunk") or absf(want_yaw) < 1.2
@@ -260,8 +273,8 @@ func _fight(dt: float) -> void:
 	_nodes.gun.rotation.x = -_gun
 	_nodes.gun.position = _gun_home - Vector3(0, 0, minf(_kick / 0.05, 1.0) * (1.0 - smoothstep(0.1, 0.7, _kick)) * RECOIL)
 	if ready and _reload <= 0.0 and absf(angle_difference(_tur, want_yaw)) < 0.02 and absf(_gun - want_gun) < 0.03:
-		if armour.clear_shot(self, muzzle(), armour.aim_point(target), target):
-			_shoot(armour.aim_point(target))
+		if armour.clear_shot(self, muzzle(), mark, target):
+			_shoot(mark)
 		else:
 			_reload = 1.0
 
@@ -274,6 +287,10 @@ func _drop() -> float:
 
 func _pivot() -> Vector3:
 	return _nodes.gun.global_position
+
+## 砲手從哪裡看出去
+func eye() -> Vector3:
+	return global_transform * Vector3(0, EYE, 0)
 
 func muzzle() -> Vector3:
 	return _nodes.gun.global_transform * Vector3(0, 0, _muzzle)

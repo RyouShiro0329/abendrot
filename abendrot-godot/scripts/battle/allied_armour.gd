@@ -11,6 +11,10 @@ const MACHINE_GUNS := ["tbmg", "fmg"]            # 機槍也會掃，打不穿
 const TARGETS := ["r667", "c677", "h669", "tbmg", "tbr35", "tbmo", "fmg", "pak40", "gw34"]      # 戰車挑哪些工事打
 const PACE := 1.5                # 敵人打戰車比打座機慢幾倍：不會一上岸就被清光
 const FLOOR := 0.45              # 戰車最多把工事的部位打到剩幾成：拆掉工事是座機的事（主人：傷害很低）
+const MANY := 5                  # 一次看最近的幾座工事
+const BACKS := [0.0, 10.0, 22.0]     # 挑停車位置時，從堤腳往後挪、往兩邊挪幾公尺
+const ASIDES := [0.0, 9.0, -9.0, 18.0, -18.0]
+const HIGH := [0.0, 0.8, 1.6, 2.4]      # 工事本體從中心往上看哪幾個高度：堤擋住下半截的時候，打露出來的上半截
 const FAR := 90.0                # 敵人打多遠以內的戰車
 const CORRIDOR := 26.0           # 找路的範圍：航道左右各多寬
 
@@ -57,6 +61,26 @@ func drop(t: AlliedTank) -> void:
 				break
 
 # ---- 找路 ----
+
+## 停在哪裡：堤腳附近、看得到工事的地方。先試正前方，再往兩邊、往後挪；都看不到就停在正前方
+func post(t: AlliedTank, x: float) -> Vector2:
+	var best := t.goal_near(x)
+	for back: float in BACKS:
+		for aside: float in ASIDES:
+			var at := t.goal_near(x + aside) - Vector2(0, back)
+			if tanks.any(func(o: AlliedTank) -> bool: return o != t and o.ashore() and Vector2(o.goal.x - at.x, o.goal.z - at.y).length() < 8.0) or not _fits(at):
+				continue
+			var from := Vector3(at.x, Gfx.height(at.x, at.y) + AlliedTank.EYE, at.y)
+			if _near(at).any(func(u: Unit) -> bool: return sighted(t, from, u) != Vector3.INF):
+				return at
+	return best
+
+func _fits(at: Vector2) -> bool:
+	for i: int in battle.map.props_near(at.x, at.y):
+		var p: Dictionary = battle.map.prop_info[i]
+		if battle.map.props[i] and p.kind != "flat" and not soft(p) and Vector2(p.x - at.x, p.z - at.y).length() < float(p.get("reach", p.r)) + AlliedTank.WIDE:
+			return false
+	return true
 
 ## 輾得過去的：木樁、鐵絲網、灌木這些
 func soft(p: Dictionary) -> bool:
@@ -124,33 +148,46 @@ func in_the_way(t: AlliedTank) -> bool:
 
 # ---- 戰車打工事 ----
 
-func aim_point(u: Unit) -> Vector3:
-	var b: EnemyAI.Brain = battle.ai.brain(u)
-	return b.turret.global_position if b and b.turret else u.hull().center()
-
-## 挑最近、打得到的工事
-func pick(t: AlliedTank) -> Unit:
+## 射程內最近的幾座工事，近的排前面
+func _near(at: Vector2) -> Array[Unit]:
 	var list: Array[Unit] = []
 	for u: Unit in battle.combat.units:
-		if u.alive and TARGETS.has(str(u.data.get("eid", ""))) and Vector2(u.pos.x - t.position.x, u.pos.z - t.position.z).length() < AlliedTank.REACH:
+		if u.alive and TARGETS.has(str(u.data.get("eid", ""))) and Vector2(u.pos.x - at.x, u.pos.z - at.y).length() < AlliedTank.REACH:
 			list.append(u)
-	list.sort_custom(func(a: Unit, b: Unit) -> bool: return a.pos.distance_squared_to(t.position) < b.pos.distance_squared_to(t.position))
-	for u in list.slice(0, 5):
-		if clear_shot(t, t.center() + Vector3(0, 0.8, 0), aim_point(u), u):
+	list.sort_custom(func(a: Unit, b: Unit) -> bool: return Vector2(a.pos.x - at.x, a.pos.z - at.y).length_squared() < Vector2(b.pos.x - at.x, b.pos.z - at.y).length_squared())
+	return list.slice(0, MANY)
+
+## 從 from 看得到這座工事的哪裡：先看砲塔，再由低往高看工事本體。都被擋住就是 INF
+func sighted(t: AlliedTank, from: Vector3, u: Unit) -> Vector3:
+	var b: EnemyAI.Brain = battle.ai.brain(u)
+	var spots: Array[Vector3] = []
+	if b and b.turret:
+		spots.append(b.turret.global_position)
+	for up: float in HIGH:
+		spots.append(u.hull().center() + Vector3(0, up, 0))
+	for at in spots:
+		if clear_shot(t, from, at, u):
+			return at
+	return Vector3.INF
+
+## 挑最近、看得到的工事，順便決定瞄哪裡（t.mark）
+func pick(t: AlliedTank) -> Unit:
+	for u in _near(Vector2(t.position.x, t.position.z)):
+		t.mark = sighted(t, t.eye(), u)
+		if t.mark != Vector3.INF:
 			return u
 	return null
 
-## 從 from 打得到 u：中間沒有地形、障礙物、座機、別的戰車
+## 從 from 打得到 u 的 to 那一點：中間沒有地形、障礙物、座機、別的戰車，而且真的打在它身上
 func clear_shot(t: AlliedTank, from: Vector3, to: Vector3, u: Unit) -> bool:
 	for i in range(1, 24):
 		var p := from.lerp(to, i / 24.0)
 		if from.distance_to(p) > 2.0 and p.distance_to(to) > 3.5 and p.y < Gfx.height(p.x, p.z) + 0.15:
 			return false
 	battle.map.ensure_line(from, to)
+	to += (to - from).normalized() * 2.0
 	var hit: Dictionary = battle.view.world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Gfx.HIT_UNIT | Gfx.HIT_PROP, t.rids))
-	if hit.is_empty():
-		return true
-	return hit.collider.has_meta("part") and (hit.collider.get_meta("part") as Part).unit == u
+	return not hit.is_empty() and hit.collider.has_meta("part") and (hit.collider.get_meta("part") as Part).unit == u
 
 ## 戰車的砲彈打中一個部位：有火花、有聲音、扣一點點血，但不會打壞（battle/shots.gd 呼叫）
 func struck(t: AlliedTank, p: Part, at: Vector3, n: Vector3) -> void:
