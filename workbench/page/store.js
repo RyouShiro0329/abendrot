@@ -1,6 +1,6 @@
 // 存檔：先存在這支手機，連得上頁面的資料庫就再存一份；同一筆照時間先後，新的贏。
-// 四種資料：sound/<項目>、model/<檔名>、pins/<編號>、look/<場面>；送出時另外寫 meta/submit。
-const KEY = 'abendrot-workbench', KINDS = ['sound', 'model', 'pins', 'look'];
+// 五種資料：sound/<項目>、model/<檔名>、pins/<編號>、look/<場面>、lines/<場合>；送出時另外寫 meta/submit。
+const KEY = 'abendrot-workbench', KINDS = ['sound', 'model', 'pins', 'look', 'lines'];
 
 export class Store {
   constructor(onchange) { this.on = onchange; this.S = {...Object.fromEntries(KINDS.map(k => [k, {}])), sent: 0}; this.db = null; this.line = {}; this.state = 'wait'; try { const k = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const x of KINDS) Object.assign(this.S[x], k[x]); this.S.sent = k.sent || 0; } catch {} }

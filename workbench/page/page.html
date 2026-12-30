@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>往日餘暉工作台</title>
-<meta name="claude:search" content="遊戲的聲音、畫面與模型工作台。聲音頁把每個音效配著遊戲實際錄下的畫面播放，可以在候選之間切換並選定；畫面頁把同一個場面的新舊兩版一起播，隨時互換；模型頁用遊戲同一套像素畫風轉著看每一台單位，點部位留話；最後一次送出。深褐底、米色字、像素字型。">
+<meta name="claude:search" content="遊戲的聲音、畫面與模型工作台。聲音頁把每個音效配著遊戲實際錄下的畫面播放，可以在候選之間切換並選定；畫面頁把同一個場面的新舊兩版一起播，隨時互換；模型頁用遊戲同一套像素畫風轉著看每一台單位，點部位留話；台詞頁照場合列出德、英、美三國無線電台詞的原文、中文與出處；最後一次送出。深褐底、米色字、像素字型。">
 <style>__CSS__</style>
 </head>
 <body>
-<header><nav id="tabs" aria-label="分頁"><button data-t="sound">聲音<i hidden></i></button><button data-t="look">畫面<i hidden></i></button><button data-t="model">模型<i hidden></i></button><button data-t="send">送出<i hidden></i></button></nav></header>
+<header><nav id="tabs" aria-label="分頁"><button data-t="sound">聲音<i hidden></i></button><button data-t="look">畫面<i hidden></i></button><button data-t="model">模型<i hidden></i></button><button data-t="lines">台詞<i hidden></i></button><button data-t="send">送出<i hidden></i></button></nav></header>
 <p id="boot">載入中…</p>
 <main id="soundList" hidden></main>
 
@@ -74,6 +74,18 @@
   </div>
   </div>
   <nav class="foot"><button id="mBack">清單</button><button id="mPrev">上一台</button><button id="mNext">下一台</button></nav>
+</main>
+
+<main id="linesList" hidden></main>
+
+<main id="linesOne" hidden>
+  <h1 id="tName"></h1><p id="tWhen" class="dim"></p><p id="tAsk" class="ask"></p>
+  <p class="dim">原句：當年的資料裡查得到。照格式：用當年的詞和格式拼成。自己編的：沒查到。</p>
+  <div id="script"></div>
+  <div class="btns two"><button id="t_yes">這組可以</button><button id="t_fix">這組要改</button></div>
+  <p id="tMsg" class="msg" role="status"></p>
+  <input type="text" id="tNote" aria-label="備註" placeholder="備註（可不填），例如：第 3 句換短一點" autocomplete="off">
+  <nav class="foot"><button id="tBack">清單</button><button id="tPrev">上一組</button><button id="tNext">下一組</button></nav>
 </main>
 
 <main id="send" hidden>

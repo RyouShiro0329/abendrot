@@ -10,7 +10,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1d1610}
 [hidden]{display:none!important}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);max-width:1100px;margin:auto}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);max-width:1100px;margin:auto}
 #tabs button{border:0;padding-inline:4px;border-bottom:4px solid transparent;background:none;min-height:52px;color:var(--dim)}
 #tabs button[aria-current=page]{color:var(--ink);border-color:var(--gold)}
 #tabs i{display:inline-block;margin-left:6px;min-width:24px;padding:3px 6px;background:var(--gold);color:#1d1610;font-style:normal;font-size:16px;line-height:1}
@@ -56,9 +56,13 @@ input[type=text]{width:100%;min-height:46px;font:16px/1.4 "Noto Sans TC",sans-se
 #part{background:var(--pan);border:2px solid var(--line);padding:10px 12px;margin:8px 0}#part>b{font-size:20px;color:var(--gold)}#part small{margin-left:10px;color:var(--dim);font-size:15px}#part p{margin:4px 0;font-size:15px}#part .btns{margin:6px 0 0}
 .add{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}
 #pinList{display:grid;gap:6px}.pin{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;text-align:left;font:15px/1.4 "Noto Sans TC",sans-serif}.pin i{font:normal 18px/1 px,sans-serif;color:var(--gold)}.pin b{margin-right:8px}.pin[aria-pressed=true]{background:var(--pan);color:var(--ink)}
+.row.bare{grid-template-columns:1fr auto;padding:10px 12px}.way ul{margin:0;padding-left:1.2em}.way li{margin:4px 0;max-width:66ch}
+.script{display:grid;gap:8px}.say{background:var(--pan);border:2px solid var(--line);padding:8px 12px}.say p{margin:0;overflow-wrap:anywhere}.say b,.say i,.say em,.say .zh{font-family:px,"Noto Sans TC",sans-serif;font-weight:400;font-style:normal}
+.who{display:grid;grid-template-columns:28px 1fr auto;align-items:baseline;color:var(--dim)}.who i{color:var(--gold)}.say .zh{font-size:20px;line-height:1.35;margin:2px 0}.say em{font-size:15px;color:var(--old)}.say em.form{color:var(--dim)}.say em.own{color:var(--red)}
 .ask{border:2px solid var(--gold);padding:10px 12px;margin:10px 0}
 #send{padding-top:16px}.gobtn{background:var(--ink);border-color:var(--ink);color:#1d1610}
 #sendList ul{margin:0;padding-left:1.2em}#sendList li{margin:4px 0;overflow-wrap:anywhere}
 @media(min-width:760px){.rows{grid-template-columns:1fr 1fr}main{padding-inline:24px}.film,#stage{margin-inline:0}.foot{margin-inline:-24px;padding-inline:24px}.chips{margin-inline:-24px;padding-inline:24px}
  .split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;padding-top:16px}.film,#stage{position:sticky;top:70px;align-self:start}#stage{height:min(70vh,620px)}}
-@media(max-width:380px){.tog button{font-size:16px;padding-inline:8px}}
+@media(min-width:760px){.script{grid-template-columns:1fr 1fr}}
+@media(max-width:380px){#tabs button{font-size:16px;padding-inline:0}#tabs i{margin-left:3px;min-width:20px;padding-inline:4px;font-size:14px}.tog button{font-size:16px;padding-inline:8px}}
