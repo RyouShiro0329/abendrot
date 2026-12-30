@@ -14,14 +14,22 @@ const KITS := {
 	"spitfire": [["hull", "spitfire_hull", "", Vector3.ZERO], ["eng", "spitfire_eng", "hull", Vector3.ZERO], ["prop", "spitfire_prop", "eng", Vector3(0, 0, 2.24)],
 		["wingL", "spitfire_wingL", "hull", Vector3.ZERO], ["wingR", "spitfire_wingR", "hull", Vector3.ZERO], ["tail", "spitfire_tail", "hull", Vector3.ZERO],
 		["glass", "spitfire_glass", "hull", Vector3.ZERO]],     # 玻璃單獨一件（框留在機身），畫成鏤空網點就看得到座艙裡面
-	"balloon": [["hull", "balloon", "", Vector3.ZERO], ["rig", "balloon_rig", "hull", Vector3.ZERO]],      # 原點是吊繩收攏的繫點，纜繩從這裡往下畫
+	"balloon": [["hull", "balloon_hull", "", Vector3.ZERO], ["bagF", "balloon_bagF", "hull", Vector3.ZERO], ["bagA", "balloon_bagA", "hull", Vector3.ZERO],
+		["finL", "balloon_finL", "bagA", Vector3.ZERO], ["finR", "balloon_finR", "bagA", Vector3.ZERO], ["finB", "balloon_finB", "bagA", Vector3.ZERO],
+		["rig", "balloon_rig", "hull", Vector3.ZERO], ["ballast", "balloon_ballast", "rig", Vector3.ZERO]],      # 原點是吊繩收攏的繫點，纜繩從轉環底下 (0, -0.27, 0) 往下畫。升空時 skip 掉 ballast
+	"balloon_far": [["hull", "balloon_far", "", Vector3.ZERO]],      # 60 公尺以外用這個，原點與完整版相同
+	"balloon_wreck": [["hull", "balloon_wreck", "", Vector3.ZERO]],
+	"balloon_ground": [["hull", "balloon_winch", "", Vector3.ZERO], ["balPit", "balloon_wall", "hull", Vector3.ZERO], ["balGas", "balloon_gas", "hull", Vector3.ZERO], ["balMat", "balloon_tarp", "hull", Vector3.ZERO]],      # 綁在船上時只放絞盤：skip balPit、balGas、balMat。纜繩下端在捲筒前緣 (0, 0.80, 0.24)
 }
 const LIFT := {"sherman": 25.0, "churchill": 20.0}        # 主砲最多抬高幾度（史實）
 ## 主砲最多往下幾度：[離正前方幾度以內, 幾度]。再低砲管會碰到翹起的履帶、引擎蓋或車尾掛的東西
 const DROP := {"sherman": [[180.0, 10.0]], "churchill": [[15.0, 12.0], [40.0, 10.0], [130.0, 12.0], [180.0, 5.0]]}
 const PART := {"hull": "車體", "eng": "引擎", "trkL": "左履帶", "trkR": "右履帶", "tur": "砲塔", "gun": "主砲", "mg": "機槍", "hatch": "車長艙門", "crew": "車長", "trunk": "涉水筒",
-	"wingL": "左主翼", "wingR": "右主翼", "tail": "機尾", "prop": "螺旋槳", "glass": "座艙罩", "rig": "吊繩"}
-const NAMES := {"sherman": "雪曼 M4A1 戰車", "churchill": "邱吉爾 Mk VII 步兵戰車", "spitfire": "噴火戰鬥機 Mk IX", "balloon": "防空氣球"}
+	"wingL": "左主翼", "wingR": "右主翼", "tail": "機尾", "prop": "螺旋槳", "glass": "座艙罩",
+	"bagF": "布囊前段", "bagA": "布囊後段", "finL": "左尾翼", "finR": "右尾翼", "finB": "下尾翼", "rig": "吊索", "ballast": "壓載沙包",
+	"balPit": "沙包固定座", "balGas": "氫氣鋼瓶", "balMat": "鋪地帆布與器材"}
+const NAMES := {"sherman": "雪曼 M4A1 戰車", "churchill": "邱吉爾 Mk VII 步兵戰車", "spitfire": "噴火戰鬥機 Mk IX", "balloon": "防空氣球",
+	"balloon_ground": "氣球地面設備", "balloon_wreck": "洩氣的防空氣球", "balloon_far": "防空氣球（遠景）"}
 
 static func mesh(file: String) -> ArrayMesh:
 	return load("res://assets/allies/%s.res" % file)
@@ -30,8 +38,8 @@ static func mesh(file: String) -> ArrayMesh:
 static func part_name(kit: String, key: String) -> String:
 	if kit == "spitfire" and key == "hull":
 		return "機身"
-	if kit == "balloon" and key == "hull":
-		return "氣球"
+	if key == "hull" and kit.begins_with("balloon"):
+		return {"balloon": "布囊中段", "balloon_ground": "絞盤", "balloon_wreck": "洩氣的布囊", "balloon_far": "氣球"}[kit]
 	return PART[key]
 
 ## 組成一台：回傳部位鑰匙 → 模型節點。skip 裡的部位不裝（例如上岸拆掉涉水筒）
