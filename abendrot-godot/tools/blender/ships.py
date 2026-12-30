@@ -637,10 +637,10 @@ def with_ports(ship):
     for b in check_ports(ship, ports): print('  ［模型檢查］', ship.name, '舷窗', b, flush=True)
     return ports
 
-def fine():
-    """每一區一個模型、每一種會動的東西一個模型（data/warships/warships.*），外加一份位置表 layout.json 給 tools/import_warships.gd 組裝"""
+def fine(fleet=None):
+    """每一區一個模型、每一種會動的東西一個模型（data/warships/warships.*），外加一份位置表 layout.json 給 tools/import_warships.gd 組裝。fleet＝要做哪幾艘（登陸船團在 convoy.py）"""
     models = []; layout = {}
-    for name, d in FLEET.items():
+    for name, d in (fleet or FLEET).items():
         pre = d['pre']; ship = d['build'](); ports = with_ports(ship); zones = ship.split(); S, tur, yaws, sides = d['seats']
         for z, q in zones: q.name = pre + z; models.append(q)
         for (s, h), yaw in zip(tur, yaws): ship.mount('main', 0, h, S.z(s), yaw, 'hull')

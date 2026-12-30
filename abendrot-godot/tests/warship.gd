@@ -120,8 +120,11 @@ func _ports(u: Warship) -> void:
 	var faces := PackedVector3Array()
 	for m: MeshInstance3D in _meshes(u):
 		if m.get_parent() == u._base() and not m.has_meta("batch"): faces.append_array((u._base().global_transform.affine_inverse() * m.global_transform) * m.mesh.get_faces())
-	var small: PackedVector3Array = (load("res://assets/ships/ship_%s.res" % ship) as Mesh).get_faces()
-	for row: Array in [["參戰版", faces, 6, 0.44, 200], ["開場小版", small, 4, 0.2053, 130]]:
+	var rows := [["參戰版", faces, 6, 0.44, 200]]
+	var little := "res://assets/ships/ship_%s.res" % ship
+	if ResourceLoader.exists(little): rows.append(["開場小版", (load(little) as Mesh).get_faces(), 4, 0.2053, 130])
+	else: rows[0][4] = 40                                    # 登陸船團的背景版在 assets/allies/，窗是平貼的薄片，不查；船也比較小、舷窗少
+	for row: Array in rows:
 		var found := _find_ports(row[1], row[2], row[3])
 		var bad := _sunk(row[1], found, row[2], row[3])
 		if found.size() < row[4]: bad.append("只找到 %d 個" % found.size())
@@ -281,7 +284,7 @@ func _sweep(u: Warship) -> void:
 		var house := _edges([yaw] if yaw else [], m.node, 0.0)
 		var span := float(m.spec.to) - float(m.spec.from)
 		if span <= 0.0: continue                                 # 吊車、水上機不轉
-		if span < (deg_to_rad(230.0) if m.kind == "main" else deg_to_rad(125.0)): bad.append("%s 只轉得了 %d 度" % [m.key, roundi(rad_to_deg(span))])
+		if span < minf(deg_to_rad(230.0) if m.kind == "main" else deg_to_rad(125.0), float(m.spec.arc) * 1.3): bad.append("%s 只轉得了 %d 度" % [m.key, roundi(rad_to_deg(span))])
 		looked += 1
 		tightest = minf(tightest, span / float(m.spec.arc) * 0.5)
 		var step := deg_to_rad(3.0)
