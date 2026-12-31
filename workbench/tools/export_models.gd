@@ -79,7 +79,8 @@ func _title(file: String) -> String:
 	return "%s %s" % [NAMES.get(file.left(-2), file.left(-2)), ["甲", "乙", "丙"][i]] if i >= 0 else file
 
 func _prop(group: Array, name: String, mesh: ArrayMesh) -> Dictionary:
-	var pieces: Array[Array] = [[name, mesh, Transform3D.IDENTITY]]
+	# 海岸砲台的建築門朝 -z，和單位相反：轉過來，一打開就看到門面，不是背後的土坡
+	var pieces: Array[Array] = [[name, mesh, Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if group[0] == "battery" else Transform3D.IDENTITY]]
 	if Battleship.CLASSES.has(name):         # 戰艦的主砲塔、砲管是分開的模型：照遊戲裡的位置組回去
 		var ship := Battleship.new(name)
 		pieces = ship.parts()

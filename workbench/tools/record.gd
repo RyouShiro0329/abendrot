@@ -620,8 +620,13 @@ func do_sites() -> void:
 	bt.ai.set_process(false)
 	bt.theater.set_process(false)
 	me.visible = false
+	me.set_process(false)            # 藏起來的座機跟著鏡頭跑，不是真的在走，不要有腳步聲
+	me.set_physics_process(false)
 	_fly(SITES[0], 0.0)
 	await wait(40)
+	Game.settings.mus = 1.0          # 戰場音樂照遊戲的大小
+	Sound.i.apply_settings()
+	Sound.i._music["combat"].seek(40.0)
 	_roll("sites")
 	for s: Array in SITES:
 		var n := int(float(s[0]) * 30.0)
@@ -629,7 +634,11 @@ func do_sites() -> void:
 			_fly(s, float(k) / n)
 			await wait(1)
 	_cut()
+	Game.settings.mus = 0.0
+	Sound.i.apply_settings()
 	me.visible = true
+	me.set_process(true)
+	me.set_physics_process(true)
 	bt.theater.set_process(true)
 	bt.rig.set_process(true)
 
