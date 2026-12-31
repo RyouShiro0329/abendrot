@@ -419,12 +419,12 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 	var crowd := _crowd(b)
 	var big: bool = s.get("big", false)
 	var t := tp + ai.prey.vel(b) * (d / float(s.spd)) * randf_range(0.3, 0.9)
-	_lay(u, b, bearing, turn, dt)
+	var at := b.turret.global_position if b.turret else u.pos       # PaK 40 會往旁邊挪：砲架轉到哪、對準了沒，都從砲現在的位置算
+	_lay(u, b, atan2(tp.x - at.x, tp.z - at.z), turn, dt)
 	u.aim_at(t, turn, dt)
 	_clamp_arc(u, b)
 	if big or auto:
 		u.pitch = maxf(u.pitch, -float(s.get("dn", 0.15)))      # dn＝砲口最低能壓幾弧度（Opel 要掃得過自己的車頂）
-	var at := b.turret.global_position if b.turret else u.pos       # PaK 40 會往旁邊挪，從砲現在的位置算才知道對準了沒
 	var off := absf(angle_difference(u.aim_yaw, atan2(t.x - at.x, t.z - at.z)))
 	b.cooldown -= dt
 	if d > rng:

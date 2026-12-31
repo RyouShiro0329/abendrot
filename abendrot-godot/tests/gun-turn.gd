@@ -58,7 +58,8 @@ func cases() -> void:
 				me.vel = Vector3.ZERO
 				shot = shot or b.cooldown > wait_left + 0.5 or bt.shots._shots.any(func(s: Object) -> bool: return s.by == u)
 				wait_left = b.cooldown
-				ok = ok or absf(angle_difference(u.aim_yaw, atan2(me.pos.x - u.pos.x, me.pos.z - u.pos.z))) < 0.12
+				var from: Vector3 = b.turret.global_position if b.turret else u.pos      # PaK 40 打兩發就往旁邊挪，要從砲現在的位置量
+				ok = ok or absf(angle_difference(u.aim_yaw, atan2(me.pos.x - from.x, me.pos.z - from.z))) < 0.12
 				if _hp(me) < hp - 0.5:
 					break
 			turned += int(ok)
@@ -70,7 +71,35 @@ func cases() -> void:
 			say(turned == 8 and fired == 8 and struck >= 7, "%s 八個方向都轉得過來、打得到" % u.data.name, text)
 		else:
 			say(fired > 0 and fired <= 3, "%s 只打得到射口前面" % u.data.name, text)
+		if b.spec.has("shift"):
+			await _shoved(u, b)
 		bt.combat.units.erase(u)
+
+## 換過陣地的砲（PaK 40 往旁邊挪了幾公尺）：八個方向一樣要開得了火。以前砲架照基座的位置轉，差那一點就永遠對不準
+func _shoved(u: Unit, b: EnemyAI.Brain) -> void:
+	var me: Unit = bt.player
+	for side: float in [-1.0, 1.0]:
+		var dumb := []
+		for i in 8:
+			var a := TAU * i / 8.0
+			var p := u.pos + Vector3(sin(u.yaw + a), 0, cos(u.yaw + a)) * 35.0
+			me.place(p.x, p.z, u.yaw + a + PI)
+			me.vel = Vector3.ZERO
+			u.aim_yaw = u.yaw
+			b.facing = NAN
+			b.cooldown = 0.5
+			b.shift_to = NAN
+			b.shift_at = float(b.spec.shift) * side
+			b.turret.position.x = b.turret_home.x + b.shift_at / 2.0
+			bt.shots._shots.clear()
+			var t := 0.0
+			while t < 12.0 and not bt.shots._shots.any(func(s: Object) -> bool: return s.by == u):
+				await process_frame
+				t += 1.0 / 30.0
+				me.vel = Vector3.ZERO
+			if t >= 12.0:
+				dumb.append("%d°" % roundi(rad_to_deg(a)))
+		say(dumb.is_empty(), "%s 往%s挪了 %.0f 公尺，八個方向還是都開得了火" % [u.data.name, "右" if side < 0.0 else "左", float(b.spec.shift)], "不開火：%s" % ("沒有" if dumb.is_empty() else "、".join(dumb)))
 
 func _hp(u: Unit) -> float:
 	var s := 0.0

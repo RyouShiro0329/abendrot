@@ -632,12 +632,12 @@ func _waves() -> void:
 		bt.combat.break_part(u.hull(), Vector3.FORWARD, true)
 	await pass_time.call(2.0)
 	say(amb.wave == 1, "　只拆掉幾門還不來", "")
+	var landed: int = a.landed                # 最後一艘可能要等空位，那時前面幾輛早就下船了：從派出之前算起
 	bt.combat.break_part(battery[0].hull(), Vector3.FORWARD, true)
 	await pass_time.call(1.0)
 	while not amb._boats.is_empty():          # 一艘接一艘開進來
 		await pass_time.call(1.0)
 	say(amb.wave == 2 and a.tanks.size() == AlliedArmour.MOST and amb._waves.size() >= AlliedArmour.MOST, "海岸砲全部拆掉：來第二批", "戰車 %d 輛、登陸艇 %d 艘" % [a.tanks.size(), amb._waves.size()])
-	var landed: int = a.landed
 	var crates := func() -> int: return range(bt.map.props.size()).filter(func(i: int) -> bool: return bt.map.props[i] != null and bt.map.prop_info[i].kind == "crate").size()
 	var had: int = crates.call()
 	await pass_time.call(45.0)

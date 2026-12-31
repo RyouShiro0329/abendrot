@@ -1009,6 +1009,8 @@ func do_allies() -> void:
 	var seen: Array[AlliedTank] = []
 	for i in ALLIES.size():
 		RenderingServer.render_loop_enabled = false            # 等戲的時候不畫（要配 --fixed-fps）
+		if ALLIES[i][0] == "inland" and ALLIES[i - 1][0] != "inland":
+			_beach_done()
 		var k: AlliedTank = null
 		var waited := 0
 		while k == null and waited < 150 * 30:
@@ -1040,6 +1042,15 @@ func do_allies() -> void:
 			await process_frame
 		_cut()
 	RenderingServer.render_loop_enabled = true
+
+## 灘頭砲廓群是離得最近的任務目標，沒拆掉之前戰車會留在灘頭打它：當作座機已經拆掉了
+func _beach_done() -> void:
+	for ob: Mission.Objective in bt.mission.objectives:
+		var them: Array = bt.combat.units.filter(func(u: Unit) -> bool: return u.alive and bt.mission._counts(u, ob, bt.ai))
+		if not them.is_empty() and them.all(func(u: Unit) -> bool: return u.pos.z < MapGeo.beach_back):
+			for u: Unit in them:
+				bt.combat.break_part(u.hull(), Vector3.FORWARD, true)
+	bt.mission.refresh(bt.combat.units, bt.ai)
 
 ## 座機在旁邊看，不搶戲；戰車補滿，免得等戲的時候被打光
 func _keep_up() -> void:
