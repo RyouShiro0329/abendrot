@@ -114,7 +114,7 @@ func setup(owner: Landing) -> void:
 	var ident := Gfx.ident_material(Gfx.next_obj(), 0.0)
 	var red := Gfx.ident_material(Gfx.next_obj(), 1.0)      # 敵人的紅框，和戰場上一樣
 	var whirl := Allies.whirling("spitfire")
-	_far = {"spit": LandingArmada.crowd(self, load("res://assets/allies/spitfire_far.res"), skin, ident), "hub": LandingArmada.crowd(self, whirl[0], skin, ident), "disc": LandingArmada.crowd(self, whirl[1], null, null)}
+	_far = {"spit": LandingArmada.crowd(self, Allies.fused("spitfire", ["hull", "eng", "tail", "wingL", "wingR", "glass"]), skin, ident), "hub": LandingArmada.crowd(self, whirl[0], skin, ident), "disc": LandingArmada.crowd(self, whirl[1], null, null)}
 	for k: String in _far:
 		(_far[k] as MultiMesh).instance_count = spits.size() - 1
 	_enemies(unit, "raven", ESCORT, "res://assets/far/rb_far.res", red, ravens.size())
@@ -256,6 +256,8 @@ func step(dt: float) -> void:
 			egg.gravity = -G
 			egg.fade = false
 			egg.stretch = 2.2
+	if clock >= CLOSE_BY and clock - dt < CLOSE_BY:
+		_far.spit.mesh = load("res://assets/allies/spitfire_far.res")
 	spits[0].prop.rotation.z = _spin
 	_crowd()
 	if clock < LandingFlight.REJOIN:     # 之後在幾百公尺外打，蓋過去了
@@ -277,7 +279,6 @@ func _put(p: Flyer, t: float) -> void:
 ## 遠的那些：每架一個位置，同一種一次畫完
 func _crowd() -> void:
 	var nose := Allies.place("spitfire", "prop")
-	_far.spit.mesh = Allies.fused("spitfire", ["hull", "eng", "tail", "wingL", "wingR", "glass"]) if clock < CLOSE_BY else load("res://assets/allies/spitfire_far.res")
 	for i in spits.size() - 1:
 		var spit := spits[i + 1].at
 		_far.spit.set_instance_transform(i, spit)
