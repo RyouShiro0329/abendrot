@@ -777,7 +777,7 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false, push
 	elif p.has("boom"):
 		_cook_off(o + Vector3(0, 1.0, 0), float(p.boom[0]), float(p.boom[1]), col)
 	else:
-		if p.kind != "tree" and not falls or TreeFall.species(node) in TreeFall.IRON:      # 樹是木頭，折斷聲在 fx/tree_fall.gd
+		if p.kind != "tree" and p.kind != "net" and not falls or TreeFall.species(node) in TreeFall.IRON:      # 樹是木頭，折斷聲在 fx/tree_fall.gd
 			Sound.i.rubble(o, 1.4)         # 碎塊彈一秒多就停了
 		fx.splinter(o, 30 if p.kind == "brick" else 16, col, 4.5, 0.36 if p.kind == "brick" else 0.28)
 		fx.dust(o, 12, 1.3, col)

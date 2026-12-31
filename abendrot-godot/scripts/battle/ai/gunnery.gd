@@ -242,7 +242,13 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			go = false
 			b.cooldown = 0.8
 			b.mem.shut = int(b.mem.get("shut", 0)) + 1
-			_roll(b)
+			var flat := Vector2(dir.x, dir.z).length()
+			for k in TRIES:            # 換的落點先算過彈道過得去再轉砲：隨便抽的話，朝灘頭打的時候常常連抽幾個都在崖後面，別門就先打了
+				_roll(b)
+				var q := _fall_point(b, base, exact, scatter * blind if blind > 1.0 else 0.0, INF, Scatter.spread(mode, _dice(b), scatter))
+				var to := Vector2(q.x - m.x, q.z - m.z).normalized() * flat
+				if _clears(m, Vector3(to.x, dir.y, to.y), q):
+					break
 		elif go:
 			b.mem.shut = 0
 		go = ai.coast.may_fire(u, b.cooldown if int(b.mem.get("shut", 0)) < BLOCKED else INF, go)
@@ -260,7 +266,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		Sound.i.cannon(m, 0.7)
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), str(s.get("lbl", "迫擊砲落點")), "r")
 	else:
-		b.cooldown = float(s.cd) * slow * feed * (ai.coast.pace if ai.coast.led() else randf_range(0.95, 1.25)) * 1.3
+		b.cooldown = float(s.cd) * slow * feed * (ai.coast.pace if ai.coast.led() else randf_range(0.95, 1.25)) * 1.3 * ai.coast.feed(u)
 		ai.coast.fired(u)
 		Sound.i.artillery(m, 1.6)
 		ai.combat.noted.emit(t + Vector3(0, 1, 0), "海岸砲落點", "r")
@@ -268,6 +274,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 	_roll(b)
 	_used(u, b)
 
+const TRIES := 8                  # 彈道被擋住時，最多抽幾個落點來挑
 const BLOCKED := 3                # 海岸砲連續幾次彈道被地形擋住，就算它現在打不到
 const AIMED_FRAME := 0.05        # 火箭車靠整台車對準，差多少弧度以內就算（3 度）
 const STRAY := 0.05              # 火箭離開發射框之後最多往旁邊飛歪幾弧度；散布多出來的部分變成打遠或打近

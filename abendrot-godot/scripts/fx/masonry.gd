@@ -21,6 +21,11 @@ const PLANS := {
 	"ammo_bunker_a": {"charges": [[-0.1, 1.4, 0.8, 2.3, 0.0], [-0.1, 1.0, -2.7, 1.6, 0.14], [-0.1, 0.8, -4.5, 1.2, 0.6]]},      # 庫房、門口的輸送軌、裝滿砲彈的小車
 	"ammo_bunker_b": {"charges": [[-2.2, 1.4, 0.3, 2.0, 0.0], [1.75, 1.4, 0.6, 2.3, 0.14], [1.75, 1.0, -3.4, 1.4, 0.6]]},      # 裝藥那一間、彈體那一間、吊車底下的小車
 }
+## 海岸砲台的彈藥庫、雙室掩蔽部：門前是挖下去的壕，地面在壕底上面 1.6 公尺，所以離底 1.2 公尺以下的牆腳留在坑裡
+const COAST := {
+	"ammo_607": {"charges": [[-3.4, 1.9, 0.4, 2.6, 0.0], [3.4, 1.9, 0.4, 2.6, 0.18], [0.0, 1.4, -5.0, 1.5, 0.7]], "step": 2.6, "heap": 1.1, "foot": 1.2},      # 彈體那一間、裝藥那一間、門口
+	"shelter_twin": {"charges": [[-1.8, 1.4, 0.0, 1.7, 0.0], [1.8, 1.4, 0.0, 1.9, 0.16]], "foot": 1.2},      # 兩間待發彈
+}
 ## 野戰彈藥掩體兩款共用的：裡面是彈藥，整個炸開（fx/bunkers.gd 的說明）。
 ## iron＝零件編號尾數不是 0 的是鐵器（鋼門、輸送軌、小車、砲彈…），十位以上相同的是同一件，整件炸飛、留在瓦礫裡（編號在 tools/blender/ammo_bunker.py 排好）
 const AMMO := {"stem": [], "soil": [50, 150], "iron": true, "heap": 0.9, "tip": 0.0, "step": 2.2, "foot": 0.25, "wall": 0.4, "small": 0.75, "cap": 0.35, "blast": 9.0}
@@ -68,6 +73,8 @@ const FIX := [Color(.690, .541, .243), Color(.906, .376, .290), Color(.953, .851
 static func plan(mesh: Mesh) -> Dictionary:
 	var file := mesh.resource_path.get_file().get_basename() if mesh else ""
 	var how: Dictionary = PLANS.get(file, {})
+	if COAST.has(file):
+		return (COAST[file] as Dictionary).merged(AMMO)
 	return how.merged(AMMO) if file.begins_with("ammo_bunker") else how
 
 ## how、pal＝工事的切法與色票（bunkers.gd）；場景建築不用給，照 PLANS、顏色直接存在頂點上
