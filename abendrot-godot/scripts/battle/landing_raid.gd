@@ -254,6 +254,7 @@ func begin(lead: float) -> void:
 	_on = true
 	clock = -lead
 	_home = landing.craft.position * Vector3(1, 0, 1) + Vector3(0, 0, CraftRun.CRUISE * lead)
+	flak.choose(_home + spits[SHOT].flight.at(HIT_BY_FLAK))
 	prey = landing.fire.victim
 	for p: Flyer in spits + ravens + bombers:
 		p.up = Vector3.ZERO

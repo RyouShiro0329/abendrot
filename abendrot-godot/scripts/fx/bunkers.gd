@@ -29,7 +29,7 @@ const PLANS := {
 	"emp_mgb": {"cut": ["mb_shell"], "top": ["mb_net"], "out": ["mb_base", "mb_gen"], "wall": 0.7, "step": 1.5, "heap": 0.8},
 	"emp_ost": {"cut": ["os_shell", "os_roof"], "top": ["os_rf", "os_eye", "os_sch"], "out": ["os_gen"], "wall": 0.7, "step": 1.7, "heap": 0.7},
 	"emp_fcp": {"cut": ["fc_shell", "fc_roof"], "top": ["fc_cool", "fc_rack", "fc_range", "fc_rf", "fc_eye", "fc_shut"], "out": ["fc_yard", "fc_box", "fc_gen", "fc_wtank"], "limbs": [[90, 91, 92, 93, 94, 95], [140], [141], [142], [143], [150], [151], [152], [153], [155]], "wall": 1.0, "step": 2.4, "heap": 1.4},
-	"emp_battgen": {"cut": ["gb_shell", "gb_roof"], "top": [], "out": ["gb_ext"], "wall": 0.6, "step": 1.6, "heap": 0.6},
+	"emp_battgen": {"cut": ["gb_shell", "gb_roof"], "top": [], "out": ["gb_ext"], "wall": 0.6, "step": 1.6, "heap": 0.8},
 	"gefechtsstand": {"cut": ["hull"], "top": ["ant"], "scale": 1.0, "step": 2.6, "heap": 1.6},
 	"flugzeughalle": {"cut": ["hull", "gen", "ammo"], "top": [], "scale": 1.0, "foot": 0.35, "wall": 0.5, "step": 4.8, "fine": {"gen": 2.8, "ammo": 2.8}, "small": 1.4, "heap": 2.0, "cap": 0.35},
 	"radarstation": {"cut": ["hull"], "top": [], "ride": ["cab", "eye", "ant", "chip"], "out": ["gen", "freyb", "frey"], "flat": {"ant": Vector3.BACK}, "big": Rect2(-2.4, -3.8, 6.2, 7.6), "tip": 0.4, "scale": 1.0, "wall": 0.45, "step": 1.7, "heap": 0.8},

@@ -685,6 +685,8 @@ func _raid() -> void:
 	var speed := Vector3.ZERO
 	var sink := [0, 0, 0.0, Vector3.ZERO, INF, INF, 0]      # 被防空砲打下來的那架噴火：[在畫面裡幾幀, 總共幾幀, 一幀之內速度最多變多少, 上一幀的速度, 第一次中彈第幾秒, 落海時離最近的船多遠, 那時岸砲的砲彈落了幾發]
 	var own := INF                     # 防空砲瞄著的噴火，旁邊的敵機最近多遠
+	var same := 0.0                    # 防空砲彈的速度，和戰場上那一型差幾成
+	var turned := 0.0                  # 開火時砲塔和射向差幾弧度
 	var wet := INF                     # 帶頭的禿鷲掉進海裡是過場第幾秒
 	var gap := INF                     # 之後幾秒岸砲就開火
 	var slow := INF
@@ -747,6 +749,11 @@ func _raid() -> void:
 			sink[6] = land.fire.rounds.filter(func(r: LandingFire.Round) -> bool: return r.gun != null and r.t >= r.time).size()
 			for r in land.fleet.runs + [land]:
 				sink[5] = minf(sink[5], (r.craft.position * Vector3(1, 0, 1)).distance_to(raid.sunk))
+		for r in raid.flak.flak._rounds:              # 剛打出去的：從砲口到落點的速度、砲塔和射向差幾度
+			if r.t > 0.0 and r.t < 0.05:
+				var gun: Unit = r.gun
+				same = maxf(same, absf((r.from as Vector3).distance_to(r.to) / r.time / float(Flak.GUNS[str(gun.data.eid)][3]) - 1.0))
+				turned = maxf(turned, absf(angle_difference(gun.aim_yaw, atan2(r.to.x - r.from.x, r.to.z - r.from.z))))
 		for i in raid.flak.guns.size():
 			if raid.flak._aim[i]:
 				own = minf(own, foes.map(func(q: LandingRaid.Flyer) -> float: return q.at.origin.distance_to(raid.flak._aim[i].at.origin)).min())
@@ -815,6 +822,7 @@ func _raid() -> void:
 	say(spread > 12.0, "護航的渡鴉在交火之前就散開了，不是被打才散（主人 2026-12-31：「應該是會提前散開開始準備空中搏鬥」）", "離原本的隊形最少 %.0f 公尺" % spread)
 	say(whirl < 150.0 and shaky == 0, "飛機翻滾的快慢和真的一樣，不會抖來抖去（同一天：「他們被襲擊的時候突然開始抖動很奇怪」）", "最快每秒 %.0f 度，一秒內來回滾 %d 次" % [whirl, shaky])
 	say(raid.flak.guns.size() >= 2 and raid.flak.fired > 40, "岸上的防空砲對噴火開火（主人 2026-12-31：「可以讓範圍內的敵人對空武器可以去攻擊戰鬥機」）", "%d 座，打了 %d 發" % [raid.flak.guns.size(), raid.flak.fired])
+	say(same < 0.15 and turned < 0.35, "　用的是戰場上那一份開火程式（主人 2026-12-31：「那個攻擊特效是遊戲內真實的嗎」）", "砲彈速度和戰場上最多差 %.0f%%，砲塔和射向最多差 %.0f 度" % [same * 100.0, rad_to_deg(turned)])
 	say(own > LandingFlak.OURS - 6.0, "　旁邊有自己的飛機就不打", "瞄準的時候自己人最近 %.0f 公尺，停手 %d 次" % [own, raid.flak.held])
 	say(raid.flak.marksmen.size() >= 2 and raid.pierced >= 5 and sink[4] < LandingRaid.HIT_BY_FLAK - 0.3, "岬角上的防空砲打下一架噴火（主人 2026-12-31：「可以讓一架噴火被打下來」）", "%d 座，先中 %d 發、第 %.1f 秒開始，第 %.1f 秒起火" % [raid.flak.marksmen.size(), raid.pierced, sink[4], LandingRaid.HIT_BY_FLAK])
 	say(sink[0] >= sink[1] * 0.95 and sink[1] > 60 and sink[2] < 3.0, "　從中彈到落海都在畫面裡，沿著弧線掉", "%d／%d 幀，一幀之內速度最多變 %.1f 公尺／秒" % [sink[0], sink[1], sink[2]])

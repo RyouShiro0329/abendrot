@@ -41,6 +41,8 @@ var _next := BRIEF_SLOTS           # 從哪一格開始找空位
 var _next_brief := 0
 var _full := false                 # 這一幀已經整池找過、沒有空位了
 var _warming := false
+var _about := Vector3.ZERO         # 遠景的特效以這裡為中心
+var _swell := 1.0                  # 放大幾倍（見 enlarge）
 
 func _init(max_count: int) -> void:
 	capacity = max_count
@@ -83,8 +85,20 @@ func see_through(distance: float, at := Vector3.ZERO) -> void:
 		m.set_shader_parameter("veil", distance)
 		m.set_shader_parameter("veil_at", at)
 
+## 遠景：play 裡加的粒子一顆不改，整組以 at 為中心放大 k 倍。幾百公尺外照實際大小畫不到一個像素
+func enlarge(at: Vector3, k: float, play: Callable) -> void:
+	_about = at
+	_swell = k
+	play.call()
+	_swell = 1.0
+
 ## 加一顆粒子
 func add(d: Dot) -> void:
+	if _swell != 1.0:
+		d.pos = _about + (d.pos - _about) * _swell
+		d.vel *= _swell
+		d.size *= _swell
+		d.gravity *= _swell
 	d._seed = randf() * 50.0
 	if is_nan(d.rot):
 		d.rot = randf() * 6.0
