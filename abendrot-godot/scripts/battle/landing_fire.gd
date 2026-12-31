@@ -129,6 +129,8 @@ func _rank(r: CraftRun) -> float:
 	return absf(r.x - landing._x) + (0.0 if signf(r.x - landing._x) == side() else 1000.0)
 
 func approach(dt: float) -> void:
+	if first < 0.0 and not rounds.is_empty():      # 岸砲先開火、軍艦喊「他們還手了」，四周才開始落彈
+		return
 	_splash -= dt
 	if _splash > 0.0:                  # 四周的落彈，不會打中船
 		return

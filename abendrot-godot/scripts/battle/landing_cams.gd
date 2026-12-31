@@ -2,8 +2,8 @@ class_name LandingCams
 extends RefCounted
 ## 搶灘過場的鏡頭。每一段一個機位（_shot），只決定「站哪裡、看哪裡、視角多寬、看多遠」；什麼時候演到下一段由 battle/landing.gd 決定。
 ## 幾段連成一鏡到底（主人 2026-12-31：「可以適當的把一些鏡頭做成像是一鏡到底一樣」）：見 TAKES。同一組裡鏡頭從上一個機位一路移到下一個，不切；換組才切。
-##   沿著戰艦隊伍：bismarck 俾斯麥號船頭前方 → rodney 貼著船舷衝到羅德尼號前面 → nevada 繞到它另一側，回頭看它打第二批 → fire 轉到內華達號前面。
-##   海上：eye 座機開機 → inbound 鏡頭升起來，越過座機頭頂，看敵機編隊飛過來、噴火從頭上過去迎戰 → raid 兩邊散開，天上打成一團 → chase 帶頭的轟炸機俯衝，跟著它從頭上甩過去，看它被打掉、掉進海裡 → battery 順勢轉到遠處的岸砲 → well 砲彈打中隔壁的船，鏡頭飛進座機的船艙，近失彈落在旁邊。
+##   沿著戰艦隊伍：bismarck 俾斯麥號船頭前方 → rodney 從兩艘船中間穿到羅德尼號背海的那一側，看一、二號砲塔打第一批 → nevada 同一個位置，看三號砲塔打第二批 → fire 從她船尾繞出來，到內華達號前面。
+##   海上：eye 座機開機 → inbound 聽到警報，鏡頭從座機正面繞到它背後、升起來往岸上看：敵機編隊從懸崖後面飛過來、噴火從頭上過去迎戰 → raid 兩邊散開，在沙灘上空打成一團 → chase 帶頭的轟炸機俯衝，跟著它橫過船隊前面，看它被打掉、掉進海裡 → battery 順勢轉到遠處的岸砲 → well 砲彈打中隔壁的船，鏡頭飛進座機的船艙，近失彈落在旁邊。
 ##   沙灘：shore 障礙物後面看船隊 → bow 往前滑到水邊，船頭撞上來。
 ##   下船：walk 座機迎面走下跳板 → follow 從鏡頭旁邊走過去，鏡頭跟著轉向岸上，看砲廓被炸垮 → hand 升起來接回平常的鏡頭。
 ## 單獨的：guns 載著戰車的登陸艇從三艘戰艦前面開過去、over 從座機頭上看砲彈落在灘頭、gate 從座機背後看跳板倒下、again 俾斯麥號第二次齊射。
@@ -11,7 +11,7 @@ extends RefCounted
 
 const TAKES := [["bismarck", "rodney", "nevada", "fire"], ["eye", "inbound", "raid", "chase", "battery", "well"], ["shore", "bow"], ["walk", "follow", "hand"]]
 ## 從上一段的機位移過來要幾秒。沒寫的（raid、chase、follow）和上一段是同一個機位函式，本來就連著；hand 看 HAND
-const MOVE := {"rodney": 2.3, "nevada": 1.5, "fire": 2.4, "inbound": 2.4, "battery": 1.9, "well": 2.5, "bow": 1.8}
+const MOVE := {"rodney": 2.3, "nevada": 1.5, "fire": 2.4, "inbound": 0.8, "battery": 1.9, "well": 2.5, "bow": 1.8}
 
 const NEAR := 0.3
 const HAND := 1.6                # 接回平常鏡頭要幾秒
@@ -21,18 +21,19 @@ const SEA := 520.0               # 朝海上看的鏡頭看多遠
 const FAR := 640.0               # 看得到岬角上岸砲的鏡頭看多遠
 const BACK := 48.0               # 看岸砲的鏡頭，在隔壁那艘船後面多遠
 const BESIDE := 13.0             # 往座機那艘船挪多遠
-## 沿著戰艦隊伍（相對俾斯麥號的船中央；+z 往岸上）：[這一段開始的位置, 每秒往哪裡移, 看哪裡, 視角]。都貼著水面仰頭看，砲口留在畫面中間偏一側，齊射的火球才會整團在畫面裡
+## 沿著戰艦隊伍（相對俾斯麥號的船中央；+z 往岸上）：[這一段開始的位置, 每秒往哪裡移, 看哪裡, 視角]。俾斯麥號、內華達號貼著水面仰頭看，砲口留在畫面中間偏一側，齊射的火球才會整團在畫面裡
 const CLOSE := {
 	"bismarck": [Vector3(-23.6, 0.8, 10.4), Vector3(1.0, 0.1, -0.35), Vector3(-9.0, 6.0, 3.4), 54.0],      # 從船頭斜前方看前面兩座雙聯裝，後面兩座的砲口在艦橋後面露出來；砲口朝畫面右邊
-	"rodney": [Vector3(48.6, 1.8, 14.2), Vector3(1.0, 0.15, -0.25), Vector3(62.0, 5.2, 6.0), 50.0],      # 三座三聯裝一字排開，砲口朝畫面右邊
-	"nevada": [Vector3(75.0, 2.6, 20.0), Vector3(3.0, 0.1, 0.0), Vector3(59.0, 5.4, 6.0), 50.0],      # 繞到羅德尼號另一側回頭看，砲口換到畫面左邊
+	"rodney": [Vector3(56.2, 3.5, -11.6), Vector3(0.35, 0.05, 0.12), Vector3(60.8, 4.4, 4.0), 40.0],      # 背海那一側往岸上看：三座砲塔由右到左排開，艦橋在最左邊；火球都在砲塔後面，看得出是哪一座在打
+	"nevada": [Vector3(57.83, 3.73, -11.04), Vector3(0.35, 0.05, 0.12), Vector3(62.4, 4.5, 4.0), 38.0],      # 同一個鏡頭接著演，視線慢慢移到最左邊、還沒打的三號砲塔
 	"fire": [Vector3(107.5, 1.2, 17.2), Vector3(0.9, 0.1, -0.2), Vector3(121.0, 5.6, 11.8), 52.0],      # 船頭前方：前面兩座五門一起對著鏡頭這一側噴火
 	"again": [Vector3(20.5, 1.5, 10.8), Vector3(-1.1, 0.1, -0.2), Vector3(3.4, 6.2, 3.8), 58.0],      # 第二次齊射換到船尾斜後方：前面四門先打，跟著是鏡頭面前的後面四門
 }
 const LOWERED := Vector3(-9.8, 3.6, 1.2)      # 開場第一艘：砲管還放著的時候先看這裡，跟著砲管一起抬上去
-const VIA := {"nevada": Vector3(62.0, 3.6, 27.0)}      # 繞過去的路上往外拉多遠，不從砲口正前方的火雲裡穿過去
-## 看空戰：[第幾秒, 離座機那艘船的中心多遠]。先往上升、越過座機頭頂，船往前開，鏡頭留在後面；最後停在看岸砲的機位
-const CRANE := [[-4.8, Vector3(-2.0, 5.4, 7.6)], [-3.0, Vector3(-2.0, 8.2, 6.6)], [-1.3, Vector3(-1.6, 10.9, 4.0)], [3.2, Vector3(0.5, 11.5, -6.0)], [5.2, Vector3(3.0, 9.0, -14.0)]]
+const VIA := {"rodney": Vector3(34.0, 5.0, 17.0), "fire": Vector3(99.0, 6.0, -15.0)}      # 繞過去的路上往外拉多遠：從俾斯麥號船尾、羅德尼號船頭中間穿到背海那一側，再從羅德尼號船尾繞回來
+## 看空戰：[第幾秒, 離座機那艘船的中心多遠]。從座機正面（eye 停的地方）繞過它左邊、邊繞邊升，到背後往岸上看；船往前開，鏡頭留在後面；最後停在看岸砲的機位
+const CRANE := [[-5.6, Vector3(-1.9, 4.6, 6.8)], [-4.9, Vector3(3.2, 5.0, 6.6)], [-4.2, Vector3(7.2, 6.0, 1.6)], [-3.5, Vector3(5.8, 7.8, -5.6)], [-2.7, Vector3(2.6, 9.4, -9.0)], [-1.3, Vector3(1.6, 10.9, -9.6)], [3.2, Vector3(1.6, 11.5, -10.0)], [5.2, Vector3(3.0, 9.0, -15.0)]]
+const TURN := [-4.3, -3.0]       # 繞的時候先看著座機，從這一秒到那一秒，視線抬起來轉到敵機編隊
 const DIVE := Vector3(6.8, 8.4, -9.0)         # 飛進船艙的路上經過哪裡（岸砲在 −x 那一側）：從船舷外面翻進去，不穿過後面的駕駛臺
 const PAN := 2.4                 # 跟著飛機搖，每秒最多轉幾弧度：從頭上掠過的那一瞬間轉太快，手機上看會暈
 const SWAY := {"bismarck": 0.5, "rodney": 0.5, "nevada": 0.6, "fire": 0.6, "again": 0.7, "inbound": 0.7, "raid": 0.9, "chase": 1.1, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
@@ -152,19 +153,21 @@ func _shot(scene: String, t: float, dt: float) -> Array:
 			return _look(c.transform * Vector3(0.0, 5.9, -7.6), c.transform * Vector3(0.0, lerpf(15.0, 7.2, down), 30.0), lerpf(42.0, 28.0, down), 620.0)
 		"eye":                         # 座機正面近看，背景是船尾和海：感測鏡片閃兩下亮起來
 			return _tilt(_look(c.transform * Vector3(-1.9, 4.6, 8.6 - t * 0.4), p + Vector3(0, 4.2, 0), 38.0, FAR), -c.rotation.z * 0.7)
-		"inbound", "raid", "chase":    # 鏡頭升起來，先用長鏡頭看遠遠飛過來的編隊，噴火迎上去時放寬看整片空戰，再咬住俯衝下來的那一架：從頭上甩過去，跟到它掉進海裡
+		"inbound", "raid", "chase":    # 繞到座機背後，先用長鏡頭看遠遠飛過來的編隊，噴火迎上去時放寬看整片空戰，再咬住俯衝下來的那一架：橫過船隊前面，跟到它掉進海裡
 			var now := landing.raid.clock
 			var eye := level + LandingFlight.along(now, _crane)
 			var spot := landing.raid.focus()
-			if scene == "inbound" and t <= dt:
-				_aim = spot
-				_faced = (spot - eye).normalized()
+			if now < TURN[1]:
+				var head := (p + Vector3(0, 4.2, 0) - eye).normalized()
+				_faced = head.slerp((spot - eye).normalized(), LandingCams._ease((now - TURN[0]) / (TURN[1] - TURN[0])))
+				_aim = eye + _faced * eye.distance_to(spot)
+				return _look(eye, _aim, lerpf(lerpf(38.0, 46.0, smoothstep(-5.6, -4.6, now)), 32.0, smoothstep(-4.2, TURN[1], now)), FAR)
 			var was := _faced
 			var to := _aim.lerp(spot, 1.0 - exp(-dt * 16.0)) - eye
 			var turn := was.angle_to(to)
 			_aim = eye + (to if turn <= PAN * dt else was.slerp(to.normalized(), PAN * dt / turn) * to.length())
 			_faced = (_aim - eye).normalized()
-			var wide := lerpf(lerpf(32.0, 52.0, smoothstep(-2.8, -1.0, now)), 44.0, smoothstep(1.5, 4.0, now))
+			var wide := lerpf(lerpf(32.0, 52.0, smoothstep(-2.7, -1.0, now)), 44.0, smoothstep(1.5, 4.0, now))
 			return _look(eye, _aim, lerpf(wide, 27.0, smoothstep(5.0, 6.2, now)), FAR)
 		"battery":                     # 從後面一艘船上往前看：座機的船、隔壁的船、遠處岬角上的岸砲都在同一個畫面裡，砲彈從砲口一路飛到面前。鏡頭跟著船隊走
 			var eye := level + _mark + Vector3(0, sin(t * 1.1) * 0.12, -t * 0.35)

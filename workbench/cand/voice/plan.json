@@ -124,10 +124,10 @@
   },
   "rair": {
    "_1": {
-    "en": "Starboard lookout. All clear astern."
+    "en": "Port lookout. All clear astern."
    },
    "alarm": {
-    "en": "Alarm starboard! Dive-bombers, with fighters above them!"
+    "en": "Alarm port! Dive-bombers, with fighters above them!"
    }
   }
  },
@@ -447,7 +447,7 @@
    "alarm",
    "rodney",
    "羅德尼號瞭望",
-   "右舷警報！俯衝轟炸機，還有戰鬥機護航！"
+   "左舷警報！俯衝轟炸機，還有戰鬥機護航！"
   ],
   [
    "tally",

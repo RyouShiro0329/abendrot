@@ -2,7 +2,8 @@ class_name LandingRaid
 extends Node3D
 ## 搶灘過場裡的空戰，順序是主人 2026-12-31 排的：「我覺得可以加一段是敵人戰鬥機聯隊護航要來俯衝轟炸的飛機　然後軍艦發現了然後我方戰鬥機聯隊去攔截他們　然後開始纏鬥」
 ## （之前一抬頭就已經打成一團：「少一個過度突然就打起來了」）。
-##   座機開機，背後遠遠的天上飛來一群小點 → 羅德尼號的瞭望喊「右舷警報」，座機轉頭 → 鏡頭升起來：三架禿鷲（俯衝轟炸機），五架渡鴉護航 → 五架噴火從鏡頭頭上飛過去迎上，對頭開火
+##   座機開機，羅德尼號的瞭望喊「左舷警報」（她左舷朝岸），座機轉頭 → 鏡頭繞到座機背後往岸上看：三架禿鷲（俯衝轟炸機）、五架渡鴉護航，從懸崖後面飛過來 → 五架噴火從外海、鏡頭頭上飛過去迎上，對頭開火
+##   敵機一定從岸上來、友機一定從海上來（主人 2026-12-31：「敵人轟炸機的方向為什麼從友軍的方向來不是從沙灘的方向來」）：岸上是德軍的，海上是登陸船團。
 ##   → 五對五纏鬥。三架禿鷲：一架當場被打下來，一架丟掉炸彈逃走，帶頭的闖過來俯衝，炸彈落在登陸艇旁邊，被咬在後面的噴火打掉引擎、斷了一邊機翼，栽進海裡
 ##   （同一天稍早：「應該要安排一下敵人飛機來攻擊登陸艇　然後被噴火戰鬥機打下來」）；戰鬥機各打各的，一直打到交還操作（「我希望空中纏鬥可以是五台vs五台　就讓他們各自在空中纏鬥就好了」）。
 ## 史實：登陸日早上，第 26 戰鬥機聯隊的普里勒和僚機以十幾公尺的高度掃射劍灘一趟；噴火中隊整天在灘頭上空低空巡邏，擊落了好幾架飛過來的德軍轟炸機。出處在 docs/HISTORY_SOURCES.md。
@@ -10,12 +11,12 @@ extends Node3D
 ## 這裡管演什麼，每一架飛哪裡在 battle/landing_flight.gd。
 ## 衝到鏡頭前面的那一對（帶頭的禿鷲、咬它的噴火長機）用完整模型，每個部位一個節點；其他的用減過面的（tools/bake_far_planes.gd），同一種一次畫完。
 
-const SHOWN := ["eye", "inbound", "raid", "chase", "battery", "well", "shore", "bow", "walk", "follow", "hand"]      # 哪些鏡頭裡有飛機。戰艦近景沒有：戰艦是縮小的，旁邊不能有照實際大小畫的東西
+const SHOWN := ["inbound", "raid", "chase", "battery", "well", "shore", "bow", "walk", "follow", "hand"]      # 哪些鏡頭裡有飛機。戰艦近景沒有：戰艦是縮小的，旁邊不能有照實際大小畫的東西
 const ESCORT := "mob_rb"
 const BOMBER := "geier"
 const BIG := 1.45                # 敵機放大：戰場上的渡鴉翼展只有 7.5 公尺（和座機的比例配的），旁邊的噴火是照實際的 11.2 公尺畫，不放大看起來像玩具
 const PIVOT := {"mob_rb": Vector3(0, 1.0, 0), "geier": Vector3(0, 30.35, 0)}        # 模型的原點不在機身上，繞著機身中間轉才對
-const MIDDLE := Vector3(0, 66, -150)     # 整片空戰的中心
+const MIDDLE := Vector3(0, 66, 150)     # 整片空戰的中心
 const G := LandingFlight.G
 ## 纏鬥的五組：[第幾架噴火, 第幾架渡鴉, 是不是噴火在追]。最後兩架渡鴉一起追同一架噴火，噴火長機去咬帶頭的禿鷲
 const DUELS := [[1, 0, true], [4, 1, false], [3, 2, true], [2, 3, false], [2, 4, false]]
@@ -26,10 +27,11 @@ const CHARGE := Vector2(-1.45, -0.6)     # 對頭開火
 const LOST := -0.75              # 第二架禿鷲在這時候被打中
 const RELEASE := 3.7             # 帶頭的禿鷲投彈
 const FUSE := 1.25               # 炸彈落幾秒
-const MISS := Vector3(-11.5, 0, 5.0)     # 落在登陸艇旁邊多遠（往外海看是 +x）
+const MISS := Vector3(-11.5, 0, 5.0)     # 落在登陸艇旁邊多遠（朝著海看，右邊是 +x）
 const PLUME := 1.05              # 水柱多大
 const RACK := 3.0                # 兩枚炸彈離中間多遠
 const DITCH := 0.25              # 第三架丟掉炸彈逃走
+const ENTER := -4.0              # 噴火從這一秒開始畫：之前鏡頭還朝著海，看到海上有飛機飛來，會以為那是敵機
 const CLOSE_BY := -1.1           # 在這之前噴火編隊從鏡頭旁邊飛過，用完整模型
 const FLAMES := Vector3(0, 0.3, -1.6)    # 引擎在機身後半
 const BURSTS := [Vector2(2.7, 3.3), Vector2(4.2, 5.55)]        # 低空那架噴火開火的時間：第一次沒打中，第二次打下來
@@ -215,7 +217,7 @@ func _spitfire(curve: Callable) -> Flyer:
 	p.node.add_child(p.prop)
 	return p
 
-## 座機開機的時候就開始算，敵機還在遠遠的外海。lead＝幾秒後散開
+## 座機開機的時候就開始算，敵機還在內陸的天上。lead＝幾秒後散開
 func begin(lead: float) -> void:
 	_on = true
 	clock = -lead
@@ -235,7 +237,7 @@ func focus() -> Vector3:
 	var chase := diver.at.origin.lerp(spits[0].at.origin, 0.3 * (1.0 - smoothstep(SNAP - 0.4, SNAP + 0.3, clock)))
 	chase += diver.vel * AHEAD
 	chase.y -= 5.0 * smoothstep(3.0, 4.2, clock) * (1.0 - smoothstep(SNAP - 0.4, SNAP + 0.3, clock))      # 往下帶一點，看得到炸彈往船掉
-	var coming := _home + LandingFlight.inbound(clock, Vector3(0, -24.0 * (1.0 - smoothstep(-2.2, -0.8, clock)), 0))      # 一開始壓低一點，海平線上的船隊留在畫面裡
+	var coming := _home + LandingFlight.inbound(clock, Vector3(0, -24.0 * (1.0 - smoothstep(-2.2, -0.8, clock)), 0))      # 一開始壓低一點，沙灘和懸崖留在畫面裡，看得出是從岸上飛過來的
 	return coming.lerp(_home + MIDDLE, smoothstep(-1.5, 0.6, clock)).lerp(chase, smoothstep(0.8, 2.6, clock))
 
 func step(dt: float) -> void:
@@ -259,6 +261,9 @@ func step(dt: float) -> void:
 	if clock >= CLOSE_BY and clock - dt < CLOSE_BY:
 		_far.spit.mesh = load("res://assets/allies/spitfire_far.res")
 	spits[0].prop.rotation.z = _spin
+	spits[0].node.visible = clock >= ENTER
+	for part: String in ["spit", "hub", "disc"]:
+		(_far[part] as MultiMesh).visible_instance_count = -1 if clock >= ENTER else 0
 	_crowd()
 	if clock < LandingFlight.REJOIN:     # 之後在幾百公尺外打，蓋過去了
 		for i in 3:                      # 只有最近的幾架聽得清楚
@@ -420,7 +425,7 @@ func _charge(dt: float) -> void:
 		_streak(from, r, r.at.basis.z.slerp((spits[randi() % spits.size()].at.origin - from).normalized(), 0.6), 230.0, 0.2 * _scale(from), 26.0)
 		Gunfire.sound(from, Gunfire.AUTO)
 
-## 第二架禿鷲：攔截的時候被打中，拖著火往下翻，掉進外海
+## 第二架禿鷲：攔截的時候被打中，拖著火往下翻，掉進沙灘前面的海裡
 func _go_down(dt: float) -> void:
 	var p := bombers[1]
 	if clock < LOST:
@@ -431,7 +436,7 @@ func _go_down(dt: float) -> void:
 		return
 	var fx: Fx = landing.battle.fx
 	if clock - dt < LOST:
-		_sink = p.vel * Vector3(0.4, 1, 0.8)
+		_sink = p.vel * Vector3(0.4, 1, 0.95)
 		fx.flash(p.at.origin, 4.0, 6.0)
 		fx.splinter(p.at.origin, 8, Color(0.3, 0.31, 0.29), 12.0, 0.6)
 		Sound.i.play("xboom", 0.9, 0.9, p.at.origin)
