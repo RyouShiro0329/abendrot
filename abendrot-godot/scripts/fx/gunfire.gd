@@ -181,12 +181,6 @@ static func shell_trail(fx: Fx, p: Vector3, v: Vector3, step: float, wide := 0.2
 	tail.grow = -0.8
 	_smoke_line(fx, p, dir, step, 0.36, wide * 1.5 if wide > 0.3 else 0.27, Color(0.72, 0.7, 0.66, 0.8), 1.8 + (wide - 0.26) * 5.0, 2.0 if wide > 0.3 else 3.0)
 
-## 炸彈往下掉，每幀叫一次：一枚暗色的彈體，沒有尾焰也不發光
-static func bomb_fall(fx: Fx, p: Vector3, v: Vector3, size: float, dt: float) -> void:
-	var d := fx.dot(p, v.normalized(), size, Color(0.12, 0.12, 0.13), dt * 1.01, 2)
-	d.stretch = 2.6
-	d.fade = false
-
 ## 這種曲射武器開火長什麼樣（lob() 的 kind）：迫擊砲 mort、榴彈砲 how、海岸砲 coast、28 公分列車砲 rail。s＝單位規格表
 static func lob_style(s: Dictionary) -> String:
 	return "rail" if s.get("blast", false) else "coast" if s.get("mode", "") == "coast" else ("mort" if s.get("mode", "") == "mort" else "how")

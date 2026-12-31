@@ -29,6 +29,7 @@ const NONE := Vector2i(-1, 0)       # 沒有播（太遠、還沒到時間）
 const TUNES := {"base": "base-home", "combat": "combat", "win": "victory-return"}      # 三首都照原本的大小播，交火時也不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）
 const FALLING := 1.17                # 砲彈呼嘯聲有幾秒：落地前這麼久開始響，剛好在落地那一刻收尾
 const ENGINE := 0.85                 # 引擎聲開到最大時的音量
+const OWN_GUN := 1.08                # 座機的主砲多開這麼多（0.7 分貝）：座機的機砲調大聲之後，主砲還是要比機砲響
 const DEAF := 0.22                   # 耳朵被震聾的時候，外面的聲音剩幾成
 const REST := 2.5                    # 同一段錄音隔這麼多秒才再用（最長的爆炸聲放慢後大約這麼長）
 const ALERT_GAP := 8.0               # 同一種提示音隔這麼多秒才再響
@@ -211,9 +212,9 @@ func boom(at: Vector3, k := 1.0) -> void:
 	play("xboom", 0.85 * minf(1.5, 0.6 + k * 0.5), 1.12 / sqrt(maxf(0.6, k)), at)
 	play("thump", 0.35, 0.5 / maxf(0.5 * k, 0.1), at)
 
-## 火砲：k＝口徑大小（機砲 0.42、7.5 公分級 1、8.8 公分以上 1.35）。口徑越大越響、越低沉，重砲一定比機槍大聲
-func cannon(at: Vector3, k := 1.0) -> void:
-	play("rf", minf(1.5, 0.1 + 0.8 * k), 0.95 / sqrt(k), at)
+## 火砲：k＝口徑大小（機砲 0.42、7.5 公分級 1、8.8 公分以上 1.35）。口徑越大越響、越低沉，重砲一定比機槍大聲。own＝座機自己的主砲
+func cannon(at: Vector3, k := 1.0, own := false) -> void:
+	play("rf", minf(1.5, 0.1 + 0.8 * k) * (OWN_GUN if own else 1.0), 0.95 / sqrt(k), at)
 	play("thump", 0.3 * minf(1.6, 0.5 + 0.5 * k), 0.5 / maxf(0.35 * k, 0.1), at)
 
 ## 機槍、座機的旋轉機砲打出一發，每一發都叫（audio/autofire.gd 決定什麼時候接下一段錄音、什麼時候收）。

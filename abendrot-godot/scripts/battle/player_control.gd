@@ -700,7 +700,7 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	bloom = minf(3.4, bloom + BLOOM_SHOT)
 	if mod.muz != "flash":                 # 消焰器：開主砲不會驚動敵人
 		_noise(3.0)
-	Sound.i.cannon(m, 1.15 if s.long else 1.0)
+	Sound.i.cannon(m, 1.15 if s.long else 1.0, true)
 	s.recoil = 1.0
 	unit.recoil = 0.9 if s.long else 0.7
 	rig.shake = maxf(rig.shake, 0.36 if s.long else 0.28)

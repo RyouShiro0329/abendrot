@@ -27,6 +27,8 @@ const MIDDLE := Vector3(0, 66, 150)     # 整片空戰的中心
 const G := LandingFlight.G
 ## 纏鬥的五組：[第幾架噴火, 第幾架渡鴉, 是不是噴火在追]。最後兩架渡鴉一起追同一架噴火，噴火長機去咬帶頭的禿鷲
 const DUELS := [[1, 0, true], [4, 1, false], [3, 2, true], [2, 3, false], [2, 4, false]]
+const SHOT := LandingFlight.SHOT      # 被岸上防空砲打下來的是第幾架噴火
+const HIT_BY_FLAK := LandingFlight.HIT
 const TURNS := [2.3, 0.8]        # 每隔幾秒咬上一次、每次打幾秒
 const OPEN := 0.5                # 散開之後第幾秒開始咬
 const AIMED := 0.6               # 機頭離目標多少弧度以內才開火
@@ -42,6 +44,7 @@ const RACK := 3.0                # 兩枚炸彈離中間多遠
 const DITCH := 0.25              # 第三架丟掉炸彈逃走
 const CLOSE_BY := -1.1           # 在這之前噴火編隊從鏡頭旁邊飛過，用完整模型
 const FLAMES := Vector3(0, 0.3, -1.6)    # 引擎在機身後半
+const NOSE := Vector3(0, 0.2, 1.6)       # 噴火的引擎在機頭
 const BURSTS := [Vector2(2.7, 3.3), Vector2(4.2, 5.55)]        # 低空那架噴火開火的時間：第一次沒打中，第二次打下來
 const RATE := 0.05
 const GAP := 0.13                # 渡鴉幾秒一發：兩門 3.7 公分砲輪流打
@@ -99,6 +102,10 @@ var ravens: Array[Flyer] = []
 var spits: Array[Flyer] = []     # 第一架是長機
 var prey: CraftRun               # 禿鷲炸的是哪一艘
 var lost := -1.0                 # 第二架禿鷲被打下來之後，掉進海裡幾秒（負的＝還沒）
+var doomed := false              # 岸上的防空砲還在，會打下一架噴火
+var ours := -1.0                 # 那架噴火掉進海裡幾秒（負的＝還沒）
+var pierced := 0                 # 它起火之前中了幾發（測試用）
+var sunk := Vector3.INF          # 它掉在哪裡
 var _home := Vector3.INF         # 0 秒時座機那艘船的中心
 var _on := false
 var _reply := 0.0                # 船上的機槍下一發
@@ -121,12 +128,13 @@ var _far := {}                   # 遠的那些：哪一種零件 → 一次畫�
 func setup(owner: Landing) -> void:
 	landing = owner
 	flak = LandingFlak.new(self)
+	doomed = not flak.marksmen.is_empty()
 	visible = false
 	bombers.append(_bomber(LandingFlight.along.bind(LandingFlight.ROUTE)))
 	bombers.append(_flyer(LandingFlight.inbound.bind(LandingFlight.BOMBERS[1])))
 	bombers.append(_flyer(LandingFlight.along.bind(LandingFlight.FLEE)))
 	for i in LandingFlight.PATROL.size():
-		var flight := LandingFlight.new(true, i)
+		var flight := LandingFlight.new(true, i, Game.drop_zone if i == SHOT and doomed else -1)
 		spits.append(_spitfire(flight.at) if i == 0 else _flyer(flight.at))
 		spits[i].flight = flight
 	var unit: Unit = load("res://assets/units/%s.scn" % ESCORT).instantiate()
@@ -246,6 +254,7 @@ func begin(lead: float) -> void:
 	_on = true
 	clock = -lead
 	_home = landing.craft.position * Vector3(1, 0, 1) + Vector3(0, 0, CraftRun.CRUISE * lead)
+	flak.choose(_home + spits[SHOT].flight.at(HIT_BY_FLAK))
 	prey = landing.fire.victim
 	for p: Flyer in spits + ravens + bombers:
 		p.up = Vector3.ZERO
@@ -274,11 +283,14 @@ func step(dt: float) -> void:
 	_dt = dt
 	_spin += Allies.WHIRL * dt
 	if clock > LandingFlight.REJOIN and clock - dt <= LandingFlight.REJOIN:
-		spits[0].curve = LandingFlight.ring.bind(LandingFlight.ORBIT)
+		spits[0].curve = func(t: float) -> Vector3: return LandingFlight.ring(t - LandingFlight.COVER[1], LandingFlight.RINGS[LandingFlight.COVER[0]])
+		spits[0].up = Vector3.ZERO       # 換過去的那一刻在畫面外，直接擺成那一圈該有的坡度，不用從原本的坡度滾過去
 	_dive(dt)
 	for p: Flyer in spits + ravens + [bombers[2]]:
-		_put(p, clock)
+		if p != spits[SHOT] or not doomed or clock < HIT_BY_FLAK:
+			_put(p, clock)
 	_go_down(dt)
+	_lose(dt)
 	if clock >= DITCH and clock - dt < DITCH:      # 丟掉的炸彈：這麼遠只剩兩個小黑點
 		for side: float in [-1.0, 1.0]:
 			var egg := landing.battle.fx.dot(bombers[2].at.origin + bombers[2].at.basis * Vector3(RACK * side, -1.5, 0), bombers[2].vel, 0.9, Color(0.14, 0.14, 0.13), 3.9, 2) as Particles.Dot
@@ -328,6 +340,8 @@ func _crowd() -> void:
 	var nose := Allies.place("spitfire", "prop")
 	for i in spits.size() - 1:
 		var spit := spits[i + 1].shown
+		if i + 1 == SHOT and ours >= 0.0:      # 已經掉進海裡
+			spit = Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0, -50, 0))
 		_far.spit.set_instance_transform(i, spit)
 		_far.hub.set_instance_transform(i, spit.translated_local(nose))
 		_far.disc.set_instance_transform(i, spit.translated_local(nose).rotated_local(Vector3.BACK, _spin + i))
@@ -512,22 +526,46 @@ func _go_down(dt: float) -> void:
 	if clock < LOST:
 		_put(p, clock)
 		return
-	var fx: Fx = landing.battle.fx
-	p.vel = (LandingFlight.falling(clock + 0.05) - LandingFlight.falling(clock - 0.05)) / 0.1
-	var ahead := p.vel.normalized()
 	if clock - dt < LOST:
-		fx.flash(p.at * FLAMES, 4.0, 6.0)
-		fx.splinter(p.at.origin, 8, Color(0.3, 0.31, 0.29), 12.0, 0.6)
 		Sound.i.play("xboom", 0.9, 0.9, p.at.origin)
+	if _sink(p, LandingFlight.falling, FLAMES, LOST, 1.8, dt):
+		lost = 0.0
+		Sound.i.boom(p.at.origin, 1.2)
+
+## 中彈起火，照算好的弧線翻著掉下去，掉進海裡回傳 true。nozzle＝火從哪裡冒，since＝第幾秒中彈，plume＝水柱多大
+func _sink(p: Flyer, curve: Callable, nozzle: Vector3, since: float, plume: float, dt: float) -> bool:
+	var fx: Fx = landing.battle.fx
+	p.vel = (curve.call(clock + 0.05) - curve.call(clock - 0.05)) / 0.1
+	var ahead := p.vel.normalized()
+	if clock - dt < since:
+		fx.flash(p.at * nozzle, 4.0, 6.0)
+		fx.splinter(p.at.origin, 8, Color(0.3, 0.31, 0.29), 12.0, 0.6)
 	p.up = (p.up - ahead * p.up.dot(ahead)).normalized()
 	p.rolling = move_toward(p.rolling, -ROLLING, dt * 1.6)      # 左邊的升力先沒了，越翻越快
 	p.up = p.up.rotated(ahead, p.rolling * dt)
-	p.at = Transform3D(Basis(p.up.cross(ahead), p.up, ahead), _home + LandingFlight.falling(clock))
-	_trail(p.at * FLAMES, -ahead, 1.3, dt)
-	if p.at.origin.y < 0.6:
-		lost = 0.0
-		NavalBlast.geyser(fx, p.at.origin * Vector3(1, 0, 1), 1.8)
-		Sound.i.boom(p.at.origin, 1.2)
+	p.at = Transform3D(Basis(p.up.cross(ahead), p.up, ahead), _home + curve.call(clock))
+	_trail(p.at * nozzle, -ahead, 1.3, dt)
+	if p.at.origin.y > 0.6:
+		return false
+	NavalBlast.geyser(fx, p.at.origin * Vector3(1, 0, 1), plume)
+	return true
+
+## 第五架噴火：岬角的防空砲打中它，引擎起火，拖著火栽進沙灘前面的海裡（主人 2026-12-31：「可以讓一架噴火被打下來」）。
+## 誰打的要看得出來：曳光彈從岬角的砲口一路飛過來（battle/landing_flak.gd 的 _catch），先落在後面、越來越近，打在機身上冒火花，然後才起火
+func _lose(dt: float) -> void:
+	if not doomed or clock < HIT_BY_FLAK:
+		return
+	if ours >= 0.0:
+		ours += dt
+		return
+	var p := spits[SHOT]
+	if clock - dt < HIT_BY_FLAK:
+		Sound.i.play("xboom", 0.5, 1.0, Vector3.INF, p.at.origin.distance_to(Sound.i.listener) / 343.0)      # 一百多公尺外，照距離衰減就聽不到了；聲音晚到
+	if _sink(p, p.curve, NOSE, HIT_BY_FLAK, 1.6, dt):
+		ours = 0.0
+		sunk = p.at.origin * Vector3(1, 0, 1)
+		Sound.i.play("xboom", 0.4, 0.8, Vector3.INF, sunk.distance_to(Sound.i.listener) / 343.0)
+		Sound.i.play("spray", 0.3, 0.7, Vector3.INF, sunk.distance_to(Sound.i.listener) / 343.0 + 0.2)
 
 ## 噴火長機咬在後面開火：先一陣沒打中，第二陣打進禿鷲，先冒火花、再起火
 func _hunt(dt: float) -> void:
@@ -559,13 +597,18 @@ func _duel(dt: float) -> void:
 			continue
 		var spit := spits[DUELS[i][0]]
 		var raven := ravens[DUELS[i][1]]
-		var hunter := spit if DUELS[i][2] else raven
-		var hunted := raven if DUELS[i][2] else spit
+		if DUELS[i][0] == SHOT and doomed and clock > LandingFlight.DODGE[0] * LandingFlight.STEP:
+			if clock < LandingFlight.REJOIN:
+				continue                 # 它脫離了，沒人可打；之後長機來咬這架渡鴉
+			spit = spits[0]
+		var chasing: bool = DUELS[i][2] or spit == spits[0]
+		var hunter := spit if chasing else raven
+		var hunted := raven if chasing else spit
 		if hunter.at.basis.z.angle_to(hunted.at.origin - hunter.at.origin) > AIMED:
 			continue
 		var way := hunter.at.basis.z.slerp((hunted.at.origin - hunter.at.origin).normalized(), 0.35)      # 機槍跟著機頭，前置量不夠，都從後面過去
 		var to := hunter.at.origin + way * 100.0
-		if not DUELS[i][2]:
+		if not chasing:
 			_volley[i] = GAP
 			var from := hunter.at * hunter.muzzles[randi() % hunter.muzzles.size()]
 			_flare(from, hunter, 1.5)

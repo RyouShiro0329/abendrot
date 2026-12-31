@@ -88,7 +88,7 @@ func _one(file: String) -> bool:
 		for r: Object in bt.rockets._shells:
 			if r.by == u and not known.has(r):
 				known[r] = true
-				_note(seen, "投彈" if r.bomb > 0.0 else ("曲射" if r.big else "火箭"), frame, r.p - r.v * r.t, u, arms)
+				_note(seen, "投彈" if r.bomb else ("曲射" if r.big else "火箭"), frame, r.p - r.v * r.t, u, arms)
 	var want := {}
 	for a: Dictionary in arms:
 		want[_word(a)] = a

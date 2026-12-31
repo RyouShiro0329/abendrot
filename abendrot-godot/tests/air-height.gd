@@ -28,6 +28,8 @@ func _one(file: String) -> void:
 	var hurt := 0.0
 	var bombs := {}
 	var flat := 0.0               # 炸彈離開飛機時和飛機的水平速度差多少
+	var hung := FallingBomb.carried(u)
+	var same := true              # 掉下去的是不是就是掛著的那一顆：從掛架出來、一樣大，掛架上跟著就空了
 	for i in roundi(60.0 / DT):
 		for k in me.parts:
 			var p: Part = me.parts[k]
@@ -43,9 +45,15 @@ func _one(file: String) -> void:
 			if atan2(u.pos.y + u.fly_height - me.pos.y - 3.0, d) > LIFT:
 				steep += 1
 		for r: Object in bt.rockets._shells:
-			if r.by == u and r.bomb > 0.0 and not bombs.has(r):
+			if r.by == u and r.bomb and not bombs.has(r):
 				bombs[r] = true
 				flat = maxf(flat, absf(Vector2(r.v.x, r.v.z).length() - u.vel.length()))
+				var one := r.bomb.get_child(0) as MeshInstance3D
+				var from := (hung.global_transform * hung.get_aabb()).grow(1.5)      # 看到的時候已經飛了一兩幀
+				var size := one.global_basis.get_scale().x / hung.global_basis.get_scale().x
+				same = same and from.has_point(r.bomb.global_position) and absf(size - 1.0) < 0.01 and absf(one.get_aabb().size.z - hung.get_aabb().size.z) < 0.01
+			elif bombs.has(r) and r.t > 0.05 and r.t < 0.3:
+				same = same and not hung.visible
 	all.sort()
 	var mid := all[all.size() / 2]
 	var low := all[0]
@@ -55,5 +63,7 @@ func _one(file: String) -> void:
 	say(steep < near * 0.35, "%s 大半時間打得到" % name_, "")
 	if u.data.get("bombQ") is Array:
 		say(bombs.size() >= 2 and flat < 9.0, "%s 的炸彈帶著飛機的速度掉下去" % name_, "%d 枚，離機時和飛機差 %.1f 公尺／秒" % [bombs.size(), flat])
+		say(same and bombs.size() >= 2, "%s 掉下去的就是掛著的那一顆" % name_, "")
+		bombs.clear()
 	raid.squad.members.duplicate().map(func(x: Unit) -> void: bt.ai.withdraw(x))
 	await wait(3)

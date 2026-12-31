@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plan as P
 import rails as RL
 import gunsite as GS
+import coastsite as CS
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'map', P.KEY)
 os.makedirs(OUT, exist_ok=True)
@@ -249,6 +250,8 @@ ad = P.AT_DITCH; az = band_z(ad['x'], ad['band'], ad['off'])
 d_at = np.hypot(np.maximum(np.abs(X - ad['x']) - ad['half'], 0), Z - az)
 h = h - 1.6 * sm(4.2, 1.2, d_at)
 at_ditch = d_at < 4.2
+# 海岸砲台、觀測所的交通壕與門前的壕溝（coastsite.py）
+for st_ in CS.SITES: h = st_.dig(h, X, Z, sm, on_way)
 
 # ================= 地表種類與顏色 =================
 # 種類編號照舊：0 草、1 田、2 沙、3 海、4 河與淺水、5 路、6 鐵道、7 混凝土、8 小徑與壕、9 鎮上鋪石、10 卵石、11 林地
@@ -853,6 +856,14 @@ repaint((np.abs(X - ox_) < 50 + 3 * yard_n) & (Z > oz_ + 16) & (Z < oz_ + 88 + 3
 # 列車砲陣地：轉車台圓盤與卸貨坪是混凝土，台車與車輛走的地方是碎石（主人 2026-12-27：混凝土上不該長草；圓盤原本只是蓋在草地上的網格，草從底下穿出來）
 gs_con, gs_grav, gs_turf = GSITE.ground(X, Z)
 repaint(gs_turf & (T == 1), (124, 140, 84)); repaint(gs_grav & (d_road > w_road + 1), (146, 139, 120), 10); repaint(gs_con, (146, 142, 132), 7)
+
+# 海岸砲台與觀測所的配套建築（coastsite.py）：排在最後，前面各物件的序號才不會變；長在陣地裡的樹和樹籬拿掉
+CLEAR = [q_ for st_ in CS.SITES for q_ in st_.clear()]
+def in_site(e): return str(e.get('model', '')).startswith('flora/') or e.get('kind') == 'hedge'
+props[:] = [e for e in props if not (in_site(e) and any(math.hypot(px_ - a_, pz_ - b_) < r_ + (2 if e.get('seg') else 1) for a_, b_, r_ in CLEAR for px_, pz_ in ([(e['x'], e['z'])] if not e.get('seg') else [e['seg'][:2], (e['x'], e['z']), e['seg'][2:]])))]
+for st_ in CS.SITES:
+    st_.props(thing, hgt); in_, earth_, grav_ = st_.ground(X, Z, yard_n); off_way = d_road > w_road + .5
+    repaint(in_ & (T == 1), (124, 140, 84)); repaint(grav_ & off_way, (146, 139, 120), 10); repaint(earth_ & off_way, (112, 95, 70), 8)
 
 # ================= 邏輯檢查：東西有沒有擺在不該擺的地面上 =================
 odd = list(wall_gaps)

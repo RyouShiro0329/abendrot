@@ -4,9 +4,12 @@ extends RefCounted
 ## 射擊指揮所（算彈所，藏在四門砲正中央）還在：射得到座機的幾門等大家都裝好、對準了才一起齊射。
 ##   它不必自己看得到座機（主人 2026-12-29：「讓他不用真的看到就好了 改為只要他存在就有效果」）：任何敵人正看著座機，它就用回報來的位置算出準的諸元。
 ##   沒有人看著的時候，砲兵手上只剩最後一次通報的座標，打在附近（和其他砲兵一樣）。
+## 每門砲靠比較近的那一座彈藥庫供彈（地圖物件資料的 hit＝「岸砲彈藥…」，配置在 tools/map/coastsite.py）；庫房炸掉，那幾門只剩掩蔽部裡的待發彈，裝填慢 SCARCE 倍。
 ## 射擊指揮所沒了：各打各的，觀測單位的修正也沒有人替它們換算諸元，所以又散又慢（gunnery.gd：散布 3 倍、一律照普通通報的間隔）。
 
 const POST := "fcp"
+const AMMO := "岸砲彈藥"
+const SCARCE := 1.6               # 和列車砲、砲兵陣地少了彈藥庫的時候一樣（rail_gun.gd、theater.gd）
 const PATIENCE := 8.0             # 第一門就緒以後，最多再等其他門幾秒：剛收到座標時，有的砲要轉大半個射界（裝填機構壞掉的那一門不等）
 const RIPPLE := 0.3               # 齊射時一門接著一門，差幾秒
 const LATE := 6.0                 # 下令之後一直對不準（座機跑出射界）的，過這麼久就算了
@@ -15,6 +18,8 @@ const FRESH := 0.8                # 遠處的砲幾幀才算一次（enemy_ai.gd
 var ai: EnemyAI
 var salvos := 0                   # 齊射過幾次
 var pace := 1.0                   # 這一輪大家共用的裝填長短，下一輪才會同時裝好
+var lost := {}                    # 已經打掉的設施（theater.gd 設定）
+var _store := {}                  # 砲 → 供彈給它的彈藥庫
 var _led := false
 var _tick := 0.0
 var _guns := {}                   # 射得到座機的砲 → {at 最近一次回報的時間, left 還要裝幾秒, since 什麼時候就緒（-1＝還沒）}
@@ -27,6 +32,26 @@ func led() -> bool:
 ## 海岸砲打得準不準：指揮所還在，而且現在有任何敵人看著座機
 func exact() -> bool:
 	return _led and (ai.contact.live() or ai.spotting.on())
+
+## 供彈給這門砲的彈藥庫叫什麼（最近的那一座；地圖上沒有就是空字串）
+func store(u: Unit) -> String:
+	if not _store.has(u):
+		var near := INF
+		_store[u] = ""
+		for p: Dictionary in ai.map.prop_info:
+			var d := Vector2(p.x - u.pos.x, p.z - u.pos.z).length()
+			if str(p.get("hit", "")).begins_with(AMMO) and d < near:
+				near = d
+				_store[u] = str(p.hit)
+	return _store[u]
+
+## 裝填要多等幾倍
+func feed(u: Unit) -> float:
+	return SCARCE if lost.has(store(u)) else 1.0
+
+## 還有沒有砲靠這一座供彈
+func fed_by(what: String) -> bool:
+	return ai.combat.units.any(func(u: Unit) -> bool: return _gun(u) and store(u) == what)
 
 ## 這一門現在射得到座機；left＝還要裝幾秒，ready＝裝好也對準了。回傳可不可以擊發
 func may_fire(u: Unit, left: float, ready: bool) -> bool:

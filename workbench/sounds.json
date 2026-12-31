@@ -9,7 +9,7 @@
   {"id": "tree", "cat": "scene", "name": "樹倒下", "when": "樹被打斷或撞倒", "scene": "tree", "keys": ["crack_", "timber"], "far": true, "now": "您選的甲：樹幹裂開、樹冠著地"},
 
   {"id": "gun", "cat": "fire", "name": "座機主砲", "when": "75 公厘砲開火", "scene": "gun", "keys": ["rf_", "thump"], "now": "錄音"},
-  {"id": "fight", "cat": "fire", "name": "戰鬥時的音樂和機砲", "when": "一小段戰鬥，遊戲實際的聲音，第 3 秒開始連射", "scene": "fight", "mix": true, "hot": 3.4, "done": 1, "now": "機砲一發一發聽得清楚，打幾發響幾發，停火就收；音樂照原本的大小，交火時不變小"},
+  {"id": "fight", "cat": "fire", "name": "座機機砲的音量", "when": "一小段戰鬥，遊戲實際的聲音連音樂一起，第 3 秒開始連射", "scene": "fight", "mix": true, "hot": 3.4, "done": 2, "now": "您選的甲：調大一點，連射和戰場音樂差不多大"},
   {"id": "gat", "cat": "fire", "name": "旋轉機砲", "when": "左臂機砲連射", "scene": "gat", "keys": ["mgP"], "now": "您選的錄音，2026-12-28 調大聲（以前被音樂蓋掉）"},
   {"id": "mg", "cat": "fire", "name": "敵方 MG 42", "when": "沙包機槍、碉堡機槍連射", "scene": "mg", "keys": ["mgE"], "far": true, "now": "您指定維持的電子音"},
   {"id": "foegun", "cat": "fire", "name": "敵方大口徑砲", "when": "8.8 公分砲開火", "scene": "foegun", "keys": ["rf_", "thump"], "far": true, "now": "錄音，口徑越大越響"},

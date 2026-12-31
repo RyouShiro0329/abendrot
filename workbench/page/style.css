@@ -59,7 +59,7 @@ input[type=text]{width:100%;min-height:46px;font:16px/1.4 "Noto Sans TC",sans-se
 .row.bare{grid-template-columns:1fr auto;padding:10px 12px}.way ul{margin:0;padding-left:1.2em}.way li{margin:4px 0;max-width:66ch}
 .script{display:grid;gap:8px}.say{background:var(--pan);border:2px solid var(--line);padding:8px 12px}.say p{margin:0;overflow-wrap:anywhere}.say b,.say i,.say em,.say .zh{font-family:px,"Noto Sans TC",sans-serif;font-weight:400;font-style:normal}
 .who{display:grid;grid-template-columns:28px 1fr auto;align-items:baseline;color:var(--dim)}.who i{color:var(--gold)}.say .zh{font-size:20px;line-height:1.35;margin:2px 0}.say em{font-size:15px;color:var(--old)}.say em.form{color:var(--dim)}.say em.own{color:var(--red)}
-.ask{border:2px solid var(--gold);padding:10px 12px;margin:10px 0}
+.ask{white-space:pre-line;border:2px solid var(--gold);padding:10px 12px;margin:10px 0}
 #send{padding-top:16px}.gobtn{background:var(--ink);border-color:var(--ink);color:#1d1610}
 #sendList ul{margin:0;padding-left:1.2em}#sendList li{margin:4px 0;overflow-wrap:anywhere}
 @media(min-width:760px){.rows{grid-template-columns:1fr 1fr}main{padding-inline:24px}.film,#stage{margin-inline:0}.foot{margin-inline:-24px;padding-inline:24px}.chips{margin-inline:-24px;padding-inline:24px}

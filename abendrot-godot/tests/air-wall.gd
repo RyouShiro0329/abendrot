@@ -67,8 +67,8 @@ func cases() -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = load(path)
 		bt.map.add_child(mi)
-		mi.global_position = Vector3(HOME.x, base, HOME.y)
 		var info: Dictionary = (some[path] as Dictionary).duplicate()
+		mi.global_position = Vector3(HOME.x, base - float(info.get("sunk", 0.0)), HOME.y)      # 海岸砲台的配套建築坐在壕底，地面在它底部上面 1.6 公尺
 		info.x = HOME.x
 		info.z = HOME.y
 		bt.map._grid = {}

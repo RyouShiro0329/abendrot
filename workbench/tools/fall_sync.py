@@ -16,7 +16,7 @@ def level(x, n):                             # 每一格多響（前後三格平
 
 for it in json.loads((OUT / 'look.json').read_text()):
     log = json.loads((REC / f"{it['scene']}.json").read_text()) if (REC / f"{it['scene']}.json").exists() else {}
-    if 'stir' not in log: continue
+    if 'stir' not in log or it.get('solo'): continue      # 只有新版的沒有舊版可以扣
     mp4 = OUT / f"v/look_{it['id']}_new.mp4"; n = log['to'] - log['from']; stir = np.zeros(n); was = json.loads((OLD / f"{it['scene']}.json").read_text())
     for t, v in log['stir']: stir[min(n - 1, round(t * FPS))] = v
     get = lambda *a: subprocess.run(['ffmpeg', '-v', 'error', '-i', str(mp4), *a, '-'], capture_output=True, check=True).stdout

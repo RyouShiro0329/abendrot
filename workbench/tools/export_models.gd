@@ -62,10 +62,13 @@ func _run(only: Array) -> void:
 	quit()
 
 # ---- 場景物件：資料夾、放在哪一組 ----
-const SCENERY := [["flora", "植物"], ["houses", "房屋"], ["manor", "莊園"], ["railway", "鐵路"], ["obstacles", "障礙物"], ["gunsite", "砲兵陣地"], ["turntable", "轉車台"], ["boats", "船艦"], ["ships", "船艦"], ["allies", "盟軍"]]
+const SCENERY := [["flora", "植物"], ["houses", "房屋"], ["manor", "莊園"], ["railway", "鐵路"], ["obstacles", "障礙物"], ["gunsite", "砲兵陣地"], ["turntable", "轉車台"], ["battery", "海岸砲台"], ["boats", "船艦"], ["ships", "船艦"], ["allies", "盟軍"]]
 const SKIP := ["grass"]
 const FLEET := [["bismarck", "俾斯麥號（參戰版）"], ["rodney", "羅德尼號（參戰版）"], ["nevada", "內華達號（參戰版）"], ["belfast", "貝爾法斯特號（完整版）"], ["bayfield", "貝菲爾德號（完整版）"], ["lst", "戰車登陸艦（完整版）"]]
 const NAMES := {"apple": "蘋果樹", "bush": "灌木", "grove": "樹叢", "hedge": "樹籬", "hedge_oak": "長橡樹的樹籬", "hedge_s": "短樹籬", "oak": "橡樹", "poplar": "白楊", "barn": "穀倉", "church": "教堂", "cottage": "農舍", "house": "民房", "longhouse": "長屋", "ruin": "房屋廢墟", "stone_wall": "石牆", "windmill": "風車", "fountain": "噴泉", "staff_car": "指揮車", "truck": "卡車", "ammo_bunker": "彈藥庫", "bridge_side": "鐵路橋側梁", "buffer_stop": "軌道止擋", "causeway_rail": "堤道護欄", "crates": "木箱", "gate_pillar": "門柱", "goods_shed": "貨倉", "platform": "月台", "rail_track": "鐵軌", "signal": "號誌桿", "station": "車站", "wagon_box": "棚車", "wagon_flat": "平車", "water_tower": "水塔", "at_wall": "反戰車牆", "belgian_gate": "比利時門", "dragon_tooth": "龍齒", "hedgehog": "捷克刺蝟", "mine_sign": "地雷警告牌", "ramp": "斜木架", "stake": "木樁", "stake_mine": "綁地雷的木樁", "wire": "鐵絲網", "camo_net": "偽裝網", "charge_cart": "藥包車", "charge_magazine": "藥包庫", "drive_house": "驅動機房", "fire_control": "射控所", "jib_crane": "旋臂吊車", "lamp_post": "燈柱", "magazine_ruin": "彈藥庫殘骸", "sandbags": "沙包", "shell_cart": "砲彈車", "shell_magazine": "砲彈庫", "spare_barrel": "備用砲管", "bridge": "轉車台橋面", "lcm_hull": "登陸艇艇身", "lcm_ramp": "登陸艇跳板", "lcm_sled": "登陸艇滑橇", "lcm_wreck": "登陸艇殘骸", "ship_bismarck": "俾斯麥號戰艦", "ship_rodney": "羅德尼號戰艦", "ship_nevada": "內華達號戰艦", "convoy_transport": "遠景：攻擊運輸艦（貝菲爾德號）", "convoy_lst": "遠景：戰車登陸艦 LST", "convoy_cruiser": "遠景：巡洋艦貝爾法斯特號",
+	"ammo_607": "岸砲彈藥庫", "shelter_622": "雙班掩蔽部", "shelter_twin": "砲員掩蔽部", "power_183": "岸砲發電掩體", "kitchen_645": "廚房掩體", "water_646": "水站", "light_277": "探照燈車庫", "light_stand": "探照燈平台",
+	"light_base": "探照燈燈座", "light_drum": "探照燈燈筒", "radio_room": "無線電室", "engine_283": "小發電掩體", "range_post": "測距儀基座", "range_tube": "測距儀", "water_cask": "木造水塔", "shell_stack": "待發彈堆", "cable_well": "電纜接線井",
+	"door_net": "偽裝網", "trench": "壕壁",
 	"sherman_wreck": "雪曼戰車殘骸", "churchill_wreck": "邱吉爾戰車殘骸"}
 
 ## 檔名 → 中文名；_a、_b、_c 是同一種的不同樣子
@@ -76,7 +79,8 @@ func _title(file: String) -> String:
 	return "%s %s" % [NAMES.get(file.left(-2), file.left(-2)), ["甲", "乙", "丙"][i]] if i >= 0 else file
 
 func _prop(group: Array, name: String, mesh: ArrayMesh) -> Dictionary:
-	var pieces: Array[Array] = [[name, mesh, Transform3D.IDENTITY]]
+	# 海岸砲台的建築門朝 -z，和單位相反：轉過來，一打開就看到門面，不是背後的土坡
+	var pieces: Array[Array] = [[name, mesh, Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if group[0] == "battery" else Transform3D.IDENTITY]]
 	if Battleship.CLASSES.has(name):         # 戰艦的主砲塔、砲管是分開的模型：照遊戲裡的位置組回去
 		var ship := Battleship.new(name)
 		pieces = ship.parts()

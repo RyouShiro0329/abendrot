@@ -223,7 +223,7 @@ func _watch(file: String, chase: bool) -> Dictionary:
 		for r: Object in bt.rockets._shells:
 			if r.by == u and not known.has(r):
 				known[r] = true
-				if r.bomb > 0.0: out.bombs += 1
+				if r.bomb: out.bombs += 1
 				else: out.rockets.append(was[1])
 		for s: Object in bt.shots._shots:
 			if s.by == u and not known.has(s):

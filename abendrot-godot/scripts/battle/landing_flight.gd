@@ -23,8 +23,8 @@ const ROUTE := [[-9.0, Vector3(-288.6, 90, 623.9)], [-1.0, Vector3(-64.6, 90, 24
 	[7.6, Vector3(-174, 58, 47)], [8.6, Vector3(-195, 89, 13)], [9.8, Vector3(-186, 113, -43)], [11.0, Vector3(-132, 110, -88)], [12.2, Vector3(-55, 84, -112)]]
 const LAG := 0.62
 const HIGHER := Vector3(0, 2.0, 0)       # 噴火比禿鷲的航線高一點，不會吃到它的尾流
-const REJOIN := 12.0             # 打完那一架，從這一秒開始在船隊上空盤旋（這時鏡頭看著岸上）
-const ORBIT := [Vector3(0, 74, -70), Vector3(52, 4, 0), Vector3(0, 6, 40), 1.1, 0.0, 1]
+const REJOIN := 12.0             # 打完那一架，從這一秒開始回頭加入纏鬥（這時鏡頭看著岸上，換過去的那一刻在畫面外）
+const COVER := [1, 1.65]         # 加入哪一圈、晚幾秒：咬住原本在追第五架噴火的那架渡鴉
 ## 第三架禿鷲被衝散，丟掉炸彈掉頭往內陸逃
 const FLEE := [[-9.0, Vector3(-281.2, 88, 644.6)], [-0.5, Vector3(-43.2, 88, 245.1)], [0.5, Vector3(-12, 87, 204)], [1.6, Vector3(34, 88, 196)], [2.7, Vector3(78, 94, 224)], [4.0, Vector3(102, 102, 292)], [6.0, Vector3(118, 112, 410)], [9.0, Vector3(130, 122, 590)]]
 ## 第二架禿鷲被對頭衝過來的噴火打中（第 LOST 秒），起火、往左側翻，斜斜栽進海裡：[往前的速度每秒掉幾成, 往左偏多快, 往下掉多快]
@@ -40,6 +40,17 @@ const RINGS := [
 ## 每一架進哪一圈、晚幾秒（0＝被追的那一架）。順序同 PATROL、ESCORT；噴火長機不進圈，去咬帶頭的禿鷲
 const PATROL_RING := [[-1, 0.0], [0, 0.80], [3, 0.0], [2, 0.95], [1, 0.0]]
 const ESCORT_RING := [[0, 0.0], [1, 0.85], [2, 0.0], [3, 0.80], [3, 1.55]]
+## 第五架噴火被岸上的防空砲打下來（主人 2026-12-31：「可以讓一架噴火被打下來」）：被渡鴉咬著甩不掉，脫離纏鬥往岸上壓低，貼著懸崖繞出來時從岬角的防空砲前面經過，
+## 第 HIT 秒中彈起火，PLUNGE 秒後栽進沙灘前面的海裡。這時候鏡頭正看著岬角（battery）。三個登陸點鏡頭朝的方向不一樣，各飛一條（東段、中段、西段）。
+## DODGE：[從第幾個點開始離開圈, 三個登陸點各一條]，格式同 SCATTER。數字是 tools/plan_loss.py 算的：全程在畫面裡、不靠近別的飛機、不急轉、掉在海上又離船夠遠。改了圈、鏡頭、岸砲開火的時間就要重算
+const SHOT := 4
+const HIT := 8.9
+const PLUNGE := 1.9
+const DODGE := [9, [
+	[-73, 95, 190, -71, 84, 215, -81, 67, 233, -101, 49, 240, -124, 37, 233, -145, 33, 218, -158, 35, 193, -157, 38, 163, -142, 40, 138, -119, 39, 125, -90, 33, 125],
+	[-56, 106, 189, -38, 109, 209, -30, 99, 233, -33, 79, 251, -48, 57, 258, -68, 40, 254, -92, 33, 241, -117, 33, 223, -128, 36, 199, -125, 34, 171, -116, 29, 148],
+	[-66, 101, 182, -51, 92, 204, -51, 73, 224, -63, 53, 236, -85, 37, 238, -110, 31, 232, -142, 35, 220, -166, 40, 196, -175, 37, 172, -170, 32, 145, -153, 35, 123],
+]]
 ## 散開之後怎麼繞進圈裡：每 STEP 秒一個點（x, y, z, x, y, z…），前面照編隊、後面照圈，用 B 樣條連成一條，速度和轉彎都不會突然變。
 ## 數字是 tools/plan_dogfight.py 算出來的：全部飛機兩兩不靠近、不急轉、不忽快忽慢。改了編隊、圈、ROUTE 就要重算
 const STEP := 0.5
@@ -61,14 +72,31 @@ const SCATTER_FOE := [
 
 var _own := true
 var _who := 0
+var _dodge := []                 # 會被打下來的那一架：脫離纏鬥之後的點
 var _knots := {}                 # 算過的控制點
 
-func _init(own: bool, who: int) -> void:
+## zone＝在哪個登陸點（0 東段、1 中段、2 西段）：會被防空砲打下來的那一架才要給，沒給就一直纏鬥下去
+func _init(own: bool, who: int, zone := -1) -> void:
 	_own = own
 	_who = who
+	if zone >= 0:
+		_dodge = DODGE[1][zone]
 
 ## 第 t 秒在哪裡
 func at(t: float) -> Vector3:
+	return _sink(t) if not _dodge.is_empty() and t > HIT else _path(t)
+
+## 中彈之後：往前的速度慢慢掉，越掉越快，PLUNGE 秒剛好碰到海面
+func _sink(t: float) -> Vector3:
+	const D := 0.02
+	var from := _path(HIT)
+	var way := (_path(HIT + D) - _path(HIT - D)) / (2.0 * D)
+	var drop := func(s: float) -> float: return s * s * s / (s + 1.0)
+	var glide := func(s: float) -> float: return (1.0 - exp(-FALLING[0] * s)) / FALLING[0]
+	var sink: float = (from.y + way.y * glide.call(PLUNGE)) / drop.call(PLUNGE)
+	return from + way * glide.call(t - HIT) + Vector3.DOWN * sink * drop.call(t - HIT)
+
+func _path(t: float) -> Vector3:
 	var k := floori(t / STEP)
 	var u := t / STEP - k
 	var flown := (_knot(k - 1) * (1.0 - u) ** 3 + _knot(k) * (3.0 * u ** 3 - 6.0 * u * u + 4.0) + _knot(k + 1) * (-3.0 * u ** 3 + 3.0 * u * u + 3.0 * u + 1.0) + _knot(k + 2) * u ** 3) / 6.0
@@ -80,7 +108,10 @@ func _knot(k: int) -> Vector3:
 		var n := k - roundi(BREAK[0 if _own else 1] / STEP) - 1
 		var turns: Array = (SCATTER if _own else SCATTER_FOE)[_who]
 		var ring_of: Array = (PATROL_RING if _own else ESCORT_RING)[_who]
-		if n < 0:
+		var d: int = k - DODGE[0]
+		if d >= 0 and d * 3 < _dodge.size():
+			_knots[k] = Vector3(_dodge[d * 3], _dodge[d * 3 + 1], _dodge[d * 3 + 2])
+		elif n < 0:
 			_knots[k] = slot(along(t, CLIMB), CLIMB[-1][1] - CLIMB[-5][1], PATROL[_who]) if _own else inbound(t, ESCORT[_who])
 		elif n * 3 < turns.size():
 			_knots[k] = Vector3(turns[n * 3], turns[n * 3 + 1], turns[n * 3 + 2])
@@ -122,7 +153,7 @@ static func along(t: float, path: Array) -> Vector3:
 	var to: Vector3 = path[i + 1][1]
 	return from * (2.0 * u ** 3 - 3.0 * u * u + 1.0) + slope.call(i) * span * (u ** 3 - 2.0 * u * u + u) + to * (3.0 * u * u - 2.0 * u ** 3) + slope.call(i + 1) * span * (u ** 3 - u * u)
 
-## 繞圈、八字的航線（RINGS、ORBIT 裡的那六個數字）
+## 繞圈、八字的航線（RINGS 裡的那六個數字）
 static func ring(t: float, q: Array) -> Vector3:
 	var a: float = t * q[3] + q[4]
 	return q[0] + q[1] * cos(a) + q[2] * sin(a * q[5])

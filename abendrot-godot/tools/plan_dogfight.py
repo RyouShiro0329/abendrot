@@ -17,7 +17,7 @@ def const(name):
         return ast.literal_eval(n)
     return value(tree)
 
-INBOUND, BOMBERS, ESCORT, PATROL, CLIMB, ROUTE, FLEE, ORBIT, RINGS = (const(n) for n in ('INBOUND', 'BOMBERS', 'ESCORT', 'PATROL', 'CLIMB', 'ROUTE', 'FLEE', 'ORBIT', 'RINGS'))
+INBOUND, BOMBERS, ESCORT, PATROL, CLIMB, ROUTE, FLEE, RINGS = (const(n) for n in ('INBOUND', 'BOMBERS', 'ESCORT', 'PATROL', 'CLIMB', 'ROUTE', 'FLEE', 'RINGS'))
 LAG, HIGHER, REJOIN, STEP, BREAK, OWN_RING, FOE_RING, LOST = (const(n) for n in ('LAG', 'HIGHER', 'REJOIN', 'STEP', 'BREAK', 'PATROL_RING', 'ESCORT_RING', 'LOST'))
 JOIN = 3.5                                     # 第幾秒進到圈裡
 SPREAD = {'own': [None, (32, 4, 6), (-32, 4, 6), (62, 0, 12), (-62, 0, 12)], 'foe': [(-72, 14, -34), (72, 14, -34), (-44, 40, -10), (44, 40, -10), (0, 34, -46)]}      # 第 MEET 秒要展開成什麼樣：格式同 PATROL、ESCORT（往後是正的）
@@ -62,8 +62,7 @@ def falling(t):
     return p + w * (1 - math.exp(-d[0] * s)) / d[0] + side * d[1] * grip - vec(0, 1, 0) * d[2] * s * grip
 A = torch.arange(-3.6, 5.2, .1, dtype=D); B = torch.arange(5.0, 44, .12, dtype=D); AWAY = vec(0, -900, 0)
 others = {'禿鷲一': torch.stack([along(float(t), ROUTE) for t in A]), '禿鷲二': torch.stack([falling(float(t)) for t in A]), '禿鷲三': torch.stack([along(float(t), FLEE) for t in A])}
-def orbit(t): a = t * ORBIT[3] + ORBIT[4]; return ORBIT[0] + ORBIT[1] * math.cos(a) + ORBIT[2] * math.sin(a * ORBIT[5])
-after = {'禿鷲一': torch.stack([along(float(t), ROUTE) if t < 5.7 else AWAY for t in B]), ('own', 0): torch.stack([tail(float(t)) if t < REJOIN else orbit(float(t)) for t in B])}
+after = {'禿鷲一': torch.stack([along(float(t), ROUTE) if t < 5.7 else AWAY for t in B]), ('own', 0): torch.stack([tail(float(t)) if t < REJOIN else AWAY * 2 for t in B])}      # REJOIN 之後長機咬進第二個圈（COVER），不靠近別的飛機由 tests/landing-scene.gd 的 --case=raid 檢查
 
 def pairs(where, limit, weight, times, seen):
     bad = 0

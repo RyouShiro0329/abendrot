@@ -192,6 +192,11 @@ for P in ride fire recon; do one_case 列車砲$P rail-gun --part=$P --nocine --
 wait
 for P in place walk hit; do one_case 列車砲陣地$P gun-site --part=$P --nocine --at=60,760 --grace=999 --allopt & done
 wait
+for K in 0 1 2; do one_case 海岸砲台與觀測所place$K coast-site --part=place --site=$K --nocine --at=-440,-600 --grace=999 --calm --allopt & done
+wait
+for K in 0 1 2; do one_case 海岸砲台與觀測所walk$K coast-site --part=walk --site=$K --nocine --at=-440,-600 --grace=999 --calm --allopt & done
+one_case 海岸砲台與觀測所hit coast-site --part=hit --site=0 --nocine --at=-440,-600 --grace=999 --calm --allopt &
+wait
 one_case 遠處掩體 far-cover --nocine --at=-400,400 --grace=99 --calm --nofoes &
 one_case 天賦與改裝 upgrades --nocine --at=-400,400 --grace=99 --calm &
 one_case 座機維修 repair --nocine --at=-400,400 --grace=999 --calm --allopt &

@@ -405,6 +405,8 @@ func _step(r: Ruin, dt: float) -> bool:
 		var c: Array = r.charges.pop_front()
 		if fx:
 			fx.boom(c[0], c[1])
+		if r.sound and r.charges.is_empty():
+			r.sound.last_bang()
 	for p in r.pieces:
 		if p.still:
 			continue

@@ -91,7 +91,12 @@ func _models(only := {}) -> int:
 		var off := b.decode_u32(w)
 		w += 8
 		if only.is_empty() or only.has(key):
-			ResourceSaver.save(RollMesh.add(MeshIO.mesh(b, off, false), key), "res://assets/models/%s.res" % key, ResourceSaver.FLAG_COMPRESS)
+			var mesh := RollMesh.add(MeshIO.mesh(b, off, false), key)
+			var parts := BombMesh.split(mesh, key) if BombMesh.SPEC.has(key) else []
+			if not parts.is_empty():           # 炸彈和機身連在一起的：拆成兩個網格
+				mesh = parts[0]
+				ResourceSaver.save(parts[1], "res://assets/models/%s.res" % BombMesh.SPEC[key][0], ResourceSaver.FLAG_COMPRESS)
+			ResourceSaver.save(mesh, "res://assets/models/%s.res" % key, ResourceSaver.FLAG_COMPRESS)
 	return n if only.is_empty() else only.size()
 
 # 把資料裡的 {"$n":編號} 換成節點路徑，三個數字的陣列換成 Vector3
@@ -172,6 +177,7 @@ func _unit(name: String) -> void:
 		nodes.append(n)
 		paths.append(root.get_path_to(n))
 	root.set("data", _fix(j.data, paths))
+	BombMesh.hang(root)
 	var ps := PackedScene.new()
 	ps.pack(root)
 	ResourceSaver.save(ps, "res://assets/units/%s.scn" % name, ResourceSaver.FLAG_COMPRESS)

@@ -77,9 +77,11 @@ func _bombs() -> void:
 	var before := _sum()
 	var u := _plane("geier", 24.0, 14.0)
 	await wait(2)
-	var spots: Array = bt.ai.air._drop(u, bt.player.pos, 1.5, 7.0, 55.0, 0.45)
+	var spots: Array = bt.ai.air._drop(u, bt.player.pos, 1.5, 7.0, 55.0)
 	bt.combat.kill(u, false)               # 炸彈才剛離開掛架，飛機就被打掉
 	var out: int = bt.rockets._shells.filter(func(s: Object) -> bool: return s.by == u).size()
 	await seconds(4.0)
 	var left: int = bt.rockets._shells.filter(func(s: Object) -> bool: return s.by == u).size()
+	var stuck: int = bt.rockets.world.find_children("*", "FallingBomb", true, false).size()
+	say(stuck == 0, "炸彈落地後模型有收掉", "還留著 %d 枚" % stuck)
 	say(spots.size() == 2 and out == 2 and left == 0 and before - _sum() > 20.0 and _away() < 6.0, "投完彈才被打下來，炸彈照樣炸到原地不動的座機", "%d 枚，傷害 %.0f，座機離原地 %.1f 公尺" % [out, before - _sum(), _away()])

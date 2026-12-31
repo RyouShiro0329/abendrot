@@ -108,14 +108,14 @@ static func _foe(u: Unit, s: Dictionary, main: Array, out: Array[Dictionary]) ->
 ## 飛機（ai/air.gd）
 static func _plane(u: Unit, s: Dictionary, out: Array[Dictionary]) -> void:
 	if u.kind == "b":
-		_put(out, _racks(u), AirAI.BOMB, {"kind": "bomb", "rest": 5.0, "first": 1.0, "size": 0.45})
+		_put(out, _racks(u), AirAI.BOMB, {"kind": "bomb", "rest": 5.0, "first": 1.0})
 	elif str(s.get("mode", "")) == "dive":
 		_put(out, (u.data.muzP as Dictionary).values(), {"kind": "burst", "gap": AirAI.DIVE.gap / 2.0, "count": 6, "rest": 3.0, "tier": Gunfire.tier(AirAI.DIVE.dmg, true)})
 	else:
 		var k: Dictionary = AirAI.HELI["v" if u.kind == "v" else "th"]
 		_put(out, u.data.muzQ if u.data.get("muzQ") is Array else [u.data.get("muz")], {"kind": "burst", "gap": k.gap, "count": k.burst, "rest": (float(k.rest[0]) + float(k.rest[1])) / 2.0, "tier": Gunfire.tier(float(AirAI.bite(u).dmg), false)})
 		if k.bombs:
-			_put(out, _racks(u), AirAI.BOMB, {"kind": "bomb", "rest": 6.0, "first": 3.0, "size": 0.3})
+			_put(out, _racks(u), AirAI.BOMB, {"kind": "bomb", "rest": 6.0, "first": 3.0})
 		if u.data.get("muzP") is Dictionary:
 			_put(out, (u.data.muzP as Dictionary).values(), AirAI.PODS, {"kind": "salvo", "rest": 7.0, "first": 2.6})
 
