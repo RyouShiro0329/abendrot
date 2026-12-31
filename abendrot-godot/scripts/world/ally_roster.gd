@@ -89,7 +89,7 @@ static func _kit(file: String) -> Unit:
 		u.data.merge({"sp": {"mv": "trk", "v": facts.speed}, "tur": u.get_path_to(nodes.tur), "arm": u.get_path_to(gun), "hp": facts.hp}, true)
 		u.data.arms = [{"kind": "gun", "gap": facts.reload, "tier": Gunfire.MEDIUM, "muz": [_muzzle(u, gun, Vector3(0, 0, gun.mesh.get_aabb().end.z))]}]
 	elif file == "spitfire":
-		u.data.merge({"air": true, "bodyH": SKY, "props": [u.get_path_to(nodes.prop)]}, true)
+		u.data.merge({"air": true, "bodyH": SKY, "airscrews": [u.get_path_to(nodes.prop)]}, true)
 		var guns := {}
 		for list: Array in [LandingRaid.CANNON, LandingRaid.BROWNING]:
 			guns[list] = list.map(func(at: Vector3) -> NodePath: return _muzzle(u, nodes.hull, at))
@@ -115,7 +115,7 @@ static func _plane(file: String) -> Unit:
 		var key := "prop%d" % i
 		props.append(u.get_path_to(_put(rig, load("res://assets/models/%s.res" % k.prop), key, k.props[i])))
 		_part(u, key, "螺旋槳" if k.props.size() == 1 else (PROPS[i] if k.props.size() == 4 else ["右螺旋槳", "左螺旋槳"][i]))
-	u.data.props = props
+	u.data.airscrews = props
 	if set[0] == "bomb":
 		u.data.bombFile = "xb_bomb"
 		u.data.arms = [{"kind": "bomb", "gap": Support.BOMB.gap, "count": Support.BOMB.count, "rest": 5.0, "first": 1.0, "muz": [_muzzle(u, u.get_node(u.data.body), Vector3(0, -1.5, 0))]}]
