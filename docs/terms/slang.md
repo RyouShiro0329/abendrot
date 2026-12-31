@@ -13,7 +13,7 @@
 | 英 | Let's get cracking. | 動手吧。 | 準備好、要動手的時候 | Partridge《Dictionary of Slang》1937「to begin work」；Bolitho《Combat Report》1943「Well, I must get cracking.」二戰時英國空軍很流行<br>https://barrypopik.com/blog/get_crackin_or_get_cracking |
 | 英 | Bang on! | 正中！ | 打準 | Hunt 與 Pringle《Service Slang》1943；轟炸機部隊先用，韋氏字典最早用例也是 1943<br>https://en.wikipedia.org/wiki/RAF_slang　https://www.merriam-webster.com/dictionary/bang%20on |
 | 英 | copped a packet | 中彈了、出事了 | 自己人被打中 | Green 俚語字典：原為軍中用語，packet 指子彈；Fraser 與 Gibbons《Soldier and Sailor Words》「Stop a packet: to be hit by a bullet」<br>https://greensdictofslang.com/entry/wq5a2ra |
-| 德 | (Na,) denn man tau! | 那就動手吧！ | 准許開火、要動手的時候 | 低地德語，漢堡與北海岸的人說「Na, dann mal los」；俾斯麥號就是在漢堡造的。當年海軍軍艦上的用例沒查到<br>https://www.hamburg-tourism.de/magazin/norddeutsch-fuer-anfaenger-plattdeutsche-redewendungen-und-ihre-bedeutung/ |
+| 德 | (Na,) denn man tau! | 那就動手吧！ | 准許開火、要動手的時候。現在沒用：接在「准許開火」後面等於同一個意思講兩次（主人 2026-12-31） | 低地德語，漢堡與北海岸的人說「Na, dann mal los」；俾斯麥號就是在漢堡造的。當年海軍軍艦上的用例沒查到<br>https://www.hamburg-tourism.de/magazin/norddeutsch-fuer-anfaenger-plattdeutsche-redewendungen-und-ihre-bedeutung/ |
 | 德 | Das hat gesessen! | 打得正著！ | 命中 | DWDS 字典：口語，指砲彈打得準，「die erste Granate saß」；Ludwig Renn 的一戰小說《Krieg》寫砲彈落點「Das hatte gesessen」<br>https://www.dwds.de/wb/sitzen |
 | 德 | Immer feste druff! | 給我狠狠地打！ | 急速射 | 柏林方言；1913 年威廉皇太子在薩本事件電報裡的名句<br>https://www.dhm.de/lemo/kapitel/kaiserreich/innenpolitik/die-zabern-affaere |
 | 德 | Klotzen, nicht kleckern! | 要打就集中打，不要零零星星！ | 戰車推進 | 古德林的名言，第一次在哪裡說沒查到<br>https://defense-and-freedom.blogspot.com/2010/08/schwerpunkt-and-klotzen-nicht-kleckern.html |

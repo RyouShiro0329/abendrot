@@ -90,7 +90,7 @@ func frame(scene: String, dt: float) -> void:
 			cam.fov = lerpf(_from_fov, goal, s)
 			cam.near = lerpf(NEAR, 2.0, s)
 			cam.far = lerpf(INLAND, PixelView.FAR, s)
-		"follow":                      # 接手前：從船艙裡看著座機走出去，艦砲從頭上飛過，另一側的砲廓先被夾住、再直接命中
+		"follow":                      # 接手前：從船艙裡看著座機走出去，艦砲從頭上飛過，剛才打遠的那座砲廓先被夾住、再直接命中
 			_ashore(c, p)
 	if scene != "hand" and Game.settings.get("shk", true):
 		_hand_held(SWAY.get(scene, 0.0))

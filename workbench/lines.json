@@ -36,16 +36,16 @@
  "parts": [
  {"h": "俾斯麥號齊射", "lang": "de", "lines": [
   ["槍砲官", "主砲備便，請求開火許可？", "Batterie ist feuerbereit! Frage Feuererlaubnis?", "form", "兩個原句接起來：前句出自歐根親王號艦史，後句出自 1939 年德國艦隊年鑑，據轉述俾斯麥號在丹麥海峽也這樣問過"],
-  ["艦長", "准許開火！那就動手吧！", "Feuererlaubnis! Na, denn man tau!", "form", "前句是歐根親王號 1941 年 5 月 24 日日誌的原句；後句是漢堡、北海岸的方言，俾斯麥號就在漢堡造的"],
-  ["槍砲官", "全砲齊射，放！", "Vollsalve — feuern!", "form", "Vollsalve 出自 1940 年挪威戰地報導，feuern 出自 1939 年艦隊年鑑"]]},
+  ["艦長", "准許開火！", "Feuererlaubnis!", "real", "歐根親王號 1941 年 5 月 24 日日誌的原句。原本後面接一句方言「那就動手吧」，意思重複，拿掉了"],
+  ["槍砲官", "首輪齊射，放！", "Erste Salve — feuern!", "form", "Salve、feuern 出自 1939 年艦隊年鑑；第一批只打前面四門，所以不喊「全砲齊射」（Vollsalve）"]]},
  {"h": "羅德尼號齊射", "lang": "en-GB", "lines": [
   ["砲術軍官", "報告，備便，可以開火。", "Ready to open fire, sir.", "real", "英國海軍部射控手冊"],
-  ["艦長", "好，開火。動手吧。", "Very well, open fire. Let's get cracking.", "form", "前句是皇家加拿大海軍砲術軍官回憶的原句；get cracking 是英國俚語，1937 年俚語字典就有，二戰時在英國空軍很流行"],
-  ["砲術軍官", "全砲齊射，放！", "Broadsides. Shoot!", "form", "兩個口令都出自英國海軍部射控手冊；羅德尼號 1941 年 5 月 27 日的砲術報告也用 broadside"]]},
+  ["艦長", "很好，動手吧！", "Very well. Let's get cracking!", "form", "Very well 是皇家加拿大海軍砲術軍官回憶裡艦長的回答；get cracking 是英國俚語，1937 年俚語字典就有，二戰時在英國空軍很流行"],
+  ["砲術軍官", "齊射，放！", "Salvoes. Shoot!", "form", "兩個口令都出自英國海軍部射控手冊：Broadsides 是全部砲一起打，Salvoes 是一半一半輪流打，羅德尼號正是先五門、再四門"]]},
  {"h": "內華達號齊射", "lang": "en-US", "lines": [
   ["砲塔", "全部砲塔就位備便。開工啦！", "All turrets, manned and ready. Let's get this show on the road!", "form", "前句照美國海軍 1945 年口令手冊；後句是美國俚語，1943 年《奧克蘭論壇報》記下一位海軍少尉就這樣喊"],
   ["計算室", "諸元完成，瞄得分毫不差。", "Plot ready. Right on the button.", "form", "前句照美國海軍 1945 年口令手冊；on the button 是美國口語，可能來自拳擊，指正中下巴"],
-  ["槍砲官", "開始射擊！開始射擊！給他們好看！", "Commence firing, commence firing! Give 'em hell!", "form", "前句是美國海軍 1944 年砲術教科書，規定念兩遍；後句是美軍 P-47 機隊長攻擊前喊的"]]},
+  ["槍砲官", "開始射擊！給他們好看！", "Commence firing! Give 'em hell!", "form", "前句是美國海軍 1944 年砲術教科書的口令，書上規定念兩遍，開場時間短，只念一遍；後句是美軍 P-47 機隊長攻擊前喊的"]]},
  {"h": "落彈與修正", "lang": "de", "t": "各艦只報自己的彈著。", "lines": [
   ["俾斯麥號計算室", "注意，彈著！", "Achtung — Aufschlag!", "real", "1939 年德國艦隊年鑑"],
   ["內華達號校射機", "首輪直接命中！劃掉一門砲！", "First salvo, a direct hit! Scratch one gun!", "form", "前句是驅逐艦 Thompson 號 1944 年 6 月 6 日戰報；後句仿 1942 年珊瑚海海戰的名句 Scratch one flat top（劃掉一艘航艦）"],
