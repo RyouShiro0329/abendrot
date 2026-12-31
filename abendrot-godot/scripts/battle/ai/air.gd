@@ -357,10 +357,10 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 			_fly(u, b, mark.x, mark.z, high, 28.0, 0.9, dt)
 			if absf(angle_difference(u.yaw, bearing)) < 0.25 and d < (130.0 if bomber else 140.0):
 				m.state = "dive"
-				ai.combat.noted.emit(_body(u), "俯衝轟炸" if bomber else "俯衝攻擊", "r")
 				if b.foe:
 					ai.combat.announced.emit("%s友軍戰車" % ("Geier 俯衝轟炸" if bomber else "渡鴉俯衝：瞄準"))
 				else:
+					ai.combat.noted.emit(_body(u), "俯衝轟炸" if bomber else "俯衝攻擊", "r")
 					ai.combat.announced.emit("Geier 俯衝轟炸！" if bomber else "渡鴉俯衝：瞄準你的頂部裝甲")
 		"dive":
 			var fall := _fall(u)
@@ -408,8 +408,8 @@ func _let_go(b: EnemyAI.Brain, seconds: float) -> void:
 	b.mem.hunt = false
 	b.foe = null
 
-## 直升機繞著座機飄，機頭朝著它
-func _around(u: Unit, k: Dictionary, far: bool, dt: float) -> void:
+## 直升機繞著座機飄，機頭朝著它；正在打友軍就朝 face 那個方位
+func _around(u: Unit, k: Dictionary, far: bool, dt: float, face := NAN) -> void:
 	var at := ai.combat.player.pos
 	var radius := float(k.far) if far else float(k.near)
 	var v := float(k.v_far) if far else float(k.v_near)
@@ -419,7 +419,7 @@ func _around(u: Unit, k: Dictionary, far: bool, dt: float) -> void:
 		var close := clampf((float(k.keep) - Vector2(u.pos.x - at.x, u.pos.z - at.z).length()) / 8.0, 0.0, 1.0)
 		v = lerpf(v, float(k.v_back), close)
 		side = lerpf(side, 0.2, close)
-	_hover(u, at.x + sin(out + side) * radius, at.z + cos(out + side) * radius, float(k.alt), v, out + PI, dt)
+	_hover(u, at.x + sin(out + side) * radius, at.z + cos(out + side) * radius, float(k.alt), v, out + PI if is_nan(face) else face, dt)
 
 ## 和別的飛行單位保持間隔
 func _apart(u: Unit, k: Dictionary, dt: float) -> void:
@@ -454,18 +454,20 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 		if int(m.bombs) > 0 and d < maxf(7.0, u.vel.length() * _fall(u)):
 			_drop(u, mark, 2.5, 5.0, 40.0)
 			m.bombs = 0
-			ai.combat.noted.emit(_body(u), "炸彈", "r")
+			if b.foe == null:              # 這些字是警告座機用的
+				ai.combat.noted.emit(_body(u), "炸彈", "r")
 		if left < 4.0 or float(m.run) < -12.0:
 			m.state = "circle"
 			m.bombs = 2
 			m.run = randf_range(k.run_after[0], k.run_after[1]) * _crowd()
 	else:
-		_around(u, k, wide, dt)
+		_around(u, k, wide, dt, bearing if b.foe else NAN)
 		if k.bombs and float(m.run) <= 0.0:
 			if d < float(k.run_d):
 				m.state = "run"
 				m.to = mark + Vector3(sin(bearing), 0, cos(bearing)) * float(k.run_back)
-				ai.combat.noted.emit(_body(u), str(k.label), "r")
+				if b.foe == null:
+					ai.combat.noted.emit(_body(u), str(k.label), "r")
 			else:
 				m.run = randf_range(k.run_wait[0], k.run_wait[1])
 	_apart(u, k, dt)
@@ -497,7 +499,8 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 	m.pod = float(m.pod) - dt
 	if float(m.lock) < 0.0 and float(m.pod) <= 0.0 and int(m.burst) <= 0 and d < 75.0 and not _pods(u).is_empty():
 		m.lock = 2.6
-		ai.combat.noted.emit(_body(u), "火箭鎖定", "r")
+		if b.foe == null:
+			ai.combat.noted.emit(_body(u), "火箭鎖定", "r")
 	if float(m.lock) >= 0.0:
 		m.lock = float(m.lock) - dt
 		if float(m.lock) < 0.0:

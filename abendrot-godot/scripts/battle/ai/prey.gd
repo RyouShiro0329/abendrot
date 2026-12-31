@@ -27,12 +27,12 @@ func _tanks() -> Array[AlliedTank]:
 
 ## 目標沒了（被打掉、收掉）就放手。齊射打到一半的不放：照原來的座標打完
 func tidy(b: EnemyAI.Brain) -> void:
-	if b.foe == null:
-		return
-	if not is_instance_valid(b.foe) or not b.foe.alive() and b.salvo <= 0:
-		b.foe = null
+	if is_instance_valid(b.foe):
+		if b.foe.alive() or b.salvo > 0:
+			return
 		b.look = 0.0
 		b.warned = false
+	b.foe = null
 
 # ---- 目標在哪裡 ----
 
