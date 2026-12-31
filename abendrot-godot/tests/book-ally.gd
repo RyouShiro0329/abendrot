@@ -24,6 +24,7 @@ func _run() -> void:
 	for i in 10:
 		await process_frame
 	page = _find(root)._book_page
+	say(page.stage.mode == page.m.k.figure, "第一次翻開百科，檢視方式照介面風格的預設", page.stage.mode)      # 第 176 版不管哪種風格都變成線描
 	page._pick_cat("ally")
 	for f in AllyRoster.SHIPS:
 		await _guns(f)

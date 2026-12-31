@@ -140,7 +140,7 @@ func _start() -> void:
 	if not entries.any(func(e: Dictionary) -> bool: return e.file == file):
 		file = ""
 	_pick_cat(cat if _buttons.cat.has(cat) else str(_buttons.cat.keys()[0]), true)
-	_pick_mode(mode if mode != "" else m.k.figure)
+	_pick_mode(mode)
 	started = true
 
 ## 一顆鍵選中與沒選中的樣子。c＝[按鍵, 底框, 平常的樣式, 要換色的字與圖示]
@@ -332,6 +332,8 @@ func _pick_part(key: String) -> void:
 	_write()
 
 func _pick_mode(key: String) -> void:
+	if key == "":                      # 還沒選過：照介面風格的預設
+		key = m.k.figure
 	mode = key if _buttons.mode.has(key) else "normal"
 	stage.mode = "normal" if mode == "armor" and unit and AllyRoster.is_ally(unit) else mode      # 看完友軍再看敵人，還是原本選的檢視
 	_mark("mode", stage.mode)
