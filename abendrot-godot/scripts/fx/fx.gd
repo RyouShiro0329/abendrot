@@ -29,6 +29,12 @@ func _init() -> void:
 	add_child(screen)
 	screen.fx = self
 
+## 煙火、碎屑、地上的焦痕全部收掉（百科換一台單位）
+func clear() -> void:
+	particles.clear()
+	chips.clear()
+	decals.clear()
+
 func _process(dt: float) -> void:
 	_flash.w *= exp(-dt * 22.0)      # 閃光照亮周圍，很快熄掉
 	RenderingServer.global_shader_parameter_set("px_flash", _flash)

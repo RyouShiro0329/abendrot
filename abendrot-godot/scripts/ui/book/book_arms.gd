@@ -6,6 +6,7 @@ extends RefCounted
 ##   飛機             ai/air.gd 的 DIVE、BOMB、HELI
 ##   武裝列車         train_guns.gd 的 SPEC
 ##   座機             arsenal.gd 與出擊前選的武裝
+##   友軍             world/ally_roster.gd（組裝時照戰場的數值寫好）
 ##   還沒上戰場的二、三、四代：LATER，照舊版 game.js 的開火程式抄過來，等它們上戰場就改成讀戰場的
 ## tests/book-attack.gd 會把每一種敵人放到戰場上真的打一輪，和這裡逐項比對。
 
@@ -39,6 +40,10 @@ static func unarmed(u: Unit) -> bool:
 
 static func of(u: Unit) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if AllyRoster.is_ally(u):              # 友軍：組的時候就寫好了（world/ally_roster.gd）；軍艦的砲在 book_ally.gd
+		for facts: Dictionary in u.data.get("arms", []):
+			_put(out, facts.muz, facts)
+		return out
 	if unarmed(u):
 		return out
 	if u.is_player:

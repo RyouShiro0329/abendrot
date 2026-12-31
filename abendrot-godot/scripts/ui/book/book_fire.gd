@@ -33,6 +33,9 @@ var _hold := 0.0                         # 剛打完，砲管再停幾秒才放�
 func arm(u: Unit) -> void:
 	unit = u
 	weapons.clear()
+	for r in _rounds:                      # 上一台打出去、還沒落地的
+		_gone(r)
+	_rounds.clear()
 	_raise = 0.0
 	for facts: Dictionary in BookArms.of(u):
 		var w := Weapon.new()
@@ -105,6 +108,11 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 				fx.fire(at + dir * randf_range(1.0, 9.0) + Vector3(randf_range(-0.4, 0.4), randf_range(-0.3, 0.5), randf_range(-0.4, 0.4)), randf_range(0.5, 1.1))
 		"bomb":                    # 投彈：沒有火光，帶著飛機的速度往下掉
 			_rounds.append({"look": "bomb", "p": at, "v": Vector3(dir.x, 0, dir.z).normalized() * 5.0, "t": 0.0, "node": FallingBomb.drop(unit, w.next - 1, fx.get_parent())})
+		"crate":                   # 空投：補給托盤掛著降落傘慢慢落地（模型和戰場同一份，battle/support.gd）
+			var node := Support.pallet()
+			fx.get_parent().add_child(node)
+			node.position = at
+			_rounds.append({"look": "crate", "t": 0.0, "node": node})
 		"salvo":
 			Gunfire.rocket(fx, at, dir)
 			Sound.i.missile(at)
@@ -129,11 +137,16 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 		"beam":
 			w.hot = SWEEP
 		_:
-			Gunfire.fire(fx, at, dir, w.tier)
-			Gunfire.sound(at, w.tier, unit.is_player, w.gap)
-			if w.tier >= Gunfire.LIGHT:
+			shoot(at, dir, w.tier, true, w.gap)
+			if w.tier >= Gunfire.LIGHT and not unit.data.get("air", false):
 				unit.recoil = [0.0, 0.0, 0.9, 1.1, 1.5][w.tier]
-			_rounds.append({"look": "shot", "p": at, "v": dir * (110.0 if w.tier >= Gunfire.LIGHT else 75.0), "t": 0.0, "tier": w.tier})
+
+## 一發直射的砲彈、子彈：砲口的火、聲音、曳光。loud＝要不要出聲（軍艦上十幾座一起打，book_ally.gd）
+func shoot(at: Vector3, dir: Vector3, tier: int, loud := true, gap := 0.1) -> void:
+	Gunfire.fire(stage.fx, at, dir, tier)
+	if loud:
+		Gunfire.sound(at, tier, unit.is_player, gap)
+	_rounds.append({"look": "shot", "p": at, "v": dir * (110.0 if tier >= Gunfire.LIGHT else 75.0), "t": 0.0, "tier": tier})
 
 ## 軌道砲、光束砲：發射前砲口聚光；光束砲照著的時候左右橫掃
 func _charge(w: Weapon, dt: float) -> void:
@@ -154,6 +167,10 @@ func fly(dt: float) -> void:
 	var keep: Array[Dictionary] = []
 	var fx := stage.fx
 	for r: Dictionary in _rounds:
+		if r.look == "crate":
+			if _sink(r, dt):
+				keep.append(r)
+			continue
 		var v: Vector3 = r.v
 		v.y -= (Arsenal.GRAVITY if r.look == "shot" else 9.8) * dt
 		r.v = v
@@ -187,9 +204,25 @@ func fly(dt: float) -> void:
 		keep.append(r)
 	_rounds = keep
 
+## 掛著降落傘的托盤：等速往下，吊著慢慢晃；落地收掉傘，箱子再留幾秒。回傳還在不在
+func _sink(r: Dictionary, dt: float) -> bool:
+	var node := r.node as Node3D
+	r.t += dt
+	if r.t > 5.5 or not is_instance_valid(node):
+		_gone(r)
+		return false
+	var ground := Gfx.height(node.position.x, node.position.z)
+	node.position.y = maxf(ground, node.position.y - 4.0 * dt)
+	node.rotation.z = sin(node.position.y * 0.5) * 0.08 if node.position.y > ground else 0.0
+	var chute := node.get_node_or_null("chute")
+	if chute and node.position.y <= ground:
+		chute.queue_free()
+		Sound.i.play("crate", 0.8, 1.0, node.position)
+	return true
+
 ## 落地、飛出畫面：有模型的（炸彈）收掉
 func _gone(r: Dictionary) -> void:
-	if r.look == "bomb" and is_instance_valid(r.node):
+	if r.get("node") != null and is_instance_valid(r.node):
 		r.node.queue_free()
 
 ## 要先抬起來才打得出去的：火箭框（輓歌）、導彈豎起架（導彈車）、列車砲的砲身。firing＝正在播開火。榴彈砲那種砲塔上的砲管在 book_demo.gd 的 _aim

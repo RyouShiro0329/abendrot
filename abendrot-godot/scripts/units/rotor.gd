@@ -15,6 +15,8 @@ static func spin(u: Unit, dt: float, power := 1.0) -> void:
 		var n := _node(u, u.data.get(key))
 		if n:
 			n.rotation.z += PROP * power * dt
+	for path: NodePath in u.data.get("props", []):       # 友軍的飛機：一具到四具（world/ally_roster.gd）
+		_node(u, path).rotation.z += PROP * power * dt
 	var fan := _node(u, u.data.get("fanP"))
 	if fan:
 		fan.rotation.z += FAN * power * dt

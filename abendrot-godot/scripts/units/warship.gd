@@ -2,7 +2,7 @@ class_name Warship
 extends Unit
 ## 參戰的戰艦（俾斯麥號、羅德尼號、內華達號，78～110 公尺長）：四、五十個部位，每座砲各自轉、各自俯仰、各自打得掉。
 ## 模型與位置由 tools/blender/ships.py -- --fine 產生，tools/import_warships.gd 組成 assets/units/bismarck.scn、rodney.scn、nevada.scn。船頭朝 +Z，高度 0＝水線。
-## 這裡只管「船怎麼動、怎麼畫」；打誰、什麼時候開火、怎麼沉還沒寫（主人還沒決定它在哪一場、是敵是友）。
+## 這裡只管「船怎麼動、怎麼畫」；打誰、什麼時候開火、怎麼沉還沒寫。現在只有戰地百科的「友軍」用到（world/ally_roster.gd、ui/book/book_ally.gd）；開場的船是縮小版（world/warships.gd）。
 ##
 ## 省繪製次數：同一種零件（八根砲管、八座高射砲…）合成一批畫。每個零件在節點樹上仍有自己的模型節點，但那個節點不畫（layers＝0），
 ## 只提供位置、命中外形、受損圖；真正畫的是批次。燒黑、閃白、熄燈寫在批次的每件資料裡（unit.gdshader 的 INSTANCE_CUSTOM），打飛的那一件把批次裡的位置縮成零，再把節點本身拿去當碎片。
@@ -37,6 +37,7 @@ var _batches := {}                # 網格 → {mm, nodes}
 var _slot := {}                   # 模型節點 → [網格, 第幾件]
 var _scars: MultiMesh             # 打掉以後的斷口：壞了幾座就畫幾個，沒壞的時候一次都不畫
 var _mood := {}                   # 部位鑰匙 → 上次寫進批次的（閃白、燒焦、熄燈）
+var hurry := 0.0                  # 砲塔每秒至少轉幾弧度（只有百科的示範會調，ui/book/book_ally.gd；0＝照實船）
 var _busy := false
 
 func _ready() -> void:
@@ -217,9 +218,9 @@ func _drive(m: Mount, dt: float) -> void:
 	var here := _clear(m, m.bearing)
 	var next := _clear(m, move_toward(m.bearing, m.want, 0.09))
 	var gap := Vector2(maxf(here.x, next.x), minf(here.y, next.y))
-	m.pitch = move_toward(m.pitch, clampf(m.lift, gap.x, gap.y), float(m.spec.get("raise", 0.0)) * dt)
+	m.pitch = move_toward(m.pitch, clampf(m.lift, gap.x, gap.y), maxf(float(m.spec.get("raise", 0.0)), hurry * 0.5) * dt)
 	if m.arm == null or (m.pitch >= gap.x - 0.01 and m.pitch <= gap.y + 0.01):
-		m.bearing = move_toward(m.bearing, m.want, float(m.spec.turn) * dt)
+		m.bearing = move_toward(m.bearing, m.want, maxf(float(m.spec.turn), hurry) * dt)
 	var kicking := false
 	for j in m.kick.size():
 		if m.kick[j] < RUNOUT:

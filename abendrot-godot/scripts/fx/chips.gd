@@ -42,6 +42,11 @@ func add(p: Vector3, vel: Vector3, size: Vector3, color: Color) -> void:
 	_b[i] = Basis(Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5).normalized(), randf() * TAU)
 	_mm.set_instance_color(i, color)
 
+func clear() -> void:
+	for i in COUNT:
+		_on[i] = 0
+		_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -99, 0)))
+
 func _process(dt: float) -> void:
 	for i in COUNT:
 		if _on[i] == 0:

@@ -96,6 +96,16 @@ func drop_spot(center: Vector3) -> Vector3:
 				return Vector3(x, y, z)
 	return Vector3.INF
 
+## 補給托盤，上面張著降落傘（子節點 chute，落地時拿掉）。戰地百科的運輸機也用這一份
+static func pallet() -> Node3D:
+	var crate := ModelKit.part("xc_crate")
+	var chute := ModelKit.part("xc_chute")
+	chute.name = "chute"
+	chute.position = Vector3(0, 0.88, 0)
+	crate.add_child(chute)
+	crate.scale = Vector3.ONE * 2.0
+	return crate
+
 ## 還沒領的空投箱（地圖標記、畫面上的方位提示用）：[{at 落點, kind, falling 還在傘下}]
 func supplies() -> Array:
 	var out := []
@@ -220,14 +230,10 @@ func _fly(f: Flight, dt: float) -> void:
 		f.done = true
 		match f.kind:
 			"drop", "fix":
-				var crate := ModelKit.part("xc_crate")
-				var chute := ModelKit.part("xc_chute")
-				chute.position = Vector3(0, 0.88, 0)
-				crate.add_child(chute)
-				crate.scale = Vector3.ONE * 2.0
+				var crate := pallet()
 				crate.position = Vector3(f.target.x, p.y, f.target.z)
 				world.add_child(crate)
-				_crates.append([crate, f.target.y, chute, f.kind])
+				_crates.append([crate, f.target.y, crate.get_node("chute"), f.kind])
 			"recon":
 				var found := 0
 				for u in combat.units:

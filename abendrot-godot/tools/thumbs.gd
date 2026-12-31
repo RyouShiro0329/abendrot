@@ -71,6 +71,8 @@ func _run() -> void:
 		jobs.append({"name": "book_player", "mod": {}})
 		for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/units/catalog.json")):
 			jobs.append({"name": "book_" + str(e.file), "file": str(e.file)})
+		for f in AllyRoster.LIST:
+			jobs.append({"name": "book_" + f, "file": f})
 	var share := DevArgs.text("part", "0/1").split("/")
 	for i in jobs.size():
 		if i % int(share[1]) == int(share[0]):
@@ -78,9 +80,13 @@ func _run() -> void:
 	quit()
 
 func _shoot(j: Dictionary) -> void:
-	var u: Unit = PlayerBuilder.build(j.mod) if j.has("mod") else (load("res://assets/units/%s.scn" % j.file) as PackedScene).instantiate()
+	var u: Unit = PlayerBuilder.build(j.mod) if j.has("mod") else UnitCatalog.make(j.file)
 	root.add_child(u)
 	u.place(0, 0, 0)
+	if u is AllyRoster.AllyUnit:           # 人是貼圖片，縮圖只拍機器
+		for p in (u as AllyRoster.AllyUnit).people:
+			p.free()
+		(u as AllyRoster.AllyUnit).people.clear()
 	await process_frame
 	var v := Shot.new()
 	v.size = Vector2i(416, 224)
