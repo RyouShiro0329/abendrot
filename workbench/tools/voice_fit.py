@@ -19,7 +19,7 @@ for part, lines in plan['parts'].items():
         at, room = times[key]['at'], times[key]['room']; raw = clip(voices / f'{src}.wav', cut[src], key, tmp)
         if raw > room * 1.1:                   # 太長的先把句子中間的停頓縮到 0.2 秒，再不夠才加快
             ff('-i', tmp / 'raw.wav', '-af', 'silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-38dB', tmp / 'tight.wav'); (tmp / 'tight.wav').replace(tmp / 'raw.wav'); raw = sf.info(tmp / 'raw.wav').duration
-        tempo = float(np.clip(raw / room, .97, 1.25))      # 念太長的加快一點，再多就聽得出來了；太短的不拉長，拖拖拉拉就不像在打仗
+        tempo = float(np.clip(raw / room, .97, 1.08))      # 念太長的最多加快這麼多，再多就聽得出來了（主人 2026-12-31：「台詞好像有點快」），還是講不完就去挪時間；太短的不拉長，拖拖拉拉就不像在打仗
         w = radio(tmp, tempo, rng); n = len(w)
         s = int((t0 + at) * SR); back = rms(dry[s:s + n].mean(1)); g = float(np.clip(back * 10 ** (OVER / 20) / rms(w), 1.25, 2.1))      # 最小 1.25：開場第一句「放」背景只有海浪，照比例算會太小聲
         w = w * g; w = np.where(abs(w) > .8, np.sign(w) * (.8 + .18 * np.tanh((abs(w) - .8) / .18)), w)

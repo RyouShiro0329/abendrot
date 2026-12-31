@@ -63,7 +63,7 @@ if [ $KILLS -ge 9 ]; then echo "通過 主砲連續射擊能擊毀戰車（12 �
 if [ $HITS -ge 120 ]; then echo "通過 鎖定戰車打得中（168 發中 $HITS 發）"; else echo "失敗 鎖定戰車打得中（168 發中 $HITS 發）"; FAIL=1; fi
 rm -rf "$DUEL"
 need "-[0-9]" "擊穿時有傷害數字"
-sim --frames=1980 --seed=3            # 開場先演約 51 秒的登陸過場，再加 6 秒保護時間（火網提示在第 1640～1790 格之間出現）
+sim --frames=2450 --seed=3            # 開場先演約 66 秒的登陸過場，再加 6 秒保護時間（火網提示在第 2250 格之前出現）
 need "海岸砲正在打登陸艇" "登陸過場：海岸砲會打登陸艇"
 need "布雷瓦勒戰役　開始" "登陸過場演完會交出操作"
 need "潮間帶在預先標定的火網裡" "登陸時出現灘頭火網提示"
@@ -171,13 +171,16 @@ one_case 友軍戰車上岸 allied-tanks --case=drive --dz=0 &
 one_case 友軍戰車上岸二 allied-tanks --case=drive --dz=2 &
 one_case 友軍戰車挨打 allied-tanks --case=fight --dz=1 &
 one_case 玩家的航道 allied-tanks --case=lanes --dz=1 &
+one_case 登陸過場空戰 landing-scene --case=raid --dz=1 &
 wait
 one_case 近看戰艦時跳過過場 landing-scene --case=skip --at_scene=rodney --dz=0 &
 one_case 岸上跳過過場 landing-scene --case=skip --at_scene=shore --dz=1 &
 one_case 艙內跳過過場 landing-scene --case=skip --at_scene=gate --dz=1 &
 one_case 下船時跳過過場 landing-scene --case=skip --at_scene=walk --dz=2 &
+one_case 空戰時跳過過場 landing-scene --case=skip --at_scene=chase --dz=0 &
 wait
 one_case 岸砲打過來時跳過過場 landing-scene --case=skip --at_scene=battery --dz=2 &
+one_case 第二次齊射時跳過過場 landing-scene --case=skip --at_scene=again --dz=0 &
 one_case 平常冒的煙 idle-smoke --nocine --at=-200,-640 --grace=99 --calm &
 one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=99 --calm --allopt &
 one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &

@@ -18,6 +18,7 @@
 | 噴火 Mk IXC | 翼展 11.23、長 9.47 公尺；四葉槳 3.27 公尺；登陸日條紋單發機每條 18 吋、白黑白黑白 | `tools/blender/spitfire.py` 檔頭 | https://en.wikipedia.org/wiki/Supermarine_Spitfire_(late_Merlin-powered_variants) 　https://airpages.ru/eng/uk/spitf9.shtml 　https://en.wikipedia.org/wiki/Invasion_stripes |
 | 防空氣球（美軍極低空型） | 長約 10.7 公尺、灌氫三千立方呎出頭；第 320 防空氣球營在奧馬哈 | `tools/blender/balloon.py` 檔頭 | https://airandspace.si.edu/stories/editorial/how-black-battalion-protected-d-day-troops-barrage-balloons 　https://www.army.mil/article/119639/ |
 | 遠方船團 | 攻擊運輸艦貝菲爾德號（APA-33）、戰車登陸艦 LST(2)、巡洋艦貝爾法斯特號 | `tools/blender/convoy.py` 檔頭（網址也在那裡） | https://en.wikipedia.org/wiki/Bayfield-class_attack_transport 　https://en.wikipedia.org/wiki/LST_Mk.2 　https://en.wikipedia.org/wiki/HMS_Belfast 　https://www.rmg.co.uk/collections/objects/rmgc-object-50686 |
+| 登陸日的空戰 | 1944-06-06 早上第 26 戰鬥機聯隊聯隊長普里勒和僚機沃達奇克兩架 Fw 190，低空掃射劍灘一趟就飛走；噴火中隊整天在灘頭上空低空掩護，紐西蘭第 485 中隊擊落 Ju 88。遊戲裡的敵機用渡鴉代替，被打下來一架是照主人的意思安排的 | `scripts/battle/landing_raid.gd` 檔頭 | https://www.dday-overlord.com/?p=155655 　https://fly.historicwings.com/?p=9802 　https://EN.wikipedia.com/wiki/No._485_Squadron_RNZAF 　https://nzhistory.govt.nz/media/sound/485-squadron-in-action-on-d-day |
 
 表裡的 `tools/blender/` 都在 `abendrot-godot/` 底下。
 

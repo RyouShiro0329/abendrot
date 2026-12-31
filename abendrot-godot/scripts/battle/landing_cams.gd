@@ -1,8 +1,8 @@
 class_name LandingCams
 extends RefCounted
 ## 搶灘過場的鏡頭。每個鏡頭一個函式，只決定「站哪裡、看哪裡、視角多寬、看多遠」；什麼時候換鏡頭由 battle/landing.gd 決定。
-## bismarck、rodney、nevada 三艘戰艦輪流的砲塔近景、guns 載著戰車的登陸艇從三艘戰艦前面開過去、over 從座機頭上看砲彈落在灘頭、eye 座機開機、battery 從海上看遠處的岸砲打過來、well 艙裡看著砲彈落在船邊、
-## shore 障礙物後面看船隊、bow 船頭撞上沙灘、gate 從座機背後看跳板倒下、walk 下船（背後的戰艦第二次齊射）、follow 從船艙看岸上的砲廓被炸垮、hand 接回平常的鏡頭。
+## bismarck、rodney、nevada、fire（內華達號開火）三艘戰艦輪流的砲塔近景、guns 載著戰車的登陸艇從三艘戰艦前面開過去、over 從座機頭上看砲彈落在灘頭、eye 座機開機、raid 敵機迎面掃射、chase 跟拍噴火把牠打下來、battery 從海上看遠處的岸砲打過來、well 艙裡看著砲彈落在船邊、
+## shore 障礙物後面看船隊、bow 船頭撞上沙灘、gate 從座機背後看跳板倒下、again 俾斯麥號第二次齊射的近景、walk 下船、follow 從船艙看岸上的砲廓被炸垮、hand 接回平常的鏡頭。
 ## 除了 eye（主人 2026-12-29：「那個打開電源的部分我喜歡可以保留」，維持原樣）和接回平常鏡頭的那一段，都帶手持攝影的飄移（_hand_held）。
 
 const NEAR := 0.3
@@ -19,9 +19,11 @@ const BESIDE := 13.0             # 往座機那艘船挪多遠
 const CLOSE := {
 	"bismarck": [Vector3(-23.6, 0.8, 10.4), Vector3(1.0, 0.1, -0.35), Vector3(-9.8, 3.6, 1.2), Vector3(-9.0, 6.0, 3.4), 54.0],      # 從船頭斜前方看前面兩座雙聯裝，後面兩座的砲口在艦橋後面露出來；砲口朝畫面右邊
 	"rodney": [Vector3(-17.4, 1.8, 11.2), Vector3(1.0, 0.15, -0.25), Vector3(-5.2, 3.4, 1.0), Vector3(-4.0, 5.2, 3.0), 50.0],      # 三座三聯裝一字排開，砲口朝畫面右邊
+	"fire": [Vector3(-20.5, 1.2, 9.2), Vector3(0.9, 0.1, -0.2), Vector3(-7.4, 3.4, 1.4), Vector3(-7.0, 5.6, 3.8), 52.0],      # 船頭前方：砲管抬起來，前面兩座五門一起對著鏡頭這一側噴火
+	"again": [Vector3(20.5, 1.5, 10.8), Vector3(-1.1, 0.1, -0.2), Vector3(5.0, 3.6, 2.0), Vector3(3.4, 6.2, 3.8), 58.0],      # 第二次齊射換到船尾斜後方：前面四門先打，跟著是鏡頭面前的後面四門
 	"nevada": [Vector3(1.2, 2.2, 9.4), Vector3(-0.9, 0.2, -0.3), Vector3(-9.0, 2.8, 1.6), Vector3(-8.6, 4.9, 3.0), 50.0],      # 從船舯往船頭看：前面三聯裝、後面雙聯裝，上一艘在船頭前方
 }
-const SWAY := {"bismarck": 0.5, "rodney": 0.5, "nevada": 0.6, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
+const SWAY := {"bismarck": 0.5, "rodney": 0.5, "nevada": 0.6, "fire": 0.6, "again": 0.7, "raid": 1.3, "chase": 1.1, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
 
 var landing: Landing
 var cam: Camera3D
@@ -29,6 +31,7 @@ var _t := 0.0                    # 這個鏡頭演了幾秒
 var _clock := 0.0
 var _mark := Vector3.ZERO        # 這個鏡頭開始時的基準點
 var _way := 0.0                  # 岸砲那個鏡頭朝哪個方位看
+var _aim := Vector3.ZERO         # 跟著飛機搖的鏡頭看哪裡
 var _from := Transform3D()
 var _from_fov := 40.0
 
@@ -37,8 +40,9 @@ func cut(scene: String) -> void:
 	cam = landing.battle.view.camera
 	cam.near = NEAR
 	var c := landing.craft.position
+	if Warships.CLOSE_UPS.has(scene):
+		_mark = Vector3(c.x, 0, MapGeo.shore(c.x)) + Warships.CLOSE
 	match scene:
-		"bismarck", "rodney", "nevada": _mark = Vector3(c.x, 0, MapGeo.shore(c.x)) + Warships.CLOSE
 		"guns": _mark = Vector3(c.x, 0, c.z)
 		"battery": _from_the_sea()
 		"shore": _mark = _behind_gate(c.x)
@@ -52,7 +56,7 @@ func frame(scene: String, dt: float) -> void:
 	var c := landing.craft
 	var p := landing.player.pos
 	match scene:
-		"bismarck", "rodney", "nevada":
+		"bismarck", "rodney", "nevada", "fire", "again":
 			var up := smoothstep(0.1, 1.2, _t)
 			var shot: Array = CLOSE[scene]
 			_look(_mark + shot[0] + shot[1] * _t + Vector3(0, sin(_t * 1.3) * 0.06, 0), _mark + (shot[2] as Vector3).lerp(shot[3], up), shot[4], SEA)
@@ -60,7 +64,17 @@ func frame(scene: String, dt: float) -> void:
 			_look(_mark + Vector3(-15.5, 8.6, 36.0), _mark + Vector3(-17.5, 4.4, 0.0), 30.0, SEA)
 		"over":                        # 站在船艙後面的高處，從座機頭上看整片灘頭：三艘戰艦各打的那一座都在畫面裡。聽到呼嘯先抬頭，看著砲彈從頭上過去，再跟著低頭看它們一艘接一艘落在岸上
 			var down := smoothstep(0.95, 1.75, _t)
-			_look(c.transform * Vector3(0.0, 5.9, -7.6), c.transform * Vector3(0.0, lerpf(15.0, 9.0, down), 30.0), lerpf(44.0, 34.0, down), 620.0)
+			_look(c.transform * Vector3(0.0, 5.9, -7.6), c.transform * Vector3(0.0, lerpf(15.0, 7.2, down), 30.0), lerpf(42.0, 28.0, down), 620.0)
+		"raid":                        # 船尾後面低低地往岸上看：兩架敵機從懸崖後面冒出來，一路衝到頭上，彈著在水面上跟著走過來
+			var foe := landing.raid.ravens[0].node.global_position
+			var eye := c.position * Vector3(1, 0, 1) + Vector3(-5.4, 3.4, -15.5 + _t * 0.5)
+			var way := (foe - eye).normalized()
+			way.y = minf(way.y, 0.36)
+			_look(eye, eye + way.lerp(Vector3(0.05, 0.1, 1.0), 0.4) * 100.0, 48.0, FAR)
+		"chase":                       # 船頭前面回頭往海上看，跟著敵機搖過去：噴火從右邊切進來咬住它，打到它掉進海裡
+			var spot := landing.raid.focus()
+			_aim = spot if _t <= dt else _aim.lerp(spot, 1.0 - exp(-dt * 7.0))
+			_look(c.position * Vector3(1, 0, 1) + Vector3(-5.0, 3.6, 12.0), _aim, lerpf(42.0, 26.0, smoothstep(3.9, 4.8, landing.raid.clock)), FAR)
 		"eye":                         # 座機正面近看，背景是船尾和海：感測鏡片閃兩下亮起來
 			_look(c.transform * Vector3(-1.9, 4.6, 8.6 - _t * 0.4), p + Vector3(0, 4.2, 0), 38.0, SEA)
 			cam.rotate_object_local(Vector3.BACK, -c.rotation.z * 0.7)

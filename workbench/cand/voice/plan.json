@@ -113,6 +113,14 @@
    "nev_fire": {
     "en": "Commence firing! Give 'em hell!"
    }
+  },
+  "pilot": {
+   "_1": {
+    "en": "Red leader here, the beach is right below us."
+   },
+   "tally": {
+    "en": "Tally-ho! Bandits just to our right!"
+   }
   }
  },
  "speaks": {
@@ -144,7 +152,8 @@
   "gunb": "de",
   "rcapb": "gb",
   "rgunb": "gb",
-  "ngunb": "us"
+  "ngunb": "us",
+  "pilot": "gb"
  },
  "cap": {
   "gun": 300,
@@ -161,7 +170,8 @@
   "gunb": 210,
   "rcapb": 110,
   "rgunb": 110,
-  "ngunb": 110
+  "ngunb": 110,
+  "pilot": 140
  },
  "voice": {
   "de": {
@@ -256,6 +266,16 @@
      "like": "gb_george.ogg",
      "says": "Gunnery officer here. All three turrets are bearing, and the director is on the target. We have a steady course and a good range. I shall report as soon as the guns are ready.",
      "who": "羅德尼號砲術軍官"
+    },
+    "pilot": {
+     "like": "gb_lewis_high.ogg",
+     "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything.",
+     "who": "噴火長機",
+     "shift": [
+      "gb_lewis.ogg",
+      1.22,
+      125
+     ]
     }
    }
   },
@@ -306,7 +326,8 @@
     "rlook": 2,
     "rspot": 1,
     "rcapb": 1,
-    "rgunb": 1
+    "rgunb": 1,
+    "pilot": 1
    }
   },
   "us": {
@@ -406,6 +427,12 @@
    "bismarck",
    "俾斯麥號槍砲官",
    "減一百！馬上就中！"
+  ],
+  [
+   "tally",
+   "rodney",
+   "噴火長機",
+   "目視敵機！就在右邊！"
   ],
   [
    "battery",

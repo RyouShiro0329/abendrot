@@ -1,10 +1,10 @@
 extends "res://tests/battle_case.gd"
 ## 把搶灘開場從頭演一遍，記下每一句無線電從第幾秒開始、最多可以講多久，給 voice_fit.py 用。跑之前先把 assets/voice/landing/ 的錄音移開，不然會照舊錄音的長度排隊。
 ## 用法：OUT=時間表.json godot --headless --fixed-fps 30 --path 專案 -s 這個檔 -- --norotate --battle --seed=3 --dz=1
-## 一句最多講到下一句開始之前（voice_fit.py 會在頭尾加 0.13 秒的沙沙聲，再留一點空）；喊「放」的要在開火前講完，喊「注意，彈著」的要在落地前講完；報岸砲開火的要在近失彈落下前講完（之後耳朵會聾掉）。
+## 一句最多講到下一句開始之前（voice_fit.py 會在頭尾加 0.13 秒的沙沙聲，再留一點空）；喊「放」的要在開火前講完；報岸砲開火的要在近失彈落下前講完（之後耳朵會聾掉）。
 
-const ORDERS := {"fire_1": 0, "rod_fire": 1, "fire_2": 0}      # 喊「放」的那幾句 → 哪一艘開火（內華達號喊完「開始射擊」就開火，後半句蓋在砲聲上，見 TAIL）
-const TAIL := {"nev_fire": 1.75, "over": 1.45, "rod_straddle": 1.0, "nev_hit": 2.1, "ready": 2.8, "permit": 1.0, "straddle": 1.05, "rapid": 1.6, "hit": 1.6}      # 一句接一句排隊講的：各給幾秒
+const ORDERS := {"fire_1": 0, "rod_fire": 1, "nev_fire": 2, "fire_2": 0}      # 喊「放」的那幾句 → 哪一艘開火
+const TAIL := {"rod_ready": 1.6, "rod_open": 1.6, "nev_ready": 2.8, "nev_plot": 1.7, "splash": 1.2, "over": 1.55, "rod_straddle": 1.2, "nev_hit": 2.45, "correct": 2.0, "tally": 2.0, "ready": 3.2, "permit": 1.0, "straddle": 1.35, "hit": 1.75, "rapid": 1.9}      # 一句接一句排隊講的：各給幾秒
 
 func cases() -> void:
 	bt._ended = true
@@ -35,8 +35,6 @@ func cases() -> void:
 		var next := func(times: Array) -> float: return times.filter(func(t: float) -> bool: return t > at).min()
 		if ORDERS.has(key):
 			stop = minf(stop, next.call(fire[ORDERS[key]]) + 0.1)
-		if key == "splash":
-			stop = minf(stop, next.call(down) + 0.1)
 		if key == "battery":
 			stop = minf(stop, next.call(near))
 		if TAIL.has(key):
