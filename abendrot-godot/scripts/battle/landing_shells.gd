@@ -8,9 +8,11 @@ extends RefCounted
 const FLIGHT := 1.25             # 從船尾後方的空中飛到岸上幾秒
 const LEAD := 0.62               # 呼嘯聲比砲彈早幾秒響：錄音要先由遠而近
 const LONG := 1.7                # 模型放大：照真的 1.71 公尺畫，幾十公尺外只剩幾個像素
-const FROM := Vector3(3, 21, -30)      # 從船中心的哪個方向飛進來：貼著頭頂過去，才看得到砲彈本身
+## 每艘戰艦的砲彈從登陸艇中心的哪個方向飛進來（照 Warships.LINE 的順序）：船擺在哪一邊就從哪一邊來，貼著頭頂過去，才看得到砲彈本身。
+## 主人 2026-12-31：「艦炮炮彈飛過去的畫面應該要對上戰艦射擊的位置」
+const FROM := [Vector3(-20, 21, -30), Vector3(0, 21, -30), Vector3(20, 21, -30)]
 const PAIR := 5.0                # 同一座砲塔的砲彈，在空中左右隔多遠：看得出是一發一發的
-const SHIFT := 2.5               # 下一座砲塔的砲彈往旁邊錯開多遠：排在前一座的兩發中間
+const SHIFT := 1.7               # 下一座砲塔的砲彈往旁邊錯開多遠：和前一座的錯開，才數得出幾發
 const LAYER := 2.6               # 下一座砲塔的砲彈，飛得高多少
 const BANG := "impact"           # 落地的爆炸聲（tools/sound/mix_impact.py）
 
@@ -19,7 +21,6 @@ class Shell:
 	var off: Vector3             # 在空中錯開多少
 	var after: float             # 晚幾秒出現
 	var loud: float              # 落地多大聲
-	var small := false           # 落得遠：塵土少畫一些
 	var node: MeshInstance3D
 
 var battle: Node
@@ -30,23 +31,25 @@ var _from := Vector3.ZERO
 var _whooshes: Array[float] = []         # 呼嘯聲：第幾秒播，一組一聲
 var _flown := 0                          # 呼嘯聲播了幾次
 
-## 加一組齊射。barrels＝每座砲塔幾根砲管、at＝每一發落在哪裡、after＝這一組晚幾秒、side＝整組往旁邊錯開多遠、
-## first、rest＝第一發與其他幾發落地多大聲（全部一樣大會糊成一片）、small＝落得遠，塵土少畫一些
-func add(barrels: Array[int], at: Array[Vector3], after: float, side: float, first: float, rest: float, small := false) -> void:
+## 加一批齊射。barrels＝每座砲塔打幾發、at＝落在哪些點、after＝這一批晚幾秒、ship＝哪艘戰艦打的、
+## first、rest＝第一發與其他幾發落地多大聲（全部一樣大會糊成一片）
+func add(barrels: Array[int], at: Array[Vector3], after: float, ship: int, first: float, rest: float) -> void:
 	_whooshes.append(after - LEAD)
-	var i := 0
+	var some: Array[Shell] = []
 	for turret in barrels.size():
 		for j in barrels[turret]:
 			var s := Shell.new()
-			s.at = at[i]
-			s.off = Vector3(side + (j - (barrels[turret] - 1) * 0.5) * PAIR + turret * SHIFT, turret * LAYER, 0)
+			s.off = FROM[ship] + Vector3((j - (barrels[turret] - 1) * 0.5) * PAIR + (turret - (barrels.size() - 1) * 0.5) * SHIFT, turret * LAYER, 0)
 			s.after = after + turret * Warships.RIPPLE + j * Warships.STAGGER      # 和砲口噴火的順序一樣
-			s.loud = first if i == 0 else rest
-			s.small = small
-			shells.append(s)
-			i += 1
+			s.loud = rest if some else first
+			some.append(s)
+	shells.append_array(some)
+	some.sort_custom(func(a: Shell, b: Shell) -> bool: return a.off.x < b.off.x)      # 空中排在左邊的就落在左邊，彈道才不會交叉
+	at.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
+	for i in some.size():
+		some[i].at = at[i]
 
-## 從 from 飛出去；wait＝幾秒後第一發出現
+## 從 from（登陸艇中心）的頭上過去；wait＝幾秒後第一發出現
 func launch(owner: Node, from: Vector3, wait: float) -> void:
 	battle = owner
 	clock = -wait
@@ -104,7 +107,7 @@ func step(dt: float) -> void:
 ## 砸在岸上：火光、土柱、爆炸聲同一刻（主人 2026-12-29：「音效要配合畫面」；照聲速算要晚 0.6 秒，聽起來像沒對準）。長什麼樣子見 fx/naval_blast.gd
 func _strike(i: int) -> void:
 	var s := shells[i]
-	NavalBlast.strike(battle.fx, s.at, randf_range(1.1, 1.45), s.small)
+	NavalBlast.strike(battle.fx, s.at, randf_range(1.1, 1.45))
 	Sound.i.play(BANG, s.loud)
 	if landed.is_valid():
 		landed.call(i)

@@ -22,7 +22,7 @@ const HOOD := Vector3(0.7, 0.92, 0.45)   # 副砲塔的測距儀比主砲塔的�
 const REST := 0.05               # 沒有在打的時候，砲管放到幾乎水平
 const TRAIN := 0.09              # 砲塔迴旋（弧度／秒），史實每秒 4～5.4 度
 const AIMED := 0.02              # 離目標方位這麼近就算轉到了
-const ELEVATE := 0.21            # 砲管俯仰（弧度／秒）；史實每秒 6～10 度，過場短，放快一點。開完砲不放低（主人 2026-12-29：「開砲後應該不用把砲管往下吧」）
+const ELEVATE := 0.21            # 砲管俯仰最快多快（弧度／秒）；史實每秒 6～10 度，過場短，放快一點。開完砲不放低（主人 2026-12-29：「開砲後應該不用把砲管往下吧」）
 const RECOIL := 0.34             # 砲管後座多長：比實砲的一公尺左右再放大一點，遠看才看得出來
 const RUNOUT := 0.9              # 後座之後幾秒推回原位
 
@@ -30,6 +30,7 @@ var kind := ""
 var spec: Dictionary
 var bearing := PackedFloat32Array()      # 每座砲塔現在朝哪裡（相對船頭）
 var pitch := PackedFloat32Array()        # 每座砲塔的砲管仰角
+var _raise := ELEVATE                    # 這次抬多快
 var _want := PackedFloat32Array()        # 要轉到哪裡
 var _since := PackedFloat32Array()       # 這座砲塔開砲後幾秒
 var _kick := PackedFloat32Array()        # 每根砲管開砲後幾秒
@@ -160,6 +161,7 @@ func lay_on(dir: Vector3, at_once := false) -> void:
 ## 砲管先放低，再慢慢抬到射擊的仰角，wait 秒後剛好抬到
 func lower(wait: float) -> void:
 	pitch.fill(maxf(REST, spec.lay - ELEVATE * wait))
+	_raise = (spec.lay - pitch[0]) / wait
 	_pose()
 
 ## 第 i 座砲塔的砲口（世界座標）與砲管方向
@@ -185,7 +187,7 @@ func _process(dt: float) -> void:
 		_since[i] += dt
 		bearing[i] = rotate_toward(bearing[i], _want[i], TRAIN * dt)
 		if absf(angle_difference(bearing[i], _want[i])) < AIMED:      # 轉到定位才抬砲管
-			pitch[i] = move_toward(pitch[i], spec.lay, ELEVATE * dt)
+			pitch[i] = move_toward(pitch[i], spec.lay, _raise * dt)
 	_pose()
 
 func _pose() -> void:

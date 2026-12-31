@@ -54,6 +54,16 @@ func _place(name: String) -> void:
 	if kit.has("hatch") and ResourceLoader.exists("res://assets/allies/%s_hatch_open.res" % name):
 		kit.hatch.mesh = Allies.mesh(name + "_hatch_open")
 		kit.hatch.get_node("Ident").mesh = kit.hatch.mesh
+	if kit.has("prop"):          # 發動機轉著：槳葉換成網點圓盤
+		var whirl := Allies.whirling(name)
+		kit.prop.mesh = whirl[0]
+		kit.prop.get_node("Ident").mesh = whirl[0]
+		var disc := MeshInstance3D.new()
+		disc.mesh = whirl[1]
+		disc.layers = Gfx.LAYER_COLOR
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		kit.prop.add_child(disc)
+		kit.disc = disc
 	if kit.has("glass"):         # 玻璃畫成網點，看得到裡面
 		var glass: ShaderMaterial = surface.duplicate()
 		kit.glass.material_override = glass
@@ -73,6 +83,11 @@ func _aim(az: float, el: float, back: float) -> void:
 	if kit.has("glass"):         # 遠的時候網點比人還大，再鏤空一點
 		kit.glass.material_override.set_shader_parameter("ghost", DevArgs.number("glass", 0.9 if back < 12.0 else 0.95))
 	view.camera.look_at_from_position(mid + Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e)) * back, mid)
+
+func _process(dt: float) -> bool:
+	if kit.has("disc") and is_instance_valid(kit.disc):
+		kit.disc.rotation.z += Allies.WHIRL * dt
+	return false
 
 func _snap(crop: Vector2i, zoom: int) -> Image:
 	for i in 4:
@@ -112,11 +127,11 @@ func _film(name: String, dir: String) -> void:
 		if kit.has("tur"):
 			kit.tur.rotation.y = sin(t * TAU) * 1.2
 			_aim(-30.0 + 420.0 * t, 18.0 + 14.0 * t, 6.0 + maxf(0.0, t - 0.55) / 0.45 * 34.0)
-		else:                    # 側傾左轉：機頭跟著航向；鏡頭在轉彎的內側伴飛，由前繞到後，再讓它飛遠
+		else:                    # 側傾左轉：機頭跟著航向；鏡頭在轉彎的內側伴飛，先拍到整個機頭和螺旋槳，靠近看人，由前繞到後，再讓它飛遠
 			var turn := 1.9 * t * t
 			var bank := sin(minf(t * 1.6, 1.0) * PI * 0.5) * 0.95
 			holder.transform = Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.BACK, -bank), Vector3(60.0 * t * sin(turn * 0.5), 9.0 + 5.0 * t, 60.0 * t * cos(turn * 0.5)))
-			_aim(rad_to_deg(turn) + 25.0 + 120.0 * t, 8.0 + 22.0 * t, 5.5 + maxf(0.0, t - 0.6) / 0.4 * 26.0)
+			_aim(rad_to_deg(turn) + 25.0 + 120.0 * t, 8.0 + 22.0 * t, 5.5 + maxf(0.0, 0.25 - t) / 0.25 * 6.0 + maxf(0.0, t - 0.6) / 0.4 * 26.0)
 		await process_frame
 		await process_frame
 		root.get_texture().get_image().save_png("%s/%s_%04d.png" % [dir, name, i])

@@ -5,5 +5,5 @@ render_mode unshaded, cull_disabled, skip_vertex_transform, shadows_disabled;
 void fragment() {
 	vec3 c = v_c.rgb;
 	if (!particle_pixel(FRAGCOORD.xy, c)) discard;
-	ALBEDO = vec3(239., 169., 114.) / 255.;   // 旗標＝粒子的編碼（見 ident.gdshader：n＝16064）
+	ALBEDO = vec3(v_clear > .5 ? 244. : 239., 169., 114.) / 255.;   // 旗標＝粒子的編碼（見 ident.gdshader：n＝16064）；不太吃霧的零件編號是 1
 }

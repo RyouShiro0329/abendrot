@@ -42,8 +42,8 @@ static func churn(fx: Fx, at: Vector3, out: Vector3, k := 1.0) -> void:
 		var d := _puff(fx, at + way * randf_range(0.3, 2.6) * k + Vector3(0, 0.12, 0), way * randf_range(5.0, 10.0) * k + Vector3(0, 0.35, 0), randf_range(0.7, 1.3) * k, 1.5, randf_range(0.9, 1.7), SPRAY.darkened(randf() * 0.1), 0.0, 3.0)
 		d.delay = 0.05
 
-## 一噸重的高爆彈砸在地上。p 落點（地面高度）、k＝大小（1＝土柱約 30 公尺高）、small＝落得遠，看不清楚的土塊和貼地的塵土少畫
-static func strike(fx: Fx, p: Vector3, k := 1.0, small := false) -> void:
+## 一噸重的高爆彈砸在地上。p 落點（地面高度）、k＝大小（1＝土柱約 30 公尺高）
+static func strike(fx: Fx, p: Vector3, k := 1.0) -> void:
 	_puff(fx, p + Vector3(0, 3.0, 0) * k, Vector3(0, 4.0, 0) * k, 10.0 * k, 0.6, 0.17, SOIL, 3.0, 2.0)
 	fx.light(p + Vector3(0, 3.0, 0), 9.0)
 	fx.jolt(p, 1.2, 240.0)
@@ -53,13 +53,13 @@ static func strike(fx: Fx, p: Vector3, k := 1.0, small := false) -> void:
 		var s := i / 15.0
 		var d := _puff(fx, p + Vector3(randf_range(-2.0, 2.0), 1.0 + 5.0 * s, randf_range(-2.0, 2.0)) * k, Vector3(randf_range(-3.2, 3.2) * (0.4 + s), lerpf(6.0, 42.0, s) * randf_range(0.92, 1.08), randf_range(-3.2, 3.2) * (0.4 + s)) * k, lerpf(6.4, 4.6, s) * k, lerpf(0.7, 1.7, s), lerpf(2.4, 3.6, s) * randf_range(0.9, 1.1), SOIL.darkened(randf() * 0.25), 0.0, 0.9)
 		d.gravity = -9.0 * k
-	for i in 5 if small else 16:     # 拋得最高的土塊：畫著弧線往四周掉
+	for i in 16:     # 拋得最高的土塊：畫著弧線往四周掉
 		var a := randf() * TAU
 		var out := randf_range(3.0, 13.0) * k
 		var d := fx.dot(p + Vector3(0, 2.0, 0) * k, Vector3(cos(a) * out, randf_range(20.0, 40.0) * k, sin(a) * out), randf_range(0.5, 1.3) * k, SOIL.darkened(randf_range(0.1, 0.45)), randf_range(2.2, 3.2))
 		d.gravity = -17.0 * k
 		d.drag = 0.2
-	for i in 0 if small else 14:     # 貼著地面滾出去的一圈塵土
+	for i in 14:     # 貼著地面滾出去的一圈塵土
 		var a := TAU * (i + randf() * 0.7) / 14.0
 		_puff(fx, p + Vector3(cos(a), 0.5, sin(a)) * 2.0 * k, Vector3(cos(a) * 24.0, randf_range(0.8, 2.2), sin(a) * 24.0) * k, randf_range(2.2, 3.4) * k, 1.6, randf_range(1.6, 2.6), SAND.darkened(randf() * 0.2), 0.0, 2.4)
 	for i in 4:                      # 散得很慢的殘煙，順著風斜過去

@@ -1,19 +1,8 @@
 {
  "parts": {
-  "cmd": {
-   "permit": {
-    "de": "Feuererlaubnis! Na, denn man tau!"
-   },
-   "_1": {
-    "de": "Hier Kommandant. Kurs und Fahrt beibehalten."
-   }
-  },
   "gun": {
    "ready": {
     "de": "Batterie ist feuerbereit! Frage Feuererlaubnis?"
-   },
-   "fire_1": {
-    "de": "Vollsalve — feuern!"
    },
    "correct": {
     "de": "Eins zurück! Das haben wir gleich!"
@@ -50,17 +39,6 @@
   "rgun": {
    "rod_ready": {
     "en": "Ready to open fire, sir."
-   },
-   "rod_fire": {
-    "en": "Broadsides. Shoot!"
-   }
-  },
-  "rcap": {
-   "rod_open": {
-    "en": "Very well, open fire. Let's get cracking."
-   },
-   "_1": {
-    "en": "Hold her steady on this course."
    }
   },
   "rspot": {
@@ -86,11 +64,6 @@
     "en": "Plot ready. Right on the button."
    }
   },
-  "ngun": {
-   "nev_fire": {
-    "en": "Commence firing, commence firing! Give 'em hell!"
-   }
-  },
   "nplane": {
    "nev_hit": {
     "en": "First salvo, a direct hit! Scratch one gun!"
@@ -99,6 +72,46 @@
   "nlook": {
    "battery": {
     "en": "Gun flashes! They're shooting back!"
+   }
+  },
+  "cmdb": {
+   "_1": {
+    "de": "Hier Kommandant. Kurs und Fahrt beibehalten."
+   },
+   "permit": {
+    "de": "Feuererlaubnis!"
+   }
+  },
+  "gunb": {
+   "_1": {
+    "de": "Hier Artillerieoffizier. Ziel erfasst."
+   },
+   "fire_1": {
+    "de": "Erste Salve — feuern!"
+   }
+  },
+  "rcapb": {
+   "_1": {
+    "en": "Hold her steady on this course."
+   },
+   "rod_open": {
+    "en": "Very well. Let's get cracking!"
+   }
+  },
+  "rgunb": {
+   "_1": {
+    "en": "All three turrets are bearing."
+   },
+   "rod_fire": {
+    "en": "Salvoes. Shoot!"
+   }
+  },
+  "ngunb": {
+   "_1": {
+    "en": "Main battery, stand by."
+   },
+   "nev_fire": {
+    "en": "Commence firing! Give 'em hell!"
    }
   }
  },
@@ -117,43 +130,42 @@
   ]
  },
  "film": {
-  "cmd": "de",
   "gun": "de",
   "plot": "de",
   "spot": "de",
   "rgun": "gb",
-  "rcap": "gb",
   "rspot": "gb",
   "rlook": "gb",
   "ntur": "us",
   "nplot": "us",
-  "ngun": "us",
   "nplane": "us",
-  "nlook": "us"
+  "nlook": "us",
+  "cmdb": "de",
+  "gunb": "de",
+  "rcapb": "gb",
+  "rgunb": "gb",
+  "ngunb": "us"
  },
  "cap": {
-  "cmd": 150,
   "gun": 300,
   "plot": 170,
   "spot": 170,
   "rgun": 140,
-  "rcap": 140,
   "rspot": 130,
   "rlook": 140,
   "ntur": 110,
   "nplot": 110,
-  "ngun": 110,
   "nplane": 150,
-  "nlook": 130
+  "nlook": 130,
+  "cmdb": 110,
+  "gunb": 210,
+  "rcapb": 110,
+  "rgunb": 110,
+  "ngunb": 110
  },
  "voice": {
   "de": {
    "n": {
-    "cmd": {
-     "like": "de_c_cmd.ogg",
-     "says": "Feuererlaubnis! ... Wie lange noch?",
-     "who": "俾斯麥號艦長（主人選的）"
-    },
     "gun": {
      "like": "de_gun.ogg",
      "says": "Hier Artillerieoffizier. Die Türme sind geladen, die Werte sind gerechnet. Wir liegen ruhig im Kurs und haben das Ziel klar im Glas. Ich melde mich, sobald die erste Salve unterwegs ist.",
@@ -175,6 +187,17 @@
      "says": "Hier Vormars. Die Sicht ist gut, über dem Strand steht Rauch. Ich sehe beide Stellungen deutlich im Glas. Ich melde jeden Einschlag, sobald die Säulen stehen.",
      "from": "Native German speaker, a man of about fifty-five, old navy chief petty officer in the foretop. Very deep, rough, gravelly bass voice, weather-beaten and dry, short and certain, clear articulation. Low male speaking pitch.",
      "who": "俾斯麥號觀測員"
+    },
+    "cmdb": {
+     "like": "de_c_cmd.ogg",
+     "says": "Feuererlaubnis! ... Wie lange noch?",
+     "who": "俾斯麥號艦長（主人選的）"
+    },
+    "gunb": {
+     "like": "de_gun_a.ogg",
+     "says": "Hier Artillerieoffizier. Alle Türme hören auf mein Kommando. Das Ziel liegt klar im Glas, die Entfernung stimmt. Wir schießen ruhig und genau, Salve auf Salve, bis die Stellung schweigt.",
+     "from": "A man of about forty-five, senior naval gunnery officer. Very deep, resonant bass-baritone voice with calm iron authority, cold-blooded and commanding. Native German speaker, clear military High German with hard consonants. Close to the microphone, firm and controlled, short falling sentences. Very low male speaking pitch, never raised.",
+     "who": "俾斯麥號槍砲官，候選甲：沉穩有威嚴"
     }
    },
    "ga": {
@@ -204,11 +227,6 @@
   },
   "gb": {
    "n": {
-    "rcap": {
-     "like": "gb_lewis.ogg",
-     "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything.",
-     "who": "羅德尼號艦長（主人選的）"
-    },
     "rgun": {
      "like": "gb_george.ogg",
      "says": "Gunnery officer here. All three turrets are bearing, and the director is on the target. We have a steady course and a good range. I shall report as soon as the guns are ready.",
@@ -228,16 +246,21 @@
      "like": "gb_fable.ogg",
      "says": "Starboard lookout here. The landing craft are well past us now, going straight in for the beach. There's a lot of splashes about them, but they're keeping their line.",
      "who": "羅德尼號瞭望"
+    },
+    "rcapb": {
+     "like": "gb_lewis.ogg",
+     "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything.",
+     "who": "羅德尼號艦長（主人選的）"
+    },
+    "rgunb": {
+     "like": "gb_george.ogg",
+     "says": "Gunnery officer here. All three turrets are bearing, and the director is on the target. We have a steady course and a good range. I shall report as soon as the guns are ready.",
+     "who": "羅德尼號砲術軍官"
     }
    }
   },
   "us": {
    "n": {
-    "ngun": {
-     "like": "us_c_obs.ogg",
-     "says": "Stand by. Splash! ... Target one, direct hit! Target two, fifty over! ... Muzzle flash! Shore battery's firing on the boats! ... We lost a boat! All others, keep moving! ... Straddle! ... Direct hit! Target two destroyed!",
-     "who": "內華達號槍砲官（主人選的）"
-    },
     "nplane": {
      "like": "us_spare_1.ogg",
      "says": "This is your spotter, two miles off the beach at three thousand feet. Visibility is fair, some smoke over the target. I can see both guns, and I'll call your fall of shot. Standing by.",
@@ -258,6 +281,11 @@
      "like": "us_michael.ogg",
      "says": "Main battery plot here. Range and bearing are matching up nicely, and the solution is steady. I have both batteries on the same target, and I'm standing by for your order.",
      "who": "內華達號計算室"
+    },
+    "ngunb": {
+     "like": "us_c_obs.ogg",
+     "says": "Stand by. Splash! ... Target one, direct hit! Target two, fifty over! ... Muzzle flash! Shore battery's firing on the boats! ... We lost a boat! All others, keep moving! ... Straddle! ... Direct hit! Target two destroyed!",
+     "who": "內華達號槍砲官（主人選的）"
     }
    }
   }
@@ -265,27 +293,29 @@
  "take": {
   "de": {
    "n": {
-    "cmd": 2,
     "gun": 1,
     "plot": 4,
-    "spot": 1
+    "spot": 1,
+    "cmdb": 2,
+    "gunb": 2
    }
   },
   "gb": {
    "n": {
-    "rcap": 2,
     "rgun": 1,
     "rlook": 2,
-    "rspot": 1
+    "rspot": 1,
+    "rcapb": 1,
+    "rgunb": 1
    }
   },
   "us": {
    "n": {
-    "ngun": 2,
     "nlook": 2,
     "nplane": 2,
     "nplot": 2,
-    "ntur": 2
+    "ntur": 2,
+    "ngunb": 1
    }
   }
  },
@@ -303,13 +333,13 @@
    "permit",
    "bismarck",
    "俾斯麥號艦長",
-   "准許開火！那就動手吧！"
+   "准許開火！"
   ],
   [
    "fire_1",
    "bismarck",
    "俾斯麥號槍砲官",
-   "全砲齊射，放！"
+   "首輪齊射，放！"
   ],
   [
    "rod_ready",
@@ -321,13 +351,13 @@
    "rod_open",
    "rodney",
    "羅德尼號艦長",
-   "好，開火。動手吧。"
+   "很好，動手吧！"
   ],
   [
    "rod_fire",
    "rodney",
    "羅德尼號砲術軍官",
-   "全砲齊射，放！"
+   "齊射，放！"
   ],
   [
    "nev_ready",
@@ -345,7 +375,7 @@
    "nev_fire",
    "nevada",
    "內華達號槍砲官",
-   "開始射擊！開始射擊！給他們好看！"
+   "開始射擊！給他們好看！"
   ],
   [
    "splash",

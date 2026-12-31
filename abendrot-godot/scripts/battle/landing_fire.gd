@@ -14,9 +14,7 @@ const LAST := 1.5                # 岸上那個鏡頭第幾秒，第四發落下
 const RISK := {true: 0.23, false: 0.085}     # 第四發打中座機那艘船的機會：射擊指揮所還在、被打掉了（tests/landing-scene.gd 拿舊版抽樣比）
 const HIT := 5.0                 # 落在船多近算中彈
 const WIDE := 0.6                # 砲彈畫多粗（同 battle/rockets.gd：爆風越大越粗）
-const TALL := 5.0                # 砲口往上幾公尺還看得到就算看得到：砲廓頂和火光的高度
-const CLEAR := 200.0             # 多遠以內不會被霧蓋掉
-const SHOWN := 260.0             # 超過這個距離，砲口的火照距離放大，畫面上才不會越來越小
+const SHOWN := 190.0             # 超過這個距離，砲口的火照距離放大，畫面上才不會越來越小
 const MORTAR := 0.8              # 四周落彈從畫面上方掉下來要幾秒
 
 ## 空中的一發
@@ -207,18 +205,12 @@ func _bang(r: Round) -> void:
 		first = 0.0
 		landing.battle.combat.announced.emit("瓦勒岬海岸砲正在打登陸艇")
 
-## 砲口的火。和戰場上同一套（fx/coast_blast.gd），只是幾百公尺外會被霧蓋掉、又只剩一點點大：以鏡頭為中心，整團等比例挪到霧前面來畫，畫面上的位置、大小、動法都不變，再放大一點。
-## 整座砲都被地形擋住的不畫（不然火光會貼在懸崖上）
+## 砲口的火。和戰場上同一套（fx/coast_blast.gd），就畫在砲口的位置：懸崖該擋的會擋，火不會貼在山壁前面。幾百公尺外會被霧染掉，所以過場裡的粒子不太吃霧（fx/particles.gd 的 vivid）；
+## 只剩一點點大，所以照距離放大。放大之後，地面那一片塵土會掃進懸崖裡，這麼遠也看不清楚，就不畫。
+## 主人 2026-12-31：「岸防砲火光好像穿模了看起來很奇怪」：以前為了躲霧，整團縮小挪到鏡頭前 200 公尺來畫，懸崖擋不到它
 func _flash(fx: Fx, at: Vector3, dir: Vector3) -> void:
-	var eye: Vector3 = landing.battle.view.camera.global_position
-	for i in range(1, 40):
-		var q := eye.lerp(at + Vector3(0, TALL, 0), i / 40.0)
-		if q.y < Gfx.height(q.x, q.z):
-			return
-	var far := at.distance_to(eye)
-	var near := minf(1.0, CLEAR / far)
-	var ground := Vector3(at.x, Gfx.height(at.x, at.z), at.z)
-	CoastBlast.fire(fx, eye.lerp(at, near), dir, eye.lerp(ground, near), Gunfire.COAST * near * maxf(1.0, far / SHOWN))
+	var far := at.distance_to(landing.battle.view.camera.global_position)
+	CoastBlast.fire(fx, at, dir, Vector3(at.x, -INF, at.z), Gunfire.COAST * maxf(1.0, far / SHOWN))
 	fx.light(at, 12.0)
 
 ## 第一發：落在座機和隔壁的船中間

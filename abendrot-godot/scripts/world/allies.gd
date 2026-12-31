@@ -67,6 +67,47 @@ static func place(kit: String, key: String) -> Vector3:
 				break
 	return at
 
+## 轉起來的螺旋槳：槳葉換成一圓盤的網點（shaders/propeller.gdshader），只留中間的整流罩。回傳 [整流罩, 圓盤]，原點都是螺旋槳的原點，圓盤自己轉
+const HUB := 0.36                # 整流罩的半徑，公尺；比這更外面的都是槳葉
+const DISC := preload("res://shaders/propeller.gdshader")
+const WHIRL := 16.0              # 圓盤每秒轉幾弧度。真的是一百三十左右，但每一格轉超過八分之一圈，四片槳葉看起來就會倒著轉
+
+static func whirling(kit: String) -> Array[Mesh]:
+	var name := kit + "/whirl"
+	if _fused.has(name):
+		return _fused[name]
+	var from := mesh(kit + "_prop")
+	var all := from.surface_get_arrays(0)
+	var points: PackedVector3Array = all[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = all[Mesh.ARRAY_INDEX]
+	var hub := PackedInt32Array()
+	var wide := 0.0
+	for i in range(0, index.size(), 3):
+		var far := 0.0
+		for k in 3:
+			var p := points[index[i + k]]
+			far = maxf(far, Vector2(p.x, p.y).length())
+		wide = maxf(wide, far)
+		if far < HUB:
+			hub.append_array(index.slice(i, i + 3))
+	all[Mesh.ARRAY_INDEX] = hub
+	var spinner := ArrayMesh.new()
+	spinner.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, from.surface_get_format(0) & CUSTOM)
+	var flat := []
+	flat.resize(Mesh.ARRAY_MAX)
+	flat[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-wide, -wide, 0), Vector3(wide, -wide, 0), Vector3(wide, wide, 0), Vector3(-wide, wide, 0)])
+	var size := Vector2(1.0 / wide, 0)
+	flat[Mesh.ARRAY_TEX_UV2] = PackedVector2Array([size, size, size, size])
+	flat[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var disc := ArrayMesh.new()
+	disc.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, flat)
+	var skin := ShaderMaterial.new()
+	skin.shader = DISC
+	disc.surface_set_material(0, skin)
+	var out: Array[Mesh] = [spinner, disc]
+	_fused[name] = out
+	return out
+
 static var _fused := {}
 const CUSTOM := Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT | Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 

@@ -20,12 +20,12 @@ const FLIGHT := [Vector3(0, 0, 0), Vector3(17, -2, -15), Vector3(-15, 3, -14), V
 const SPEED := 105.0             # 公尺／秒，低空巡航約每小時 380 公里
 const HEIGHT := 46.0
 const FLY := {"shore": 420.0}    # 哪個鏡頭飛過來、開始時離鏡頭多遠
-const PROP := 38.0
 
 var _crowd := {}                 # 船的種類 → MultiMesh
 var _balloons: MultiMesh
 var _planes: MultiMesh
-var _props: MultiMesh
+var _props: MultiMesh            # 螺旋槳中間的整流罩
+var _discs: MultiMesh            # 轉到看不清楚的槳葉
 var _x := 0.0
 var _scene := ""
 var _lead := Vector3.INF         # 帶頭那一架在哪裡
@@ -39,10 +39,12 @@ func _init(x: float) -> void:
 		_crowd[kind] = _layer(Allies.mesh(kind))
 	_balloons = _layer(Allies.mesh("balloon_far"))
 	_planes = _layer(Allies.fused("spitfire", ["hull", "eng", "tail", "wingL", "wingR", "glass"]))
-	_props = _layer(Allies.mesh("spitfire_prop"))
+	var whirl := Allies.whirling("spitfire")
+	_props = _layer(whirl[0])
+	_discs = _layer(whirl[1], false)
 
-## 同一種模型一次畫完：顏色、編號兩個畫面各一次，不投影子
-func _layer(mesh: Mesh) -> MultiMesh:
+## 同一種模型一次畫完：顏色、編號兩個畫面各一次，不投影子。solid＝false：模型自己帶材質、不要外輪廓的，只畫顏色
+func _layer(mesh: Mesh, solid := true) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -50,9 +52,12 @@ func _layer(mesh: Mesh) -> MultiMesh:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.layers = skin[0]
-		mi.material_override = skin[1]
+		if solid:
+			mi.material_override = skin[1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		if not solid:
+			break
 	return mm
 
 func _fill(mm: MultiMesh, at: Array) -> void:
@@ -99,10 +104,12 @@ func sight(scene: String, cam: Camera3D) -> void:
 	_fill(_balloons, high)
 	_fill(_planes, [])
 	_fill(_props, [])
+	_fill(_discs, [])
 	if FLY.has(scene):
 		_lead = Vector3(cam.global_position.x + 10.0, HEIGHT, cam.global_position.z - float(FLY[scene]))
 		_planes.instance_count = FLIGHT.size()
 		_props.instance_count = FLIGHT.size()
+		_discs.instance_count = FLIGHT.size()
 		_step_flight(0.0)
 
 func _process(dt: float) -> void:
@@ -111,9 +118,11 @@ func _process(dt: float) -> void:
 
 func _step_flight(dt: float) -> void:
 	_lead.z += SPEED * dt
-	_spin += PROP * dt
+	_spin += Allies.WHIRL * dt
 	for i in FLIGHT.size():
-		var t := Transform3D(Basis.from_euler(Vector3(0, 0, sin(_spin * 0.03 + i * 1.7) * 0.05)), _lead + FLIGHT[i] + Vector3(0, sin(_spin * 0.021 + i) * 0.5, 0))
+		var t := Transform3D(Basis.from_euler(Vector3(0, 0, sin(_spin * 0.07 + i * 1.7) * 0.05)), _lead + FLIGHT[i] + Vector3(0, sin(_spin * 0.05 + i) * 0.5, 0))
 		_planes.set_instance_transform(i, t)
-		_props.set_instance_transform(i, t * Transform3D(Basis(Vector3.BACK, _spin + i), Allies.place("spitfire", "prop")))
+		var nose := t.translated_local(Allies.place("spitfire", "prop"))
+		_props.set_instance_transform(i, nose)
+		_discs.set_instance_transform(i, nose.rotated_local(Vector3.BACK, _spin + i))
 	Sound.i.engine(get_instance_id(), "prop", 1.0, 1.15, _lead, dt)
