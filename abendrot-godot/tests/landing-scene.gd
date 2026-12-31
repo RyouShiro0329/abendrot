@@ -213,11 +213,8 @@ func _leave() -> void:
 	var others: Array[CraftRun] = land.fleet.runs.duplicate()
 	var states := {}
 	var nearest_boats := INF
-	var nearest_gate := INF
 	var gone := -1.0
-	var sleds := 0
 	var t := 0.0
-	var before: int = bt.map.props.size()
 	while t < 95.0:
 		await process_frame
 		t += 1.0 / 30.0
@@ -229,27 +226,18 @@ func _leave() -> void:
 				states[r] = []
 			if states[r].is_empty() or states[r][-1] != r.state:
 				states[r].append(r.state)
-			for q: CraftRun in all + bt.ambience._waves:
+			for q: CraftRun in all:
 				if q != r and not q.done:
 					nearest_boats = minf(nearest_boats, _gap(r.craft, q.craft))
 			if is_instance_valid(boat) and not boat.is_queued_for_deletion():
 				nearest_boats = minf(nearest_boats, _gap(r.craft, boat))
-		for r: CraftRun in all + bt.ambience._waves:      # 岸上的戰車滿了之後，後面幾波載的是補給
-			if r.state == "unload" and r.craft.cargo:
-				for i: int in bt.map.props_near(r.x, r.craft.cargo.global_position.z):
-					var p: Dictionary = bt.map.prop_info[i]
-					if bt.map.props[i] and not p.get("metal", false):
-						nearest_gate = minf(nearest_gate, Vector2(p.x - r.x, p.z - r.craft.cargo.global_position.z).length())
 		if gone < 0.0 and (not is_instance_valid(boat) or boat.is_queued_for_deletion()):
 			gone = t
-	for i in range(before, bt.map.props.size()):
-		sleds += 1 if bt.map.prop_info[i].kind == "crate" else 0
 	var fine := others.filter(func(r: CraftRun) -> bool: return not r.burning)
 	say(gone > 20.0, "座機那艘船收跳板、退灘開走", "第 %.0f 秒開到看不見" % gone)
 	say(fine.all(func(r: CraftRun) -> bool: return states[r] == ["in", "drop", "unload", "wait", "back", "turn", "away"]), "其他的船：靠岸、放跳板、放下載的東西、倒退、掉頭、離開", "%d 艘" % fine.size())
-	say(sleds + bt.armour.landed >= fine.size() and bt.armour.landed >= fine.size(), "每艘載的戰車都開上沙灘", "戰車 %d 輛、補給 %d 組" % [bt.armour.landed, sleds])
+	say(bt.armour.landed >= fine.size(), "每艘載的戰車都開上沙灘", "%d 輛" % bt.armour.landed)
 	say(nearest_boats > 8.0, "船和船不會撞在一起", "最近 %.1f 公尺" % nearest_boats)
-	say(nearest_gate > 3.0, "補給不會推進障礙物裡", "最近 %.1f 公尺" % nearest_gate)
 	var left := 0
 	for i: int in bt.map.props_near(x, CraftRun.berth(x)):
 		var p: Dictionary = bt.map.prop_info[i]

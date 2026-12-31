@@ -94,10 +94,6 @@ static func _left(s: Shell) -> float:
 func flying(s: Shell) -> bool:
 	return _shells.has(s)
 
-## 這一發已經打中東西了，收掉（登陸艇在海上沒有擋彈外形，由 battle/craft_run.gd 判斷）
-func spend(s: Shell) -> void:
-	_shells.erase(s)
-
 func _process(dt: float) -> void:
 	if _shells.is_empty():
 		return

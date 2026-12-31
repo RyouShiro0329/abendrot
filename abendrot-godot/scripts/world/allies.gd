@@ -59,6 +59,9 @@ static func build(kit: String, parent: Node3D, material: Material, ident: Materi
 ## 部位的原點在本體座標上的位置（一路往上加到本體）
 static func place(kit: String, key: String) -> Vector3:
 	var at := Vector3.ZERO
+	if key.ends_with("#gun"):
+		at = SWIVEL[kit]
+	key = key.get_slice("#", 0)
 	while key != "":
 		for p: Array in KITS[kit]:
 			if p[0] == key:
@@ -108,6 +111,24 @@ static func whirling(kit: String) -> Array[Mesh]:
 	_fused[name] = out
 	return out
 
+const SWIVEL := {"sherman": Vector3(-0.43, 1.07, 0.25)}      # 車頂機槍在哪裡轉：槍架柱的正上方、耳軸的高度
+
+## 一個模型只留槍架柱（post）或只留柱子以外的：柱子是轉軸周圍四公分以內、或整個在槍底下的那些三角形
+static func _only(part: Array, axis: Vector3, post: bool) -> void:
+	var points: PackedVector3Array = part[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = part[Mesh.ARRAY_INDEX]
+	var keep := PackedInt32Array()
+	for i in range(0, index.size(), 3):
+		var high := -INF
+		var wide := 0.0
+		for k in 3:
+			var p := points[index[i + k]]
+			high = maxf(high, p.y)
+			wide = maxf(wide, Vector2(p.x - axis.x, p.z - axis.z).length())
+		if (high < axis.y - 0.14 or high < axis.y - 0.04 and wide < 0.04) == post:
+			keep.append_array(index.slice(i, i + 3))
+	part[Mesh.ARRAY_INDEX] = keep
+
 static var _fused := {}
 const CUSTOM := Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT | Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 
@@ -134,13 +155,15 @@ static func join(all: Array, part: Array, off: Vector3) -> Array:
 
 ## 把幾個不會各自動的部位接成一個網格（原點是第一個部位的原點）：戰場上少畫很多次。做過的留著共用。open＝車長艙門打開的樣子。
 ## 履帶帶著「怎麼動」的資料（tools/roll_mesh.gd），車體沒有，補零（＝不動）一起接起來
+## 雪曼車頂那挺 .50 是一整個模型：「mg#post」是鎖在砲塔上的槍架柱，「mg#gun」是會轉的槍，原點在 SWIVEL（砲塔座標）
 static func fused(kit: String, keys: Array, open := false) -> ArrayMesh:
 	var name := kit + "/" + "+".join(keys) + ("/open" if open else "")
 	if _fused.has(name):
 		return _fused[name]
 	var all := []
 	var home := place(kit, keys[0])
-	var used: Array = KITS[kit].filter(func(p: Array) -> bool: return keys.has(p[0]))
+	var bare := keys.map(func(k: String) -> String: return k.get_slice("#", 0))
+	var used: Array = KITS[kit].filter(func(p: Array) -> bool: return bare.has(p[0]))
 	var tracks: Array = used.filter(func(p: Array) -> bool: return Rolling.has(mesh(p[1])))
 	for p: Array in used:
 		var part := mesh(p[1] + ("_open" if open and p[0] == "hatch" else "")).surface_get_arrays(0)
@@ -149,6 +172,8 @@ static func fused(kit: String, keys: Array, open := false) -> ArrayMesh:
 			still.resize((part[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() * 4)
 			part[Mesh.ARRAY_CUSTOM1] = still
 			part[Mesh.ARRAY_CUSTOM2] = still.duplicate()
+		if keys.has(p[0] + "#post") != keys.has(p[0] + "#gun"):
+			_only(part, SWIVEL[kit], keys.has(p[0] + "#post"))
 		all = join(all, part, place(kit, p[0]) - home)
 	var out := ArrayMesh.new()
 	var like := mesh((used[0] if tracks.is_empty() else tracks[0])[1])

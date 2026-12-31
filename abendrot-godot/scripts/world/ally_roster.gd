@@ -88,6 +88,12 @@ static func _kit(file: String) -> Unit:
 		var gun: MeshInstance3D = nodes.gun
 		u.data.merge({"sp": {"mv": "trk", "v": facts.speed}, "tur": u.get_path_to(nodes.tur), "arm": u.get_path_to(gun), "hp": facts.hp}, true)
 		u.data.arms = [{"kind": "gun", "gap": facts.reload, "tier": Gunfire.MEDIUM, "muz": [_muzzle(u, gun, Vector3(0, 0, gun.mesh.get_aabb().end.z))]}]
+		for m: Dictionary in AlliedMg.MOUNTS[file]:      # 機槍：位置、射速和戰場上同一份
+			var g: Dictionary = AlliedMg.GUNS[m.gun]
+			var part: String = AlliedTank.GROUPS[file][m.on][0]
+			var on := part.get_slice("#", 0)
+			var at: Vector3 = Allies.place(file, part) - Allies.place(file, on) + m.muzzle
+			u.data.arms.append({"kind": "burst", "gap": g.gap, "count": roundi((AlliedMg.BURST.x + AlliedMg.BURST.y) / 2.0 / g.gap), "rest": 2.4, "first": 1.2 + u.data.arms.size() * 1.3, "tier": Gunfire.MG, "hull": m.on == "hull", "muz": [_muzzle(u, nodes[on], at)]})
 	elif file == "spitfire":
 		u.data.merge({"air": true, "bodyH": SKY, "airscrews": [u.get_path_to(nodes.prop)]}, true)
 		var guns := {}

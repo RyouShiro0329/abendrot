@@ -17,14 +17,6 @@ const FRESH := 0.8                # 遠處的砲幾幀才算一次（enemy_ai.gd
 
 var ai: EnemyAI
 var salvos := 0                   # 齊射過幾次
-# ---- 打登陸艇 ----
-# 後續波次的登陸艇中彈，是這裡的砲真的打過去的（battle/craft_run.gd 要求）：砲台全部打掉，船就不會再中彈。
-# 一門砲同時只顧一個目標：去打船的那一門，這一輪就不跟著齊射打座機。
-const SEA := 14.0                # 轉太久就算了（船早就靠岸了）
-const STRAIGHT := 0.004          # 對得多準才打（弧度）：四百公尺外差 0.03 就偏出船舷了
-const WILD := Vector2(8.0, 18.0) # 射擊指揮所沒了，多半偏這麼遠
-const LUCK := 0.3                # 沒有指揮所還是打中的機會
-var _boats := {}                 # 正在瞄登陸艇的砲 → {run 哪一艘, left 還等幾秒, off 偏多遠}
 
 var pace := 1.0                   # 這一輪大家共用的裝填長短，下一輪才會同時裝好
 var lost := {}                    # 已經打掉的設施（theater.gd 設定）
@@ -78,59 +70,7 @@ func fired(u: Unit) -> void:
 	_go.erase(u)
 	_guns.erase(u)
 
-## 派一門裝好的砲打這艘正在靠岸的登陸艇。回傳有沒有砲可以打
-func shell(run: CraftRun) -> bool:
-	var set_: Array[Unit] = ai.combat.units.filter(func(u: Unit) -> bool:
-		if not _gun(u) or _boats.has(u) or ai.brain(u).muzzle == null or ai.brain(u).cooldown > 3.0:
-			return false
-		var from := ai.brain(u).muzzle.global_position
-		var to := run.spot(6.0)
-		var way := atan2(to.x - from.x, to.z - from.z)
-		return ai.gunnery._in_arc(u, ai.brain(u), way) and ai.gunnery._clears(from, Vector3(sin(way), tan(float(GunLay.LAY.m272[1])), cos(way)).normalized(), to))
-	if set_.is_empty():
-		return false
-	var off := Vector3.ZERO if _led or randf() < LUCK else Vector3([-1.0, 1.0].pick_random() * randf_range(WILD.x, WILD.y), 0, randf_range(-8.0, 8.0))
-	var u: Unit = set_.pick_random()
-	_boats[u] = {"run": run, "left": SEA, "off": off}
-	ai.brain(u).mem.beach = true       # 告訴 gunnery.gd 這一門正忙著
-	return true
-
-func _shell_boats(dt: float) -> void:
-	for u: Variant in _boats.keys():
-		var o: Dictionary = _boats[u]
-		var run: CraftRun = o.run
-		o.left -= dt
-		var b := ai.brain(u) if is_instance_valid(u) else null
-		if b == null or not _gun(u) or run.state != "in" or o.left < 0.0:
-			_boats.erase(u)
-			if b:
-				b.mem.erase("beach")
-			continue
-		var from := b.muzzle.global_position
-		var far := Vector2(run.x - from.x, run.craft.position.z - from.z).length()
-		var t: Vector3 = run.spot(GunLay.hang("coast", far)) + o.off
-		var turn := float(b.spec.get("tr", 0.0)) if Spec.role_ok(u, "tur") else 0.0
-		(u as Unit).wake()
-		GunLay.lay(u, true, dt)
-		if absf(ai.gunnery._turn_to(u, b, ai.gunnery._toward(u, b, t), turn, dt)) > STRAIGHT or not GunLay.up(u):
-			continue
-		_boats.erase(u)
-		b.mem.erase("beach")
-		from = b.muzzle.global_position
-		var dir := GunLay.bore(b.muzzle)
-		var y := t.y
-		t = GunLay.fall(from, dir, t)
-		t.y = y
-		var he: Array = b.spec.he
-		run.incoming = ai.rockets.lob(u, from, dir, t, GunLay.hang("coast", Vector2(t.x - from.x, t.z - from.z).length()), true, float(he[0]), float(he[1]))
-		b.cooldown = float(b.spec.cd) * 1.3 * feed(u)
-		fired(u)
-		Sound.i.artillery(from, 1.6)
-		Gunfire.lob(ai.fx, from, dir, Gunfire.lob_style(b.spec))
-		ai.gunnery._used(u, b)
-
 func tick(dt: float) -> void:
-	_shell_boats(dt)
 	_tick -= dt
 	if _tick <= 0.0:
 		_tick = 0.25

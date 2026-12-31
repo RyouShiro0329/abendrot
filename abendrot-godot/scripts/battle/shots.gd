@@ -24,6 +24,7 @@ class Shot:
 	var he_radius := 3.0
 	var exclude: Array[RID] = []
 	var ally: AlliedTank         # 友軍戰車打的（battle/allied_tank.gd）；by 是空的
+	var mount: AlliedMg          # 其中哪一挺機槍打的；空的＝主砲
 
 var combat: Combat
 var fx: Fx
@@ -91,7 +92,7 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 	if body.has_meta("part"):
 		var part: Part = body.get_meta("part")
 		if s.ally:
-			s.ally.armour.struck(s.ally, part, at, n)
+			s.ally.armour.struck(s, part, at, n)
 			return
 		var live := part.unit.alive
 		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.mine, s.src, s.he > 0.0 and not s.burst)

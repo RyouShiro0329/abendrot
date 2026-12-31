@@ -150,6 +150,10 @@ func _draw() -> void:
 			MapMarks.railcar(self, _at(e.pos.x, e.pos.z), MapGeo.arrow(sin(e.yaw), cos(e.yaw)), dot * 0.5, RailTraffic.is_loco(e))
 		elif e.alive:
 			draw_rect(Rect2(_at(e.pos.x, e.pos.z) - Vector2.ONE * dot / 2.0, Vector2.ONE * dot), Color(1, 0.62, 0.2) if support.marked.has(e) else Color(1, 0.35, 0.27))
+	if combat.ai and combat.ai.armour:           # 友軍戰車
+		for k: AlliedTank in combat.ai.armour.tanks:
+			if k.ashore():
+				draw_rect(Rect2(_at(k.position.x, k.position.z) - Vector2.ONE * dot / 2.0, Vector2.ONE * dot), Pointers.FRIEND)
 	for c: Vector3 in support.recon_cells:     # 偵察過的範圍：3×3 格
 		draw_rect(Rect2(_at(c.x + 150.0, c.z + 150.0), cell * 3.0), Color(1, 0.62, 0.2, 0.8), false, 2.0)
 	if mission:

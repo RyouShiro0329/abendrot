@@ -182,6 +182,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	if u.is_player:
 		stats.took(src, d * (1.0 + shock))
 	elif mine and u.alive:
+		u.claimed = true
 		stats.dealt(src, d * (1.0 + shock))
 	p.hp -= d
 	last_result = result
@@ -281,6 +282,7 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null, 
 		_kit_wear(total)
 		stats.took(src, total + shaken_hull)
 	elif was_alive:
+		t.claimed = true
 		stats.dealt(src, total + shaken_hull)
 	if t.is_player and top and total >= 1.0:
 		noted.emit(t.pos + Vector3(0, 2.8, 0), "爆風 %s -%d" % [top.label, roundi(total)], "r" if total >= 25.0 else "o")
@@ -379,6 +381,23 @@ func _slump(p: Part, out: Vector3) -> void:
 	if node:
 		node.create_tween().tween_property(node, "rotation:x", deg_to_rad(how[1]), how[2]).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
+## 友軍戰車打壞了一個部位（allied_armour.gd 呼叫）：和座機打壞的走同一套，但不跳字、不算座機的戰果——除非座機先打傷過它
+func allied_break(p: Part, dir: Vector3) -> void:
+	var u := p.unit
+	u.by_ally = not u.claimed
+	break_part(p, dir, true)
+	if u.alive and u.hull().hp <= 0.0:
+		break_part(u.hull(), dir, true)
+	if u.alive and not u.doomed:
+		u.by_ally = false
+
+## 部位炸掉的震動。友軍在遠處打掉的，座機這裡感覺不到
+func _shake(u: Unit, amount: float) -> void:
+	if u.by_ally and player and u.pos.distance_to(player.pos) > 90.0:
+		return
+	shaken.emit(amount)
+
+
 ## 部位被打掉。依部位種類決定後果：腿斷裂、風扇墜落、履帶斷、彈藥殉爆、裝甲板脫落、砲塔癱瘓或殉爆、火箭莢艙殉爆、引擎起火…
 func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 	if not p.alive:
@@ -423,7 +442,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			u.tilt_target *= 0.8
 			if not quiet:
 				_later(0.35, func(): if is_instance_valid(u) and u.alive: noted.emit(u.hull().center(), "失去行動能力", "r"))
-		shaken.emit(0.4)
+		_shake(u, 0.4)
 		if not quiet:
 			noted.emit(c, p.label + " 斷裂", "r")
 	elif p.kind == "fan" or Hanging.lifts(p):
@@ -431,7 +450,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		u.lost += 1
 		u.tilt_target.x += 0.12 if float(p.info.get("z", 0)) > 0.0 else -0.12
 		u.tilt_target.z += -0.12 if float(p.info.get("side", 0)) > 0.0 else 0.12
-		shaken.emit(0.35)
+		_shake(u, 0.35)
 		if not quiet:
 			noted.emit(c, p.label + " 摧毀", "r")
 		if u.lost > 1 or p.flag("crash") or Hanging.lifts(p):
@@ -443,7 +462,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 		p.set_burn(0.7)
 		u.mobile = false
 		u.lost = 2
-		shaken.emit(0.3)
+		_shake(u, 0.3)
 		if not quiet:
 			noted.emit(c, p.label + " 斷裂　無法移動", "r")
 	elif p.flag("fuel_tank"):                         # 整座炸開，火球在 fx/collapse.gd
@@ -451,7 +470,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			for m in p.meshes.duplicate():
 				_detach(p, m, vel.call())
 			fx.boom(c, 2.4)
-		shaken.emit(0.65)
+		_shake(u, 0.65)
 		if u.alive:
 			noted.emit(c, "油槽殉爆", "r")
 			for other in units.duplicate() + ([player] if player and player.alive else []):
@@ -466,7 +485,7 @@ func break_part(p: Part, dir: Vector3, quiet := false) -> void:
 			for m in p.meshes.duplicate():
 				_detach(p, m, vel.call())
 		fx.boom(c, 1.5)
-		shaken.emit(0.45)
+		_shake(u, 0.45)
 		if u.alive:
 			noted.emit(c, "彈藥庫殉爆　自動填彈停擺", "r")
 			u.hull().hp -= 180.0
@@ -665,7 +684,7 @@ func kill(u: Unit, ammo: bool) -> void:
 		fx.boom(c, 1.15)
 		fx.splinter(c, 14, _tone(u), 6.0, 0.3)
 		fx.smoke(c, 6, 1.0, Fx.SMOKE, 2.5)
-		shaken.emit(0.2)
+		_shake(u, 0.2)
 		_later(randf_range(0.7, 1.5), func():
 			if is_instance_valid(u):
 				var q := u.hull().center()
@@ -694,7 +713,7 @@ func kill(u: Unit, ammo: bool) -> void:
 	if ammo and Bunkers.stands(u):
 		cave_in(u)
 	if not u.is_player:
-		if not u.by_navy:
+		if not u.by_ally:
 			noted.emit(c + Vector3(0, 2.5, 0), KillText.big(u, ammo), "k")
 		units.erase(u)
 		wrecks.append(u)

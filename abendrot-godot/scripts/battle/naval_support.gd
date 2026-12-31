@@ -100,7 +100,7 @@ func strike(u: Unit) -> void:
 	if not is_instance_valid(u) or not u.alive:
 		return
 	_since = 0.0
-	u.by_navy = true
+	u.by_ally = true
 	u.struck = Vector3(0, 0, 1)            # 從海上打過來的
 	battle.combat.kill(u, true)
 	battle.combat.announced.emit("艦砲命中　灘頭%s摧毀" % ("砲廓" if str(u.data.get("eid", "")) in FORTS else "碉堡"))

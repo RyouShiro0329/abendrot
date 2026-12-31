@@ -8,7 +8,7 @@ extends RefCounted
 ## 迫擊砲、火箭砲：自己看不到，靠別人報座標。有報過的（座機、友軍都算）機會一樣大，打完一輪再抽下一個。
 ## 飛機：每次要俯衝、掃射之前挑最近的（air.gd）。灘頭預先標定的火網輪流打潮間帶上的每一個（beach_fire.gd）。
 ## 挑好之後的瞄準、前置量、散布、裝填、開火，和打座機是同一套程式；打中之後照穿深與裝甲算（battle/allied_armour.gd）。
-## 瓦勒岬的海岸砲會打靠岸途中的登陸艇（coast_battery.gd）。後方的重砲陣地、列車砲、探照燈只管座機：那是針對座機的通報系統（contact.gd、spotting.gd）。
+## 後方的重砲陣地、列車砲、探照燈只管座機：那是針對座機的通報系統（contact.gd、spotting.gd）。
 ## 發現友軍不算發現座機：小隊不會因此進入交戰、不會發電報，座機照樣能偷偷靠近。
 
 const LOOK := Vector2(0.6, 0.9)  # 直射的每幾秒重新挑一次
@@ -78,7 +78,7 @@ func choose(u: Unit, b: EnemyAI.Brain, dt: float) -> void:
 	var mode := str(b.spec.get("mode", ""))
 	b.look = CALL if CURVED.has(mode) else randf_range(LOOK.x, LOOK.y)
 	var was := b.foe
-	if b.muzzle == null and mode != "obs" or not Spec.armed(u, b.reserve) or b.squad.info.get("amb", false) and not b.squad.fighting:      # 埋伏的小隊等座機走近，不為戰車暴露位置
+	if b.muzzle == null and mode != "obs" or not Spec.armed(u, b.reserve) or b.squad.info.get("amb", false) and not b.squad.fighting and not _tanks().any(func(t: AlliedTank) -> bool: return _duel(u, t)):      # 埋伏的小隊等座機走近，不為戰車暴露位置；被它打了才還手
 		b.foe = null
 	elif DIRECT.has(mode):
 		b.foe = _nearest(u, b)

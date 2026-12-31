@@ -3,9 +3,17 @@ extends Node
 ## 灘頭的氣氛（照舊版 beachAmb／beachDress／stepLC）。座機還在崖腳以南時才有：
 ## 落彈：海灘上還有能打的迫擊砲、火砲、海岸砲越多，落得越密；多半落在遠處，偶爾很近（6 公尺內會受傷，座機和友軍戰車都一樣）。
 ## 擱淺燒毀的登陸艇 3～5 艘（每次出擊位置不同），靠近才冒煙。舊版崖坡上的草火不搬（主人 2026-12-26：沒必要的煙霧不用加）。
-## 後續波次的登陸艇：每 9～15 秒來一艘（同時最多 3 艘），靠岸推下補給、或是放一輛戰車開上去，再退灘離開，有些靠岸前被瓦勒岬的海岸砲打中起火（ai/coast_battery.gd）。只是畫面，不是單位。
+## 友軍總共三批（主人 2026-12-31：「不要一直補充 一開始只有一批 然後玩家拆掉岸防炮的時候會補充第二批 然後再被打掉還會補充第三波 最多三波就好」）：
+##   第一批 開場和座機一起上岸（battle/landing_fleet.gd）
+##   第二批 瓦勒岬的海岸砲全部拆掉、船開得進來了才派
+##   第三批 岸上的戰車又全部被打光才派，之後就沒有了
+## 每一批把戰車補到上限（battle/allied_armour.gd 的 MOST），另外有一艘載補給。靠岸放下跳板、卸完就退灘離開（battle/craft_run.gd）。
 
-const TANKS := 0.5               # 岸上的友軍戰車還有空位時，多少比例的船載的是戰車（battle/allied_armour.gd 的 MOST）
+const LAST := 3
+const SHORT := 3                 # 場上至少少了幾輛才派第二批，不會為了一輛就用掉一批
+const EVERY := 2.5               # 同一批的船隔幾秒開進來一艘
+const OUT := 110.0               # 從離岸幾公尺的地方出現（主鏡頭看不到那麼遠）
+const BATTERY := "m272"
 const GUNS := ["gw34", "tbmo", "h669", "c677", "m272", "lefh", "sfh", "nw41"]
 
 var battle: Node
@@ -17,7 +25,9 @@ var world: Node3D
 var _wrecks: Array[LandingCraft] = []  # 還在燒的登陸艇殘骸
 var _shell := 2.0
 var _smoke := 0.0
-var _next_wave := 6.0
+var wave := 1                    # 已經派到第幾批
+var _boats: Array[String] = []   # 這一批還沒開進來的船各載什麼（戰車種類，空的＝補給）
+var _boat := 0.0
 var _waves: Array[CraftRun] = []
 var _taken: Array[float] = []     # 已經有船的位置（x），新的一波不要撞上去
 
@@ -56,14 +66,14 @@ func _process(dt: float) -> void:
 	var player := combat.player
 	if player == null:
 		return
-	var on_beach := _on_beach() and not DevArgs.has("calm")     # 開發用：--calm 不要灘頭落彈與後續波次
+	var on_beach := _on_beach() and not DevArgs.has("calm")     # 開發用：--calm 不要灘頭落彈與援軍
 	_smoke -= dt
 	if _smoke <= 0.0:
 		_smoke = 0.12
 		for c in _wrecks:
 			if c.position.distance_to(player.pos) < 220.0:
 				CraftRun.flames(fx, c)
-	_step_waves(dt, on_beach)
+	_step_waves(dt)
 	if not on_beach or not player.alive or battle.landing.active:
 		return
 	_shell -= dt
@@ -97,20 +107,28 @@ func _process(dt: float) -> void:
 	if d < 6.0 and not ai.is_safe():
 		combat.splash(player, at, 6.0, 44.0, null, "灘頭落彈")
 
-func _step_waves(dt: float, on_beach: bool) -> void:
-	var player := combat.player
-	_next_wave -= dt
-	if on_beach and _next_wave <= 0.0 and not battle.landing.active and _afloat() < 3:
-		_next_wave = randf_range(9.0, 15.0)
+func _step_waves(dt: float) -> void:
+	if _due():
+		wave += 1
+		for i in AlliedArmour.MOST - battle.armour.tanks.size():
+			_boats.append(["sherman", "churchill", "sherman"][i % 3])
+		_boats.append("")
+		_boat = 0.0
+		combat.announced.emit("友軍第%s批戰車登陸" % ["二", "三"][wave - 2])
+	_boat -= dt
+	if not _boats.is_empty() and _boat <= 0.0:
+		_boat = EVERY
+		var kit: String = _boats.pop_front()
 		var x := _free_x(_lanes_in_use(), 25.0)
-		if not is_nan(x):
+		if is_nan(x):                      # 灘頭暫時沒有空位：晚一點再開進來
+			_boats.push_front(kit)
+		else:
 			var boat := LandingCraft.new()
-			var r := CraftRun.new(battle, boat, x, 110.0)
-			if battle.armour.room() and randf() < TANKS:      # 岸上的戰車被打掉了，有些船載來補充
-				r.carry(battle.armour.board(["sherman", "sherman", "churchill"].pick_random(), boat))
-			else:
+			var r := CraftRun.new(battle, boat, x, OUT)
+			if kit == "":
 				boat.stow()
-			r.hit_at = randf_range(5.0, 40.0) if randf() < 0.4 else -1.0
+			else:
+				r.carry(battle.armour.board(kit, boat))
 			_waves.append(r)
 			_taken.append(x)
 	for r: CraftRun in _waves.duplicate():
@@ -129,10 +147,11 @@ func _lanes_in_use() -> Array[float]:
 		out.append(r.craft.position.x)
 	return out
 
-## 還沒離開的登陸艇（和座機一起上岸的也算），殘骸不算
-func _afloat() -> int:
-	var n := 0
-	for r: CraftRun in _waves + battle.landing.fleet.runs:
-		if r.state != "wreck" and r.state != "away":
-			n += 1
-	return n
+## 該派下一批了嗎
+func _due() -> bool:
+	if wave >= LAST or not _boats.is_empty() or battle.landing.active or DevArgs.has("calm"):
+		return false
+	var left: int = battle.armour.tanks.size()      # 還在船上的也算
+	if wave > 1:
+		return left == 0
+	return AlliedArmour.MOST - left >= SHORT and battle.mission.objectives.any(func(ob: Mission.Objective) -> bool: return ob.eid == BATTERY and ob.done())

@@ -278,7 +278,7 @@ func _on_killed(u: Unit, _ammo: bool) -> void:
 		Sound.i.music("")                 # 座機被擊毀：音樂淡出
 		Sound.i.release()
 		_keep_tick = 0.0                  # 馬上記下來：這時候關掉遊戲，維修費照付
-	if u != player and not u.by_navy:
+	if u != player and not u.by_ally:
 		ledger.kill(u)
 	if u == player and DevArgs.has("log"):
 		print("［戰場］座機被擊毀")

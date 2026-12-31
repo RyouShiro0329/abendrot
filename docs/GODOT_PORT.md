@@ -707,5 +707,13 @@
   - 受損圖（`ui/damage_view.gd`）：過場近看戰艦時座機是藏起來的，圖剛好在那時建立，用 `is_visible_in_tree()` 挑零件就一件都挑不到，之後也不會重建。改成只看零件在單位裡面有沒有被藏。`tests/landing-scene.gd` 每次跳過或演完都核對圖上的零件數。
   - 新檔 `battle/ai/prey.gd`：每個敵人現在打誰，記在 `Brain.foe`（`null`＝座機）。`enemy_ai.gd` 在分派前把距離、方位換成對那個目標的；`gunnery.gd`、`driving.gd`、`air.gd` 一律問 `prey.at()`、`prey.vel()`、`prey.center()`、`prey.sees()`，不要再直接讀座機的位置。`Brain.hot()`＝有東西可以打（在和座機交戰，或正在打友軍）。以後新增會開火的敵人、或新增會被打的友軍，都從這裡接。
   - 傷害在 `allied_armour.gd` 的 `hurt()`（直射）、`blast()`（爆風，`combat.gd` 的 `blast_allies()` 呼叫）、`wound()`（扣耐久、炸開）。新增敵方爆風時，`splash()` 座機的地方也要呼叫 `blast_allies()`。
-  - 海岸砲打登陸艇：`coast_battery.gd` 的 `shell()`；落點用 `craft_run.gd` 的 `spot()` 算船幾秒後開到哪。
-  - 測試：`allied-tanks.gd` 的 `fight` 改成新規則（原本檢查「看得到座機的時候只打座機」，規則改了），新增 `boats`。
+  - 測試：`allied-tanks.gd` 的 `fight` 改成新規則（原本檢查「看得到座機的時候只打座機」，規則改了）。
+- **2027-01-01 友軍戰車會推進、機槍會開火、三批援軍**（第 177 版一起上；規則與主人原話在 `docs/DESIGN.md`「友軍戰車自己打、自己推進」「友軍總共三批」）：
+  - 分工：`battle/allied_armour.gd` 是友軍 AI（`orders()` 決定留下、換角度、推進；`_objective()` 挑目標；`perch()`／`post()` 挑停車位置；`obstacles()` 列出要避開的東西；`struck()` 算傷害）；`battle/allied_tank.gd` 管一輛怎麼開、怎麼瞄；`battle/allied_mg.gd` 是一挺機槍；`battle/allied_route.gd` 找接下來五十公尺怎麼開。
+  - 找路一次要 20 毫秒左右，拆成每幀做一點，全部的戰車排隊、一次算一件。長距離沿公路網走（`world/road_net.gd` 的 `path()`，多了 `shut`：這幾處走不通）。
+  - 停在陡坡上（彈坑會改變地形）四周都算「太陡」，會被困死：起點自己就在陡坡上時，附近的陡坡改算成很難走，不算走不過去。
+  - 砲塔的角度要收在正負 180 度以內（`wrapf`）：一直往同一邊轉會累加，`_drop()` 查方位就查錯，砲管壓不下去、永遠打不出去。
+  - 雪曼的車頂機槍本來是一個模型，`Allies.fused()` 用 `mg#post`（鎖在砲塔上的槍架柱）、`mg#gun`（會轉的槍）分開。
+  - 戰果：`Combat.allied_break()`；單位的 `claimed`＝座機打傷過。`by_navy` 改名 `by_ally`（艦砲、友軍戰車共用）。
+  - 三批援軍在 `battle/beach_ambience.gd`。原本每 9～15 秒來一艘的登陸艇拿掉了；第二批要等海岸砲全拆掉才來，所以「海岸砲打後續登陸艇」沒有機會發生，寫好還沒上線就一併拿掉。
+  - 測試：`allied-tanks.gd` 新增 `push`、`small`、`credit`、`waves`。`drive` 有兩項照新規則改：「沒有往內陸開」改成「先停在堤腳支援」，「一個部位都打不壞」改成「火力不到座機主砲的一成」。擺單位只改 `pos`，節點本身留在原點，兩個都改位置會變兩倍。

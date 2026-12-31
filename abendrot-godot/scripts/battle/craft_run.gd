@@ -10,7 +10,6 @@ const SLED := 1.3                # 雪橇推出去的速度
 const CLEAR := 26.0              # 倒退到離岸這麼遠才掉頭
 const SHALLOW := 22.0            # 船頭離岸這麼近，中彈的船才會坐在淺水裡
 const SETTLE := 0.09             # 沉下去每秒幾公尺
-const AHEAD := 45.0              # 轉砲加上砲彈飛過來要八、九秒：船離中彈的地方還有這麼遠，砲就要開始轉
 
 var battle: Node
 var craft: LandingCraft
@@ -20,8 +19,6 @@ var gap := 0.0                   # 船頭離靠岸點還有幾公尺
 var state := "in"                # in 開進來、drop 放跳板、unload 推補給、wait 等、back 倒退、turn 掉頭、away 離開、adrift 失去動力、wreck 殘骸、sink 下沉
 var burning := false
 var done := false                # 開遠了，可以丟掉
-var hit_at := -1.0               # 大約離岸多遠時挨打（負的＝沒被盯上）。砲彈是瓦勒岬的海岸砲真的打過來的（ai/coast_battery.gd），砲台沒了就不會中彈
-var incoming: Rockets.Shell      # 正朝這艘船飛過來的那一發
 var _t := 0.0
 var _clock := randf() * 20.0     # 搖晃的相位，每艘不同
 var _v := 0.0                    # 往船頭方向的速度
@@ -89,31 +86,6 @@ func jump(distance: float) -> void:
 		gap = distance
 		_float()
 
-## t 秒後船艙中央在哪裡（海岸砲抓前置量用）
-func spot(t: float) -> Vector3:
-	return Vector3(x, 1.2, CraftRun.berth(x) - CraftRun.after(gap, t))
-
-## 飛過來的那一發掉進船艙了沒
-func _shelled() -> void:
-	if not battle.rockets.flying(incoming):
-		incoming = null
-		return
-	var p := incoming.p
-	if p.y > 2.4 or incoming.v.y > 0.0:
-		return
-	var hit := Vector2(p.x - x, p.z - craft.position.z).length() < 4.5
-	if not hit and p.y > 0.2:
-		return
-	battle.rockets.spend(incoming)
-	incoming = null
-	if hit:
-		Sound.i.boom(p, 2.2)
-		Sound.i.hit(p, Gunfire.HEAVY)
-		strike()
-	else:                                  # 沒打中：船邊一道水柱
-		Sound.i.boom(p, 1.5)
-		NavalBlast.geyser(battle.fx, Vector3(p.x, 0.1, p.z), 1.2)
-
 ## 中彈：爆炸、起火、引擎停掉
 func strike() -> void:
 	if burning or state != "in":
@@ -134,15 +106,10 @@ func step(dt: float) -> void:
 	_t -= dt
 	if burning:
 		_burn(dt)
-	if incoming:
-		_shelled()
 	match state:
 		"in":
 			_v = CraftRun.speed(gap)
 			gap -= _v * dt
-			if hit_at >= 0.0 and gap < hit_at + AHEAD:
-				hit_at = -1.0
-				battle.ai.coast.shell(self)
 			if gap <= 0.0:
 				gap = 0.0
 				_aground("drop")
