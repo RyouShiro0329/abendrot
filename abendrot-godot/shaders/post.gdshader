@@ -59,6 +59,7 @@ void fragment() {
 		c = mix(c, vec3(.98, .78, .48), (1. - smoothstep(0., .3, y01)) * .6);
 	} else {                       // 遠景霧，分 5 階
 		float f = fog_range.x < 0. ? smoothstep(far * .55, far * .97, z) : smoothstep(fog_range.x, fog_range.y, z);
+		if (pt && i.r > .5) f *= .35;      // 過場裡遠處的爆炸：全照霧染的話，和天空一個顏色，看不出來
 		c = mix(c, vec3(.80, .56, .38), floor(f * 5. + mix(.5, bayer(FRAGCOORD.xy), px_dither) * .999) / 5.);
 	}
 	if (quant > .5) c = floor(clamp(c, 0., 1.) * 20. + .5 + (bayer(FRAGCOORD.xy) - .5) * .5 * px_dither) / 20.;

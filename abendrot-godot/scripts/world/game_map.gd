@@ -81,8 +81,21 @@ func add_prop(node: Node3D, info: Dictionary) -> void:
 	info.late = true
 	props.append(node)
 	prop_info.append(info)
-	_has_body.append(0)
+	_has_body.append(1 if info.has("bodied") else 0)      # bodied＝命中外形自己帶著
 	_line_ready.clear()
+
+## 會動的物件（友軍戰車）換位置了
+func move_prop(i: int, x: float, z: float) -> void:
+	var info: Dictionary = prop_info[i]
+	var was := _cell(info.x, info.z)
+	info.x = x
+	info.z = z
+	if _cell(x, z) == was:
+		return
+	var a: PackedInt32Array = _grid[was]
+	a.remove_at(a.find(i))
+	_grid[was] = a
+	_grid_add(i, info)
 
 ## 這個物件的樣子變了（建築垮成瓦礫）：命中外形換成 hulls，擋路外形換成 shapes
 func reshape(i: int, hulls: Array[Shape3D], shapes: Array) -> void:

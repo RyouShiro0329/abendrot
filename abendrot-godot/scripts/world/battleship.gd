@@ -6,7 +6,7 @@ extends Node3D
 ## 每一級的砲：seats＝主砲座圈的位置（由船頭往船尾）、trunnion＝耳軸在砲塔裡的位置、bores＝每根砲管偏左右多少、reach＝耳軸到砲口、lay＝對岸射擊的仰角；
 ## twin＝第幾座主砲塔是砲管比較少的另一種、那一種的砲管偏左右多少（內華達號前後各一座三聯裝、中間兩座雙聯裝）；
 ## side＝左舷的副砲塔（右舷對稱）；astern＝第幾座以後平常朝船尾；tops＝裝在哪幾座主砲塔上的零件；hood＝第幾座副砲塔有測距儀（借主砲塔的那個模型縮小）。
-## 史實最大仰角：俾斯麥 30 度、羅德尼 40 度、內華達 30 度。內華達號還沒排進任何一場戲。數字是縮小後的（tools/blender/ships_kit.py 的 K），改模型要一起改；tests/landing-scene.gd 會核對。
+## 史實最大仰角：俾斯麥 30 度、羅德尼 40 度、內華達 30 度。數字是縮小後的（tools/blender/ships_kit.py 的 K），改模型要一起改；tests/landing-scene.gd 會核對。
 const CLASSES := {
 	"ship_bismarck": {"seats": [Vector3(0, 1.35, 14.44), Vector3(0, 2.09, 10.69), Vector3(0, 2.09, -11.92), Vector3(0, 1.40, -15.61)],
 		"trunnion": Vector3(0, 0.34, 0.53), "bores": [-0.40, 0.40], "reach": 3.10, "lay": 0.38,
@@ -22,7 +22,7 @@ const HOOD := Vector3(0.7, 0.92, 0.45)   # 副砲塔的測距儀比主砲塔的�
 const REST := 0.05               # 沒有在打的時候，砲管放到幾乎水平
 const TRAIN := 0.09              # 砲塔迴旋（弧度／秒），史實每秒 4～5.4 度
 const AIMED := 0.02              # 離目標方位這麼近就算轉到了
-const ELEVATE := 0.21            # 砲管俯仰（弧度／秒）；史實每秒 6～10 度，過場短，放快一點。開完砲不放低（主人 2026-12-29：「開砲後應該不用把砲管往下吧」）
+const ELEVATE := 0.21            # 砲管俯仰最快多快（弧度／秒）；史實每秒 6～10 度，過場短，放快一點。開完砲不放低（主人 2026-12-29：「開砲後應該不用把砲管往下吧」）
 const RECOIL := 0.34             # 砲管後座多長：比實砲的一公尺左右再放大一點，遠看才看得出來
 const RUNOUT := 0.9              # 後座之後幾秒推回原位
 
@@ -30,6 +30,7 @@ var kind := ""
 var spec: Dictionary
 var bearing := PackedFloat32Array()      # 每座砲塔現在朝哪裡（相對船頭）
 var pitch := PackedFloat32Array()        # 每座砲塔的砲管仰角
+var _raise := ELEVATE                    # 這次抬多快
 var _want := PackedFloat32Array()        # 要轉到哪裡
 var _since := PackedFloat32Array()       # 這座砲塔開砲後幾秒
 var _kick := PackedFloat32Array()        # 每根砲管開砲後幾秒
@@ -157,9 +158,10 @@ func lay_on(dir: Vector3, at_once := false) -> void:
 	set_process(true)
 	_pose()
 
-## 砲管先放平，再慢慢抬到射擊的仰角
-func lower() -> void:
-	pitch.fill(REST)
+## 砲管先放低，再慢慢抬到射擊的仰角，wait 秒後剛好抬到
+func lower(wait: float) -> void:
+	pitch.fill(maxf(REST, spec.lay - ELEVATE * wait))
+	_raise = (spec.lay - pitch[0]) / wait
 	_pose()
 
 ## 第 i 座砲塔的砲口（世界座標）與砲管方向
@@ -185,7 +187,7 @@ func _process(dt: float) -> void:
 		_since[i] += dt
 		bearing[i] = rotate_toward(bearing[i], _want[i], TRAIN * dt)
 		if absf(angle_difference(bearing[i], _want[i])) < AIMED:      # 轉到定位才抬砲管
-			pitch[i] = move_toward(pitch[i], spec.lay, ELEVATE * dt)
+			pitch[i] = move_toward(pitch[i], spec.lay, _raise * dt)
 	_pose()
 
 func _pose() -> void:

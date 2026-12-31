@@ -3,8 +3,9 @@ extends Node
 ## 灘頭的氣氛（照舊版 beachAmb／beachDress／stepLC）。座機還在崖腳以南時才有：
 ## 落彈：海灘上還有能打的迫擊砲、火砲、海岸砲越多，落得越密；多半落在遠處，偶爾很近（6 公尺內會受傷）。
 ## 擱淺燒毀的登陸艇 3～5 艘（每次出擊位置不同），靠近才冒煙。舊版崖坡上的草火不搬（主人 2026-12-26：沒必要的煙霧不用加）。
-## 後續波次的登陸艇：每 9～15 秒來一艘（同時最多 3 艘），靠岸推下補給後退灘離開，有些靠岸前就中彈起火（battle/craft_run.gd）。只是畫面，不是單位。
+## 後續波次的登陸艇：每 9～15 秒來一艘（同時最多 3 艘），靠岸推下補給、或是放一輛戰車開上去，再退灘離開，有些靠岸前就中彈起火（battle/craft_run.gd）。只是畫面，不是單位。
 
+const TANKS := 0.5               # 岸上的友軍戰車還有空位時，多少比例的船載的是戰車（battle/allied_armour.gd 的 MOST）
 const GUNS := ["gw34", "tbmo", "h669", "c677", "m272", "lefh", "sfh", "nw41"]
 
 var battle: Node
@@ -103,8 +104,11 @@ func _step_waves(dt: float, on_beach: bool) -> void:
 		var x := _free_x(_lanes_in_use(), 25.0)
 		if not is_nan(x):
 			var boat := LandingCraft.new()
-			boat.stow()
 			var r := CraftRun.new(battle, boat, x, 110.0)
+			if battle.armour.room() and randf() < TANKS:      # 岸上的戰車被打掉了，有些船載來補充
+				r.carry(battle.armour.board(["sherman", "sherman", "churchill"].pick_random(), boat))
+			else:
+				boat.stow()
 			r.hit_at = randf_range(5.0, 40.0) if randf() < 0.4 else -1.0
 			_waves.append(r)
 			_taken.append(x)

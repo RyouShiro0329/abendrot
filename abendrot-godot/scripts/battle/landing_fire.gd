@@ -6,17 +6,15 @@ extends RefCounted
 ## 一趟四發，一門砲一發：第一發落在座機和隔壁的船中間、第二發打中隔壁的船、第三發落在座機船邊（這三發是演出，不傷座機）、第四發才照機會算。
 ## 機會和舊版一樣：射擊指揮所還在就打得準；落在船 5 公尺內座機車體受傷 48，不會低於三成。
 
-const FIRST := 0.35              # 鏡頭帶到岸砲之後幾秒，第一門開火
+const FIRST := 0.8               # 敵機落海、鏡頭帶向岬角之後幾秒，第一門開火：剛好轉進畫面裡，中間不空等（主人 2026-12-31：「不用好像要等事件一樣」）
 const RIPPLE := 0.65             # 第二門晚幾秒
-const TAIL := 1.6                # 隔壁的船中彈之後，鏡頭再停幾秒
-const NEAR_MISS := 2.5           # 艙內那個鏡頭第幾秒，第三發落在船邊
-const LAST := 2.4                # 岸上那個鏡頭第幾秒，第四發落下
+const TAIL := 0.5                # 隔壁的船中彈之後，鏡頭再停幾秒才往座機的船艙飛進去
+const NEAR_MISS := 2.6           # 往船艙飛進去的那個鏡頭第幾秒，第三發落在船邊：鏡頭剛好停下來
+const LAST := 1.5                # 岸上那個鏡頭第幾秒，第四發落下
 const RISK := {true: 0.23, false: 0.085}     # 第四發打中座機那艘船的機會：射擊指揮所還在、被打掉了（tests/landing-scene.gd 拿舊版抽樣比）
 const HIT := 5.0                 # 落在船多近算中彈
 const WIDE := 0.6                # 砲彈畫多粗（同 battle/rockets.gd：爆風越大越粗）
-const TALL := 5.0                # 砲口往上幾公尺還看得到就算看得到：砲廓頂和火光的高度
-const CLEAR := 200.0             # 多遠以內不會被霧蓋掉
-const SHOWN := 260.0             # 超過這個距離，砲口的火照距離放大，畫面上才不會越來越小
+const SHOWN := 190.0             # 超過這個距離，砲口的火照距離放大，畫面上才不會越來越小
 const MORTAR := 0.8              # 四周落彈從畫面上方掉下來要幾秒
 
 ## 空中的一發
@@ -61,30 +59,28 @@ func muster() -> void:
 func side() -> float:
 	return -1.0 if guns.is_empty() or guns[0].pos.x < landing._x else 1.0
 
-## 換到看岸砲的鏡頭時叫一次：四發各從哪一門、幾秒後開火、落在哪裡全部排好，回傳這個鏡頭要演幾秒。
+## 從座機開機到船艙裡是一鏡到底，船不能中途跳位置，所以開機的時候就先排好：四發各從哪一門、幾秒後開火、落在哪裡。lead＝還有幾秒鏡頭才轉到岸砲。回傳看岸砲那一段要演幾秒。
 ## 砲彈飛多久由距離決定，所以是先算好船那時候會開到哪裡，再決定落點；船從多遠開始也在這裡定，演到岸上那個鏡頭結束剛好快靠岸
-func plan() -> float:
-	var rest := 0.0                    # 這個鏡頭之後，到船頭撞上沙灘之前還有幾秒
+func plan(lead: float) -> float:
+	var rest := 0.0                    # 看岸砲那一段之後，到船頭撞上沙灘之前還有幾秒
 	for s: Array in Landing.SCENES.slice(Landing.FIRED_ON + 1):
 		rest += s[1]
 	victim = _neighbour()
-	var length := 4.0                  # 沒有砲了：只剩四周的落彈
+	var length := FIRST + 4.0          # 沒有砲了：只剩四周的落彈
 	for i in 3:                        # 飛多久和船在哪裡互相影響，算幾次就收斂
-		landing._gap = CraftRun.before(Landing.TOUCHING, length + rest)
+		landing._gap = CraftRun.before(Landing.TOUCHING, lead + length + rest)
 		landing._float()
 		rounds.clear()
 		if guns.is_empty():
 			break
 		var near := side()
-		var a := _shoot(0, FIRST, func(t: float) -> Vector3: return _boat(t) + Vector3(13.0 * near, 0.1, 9.0), _short)
+		var a := _shoot(0, lead + FIRST, func(t: float) -> Vector3: return _boat(t) + Vector3(13.0 * near, 0.1, 9.0), _short)
 		if victim:
-			var b := _shoot(1, FIRST + RIPPLE, func(t: float) -> Vector3: return _theirs(t) + Vector3(0, 1.6, -1.5), _struck)
-			length = b.wait + b.time + TAIL
-		else:
-			length = a.wait + a.time + TAIL
-		_arrive(2, length + NEAR_MISS, func(t: float) -> Vector3: return _boat(t) + Vector3(5.8 * near, 0.1, 4.5), near_miss)
+			a = _shoot(1, lead + FIRST + RIPPLE, func(t: float) -> Vector3: return _theirs(t) + Vector3(0, 1.6, -1.5), _struck)
+		length = a.wait + a.time + TAIL - lead
+		_arrive(2, lead + length + NEAR_MISS, func(t: float) -> Vector3: return _boat(t) + Vector3(5.8 * near, 0.1, 4.5), near_miss)
 		var o := LandingFire.last(landing.battle.ai.observer_alive("fcp"))
-		_arrive(3, length + rest - float(Landing.SCENES[-2][1]) + LAST, func(t: float) -> Vector3: return _boat(t) + Vector3(o.x, 0.1, o.y), _land.bind(o))
+		_arrive(3, lead + length + rest - float(Landing.SCENES[-2][1]) + LAST, func(t: float) -> Vector3: return _boat(t) + Vector3(o.x, 0.1, o.y), _land.bind(o))
 	return length
 
 ## 第 i 門在 wait 秒後開火。aim＝第幾秒的時候要打的地方在哪裡
@@ -121,11 +117,11 @@ func _boat(t: float) -> Vector3:
 func _theirs(t: float) -> Vector3:
 	return Vector3(victim.x, 0, CraftRun.berth(victim.x) - CraftRun.after(landing._gap + float(victim.get_meta("lag")), t))
 
-## 會中彈的那艘：岸砲那一側、離座機最近的。那一側沒有船就挑另一側
+## 會中彈的那艘：岸砲那一側、離座機最近的友軍船（別的玩家坐的不算）。那一側沒有船就挑另一側
 func _neighbour() -> CraftRun:
 	var best: CraftRun = null
 	for r in landing.fleet.runs:
-		if r.state == "in" and (best == null or _rank(r) < _rank(best)):
+		if r.state == "in" and not r.has_meta("player") and (best == null or _rank(r) < _rank(best)):
 			best = r
 	return best
 
@@ -133,6 +129,8 @@ func _rank(r: CraftRun) -> float:
 	return absf(r.x - landing._x) + (0.0 if signf(r.x - landing._x) == side() else 1000.0)
 
 func approach(dt: float) -> void:
+	if first < 0.0 and not rounds.is_empty():      # 岸砲先開火、軍艦喊「他們還手了」，四周才開始落彈
+		return
 	_splash -= dt
 	if _splash > 0.0:                  # 四周的落彈，不會打中船
 		return
@@ -207,18 +205,12 @@ func _bang(r: Round) -> void:
 		first = 0.0
 		landing.battle.combat.announced.emit("瓦勒岬海岸砲正在打登陸艇")
 
-## 砲口的火。和戰場上同一套（fx/coast_blast.gd），只是幾百公尺外會被霧蓋掉、又只剩一點點大：以鏡頭為中心，整團等比例挪到霧前面來畫，畫面上的位置、大小、動法都不變，再放大一點。
-## 整座砲都被地形擋住的不畫（不然火光會貼在懸崖上）
+## 砲口的火。和戰場上同一套（fx/coast_blast.gd），就畫在砲口的位置：懸崖該擋的會擋，火不會貼在山壁前面。幾百公尺外會被霧染掉，所以過場裡的粒子不太吃霧（fx/particles.gd 的 vivid）；
+## 只剩一點點大，所以照距離放大。放大之後，地面那一片塵土會掃進懸崖裡，這麼遠也看不清楚，就不畫。
+## 主人 2026-12-31：「岸防砲火光好像穿模了看起來很奇怪」：以前為了躲霧，整團縮小挪到鏡頭前 200 公尺來畫，懸崖擋不到它
 func _flash(fx: Fx, at: Vector3, dir: Vector3) -> void:
-	var eye: Vector3 = landing.battle.view.camera.global_position
-	for i in range(1, 40):
-		var q := eye.lerp(at + Vector3(0, TALL, 0), i / 40.0)
-		if q.y < Gfx.height(q.x, q.z):
-			return
-	var far := at.distance_to(eye)
-	var near := minf(1.0, CLEAR / far)
-	var ground := Vector3(at.x, Gfx.height(at.x, at.z), at.z)
-	CoastBlast.fire(fx, eye.lerp(at, near), dir, eye.lerp(ground, near), Gunfire.COAST * near * maxf(1.0, far / SHOWN))
+	var far := at.distance_to(landing.battle.view.camera.global_position)
+	CoastBlast.fire(fx, at, dir, Vector3(at.x, -INF, at.z), Gunfire.COAST * maxf(1.0, far / SHOWN))
 	fx.light(at, 12.0)
 
 ## 第一發：落在座機和隔壁的船中間

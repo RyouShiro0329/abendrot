@@ -1,6 +1,6 @@
 // 粒子共用：運動、頂點（面向鏡頭的小片）與外形判定。顏色版和編號版都用這一份，兩張畫面才會切出一樣的形狀。
 // 每顆粒子只在產生時寫一次資料（見 scripts/fx/particles.gd），位置、大小、淡出都在這裡依 clock（現在時間）推算。資料塞在實例的變換矩陣與顏色裡：
-//   第 0 欄＝（大小、旋轉或拉長倍率、出現的時間）、第 1 欄＝初速、第 2 欄＝（壽命、塞在一起的顏色、種類×64＋亂數種子）、第 3 欄＝起點
+//   第 0 欄＝（大小、旋轉或拉長倍率、出現的時間）、第 1 欄＝初速、第 2 欄＝（壽命、塞在一起的顏色、種類×64＋亂數種子，不太吃霧的再加 512）、第 3 欄＝起點
 //   實例顏色＝（不透明度，不淡出的加 2、壽命結束時放大幾倍、阻力、重力）
 // 種類：0 煙塵、1 閃光、2 火花曳線、3 火焰、4 翻滾的火球（重砲與大爆炸）
 //   種類 4：一團從白熱燒到橘紅、再冷成煙的火雲，表面一瘤一瘤的，受光面亮、背光面暗，縫裡最後才熄。不透明度那一格改放「前幾成的時間在燒」（0＝沒有火，只是土或煙）；顏色＝冷掉之後的煙色。
@@ -12,11 +12,13 @@ uniform vec3 veil_at;      // 座機的位置。往旁邊偏開的煙沒有擋�
 varying vec2 v_u;
 varying vec4 v_c;
 varying vec4 v_m;   // 演到全程的幾成、種類、種子、還有多熱（後兩個給種類 4 用）
+varying float v_clear;  // 1＝不太吃霧（後製看編號畫面決定）
 varying float v_thin;   // 留下幾成像素（1＝全部）
 
 void vertex() {
 	vec3 a = MODEL_MATRIX[0].xyz, v0 = MODEL_MATRIX[1].xyz, b = MODEL_MATRIX[2].xyz, pos = MODEL_MATRIX[3].xyz;
-	float age = clock - a.z, life = b.x, kind = floor(b.z / 64.), seed = b.z - kind * 64.;
+	float age = clock - a.z, life = b.x, mark = floor(b.z / 512.), kind = floor(b.z / 64.) - mark * 8., seed = mod(b.z, 64.);
+	v_clear = mark;
 	v_u = VERTEX.xy * 2.; NORMAL = vec3(0., 0., 1.);
 	if (age < 0. || age >= life) {   // 還沒出現或已經消失：四個角縮成一點，放到鏡頭後面
 		v_c = vec4(0.); v_m = vec4(0.); v_thin = 1.01; VERTEX = vec3(0., 0., 10.);

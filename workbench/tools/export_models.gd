@@ -38,10 +38,13 @@ func _run(only: Array) -> void:
 			list.append(row)
 	for group: Array in SCENERY:
 		for f in DirAccess.get_files_at("res://assets/%s" % group[0]):
-			if f.ends_with(".res") and (only.is_empty() or only.has(f.get_basename())) and not SKIP.has(f.get_basename()) and (group[0] != "ships" or Battleship.CLASSES.has(f.get_basename())):
+			if f.ends_with(".res") and (only.is_empty() or only.has(f.get_basename())) and not SKIP.has(f.get_basename()) and (group[0] != "ships" or Battleship.CLASSES.has(f.get_basename())) and (group[0] != "allies" or NAMES.has(f.get_basename())):
 				var m: Resource = load("res://assets/%s/%s" % [group[0], f])
 				if m is ArrayMesh:
 					list.append(_prop(group, f.get_basename(), m))
+	for kit: String in Allies.KITS:          # 盟軍的車輛、飛機：照遊戲裡的組裝表拼回去，點得到每個部位
+		if only.is_empty() or only.has(kit):
+			list.append(_kit(kit))
 	var was := out + "/models%s.json" % tag
 	if not only.is_empty() and FileAccess.file_exists(was):      # 只匯出幾台：清單裡其他的照舊，不能整份蓋掉
 		var old: Array = JSON.parse_string(FileAccess.get_file_as_string(was)).list
@@ -59,10 +62,11 @@ func _run(only: Array) -> void:
 	quit()
 
 # ---- 場景物件：資料夾、放在哪一組 ----
-const SCENERY := [["flora", "植物"], ["houses", "房屋"], ["manor", "莊園"], ["railway", "鐵路"], ["obstacles", "障礙物"], ["gunsite", "砲兵陣地"], ["turntable", "轉車台"], ["boats", "船艦"], ["ships", "船艦"]]
+const SCENERY := [["flora", "植物"], ["houses", "房屋"], ["manor", "莊園"], ["railway", "鐵路"], ["obstacles", "障礙物"], ["gunsite", "砲兵陣地"], ["turntable", "轉車台"], ["boats", "船艦"], ["ships", "船艦"], ["allies", "盟軍"]]
 const SKIP := ["grass"]
-const FLEET := [["bismarck", "俾斯麥號（參戰版）"], ["rodney", "羅德尼號（參戰版）"], ["nevada", "內華達號（參戰版）"]]
-const NAMES := {"apple": "蘋果樹", "bush": "灌木", "grove": "樹叢", "hedge": "樹籬", "hedge_oak": "長橡樹的樹籬", "hedge_s": "短樹籬", "oak": "橡樹", "poplar": "白楊", "barn": "穀倉", "church": "教堂", "cottage": "農舍", "house": "民房", "longhouse": "長屋", "ruin": "房屋廢墟", "stone_wall": "石牆", "windmill": "風車", "fountain": "噴泉", "staff_car": "指揮車", "truck": "卡車", "ammo_bunker": "彈藥庫", "bridge_side": "鐵路橋側梁", "buffer_stop": "軌道止擋", "causeway_rail": "堤道護欄", "crates": "木箱", "gate_pillar": "門柱", "goods_shed": "貨倉", "platform": "月台", "rail_track": "鐵軌", "signal": "號誌桿", "station": "車站", "wagon_box": "棚車", "wagon_flat": "平車", "water_tower": "水塔", "at_wall": "反戰車牆", "belgian_gate": "比利時門", "dragon_tooth": "龍齒", "hedgehog": "捷克刺蝟", "mine_sign": "地雷警告牌", "ramp": "斜木架", "stake": "木樁", "stake_mine": "綁地雷的木樁", "wire": "鐵絲網", "camo_net": "偽裝網", "charge_cart": "藥包車", "charge_magazine": "藥包庫", "drive_house": "驅動機房", "fire_control": "射控所", "jib_crane": "旋臂吊車", "lamp_post": "燈柱", "magazine_ruin": "彈藥庫殘骸", "sandbags": "沙包", "shell_cart": "砲彈車", "shell_magazine": "砲彈庫", "spare_barrel": "備用砲管", "bridge": "轉車台橋面", "lcm_hull": "登陸艇艇身", "lcm_ramp": "登陸艇跳板", "lcm_sled": "登陸艇滑橇", "lcm_wreck": "登陸艇殘骸", "ship_bismarck": "俾斯麥號戰艦", "ship_rodney": "羅德尼號戰艦", "ship_nevada": "內華達號戰艦"}
+const FLEET := [["bismarck", "俾斯麥號（參戰版）"], ["rodney", "羅德尼號（參戰版）"], ["nevada", "內華達號（參戰版）"], ["belfast", "貝爾法斯特號（完整版）"], ["bayfield", "貝菲爾德號（完整版）"], ["lst", "戰車登陸艦（完整版）"]]
+const NAMES := {"apple": "蘋果樹", "bush": "灌木", "grove": "樹叢", "hedge": "樹籬", "hedge_oak": "長橡樹的樹籬", "hedge_s": "短樹籬", "oak": "橡樹", "poplar": "白楊", "barn": "穀倉", "church": "教堂", "cottage": "農舍", "house": "民房", "longhouse": "長屋", "ruin": "房屋廢墟", "stone_wall": "石牆", "windmill": "風車", "fountain": "噴泉", "staff_car": "指揮車", "truck": "卡車", "ammo_bunker": "彈藥庫", "bridge_side": "鐵路橋側梁", "buffer_stop": "軌道止擋", "causeway_rail": "堤道護欄", "crates": "木箱", "gate_pillar": "門柱", "goods_shed": "貨倉", "platform": "月台", "rail_track": "鐵軌", "signal": "號誌桿", "station": "車站", "wagon_box": "棚車", "wagon_flat": "平車", "water_tower": "水塔", "at_wall": "反戰車牆", "belgian_gate": "比利時門", "dragon_tooth": "龍齒", "hedgehog": "捷克刺蝟", "mine_sign": "地雷警告牌", "ramp": "斜木架", "stake": "木樁", "stake_mine": "綁地雷的木樁", "wire": "鐵絲網", "camo_net": "偽裝網", "charge_cart": "藥包車", "charge_magazine": "藥包庫", "drive_house": "驅動機房", "fire_control": "射控所", "jib_crane": "旋臂吊車", "lamp_post": "燈柱", "magazine_ruin": "彈藥庫殘骸", "sandbags": "沙包", "shell_cart": "砲彈車", "shell_magazine": "砲彈庫", "spare_barrel": "備用砲管", "bridge": "轉車台橋面", "lcm_hull": "登陸艇艇身", "lcm_ramp": "登陸艇跳板", "lcm_sled": "登陸艇滑橇", "lcm_wreck": "登陸艇殘骸", "ship_bismarck": "俾斯麥號戰艦", "ship_rodney": "羅德尼號戰艦", "ship_nevada": "內華達號戰艦", "convoy_transport": "遠景：攻擊運輸艦（貝菲爾德號）", "convoy_lst": "遠景：戰車登陸艦 LST", "convoy_cruiser": "遠景：巡洋艦貝爾法斯特號",
+	"sherman_wreck": "雪曼戰車殘骸", "churchill_wreck": "邱吉爾戰車殘骸"}
 
 ## 檔名 → 中文名；_a、_b、_c 是同一種的不同樣子
 func _title(file: String) -> String:
@@ -94,6 +98,32 @@ func _prop(group: Array, name: String, mesh: ArrayMesh) -> Dictionary:
 	var head := {"file": name, "name": _title(name), "nodes": nodes, "pals": [PackedInt32Array(ModelKit.AIR)], "meshes": meshes, "parts": {}, "prop": true}
 	_save(name, head, blob)
 	return {"file": name, "name": _title(name), "cat": "land", "group": group[1], "gen": 0, "role": "", "tri": tri, "size": [snappedf(box.size.x, 0.1), snappedf(box.size.y, 0.1), snappedf(box.size.z, 0.1)]}
+
+func _kit(kit: String) -> Dictionary:
+	var nodes := []
+	var meshes := []
+	var blob := PackedByteArray()
+	var parts := {}
+	var at := {"": Vector3.ZERO}             # 每個部位在整台上的位置，算大小用
+	var keys := []
+	var box := AABB()
+	var tri := 0
+	for p: Array in Allies.KITS[kit]:
+		var m := Allies.mesh(p[1])
+		at[p[0]] = at[p[2]] + p[3]
+		var b := Transform3D(Basis.IDENTITY, at[p[0]]) * m.get_aabb()
+		box = b if nodes.is_empty() else box.merge(b)
+		nodes.append({"n": p[0], "p": keys.find(p[2]), "t": _flat(Transform3D(Basis.IDENTITY, p[3])), "m": meshes.size(), "c": 0, "k": p[0]})
+		parts[p[0]] = {"n": Allies.part_name(kit, p[0]), "hp": 0, "text": ""}
+		keys.append(p[0])
+		tri += _tris(m)
+		_mesh(m, meshes, blob)
+	var spin := [[keys.find("prop"), 2, Rotor.PROP]] if keys.has("prop") else []
+	if box.position.y < -0.3:                # 飛機的原點在機身中線上：抬離地面，機翼才不會埋進土裡
+		nodes[0].t = _flat(Transform3D(Basis.IDENTITY, Vector3(0, 1.5 - box.position.y, 0)))
+	_save(kit, {"file": kit, "name": Allies.NAMES[kit], "nodes": nodes, "pals": [PackedInt32Array(ModelKit.AIR)], "meshes": meshes, "parts": parts,
+		"tur": keys.find("tur"), "arm": keys.find("gun"), "spin": spin, "prop": true}, blob)
+	return {"file": kit, "name": Allies.NAMES[kit], "cat": "land", "group": "盟軍", "gen": 0, "role": "", "tri": tri, "size": [snappedf(box.size.x, 0.1), snappedf(box.size.y, 0.1), snappedf(box.size.z, 0.1)]}
 
 func _unit(e: Dictionary) -> Dictionary:
 	var u: Unit = (load("res://assets/units/%s.scn" % e.file) as PackedScene).instantiate()

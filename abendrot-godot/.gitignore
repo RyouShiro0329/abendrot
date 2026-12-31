@@ -4,5 +4,7 @@ web/*.import
 *.import
 # 介面圖集的匯入設定要進版本庫：自動打包的機器用預設值匯入會少掉縮小用的平滑層（mipmaps），圖示會變鋸齒
 !assets/ui/*.import
+# 人物圖集存的是編號與法線，不是照片：不能壓縮、不能改透明邊的顏色
+!assets/people/*.import
 # 錄工作台影片時暫時放的（錄完會刪）
 override.cfg

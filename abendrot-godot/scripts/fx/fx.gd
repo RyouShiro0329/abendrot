@@ -7,6 +7,7 @@ const DUST := Color(0.72, 0.62, 0.44)
 
 var particles := Particles.new(2200)
 var decals := Decals.new(260)
+var tracks := Decals.new(420)        # 友軍戰車的履帶印：自己一份，才不會把腳印、彈坑蓋掉
 var chips := Chips.new()
 var debris := Debris.new()
 var trees := TreeFall.new()
@@ -16,6 +17,7 @@ var _flash := Vector4.ZERO
 
 func _init() -> void:
 	add_child(decals)
+	add_child(tracks)
 	add_child(particles)
 	add_child(chips)
 	add_child(debris)

@@ -17,7 +17,7 @@ HULL, HULL_D, HULL_L = rgb(0x5d6148), rgb(0x4c5040), rgb(0x70745c)
 BOOT, DECK, INNER = rgb(0x5a3a2f), rgb(0x45463f), rgb(0x666a54)          # 水線以下的防鏽漆、甲板、艙內
 STEEL, DARK, RUST = rgb(0x4b4a46), rgb(0x232422), rgb(0x6a4a38)
 RUBBER, ROPE, WOOD, CANVAS = rgb(0x2a2927), rgb(0x9a8a66), rgb(0x75603f), rgb(0x7c7550)
-RING, HELMET, COAT, SKIN = rgb(0xb0603a), rgb(0x545a42), rgb(0x5f5a46), rgb(0xa67f62)
+RING, OD = rgb(0xb0603a), rgb(0x545a42)
 PLAIN, ARMOR, STL, GRILLE, WD, CLOTH, PAINT = 0, 1, 2, 4, 5, 6, 7        # 材質種類（shaders/unit.gdshader）
 
 BOW, STERN, WELL = 9.0, -9.0, -4.6            # 船頭、船尾、貨艙後壁
@@ -67,11 +67,13 @@ def sheer(z):
     if z < WELL: return 2.0
     return 2.25 + .6 * max(0., (z - 3.0) / 6.0) ** 1.4
 
-def crew(m, x, y, z, lean=0.):
-    """露在護板上面的船員：鋼盔、臉、肩膀"""
-    block(m, (.5, .34, .3), (x, y, z), COAT, CLOTH, taper=.8)
-    ball(m, (x, y + .3, z + .03 + lean), .13, SKIN)
-    ball(m, (x, y + .37, z + lean), .185, HELMET, .8, PAINT)
+def gun(m, x, z):
+    """五〇機槍：立柱、托架、機匣、尾端兩個直握把、散熱套筒、槍管，右邊一箱彈。握把在 (±.055, +1.27, z - .43)，槍手的手（tools/blender/people/usn_gunner.py）要對得上"""
+    y = ENGINE_Y + 1.27; bar(m, (x, ENGINE_Y, z), (x, y - .16, z), .06, STEEL, n=8); block(m, (.2, .1, .3), (x, y - .13, z), STEEL, STL)
+    block(m, (.13, .17, .62), (x, y, z), DARK, STL); block(m, (.15, .2, .05), (x, y, z - .33), STEEL, STL); block(m, (.09, .03, .4), (x, y + .1, z - .05), STEEL, STL)
+    for sd in (-1, 1): bar(m, (x + sd * .055, y - .075, z - .43), (x + sd * .055, y + .075, z - .43), .02, WOOD, WD, 6); bar(m, (x + sd * .055, y + sd * 0 + .07, z - .43), (x + sd * .055, y + .07, z - .34), .014, STEEL, n=4); bar(m, (x + sd * .055, y - .07, z - .43), (x + sd * .055, y - .07, z - .34), .014, STEEL, n=4)
+    drum(m, (x, y + .01, z + .3), (x, y + .01, z + .66), .042, STEEL, n=8); bar(m, (x, y + .01, z + .6), (x, y + .01, z + 1.45), .028, DARK, n=6); drum(m, (x, y + .01, z + 1.4), (x, y + .01, z + 1.46), .036, DARK, n=6)
+    block(m, (.2, .22, .32), (x - .2, y - .03, z - .02), HULL_L, PAINT); block(m, (.1, .035, .09), (x - .1, y + .075, z), rgb(0xb08a3e), STL)      # 彈箱、進彈口的黃銅彈
 
 def hull(name, wreck):
     m = Model(name); rnd = random.Random(5)
@@ -131,27 +133,27 @@ def hull(name, wreck):
     cx, cz, tilt = -.95, -6.75, (.0 if not wreck else .16)
     for sx, sz, dx, dz in ((1.75, .09, 0, .8), (1.75, .09, 0, -.8), (.09, 1.6, .83, 0), (.09, 1.6, -.83, 0)):
         block(m, (sx, 1.45, sz), (cx + dx, ENGINE_Y + .7, cz + dz), HULL if dz >= 0 else HULL_D, ARMOR, rot=(tilt * (1 if dz > 0 else -.6), 0, tilt * .7))
-    block(m, (1.6, .1, 1.5), (cx, ENGINE_Y + .5, cz), DARK, PLAIN)                                             # 駕駛台裡的暗處
+    block(m, (1.6, .09, 1.5), (cx, ENGINE_Y + .045, cz), DECK, PAINT)                                          # 駕駛台的地板，墊高一階
+    for i in range(5): block(m, (.22, .03, 1.4), (cx - .62 + i * .31, ENGINE_Y + .1, cz), WOOD, WD)               # 木條踏板
     for dx in (-.42, .42): block(m, (.5, .12, .05), (cx + dx, ENGINE_Y + 1.12, cz + .845), DARK, PLAIN)        # 觀察縫
     block(m, (1.9, .09, .16), (cx, ENGINE_Y + 1.44, cz + .84), HULL_L, PAINT)
+    if not wreck:                                                                                             # 舵輪與儀表座：舵手（people/usn_coxswain.py）的手扶在輪子上
+        tyre(m, (cx, ENGINE_Y + 1.345, cz + .33), .2, .022, 'z', WOOD, WD, 14, 4); bar(m, (cx, ENGINE_Y + 1.345, cz + .33), (cx, ENGINE_Y + 1.2, cz + .7), .035, STEEL); block(m, (.9, .3, .14), (cx, ENGINE_Y + 1.12, cz + .72), HULL_D, PAINT)
+        for a in (.5, 2.6, 4.7): bar(m, (cx, ENGINE_Y + 1.345, cz + .33), (cx + .2 * math.cos(a), ENGINE_Y + 1.345 + .2 * math.sin(a), cz + .33), .014, STEEL, n=4)
     if not wreck:
-        crew(m, cx, ENGINE_Y + 1.35, cz)
         bar(m, (cx - .7, ENGINE_Y + 1.4, cz - .72), (cx - .7, ENGINE_Y + 3.7, cz - .8), .035, STEEL, n=4)        # 無線電天線
         tyre(m, (cx + .9, ENGINE_Y + .8, cz - .1), .3, .085, 'x', RING, CLOTH)                                 # 救生圈
-        for i, (x, z) in enumerate(((1.0, -6.2), (1.3, -6.2), (1.6, -6.22))): block(m, (.2, .5, .38), (x, ENGINE_Y + .25, z), HULL_L if i % 2 else HELMET, PAINT)   # 油桶
+        for i, (x, z) in enumerate(((1.0, -6.2), (1.3, -6.2), (1.6, -6.22))): block(m, (.2, .5, .38), (x, ENGINE_Y + .25, z), HULL_L if i % 2 else OD, PAINT)   # 油桶
         drum(m, (2.1, ENGINE_Y, -6.9), (2.1, ENGINE_Y + .22, -6.9), .34, ROPE, WD)                             # 盤起來的纜繩
-    # 兩個機槍座：圓形護板、機槍朝前、槍手露出上半身
+    # 兩個機槍座：圓形護板、機槍朝前。船員是另外疊上去的 2D 圖（scripts/world/landing_craft.gd 的 CREW）
     for sd in (-1, 1):
         if wreck and sd > 0: continue
         gx, gz = sd * 1.95, -5.35
         for i in range(8):
             a = (i + .5) / 8 * math.tau; block(m, (.56, 1.0, .07), (gx + .64 * math.sin(a), ENGINE_Y + .5, gz + .64 * math.cos(a)), HULL if i % 2 else HULL_D, PAINT, rot=(0, a, 0))
-        block(m, (1.1, .08, 1.1), (gx, ENGINE_Y + .3, gz), DARK, PLAIN)
+        block(m, (1.05, .03, 1.05), (gx, ENGINE_Y + .015, gz), DECK, PAINT)
         if wreck: continue
-        bar(m, (gx, ENGINE_Y + .3, gz + .25), (gx, ENGINE_Y + 1.12, gz + .25), .07, STEEL)
-        block(m, (.16, .2, .75), (gx, ENGINE_Y + 1.22, gz + .2), DARK, STL); bar(m, (gx, ENGINE_Y + 1.25, gz + .5), (gx, ENGINE_Y + 1.32, gz + 1.65), .045, DARK)
-        block(m, (.24, .2, .3), (gx + .2, ENGINE_Y + 1.18, gz + .2), HULL_L, PAINT)                            # 彈箱
-        crew(m, gx, ENGINE_Y + 1.02, gz - .32, .05)
+        gun(m, gx, gz + .42)
     if wreck:                                                                                                 # 艙裡的殘骸
         for i in range(9): block(m, (rnd.uniform(.4, 1.5), rnd.uniform(.08, .3), rnd.uniform(.5, 1.8)), (rnd.uniform(-1.9, 1.9), DECK_Y + rnd.uniform(.05, .3), rnd.uniform(-3.8, 5)), rnd.choice((RUST, STEEL, HULL_D)), PAINT, rot=(rnd.uniform(-.4, .4), rnd.uniform(0, 3), rnd.uniform(-.4, .4)))
     return m
@@ -177,7 +179,7 @@ def sled(name):
     for sd in (-1, 1): loft(m, [(z, [(sd * 1.15 - .12, y), (sd * 1.15 + .12, y), (sd * 1.15 + .12, y + .2), (sd * 1.15 - .12, y + .2)]) for z, y in ((-2, 0), (1.6, 0), (2.25, .35))], WOOD, WD)
     for i in range(6): block(m, (2.7, .1, .5), (0, .26, -1.75 + i * .66), mul(WOOD, rnd.uniform(.85, 1.15)), WD)
     for x, z, h in ((-.75, -1.2, .75), (.2, -1.25, .75), (-.75, -.1, .75), (.2, -.1, .5), (1., -1.2, .5)): block(m, (.86, h, 1.0), (x, .31 + h / 2, z), HULL_L if h > .6 else WOOD, WD)
-    for x in (-.7, -.05, .6): drum(m, (x, .31, 1.15), (x, 1.2, 1.15), .3, HELMET, PAINT)
+    for x in (-.7, -.05, .6): drum(m, (x, .31, 1.15), (x, 1.2, 1.15), .3, OD, PAINT)
     solid(m, [(-1.25, .5, -1.8), (.75, .5, -1.8), (.75, .5, .5), (-1.25, .5, .5), (-1.1, 1.18, -1.6), (.55, 1.14, -1.65), (.6, 1.0, .3), (-1.15, 1.2, .35)], [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], CANVAS, CLOTH)
     for z in (-1.2, -.1): bar(m, (-1.3, .4, z), (-1.18, 1.24, z), .03, ROPE, WD, 4); bar(m, (-1.18, 1.24, z), (.62, 1.18, z), .03, ROPE, WD, 4)
     return m

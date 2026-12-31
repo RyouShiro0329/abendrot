@@ -69,6 +69,7 @@ var rockets: Rockets
 var fx: Fx
 var map: GameMap
 var world: Node3D
+var armour: AlliedArmour         # 上岸支援的友軍戰車
 var squads: Array[Squad] = []
 var grace := 0.0                 # 開場保護時間（秒）：這段期間敵人不會發現座機
 var command := 1.0               # 指揮中樞還在時是 0.8：支援來得更快、叫得更遠
@@ -350,6 +351,8 @@ func _step(frame_dt: float) -> void:
 		elif b.spec.get("drive", false):
 			if not driving._truck(u, b, dt, d):    # 開車途中不射擊
 				gunnery._emplacement(u, b, dt, d, bearing)
+		elif u.kind == "e" and armour and armour.draw_fire(u, b, dt):
+			pass                           # 座機躲起來了，改打友軍戰車（battle/allied_armour.gd）
 		elif u.kind == "e" or u.kind == "r" or b.spec.get("stat", false):      # 武裝列車的車廂（r）：怎麼開由 battle/armored_train.gd 決定，這裡只管瞄準與開火
 			gunnery._emplacement(u, b, dt, d, bearing)
 		elif str(b.spec.get("mv", "")) == "rail":

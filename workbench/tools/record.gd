@@ -902,3 +902,125 @@ func do_landing() -> void:
 		await process_frame
 	await seconds(1.0)
 	bt.hud.visible = false
+
+## 登陸艇載來的友軍戰車（battle/allied_tank.gd）：下跳板、拋掉涉水筒、邊開邊打、停在堤腳支援。過場演完才開始，所以和 landing 分開錄。DZ 選登陸點
+func do_ashore() -> void:
+	_clear()
+	bt.hud.visible = false
+	await wait(20)
+	var spot: Dictionary = bt.map.info.dz[int(OS.get_environment("DZ")) if OS.has_environment("DZ") else 1]
+	bt.landing.start(float(spot.p[0]), str(spot.n))
+	await wait(5)
+	bt.landing.skip()
+	await wait(int(6.0 * 30))
+	var mine: Array = bt.armour.tanks.filter(func(k: AlliedTank) -> bool: return k.kit == "sherman")            # 離座機最近的雪曼（邱吉爾太慢，要一分鐘才到堤腳）
+	mine.sort_custom(func(a: AlliedTank, b: AlliedTank) -> bool: return a.position.distance_to(me.pos) < b.position.distance_to(me.pos))
+	var tank: AlliedTank = mine[0]
+	bt.hud.visible = false
+	_roll("ashore")
+	for i in 46 * 30:
+		_film_tank(tank, i / 30.0)
+		await process_frame
+
+## 登陸艇的船員（world/people.gd 的 2D 人物）：一艘船往灘頭開，鏡頭繞著船尾轉一圈，由低到高再拉遠
+func do_crew() -> void:
+	_clear()
+	bt.hud.visible = false
+	await wait(20)
+	var spot: Dictionary = bt.map.info.dz[int(OS.get_environment("DZ")) if OS.has_environment("DZ") else 0]
+	bt.landing.start(float(spot.p[0]), str(spot.n))
+	await wait(5)
+	bt.landing.skip()
+	await wait(30)
+	bt.hud.visible = false
+	var boat := LandingCraft.new(false, 41)
+	bt.view.world.add_child(boat)
+	boat.stow()
+	boat.set_wake(1.0)
+	var x: float = float(spot.p[0]) + 14.0
+	var from := CraftRun.berth(x) - 190.0
+	_roll("crew")
+	for i in 16 * 30:
+		var t := i / 30.0
+		boat.float_at(Vector3(x, 0.10 * sin(t * 1.9), from + 5.5 * t), 0.0, 0.022 * sin(t * 1.5 + 0.6), 0.03 * sin(t * 1.1))
+		var a := deg_to_rad(150.0 - 27.0 * t)
+		var el := deg_to_rad(lerpf(9.0, 48.0, smoothstep(2.0, 12.0, t)))
+		var back := 8.5 + 26.0 * smoothstep(12.0, 16.0, t)
+		var mid := boat.position + Vector3(0, 3.5, -5.9)
+		_film(mid + Vector3(sin(a) * cos(el), sin(el), cos(a) * cos(el)) * back, mid, 40.0)
+		await process_frame
+
+## 履帶與輪子會轉（units/rolling.gd）：鏡頭貼著車側平行跟，一台幾秒。依序是上岸的雪曼、敵方四種履帶車、半履帶火箭車、輪式觀測車、武裝列車
+const ROLL_BY := [["fallbeil", 5.0, 3.6], ["grabwaechter", 4.6, 3.2], ["mob_tg", 6.0, 3.4], ["mob_pz3", 5.4, 3.0], ["mob_tk", 6.0, 3.2], ["mob_lb", 6.6, 3.2]]      # 誰、每秒幾公尺、直走幾秒（之後原地轉或轉彎）
+func do_roll() -> void:
+	_clear()
+	bt.hud.visible = false
+	await wait(20)
+	var spot: Dictionary = bt.map.info.dz[1]
+	bt.landing.start(float(spot.p[0]), str(spot.n))
+	await wait(5)
+	bt.landing.skip()
+	bt.hud.visible = false
+	var shermans: Array = bt.armour.tanks.filter(func(k: AlliedTank) -> bool: return k.kit == "sherman")
+	var tank: AlliedTank = shermans[0]
+	while tank.state != "drive":
+		await process_frame
+	var ramp := tank.position.z
+	while tank.position.z < ramp + 14.0:           # 等它離開跳板、旁邊的船不會擋住鏡頭
+		await process_frame
+	bt.hud.visible = false
+	_roll("roll")
+	for i in 5 * 30:
+		_alongside(tank.global_position, tank.yaw, 5.4, i / 150.0)
+		await process_frame
+	for i in ROLL_BY.size():                    # 都在同一塊空地上，演完一台換一台
+		if i == ROLL_BY.size() - 1:             # 列車要先開一段，快輪到它的時候才派
+			bt.events._run("train")
+			bt.ai.set_process(true)
+		var u: Unit = bt.spawn(ROLL_BY[i][0], FIELD.x, FIELD.y - 6.0, 0.0)
+		u.set_meta("actor", true)
+		var away: float = u.data.get("size", [4.0])[0] if u.data.get("size") is Array else 4.0
+		for f in int((ROLL_BY[i][2] + 1.3) * 30.0):
+			var t := f / 30.0
+			var v: float = ROLL_BY[i][1] * minf(1.0, t / 0.5)
+			var wheeled: bool = ROLL_BY[i][0] == "mob_lb"
+			if t > ROLL_BY[i][2]:
+				v = v * 0.5 if wheeled else 0.0
+				u.yaw += (0.35 if wheeled else 0.7) / 30.0
+			var x := u.pos.x + sin(u.yaw) * v / 30.0
+			var z := u.pos.z + cos(u.yaw) * v / 30.0
+			u.pos = Vector3(x, Gfx.height(x, z), z)
+			_alongside(u.pos, 0.0, 3.6 + away * 0.5, f / ((ROLL_BY[i][2] + 1.3) * 30.0))
+			me.hull().hp = me.hull().max_hp
+			await process_frame
+		u.visible = false
+		u.pos = Vector3(FIELD.x, 0, FIELD.y - 400.0)
+	var tz: ArmoredTrain = bt.events._train
+	if tz == null:
+		print("［roll］派不出列車")
+		return
+	for f in 9 * 30:                            # 從車頭的動輪開始，讓整列從鏡頭前面過去
+		var car: Unit = (tz.rakes[0] as ArmoredTrain.Rake).cars[0 if f < 150 else 1].unit
+		_alongside(car.pos, car.yaw, 6.4, (f % 150) / 150.0)
+		me.hull().hp = me.hull().max_hp
+		await process_frame
+	bt.ai.set_process(false)
+
+## 在車子左側平行跟著，鏡頭離地低，看得到履帶和輪子。k＝這一段演到幾成（慢慢從車頭移到車尾）
+func _alongside(at: Vector3, yaw: float, back: float, k: float) -> void:
+	var ahead := Vector3(sin(yaw), 0, cos(yaw))
+	var left := Vector3(cos(yaw), 0, -sin(yaw))
+	var from := at + left * back + ahead * lerpf(2.4, -1.2, k)
+	from.y = Gfx.height(from.x, from.z) + 1.25
+	_film(from, at + Vector3(0, 0.95, 0) + ahead * lerpf(0.7, -0.3, k), 46.0)
+
+func _film_tank(k: AlliedTank, t: float) -> void:
+	var p := k.global_position
+	if t < 11.0:                           # 正前方的沙灘上，看它下跳板
+		_film(Vector3(p.x + 10.0, 2.6, -845.0), p + Vector3(0, 1.6, 0), 42.0)
+	elif t < 21.0:                         # 跟在旁邊，後面是海和退走的登陸艇
+		_film(p + Vector3(-11.0, 2.6, 9.0), p + Vector3(0, 1.7, 1.0), 48.0)
+	elif t < 33.0:                         # 後上方，看它往工事推進
+		_film(p + Vector3(9.0, 7.0, -21.0), p + Vector3(-3.0, 1.5, 14.0), 50.0)
+	else:                                  # 停在堤腳
+		_film(p + Vector3(7.5, 4.2, -10.0), p + Vector3(-5.0, 2.0, 6.0), 50.0)

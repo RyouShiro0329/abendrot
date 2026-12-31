@@ -20,6 +20,7 @@ class Dot:
 	var rot := NAN                # 旋轉；不指定就隨機（種類 2 順著速度方向，用不到）
 	var delay := 0.0              # 延後幾秒才出現
 	var fade := true              # 是否隨壽命淡出
+	var clear := false            # 不太吃霧：很遠的爆炸也看得出來
 	var _seed := 0.0
 
 const STRIDE := 16               # 每個實例：變換矩陣 12＋顏色 4
@@ -27,6 +28,7 @@ const REBASE := 600.0            # 時鐘走到這裡就整批往回撥，免得
 const BRIEF := 0.05              # 活不到這麼久的（曳光彈頭每幀重畫一顆）走自己的區段，才不會一直擠掉別人
 const BRIEF_SLOTS := 320         # 池子最前面這幾格留給它們
 
+var vivid := false                 # 這段時間新增的都不太吃霧（搶灘過場打開，battle/landing.gd）
 var capacity: int
 var _mm := MultiMesh.new()
 var _buf := PackedFloat32Array()
@@ -86,7 +88,19 @@ func add(d: Dot) -> void:
 	d._seed = randf() * 50.0
 	if is_nan(d.rot):
 		d.rot = randf() * 6.0
+	d.clear = d.clear or vivid
 	_fresh.append(d)
+
+## 飛在空中的全部移一段距離：過場換鏡頭時戰艦重新擺過，剛才的硝煙要跟著它走（world/warships.gd）
+func shift(by: Vector3) -> void:
+	for d in _fresh:
+		d.pos += by
+	for i in capacity:
+		if _ends[i] > _clock:
+			_buf[i * STRIDE + 3] += by.x
+			_buf[i * STRIDE + 7] += by.y
+			_buf[i * STRIDE + 11] += by.z
+	RenderingServer.multimesh_set_buffer(_mm.get_rid(), _buf)
 
 ## 現在還活著幾顆（測試與量測用）
 func alive() -> int:
@@ -139,7 +153,7 @@ func _write(d: Dot, born: float) -> void:
 	# 變換矩陣的四欄（一列一列放）：（大小、旋轉或拉長、出現的時間）、初速、（壽命、顏色、種類與種子）、起點
 	_buf[o] = d.size; _buf[o + 1] = d.vel.x; _buf[o + 2] = d.life; _buf[o + 3] = d.pos.x
 	_buf[o + 4] = d.stretch if d.kind == 2 else d.rot; _buf[o + 5] = d.vel.y; _buf[o + 6] = _pack(d.color); _buf[o + 7] = d.pos.y
-	_buf[o + 8] = start; _buf[o + 9] = d.vel.z; _buf[o + 10] = d.kind * 64.0 + d._seed; _buf[o + 11] = d.pos.z
+	_buf[o + 8] = start; _buf[o + 9] = d.vel.z; _buf[o + 10] = d.kind * 64.0 + d._seed + (512.0 if d.clear else 0.0); _buf[o + 11] = d.pos.z
 	# 實例顏色：（不透明度，不淡出的加 2）、放大、阻力、重力
 	_buf[o + 12] = d.color.a if d.fade else d.color.a + 2.0; _buf[o + 13] = d.grow; _buf[o + 14] = d.drag; _buf[o + 15] = d.gravity
 
@@ -163,7 +177,7 @@ func _bounce(d: Dot, born: float) -> void:
 	b.pos.y = Gfx.height(b.pos.x, b.pos.z) + 0.02
 	b.vel = Vector3(d.vel.x * slow * 0.6, (g * t - d.vel.y) * slow * 0.35, d.vel.z * slow * 0.6)
 	b.size = d.size; b.kind = d.kind; b.stretch = d.stretch; b.rot = d.rot; b._seed = d._seed
-	b.gravity = d.gravity; b.drag = d.drag
+	b.gravity = d.gravity; b.drag = d.drag; b.clear = d.clear
 	b.color = Color(d.color, d.color.a * (1.0 - pow(t / d.life, 2.0)))
 	b.life = d.life - t
 	b.delay = d.delay + t

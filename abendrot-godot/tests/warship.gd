@@ -120,8 +120,11 @@ func _ports(u: Warship) -> void:
 	var faces := PackedVector3Array()
 	for m: MeshInstance3D in _meshes(u):
 		if m.get_parent() == u._base() and not m.has_meta("batch"): faces.append_array((u._base().global_transform.affine_inverse() * m.global_transform) * m.mesh.get_faces())
-	var small: PackedVector3Array = (load("res://assets/ships/ship_%s.res" % ship) as Mesh).get_faces()
-	for row: Array in [["參戰版", faces, 6, 0.44, 200], ["開場小版", small, 4, 0.2053, 130]]:
+	var rows := [["參戰版", faces, 6, 0.44, 200]]
+	var little := "res://assets/ships/ship_%s.res" % ship
+	if ResourceLoader.exists(little): rows.append(["開場小版", (load(little) as Mesh).get_faces(), 4, 0.2053, 130])
+	else: rows[0][4] = 40                                    # 登陸船團的背景版在 assets/allies/，窗是平貼的薄片，不查；船也比較小、舷窗少
+	for row: Array in rows:
 		var found := _find_ports(row[1], row[2], row[3])
 		var bad := _sunk(row[1], found, row[2], row[3])
 		if found.size() < row[4]: bad.append("只找到 %d 個" % found.size())
@@ -176,6 +179,10 @@ func _sunk(f: PackedVector3Array, ports: PackedInt32Array, n: int, k: float) -> 
 
 ## 從四面八方朝每個部位的表面打：至少要有一成的射線先碰到它
 func _reach(u: Warship) -> void:
+	for m: Warship.Mount in u.mounts:                          # 登陸艦的艏跳板收在艏門後面：開門、放下跳板再量
+		if m.kind.begins_with("gate") or m.kind == "ramp":
+			m.pitch = float(m.spec.low if m.kind == "ramp" else m.spec.high)
+			u._pose_mount(m)
 	await physics_frame
 	await physics_frame
 	var space := u.get_world_3d().direct_space_state
@@ -214,9 +221,10 @@ func _reach(u: Warship) -> void:
 func _turn(u: Warship) -> void:
 	var bad := []
 	# 主砲慢的船（內華達號迴旋每秒 2 度、俯仰 4 度）照比例等久一點，迴旋每秒 4 度、俯仰 6 度以上的不加時間：turning＝轉到位給幾秒，laying＝轉完再抬到位給幾秒
+	# 運輸艦、登陸艦沒有主砲：只查分組瞄準與收回
 	var main: Warship.Mount = u.mount("main0")
-	var turning := roundi(45.0 * maxf(1.0, deg_to_rad(4.0) / float(main.spec.turn)))
-	var laying := roundi(turning * 4.0 / 3.0 * maxf(1.0, deg_to_rad(6.0) / float(main.spec.raise)))
+	var turning := roundi(45.0 * maxf(1.0, deg_to_rad(4.0) / float(main.spec.turn))) if main else 45
+	var laying := roundi(turning * 4.0 / 3.0 * maxf(1.0, deg_to_rad(6.0) / float(main.spec.raise))) if main else 60
 	# 每一組對著舷外同一點瞄：轉得到的要在照規格算的時間內轉到位，轉不到的停在射界邊上
 	for g: String in u.batteries:
 		for spot: Vector3 in [Vector3(200, 40, 60), Vector3(-200, 40, -60)]:
@@ -227,12 +235,14 @@ func _turn(u: Warship) -> void:
 				if m.bearing < float(m.spec.from) - 0.001 or m.bearing > float(m.spec.to) + 0.001: bad.append("%s 超出射界" % m.key)
 				if m.arm and (m.pitch < float(m.spec.low) - 0.001 or m.pitch > float(m.spec.high) + 0.001): bad.append("%s 超出俯仰範圍" % m.key)
 	# 迴旋速度
-	main.want = float(main.spec.from)
-	for i in turning * 2 * 30: u._tick(1.0 / 30.0)
-	main.want = main.bearing + 1.0
-	for i in 5 * 30: u._tick(1.0 / 30.0)
-	var speed := (main.bearing - float(main.spec.from)) / 5.0
-	if absf(speed - float(main.spec.turn)) > float(main.spec.turn) * 0.1: bad.append("主砲塔每秒轉 %.1f 度，規格 %.1f" % [rad_to_deg(speed), rad_to_deg(main.spec.turn)])
+	var speed := 0.0
+	if main:
+		main.want = float(main.spec.from)
+		for i in turning * 2 * 30: u._tick(1.0 / 30.0)
+		main.want = main.bearing + 1.0
+		for i in 5 * 30: u._tick(1.0 / 30.0)
+		speed = (main.bearing - float(main.spec.from)) / 5.0
+		if absf(speed - float(main.spec.turn)) > float(main.spec.turn) * 0.1: bad.append("主砲塔每秒轉 %.1f 度，規格 %.1f" % [rad_to_deg(speed), rad_to_deg(main.spec.turn)])
 	# 後座：退回去、再推回原位，砲口跟著動；整個過程仰角與方向都不變（主人 2026-12-29：開砲後不用把砲管往下）
 	for g: String in ["main_f", "main_a"]:
 		u.aim(g, u.global_transform * Vector3(300, 0, 20), deg_to_rad(18.0))
@@ -281,7 +291,7 @@ func _sweep(u: Warship) -> void:
 		var house := _edges([yaw] if yaw else [], m.node, 0.0)
 		var span := float(m.spec.to) - float(m.spec.from)
 		if span <= 0.0: continue                                 # 吊車、水上機不轉
-		if span < (deg_to_rad(230.0) if m.kind == "main" else deg_to_rad(125.0)): bad.append("%s 只轉得了 %d 度" % [m.key, roundi(rad_to_deg(span))])
+		if span < minf(deg_to_rad(230.0) if m.kind == "main" else deg_to_rad(125.0), float(m.spec.arc) * 1.3): bad.append("%s 只轉得了 %d 度" % [m.key, roundi(rad_to_deg(span))])
 		looked += 1
 		tightest = minf(tightest, span / float(m.spec.arc) * 0.5)
 		var step := deg_to_rad(3.0)
@@ -429,7 +439,7 @@ func _break_all() -> void:
 		if not f.is_empty(): bad.append("輪到%s時 %s 浮著" % [p.label, f[0]])
 	if u.armed(): bad.append("砲都沒了還算能打")
 	var shown := u._slot.keys().filter(func(n: Node) -> bool: return n.has_meta("scar")).size()
-	if shown > u._scars.visible_instance_count or shown < 10: bad.append("斷口 %d 個" % shown)
+	if shown > u._scars.visible_instance_count or shown < mini(10, u._scars.instance_count): bad.append("斷口 %d 個" % shown)
 	bt.combat.break_part(u.hull(), Vector3.UP, true)
 	await seconds(3.0)
 	if u.alive: bad.append("艦體打穿了還活著")

@@ -12,11 +12,14 @@ const DRAFT := 0.8               # 滿載吃水
 const FALL := 3.4                # 跳板倒下的角加速度（桿子倒下是 1.5 × 9.8 ÷ 3 ＝ 4.9，絞盤的煞車拖住約三成）
 const WINCH := 0.42              # 絞盤收跳板的速度（弧度／秒）
 const SHEAVE := Vector3(0, 2.9, 8.3)     # 船艏立柱上的滑輪
-const GUNS: Array[Vector3] = [Vector3(1.95, 3.02, -3.6), Vector3(-1.95, 3.02, -3.6)]      # 兩挺機槍的槍口
+const GUNS: Array[Vector3] = [Vector3(1.95, 2.98, -3.47), Vector3(-1.95, 2.98, -3.47)]      # 兩挺機槍的槍口
+## 船員（world/people.gd 的 2D 人物）：誰、皮帶的位置。手的位置對著模型上的舵輪與機槍握把（tools/blender/boats.py）
+const CREW := [["usn_coxswain", Vector3(-0.95, 2.84, -6.82)], ["usn_gunner", Vector3(1.95, 2.77, -5.78)], ["usn_gunner", Vector3(-1.95, 2.77, -5.78)]]
 const HULK := 0x4c5040           # 中彈時碎屑的顏色
 
 static var _cable_mesh: ArrayMesh      # 鋼索的網格，每艘船共用
 var ramp := Node3D.new()
+var crew: Array[People] = []
 var cargo: MeshInstance3D        # 後續波次載的補給；座機那艘沒有
 var angle := RAMP_UP              # 跳板現在的角度。不要讀 ramp.rotation.x 來判斷：讀回來有誤差，會永遠差一點點
 var _swing := 0.0                # 跳板倒下的角速度
@@ -50,6 +53,8 @@ func _init(wreck := false, number := -1) -> void:
 		return
 	set_ramp(RAMP_UP)
 	_skin(self, _number(number if number >= 0 else randi_range(10, 89)))
+	for c: Array in CREW:
+		crew.append(People.add(self, c[0], c[1], 0.0, _ident))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(28, 46)
 	plane.center_offset = Vector3(0, 0, -12)
@@ -76,8 +81,11 @@ func stow() -> void:
 	cargo = _skin(self, preload("res://assets/boats/lcm_sled.res"))
 	cargo.position = Vector3(0, DECK, 1.0)
 
-## 燒過的樣子
+## 燒過的樣子：船員棄船，不留在上面
 func char_black() -> void:
+	for who in crew:
+		who.queue_free()
+	crew.clear()
 	for mi in _skins:
 		mi.material_override = _burnt
 

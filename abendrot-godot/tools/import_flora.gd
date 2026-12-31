@@ -13,6 +13,8 @@ func _init() -> void:
 	var bin := FileAccess.get_file_as_bytes("res://data/%s/%s.bin" % [group, group])
 	for name: String in index:
 		var m := MeshIO.mesh(bin, int(index[name].off), true)
+		if group == "allies" or group == "turntable":
+			m = RollMesh.add(m, name)            # 履帶與輪子怎麼動
 		ResourceSaver.save(m, dst + name + ".res", ResourceSaver.FLAG_COMPRESS)
 		print(name, " ", index[name].tris, " 面")
 	quit()

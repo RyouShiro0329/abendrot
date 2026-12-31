@@ -34,6 +34,10 @@ func _cars() -> Array:
 		out.append_array(r.cars)
 	return out
 
+## 每一節的車輪各往前滾了多遠
+func _rolled() -> Array:
+	return _cars().map(func(c: ArmoredTrain.Car) -> float: return c.unit._wheels.gears[0].far.x)
+
 ## 這一節離軌道中心多遠（直接拿路線的折線量，不經過 RailPath）
 func _off(u: Unit, line: Array) -> float:
 	var p := Vector2(u.pos.x, u.pos.z)
@@ -165,11 +169,16 @@ func case_run() -> void:
 	say(told.size() == 1 and "武裝列車" in str(told[0]), "開進來時說一句", str(told))
 	say(not bt.events.can("train"), "第一列還在，就沒有第二列", "")
 	var line: Array = MapGeo.routes[0].q
+	var r: ArmoredTrain.Rake = t.rakes[0]
+	var from := r.at
+	var was := _rolled()
 	var m := await _watch(25.0, line)
 	_steady(m, "沿正線巡邏")
 	say(m.fast > 6.0, "跑得起來", "最快每秒 %.1f 公尺" % m.fast)
+	var went := absf(r.at - from)
+	var rolls := range(was.size()).map(func(i: int) -> float: return _rolled()[i] - was[i])
+	say(went > 50.0 and rolls.all(func(k: float) -> bool: return absf(k - went) < went * 0.02), "每一節的車輪都照走過的距離往前滾", "列車走了 %.1f 公尺，車輪滾了 %s 公尺" % [went, ", ".join(rolls.map(func(k: float) -> String: return "%.1f" % k))])
 	# 省時間：直接挪到離送葬列車的殘骸 100 公尺的地方
-	var r: ArmoredTrain.Rake = t.rakes[0]
 	r.at = t.path.near(tz.pos.x, tz.pos.z) - t.face * 100.0
 	r.v = 7.0 * t.face
 	await wait(8)
@@ -190,6 +199,10 @@ func case_run() -> void:
 		await process_frame
 		turned = t.rakes[0].v * t.face < 0.0
 	say(turned, "停一下再倒車往回走", "")
+	was = _rolled()
+	from = r.at
+	await seconds(3.0)
+	say(range(was.size()).all(func(i: int) -> bool: return absf(was[i] - _rolled()[i] - absf(r.at - from)) < 0.1) and absf(r.at - from) > 0.5, "倒車時車輪倒著滾", "倒退 %.1f 公尺" % absf(r.at - from))
 
 func case_fight() -> void:
 	await _clear()
