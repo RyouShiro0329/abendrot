@@ -64,10 +64,13 @@ func jump(gap: float) -> void:
 	for r in runs:
 		r.jump(gap + float(r.get_meta("lag")))
 
+## 船和友軍戰車一起藏、一起放回來。戰車會在俾斯麥號的近景裡開下船，不一起管的話，下了船的就再也沒人把它顯示回來
 func show_boats(on: bool) -> void:
 	for r in runs:
 		if not r.done:
 			r.craft.visible = on
+	for t in battle.armour.tanks:
+		t.visible = on
 
 ## 過場被跳過，還沒有船中彈：離座機最近的兩艘挑一艘
 func lose_one() -> void:

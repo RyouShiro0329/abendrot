@@ -181,6 +181,7 @@ one_case 空戰時跳過過場 landing-scene --case=skip --at_scene=chase --dz=0
 wait
 one_case 岸砲打過來時跳過過場 landing-scene --case=skip --at_scene=battery --dz=2 &
 one_case 第二次齊射時跳過過場 landing-scene --case=skip --at_scene=again --dz=0 &
+one_case 交還鏡頭時跳過過場 landing-scene --case=skip --at_scene=hand --dz=1 &
 one_case 平常冒的煙 idle-smoke --nocine --at=-200,-640 --grace=99 --calm &
 one_case 戰場規則 battle-rules --case=rules --nocine --at=-400,400 --grace=99 --calm --allopt &
 one_case 灘頭規則 battle-rules --case=beach --nocine --at=-30,-600 --grace=99 --allopt &

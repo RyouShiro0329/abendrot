@@ -117,6 +117,7 @@ func _scene() -> void:
 	say(guards == frames, "過場期間敵人不會發現座機", "%d／%d 幀" % [guards, frames])
 	say(land.fleet.runs.filter(func(r: CraftRun) -> bool: return r.burning).size() == 1, "船隊有一艘中彈", "%d 艘裡" % land.fleet.runs.size())
 	_crews()
+	say(bt.armour.tanks.size() >= 4 and bt.armour.tanks.all(func(k: AlliedTank) -> bool: return k.is_visible_in_tree()), "從頭看到尾，友軍戰車每一輛都看得到（在戰艦近景裡開下船的也要放回來）", "%d 輛裡看得到 %d 輛" % [bt.armour.tanks.size(), bt.armour.tanks.filter(func(k: AlliedTank) -> bool: return k.is_visible_in_tree()).size()])
 	var cam: Camera3D = bt.view.camera
 	say(not me.riding() and me.pos.y > 0.0 and is_equal_approx(cam.near, 2.0) and is_equal_approx(cam.far, PixelView.FAR) and bt.hud.cine == "", "結束後座機踩在沙灘上、鏡頭與介面恢復", "高 %.2f 公尺" % me.pos.y)
 
@@ -319,6 +320,7 @@ func _story() -> void:
 		_listen(land, land._t, said)
 		if Warships.CLOSE_UPS.has(land.scene):
 			close += land.fleet.runs.filter(func(r: CraftRun) -> bool: return r.craft.is_visible_in_tree()).size() + int(land.craft.visible) + int(me.visible)
+			close += bt.armour.tanks.filter(func(k: AlliedTank) -> bool: return k.is_visible_in_tree()).size()
 		var ships: Warships = land.fleet.ships
 		for n in ships.ships.size() if ships else 0:
 			var ship := ships.ships[n]
@@ -399,7 +401,7 @@ func _story() -> void:
 	say(not flash.is_empty() and absf(tune - flash[0]) < 0.05, "第一輪齊射的那一刻，戰場曲用原本的大小進來", "第 %.2f 秒" % tune)
 	say(thin > 0.99, "音樂放了之後一路不變小，開機、近失彈、放跳板都不讓開", "最小剩 %.0f%%" % (thin * 100.0))
 	say(absf(landed - 19.85) < 0.15 and absf(release - missed - 6.7) < 0.2 and absf(slam - missed - 8.2) < 0.2, "落彈、鬆跳板、砸下的時間沒有跑掉", "第 %.1f 秒落彈，近失彈之後 %.1f 秒鬆跳板、%.1f 秒砸下" % [landed, release - missed, slam - missed])
-	say(close == 0, "近看戰艦時旁邊沒有登陸艇和座機（戰艦是縮小的，擺在一起會穿幫）", "%d" % close)
+	say(close == 0, "近看戰艦時旁邊沒有登陸艇、友軍戰車和座機（戰艦是縮小的，擺在一起會穿幫）", "%d" % close)
 	var inland := salvo.filter(func(p: Vector3) -> bool: return p.z > MapGeo.shore(p.x) + 20.0)
 	var by := range(3).map(func(n: int) -> int: return shots[0].filter(func(q: Array) -> bool: return q[1] == n).size())
 	say(by == [8, 9, 10] and shots[0].size() == FIRED and waves[0].size() == FIRED and inland.size() == FIRED, "第一輪：俾斯麥號 8 門、羅德尼號 9 門、內華達號 10 門全打，頭上就飛過 27 發，全部砸在岸上", "開了 %s 門、落下 %d 發" % [str(by), waves[0].size()])
