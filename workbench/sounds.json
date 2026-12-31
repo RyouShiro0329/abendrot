@@ -50,10 +50,6 @@
   {"id": "tap", "cat": "work", "name": "安裝炸藥", "when": "貼牆安裝的 3 秒", "scene": "charge", "keys": ["tap"], "now": "您選的鬧鐘上發條"},
   {"id": "tick", "cat": "work", "name": "引爆倒數", "when": "炸藥裝好到爆炸前", "scene": "charge", "keys": ["tick_"], "now": "您選的老鬧鐘滴答"},
   {"id": "landing_music", "cat": "music", "name": "搶灘開場的配樂", "when": "從灘頭出擊的開場約 47 秒，遊戲實際的聲音", "scene": "landing", "crf": 46, "mix": true, "hot": 0, "done": 3, "now": "您選的：第一輪齊射那一刻就放戰鬥曲，之後一路不變小"},
-  {"id": "voice_pilot", "rev": 1, "cat": "music", "name": "噴火長機：換誰念", "when": "搶灘開場，噴火迎上敵機的那一刻喊「目視敵機！就在右邊！」。遊戲裡只有第二句，前一句讓您多聽一點聲音", "scene": "voice_pilot", "mix": true, "hot": 0, "swap": {"part": "pilot", "show": [["_1", "spitfire", "噴火長機", "紅隊長機報告，灘頭就在正下方。"], ["tally", "spitfire", "噴火長機", "目視敵機！就在右邊！"]]}, "src": "gb_n_pilot_1", "now": "上一版，您說很機器人：是把別人的聲音調高做出來的", "cand": [
-    {"v": "a", "src": "gb_pa_pilot_1", "t": "甲：音調稍高，語氣最平，像在報告"},
-    {"v": "b", "src": "gb_pb_pilot_3", "t": "乙：低沉一點，語氣平順"},
-    {"v": "c", "src": "gb_pc_pilot_1", "t": "丙：起伏最大，最像在喊。新影片先用這個"}]},
-  {"id": "voice_cast", "cat": "music", "name": "開場語音：四個位置四個人", "when": "搶灘開場，和遊戲裡一樣各講各的語言", "scene": "landing", "takes": "voice_cast", "crf": 46, "mix": true, "hot": 0, "done": 1, "now": "您選的：艦隊司令是德文丙，羅德尼號是英國腔乙，觀測員是美國腔丙，四個人都是男聲。槍砲官第二輪換成您選的甲：沉穩的低音"}
+  {"id": "voice_cast", "cat": "music", "name": "開場語音：四個位置四個人", "when": "搶灘開場，和遊戲裡一樣各講各的語言", "scene": "landing", "takes": "voice_cast", "crf": 46, "mix": true, "hot": 0, "done": 1, "now": "您選的：艦隊司令是德文丙，羅德尼號是英國腔乙，觀測員是美國腔丙，四個人都是男聲。槍砲官第二輪換成您選的甲：沉穩的低音。噴火長機是您選的甲：音調稍高、像在報告"}
  ]
 }

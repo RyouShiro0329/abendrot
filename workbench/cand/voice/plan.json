@@ -278,34 +278,14 @@
      "who": "羅德尼號砲術軍官"
     },
     "pilot": {
-     "like": "gb_lewis_high.ogg",
-     "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything.",
-     "who": "噴火長機",
-     "shift": [
-      "gb_lewis.ogg",
-      1.22,
-      125
-     ]
+     "like": "gb_daniel@pilot.ogg",
+     "says": "Red Leader to all Spitfires, close up and stay with me. I can see them now, coming out over the cliffs, about eight of them. We'll go straight through the middle, so pick your man and hang on to him!",
+     "pace": 1.08,
+     "who": "噴火長機（主人選的甲）"
     },
     "rair": {
      "as": "rlook",
      "who": "羅德尼號瞭望，發現敵機那一句"
-    }
-   },
-   "pa": {
-    "pilot": {
-     "like": "gb_daniel@pilot.ogg",
-     "says": "Red Leader to all Spitfires, close up and stay with me. I can see them now, coming out over the cliffs, about eight of them. We'll go straight through the middle, so pick your man and hang on to him!",
-     "pace": 1.08,
-     "who": "噴火長機，候選甲"
-    }
-   },
-   "pb": {
-    "pilot": {
-     "like": "gb_daniel+fable@pilot.ogg",
-     "says": "Red Leader to all Spitfires, close up and stay with me. I can see them now, coming out over the cliffs, about eight of them. We'll go straight through the middle, so pick your man and hang on to him!",
-     "pace": 1.08,
-     "who": "噴火長機，候選乙"
     }
    },
    "pc": {
@@ -313,7 +293,7 @@
      "like": "gb_lewis+am_liam@pilot.ogg",
      "says": "Red Leader to all Spitfires, close up and stay with me. I can see them now, coming out over the cliffs, about eight of them. We'll go straight through the middle, so pick your man and hang on to him!",
      "pace": 1.08,
-     "who": "噴火長機，候選丙"
+     "who": "備用的飛行員（主人：「丙也可以留下聲音可以」），以後別架飛機講話時用"
     }
    }
   },
@@ -380,8 +360,7 @@
   }
  },
  "try": {
-  "gun": "de_ga_gun_1",
-  "pilot": "gb_pc_pilot_1"
+  "gun": "de_ga_gun_1"
  },
  "show": [
   [
