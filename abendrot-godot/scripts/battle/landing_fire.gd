@@ -6,10 +6,10 @@ extends RefCounted
 ## 一趟四發，一門砲一發：第一發落在座機和隔壁的船中間、第二發打中隔壁的船、第三發落在座機船邊（這三發是演出，不傷座機）、第四發才照機會算。
 ## 機會和舊版一樣：射擊指揮所還在就打得準；落在船 5 公尺內座機車體受傷 48，不會低於三成。
 
-const FIRST := 0.35              # 鏡頭帶到岸砲之後幾秒，第一門開火
+const FIRST := 1.7               # 鏡頭從落海的敵機轉到岸砲那邊要一點時間，轉過去之後第一門才開火
 const RIPPLE := 0.65             # 第二門晚幾秒
-const TAIL := 1.5                # 隔壁的船中彈之後，鏡頭再停幾秒
-const NEAR_MISS := 2.2           # 艙內那個鏡頭第幾秒，第三發落在船邊
+const TAIL := 1.1                # 隔壁的船中彈之後，鏡頭再停幾秒才往座機的船艙飛進去
+const NEAR_MISS := 3.0           # 往船艙飛進去的那個鏡頭第幾秒，第三發落在船邊：鏡頭剛好停下來
 const LAST := 1.5                # 岸上那個鏡頭第幾秒，第四發落下
 const RISK := {true: 0.23, false: 0.085}     # 第四發打中座機那艘船的機會：射擊指揮所還在、被打掉了（tests/landing-scene.gd 拿舊版抽樣比）
 const HIT := 5.0                 # 落在船多近算中彈
@@ -59,30 +59,28 @@ func muster() -> void:
 func side() -> float:
 	return -1.0 if guns.is_empty() or guns[0].pos.x < landing._x else 1.0
 
-## 換到看岸砲的鏡頭時叫一次：四發各從哪一門、幾秒後開火、落在哪裡全部排好，回傳這個鏡頭要演幾秒。
+## 從座機開機到船艙裡是一鏡到底，船不能中途跳位置，所以開機的時候就先排好：四發各從哪一門、幾秒後開火、落在哪裡。lead＝還有幾秒鏡頭才轉到岸砲。回傳看岸砲那一段要演幾秒。
 ## 砲彈飛多久由距離決定，所以是先算好船那時候會開到哪裡，再決定落點；船從多遠開始也在這裡定，演到岸上那個鏡頭結束剛好快靠岸
-func plan() -> float:
-	var rest := 0.0                    # 這個鏡頭之後，到船頭撞上沙灘之前還有幾秒
+func plan(lead: float) -> float:
+	var rest := 0.0                    # 看岸砲那一段之後，到船頭撞上沙灘之前還有幾秒
 	for s: Array in Landing.SCENES.slice(Landing.FIRED_ON + 1):
 		rest += s[1]
 	victim = _neighbour()
-	var length := 4.0                  # 沒有砲了：只剩四周的落彈
+	var length := FIRST + 4.0          # 沒有砲了：只剩四周的落彈
 	for i in 3:                        # 飛多久和船在哪裡互相影響，算幾次就收斂
-		landing._gap = CraftRun.before(Landing.TOUCHING, length + rest)
+		landing._gap = CraftRun.before(Landing.TOUCHING, lead + length + rest)
 		landing._float()
 		rounds.clear()
 		if guns.is_empty():
 			break
 		var near := side()
-		var a := _shoot(0, FIRST, func(t: float) -> Vector3: return _boat(t) + Vector3(13.0 * near, 0.1, 9.0), _short)
+		var a := _shoot(0, lead + FIRST, func(t: float) -> Vector3: return _boat(t) + Vector3(13.0 * near, 0.1, 9.0), _short)
 		if victim:
-			var b := _shoot(1, FIRST + RIPPLE, func(t: float) -> Vector3: return _theirs(t) + Vector3(0, 1.6, -1.5), _struck)
-			length = b.wait + b.time + TAIL
-		else:
-			length = a.wait + a.time + TAIL
-		_arrive(2, length + NEAR_MISS, func(t: float) -> Vector3: return _boat(t) + Vector3(5.8 * near, 0.1, 4.5), near_miss)
+			a = _shoot(1, lead + FIRST + RIPPLE, func(t: float) -> Vector3: return _theirs(t) + Vector3(0, 1.6, -1.5), _struck)
+		length = a.wait + a.time + TAIL - lead
+		_arrive(2, lead + length + NEAR_MISS, func(t: float) -> Vector3: return _boat(t) + Vector3(5.8 * near, 0.1, 4.5), near_miss)
 		var o := LandingFire.last(landing.battle.ai.observer_alive("fcp"))
-		_arrive(3, length + rest - float(Landing.SCENES[-2][1]) + LAST, func(t: float) -> Vector3: return _boat(t) + Vector3(o.x, 0.1, o.y), _land.bind(o))
+		_arrive(3, lead + length + rest - float(Landing.SCENES[-2][1]) + LAST, func(t: float) -> Vector3: return _boat(t) + Vector3(o.x, 0.1, o.y), _land.bind(o))
 	return length
 
 ## 第 i 門在 wait 秒後開火。aim＝第幾秒的時候要打的地方在哪裡

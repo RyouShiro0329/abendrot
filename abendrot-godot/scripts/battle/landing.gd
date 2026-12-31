@@ -1,15 +1,15 @@
 class_name Landing
 extends Node
-## 開場的搶灘過場，約 66 秒，可以按「跳過」：俾斯麥號、羅德尼號、內華達號輪流近景，喊完「放」就齊射，每艘分兩批打，第一砲在第 1.9 秒 → 遠景，載著戰車的登陸艇從三艘戰艦前面開過去
-## → 從座機頭上看出去，三艘的砲彈照開火的順序飛過去：右邊打遠了、中間和左邊各掃掉一座 → 座機開機 → 兩架敵機低空掃射登陸艇，噴火切進來打下一架（battle/landing_raid.gd） → 遠處的岸砲開火，砲彈一路飛過來：一發落在船邊、一發炸掉旁邊的船 → 艙裡看著第三發掉在自己船邊 → 擱淺
-## → 從座機背後看跳板倒下、灘頭整個露出來 → 俾斯麥號近景，第二次齊射 → 下船 → 右邊剛才沒打中的那座先被跨射、再被炸垮，鏡頭剛好交還；旁邊的船放下跳板，友軍戰車開上沙灘。
+## 開場的搶灘過場，約 71 秒，可以按「跳過」：鏡頭沿著戰艦隊伍一路滑過俾斯麥號、羅德尼號、內華達號，喊完「放」就齊射，每艘分兩批打，第一砲在第 1.9 秒 → 遠景，載著戰車的登陸艇從三艘戰艦前面開過去
+## → 從座機頭上看出去，三艘的砲彈照開火的順序飛過去：右邊打遠了、中間和左邊各掃掉一座 → 座機開機，鏡頭升上去：五架噴火和五架敵機已經在船隊上空纏鬥，一架敵機俯衝掃射登陸艇，被咬在後面的噴火打下來（battle/landing_raid.gd） → 遠處的岸砲開火，砲彈一路飛過來：一發落在船邊、一發炸掉旁邊的船 → 艙裡看著第三發掉在自己船邊 → 擱淺
+## → 從座機背後看跳板倒下、灘頭整個露出來 → 俾斯麥號近景，第二次齊射（砲管一直瞄著，不再抬一次） → 下船 → 右邊剛才沒打中的那座先被跨射、再被炸垮，鏡頭剛好交還；旁邊的船放下跳板，友軍戰車開上沙灘。
 ## 一開始就是主砲齊射，中間不拖（主人 2026-12-30：「先去掉開戰演講好了　直接從之前艦炮開始攻擊那開始」、「畫面可以緊湊一點」、「一開始的部分有點太拖沓了 開場的部分沒有很緊湊」）。
 ## 節奏照業界的做法：一開頭就是大場面、早點交還操作（櫻井政博）；不讓一個鏡頭撐太久、一點一點露出戰場（史匹柏談搶救雷恩）；下一個鏡頭的聲音先進來（J 剪接）；戰艦近景一個約 4 秒、鏡頭自己也在動（動作片平均 4 秒）。
 ## 射擊程序（備便、請求、准許）留到第二輪之前講：砲彈剛落在船邊、跳板還沒放，先靜下來一問一答，再一起爆開。
 ## 鏡頭照戰爭片的做法（主人 2026-12-29：「希望可以弄得像電影鏡頭一樣可以參考看看業界怎麼處理」）：鏡頭留在人的位置上，不跟著砲彈飛；前景一定有東西擋一角；
 ## 岸砲從開火到落地整條彈道都看得到；炸在旁邊之後耳朵先聾掉；灘頭到跳板倒下才整個露出來；最大聲之前先靜下來。
 ## 這裡只管先後順序與座機，其他各有檔案：
-##   無線電 landing_radio.gd、鏡頭 landing_cams.gd、並排的船與戰艦 landing_fleet.gd、遠處的船團與飛機 landing_armada.gd、上岸的友軍戰車 allied_armour.gd、艦砲打哪裡 naval_support.gd、從頭上飛過的砲彈 landing_shells.gd、打過來的砲彈與機槍 landing_fire.gd、
+##   無線電 landing_radio.gd、鏡頭 landing_cams.gd、並排的船與戰艦 landing_fleet.gd、遠處的船團與氣球 landing_armada.gd、空戰 landing_raid.gd、上岸的友軍戰車 allied_armour.gd、艦砲打哪裡 naval_support.gd、從頭上飛過的砲彈 landing_shells.gd、打過來的砲彈與機槍 landing_fire.gd、
 ##   每艘船的全程 craft_run.gd、看不到的東西先不畫 landing_stage.gd。
 ## 船速照真的 LCM(6)（最高約 11 節），靠換鏡頭省掉中間的路程，不讓船飆速。
 ## 過場期間敵人不會發現座機；結束後還有 6 秒保護時間。
@@ -18,18 +18,19 @@ extends Node
 ## 兩輪齊射把登陸點面前右、中、左三座工事都掃掉，是真的打掉（battle/naval_support.gd）。
 ## 連線時一人一艘船：航道已經預留（landing_fleet.gd 的 PLAYERS），連線合作本身延後，見 docs/HANDOFF.md T-017。
 
-## 鏡頭、幾秒、開始時船頭離岸幾公尺。battery 演多久看砲彈要飛多遠，由 LandingFire.plan() 算；距離寫 0 的接著前一個鏡頭走，飛在空中的砲彈才對得上；bow 演到擱淺為止
-const SCENES := [["bismarck", 4.0, 300.0], ["rodney", 4.65, 278.0], ["nevada", 4.2, 254.0], ["fire", 3.4, 231.0], ["guns", 2.0, 211.0], ["over", 9.4, 200.0], ["eye", 3.2, 148.0], ["raid", 3.1, 130.4], ["chase", 4.4, 0.0], ["battery", 0.0, 0.0], ["well", 3.7, 0.0], ["shore", 2.9, 0.0], ["bow", 0.0, 0.0]]
+## 鏡頭、幾秒、開始時船頭離岸幾公尺。battery 演多久看砲彈要飛多遠，由 LandingFire.plan() 算；距離寫 0 的接著前一個鏡頭走，eye 從多遠開始也由 plan() 算；bow 演到擱淺為止。
+## 名字是照「演到哪裡」分的，不是照切鏡頭分：哪幾個連成一鏡到底，見 landing_cams.gd 的 TAKES
+const SCENES := [["bismarck", 4.0, 300.0], ["rodney", 4.65, 0.0], ["nevada", 3.0, 0.0], ["fire", 4.6, 0.0], ["guns", 2.0, 211.0], ["over", 10.2, 200.0], ["eye", 3.2, 0.0], ["raid", 4.4, 0.0], ["chase", 4.2, 0.0], ["battery", 0.0, 0.0], ["well", 4.4, 0.0], ["shore", 2.9, 0.0], ["bow", 0.0, 0.0]]
 const FIRED_ON := 9              # 從第幾個鏡頭開始挨打
 const TOUCHING := 5.4            # 換到船頭撞沙灘那個鏡頭時，船頭離岸幾公尺
 const HULL := 0.3                    # 在船艙裡聽，外面的槍砲聲剩三成
 const CALM := 0.5                # 擱淺之後，在艙裡安靜地等幾秒才鬆開跳板
 const STAND := 2.6               # 座機站在船中心往前幾公尺
-const WALK := 2.55                # 走到定位的時候，第二輪剛好打中（太快就會站在那裡乾等）
+const WALK := 2.3                 # 走到定位的時候，第二輪剛好打中（太快就會站在那裡乾等）
 const LOOK := 0.95               # 跳板砸下去之後，鏡頭再停幾秒看灘頭
 const OUT := 2.4                 # 走出船頭幾公尺，換成從船艙看岸上
 const AGAIN := 3.1               # 跳板放下之後，俾斯麥號第二次齊射的近景演幾秒（這段期間岸上的時間停著，回來才接得上）
-const BROADSIDE := 1.85          # 下船那個鏡頭開始後幾秒，第二次齊射的砲彈飛進來：換到看岸上的鏡頭剛好從頭上過去
+const BROADSIDE := 2.6           # 下船那個鏡頭開始後幾秒，第二次齊射的砲彈飛進來：鏡頭剛好轉到岸上，看著它們從頭上過去
 ## 報彈著的都等砲彈落下、看得到土柱才開口（主人 2026-12-31：「還沒看到彈著點就說台詞了」）
 const CALL := 0.0                # 第一發落地後幾秒，計算室喊「注意，彈著」：照著碼表數，喊到的時候剛好落下
 const REPORT := 0.65             # 落地後幾秒報命中、遠近
@@ -46,7 +47,7 @@ var caption := ""
 var craft: LandingCraft
 var fleet := LandingFleet.new()
 var fire := LandingFire.new()
-var raid := LandingRaid.new()     # 敵機來掃射登陸艇，被噴火打下來
+var raid := LandingRaid.new()     # 五架噴火對五架渡鴉，其中一架掃射登陸艇、被打下來
 var navy := NavalSupport.new()    # 第二次齊射與之後背景的艦砲
 var radio := LandingRadio.new()
 var scene := ""
@@ -64,6 +65,7 @@ var _aside := 0.0                # 第二次齊射的近景還剩幾秒
 var _spray := 0.0
 var _lit := false
 var _span := {}                  # 每個鏡頭實際演幾秒
+var _coast := 0.0                # 看岸砲那一段要演幾秒
 var shove := 0.0                 # 船被近失彈推歪，還剩多少（1＝剛推）
 var _scored := false             # 戰場曲放了
 var _calls := {}                 # 跟著砲彈落地走的那幾句，講過了沒
@@ -112,9 +114,11 @@ func _cut() -> void:
 	if SCENES[_index][2] > 0.0:
 		_gap = SCENES[_index][2]
 	if scene == "battery":
-		_left += fire.plan()
+		_left += _coast
+	if scene == "eye":                     # 從這裡到船艙是一鏡到底：船在哪裡、砲彈什麼時候打過來，現在就排好
+		_coast = fire.plan(_left + SCENES[_index + 1][1] + SCENES[_index + 2][1])
 	_span[scene] = _left
-	if _index <= FIRED_ON:
+	if SCENES[_index][2] > 0.0 or scene == "eye":
 		fleet.jump(_gap)
 	_float()
 	_ride()
@@ -123,6 +127,8 @@ func _cut() -> void:
 			_power(0.0)
 		"over":
 			navy.open_fire(craft.position)
+	if scene == "eye":
+		raid.begin(_left)
 	_enter()
 
 ## 換鏡頭：該藏的藏起來，鏡頭站好

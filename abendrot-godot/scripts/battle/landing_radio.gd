@@ -42,7 +42,7 @@ const CUES := {
 	"nevada": [[2.65, "nev_plot"]],
 	"fire": [[0.6, "nev_fire"]],
 	"eye": [[1.1, "correct"]],
-	"raid": [[2.3, "tally"]],
+	"raid": [[1.0, "tally"]],
 	"shore": [[0.05, "ready"]],
 	"bow": [[0.7, "permit"]],
 }

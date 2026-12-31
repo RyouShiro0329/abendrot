@@ -111,6 +111,27 @@ static func whirling(kit: String) -> Array[Mesh]:
 static var _fused := {}
 const CUSTOM := Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT | Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 
+## 把一個部位的網格資料接到 all 後面（all 空的＝第一個），off＝往哪裡挪
+static func join(all: Array, part: Array, off: Vector3) -> Array:
+	if off != Vector3.ZERO:
+		var points: PackedVector3Array = part[Mesh.ARRAY_VERTEX]
+		for i in points.size():
+			points[i] += off
+		part[Mesh.ARRAY_VERTEX] = points
+	if all.is_empty():
+		return part
+	var index: PackedInt32Array = part[Mesh.ARRAY_INDEX]
+	var base: int = all[Mesh.ARRAY_VERTEX].size()
+	for i in index.size():
+		index[i] += base
+	part[Mesh.ARRAY_INDEX] = index
+	for i in Mesh.ARRAY_MAX:
+		if part[i] != null:
+			var whole: Variant = all[i]
+			whole.append_array(part[i])
+			all[i] = whole
+	return all
+
 ## 把幾個不會各自動的部位接成一個網格（原點是第一個部位的原點）：戰場上少畫很多次。做過的留著共用。open＝車長艙門打開的樣子。
 ## 履帶帶著「怎麼動」的資料（tools/roll_mesh.gd），車體沒有，補零（＝不動）一起接起來
 static func fused(kit: String, keys: Array, open := false) -> ArrayMesh:
@@ -128,25 +149,7 @@ static func fused(kit: String, keys: Array, open := false) -> ArrayMesh:
 			still.resize((part[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() * 4)
 			part[Mesh.ARRAY_CUSTOM1] = still
 			part[Mesh.ARRAY_CUSTOM2] = still.duplicate()
-		var off := place(kit, p[0]) - home
-		var points: PackedVector3Array = part[Mesh.ARRAY_VERTEX]
-		if off != Vector3.ZERO:
-			for i in points.size():
-				points[i] += off
-			part[Mesh.ARRAY_VERTEX] = points
-		if all.is_empty():
-			all = part
-			continue
-		var index: PackedInt32Array = part[Mesh.ARRAY_INDEX]
-		var base: int = all[Mesh.ARRAY_VERTEX].size()
-		for i in index.size():
-			index[i] += base
-		part[Mesh.ARRAY_INDEX] = index
-		for i in Mesh.ARRAY_MAX:
-			if part[i] != null:
-				var join: Variant = all[i]
-				join.append_array(part[i])
-				all[i] = join
+		all = join(all, part, place(kit, p[0]) - home)
 	var out := ArrayMesh.new()
 	var like := mesh((used[0] if tracks.is_empty() else tracks[0])[1])
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, like.surface_get_format(0) & CUSTOM)

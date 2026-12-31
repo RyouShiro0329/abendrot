@@ -8,12 +8,14 @@ extends Node3D
 ## 看著岸上的時候，由右到左：俾斯麥號、羅德尼號、內華達號（主人 2026-12-31：「俾斯麥就攻擊最右邊的……中間的打中央的　左邊的打左邊」）。三艘排成一列往右開，俾斯麥號帶頭；每個鏡頭都照這個順序擺。
 const LINE := [["ship_bismarck", -1.5], ["ship_rodney", -1.62], ["ship_nevada", -1.54]]      # 哪一艘、船頭朝哪裡（±1.57 是正側舷對岸）
 const CLOSE := Vector3(0, 0, -95)        # 近景：主角在航道外海多遠（從水邊量）
-## 近景：鏡頭 → [主角是哪一艘, 後面看得到隊伍裡的哪一艘, 它離主角多遠]。剩下的那一艘在鏡頭背後，不畫。
-## 三艘輪流下令、齊射，各講各的話（主人 2026-12-30：「這樣開場就能讓他們各說各的」）
-## nevada 後面看得到羅德尼號打第二批；fire 換到船頭前方看內華達號開火；again 是下船前俾斯麥號第二次齊射，從船尾看過去
-const CLOSE_UPS := {"bismarck": [0, 1, Vector3(66, 0, 3)], "rodney": [1, 2, Vector3(66, 0, 2)], "nevada": [2, 1, Vector3(-55, 0, -8)], "fire": [2, 1, Vector3(-62, 0, -8)], "again": [0, 1, Vector3(66, 0, 3)]}
-## 其他鏡頭裡三艘船各擺在哪：[鏡頭正前方偏左（負）或偏右（正）幾度, 離鏡頭幾公尺]，空的＝這個鏡頭沒有它。挑登陸艇和障礙物之間看得到海平面的地方；沒寫的鏡頭朝岸上看，不畫戰艦
-const SPOTS := {"guns": [[-13.5, 235.0], [4.5, 205.0], [21.0, 160.0]], "eye": [[-30.0, 230.0], [], [24.0, 190.0]], "shore": [[-9.8, 230.0], [0.5, 262.0], [10.2, 230.0]], "bow": [[37.0, 200.0], [53.0, 250.0], []], "walk": [[-33.0, 160.0], [-21.0, 230.0], [-10.0, 245.0]], "chase": [[-27.0, 240.0], [-11.0, 262.0], [9.0, 235.0]]}
+## 近景：三艘照順序排成一列，鏡頭沿著隊伍一路移過去，中間不切（主人 2026-12-31：「可以適當的把一些鏡頭做成像是一鏡到底一樣」）。這是每一艘離俾斯麥號多遠
+const ROW := [Vector3.ZERO, Vector3(66, 0, 3), Vector3(128, 0, 8)]
+## 近景的鏡頭 → 這時看的是哪一艘。三艘輪流下令、齊射，各講各的話（主人 2026-12-30：「這樣開場就能讓他們各說各的」）
+## nevada 是離開羅德尼號的路上，回頭看它打第二批；again 是下船前俾斯麥號第二次齊射，從船尾看過去
+const CLOSE_UPS := {"bismarck": 0, "rodney": 1, "nevada": 1, "fire": 2, "again": 0}
+const RAISED := "bismarck"               # 只有開場第一艘演抬砲管，其他的一出現就瞄好了（主人 2026-12-31：「他們應該已經校準好準備齊射　每次都抬一次看起來很怪」）
+## 其他鏡頭裡三艘船各擺在哪：[鏡頭正前方偏左（負）或偏右（正）幾度, 離鏡頭幾公尺]，空的＝這個鏡頭沒有它。挑登陸艇和障礙物之間看得到海平面的地方；沒寫的鏡頭朝岸上看，不畫戰艦；一鏡到底的（LandingCams.TAKES）照那一段第一個鏡頭擺好就不動。eye 裡的羅德尼號被座機擋住，鏡頭升上去才露出來
+const SPOTS := {"guns": [[-13.5, 235.0], [4.5, 205.0], [21.0, 160.0]], "eye": [[-30.0, 230.0], [-5.0, 215.0], [24.0, 190.0]], "shore": [[-9.8, 230.0], [0.5, 262.0], [10.2, 230.0]], "bow": [[37.0, 200.0], [53.0, 250.0], []], "walk": [[-33.0, 160.0], [-21.0, 230.0], [-10.0, 245.0]]}
 ## 每艘船一次齊射分成哪兩批：[[第幾座砲塔, [哪幾根砲管]]…]。三國海軍都不是全砲一起打，是分兩批輪流：一批還在飛，另一批已經裝好，隨時可以修正
 ## （主人 2026-12-31：「俾斯麥齊射是 2+2 然後又 2+2　那飛過去就應該是先四發然後再四發」、「現實齊射不是真的全部一股腦打完　去參考現實真正的齊射」）。
 ##   俾斯麥號：前面兩座四門、後面兩座四門（德國海軍用「半齊射」試距離）。
@@ -26,13 +28,13 @@ const HALVES := [
 ]
 ## 什麼時候開砲全部照劇本：鏡頭 → [[第幾秒, 哪艘船, 第幾批]…]。沒寫的鏡頭就是在裝填，不開火（主人 2026-12-30：「感覺艦炮裝填開火速度有點太頻繁了」）。
 ## 第一輪：三艘輪流，每艘兩批都打。第二輪（跳板放下之後）只有俾斯麥號裝填好了，第一批先試（跨射），第二批命中。
-## 羅德尼號兩批都是同樣三座砲塔打（三聯裝同一座不一起打），接在一起看就像同一座連打兩輪（主人 2026-12-31：「第二艘開火的時候像是同一座砲台連續打了兩輪一樣」），所以第二批換到內華達號的鏡頭裡，在後面打出來。
+## 羅德尼號兩批都是同樣三座砲塔打（三聯裝同一座不一起打），站在同一個地方看就像同一座連打兩輪（主人 2026-12-31：「第二艘開火的時候像是同一座砲台連續打了兩輪一樣」），所以打完第一批鏡頭先繞到另一側，第二批從那一邊看。
 ## 第二輪給俾斯麥號一個近景：以前在下船那個鏡頭的角落開火，火光被燒著的登陸艇和黑煙擋住（同一則：「要登陸的時候俾斯麥開砲沒有特效」）。
 ## 開火都接在槍砲官喊「放」之後（battle/landing_radio.gd）。頭上飛過幾發、隔多久、落地的先後，都照同一份算（battle/naval_support.gd）
-const CUES := {"bismarck": [[1.9, 0, 0], [3.05, 0, 1]], "rodney": [[3.9, 1, 0]], "nevada": [[0.5, 1, 1]], "fire": [[2.5, 2, 0]], "guns": [[0.3, 2, 1]], "again": [[1.1, 0, 0], [2.25, 0, 1]]}
+const CUES := {"bismarck": [[1.9, 0, 0], [3.05, 0, 1]], "rodney": [[3.9, 1, 0]], "nevada": [[1.3, 1, 1]], "fire": [[3.7, 2, 0]], "guns": [[0.3, 2, 1]], "again": [[1.1, 0, 0], [2.25, 0, 1]]}
 ## 同一根砲管最快幾秒再打一次。俾斯麥號每分鐘約 2.4～3 發；羅德尼號的 16 吋砲，英國海軍軍械局長估計最快也要 40 秒；內華達號的 14 吋砲每分鐘 1.25～1.75 發
 const RELOAD := [22.0, 40.0, 34.0]
-const HOLD := 0.15                       # 近景：砲管抬到定位之後停幾秒才開火
+const HOLD := 0.15                       # 開場第一艘：砲管抬到定位之後停幾秒才開火
 const RIPPLE := 0.2                      # 一次齊射裡，下一座砲塔晚多久：各砲塔依序打，不是同一瞬間
 const STAGGER := 0.05                    # 同一座砲塔裡，下一根砲管晚多久
 ## 砲聲多大：第一座砲塔最響，同一輪後面幾座墊在底下（都一樣大會糊成一片，聽不出層次）
@@ -71,15 +73,18 @@ static func barrels(i: int, half: int) -> Array[int]:
 		out.append(t[1].size())
 	return out
 
-## 換到這個鏡頭了：擺好船，砲塔對著岸
+## 換到這個鏡頭了：擺好船，砲塔對著岸。同一段一鏡到底的，船留在原地
 func sight(scene: String, cam: Camera3D) -> void:
 	if scene == _scene:
 		return
+	var moved := not LandingCams.joined(_scene, scene)
 	var last := hero()
 	var was := last.position if last else Vector3.ZERO
 	_scene = scene
 	_since = 0.0
 	_cue = 0
+	if not moved:
+		return
 	_place(scene, cam)
 	if last and visible:
 		fx.particles.shift(last.position - was + DRIFT)      # 剛打完那艘移到旁邊去了，它的硝煙跟著過去，不能留在鏡頭前面
@@ -87,16 +92,12 @@ func sight(scene: String, cam: Camera3D) -> void:
 func _place(scene: String, cam: Camera3D) -> void:
 	visible = CLOSE_UPS.has(scene) or SPOTS.has(scene)      # 朝岸上看的鏡頭裡沒有它們：留在原地會擋在登陸艇前面
 	if CLOSE_UPS.has(scene):
-		var who: Array = CLOSE_UPS[scene]
 		for i in ships.size():
-			ships[i].visible = i == who[0] or i == who[1]
-		ships[who[0]].position = Vector3(lane, 0, MapGeo.shore(lane)) + CLOSE
-		ships[who[1]].position = ships[who[0]].position + who[2]
-		ships[3 - who[0] - who[1]].position = ships[who[0]].position - who[2]
-		for i: int in [who[0], who[1]]:
+			ships[i].visible = true
+			ships[i].position = Vector3(lane, 0, MapGeo.shore(lane)) + CLOSE + ROW[i]
 			ships[i].lay_on(Vector3(0, 0, 1), true)
-		var mine: Array = CUES[scene].filter(func(cue: Array) -> bool: return cue[1] == who[0])
-		ships[who[0]].lower(mine[0][0] - HOLD if not mine.is_empty() else INF)      # 近景：看著砲管抬上來，停住，開火；這個鏡頭裡還不打的，砲管先放平
+		if scene == RAISED:              # 看著砲管抬上來，停住，開火
+			ships[CLOSE_UPS[scene]].lower(float(CUES[scene][0][0]) - HOLD)
 	if not SPOTS.has(scene):
 		return
 	var ahead := -cam.global_basis.z
@@ -112,7 +113,7 @@ func _place(scene: String, cam: Camera3D) -> void:
 
 ## 近景的主角（不是近景就是 null）
 func hero() -> Battleship:
-	return ships[CLOSE_UPS[_scene][0]] if CLOSE_UPS.has(_scene) else null
+	return ships[CLOSE_UPS[_scene]] if CLOSE_UPS.has(_scene) else null
 
 func _process(dt: float) -> void:
 	_t += dt
@@ -153,7 +154,7 @@ func _fire(ship: Battleship, i: int, j: int, loud: float, lead: bool) -> void:
 	var dir := ship.aim(i)
 	var mouths := ship.muzzles(i)
 	var p := mouths[j]
-	var k := 1.0 if ship == hero() else FAR_FIRE
+	var k := 1.0 if CLOSE_UPS.has(_scene) else FAR_FIRE
 	NavalBlast.muzzle(fx, p, dir, k)
 	var shell := fx.dot(p, dir * SPEED + Vector3(randf_range(-6, 6), 0, 0), 0.5, Color(1, 0.75, 0.4), 3.2, 2)
 	shell.gravity = -22.0
@@ -166,7 +167,7 @@ func _fire(ship: Battleship, i: int, j: int, loud: float, lead: bool) -> void:
 	NavalBlast.gust(fx, mid, dir, k)
 	NavalBlast.churn(fx, Vector3(mid.x, 0, mid.z), Vector3(dir.x, 0, dir.z).normalized(), k)
 	_glow = [mid + dir * 2.0, GLOW]
-	_report(mid, loud, ship == hero())
+	_report(mid, loud, CLOSE_UPS.has(_scene))
 
 ## 砲聲跟著火光一起響（主人 2026-12-29：「艦炮開火的音效要配合畫面」）。照聲速算，幾百公尺外的砲聲要晚一兩秒，但那時畫面已經是下一艘在開火，聽起來就是對不上。
 ## 遠近只用大小與低沉程度分；鏡頭拍不到的那一座不出聲，不然會有一聲不知道哪裡來的砲響
