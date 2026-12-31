@@ -29,6 +29,7 @@
 | `tools/voice_ref.py`、`tools/voice_gb.py`、`tools/voice_shift.py` | 新的人從哪裡來：照文字描述設計（德文、美國腔）、Kokoro 的男聲（英國腔、美國腔）、把已有的合成聲音共鳴調高或調低變成另一個人（兩個位置太像時用） |
 | `tools/voice_accent.py` | 查英文語音像哪一國的腔調 |
 | `tools/voice_radio.py` | 無線電的質感，`voice_fit.py`（放進遊戲）和 `voice_show.py`（試聽）共用一份 |
+| `tools/book_tour.gd` | 錄一段戰地百科的導覽（照順序翻頁、按動作），錄好接成一支影片，`looks.json` 寫 `made` |
 | `tools/voice_show.py` | 新過場還沒做好之前先決定聲音：照先後順序接成一段有字幕的影片，順序寫在 `plan.json` 的 `show` |
 | `tools/record.sh` | 錄影：放好 800×360 的設定、跑 `record.gd`、錄完自動清掉。要用專案的副本 |
 | `tools/play.mjs` | 用手機尺寸真的播一次某幾項聲音，查聲音和影片有沒有對上 |
