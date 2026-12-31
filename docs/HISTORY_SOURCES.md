@@ -19,8 +19,35 @@
 | 防空氣球（美軍極低空型） | 長約 10.7 公尺、灌氫三千立方呎出頭；第 320 防空氣球營在奧馬哈 | `tools/blender/balloon.py` 檔頭 | https://airandspace.si.edu/stories/editorial/how-black-battalion-protected-d-day-troops-barrage-balloons 　https://www.army.mil/article/119639/ |
 | 遠方船團 | 攻擊運輸艦貝菲爾德號（APA-33）、戰車登陸艦 LST(2)、巡洋艦貝爾法斯特號 | `tools/blender/convoy.py` 檔頭（網址也在那裡） | https://en.wikipedia.org/wiki/Bayfield-class_attack_transport 　https://en.wikipedia.org/wiki/LST_Mk.2 　https://en.wikipedia.org/wiki/HMS_Belfast 　https://www.rmg.co.uk/collections/objects/rmgc-object-50686 |
 | 登陸日的空戰 | 1944-06-06 早上第 26 戰鬥機聯隊聯隊長普里勒和僚機沃達奇克兩架 Fw 190，低空掃射劍灘一趟就飛走；噴火中隊整天在灘頭上空低空掩護，紐西蘭第 485 中隊擊落 Ju 88。遊戲裡的敵機用渡鴉（戰鬥機）和禿鷲（俯衝轟炸機）代替，三架轟炸機由五架戰鬥機護航、被噴火攔截的過程是照主人的意思安排的，不是哪一場真的空戰 | `scripts/battle/landing_raid.gd` 檔頭 | https://www.dday-overlord.com/?p=155655 　https://fly.historicwings.com/?p=9802 　https://EN.wikipedia.com/wiki/No._485_Squadron_RNZAF 　https://nzhistory.govt.nz/media/sound/485-squadron-in-action-on-d-day |
+| 海岸砲台的配套建築 | 彈藥庫、掩蔽部、發電、廚房、水站、探照燈車庫、無線電室、測距儀 | 下面「海岸砲台的配套建築」一節，尺寸寫在 `tools/blender/battery.py` 檔頭，配置的道理寫在 `tools/map/coastsite.py` 檔頭 | 見該節 |
 
 表裡的 `tools/blender/` 都在 `abendrot-godot/` 底下。
+
+## 海岸砲台的配套建築
+2026-12-31 查。後面的英文字母是來源代號，列在這一節最後。
+
+| 設施 | 查到的尺寸（公尺） | 來源 |
+|---|---|---|
+| R607 彈藥庫 | 15 × 11 × 5.1 | C（編號 19） |
+| R622 雙班掩蔽部 | 12.6 × 11.5 × 5.1，頂上六個通風孔、中間一對是假的，有潛望鏡，附一座機槍觀測井 | C（編號 8） |
+| R645 廚房 | 11.5 × 11.5 × 5.1，大小兩個入口、室內水槽 | C（編號 26） |
+| R646 水站 | 8.4 × 8.4 × 5.3，門前是半圓的階梯井，水箱 14 立方公尺 | C（編號 66） |
+| M183 發電 | 13.8 × 13.3 × 5.7，最多三部柴油機 | C（編號 80）、E 第 126～127 頁 |
+| V277 探照燈 | 車庫 12.8 × 16.1、八角平台 6.7，相距 6～7 公尺，用軌道和絞盤把燈推出去，混凝土拉門 | C（編號 86）、E 第 43～44 頁 |
+| M283 小機電掩體 | 8 × 8.45 | E |
+| 雙室掩蔽部兼彈藥庫 | 隆格砲台每座砲旁邊一處，頂和地面齊平；尺寸查無，模型用 8 × 5.5 × 3.5〔判斷〕 | A、B |
+| 58c 機槍托布魯克 | 2.35 × 3.7 × 2.75，開口 0.8 | C（編號 489）、F |
+| 測距儀 | 基線最長 6；基座尺寸查無〔判斷〕 | E |
+| 無線電室 | 獨立一棟，在觀測所上坡幾公尺外；天線用搖把升降，平常縮在裝甲套管裡 | E 第 122 頁、K |
+| 電纜 | 埋深約 2 公尺，中途有接線井 | L |
+| 鐵絲網 | 梅維爾砲台兩道，各深 4.6、高 1.5 | G、J |
+| 入口壕溝 | 上面張偽裝網 | A |
+
+- **隆格砲台現場有明確紀錄的**：雙室掩蔽部、托布魯克、迫擊砲托布魯克（隆格的編號 Ic124）、照明彈砲坑、建造期的木造水塔（A、B、D）。R607、R622、R645、R646、M183、V277 是借其他砲台或海軍標準圖的，不是隆格的東西。
+- **遊戲裡的取捨**：主砲維持四門，和隆格一樣。照明彈砲沒做：口徑兩種說法對不起來（A 寫 K370(b)，B、I 寫 12.2 公分 K390(r)）。岸砲不鋪窄軌鐵路，沒查到隆格有。托布魯克的數量 A 說 15 座，B 列 5 座、內文又寫 10 座，遊戲照範圍縮小放 8 座。
+- **查無**：隆格據點 1944 年的範圍、專用發電機房與廚房、備用砲管、砲台自己的雷達、測距儀基座尺寸、掩蔽部離砲位的實測距離。
+
+來源：A https://fr.wikipedia.org/wiki/Batterie_de_Longues-sur-Mer 　B https://atlantikwall.co.uk/location/wn48-longues-sur-mer-mkb 　C https://www.regelbau.dk/regelbau_visbunker.asp?id= （後面接編號）　D https://atlantikwall.co.uk/location/stp84-maisy-batterie-brasilia 　E https://archive.org/download/regelbauten-der-kriegsmarine/regelbauten-der-kriegsmarine_text.pdf 　F https://www.ibiblio.org/hyperwar/Germany/HB/HB-5.html 　G https://atlantikwall.co.uk/location/wn01-merville-batterie 　H https://atlantikwall.co.uk/location/vill13-mont-canisy 　I https://en.wikipedia.org/wiki/Longues-sur-Mer_battery 　J https://en.wikipedia.org/wiki/Battle_of_Merville_Gun_Battery 　K https://de.wikipedia.org/wiki/Widerstandsnest_62 　L https://warfarehistorynetwork.com/article/a-german-soldier-who-defended-omaha-beach-on-d-day/ 　M https://atlantikwall.co.uk/location/wn62-colleville-sur-mer-les-moulins-omaha-beach 　N https://warhistory.org/2015/09/01/features-of-an-atlantic-wall-bunker/
 
 ## 程式讀不到的網站
 2026-12-29～30 用程式開會被擋或頁面已經不在，不要重複嘗試，請換來源或請主人用手機看：hmdb.org、tracesofwar.com（403）；bunkermuseumhanstholm.dk 的三個彈藥庫頁面、history.navy.mil 的幾篇（404）；navweaps.com 的部分頁面、cdvandt.org、panzerworld.com（只給驗證畫面）；tapatalk.com（只看得到搜尋摘要）。

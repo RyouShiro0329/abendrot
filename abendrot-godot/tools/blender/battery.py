@@ -11,7 +11,7 @@
 #   light_277    V277 探照燈站：車庫 12.8×11，混凝土拉門；light_stand 是八角平台（寬 6.7）；light_base、light_drum 是一百五十公分探照燈的座和燈筒
 #   shelter_twin 隆格砲台的雙室掩蔽部兼彈藥庫：頂和地面齊平、上面長草，兩個入口都在交通壕裡
 #   engine_283   M283 小機電掩體（觀測所用，一部發電機）；radio_room 無線電室與搖把升降的天線；range_post 測距儀座（range_tube 是測距儀本體）
-#   water_tower  木造水塔；trench_a、trench_b 壕壁（編條與木板；帶混凝土彈藥壁龕）；door_net 斜張在壕溝上的偽裝網；shell_stack 彈藥堆；cable_well 電纜接線井
+#   water_cask  木造水塔；trench_a、trench_b 壕壁（編條與木板；帶混凝土彈藥壁龕）；door_net 斜張在壕溝上的偽裝網；shell_stack 彈藥堆；cable_well 電纜接線井
 # 設定上這裡沒有人，全部由 AI 接管：建築照原樣，加裝的（鏡頭、推桿、配電箱、輸送機）一律藍灰色，看得出是後來加的。
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -366,7 +366,7 @@ def range_tube(name):
     with m.iron(): slab(m, -.26, .26, -.42, -.16, .36, .7, GREY, STL); lathe(m, (.42, 0, .7), (0, 0, 1), [(0, .07, STEEL_D), (.16, .07, STEEL_D)], n=8); lathe(m, (.0, .18, .66), (0, 1, 0), [(0, .11, STEEL_D), (.1, .11, STEEL_D), (.1, .08, EYE), (.14, .04, EYE)], n=8, kind=0); tube(m, [(0, -.38, .38), (0, -.45, .1), (.2, -.2, -.3)], [.035] * 3, DARK, n=5, kind=0)
     return m
 
-def water_tower(name):
+def water_cask(name):
     """木造水塔：建造砲台時就搭起來的，之後兼當瞭望。四根方木柱、兩層斜撐、箍桶式的木水箱、錐形木瓦頂、梯子；朝內陸的兩側垂著偽裝網。"""
     m = Works(name); H = 8.2; R = 1.75; m.links.add(0)
     leg = lambda sx, sy, z: (sx * (2.05 - .55 * z / H), sy * (2.05 - .55 * z / H), z)
@@ -456,7 +456,7 @@ def cable_well(name):
     return m
 
 ALL = [ammo_607, shelter_622, power_183, kitchen_645, water_646, light_277, light_stand, light_base, light_drum,
-       shelter_twin, engine_283, radio_room, range_post, range_tube, water_tower, trench_a, trench_b, door_net, shell_stack, cable_well]
+       shelter_twin, engine_283, radio_room, range_post, range_tube, water_cask, trench_a, trench_b, door_net, shell_stack, cable_well]
 if __name__ == '__main__':
     want = sys.argv[sys.argv.index('--') + 1].split(',') if '--' in sys.argv else []
     export([f(f.__name__) for f in ALL if not want or f.__name__ in want], 'battery')

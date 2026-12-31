@@ -7,10 +7,10 @@ extends "res://tests/gun-site.gd"
 
 const SITES := [
 	{"at": Vector2(-470, -715), "r": 200.0, "need": {"ammo_607": 2, "shelter_622": 1, "shelter_twin": 3, "radio_room": 1, "power_183": 1, "kitchen_645": 1, "water_646": 1, "light_277": 2, "light_stand": 2, "light_base": 2, "light_drum": 2,
-		"range_post": 1, "range_tube": 1, "water_tower": 1, "shell_stack": 5, "cable_well": 4, "door_net": 3}},
+		"range_post": 1, "range_tube": 1, "water_cask": 1, "shell_stack": 5, "cable_well": 4, "door_net": 3}},
 	{"at": Vector2(-90, -560), "r": 60.0, "need": {"radio_room": 1, "engine_283": 1, "range_post": 1, "range_tube": 1, "cable_well": 1}},
 	{"at": Vector2(556, -686), "r": 70.0, "need": {"radio_room": 1, "engine_283": 1, "shelter_twin": 1, "range_post": 1, "range_tube": 1, "shell_stack": 1, "cable_well": 1}}]
-const BIG := ["ammo_607", "shelter_622", "shelter_twin", "radio_room", "power_183", "kitchen_645", "water_646", "light_277", "engine_283", "range_post", "light_stand", "water_tower"]
+const BIG := ["ammo_607", "shelter_622", "shelter_twin", "radio_room", "power_183", "kitchen_645", "water_646", "light_277", "engine_283", "range_post", "light_stand", "water_cask"]
 const ROOM := 4.0                # 建築之間至少留幾公尺，座機才走得過去
 var site := {}
 

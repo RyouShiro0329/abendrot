@@ -249,12 +249,13 @@ func do_walk() -> void:
 
 func do_tree() -> void:
 	_clear()
-	var p: Dictionary = bt.map.prop_info[1306]
+	var i := _first("oak_a")
+	var p: Dictionary = bt.map.prop_info[i]
 	_stand(p.x + 4.0, p.z - 9.0)
 	await wait(75)
 	_roll("tree")
 	await seconds(0.7)
-	bt.combat.hit_prop(1306, Vector3(p.x + 0.6, Gfx.height(p.x, p.z) + 1.4, p.z - 0.4), 90.0, true, false, Vector3(0.8, 0, 0.5))
+	bt.combat.hit_prop(i, Vector3(p.x + 0.6, Gfx.height(p.x, p.z) + 1.4, p.z - 0.4), 90.0, true, false, Vector3(0.8, 0, 0.5))
 	await seconds(3.8)
 
 ## 打爛場景物件：站在旁邊，主砲一塊一塊打過去。many＝連成一排的打幾塊
@@ -296,6 +297,16 @@ func _smash(name: String, i: int, back := 14.0, many := 1, sec := 3.2, look := V
 		await seconds(1.5 if many > 1 else 0.0)
 	await seconds(sec)
 
+## 地圖上第 n 個這種物件是第幾號。每次現查：地圖一改，編號就會跑掉
+func _first(kind: String, n := 0) -> int:
+	for i in bt.map.props.size():
+		var m := bt.map.props[i] as MeshInstance3D
+		if m and m.mesh.resource_path.get_file().begins_with(kind):
+			if n == 0:
+				return i
+			n -= 1
+	return -1
+
 ## 從哪一邊看過去比較空：試 16 個方向，挑旁邊東西最少的
 func _open_side(p: Dictionary, back: float) -> Vector2:
 	var best := Vector2(0, -1)
@@ -321,11 +332,11 @@ func _open_side(p: Dictionary, back: float) -> Vector2:
 
 func do_hedge() -> void: await _smash("hedge", _row("hedge"), 13.0, 3)
 func do_wall() -> void: await _smash("wall", _row("stone"), 13.0, 3)
-func do_crates() -> void: await _smash("crates", 44)
-func do_church() -> void: await _smash("church", 1688, 38.0, 1, 5.0, LOW)
-func do_windmill() -> void: await _smash("windmill", 2454, 27.0, 1, 5.0, LOW * Vector2(-1, 1))
-func do_bunker() -> void: await _smash("bunker", 2401, 20.0, 1, 5.0)
-func do_grove() -> void: await _smash("grove", 217, 20.0)
+func do_crates() -> void: await _smash("crates", _first("crates"))
+func do_church() -> void: await _smash("church", _first("church"), 38.0, 1, 5.0, LOW)
+func do_windmill() -> void: await _smash("windmill", _first("windmill"), 27.0, 1, 5.0, LOW * Vector2(-1, 1))
+func do_bunker() -> void: await _smash("bunker", _first("ammo_bunker"), 20.0, 1, 5.0)
+func do_grove() -> void: await _smash("grove", _first("grove"), 20.0)
 
 ## 站在 (x, z) 的 a 方向、退 back 公尺，朝它看。zoom、low＝鏡頭遠近與俯角；turn＝鏡頭再往旁邊轉多少，讓高的東西往畫面旁邊倒，不是往裡面倒
 func _view(x: float, z: float, a: float, back: float, zoom: float, low: float, turn := 0.0) -> void:
@@ -438,7 +449,8 @@ func do_silo_blow() -> void:
 	await seconds(6.2)
 
 func do_ammo_blow() -> void:
-	var p: Dictionary = bt.map.prop_info[2401]
+	var i := _first("ammo_bunker")
+	var p: Dictionary = bt.map.prop_info[i]
 	await _view(p.x, p.z, TAU * 2.5 / 8.0, 19.0, 0.8, -0.35)
 	_roll("ammo_blow")
 	await seconds(0.8)
@@ -447,7 +459,7 @@ func do_ammo_blow() -> void:
 	Gunfire.sound(from, Gunfire.MEDIUM, true)
 	Gunfire.fire(bt.fx, from, dir, Gunfire.MEDIUM)
 	await seconds(0.1)
-	bt.combat.hit_prop(2401, Vector3(p.x, Gfx.height(p.x, p.z) + 1.5, p.z), 9000.0, true, false, dir)
+	bt.combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.5, p.z), 9000.0, true, false, dir)
 	await seconds(6.6)
 
 ## 鏡頭離開座機，自己擺：從 at 看向 to，fov＝上下幾度。結束要叫 bt.rig.set_process(true)
@@ -601,6 +613,57 @@ func do_shell() -> void:
 		await seconds(0.7)
 		pilot.controls.button_down.emit("shell")
 	await seconds(1.4)
+
+## 海岸砲台、兩個觀測所的空拍：同一條路線各錄新舊一次，比地圖上多了什麼
+func do_sites() -> void:
+	_clear()
+	bt.ai.set_process(false)
+	bt.theater.set_process(false)
+	me.visible = false
+	_fly(SITES[0], 0.0)
+	await wait(40)
+	_roll("sites")
+	for s: Array in SITES:
+		var n := int(float(s[0]) * 30.0)
+		for k in n:
+			_fly(s, float(k) / n)
+			await wait(1)
+	_cut()
+	me.visible = true
+	bt.theater.set_process(true)
+	bt.rig.set_process(true)
+
+## 空拍的路線：[幾秒, 鏡頭起點, 鏡頭終點, 看的地方起點, 終點, 視角]，都是 (x, 離地多高, z)
+const SITES := [
+	[11.0, Vector3(-625, 50, -640), Vector3(-330, 46, -625), Vector3(-560, 0, -735), Vector3(-385, 0, -715), 48.0],
+	[6.0, Vector3(-540, 13, -676), Vector3(-448, 9, -676), Vector3(-560, 3, -716), Vector3(-404, 3, -706), 58.0],
+	[5.0, Vector3(-55, 30, -515), Vector3(-120, 28, -525), Vector3(-88, 0, -568), Vector3(-92, 0, -572), 48.0],
+	[5.0, Vector3(612, 34, -640), Vector3(528, 32, -622), Vector3(566, 0, -690), Vector3(560, 0, -690), 48.0],
+]
+
+func _fly(s: Array, k: float) -> void:
+	var up := func(p: Vector3) -> Vector3: return Vector3(p.x, Gfx.height(p.x, p.z) + p.y, p.z)
+	var at: Vector3 = up.call(s[1]).lerp(up.call(s[2]), smoothstep(0.0, 1.0, k))
+	at.y = maxf(at.y, Gfx.height(at.x, at.z) + 3.0)
+	var to: Vector3 = up.call(s[3]).lerp(up.call(s[4]), smoothstep(0.0, 1.0, k))
+	_film(at, to, s[5])
+	me.pos = Vector3(to.x, Gfx.height(to.x, to.z), to.z)
+	bt.map.grass.follow(to)
+
+## 海岸砲台的彈藥庫殉爆：站在卸彈藥的路上看過去
+func do_ammo_607() -> void:
+	var i := _first("ammo_607", 1)
+	var p: Dictionary = bt.map.prop_info[i]
+	await _view(p.x, p.z, 0.35, 30.0, 0.95, -0.36, 0.25)
+	_roll("ammo_607")
+	await seconds(0.8)
+	var from := me.turret_point(Vector3(-1.4, 0.6, 3.6))
+	var dir := (Vector3(p.x, Gfx.height(p.x, p.z) + 2.0, p.z) - from).normalized()
+	Gunfire.sound(from, Gunfire.MEDIUM, true)
+	Gunfire.fire(bt.fx, from, dir, Gunfire.MEDIUM)
+	await seconds(0.1)
+	bt.combat.hit_prop(i, Vector3(p.x, Gfx.height(p.x, p.z) + 1.5, p.z), 9000.0, true, false, dir)
+	await seconds(8.0)
 
 ## 一小段戰鬥，音樂照遊戲原本的大小開著：走路、機砲連射、主砲、敵方機槍與爆炸
 func do_fight() -> void:
