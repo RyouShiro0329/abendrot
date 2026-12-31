@@ -42,7 +42,7 @@ func _scene() -> void:
 	var glide := {}                    # 一鏡到底的每一段：[鏡頭一幀最多移動幾公尺, 最多轉幾度, 視角最多變幾度]
 	var stood := Transform3D()         # 鏡頭上一幀在哪裡
 	var lens := 0.0
-	var where := {}                    # 羅德尼號每座砲塔開火的時候，在畫面左右哪裡（−1 最左、1 最右）
+	var where := {}                    # 羅德尼號每座砲塔開火的時候，三座各在畫面左右哪裡（−1 最左、1 最右）
 	var early := 0                     # 岸砲還沒開火，四周就先有落彈
 	var raised := {}                   # 近看戰艦的每個鏡頭：砲管放得最低的時候，是該有仰角的幾成
 	_battery(land.fleet.ships)
@@ -76,8 +76,9 @@ func _scene() -> void:
 			var rod: Battleship = land.fleet.ships.ships[1]
 			for i in rod.bearing.size():
 				if rod._since[i] < 0.05:
-					var p := view.global_transform.affine_inverse() * (rod.global_transform * (rod.seat(i) * Vector3(0, 1, 0)))
-					where[i] = p.x / -p.z / (tan(deg_to_rad(view.fov) * 0.5) * 20.0 / 9.0)
+					where[i] = range(3).map(func(k: int) -> float:
+						var p := view.global_transform.affine_inverse() * (rod.global_transform * (rod.seat(k) * Vector3(0, 1, 0)))
+						return p.x / -p.z / (tan(deg_to_rad(view.fov) * 0.5) * 20.0 / 9.0))
 		if land.fleet.ships and Warships.CLOSE_UPS.has(land.scene):
 			for ship in land.fleet.ships.ships:
 				if ship.visible:
@@ -101,7 +102,7 @@ func _scene() -> void:
 	say(glide.size() == LandingCams.TAKES.size(), "　每一段都演到", "%d 段" % glide.size())
 	say(raised.size() == Warships.CLOSE_UPS.size() and raised.bismarck < 0.5 and raised.keys().all(func(k: String) -> bool: return k == "bismarck" or raised[k] > 0.99), "只有開場的俾斯麥號抬砲管，其他齊射一出現就已經瞄好", "、".join(raised.keys().map(func(k: String) -> String: return "%s %.0f%%" % [k, raised[k] * 100.0])))
 	var twice := range(Warships.HALVES.size()).filter(func(i: int) -> bool: return Warships.HALVES[i][0].any(func(a: Array) -> bool: return Warships.HALVES[i][1].any(func(b: Array) -> bool: return a[0] == b[0])))
-	say(twice.is_empty() and where.size() == 3 and where.values().all(func(x: float) -> bool: return absf(x) < 0.8) and minf(where[0], where[1]) - where[2] > 0.15, "每艘的兩批是不同的砲塔打的；羅德尼號的三座都在畫面裡，先打右邊兩座、再打左邊那座（主人 2026-12-31：「為什麼我看起來就像他齊射了兩次同一個砲塔」）", "一、二、三號砲塔在畫面 %s" % ["、".join(where.values().map(func(x: float) -> String: return "%.2f" % x))])
+	say(twice.is_empty() and where.size() == 3 and range(3).all(func(i: int) -> bool: return absf(where[i][i]) < 0.8) and where[2][2] - maxf(where[2][0], where[2][1]) > 0.03, "每艘的兩批是不同的砲塔打的；羅德尼號每一座開火都在畫面裡，第二批是緊鄰艦橋的三號砲塔（主人 2026-12-31：「為什麼我看起來就像他齊射了兩次同一個砲塔」）", "開火時在畫面 %.2f、%.2f、%.2f；打第二批時三座在 %.2f、%.2f、%.2f" % [where[0][0], where[1][1], where[2][2], where[2][0], where[2][1], where[2][2]])
 	say(early == 0, "岸砲先開火，四周才開始落彈", "%d 幀" % early)
 	say(t > 73.0 and t < 81.0, "全長約 77 秒（登陸點離岸砲越遠，砲彈飛得越久）", "%.1f 秒" % t)
 	say(top <= CraftRun.CRUISE + 0.3, "船速不超過真實登陸艇的 11 節", "最快 %.1f 節" % (top * KNOTS))
