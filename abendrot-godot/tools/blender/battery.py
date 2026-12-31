@@ -407,7 +407,8 @@ def trench_wall(m, seed, niche=False):
             for k in range(11):                                                    # 編條：一根在樁前、一根在樁後
                 z = .08 + k * .155; n = 12 if not niche else 4; pts = [(a + (b - a) * i / n, .05 * (-1) ** (i // 1 + k) - .05 * z / 1.7, z + (rnd.random() - .5) * .035) for i in range(n + 1)]
                 tube(m, pts, [.075] * (n + 1), mul(WICKER, .74 + .28 * rnd.random()), n=4, kind=WD)
-    slab(m, -2.0, 2.0, -.5, -.12, -.5, 1.6, EARTH, 0); bags(m, (-2.0, -.3, 0), (2.0, -.3, 0), 1.6, 2, rnd, short=0)
+    a = [(-.12, -.5), (-.12, 1.68), (-.62, 1.7), (-1.2, 1.5), (-1.9, 1.15), (-1.9, -.5)]; vs = [(x, y, z) for x in (-2.0, 2.0) for y, z in a]      # 挖出來的土堆在壕壁背後，緩緩斜到地面
+    m.add(vs, [f for i in range(6) for q in ((i + 1) % 6,) for f in ([i, q, 6 + q], [i, 6 + q, i + 6])] + [[0, i + 1, i] for i in range(1, 5)] + [[6, i + 6, i + 7] for i in range(1, 5)], [EARTH, EARTH, TURF[1], TURF[0], TURF[0], TURF[0]] * 2, 0); bags(m, (-2.0, -.3, 0), (2.0, -.3, 0), 1.6, 2, rnd, short=0)
     return rnd
 def trench_a(name): m = Works(name); trench_wall(m, 3); pipe(m, [(-2.0, .16, .95), (0, .15, .9), (2.0, .16, .95)], .035, DARK, clamps=False, n=5); return m
 def trench_b(name):
