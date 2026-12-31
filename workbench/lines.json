@@ -41,7 +41,7 @@
  {"h": "羅德尼號齊射", "lang": "en-GB", "lines": [
   ["砲術軍官", "報告，備便，可以開火。", "Ready to open fire, sir.", "real", "英國海軍部射控手冊"],
   ["艦長", "很好，動手吧！", "Very well. Let's get cracking!", "form", "Very well 是皇家加拿大海軍砲術軍官回憶裡艦長的回答；get cracking 是英國俚語，1937 年俚語字典就有，二戰時在英國空軍很流行"],
-  ["砲術軍官", "齊射，放！", "Salvoes. Shoot!", "form", "兩個口令都出自英國海軍部射控手冊：Broadsides 是全部砲一起打，Salvoes 是分批輪流打，畫面上羅德尼號就是先前面兩座六門、再三號砲塔三門"]]},
+  ["砲術軍官", "全砲齊射，放！", "Broadsides. Shoot!", "form", "兩個口令都出自英國海軍部射控手冊：Broadsides 是全部砲一起打，Salvoes 是分批輪流打。畫面上羅德尼號九門一次打完，所以改喊 Broadsides"]]},
  {"h": "內華達號齊射", "lang": "en-US", "lines": [
   ["砲塔", "全部砲塔就位備便。開工啦！", "All turrets, manned and ready. Let's get this show on the road!", "form", "前句照美國海軍 1945 年口令手冊；後句是美國俚語，1943 年《奧克蘭論壇報》記下一位海軍少尉就這樣喊"],
   ["計算室", "諸元完成，瞄得分毫不差。", "Plot ready. Right on the button.", "form", "前句照美國海軍 1945 年口令手冊；on the button 是美國口語，可能來自拳擊，指正中下巴"],

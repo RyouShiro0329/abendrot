@@ -4,7 +4,7 @@ extends Node
 ## 三艘各打各的（主人 2026-12-31：「可以讓三艘戰艦攻擊不同的岸邊設施砲墎　例如俾斯麥就攻擊最右邊的但是第一次會打偏　中間的打中央的　左邊的打左邊　這樣玩家不管選哪一個登陸點登陸的時候面前兩個砲墎就被掃除了」）：
 ##   看著岸上，俾斯麥號在右邊打最右邊的、羅德尼號在中間打中間的、內華達號在左邊打最左邊的，彈道不會交叉。
 ## 第一輪：開進來的路上，照開火的順序一艘一艘落下（同一則：「炮彈飛到岸邊的時候一下左一下右　明明船開火的時機不同　但是炮彈落點順序有夠亂」）。俾斯麥號 8 發全部打遠一百公尺；
-##   羅德尼號先六發跨射、再三發，其中一發正中；內華達號第一批就直接命中，第二批補在旁邊。
+##   羅德尼號九發一次落下，前後夾住目標，其中一發正中；內華達號第一批就直接命中，第二批補在旁邊。
 ## 第二輪：跳板放下之後，另外兩艘還在裝填，只有俾斯麥號打：第一批跨射剛才打遠的那一座，第二批直接命中。
 ## 落點照觀測員報的樣子（主人 2026-12-30：「射過去的畫面效果也要符合台詞　例如說是跨射之類的」）：
 ##   遠彈＝一次齊射全部落在目標後面；跨射＝同一次齊射有的近、有的遠，目標夾在中間，表示距離對了；命中＝砸在目標上。
@@ -18,20 +18,21 @@ const FORTS := ["c677", "h669", "r667"]      # 灘頭砲廓的三種（單位資
 const REACH := 150.0             # 離航道兩側多遠以內
 const THIRD := 90.0              # 第三座砲廓也在這麼近，就三座都是砲廓；沒有就挑左右兩座中間的別種工事
 const APART := 20.0              # 三個目標左右至少隔多遠，才分得出誰打誰
-const FIRST_ROUND := ["bismarck", "rodney", "nevada", "fire", "guns"]      # 第一輪是在哪幾個鏡頭裡打出去的（Warships.CUES）
+const FIRST_ROUND := ["bismarck", "rodney", "nevada", "guns"]      # 第一輪是在哪幾個鏡頭裡打出去的（Warships.CUES）
 const SECOND := ["again"]                # 第二輪
 const PAUSE := 1.7               # 第一輪：上一艘的最後一批落下之後幾秒，換下一艘的第一批。三艘開火前後差十秒，演的時候集中到看灘頭的鏡頭裡；同一艘的兩批隔多久照開火的樣子，不縮
-const PLAN := [["long", "long"], ["straddle", "bang"], ["hit", "more"]]      # 第一輪每艘船的兩批各打成什麼樣
-## 落點（離目標左右、前後幾公尺）。遠彈：全部落在目標後面約一百公尺（德國海軍的修正以一百公尺為單位）；跨射：有近有遠，左右都有；命中（bang、hit）：一發砸在目標上，其餘落在旁邊；more：再補一批在旁邊。
+const PLAN := [["long", "long"], ["caught"], ["hit", "more"]]      # 第一輪每艘船的每一批打成什麼樣
+## 落點（離目標左右、前後幾公尺）。遠彈：全部落在目標後面約一百公尺（德國海軍的修正以一百公尺為單位）；跨射：有近有遠，左右都有；命中（bang、hit）：一發砸在目標上，其餘落在旁邊；caught：一次齊射就夾住，有近有遠、中間一發正中（羅德尼號九門一起打）；more：再補一批在旁邊。
 ## 一次齊射的彈著，前後散得比左右開。頭幾個數字是第一批用的，接著是第二批用的
 const SPREAD := {
 	"long": [Vector2(-11, 98), Vector2(-3, 103), Vector2(4, 96), Vector2(12, 101), Vector2(-14, 104), Vector2(-5, 97), Vector2(5, 105), Vector2(13, 99)],
 	"straddle": [Vector2(-18, -21), Vector2(-9, 24), Vector2(11, 21), Vector2(20, -20), Vector2(1, -25), Vector2(2, 27)],
+	"caught": [Vector2(-18, -21), Vector2(-9, 24), Vector2(11, 21), Vector2(20, -20), Vector2(1, -25), Vector2(2, 27), Vector2(-21, 9), Vector2.ZERO, Vector2(22, 7)],
 	"bang": [Vector2(-13, 19), Vector2.ZERO, Vector2(12, -18), Vector2(21, 20)],
 	"hit": [Vector2(-14, 12), Vector2(-9, -16), Vector2.ZERO, Vector2(10, 15), Vector2(15, -11), Vector2(-3, 25)],
 	"more": [Vector2(-19, -6), Vector2(-7, 19), Vector2(3, -19), Vector2(11, 6), Vector2(21, 17)],
 }
-const LOUD := {"hit": [1.5, 0.75], "bang": [1.4, 0.7], "long": [1.0, 0.55], "straddle": [1.1, 0.7], "more": [0.95, 0.5]}      # 落地多大聲：第一發、其他幾發
+const LOUD := {"hit": [1.5, 0.75], "bang": [1.4, 0.7], "long": [1.0, 0.55], "straddle": [1.1, 0.7], "caught": [1.4, 0.7], "more": [0.95, 0.5]}      # 落地多大聲：第一發、其他幾發
 const SPARE := ["tbr35", "tbmo", "gw34", "tbmg"]      # 附近沒有第三座砲廓的時候可以打的，照這裡的種類找最近的一座
 const INMOST_FORT := 230.0       # 離水邊多遠以內算灘頭的工事
 const CLEAR := 16.0              # 沒命中的離別的工事至少多遠
@@ -137,7 +138,7 @@ func salvo(boat: Vector3, wait: float) -> void:
 	if left == [0]:
 		_volley(boat, wait, groups(SECOND), [["straddle", targets[0]], ["bang", targets[0]]])
 	elif not left.is_empty():
-		_volley(boat, wait, left.map(func(i: int) -> Array: return [i, 0, left.find(i) * PAUSE]), left.map(func(i: int) -> Array: return ["hit", targets[i]]))
+		_volley(boat, wait, left.map(func(i: int) -> Array: return [i, 0, left.find(i) * PAUSE]), left.map(func(i: int) -> Array: return ["caught" if PLAN[i].size() == 1 else "hit", targets[i]]))
 
 ## 一輪齊射：parts＝每一批是哪艘船的第幾批、晚幾秒；plan＝每一批打成什麼樣、打哪一座（SPREAD）。沒有目標的打在那一側的空地上
 func _volley(boat: Vector3, wait: float, parts: Array, plan: Array) -> void:
@@ -160,13 +161,13 @@ func _volley(boat: Vector3, wait: float, parts: Array, plan: Array) -> void:
 			var o: Vector2 = spread[skip + i]
 			var p := from + Vector3(o.x, 0, o.y)
 			if u == null or o != Vector2.ZERO:
-				p = _open(p, u if how in ["hit", "bang", "more"] else null, from.z)
+				p = _open(p, u if how in ["hit", "bang", "caught", "more"] else null, from.z)
 			p.y = Gfx.height(p.x, p.z)
 			at.append(p)
 		_due.append(wait + parts[g][2] + LandingShells.FLIGHT)
 		var first := shells.shells.size()
 		shells.add(barrels, at, parts[g][2], ship, LOUD[how][0], LOUD[how][1])
-		if u and how in ["hit", "bang"]:
+		if u and how in ["hit", "bang", "caught"]:
 			for i in range(first, shells.shells.size()):
 				if Vector2(shells.shells[i].at.x - u.pos.x, shells.shells[i].at.z - u.pos.z).length() < 0.1:
 					_hits[i] = u

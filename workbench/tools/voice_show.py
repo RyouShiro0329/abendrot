@@ -2,8 +2,8 @@
 用法：voice_show.py 語音資料夾 cut.json 船的圖片資料夾 輸出.mp4　　　　　　　整組接起來聽（looks.json 的 made 項目）
 　　　voice_show.py 語音資料夾 cut.json 船的圖片資料夾 聲音資料夾 --pick=項目　　同一段畫面換不同的人念，給工作台挑（sounds.json 的項目，寫法見下面）
   順序、船、說話的人、字幕寫在 cand/voice/plan.json 的 show；用哪個種子寫在 take，還在讓主人挑的先用哪一個寫在 try。
-  sounds.json 那一項寫 "mix": true、"swap": {"part": 換誰念, "ship": 只接這艘船的句子}，cand 每一個的 src＝語音檔名，「現在的」也可以寫 src。每一句留的時間取最長的那個人，畫面和字幕才能共用一支。
-  圖片是 <船>.png（bismarck、rodney、nevada），用 abendrot-godot/tools/look_asset.gd 拍的 800×360。需要 numpy、scipy、soundfile、ffmpeg（要有 libass 與中文字型）"""
+  sounds.json 那一項寫 "mix": true、"swap": {"part": 換誰念, "ship": 只接這艘船的句子}（只有一兩句的人改寫 "show"：自己列要接哪幾句，格式和 plan.json 的 show 一樣，全部由那個人念），cand 每一個的 src＝語音檔名，「現在的」也可以寫 src。每一句留的時間取最長的那個人，畫面和字幕才能共用一支。
+  圖片是 <船>.png（bismarck、rodney、nevada、spitfire），用 abendrot-godot/tools/look_asset.gd 拍的 800×360。需要 numpy、scipy、soundfile、ffmpeg（要有 libass 與中文字型）"""
 import json, pathlib, subprocess, sys, tempfile, numpy as np, soundfile as sf
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); from voice_radio import *; from mix import bars, save, still
 args = [a for a in sys.argv[1:] if not a.startswith('--')]; pick = next((a[7:] for a in sys.argv if a.startswith('--pick=')), '')
@@ -15,7 +15,8 @@ FONT = subprocess.run(['fc-match', '-f', '%{family[0]}', 'Noto Sans CJK TC:lang=
 stamp = lambda t: f'{int(t // 3600)}:{int(t // 60) % 60:02d}:{t % 60:05.2f}'
 
 spec = json.loads((here / 'sounds.json').read_text()); it = next((i for i in spec['items'] if i['id'] == pick), {}); swap = it.get('swap', {})
-show = [s for s in plan['show'] if s[1] == swap.get('ship', s[1])]
+show = swap.get('show') or [s for s in plan['show'] if s[1] == swap.get('ship', s[1])]
+if 'show' in swap: part |= {s[0]: swap['part'] for s in show}
 sides = [{'v': 'old', 't': it.get('now', '')} | ({'src': it['src']} if 'src' in it else {})] + it.get('cand', [])
 def say(src, key, rng): clip(voices / f'{src}.wav', cut[src], key, tmp); return radio(tmp, 1.0, rng).astype(np.float32) * 1.6
 def lines(side):
