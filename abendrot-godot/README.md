@@ -149,6 +149,7 @@
 | `scripts/fx/particles.gd` | 會飛的粒子池：只在產生時寫一次資料，之後由顯示卡依時間推算 |
 | `scripts/fx/decals.gd` | 地面印記（腳印、焦痕） |
 | `scripts/fx/gunfire.gd` | 開火特效：砲口、彈頭、落地，照口徑分五級（等級由 `tier()` 判斷） |
+| `scripts/fx/falling_bomb.gd` | 飛機投下的炸彈：掛著的那一顆掉下去（戰場與百科共用） |
 | `scripts/fx/impact.gd` | 命中特效：擊穿、跳彈、沒打穿（鋼板與混凝土不同）、打中場景物件、高爆彈與曲射彈爆炸，同樣分級 |
 | `scripts/fx/fx.gd` | 特效：煙、塵、火花、閃光、火焰、爆炸、砲口焰、腳印、焦痕 |
 | `scripts/fx/collapse.gd`、`masonry.gd`、`bunkers.gd`、`rubble.gd` | 大型建築與碉堡垮掉、油庫炸掉：怎麼垮、怎麼切成塊、哪些單位會垮、停下來以後的瓦礫（擋路、命中外形） |

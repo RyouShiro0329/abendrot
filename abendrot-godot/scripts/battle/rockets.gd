@@ -16,10 +16,14 @@ class Shell:
 	var damage := 0.0            # 爆風傷害（0＝用預設）
 	var home: Part               # 追蹤的部位（沒有＝照拋物線飛）
 	var fall := 9.8              # 每秒往下掉多快。大多是 9.8；照砲管方向打的曲射砲每發不同，見 lob()
-	var bomb := 0.0              # 炸彈的大小（0＝不是炸彈）：飛機丟下來的，沒有尾焰與曳光
+	var bomb: FallingBomb        # 飛機丟下來的炸彈：畫模型，沒有尾焰與曳光（null＝不是炸彈）
 	var whistled := false        # 落下前的呼嘯聲播過了沒
 	var mark := Vector3.INF      # 座機自己打的曲射砲：落點在地上閃紅光，看得到會打在哪
 	var exclude: Array[RID] = []
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE and is_instance_valid(bomb):      # 落地了、戰場收掉了：模型跟著不見
+			bomb.queue_free()
 
 var combat: Combat
 var fx: Fx
@@ -159,8 +163,8 @@ func _explode(s: Shell, at: Vector3, from_player: bool) -> void:
 		combat.stats.landed(s.src)
 
 func _trail(s: Shell, dir: Vector3, step: float, dt: float) -> void:
-	if s.bomb > 0.0:
-		Gunfire.bomb_fall(fx, s.p, s.v, s.bomb, dt)
+	if is_instance_valid(s.bomb):
+		s.bomb.fly(s.p, s.v, dt)
 	elif s.big:
 		Gunfire.shell_trail(fx, s.p, s.v, step, clampf(0.12 + s.radius * 0.035, 0.26, 0.7))      # 爆風越大的砲彈越粗
 	else:

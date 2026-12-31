@@ -13,7 +13,6 @@ class Weapon:
 	var first := 0.6             # 按下開火後多久打第一發
 	var tier := Gunfire.MEDIUM   # 口徑等級
 	var lob := "how"             # 曲射砲的種類
-	var size := 0.4              # 炸彈大小
 	var hull := false            # 固定在車體上的：只沿車頭方向打
 	var big := false
 	var timer := 0.6
@@ -105,7 +104,7 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 			for i in 3:
 				fx.fire(at + dir * randf_range(1.0, 9.0) + Vector3(randf_range(-0.4, 0.4), randf_range(-0.3, 0.5), randf_range(-0.4, 0.4)), randf_range(0.5, 1.1))
 		"bomb":                    # 投彈：沒有火光，帶著飛機的速度往下掉
-			_rounds.append({"look": "bomb", "p": at, "v": Vector3(dir.x, 0, dir.z).normalized() * 5.0, "t": 0.0, "size": w.size})
+			_rounds.append({"look": "bomb", "p": at, "v": Vector3(dir.x, 0, dir.z).normalized() * 5.0, "t": 0.0, "node": FallingBomb.drop(unit, w.next - 1, fx.get_parent())})
 		"salvo":
 			Gunfire.rocket(fx, at, dir)
 			Sound.i.missile(at)
@@ -169,8 +168,10 @@ func fly(dt: float) -> void:
 					Gunfire.ground(fx, p, v.normalized(), int(r.tier))
 				_:
 					fx.boom(p, 1.2)
+			_gone(r)
 			continue
 		if r.t > (4.0 if r.look == "bomb" else 1.4):
+			_gone(r)
 			continue
 		var step := v.length() * dt
 		match r.look:
@@ -179,15 +180,24 @@ func fly(dt: float) -> void:
 			"shell":
 				Gunfire.shell_trail(fx, p, v, step)
 			"bomb":
-				Gunfire.bomb_fall(fx, p, v, float(r.size), dt)
+				if is_instance_valid(r.node):
+					(r.node as FallingBomb).fly(p, v, dt)
 			"rocket":
 				Gunfire.rocket_trail(fx, p, v.normalized(), step, dt)
 		keep.append(r)
 	_rounds = keep
 
+## 落地、飛出畫面：有模型的（炸彈）收掉
+func _gone(r: Dictionary) -> void:
+	if r.look == "bomb" and is_instance_valid(r.node):
+		r.node.queue_free()
+
 ## 要先抬起來才打得出去的：火箭框（輓歌）、導彈豎起架（導彈車）、列車砲的砲身。firing＝正在播開火。榴彈砲那種砲塔上的砲管在 book_demo.gd 的 _aim
 func pose(dt: float, firing: bool) -> void:
 	_hold -= dt
+	var bombs := FallingBomb.carried(unit)
+	if bombs:                              # 丟掉了掛架就空著，下一次投彈前才又掛上
+		bombs.visible = not firing or weapons.all(func(w: Weapon) -> bool: return w.kind != "bomb" or w.left == 0 and (w.shots == 0 or w.timer < 1.5))
 	var frames: Array = unit.data.rkF if unit.data.get("rkF") is Array else []
 	var erector: Variant = unit.data.get("ersG")
 	var gun := unit.parts.get("gun") as Part if Spec.of(unit).get("blast", false) else null

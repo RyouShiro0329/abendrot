@@ -34,8 +34,8 @@ const HELI := {
 
 ## 渡鴉的兩具機砲莢艙：每門 gap 秒一發，兩門輪流
 const DIVE := {"gap": 0.64, "pen": 70.0, "dmg": 30.0, "spd": 95.0, "sp": 0.025}
-## 投彈：一次兩枚
-const BOMB := {"count": 2, "gap": 0.2}
+## 投彈：左右兩枚同時放
+const BOMB := {"count": 2, "gap": 0.0}
 ## 大黃蜂的火箭莢艙：一次 6 發，up 發射仰角
 const PODS := {"count": 6, "gap": 0.15, "up": 0.2}
 
@@ -245,7 +245,7 @@ static func _fall(u: Unit) -> float:
 	return (sqrt(down * down + 19.6 * maxf(u.fly_height, 1.0)) - down) / 9.8
 
 ## 投彈：兩枚從左右掛架掉下去（模型上標了 bombQ），落在 center 附近 spread 公尺內；回傳兩個落點
-func _drop(u: Unit, center: Vector3, spread: float, radius: float, damage: float, size: float) -> Array[Vector3]:
+func _drop(u: Unit, center: Vector3, spread: float, radius: float, damage: float) -> Array[Vector3]:
 	var racks: Array = u.data.bombQ if u.data.get("bombQ") is Array else []
 	var out: Array[Vector3] = []
 	for i in int(BOMB.count):
@@ -254,10 +254,16 @@ func _drop(u: Unit, center: Vector3, spread: float, radius: float, damage: float
 		var from := (u.get_node(racks[i % racks.size()]) as Node3D).global_position if not racks.is_empty() else _body(u) + Vector3(0, -0.6, 0)
 		var s := ai.rockets.launch(u, from, t, 0.12, true, radius, damage)
 		var sec := _fall(u)
-		s.bomb = size
+		s.bomb = FallingBomb.drop(u, i, ai.rockets.world)
 		s.v = Vector3(t.x - from.x, t.y - from.y + 4.9 * sec * sec, t.z - from.z) / sec
 		out.append(t)
 	return out
+
+## 掛架上看不看得到炸彈
+func _hang(u: Unit, full: bool) -> void:
+	var load := FallingBomb.carried(u)
+	if load:
+		load.visible = full
 
 ## 還在的武器莢艙的砲口（渡鴉的機砲、大黃蜂的火箭）
 func _pods(u: Unit) -> Array[Node3D]:
@@ -313,9 +319,7 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 	var low: float = DIVE_LOW["geier" if bomber else "rb"]
 	m.t = float(m.t) - dt
 	if bomber:                             # 炸彈丟掉之後翼下就空了，補好彈才又掛上
-		var load := u.get_node_or_null(u.data.get("bombM", ^"")) as Node3D
-		if load:
-			load.visible = int(m.bombs) > 0
+		_hang(u, int(m.bombs) > 0)
 	match str(m.state):
 		"circle":
 			_orbit(u, b, player.pos, 85.0 if bomber else 90.0, 0.7, high, 26.0, 0.7, dt)
@@ -338,7 +342,7 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 			_fly(u, b, lead.x, lead.z, low + (0.0 if bomber else maxf(0.0, d - 20.0) * 0.21), 32.0 if bomber else 34.0, 0.45 if bomber else 0.7, dt)
 			if bomber:
 				if d < maxf(10.0, u.vel.length() * fall):
-					for t in _drop(u, lead, 4.0, 7.0, 55.0, 0.45):
+					for t in _drop(u, lead, 4.0, 7.0, 55.0):
 						ai.combat.noted.emit(t + Vector3(0, 1, 0), "炸彈落點", "r")
 					m.bombs = 0
 					m.state = "pull"
@@ -398,11 +402,15 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 	var m := b.mem
 	var running := str(m.state) == "run"
 	m.run = float(m.run) - dt
+	if k.bombs:                            # 丟掉就空了；飛出畫面、或下一趟要衝過來了才又掛上，不會當著面憑空長出來
+		var cam := u.get_viewport().get_camera_3d()
+		if int(m.bombs) == 0 or running or cam == null or not cam.is_position_in_frustum(u.global_position):
+			_hang(u, int(m.bombs) > 0)
 	if running:
 		var t: Vector3 = m.to
 		var left := _hover(u, t.x, t.z, float(k.run_alt), float(k.run_v), atan2(u.vel.x, u.vel.z) if u.vel.length() > 1.0 else u.yaw, dt)
 		if int(m.bombs) > 0 and d < maxf(7.0, u.vel.length() * _fall(u)):
-			_drop(u, player.pos, 2.5, 5.0, 40.0, 0.3)
+			_drop(u, player.pos, 2.5, 5.0, 40.0)
 			m.bombs = 0
 			ai.combat.noted.emit(_body(u), "炸彈", "r")
 		if left < 4.0 or float(m.run) < -12.0:
