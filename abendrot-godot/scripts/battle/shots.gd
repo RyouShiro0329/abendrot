@@ -105,6 +105,9 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 	elif body.has_meta("prop"):
 		var tank: AlliedTank = combat.map.prop_info[int(body.get_meta("prop"))].get("tank")
 		if tank and tank.alive():            # 友軍戰車：穿深比裝甲，和打座機一樣算
+			if s.ally:                       # 自己人開上來擋住了：只有火花
+				Impact.stopped(fx, at, n, s.tier, Color(0.33, 0.34, 0.25), false)
+				return
 			tank.armour.hurt(tank, s.pen, s.dmg, n, s.d, at, s.big)
 			if s.burst:
 				_burst(s, at)
