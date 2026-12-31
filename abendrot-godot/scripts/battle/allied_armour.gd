@@ -114,8 +114,9 @@ func orders(t: AlliedTank, dt: float) -> void:
 		else:
 			perch(t, _at(t))
 
-func holds(u: Unit) -> bool:
-	return u != null and is_instance_valid(u) and u.alive
+## 還活著、還在場上。不寫型別：離開戰場的單位過一陣子會真的刪掉，刪掉的傳進有型別的參數會出錯
+func holds(u: Variant) -> bool:
+	return is_instance_valid(u) and u.alive
 
 ## 這個目標打不到：先不考慮它，換一個
 func pass_over(t: AlliedTank) -> void:

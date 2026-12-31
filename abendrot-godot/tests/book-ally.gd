@@ -4,6 +4,7 @@ extends SceneTree
 #   登陸艦　先開艏門、再放跳板；收的時候跳板先上來
 #   登陸艇　跳板倒得到沙灘的角度，也收得回來；鋼索兩端一直接在船上與跳板上
 #   飛機　　轟炸機一次五枚，每一枚都掉到地上；空投箱掛著傘下來，落地才收傘
+#   戰車　　主砲與每一挺機槍都打得出去，槍口的位置和戰場上那一輛一樣
 #   換單位　上一台的彈頭、煙火都收掉
 # 用法：godot --headless --fixed-fps 30 --path abendrot-godot -s tests/book-ally.gd -- --norotate --menu=book
 
@@ -29,6 +30,7 @@ func _run() -> void:
 	await _gate()
 	await _ramp()
 	await _drop()
+	await _tanks()
 	await _tidy()
 	print("友軍檢查 %s" % ("全部通過" if fails == 0 else "有 %d 項失敗" % fails))
 	quit(int(fails > 0))
@@ -120,6 +122,27 @@ func _drop() -> void:
 			hung += int(up and r.node.has_node("chute"))
 			landed = landed or not up and not r.node.has_node("chute")
 	say(hung > 45 and landed, "空投箱掛著傘下來，落地才收傘", "在傘下 %.1f 秒" % (hung * DT))
+
+func _tanks() -> void:
+	for file: String in AlliedMg.MOUNTS:
+		page._pick_unit(file)
+		await process_frame
+		var u := page.unit
+		var mounts: Array = AlliedMg.MOUNTS[file]
+		var real := AlliedTank.new(file)          # 戰場上那一輛，砲塔朝正前方
+		root.add_child(real)
+		var off := 0.0
+		var guns := page.demo.guns.weapons
+		for i in mini(mounts.size(), guns.size() - 1):
+			var at := u.global_transform.affine_inverse() * guns[i + 1].muzzles[0].global_position
+			off = maxf(off, at.distance_to(real.global_transform.affine_inverse() * real.guns[i].muzzle()))
+		real.free()
+		say(guns.size() == mounts.size() + 1 and off < 0.05, "%s 的主砲與 %d 挺機槍，槍口和戰場上一樣" % [file, mounts.size()], "最多差 %.3f 公尺" % off)
+		page._pick_act("fire")
+		for i in int(14.0 / DT):
+			await process_frame
+		var shots := guns.map(func(w: BookFire.Weapon) -> int: return w.shots)
+		say(shots[0] >= 1 and shots.slice(1).min() > 15, "%s 每一件武器都打得出去" % file, "十四秒主砲、機槍各 %s 發" % str(shots))
 
 func _tidy() -> void:
 	page._pick_unit("ally_bomber")

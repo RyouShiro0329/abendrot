@@ -66,13 +66,15 @@ func _frame() -> Basis:
 	return ((on.get_parent() as Node3D) if at.get("turns", false) else on).global_basis.orthonormalized()
 
 func step(dt: float) -> void:
+	if not is_instance_valid(target):
+		target = null
 	_look -= dt
 	if _look <= 0.0:
 		_look = randf_range(0.5, 0.9)
 		_pick()
 	var want := Vector2.ZERO
 	var ready := false
-	if target and is_instance_valid(target) and target.alive and manned():
+	if target and target.alive and manned():
 		var way := _way(aim())
 		want = way
 		ready = fits(way)
