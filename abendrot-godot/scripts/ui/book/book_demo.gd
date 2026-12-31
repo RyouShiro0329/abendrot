@@ -19,6 +19,7 @@ var _angle := 0.0                # 繞圈走到哪裡
 var _spec := {}
 var guns := BookFire.new()       # 開火示範
 var lamp := BookLamp.new()       # 探照燈示範
+var ally := BookAlly.new()       # 友軍專用的動作（軍艦齊射、放跳板）
 var test_speed := 0.0            # 測試用：指定行走速度
 
 func attach(u: Unit) -> void:
@@ -27,6 +28,10 @@ func attach(u: Unit) -> void:
 	guns.stage = stage
 	guns.arm(u)
 	lamp.arm(u, stage.fx)
+	ally.stage = stage
+	ally.guns = guns
+	if AllyRoster.is_ally(u):
+		ally.attach(u)
 	play("stop")
 
 ## 這台單位怎麼移動：legs 行走、drive 行駛、fly 飛行、rail 列車，空字串＝不會動
@@ -48,6 +53,8 @@ func _can_fire() -> bool:
 
 ## 這台單位有哪些動作可以播：[[代號, 按鍵上的字], …]
 func actions() -> Array:
+	if AllyRoster.is_ally(unit) and not ally.actions().is_empty():
+		return ally.actions()
 	var list := [["stop", "靜止"]]
 	var mv := move_kind(unit)
 	if mv != "":
@@ -67,6 +74,9 @@ func play(key: String) -> void:
 	action = key
 	_t = 0.0
 	guns.reset()
+	if unit and AllyRoster.is_ally(unit):
+		ally.reset()
+		unit.tilt_target = Vector3.ZERO
 	if key == "stop" and unit:
 		unit.pos = Vector3.ZERO
 		unit.vel = Vector3.ZERO
@@ -90,6 +100,8 @@ func _process(dt: float) -> void:
 	_t += dt
 	unit.wake()                    # 固定工事平常不更新姿勢，要叫醒它
 	SensorEye.track(unit, dt, _t)
+	if AllyRoster.is_ally(unit) and ally.step(action, _t, dt):
+		return
 	if Mast.has(unit):             # 升 8 秒、在頂上掃 5 秒、收 8 秒、停 2 秒；播別的動作就先收起來
 		var at := fmod(_t, Mast.SECONDS * 2.0 + 7.0)
 		_lift = move_toward(_lift, 1.0 if action == "mast" and at < Mast.SECONDS + 5.0 else 0.0, dt / Mast.SECONDS)
@@ -124,7 +136,7 @@ func _move(dt: float) -> void:
 	var speed := float(_spec.get("v", 5.4 if unit.is_player else 3.0))
 	if test_speed > 0.0:
 		speed = test_speed
-	var radius := 16.0 if mv == "fly" else maxf(8.0, stage._radius * 2.2)
+	var radius := maxf(16.0, stage._radius * 1.6) if mv == "fly" else maxf(8.0, stage._radius * 2.2)
 	if mv == "fly":
 		speed = clampf(speed, 6.0, 12.0)
 		Rotor.spin(unit, dt)

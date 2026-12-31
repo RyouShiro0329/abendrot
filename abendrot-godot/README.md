@@ -128,6 +128,7 @@
 | `scripts/ui/battle/map_marks.gd`、`scripts/ui/tac_intel.gd`、`tac_support.gd` | 小地圖與戰術地圖共用的標記；戰術地圖右欄的敵情；友軍支援的航線與防空圈 |
 | `scripts/ui/book/book_data.gd`、`book_demo.gd` | 戰地百科的分類資料；動作展示 |
 | `scripts/ui/book/book_arms.gd`、`book_fire.gd` | 百科開火示範：每種單位有哪些武器（數值一律讀戰場的規格，兩邊才會一樣）；怎麼播 |
+| `scripts/world/ally_roster.gd`、`scripts/ui/book/book_ally.gd` | 百科的「友軍」：有哪些、怎麼用戰場的模型組成百科看得懂的單位；軍艦齊射、開艏門、放跳板這些友軍才有的動作 |
 | `scripts/ui/book/book_lamp.gd` | 百科的「照明」示範：哨站的探照燈（光柱用戰場同一份） |
 | `scripts/fx/naval_blast.gd` | 戰艦主砲的火光、砲彈落地與落水的長相 |
 | `scripts/fx/beam.gd` | 第四代的軌道砲、光束砲與充能的光 |

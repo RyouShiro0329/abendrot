@@ -6,7 +6,9 @@ extends RefCounted
 ##   一、遊戲自己的單位資料（耐久、裝甲、武器規格、部位與作用）：規格表與「打掉之後會怎樣」都從這裡算，所以一定和實際玩起來一致，改了數值也不用回頭改字。
 ##   二、手寫的文字 assets/data/book.json（這個檔是正本，直接改）：分類、世代、職能、簡介、戰法、對策、各部位的說明。
 ##      沒寫到的單位照它的資料自動猜分類，文字留空——仍然看得到模型、規格與部位。
-## 分類（cats）：座機、步行機甲、戰車與車輛、列車、飛行器、火砲、碉堡工事、設施。
+## 友軍（主人 2026-12-31：「百科也要多一個友軍的分類」）不在單位目錄裡，名單與組法在 world/ally_roster.gd；規格寫史實（book.json 的 facts，出處見 docs/HISTORY_SOURCES.md），
+## 只有戰場上真的會被打的才寫耐久。友軍不寫「打掉之後會怎樣」。
+## 分類（cats）：座機、友軍、步行機甲、戰車與車輛、列車、飛行器、火砲、碉堡工事、設施。
 
 const TEXT_PATH := "res://assets/data/book.json"
 
@@ -24,11 +26,13 @@ static func cats() -> Array:
 static func note(file: String) -> Dictionary:
 	return (text().units as Dictionary).get(file, {})
 
-## 百科的全部項目：[{file, name, cat, gen, role}, …]，照分類、世代、名稱排好
+## 百科的全部項目：[{file, name, cat, gen, role, group}, …]，照分類、世代、名稱排好（友軍照名單的順序，group＝清單上的小標：軍艦、戰車、飛機…）
 static func entries() -> Array:
 	var list := [_entry("player", "鐵鷲 二型", {"player": true})]
 	for e: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/units/catalog.json")):
 		list.append(_entry(str(e.file), str(e.name), {"kind": e.get("kind", "")}))
+	for f in AllyRoster.LIST:
+		list.append(_entry(f, f, {}))
 	var order := {}
 	var i := 0
 	for c: Array in cats():
@@ -39,12 +43,14 @@ static func entries() -> Array:
 			return int(order.get(a.cat, 99)) < int(order.get(b.cat, 99))
 		if a.gen != b.gen:
 			return int(a.gen) < int(b.gen)
+		if AllyRoster.has(a.file):
+			return AllyRoster.LIST.find(a.file) < AllyRoster.LIST.find(b.file)
 		return str(a.file) < str(b.file))
 	return list
 
 static func _entry(file: String, name: String, hint: Dictionary) -> Dictionary:
 	var n := note(file)
-	return {"file": file, "name": str(n.get("name", name)), "cat": str(n.get("cat", "me" if hint.get("player", false) else "")), "gen": int(n.get("gen", 0)), "role": str(n.get("role", ""))}
+	return {"file": file, "name": str(n.get("name", name)), "cat": str(n.get("cat", "me" if hint.get("player", false) else "")), "gen": int(n.get("gen", 0)), "role": str(n.get("role", "")), "group": str(n.get("group", ""))}
 
 ## 手寫資料沒有分類的單位：照它自己的資料猜（進百科時才知道，因為要先把單位載進來）
 static func guess_cat(u: Unit) -> String:
@@ -71,13 +77,22 @@ static func part_text(file: String, key: String) -> String:
 		return str(texts[key])
 	var best := ""
 	for k: String in texts:
-		if key.begins_with(k) and k.length() > best.length():
+		if covers(k, key) and k.length() > best.length():
 			best = k
 	return str(texts[best]) if best != "" else ""
 
+## 文字的鑰匙 k 管不管得到部位 key：開頭相同就算。軍艦的部位中間有編號（main0g1＝第一座砲塔的第二根砲管），拿掉數字再比一次
+static func covers(k: String, key: String) -> bool:
+	var bare := ""
+	for c in key:
+		if not c.is_valid_int():
+			bare += c
+	return key.begins_with(k) or bare.begins_with(k)
+
 ## 這台單位的部位清單：[[鑰匙, 名稱], …]，第一個一定是「整台」。先車體本體，再照規格表的順序，其餘照資料順序
 static func parts(u: Unit) -> Array:
-	var out := [["all", "整座" if u.is_static else "整台"]]
+	var afloat: bool = u is Warship or u.data.has("ramp")
+	var out := [["all", "整艘" if afloat else ("整座" if u.is_static else "整台")]]
 	var seen := {}
 	for k: String in u.parts:
 		if (u.parts[k] as Part).main:
@@ -125,7 +140,7 @@ const AIR := {
 ## 「打掉之後會怎樣」：從遊戲規則算出來的一句話
 static func effect(u: Unit, key: String) -> String:
 	var p: Part = u.parts.get(key)
-	if p == null:
+	if p == null or AllyRoster.is_ally(u):
 		return ""
 	if p.main:
 		return "本體。耐久歸零就是擊毀。" + ("裝甲分正面、側面、背面、頂面，繞到側後方比較好打穿。" if _faced(u, p) else "")
@@ -174,6 +189,11 @@ const MODE := {"gun": "直射砲", "mg": "機槍", "auto": "機砲（彈夾連�
 ## 規格表：[[項目, 內容], …]。只列資料裡真的有的。armor＝這個部位四個方向的裝甲（BookStage._armor_of 算好傳進來）
 static func specs(u: Unit, armor: Vector4) -> Array:
 	var rows := []
+	if AllyRoster.is_ally(u):
+		rows.append_array(note(u.data.ally).get("facts", []))
+		if u.data.has("hp"):
+			rows.append(["耐久", "%d（戰場上）" % int(u.data.hp)])
+		return rows
 	var hull := u.hull()
 	if hull:
 		rows.append(["耐久", "%d" % int(hull.max_hp)])

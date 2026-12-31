@@ -103,9 +103,13 @@ func set_wake(k: float) -> void:
 func set_ramp(to: float) -> void:
 	angle = to
 	ramp.rotation.x = to
-	var lug := HINGE + Vector3(0, 0.16 * cos(angle) - 2.35 * sin(angle), 2.35 * cos(angle) + 0.16 * sin(angle))      # 跳板上的掛耳
-	var d := lug - SHEAVE                          # 兩段鋼索：絞盤到滑輪是固定的，畫在模型裡；這裡只畫滑輪到跳板
-	_cable.transform = Transform3D(Basis(Vector3.RIGHT, -atan2(d.y, d.z)).scaled_local(Vector3(1, 1, d.length())), SHEAVE)
+	_cable.transform = rope_at(to)
+
+## 跳板在這個角度時，滑輪到跳板那一段鋼索怎麼擺（絞盤到滑輪那一段是固定的，畫在模型裡）。百科的登陸艇也用這一份
+static func rope_at(a: float) -> Transform3D:
+	var lug := HINGE + Vector3(0, 0.16 * cos(a) - 2.35 * sin(a), 2.35 * cos(a) + 0.16 * sin(a))      # 跳板上的掛耳
+	var d := lug - SHEAVE
+	return Transform3D(Basis(Vector3.RIGHT, -atan2(d.y, d.z)).scaled_local(Vector3(1, 1, d.length())), SHEAVE)
 
 ## 跳板碰到地面時的角度
 func ramp_floor() -> float:

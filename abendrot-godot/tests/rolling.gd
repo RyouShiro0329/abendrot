@@ -73,6 +73,7 @@ func _run() -> void:
 			_ally(kit)
 		_bridge()
 		_rest()
+		_blades()
 	print("履帶檢查 全部通過" if fails == 0 else "履帶檢查 有 %d 項失敗" % fails)
 	quit(1 if fails else 0)
 
@@ -130,6 +131,57 @@ func _rollers(u: Node) -> Array[MeshInstance3D]:
 		if mi.name != "Ident" and Rolling.has(mi.mesh):
 			out.append(mi)
 	return out
+
+# ---- 飛機的螺旋槳、旋翼（units/rotor.gd） ----
+
+## 敵方與友軍每一架：該轉的是哪幾件、幾件
+const BLADES := {
+	"geier": {"b_prop": 1}, "hornisse": {"v_fan": 1, "v_blade": 2}, "mob_rb": {"rb_prop": 1}, "muecke": {"d_prop": 4},
+	"mob_th": {"th_r1": 1, "th_r2": 1}, "mob_thp": {"thp_r1": 1, "thp_r2": 1}, "mob_tv": {"tv_prop": 1}, "mob_tvp": {"tvp_prop": 1},
+	"spitfire": {"spitfire_prop": 1}, "ally_recon": {"xr_prop": 1}, "ally_bomber": {"xb_prop": 2}, "ally_transport": {"x_prop": 4},
+}
+
+func _blades() -> void:
+	var names: Array = STILL.air + AllyRoster.LIST
+	var bad := []
+	var seen := 0
+	for name: String in names:
+		var u := UnitCatalog.make(name) as Unit
+		root.add_child(u)
+		if u.data.get("air", false) and not name.begins_with("balloon"):
+			seen += 1
+			var got := _spun(u, bad, name)
+			if got != BLADES.get(name, {}):
+				bad.append("%s 該轉的是 %s，轉的是 %s" % [name, BLADES.get(name, {}), got])
+			for path: NodePath in u.find_children("*", "MeshInstance3D", true, false).map(func(n: Node) -> NodePath: return u.get_path_to(n)):
+				var mi := u.get_node_or_null(path) as MeshInstance3D
+				if mi and got.has(mi.mesh.resource_path.get_file().get_basename()):
+					mi.free()                    # 槳打掉之後再轉也不能出錯（有錯會印 SCRIPT ERROR，run_all.sh 會抓）
+			Rotor.spin(u, 0.01)
+		u.free()
+	if seen != BLADES.size():
+		bad.append("量到 %d 種，表上有 %d 種" % [seen, BLADES.size()])
+	say(bad.is_empty(), "飛機的螺旋槳、旋翼都會轉，而且在自己的槳盤裡轉", "%d 種" % seen if bad.is_empty() else "、".join(bad))
+
+## 轉一小步，回傳動到的是哪幾件。不動的那根軸要是槳的短邊：朝天的旋翼繞著前後軸轉，就會整片翻跟斗
+func _spun(u: Unit, bad: Array, name: String) -> Dictionary:
+	var was := {}
+	for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
+		if mi.name != "Ident":
+			was[mi] = mi.global_transform
+	Rotor.spin(u, 0.01)
+	var got := {}
+	for mi: MeshInstance3D in was:
+		var before: Transform3D = was[mi]
+		if mi.global_transform.is_equal_approx(before):
+			continue
+		var key := mi.mesh.resource_path.get_file().get_basename()
+		got[key] = int(got.get(key, 0)) + 1
+		var size := mi.mesh.get_aabb().size
+		for k in 3:
+			if (before.basis[k] as Vector3).angle_to(mi.global_transform.basis[k]) < 0.001 and size[k] > size[size.max_axis_index()] * 0.6:
+				bad.append("%s 的 %s 轉錯軸，會翻跟斗" % [name, key])
+	return got
 
 # ---- 和著色器同一套公式（roll.gdshaderinc 的 roll_move） ----
 

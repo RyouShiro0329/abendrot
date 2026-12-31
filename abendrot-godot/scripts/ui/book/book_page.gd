@@ -7,7 +7,7 @@ extends RefCounted
 ## 整頁只在進來時建一次：換單位、換部位、換檢視都是就地更新，清單不重建，所以不會捲回最上面（這個毛病以前是每點一下就整頁重建造成的）。
 ## 分工：模型舞台 book_stage.gd、部位標註 book_tags.gd、動作展示 book_demo.gd、資料與分類 book_data.gd、文字正本 assets/data/book.json。
 
-const CAT_ICON := {"me": "mech", "leg": "leg", "veh": "tank", "rail": "train", "air": "plane", "gun": "battery", "fort": "bunker", "site": "facility"}
+const CAT_ICON := {"me": "mech", "ally": "shield", "leg": "leg", "veh": "tank", "rail": "train", "air": "plane", "gun": "battery", "fort": "bunker", "site": "facility"}
 const TOP := 40.0                # 書的上緣（CSS 像素）
 const TAB_W := 56.0
 const LIST_W := 176.0
@@ -170,16 +170,17 @@ func _pick_cat(key: String, keep_unit := false) -> void:
 	_buttons.unit = {}
 	_buttons.row = {}
 	var gens: Array = BookData.text().gens
-	var last_gen := -1
+	var last := ""
 	var first := ""
 	var n := 0
 	for e: Dictionary in entries:
 		if e.cat != key:
 			continue
 		n += 1
-		if int(e.gen) != last_gen and int(e.gen) > 0:
-			last_gen = int(e.gen)
-			var h := m._txt(str(gens[last_gen]), 9.4, m.k.soft, 0.0, true)
+		var section := str(e.group) if e.group != "" else str(gens[int(e.gen)])      # 敵方照世代分段，友軍照軍艦、戰車、飛機分
+		if section != last:
+			last = section
+			var h := m._txt(section, 9.4, m.k.soft, 0.0, true)
 			h.custom_minimum_size = Vector2(0, m.P(17))
 			h.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			_list.add_child(h)
@@ -247,6 +248,9 @@ func _pick_unit(f: String) -> void:
 	stage.zoom = 1.0
 	stage.solo = false
 	_look(_buttons.solo, false)
+	(_buttons.mode.armor[0] as Control).visible = not AllyRoster.is_ally(unit)      # 裝甲檢視是「座機打不打得穿」，友軍用不到
+	part = "all"
+	_pick_mode(mode)
 	var parts := BookData.parts(unit)
 	tags.show_parts(parts)
 	_title()
@@ -311,7 +315,7 @@ func _fill_table(parts: Array) -> void:
 		b.custom_minimum_size = Vector2(0, m.P(24))
 		var under := m._box("none", m.P(1), m.P(1), w - m.P(2), m.P(22), b)
 		m._fill(m.k.line, 0, m.P(24) - 1.0, w, 1.0, b)
-		var hp := "" if p[0] == "all" else "%d" % int((unit.parts[p[0]] as Part).max_hp)
+		var hp := "" if p[0] == "all" or AllyRoster.is_ally(unit) else "%d" % int((unit.parts[p[0]] as Part).max_hp)
 		var hw := m._tw(hp, 9.6) + m.P(3)
 		m._put(m._roll(str(p[1]), 10.0, m.k.main), m.P(5), m.P(4), w - m.P(12) - hw, m.P(16), b)
 		m._put(m._txt(hp, 9.6, m.k.main), w - hw - m.P(4), m.P(5), hw, m.P(14), b)
@@ -329,8 +333,8 @@ func _pick_part(key: String) -> void:
 
 func _pick_mode(key: String) -> void:
 	mode = key if _buttons.mode.has(key) else "normal"
-	stage.mode = mode
-	_mark("mode", mode)
+	stage.mode = "normal" if mode == "armor" and unit and AllyRoster.is_ally(unit) else mode      # 看完友軍再看敵人，還是原本選的檢視
+	_mark("mode", stage.mode)
 	_write()
 
 func _pick_act(key: String) -> void:
@@ -363,9 +367,9 @@ func _write() -> void:
 		return
 	(_info.get_parent() as ScrollContainer).scroll_vertical = 0
 	var note := BookData.note(file)
-	if mode == "armor":
+	if stage.mode == "armor":
 		_line("拿座機的穿甲彈（穿深 %d）來比：越綠越好打穿，黃色接近打不穿，紅色打不穿。斜著打等於裝甲變厚，擦到就跳彈。" % int(BookStage.PEN), 10.6, m.k.hot)
-	elif mode == "xray":
+	elif stage.mode == "xray":
 		_line("本體畫成網點，看得到裡面的機構。點標註可以對焦，擋住的地方會自動切開。", 10.6, m.k.hot)
 	if part == "all":
 		for k: Array in [["intro", ""], ["tactic", "戰法　"], ["counter", "對策　"]]:
@@ -375,6 +379,10 @@ func _write() -> void:
 			_line("這台還沒有寫說明。", 10.6, m.k.soft)
 		return
 	var p: Part = unit.parts.get(part)
+	if AllyRoster.is_ally(unit):
+		_line(p.label, 10.8, m.k.hot)
+		_line(BookData.part_text(file, part), 11.0, m.k.main)
+		return
 	var armor := stage._armor_of(p)
 	var ar := ("裝甲 正面 %d　側面 %d　背面 %d　頂面 %d" % [int(armor.x), int(armor.y), int(armor.z), int(armor.w)]) if not is_equal_approx(armor.x, armor.z) else "裝甲 %d" % int(p.armor)
 	_line("%s　耐久 %d　%s" % [p.label, int(p.max_hp), ar], 10.8, m.k.hot)

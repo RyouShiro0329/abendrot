@@ -49,6 +49,23 @@
 
 來源：A https://fr.wikipedia.org/wiki/Batterie_de_Longues-sur-Mer 　B https://atlantikwall.co.uk/location/wn48-longues-sur-mer-mkb 　C https://www.regelbau.dk/regelbau_visbunker.asp?id= （後面接編號）　D https://atlantikwall.co.uk/location/stp84-maisy-batterie-brasilia 　E https://archive.org/download/regelbauten-der-kriegsmarine/regelbauten-der-kriegsmarine_text.pdf 　F https://www.ibiblio.org/hyperwar/Germany/HB/HB-5.html 　G https://atlantikwall.co.uk/location/wn01-merville-batterie 　H https://atlantikwall.co.uk/location/vill13-mont-canisy 　I https://en.wikipedia.org/wiki/Longues-sur-Mer_battery 　J https://en.wikipedia.org/wiki/Battle_of_Merville_Gun_Battery 　K https://de.wikipedia.org/wiki/Widerstandsnest_62 　L https://warfarehistorynetwork.com/article/a-german-soldier-who-defended-omaha-beach-on-d-day/ 　M https://atlantikwall.co.uk/location/wn62-colleville-sur-mer-les-moulins-omaha-beach 　N https://warhistory.org/2015/09/01/features-of-an-atlantic-wall-bunker/
 
+## 百科「友軍」的規格
+2026-12-31 查，寫在 `abendrot-godot/assets/data/book.json` 的 `facts`。武裝照模型那一天的樣子（各船的年份寫在模型腳本檔頭）。
+
+| 單位 | 數字 | 出處 |
+|---|---|---|
+| 俾斯麥號 | 全長 250.5、寬 36.0 公尺；標準 43,978 公噸；30.12 節；38 公分 8、15 公分 12、10.5 公分 16 | https://kbismarck.com/genedata.html |
+| 羅德尼號 | 216.5 × 32.3 公尺；標準 33,730 長噸＝34,270 公噸；23 節；16 吋 9、6 吋 12 | https://en.wikipedia.org/wiki/HMS_Rodney_(29) 、https://www.maritimequest.com/warship_directory/great_britain/pages/battleships/hms_rodney_1925_data.htm |
+| 內華達號 | 177.7 × 32.9 公尺（含防雷突出部）；20.5 節；14 吋 10、5 吋 L/38 16 | https://ibiblio.org/hyperwar/USN/ships/dafs/BB/bb36.html ，尺寸見 `tools/blender/ships_nevada.py` 檔頭 |
+| 貝爾法斯特號 | 187.0 公尺；寬原本 19.3，1942 年加突出部後約 21；32 節；6 吋 12、4 吋 12 | https://en.wikipedia.org/wiki/HMS_Belfast |
+| 貝菲爾德號 | 150 × 21.2 公尺；18.4 節；載 1,226 人；5 吋 2。40 公厘的座數各處寫的不一樣，照模型寫兩座 | https://ibiblio.org/hyperwar/USN/ships/dafs/APA/apa33.html 、https://history.navy.mil/research/histories/ship-histories/danfs/b/bayfield-i.html |
+| LST(2) 型 | 99.9 × 15.2 公尺；12 節；部隊約 140 人（各處寫 140～163） | https://en.wikipedia.org/wiki/LST_Mk.2 、https://navsource.org/archives/10/16/160002.htm |
+| 雪曼 M4A1 | 30.3 公噸；長 5.84、高 2.74 公尺；公路最快 39、持續 34 公里；5 人 | https://afvdatabase.com/usa/m4sherman.html |
+| 邱吉爾 Mk VII | 89,600 磅＝40.6 公噸；7.44 × 3.45 × 2.74 公尺；20 公里；5 人；裝甲 25～152 公釐 | https://www.historyofwar.org/articles/weapons_churchill_VII.html |
+| 噴火 Mk IX | 翼展 11.23、長 9.47 公尺；25,000 呎高度 657 公里；最大起飛 4,309 公斤 | https://airpages.ru/eng/uk/spitf9.shtml |
+
+登陸艇、氣球、支援機的數字是模型的尺寸，原型的出處寫在 `boats.py`、`balloon.py`、`sup_*.py` 檔頭。
+
 ## 程式讀不到的網站
 2026-12-29～30 用程式開會被擋或頁面已經不在，不要重複嘗試，請換來源或請主人用手機看：hmdb.org、tracesofwar.com（403）；bunkermuseumhanstholm.dk 的三個彈藥庫頁面、history.navy.mil 的幾篇（404）；navweaps.com 的部分頁面、cdvandt.org、panzerworld.com（只給驗證畫面）；tapatalk.com（只看得到搜尋摘要）。
 

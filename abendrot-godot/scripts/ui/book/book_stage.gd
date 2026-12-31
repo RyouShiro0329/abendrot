@@ -14,6 +14,8 @@ const PEN := 140.0               # 裝甲檢視拿來比的穿深：座機穿甲
 const ROOM := 0.66               # 整台最多佔插圖寬度的幾成：兩邊要留位置給標註
 const HIGH := 0.97               # 最多佔插圖高度的幾成
 const TILT := 0.3                # 預設的俯角
+const BIG := 32.0                # 整台的半徑超過這麼多（軍艦）：照「一半左右」拉近還是看不到一座機砲，改成部位的幾倍大
+const CLOSER := 3.2
 
 var mode := "normal"
 var focus_key := "all"
@@ -69,10 +71,11 @@ func _exit_tree() -> void:
 
 func show_unit(u: Unit) -> void:
 	super(u)
+	fx.clear()
 	_twins.clear()
 	_shown.clear()
 	for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
-		if mi.name != "Ident":
+		if mi.name != "Ident" or mi.get_parent() is People:      # 人的編號圖要跟著本人換方向，不能另外複製
 			continue
 		var m := (mi.material_override as ShaderMaterial).duplicate() as ShaderMaterial      # 每個分身自己一份：對焦的部位不能被切
 		mi.material_override = m
@@ -80,7 +83,7 @@ func show_unit(u: Unit) -> void:
 	focus_key = "all"
 	_snap = true
 	var all := _bounds("all")
-	_whole = clampf(float(all[1]), 0.7, 30.0)
+	_whole = clampf(float(all[1]), 0.7, 90.0)      # 俾斯麥號一百一十公尺長
 	_away = _fit_away(all[0])
 	_part = _whole
 	_yaw_goal = NAN
@@ -94,7 +97,7 @@ func focus(key: String) -> void:
 		return
 	# 鏡頭不貼上去：最多拉近到整台的一半左右，看得到這個部位在車上的哪裡（主人 2026-12-23：看不同部位時很不自然——原本直接貼到部位上、塞滿畫面）
 	var b := _bounds(focus_key)
-	_part = clampf(float(b[1]), _whole * 0.66, _whole)
+	_part = clampf(float(b[1]) * (CLOSER if _whole > BIG else 1.0), _whole * (0.66 if _whole <= BIG else 0.1), _whole)
 	var off: Vector3 = b[0] - _bounds("all")[0]
 	off.y = 0.0
 	if off.length() > _whole * 0.3:                      # 部位在車體的某一側：鏡頭繞到那一側的斜前方
@@ -215,7 +218,7 @@ func _process(dt: float) -> void:
 	var want: Vector3 = now[0]
 	var reach := _part
 	if focus_key == "all" and float(now[1]) > _whole * 1.08:      # 動作讓它變高變長很多（雲梯升起來）：鏡頭跟著退，整台都要在畫面裡
-		reach = minf(float(now[1]) * 1.18, 36.0)
+		reach = minf(float(now[1]) * 1.18, maxf(36.0, _whole * 1.4))
 	# 鏡頭緊跟著機體走，只有「看哪個部位」是慢慢移過去的：整個用追的，跑得快的小型機會落在框外
 	if _snap:
 		_aim = want
@@ -230,6 +233,9 @@ func _process(dt: float) -> void:
 	eye.y = maxf(eye.y, 0.4)
 	view.camera.look_at_from_position(eye, _aim)
 	var cam := view.camera.global_position
+	if unit is AllyRoster.AllyUnit:                   # 看部位、看透視的時候人先離開，不然擋在前面
+		for p in (unit as AllyRoster.AllyUnit).people:
+			p.inside = focus_key != "all" or mode == "xray"
 	for key: String in unit.materials:              # 表面材質的鑰匙是「部位/色票」
 		_dress(unit.materials[key], key.get_slice("/", 0), cam, true)
 	for t: Array in _twins:

@@ -31,6 +31,10 @@ func _init(max_count: int) -> void:
 func warm(on: bool) -> void:
 	_mm.visible_instance_count = maxi(_shown(), 1) if on else _shown()
 
+func clear() -> void:
+	_written = 0
+	_mm.visible_instance_count = 0
+
 func _shown() -> int:
 	return mini(_written, capacity)
 

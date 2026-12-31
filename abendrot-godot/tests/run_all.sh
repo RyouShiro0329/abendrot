@@ -322,6 +322,9 @@ wait $FP || FAIL=1; cat "$F1"; rm -f "$F1"
 # 戰地百科逐台檢查（tests/book-smoke.gd）：每一台載入、每個動作與部位、三種檢視、點項目清單不跳回最上面
 OUT=$(timeout 600 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/book-smoke.gd -- --norotate --menu=book 2>&1)
 if echo "$OUT" | grep -q "^百科檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰地百科：$(echo "$OUT" | grep "^百科 共" | cut -c4-)"; else echo "失敗 戰地百科逐台檢查"; echo "$OUT" | grep -E "^百科 失敗|SCRIPT ERROR" | head -8; FAIL=1; fi
+# 百科「友軍」的動作（tests/book-ally.gd）：軍艦齊射、開艏門、放跳板、投彈、空投
+OUT=$(timeout 120 godot --headless --fixed-fps 30 --path . -s tests/book-ally.gd -- --norotate --menu=book 2>&1)
+if echo "$OUT" | grep -q "^友軍檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 百科友軍的動作（$(echo "$OUT" | grep -c "^友軍 通過") 項）"; else echo "失敗 百科友軍的動作"; echo "$OUT" | grep -E "^友軍 失敗|SCRIPT ERROR" | head -10; FAIL=1; fi
 K=$(timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate --keep 2>&1 | grep "^捲動")
 echo "$K" | awk '{exit !($2 == $4 && $2 > 0)}' && echo "通過 在設定頁點選項，清單停在原處（$K）" || { echo "失敗 在設定頁點選項，清單跳走了（$K）"; FAIL=1; }
 }

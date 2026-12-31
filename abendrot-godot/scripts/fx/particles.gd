@@ -116,6 +116,16 @@ func shift(by: Vector3) -> void:
 			_buf[i * STRIDE + 11] += by.z
 	RenderingServer.multimesh_set_buffer(_mm.get_rid(), _buf)
 
+## 整池清掉（百科換一台單位：上一台的煙火不要留在這一台身上）
+func clear() -> void:
+	_fresh.clear()
+	_ends.fill(0.0)
+	_last_end = 0.0
+	for i in capacity:
+		_buf[i * STRIDE + 8] = -REBASE       # 出現的時間改成很久以前
+	RenderingServer.multimesh_set_buffer(_mm.get_rid(), _buf)
+	_show()
+
 ## 現在還活著幾顆（測試與量測用）
 func alive() -> int:
 	var n := _fresh.size()
