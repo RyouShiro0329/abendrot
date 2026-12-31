@@ -93,7 +93,7 @@ func _loud(shoot: Callable) -> float:
 ## 座機比真正聽起來多響（機砲和主砲是不同的錄音，不能只看音量開多大）；敵方火砲用同一批錄音，比音量就好
 func _order() -> void:
 	var own := {}
-	for k: Array in [["標準機砲", _gat.bind(0.07)], ["高速機砲", _gat.bind(0.045)], ["重型機砲", _gat.bind(0.125)], ["短砲", Sound.i.cannon.bind(Sound.i.listener, 1.0)], ["長砲", Sound.i.cannon.bind(Sound.i.listener, 1.15)]]:
+	for k: Array in [["標準機砲", _gat.bind(0.07)], ["高速機砲", _gat.bind(0.045)], ["重型機砲", _gat.bind(0.125)], ["短砲", Sound.i.cannon.bind(Sound.i.listener, 1.0, true)], ["長砲", Sound.i.cannon.bind(Sound.i.listener, 1.15, true)]]:
 		own[k[0]] = _heard(k[1])
 	var gat: float = [own["標準機砲"], own["高速機砲"], own["重型機砲"]].max()
 	say(gat < own["短砲"] - 1.0 and own["短砲"] < own["長砲"], "口徑越大越響（座機）", "、".join(own.keys().map(func(k: String) -> String: return "%s %.1f" % [k, own[k]])) + " 分貝")
@@ -165,7 +165,7 @@ func _balance() -> void:
 		s._process(1.0 / 30.0)
 	var before: float = s._music["combat"].volume_db
 	var least := before
-	var gun := {"主砲": _heard(s.cannon.bind(s.listener, 1.0)), "標準": _heard(_gat.bind(0.07)), "高速": _heard(_gat.bind(0.045)), "重型": _heard(_gat.bind(0.125))}
+	var gun := {"主砲": _heard(s.cannon.bind(s.listener, 1.0, true)), "標準": _heard(_gat.bind(0.07)), "高速": _heard(_gat.bind(0.045)), "重型": _heard(_gat.bind(0.125))}
 	for i in 60:                         # 連續開火兩秒
 		if i % 10 == 0:
 			s.cannon(s.listener, 1.0)

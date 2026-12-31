@@ -6,6 +6,7 @@ extends RefCounted
 const OWN := {                       # 座機三型：名稱 → [一段錄音是幾發, 錄音裡兩發隔幾秒]（tools/sound/mix_effects.py 照這個排）
 	"mgP": [4, 0.07], "mgPf": [6, 0.045], "mgPh": [2, 0.125],
 }
+const LOUD := {"mgP": 1.2, "mgPf": 1.08, "mgPh": 1.48}      # 座機三型各開多大。以前一律 0.72，連射時比戰場音樂還小 2 分貝，被音樂蓋掉（主人 2026-12-31：「座機的機槍聲音太小了」）；現在比音樂大 2～3 分貝，重型的錄音發數少、本來最小聲，補得最多
 const FOE := 0.38                    # 敵方 MG 42 射速太快，畫面只畫得出一部分曳光，不能一發對一聲：開火期間每隔這麼久接一段
 const FOE_STOP := 0.22               # 敵方這麼久沒再開火就算停了（畫面上兩發最多隔 0.15 秒）
 const CUT := 0.1                     # 停火後幾秒內收掉
@@ -27,7 +28,7 @@ func own(at: Vector3, cd: float, slow: float, now: float) -> void:
 	g.stop = cd * slow + 0.045       # 加一幀半：手機每秒 30 幀，每一發的間隔會差到一幀
 	if g.left <= 0:
 		g.left = OWN[kind][0]
-		_keep(g, Sound.i.play(kind, 0.72, 1.0 / slow, at))
+		_keep(g, Sound.i.play(kind, LOUD[kind], 1.0 / slow, at))
 	g.left -= 1
 
 ## 敵方機槍打出一發：同一處的算同一把

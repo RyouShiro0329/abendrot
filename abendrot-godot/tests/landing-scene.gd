@@ -683,6 +683,7 @@ func _raid() -> void:
 	var dying := 0
 	var veer := 0.0                    # 它往下掉的路上，一幀之內速度最多變多少（突然停住、突然往下掉就會很大）
 	var speed := Vector3.ZERO
+	var sink := [0, 0, 0.0, Vector3.ZERO, INF, INF, 0]      # 被防空砲打下來的那架噴火：[在畫面裡幾幀, 總共幾幀, 一幀之內速度最多變多少, 上一幀的速度, 第一次中彈第幾秒, 落海時離最近的船多遠, 那時岸砲的砲彈落了幾發]
 	var own := INF                     # 防空砲瞄著的噴火，旁邊的敵機最近多遠
 	var wet := INF                     # 帶頭的禿鷲掉進海裡是過場第幾秒
 	var gap := INF                     # 之後幾秒岸砲就開火
@@ -733,6 +734,19 @@ func _raid() -> void:
 			if raid.clock > LandingRaid.LOST + 0.1:
 				veer = maxf(veer, speed.distance_to(raid.bombers[1].vel))
 			speed = raid.bombers[1].vel
+		var loser: LandingRaid.Flyer = raid.spits[LandingRaid.SHOT]
+		if raid.pierced > 0 and sink[4] == INF:
+			sink[4] = raid.clock
+		if raid.clock > LandingRaid.HIT_BY_FLAK - 0.9 and raid.ours < 0.0:
+			sink[0] += int(_in_view(loser.at.origin))
+			sink[1] += 1
+			if raid.clock > LandingRaid.HIT_BY_FLAK + 0.1:
+				sink[2] = maxf(sink[2], loser.vel.distance_to(sink[3]))
+			sink[3] = loser.vel
+		if raid.ours >= 0.0 and sink[5] == INF:
+			sink[6] = land.fire.rounds.filter(func(r: LandingFire.Round) -> bool: return r.gun != null and r.t >= r.time).size()
+			for r in land.fleet.runs + [land]:
+				sink[5] = minf(sink[5], (r.craft.position * Vector3(1, 0, 1)).distance_to(raid.sunk))
 		for i in raid.flak.guns.size():
 			if raid.flak._aim[i]:
 				own = minf(own, foes.map(func(q: LandingRaid.Flyer) -> float: return q.at.origin.distance_to(raid.flak._aim[i].at.origin)).min())
@@ -755,7 +769,7 @@ func _raid() -> void:
 		var gone := [raid.clock > LandingRaid.SNAP, raid.clock > LandingRaid.LOST]      # 被打掉的兩架另外量
 		for i in all.size():
 			var p: LandingRaid.Flyer = all[i]
-			if i < 2 and gone[i]:
+			if (i < 2 and gone[i]) or (p == loser and raid.clock > LandingRaid.HIT_BY_FLAK):
 				continue
 			var at := _plane(p)
 			var v: Vector3 = (at - was[i]) * 30.0
@@ -789,7 +803,7 @@ func _raid() -> void:
 				if r:
 					boats = minf(boats, at.distance_to(r.craft.global_position))
 			for j in i:
-				if not (j < 2 and gone[j]):
+				if not (j < 2 and gone[j]) and (all[j] != loser or raid.clock <= LandingRaid.HIT_BY_FLAK):
 					close = minf(close, at.distance_to(_plane(all[j])))
 		most = maxi(most, on_screen)
 		for i in raid._volley.size():
@@ -802,6 +816,9 @@ func _raid() -> void:
 	say(whirl < 150.0 and shaky == 0, "飛機翻滾的快慢和真的一樣，不會抖來抖去（同一天：「他們被襲擊的時候突然開始抖動很奇怪」）", "最快每秒 %.0f 度，一秒內來回滾 %d 次" % [whirl, shaky])
 	say(raid.flak.guns.size() >= 2 and raid.flak.fired > 40, "岸上的防空砲對噴火開火（主人 2026-12-31：「可以讓範圍內的敵人對空武器可以去攻擊戰鬥機」）", "%d 座，打了 %d 發" % [raid.flak.guns.size(), raid.flak.fired])
 	say(own > LandingFlak.OURS - 6.0, "　旁邊有自己的飛機就不打", "瞄準的時候自己人最近 %.0f 公尺，停手 %d 次" % [own, raid.flak.held])
+	say(raid.flak.marksmen.size() >= 2 and raid.pierced >= 5 and sink[4] < LandingRaid.HIT_BY_FLAK - 0.3, "岬角上的防空砲打下一架噴火（主人 2026-12-31：「可以讓一架噴火被打下來」）", "%d 座，先中 %d 發、第 %.1f 秒開始，第 %.1f 秒起火" % [raid.flak.marksmen.size(), raid.pierced, sink[4], LandingRaid.HIT_BY_FLAK])
+	say(sink[0] >= sink[1] * 0.95 and sink[1] > 60 and sink[2] < 3.0, "　從中彈到落海都在畫面裡，沿著弧線掉", "%d／%d 幀，一幀之內速度最多變 %.1f 公尺／秒" % [sink[0], sink[1], sink[2]])
+	say(raid.ours >= 0.0 and sink[5] > 40.0 and MapGeo.shore(raid.sunk.x) - raid.sunk.z > 20.0 and Gfx.height(raid.sunk.x, raid.sunk.z) < 0.0 and sink[6] == 0, "　掉在沙灘前面的海裡，離船夠遠，比岸砲第一發早落下", "離岸線 %.0f 公尺、離最近的船 %.0f 公尺" % [MapGeo.shore(raid.sunk.x) - raid.sunk.z, sink[5]])
 	say(raid.holed > 6 and hurt < LandingRaid.LOST - 0.3 and doom > dying * 0.95, "第二架禿鷲：看得到噴火打中它，才起火往下掉（主人 2026-12-31：「我不知道為什麼會突然墜機」）", "中 %d 發，第 %.1f 秒開始中彈、第 %.1f 秒起火，%d／%d 幀在畫面裡" % [raid.holed, hurt, LandingRaid.LOST, doom, dying])
 	say(veer < 3.0, "　沿著弧線掉，不會停在半空或突然往下", "一幀之內速度最多變 %.1f 公尺／秒" % veer)
 	say(gap < 1.2, "　帶頭的禿鷲掉進海裡，岸砲馬上接著開火，沒有空檔（主人 2026-12-31：「不用好像要等事件一樣」）", "隔 %.2f 秒" % gap)
