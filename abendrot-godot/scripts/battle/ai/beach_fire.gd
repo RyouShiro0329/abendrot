@@ -78,7 +78,7 @@ func _process(dt: float) -> void:
 				guns.append(m)
 		_mg = randf_range(1.4, 2.6) / sqrt(float(guns.size())) if not guns.is_empty() else 3.0
 		if not guns.is_empty():
-			var easy: bool = safe and who == player      # 開場保護時間：只在座機周圍嚇人
+			var easy: bool = safe and who == player      # 開場保護時間：只打在座機周圍，不會中
 			_burst(guns[randi() % guns.size()], spot, 14.0 if easy else 8.0, 9.0, 0.0 if easy else 2.4)
 	_mortar -= dt
 	var all := _open(null if safe else player)
