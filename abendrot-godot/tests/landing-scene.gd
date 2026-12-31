@@ -139,6 +139,7 @@ func _scene() -> void:
 	say(guards == frames, "過場期間敵人不會發現座機", "%d／%d 幀" % [guards, frames])
 	say(land.fleet.runs.filter(func(r: CraftRun) -> bool: return r.burning).size() == 1, "船隊有一艘中彈", "%d 艘裡" % land.fleet.runs.size())
 	_crews()
+	_figure()
 	say(bt.armour.tanks.size() >= 4 and bt.armour.tanks.all(func(k: AlliedTank) -> bool: return k.is_visible_in_tree()), "從頭看到尾，友軍戰車每一輛都看得到（在戰艦近景裡開下船的也要放回來）", "%d 輛裡看得到 %d 輛" % [bt.armour.tanks.size(), bt.armour.tanks.filter(func(k: AlliedTank) -> bool: return k.is_visible_in_tree()).size()])
 	var cam: Camera3D = bt.view.camera
 	say(not me.riding() and me.pos.y > 0.0 and is_equal_approx(cam.near, 2.0) and is_equal_approx(cam.far, PixelView.FAR) and bt.hud.cine == "", "結束後座機踩在沙灘上、鏡頭與介面恢復", "高 %.2f 公尺" % me.pos.y)
@@ -962,6 +963,15 @@ func _skip() -> void:
 	say(land._own != null and land._own.state in ["back", "turn"], "　船自己退灘", land._own.state if land._own else "不見了")
 	say(land.fleet.runs.filter(func(r: CraftRun) -> bool: return r.burning).size() == 1, "　船隊有一艘中彈擱淺", "")
 	_crews()
+	_figure()
+
+## 下方中央的座機受損圖：座機身上看得到的零件，圖上一件都不能少（過場把座機藏起來的時候建立過，抄到空的；主人 2026-12-31：「座機的狀態顯示直接不見了」）
+func _figure() -> void:
+	var view: DamageView = bt.hud._self_view
+	var body: Array = bt.player.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree() and m.mesh != null and not m.layers & Gfx.LAYER_IDENT)
+	var drawn := view._clones.map(func(c: Array) -> Node: return c[0])
+	var gone := body.filter(func(m: MeshInstance3D) -> bool: return not m in drawn)
+	say(bt.hud._self_disp.visible and body.size() > 10 and gone.is_empty(), "座機受損圖有畫出整台座機", "座機 %d 件，圖上少 %d 件" % [body.size(), gone.size()])
 
 func _navy() -> void:
 	var land: Landing = bt.landing

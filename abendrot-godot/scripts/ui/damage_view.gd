@@ -116,7 +116,7 @@ func show_unit(u: Unit) -> void:
 	var inv := u._root.global_transform.affine_inverse() if self_view and u._root else _still()      # 座機：照模型實際擺的方向取（yaw 這一刻可能已經改了、模型還沒跟上）
 	var part_ids := {}
 	for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
-		if not mi.is_visible_in_tree() or mi.mesh == null or mi.layers & Gfx.LAYER_IDENT:   # 戰場的編號分身不用複製
+		if not _part_of(mi, u) or mi.mesh == null or mi.layers & Gfx.LAYER_IDENT:   # 戰場的編號分身不用複製
 			continue
 		var part: Part = u.parts.get(str(mi.get_meta("part", "")), u.hull())
 		var pal: Array = mi.get_meta("pal", u.data.pal)      # 每個模型自己一份材質：色票不同，才留得住原本的明暗
@@ -153,6 +153,15 @@ func show_unit(u: Unit) -> void:
 		_radius = clampf(maxf(maxf(box.size.x, box.size.z), box.size.y * 0.6) * 0.6, 1.6, 9.0)
 	else:
 		_radius = clampf(maxf(maxf(box.size.x, box.size.z), box.size.y) * 0.62, 1.3, 9.0)      # 小陣地也要填滿框（舊版最小 2.4，機槍陣地在框裡只剩一小點）
+
+## 這個零件是不是藏著的。只看單位自己裡面：整台被過場藏起來（battle/landing.gd）時建立，也要抄得到，不然圖會一直空著
+func _part_of(mi: MeshInstance3D, u: Unit) -> bool:
+	var n: Node = mi
+	while n != u:
+		if n is Node3D and not (n as Node3D).visible:
+			return false
+		n = n.get_parent()
+	return true
 
 ## 命中點閃光（世界座標）：閃光球縮小、擴散圈變大，0.7 秒（照舊版 xr.hit）
 func flash(world_pos: Vector3) -> void:
