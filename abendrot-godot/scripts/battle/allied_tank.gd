@@ -1,15 +1,17 @@
 class_name AlliedTank
 extends Node3D
 ## 一輛跟著登陸艇上岸的友軍戰車（雪曼、邱吉爾）。開下跳板 → 繞過障礙物開到堤腳 → 停在那裡對灘頭工事開火（主人 2026-12-30：「戰車開到堤腳支援」）。
-## 傷害很低，打不垮任何一座工事；會被打壞，殘骸留在原地擋路、擋砲彈，座機可以躲在後面。往內陸推進留給拆掉岸砲之後的盟軍登陸（T-023）。
+## 傷害很低，打不垮任何一座工事；敵人把它和座機一樣看待（battle/ai/prey.gd），會被打壞，殘骸留在原地擋路、擋砲彈，座機可以躲在後面。
+## 往內陸推進留給拆掉岸砲之後的盟軍登陸（T-023）。
 ## 不是單位（Unit）：敵人的 AI 只認得座機。擋路與中彈當成場景物件（world/game_map.gd 的 add_prop，車子開到哪登記就跟到哪）；敵人什麼時候轉過來打它在 battle/allied_armour.gd。
 ## 車長平常探頭出來看路（world/people.gd 的 2D 人物，主人 2026-12-30 點頭），車子一被打到就縮進去關上艙門，過一陣子才再出來。
 ## 模型的組法在 world/allies.gd；原點在履帶底的正中央，車頭朝 +Z。
 
-## 每一種車：耐久、砂灘上每秒幾公尺（真車越野每小時 20～25、13 公里，鬆砂再打折）、每秒轉幾弧度、裝填幾秒、砲彈打在工事上扣多少、停車時離堤腳幾公尺
+## 每一種車：耐久、砂灘上每秒幾公尺（真車越野每小時 20～25、13 公里，鬆砂再打折）、每秒轉幾弧度、裝填幾秒、砲彈打在工事上扣多少、停車時離堤腳幾公尺。
+## armor 裝甲（公釐）：雪曼 M4A1 車首 51 公釐鑄造、傾斜約 40～55 度，換算正面約 75；側面 38、車尾 38、頂部 19。邱吉爾 Mk VII 正面 152、側面 95、車尾 50、頂部 20。
 const DATA := {
-	"sherman": {"hp": 420.0, "speed": 3.4, "turn": 0.6, "reload": 6.0, "damage": 11.0, "back": 9.0},
-	"churchill": {"hp": 620.0, "speed": 2.4, "turn": 0.45, "reload": 7.5, "damage": 12.0, "back": 12.0},
+	"sherman": {"hp": 420.0, "speed": 3.4, "turn": 0.6, "reload": 6.0, "damage": 11.0, "back": 9.0, "armor": {"front": 75.0, "side": 38.0, "rear": 38.0, "top": 19.0}},
+	"churchill": {"hp": 620.0, "speed": 2.4, "turn": 0.45, "reload": 7.5, "damage": 12.0, "back": 12.0, "armor": {"front": 152.0, "side": 95.0, "rear": 50.0, "top": 20.0}},
 }
 ## 哪些部位在戰場上永遠一起動，接成一個網格少畫幾次；砲塔、主砲、涉水筒各自分開
 const GROUPS := {
@@ -30,6 +32,7 @@ const SHED := 26.0               # 開上沙灘幾公尺後把涉水筒炸掉（
 const TRACK := 1.5               # 每幾公尺壓一段履帶印
 const WIDE := 1.75               # 繞障礙物時，車子算多寬（半徑）
 const COLOR := 0x4f523a
+const NAME := {"sherman": "雪曼", "churchill": "邱吉爾"}
 const DUCK := Vector2(6.0, 11.0)      # 被打到之後，車長躲在裡面幾秒
 
 var kit := ""
@@ -47,6 +50,10 @@ var shots := 0                   # 打了幾發、中了幾發（測試用）
 var hits := 0
 var travelled := 0.0
 var rids: Array[RID] = []
+var seen_at := -1e9              # 最近一次有敵人看到它（ai/prey.gd）：迫擊砲靠這個座標打
+var quarrel: Unit                # 最近一次朝誰開砲、什麼時候：對方會還擊（ai/prey.gd）
+var quarrel_at := -1e9
+var hunters := 0                 # 現在有幾個敵人在打它（ai/enemy_ai.gd 每幀數一次）
 var _nodes := {}                 # 哪一組（GROUPS）→ 模型
 var _whole: MeshInstance3D       # 還在船上時砲塔、砲管都固定著，整輛當一個模型畫
 var _path := PackedVector2Array()
@@ -148,6 +155,24 @@ func alive() -> bool:
 ## 車體中央（給人瞄準用）
 func center() -> Vector3:
 	return global_transform * Vector3(0, 1.5, 0)
+
+## 現在往哪裡開、多快（敵人抓前置量用）
+func pace() -> Vector3:
+	return Vector3(sin(yaw), 0, cos(yaw)) * speed
+
+## 打在這一面的裝甲多厚：n＝命中面的法線
+func plate(n: Vector3) -> float:
+	var a: Dictionary = DATA[kit].armor
+	var face := global_basis.inverse() * n
+	if absf(face.y) > 0.6:
+		return a.top
+	return a.front if face.z > 0.5 else (a.rear if face.z < -0.5 else a.side)
+
+## 這一點離車身多遠（車身當成一個盒子）
+func gap_to(at: Vector3) -> float:
+	var box: AABB = (_nodes.hull.mesh as Mesh).get_aabb()
+	var p := global_transform.affine_inverse() * at
+	return p.distance_to(p.clamp(box.position, box.end))
 
 func step(dt: float) -> void:
 	match state:
@@ -309,6 +334,8 @@ func muzzle() -> Vector3:
 	return _nodes.gun.global_transform * Vector3(0, 0, _muzzle)
 
 func _shoot(at: Vector3) -> void:
+	quarrel = target
+	quarrel_at = battle.ai.now()
 	_reload = DATA[kit].reload * randf_range(0.9, 1.3)
 	_kick = 0.0
 	shots += 1
@@ -320,7 +347,7 @@ func _shoot(at: Vector3) -> void:
 
 # ---- 挨打 ----
 
-## 被打到了（battle/combat.gd 的 hit_prop 呼叫）：車長縮進去，關上艙門
+## 被打到了（battle/allied_armour.gd、combat.gd 的 hit_prop 呼叫）：車長縮進去，關上艙門
 func duck() -> void:
 	if _duck <= 0.0:
 		_hatch(false)
@@ -360,7 +387,7 @@ func _solid(on: Node3D, box: AABB) -> void:
 	on.add_child(body)
 	rids.append(body.get_rid())
 
-## 耐久打光了（battle/combat.gd 的 hit_prop 呼叫）：炸開，換成殘骸，留在原地當掩體
+## 耐久打光了（battle/allied_armour.gd 的 wound 呼叫）：炸開，換成殘骸，留在原地當掩體
 func destroy(push: Vector3) -> void:
 	if state == "dead":
 		return
@@ -380,6 +407,7 @@ func destroy(push: Vector3) -> void:
 	(hull.get_node("Ident") as MeshInstance3D).mesh = hull.mesh
 	_nodes = {"hull": hull}
 	_burn = 14.0
+	battle.combat.noted.emit(c + Vector3(0, 2.0, 0), "友軍%s被擊毀" % NAME[kit], "y")
 	armour.drop(self)
 	battle.combat.shaken.emit(0.25 * clampf(1.0 - c.distance_to(battle.player.pos) / 60.0, 0.0, 1.0))
 

@@ -703,3 +703,9 @@
   - 飛機投下的炸彈改用模型：`fx/falling_bomb.gd` 的 `drop()` 照單位的 `bombM`（掛著的兩枚）與 `bombQ`（掛點）放一枚下去，戰場的 `rockets.gd`（`Shell.bomb`）與百科的 `book_fire.gd` 每幀告訴它位置；砲彈物件不見時模型跟著收掉。左右各一枚的網格是 `b_bomb__cut0/1` 這類，由 `tools/bake_wreck.gd` 一起切（飛機摔爛時兩枚也會各自散開）。原本的 `Gunfire.bomb_fall()` 拿掉。
   - 鬼臉天蛾兩款的炸彈原本和機身連在同一個網格：`tools/bomb_mesh.gd` 照「整塊的中心在不在炸彈的中軸上」認出來拆成 `th_bomb`、`thp_bomb`，掛回去叫 `bombM`。`import_models.gd` 重新轉檔會自己拆，單獨補做用 `tools/split_bombs.gd`，之後要跑 `tools/bake_wreck.gd` 與 `tools/bake_aim.gd -- mob_th mob_thp`。
   - 炸彈的檢查：`air-height.gd` 看掉下去的是不是從掛架出來、和掛著的一樣大、丟掉後掛架空了；`plane-fall.gd` 看落地後模型有沒有收掉。
+- **2027-01-01 友軍和座機一樣會被打、座機受損圖修正**（主人：「我座機的狀態顯示直接不見了 然後友軍是不是不會被攻擊 要讓他們也會被打 讓他們跟玩家一樣會被打」）：規則在 `docs/DESIGN.md`「友軍和座機一樣會被打」。
+  - 受損圖（`ui/damage_view.gd`）：過場近看戰艦時座機是藏起來的，圖剛好在那時建立，用 `is_visible_in_tree()` 挑零件就一件都挑不到，之後也不會重建。改成只看零件在單位裡面有沒有被藏。`tests/landing-scene.gd` 每次跳過或演完都核對圖上的零件數。
+  - 新檔 `battle/ai/prey.gd`：每個敵人現在打誰，記在 `Brain.foe`（`null`＝座機）。`enemy_ai.gd` 在分派前把距離、方位換成對那個目標的；`gunnery.gd`、`driving.gd`、`air.gd` 一律問 `prey.at()`、`prey.vel()`、`prey.center()`、`prey.sees()`，不要再直接讀座機的位置。`Brain.hot()`＝有東西可以打（在和座機交戰，或正在打友軍）。以後新增會開火的敵人、或新增會被打的友軍，都從這裡接。
+  - 傷害在 `allied_armour.gd` 的 `hurt()`（直射）、`blast()`（爆風，`combat.gd` 的 `blast_allies()` 呼叫）、`wound()`（扣耐久、炸開）。新增敵方爆風時，`splash()` 座機的地方也要呼叫 `blast_allies()`。
+  - 海岸砲打登陸艇：`coast_battery.gd` 的 `shell()`；落點用 `craft_run.gd` 的 `spot()` 算船幾秒後開到哪。
+  - 測試：`allied-tanks.gd` 的 `fight` 改成新規則（原本檢查「看得到座機的時候只打座機」，規則改了），新增 `boats`。

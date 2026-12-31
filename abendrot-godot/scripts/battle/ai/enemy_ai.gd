@@ -57,11 +57,18 @@ class Brain:
 	var wants := 0.0             # 這一幀想走多快（卡住判定用）
 	var flanked := false         # 側翼包抄到位了
 	var flank_said := false
+	var foe: AlliedTank          # 現在在打哪一輛友軍戰車，null＝座機（prey.gd）
+	var foe_up := 1.5            # 瞄它離地幾公尺：車體，或只露出來的砲塔
+	var look := randf()          # 幾秒後重新挑一次目標
 
 	## 打完一發，下一發換下一根砲管
 	func next_barrel() -> void:
 		if barrels.size() > 1:
 			muzzle = barrels[(barrels.find(muzzle) + 1) % barrels.size()]
+
+	## 有沒有東西可以打：小隊在和座機交戰，或自己正在打友軍
+	func hot() -> bool:
+		return foe != null or squad.fighting
 
 var combat: Combat
 var shots: Shots
@@ -83,6 +90,7 @@ var searchlight := Searchlight.new()
 var contact := Contact.new()       # 普通通報：敵方全體知不知道座機在哪裡
 var spotting := Spotting.new()     # 彈著觀測：有沒有人看著砲彈落在哪裡
 var coast := CoastBattery.new()    # 瓦勒岬砲台的齊射與射擊指揮所
+var prey := Prey.new()             # 每個敵人現在要打誰：座機或友軍
 
 var _brains := {}                # Unit → Brain
 var _time := 0.0
@@ -176,6 +184,7 @@ func _ready() -> void:
 	contact.ai = self
 	spotting.ai = self
 	coast.ai = self
+	prey.ai = self
 	combat.hit.connect(func(u: Unit): alert(u))
 
 func now() -> float:
@@ -278,8 +287,15 @@ func _step(frame_dt: float) -> void:
 	if not player.alive and not _stood_down:
 		_stand_down()
 	_fighting_near = 0
+	if armour:
+		for t in armour.tanks:
+			t.hunters = 0
 	for u in combat.units:
 		var b := brain(u)
+		if b:
+			prey.tidy(b)
+			if b.foe:
+				b.foe.hunters += 1
 		if b and b.squad.fighting and u.pos.distance_to(player.pos) < 75.0:
 			_fighting_near += 1
 	_fighting_near = maxi(1, _fighting_near)
@@ -322,7 +338,7 @@ func _step(frame_dt: float) -> void:
 			dt = b.lod_dt
 		b.lod_dt = 0.0
 		if d < 260.0:
-			SensorEye.track(u, dt, _time, aim_center if b.squad.fighting else Vector3.INF)
+			SensorEye.track(u, dt, _time, prey.center(b) if b.hot() else Vector3.INF)
 		if b.spec.is_empty():
 			if u.data.get("air", false):   # 空襲的禿鷲、大黃蜂沒有規格表
 				air.step(u, b, dt, d, bearing)
@@ -346,13 +362,17 @@ func _step(frame_dt: float) -> void:
 				u.drop_target = u.body_height() - Wreckage.rest(u)
 				combat.noted.emit(u.pos + Vector3(0, u.body_height(), 0), "墜落", "r")
 			air.step(u, b, dt, d, bearing)
-		elif rail_gun.owns(u):
-			pass                           # 走鐵軌、轉向、開火都在 rail_gun.gd（上面的 tick）
-		elif b.spec.get("drive", false):
+			continue
+		if rail_gun.owns(u):               # 走鐵軌、轉向、開火都在 rail_gun.gd（上面的 tick）
+			continue
+		prey.choose(u, b, dt)
+		if b.foe:                          # 打的是友軍：距離與方位改成對它的
+			to_p = prey.at(b) - u.pos
+			d = to_p.length()
+			bearing = atan2(to_p.x, to_p.z)
+		if b.spec.get("drive", false):
 			if not driving._truck(u, b, dt, d):    # 開車途中不射擊
 				gunnery._emplacement(u, b, dt, d, bearing)
-		elif u.kind == "e" and armour and armour.draw_fire(u, b, dt):
-			pass                           # 座機躲起來了，改打友軍戰車（battle/allied_armour.gd）
 		elif u.kind == "e" or u.kind == "r" or b.spec.get("stat", false):      # 武裝列車的車廂（r）：怎麼開由 battle/armored_train.gd 決定，這裡只管瞄準與開火
 			gunnery._emplacement(u, b, dt, d, bearing)
 		elif str(b.spec.get("mv", "")) == "rail":

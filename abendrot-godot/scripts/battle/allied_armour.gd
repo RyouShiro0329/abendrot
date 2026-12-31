@@ -1,21 +1,19 @@
 class_name AlliedArmour
 extends Node
-## 上岸支援的友軍戰車全部歸這裡管（一輛怎麼動在 battle/allied_tank.gd）：找路、挑目標、敵人什麼時候轉過來打它們。
-## 敵人照舊先打座機。座機躲起來了、還在保護時間、或那門砲打不到座機的時候，才改打看得到的戰車：戰車替座機分擔火力，也會因此被打壞。
+## 上岸支援的友軍戰車全部歸這裡管（一輛怎麼動在 battle/allied_tank.gd）：找路、挑目標、挨打怎麼算。
+## 敵人把戰車和座機一樣看待，誰近打誰（battle/ai/prey.gd）：戰車替座機分擔火力，也會因此被打壞。
 ## 開場跟著來的那幾輛之後，後續波次的登陸艇也會載來補充（battle/beach_ambience.gd），同時在岸上的不超過 MOST 輛。
 
 const MOST := 5                  # 岸上（含船上正要下來的）最多幾輛還能動的
 const HULKS := 4                 # 殘骸留幾輛，太多就把最舊、離座機遠的收掉
-const GUNS := ["r667", "c677", "h669", "tbr35", "pak40"]      # 會打戰車的砲
-const MACHINE_GUNS := ["tbmg", "fmg"]            # 機槍也會掃，打不穿
 const TARGETS := ["r667", "c677", "h669", "tbmg", "tbr35", "tbmo", "fmg", "pak40", "gw34"]      # 戰車挑哪些工事打
-const PACE := 1.5                # 敵人打戰車比打座機慢幾倍：不會一上岸就被清光
 const FLOOR := 0.45              # 戰車最多把工事的部位打到剩幾成：拆掉工事是座機的事（主人：傷害很低）
 const MANY := 5                  # 一次看最近的幾座工事
 const BACKS := [0.0, 10.0, 22.0]     # 挑停車位置時，從堤腳往後挪、往兩邊挪幾公尺
 const ASIDES := [0.0, 9.0, -9.0, 18.0, -18.0]
 const HIGH := [0.0, 0.8, 1.6, 2.4]      # 工事本體從中心往上看哪幾個高度：堤擋住下半截的時候，打露出來的上半截
-const FAR := 90.0                # 敵人打多遠以內的戰車
+const HELD := 0.25               # 大口徑沒打穿，震波還是扣這麼多（和座機一樣，combat.gd 的 hurt）
+const BLOWN := 3.0               # 爆風同時掃到車體、砲塔、履帶：座機是每個部位各算一次，戰車只有一個耐久，一次算三份
 const CORRIDOR := 26.0           # 找路的範圍：航道左右各多寬
 
 var battle: Node
@@ -201,80 +199,48 @@ func struck(t: AlliedTank, p: Part, at: Vector3, n: Vector3) -> void:
 	p.set_hit(0.5)
 	p.hp = maxf(minf(p.hp, p.max_hp * FLOOR), p.hp - AlliedTank.DATA[t.kit].damage)
 
-# ---- 工事打戰車 ----
+# ---- 戰車挨打 ----
+# 和座機同一套規則（combat.gd 的 hurt、splash）：穿深比裝甲、角度越斜越厚；打穿扣全部，大口徑沒打穿也震掉四分之一。
 
-## 這座工事現在該打戰車就打，回傳 true（這一幀不用再管座機）。enemy_ai.gd 每幀對工事呼叫
-func draw_fire(u: Unit, b: EnemyAI.Brain, dt: float) -> bool:
-	if tanks.is_empty() or b.muzzle == null:
-		return false
-	var eid := str(u.data.get("eid", ""))
-	var mg := MACHINE_GUNS.has(eid)
-	if not mg and not GUNS.has(eid) or not Spec.armed(u, b.reserve):
-		return false
-	var m: Dictionary = b.mem.get_or_add("tank", {"it": null, "look": randf_range(0.3, 1.2), "wait": randf_range(1.5, 4.0), "burst": 0.0})
-	m.look -= dt
-	m.wait -= dt
-	if m.look <= 0.0 or m.it != null and not is_instance_valid(m.it):
-		m.look = 0.8
-		m.it = _prey(u, b)
-	var t: AlliedTank = m.it
-	if t == null or not t.alive():
-		return false
-	if b.spec.has("lift") and b.turret and b.lift < 1.0:      # 升降柱先升起來
-		b.lift = minf(1.0, b.lift + 0.7 * dt)
-		b.turret.position.y = b.turret_home.y + b.lift * float(b.spec.lift) / 2.0
-		u.wake()
-		return true
-	var at := t.center()
-	var turn := float(b.spec.get("tr", 0.0)) if Spec.role_ok(u, "tur") else 0.0
-	u.wake()
-	u.aim_at(at, turn, dt)
-	battle.ai.gunnery._clamp_arc(u, b)
-	var from := b.turret.global_position if b.turret else u.pos
-	if absf(angle_difference(u.aim_yaw, atan2(at.x - from.x, at.z - from.z))) > 0.07:
-		return true
-	var gun := b.muzzle.global_position
-	if mg:
-		m.burst -= dt
-		if m.burst < -1.6:
-			m.burst = randf_range(0.7, 1.3)
-		if m.burst > 0.0:
-			b.tick -= dt
-			if b.tick <= 0.0:
-				b.tick = 0.09
-				battle.shots.fire(u, gun, at, float(b.spec.sp) * 0.6, 180.0, 15.0, 2.4, false, 0.0, 3.5)
-				b.next_barrel()
-				Sound.i.gatling(gun, false)
-		return true
-	if m.wait <= 0.0:
-		m.wait = float(b.spec.cd) * PACE * randf_range(0.85, 1.35)
-		battle.shots.fire(u, gun, at, float(b.spec.sp) * 1.6, float(b.spec.spd), float(b.spec.pen), float(b.spec.dmg), b.spec.get("big", false) or float(b.spec.dmg) > 40.0)
-		Gunfire.sound(gun, Gunfire.tier(float(b.spec.dmg), true))
-		u.recoil = 1.1
-	return true
+## 一發直射彈打在戰車上（battle/shots.gd 呼叫）。n＝命中面的法線，dir＝砲彈的方向
+func hurt(t: AlliedTank, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool) -> void:
+	var ca := clampf(-n.dot(dir), 0.12, 1.0)
+	var result := Pierce.judge(pen, t.plate(n), ca)
+	var size := Gunfire.tier(dmg, big)
+	var tone := Color(0.33, 0.34, 0.25)
+	t.duck()
+	if result == Pierce.THROUGH:
+		Impact.pierce(battle.fx, at, n, size, tone)
+		if big:
+			Sound.i.hit(at, size)
+	elif result == Pierce.GLANCE:
+		Impact.ricochet(battle.fx, at, dir - n * 2.0 * dir.dot(n), size)
+		Sound.i.ricochet(at, size)
+	else:
+		Impact.stopped(battle.fx, at, n, size, tone, false)
+		Sound.i.stopped(at, size, false)
+	if result == Pierce.THROUGH:
+		wound(t, dmg * randf_range(0.85, 1.15), dir)
+	elif big:                            # 機槍、機砲打不穿就只有火花
+		wound(t, dmg * randf_range(0.85, 1.15) * HELD, dir)
 
-## 這座工事該打哪一輛戰車。打得到座機就不分心
-func _prey(u: Unit, b: EnemyAI.Brain) -> AlliedTank:
-	var ai: EnemyAI = battle.ai
-	var gun := b.muzzle.global_position
-	var rng := minf(FAR, float(b.spec.get("rng", 0)) + 15.0)
-	var me: Unit = battle.player
-	if not ai.is_safe() and me.alive and b.squad.fighting and me.pos.distance_to(u.pos) < float(b.spec.get("rng", 0)) and ai.gunnery._in_arc(u, b, atan2(me.pos.x - u.pos.x, me.pos.z - u.pos.z)) and ai.line_of_sight(gun, me.hull().center()):
-		return null
-	var best: AlliedTank = null
-	for t in tanks:
-		if not t.ashore() or t.position.distance_to(u.pos) > rng or best and t.position.distance_to(u.pos) > best.position.distance_to(u.pos):
+## 敵方的爆風：半徑內的戰車都分到，越近越重，頂部裝甲抵掉一部分（battle/combat.gd 的 blast_allies 呼叫）
+func blast(at: Vector3, radius: float, dmg: float) -> void:
+	for t: AlliedTank in tanks.duplicate():
+		if not t.ashore():
 			continue
-		if ai.gunnery._in_arc(u, b, atan2(t.position.x - u.pos.x, t.position.z - u.pos.z)) and _sees(gun, t):
-			best = t
-	return best
+		var d := t.gap_to(at)
+		if d > radius:
+			continue
+		t.duck()
+		wound(t, dmg * (1.0 - d / radius) * 60.0 / (60.0 + float(AlliedTank.DATA[t.kit].armor.top)) * BLOWN * randf_range(0.85, 1.15), t.center() - at)
 
-func _sees(gun: Vector3, t: AlliedTank) -> bool:
-	var to := t.center()
-	for i in range(1, 24):
-		var p := gun.lerp(to, i / 24.0)
-		if gun.distance_to(p) > 3.0 and p.y < Gfx.height(p.x, p.z) + 0.1:
-			return false
-	battle.map.ensure_line(gun, to)
-	var hit: Dictionary = battle.view.world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(gun, to, Gfx.HIT_PROP))
-	return hit.is_empty() or t.rids.has(hit.rid)
+## 扣耐久，打光了就炸開
+func wound(t: AlliedTank, dmg: float, push: Vector3) -> void:
+	var p: Dictionary = battle.map.prop_info[t._prop]
+	if not p.has("hp"):
+		return
+	p.hp -= dmg
+	if p.hp <= 0.0:
+		p.erase("hp")                      # 殘骸留在原地擋路、擋砲彈，之後打不壞
+		t.destroy(push)

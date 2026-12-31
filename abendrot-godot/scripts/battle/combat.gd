@@ -706,6 +706,11 @@ func cave_in(u: Unit) -> void:
 	fx.ruins.fell(u, map, u.struck)
 	fx.trees.wake(u.pos.x, u.pos.z)
 
+## 敵方的爆風也會傷到上岸的友軍戰車（battle/allied_armour.gd），和傷座機同一個範圍、同一個傷害
+func blast_allies(at: Vector3, radius: float, dmg: float) -> void:
+	if ai and ai.armour:
+		ai.armour.blast(at, radius, dmg)
+
 ## 場景物件中彈或被撞。i＝物件序號，push＝受力的方向（樹往那邊倒；被撞時就是撞的速度），沒給就照中彈的位置推算；by＝被誰撞的
 func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false, push := Vector3.ZERO, by: Unit = null) -> void:
 	if i < 0 or i >= map.props.size() or map.props[i] == null:
@@ -728,16 +733,13 @@ func hit_prop(i: int, at: Vector3, dmg: float, big: bool, crushed := false, push
 		p.hp = 60.0                                   # 莊園裡的樹地圖資料沒寫耐久：和別的樹一樣，不然座機會直接穿過去
 	if not p.has("hp"):
 		return                                        # 打不壞的（房屋、碉堡）
-	if p.has("tank"):
+	if p.has("tank"):                                 # 友軍戰車：耐久與殘骸在 battle/allied_armour.gd。直射彈有自己的算法（shots.gd），不走這裡
 		(p.tank as AlliedTank).duck()
-	if p.has("tank") and size <= Gunfire.AUTO:
-		return                                        # 戰車的裝甲，機槍、機砲打不穿
+		if size > Gunfire.AUTO:
+			ai.armour.wound(p.tank, dmg, push)
+		return
 	p.hp -= dmg
 	if p.hp > 0.0:
-		return
-	if p.has("tank"):                                 # 殘骸留在原地擋路、擋砲彈，之後打不壞
-		p.erase("hp")
-		(p.tank as AlliedTank).destroy(push)
 		return
 	var o := Vector3(p.x, Gfx.height(p.x, p.z) + 0.7, p.z)
 	var node := map.take_prop(i)
@@ -800,6 +802,7 @@ func _cook_off(at: Vector3, radius: float, dmg: float, col: Color) -> void:
 	for u: Unit in [player] + units.duplicate():
 		if u != null and is_instance_valid(u) and u.alive and u.pos.distance_to(at) < radius + 8.0:
 			splash(u, at, radius, dmg, null, "彈藥庫殉爆")
+	blast_allies(at, radius, dmg)
 	for j in map.props_near(at.x, at.z):
 		var z: Dictionary = map.prop_info[j]
 		if map.props[j] != null and z.has("hp") and not z.has("hit") and Vector2(z.x - at.x, z.z - at.z).length() < radius * 0.7:

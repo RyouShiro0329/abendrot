@@ -1,11 +1,14 @@
 extends "res://tests/battle_case.gd"
 # 登陸艇載上岸的友軍戰車（battle/allied_tank.gd、battle/allied_armour.gd）與預留給玩家的航道（battle/landing_fleet.gd）。
-# 用法：godot --headless --fixed-fps 30 --path abendrot-godot -s tests/allied-tanks.gd -- --norotate --battle --dz=0 [--case=drive|fight|lanes]
+# 用法：godot --headless --fixed-fps 30 --path abendrot-godot -s tests/allied-tanks.gd -- --norotate --battle --dz=0 [--case=drive|fight|boats|lanes]
 # --case=drive 上岸一路到堤腳：不撞障礙物、不碰地雷、彼此不相撞、履帶貼著沙地、涉水筒拋掉、停下來對工事開火；打得到但打不垮，不算座機的戰果
-# --case=fight 挨打：敵人先打座機，座機被保護的時候才改打戰車；機槍打不穿、大砲打得壞、殘骸擋路擋砲彈；同時在岸上的有上限
+# --case=fight 挨打：敵人把它和座機一樣看待（battle/ai/prey.gd）：誰近打誰、被它打的工事會還擊、迫擊砲與飛機也會打；
+#              穿深比裝甲、爆風會傷到；殘骸擋路擋砲彈；同時在岸上的有上限
+# --case=boats 後續波次的登陸艇中彈，是瓦勒岬的海岸砲真的打過去的；砲台沒了就不會中彈
 # --case=lanes 四位玩家的航道：別的玩家那三艘不載戰車、不會被岸砲挑中，沒人坐的由友軍補上
 
 const TIME := 85.0               # 最慢的邱吉爾從下船到堤腳要多久
+const BIG := ["r667", "c677", "h669", "tbr35", "pak40"]
 const STURDY := 1e6              # 看它們怎麼開的時候，不讓敵人把它們打掉
 
 func cases() -> void:
@@ -13,6 +16,7 @@ func cases() -> void:
 	match DevArgs.text("case", "drive"):
 		"drive": await _drive()
 		"fight": await _fight()
+		"boats": await _boats()
 		"lanes": _lanes()
 
 func _drive() -> void:
@@ -134,40 +138,136 @@ func _fight() -> void:
 	for f in 30 * 25:                    # 保護時間裡敵人發現不了座機：改打戰車
 		await process_frame
 		bt.ai.grace = 1e9
-		turned = turned or b.mem.has("tank") and b.mem.tank.it == tank
+		turned = turned or b.foe == tank
 		if hp.call() < STURDY:
 			break
-	say(turned and hp.call() < STURDY, "座機還在保護時間：灘頭的砲改打戰車", "扣了 %.0f" % (STURDY - hp.call()))
-	# 座機就在眼前：不分心
+	say(turned and hp.call() < STURDY, "座機還在保護時間：灘頭的砲打戰車", "扣了 %.0f" % (STURDY - hp.call()))
+	say(not b.squad.fighting, "　發現戰車不算發現座機", "")
+	# 座機也在場：誰近打誰
 	var was: Vector3 = bt.player.pos
-	var me := 0
-	for k in 8:
-		var to := (gun.pos - tank.position).rotated(Vector3.UP, (k - 4) * 0.12)
-		bt.player.pos = tank.position + Vector3(to.x, 0, to.z).normalized() * 9.0
+	var near := [0, 0]                   # [座機比較近的位置有幾個, 其中打座機的]
+	var far := [0, 0]                    # [座機比較遠的位置有幾個, 其中打戰車的]
+	for k in 12:
+		var ahead := k < 8
+		var to := (gun.pos - tank.position).rotated(Vector3.UP, (k - 4) * 0.12) if ahead else (tank.position - gun.pos).rotated(Vector3.UP, (k - 10) * 0.2)
+		bt.player.pos = tank.position + Vector3(to.x, 0, to.z).normalized() * (9.0 if ahead else 6.0)
 		bt.player.pos.y = Gfx.height(bt.player.pos.x, bt.player.pos.z)
 		await wait(2)
 		bt.ai.grace = 0.0
 		b.squad.fighting = true
-		if bt.ai.line_of_sight(b.muzzle.global_position, bt.player.hull().center()) and bt.ai.gunnery._in_arc(gun, b, atan2(bt.player.pos.x - gun.pos.x, bt.player.pos.z - gun.pos.z)):
-			me += 1 if a._prey(gun, b) == null else -99
+		b.foe = null
+		b.look = 0.0
+		bt.ai.prey.choose(gun, b, 0.0)
+		if not ahead:
+			far[0] += 1
+			far[1] += int(b.foe == tank)
+		elif bt.ai.line_of_sight(b.muzzle.global_position, bt.player.hull().center()) and bt.ai.gunnery._in_arc(gun, b, atan2(bt.player.pos.x - gun.pos.x, bt.player.pos.z - gun.pos.z)):
+			near[0] += 1
+			near[1] += int(b.foe == null)
 		bt.ai.grace = 1e9
-	say(me > 0, "　看得到座機的時候只打座機", "試了 %d 個位置" % me)
+	say(near[0] > 0 and near[1] == near[0], "　座機比較近、看得到：打座機", "%d 個位置都是" % near[0])
+	say(far[1] == far[0], "　戰車比較近：打戰車，座機在旁邊也一樣", "%d 個位置都是" % far[0])
+	var real: Dictionary = b.spec          # 同一門砲換成打不穿的機槍，座機在看得到的地方、離得比較遠
+	b.spec = real.duplicate()
+	b.spec.merge({"big": false, "pen": 7.0}, true)
 	bt.player.pos = was
-	# 機槍打不穿、大砲打得壞
-	bt.map.prop_info[tank._prop].hp = 420.0
-	bt.armour.set_process(false)       # 別的砲先不要來攪和
+	for k in 10:
+		var to := (tank.position - gun.pos).rotated(Vector3.UP, (k - 5) * 0.12)
+		bt.player.pos = gun.pos + Vector3(to.x, 0, to.z).normalized() * (Vector2(to.x, to.z).length() + 6.0)
+		bt.player.pos.y = Gfx.height(bt.player.pos.x, bt.player.pos.z)
+		await wait(2)
+		if absf((k - 5) * 0.12) > 0.2 and bt.ai.line_of_sight(b.muzzle.global_position, bt.player.hull().center()) and bt.ai.gunnery._in_arc(gun, b, atan2(bt.player.pos.x - gun.pos.x, bt.player.pos.z - gun.pos.z)):
+			break
+	bt.ai.grace = 0.0
+	b.squad.fighting = true
+	b.look = 0.0
+	bt.ai.prey.choose(gun, b, 0.0)
+	var wise := b.foe == null
+	bt.ai.grace = 1e9                      # 座機打不得了：掃戰車
+	b.look = 0.0
+	bt.ai.prey.choose(gun, b, 0.0)
+	say(wise and b.foe == tank, "　打不穿戰車的機槍：看得到座機就打座機，看不到才掃戰車", "座機離 %.0f、戰車離 %.0f 公尺" % [Vector2(bt.player.pos.x - gun.pos.x, bt.player.pos.z - gun.pos.z).length(), Vector2(tank.position.x - gun.pos.x, tank.position.z - gun.pos.z).length()])
+	b.spec = real
+	bt.player.pos = was
+	bt.combat.units.map(func(u: Unit) -> void: if bt.ai.brain(u): bt.ai.brain(u).foe = null)
+	bt.ai.set_process(false)           # 別的砲先不要來攪和
+	bt.beach.set_process(false)
+	bt.ambience.set_process(false)
+	# 挨打不還手說不過去：射程外的，被戰車打過就打得回去
+	var short: float = b.spec.rng
+	var gap_now := Vector2(tank.position.x - gun.pos.x, tank.position.z - gun.pos.z).length()
+	b.spec = b.spec.duplicate()
+	b.spec.rng = gap_now - 5.0
+	tank.quarrel = null
+	b.look = 0.0
+	bt.ai.prey.choose(gun, b, 0.0)
+	var ignored := b.foe == null
+	tank.quarrel = gun
+	tank.quarrel_at = bt.ai.now()
+	b.look = 0.0
+	bt.ai.prey.choose(gun, b, 0.0)
+	say(ignored and b.foe == tank and bt.ai.prey.reach(gun, b, b.spec.rng) > gap_now, "　射程外的不打，但會還擊正在打它的戰車", "離 %.0f 公尺" % gap_now)
+	b.spec.rng = short
+	# 迫擊砲靠別人報座標；飛機挑近的
+	var tube: Unit = null
+	for u: Unit in bt.combat.units:
+		var tb: EnemyAI.Brain = bt.ai.brain(u)
+		if u.alive and tb and tb.muzzle and str(tb.spec.get("mode", "")) == "mort" and Spec.in_reach(tb.spec, Vector2(u.pos.x - tank.position.x, u.pos.z - tank.position.z).length()):
+			tube = u
+	if tube:
+		var tb: EnemyAI.Brain = bt.ai.brain(tube)
+		for o: AlliedTank in a.tanks:      # 別輛的座標先作廢，才知道抽到的是不是這一輛
+			o.seen_at = -1e9
+		var blind: bool = bt.ai.prey._called(tube, tb) == null
+		tank.seen_at = bt.ai.now()
+		say(blind and bt.ai.prey._called(tube, tb) == tank, "　迫擊砲打有人報過座標的戰車，沒人看到就不打", str(tube.data.eid))
+	var bird: Unit = null
+	for u: Unit in bt.combat.units:
+		if u.data.get("air", false):
+			bird = u
+	if bird:
+		var home := bird.pos
+		bird.pos = tank.position + Vector3(8, 0, 0)
+		var low: bool = bt.ai.prey.from_air(bird) == tank
+		bird.pos = bt.player.pos + Vector3(2, 0, 0)
+		say(low and bt.ai.prey.from_air(bird) == null, "　飛機也是誰近打誰", "")
+		bird.pos = home
+	# 穿深比裝甲，和座機同一套規則
+	var full := func() -> void: bt.map.prop_info[tank._prop].hp = 420.0
+	var side := tank.global_basis.x
+	var front := tank.global_basis.z
+	var took := func(pen: float, dmg: float, n: Vector3, big: bool) -> float:
+		full.call()
+		a.hurt(tank, pen, dmg, n, -n, tank.center(), big)
+		return 420.0 - hp.call()
+	var kit := tank.kit
+	tank.kit = "sherman"
+	say(is_zero_approx(took.call(7.0, 1.2, side, false)), "機槍打不穿裝甲", "")
+	var hole: float = took.call(96.0, 104.0, side, true)
+	var dent: float = took.call(50.0, 100.0, front, true)
+	say(hole > 80.0 and dent > 10.0 and dent < 35.0, "　戰防砲打穿側面；小砲打正面打不穿，只震掉一點", "%.0f、%.0f" % [hole, dent])
+	# 爆風
+	full.call()
+	bt.combat.blast_allies(tank.position + side * 4.0, 7.1, 48.0)
+	var close: float = 420.0 - hp.call()
+	full.call()
+	bt.combat.blast_allies(tank.position + side * 14.0, 7.1, 48.0)
+	say(close > 20.0 and is_equal_approx(hp.call(), 420.0), "　迫擊砲彈在旁邊炸開會受傷，隔得遠就沒事", "扣了 %.0f" % close)
+	tank.kit = kit
+	full.call()
+	bt.armour.set_process(false)
 	tank._duck = 0.01
 	tank._look_out(0.02)
 	var out: Mesh = tank._nodes.tur.mesh
 	var before: bool = tank._duck <= 0.0
 	bt.combat.hit_prop(tank._prop, tank.center(), 9.0, false)
-	say(is_equal_approx(hp.call(), 420.0), "機槍、機砲打不穿裝甲", "")
+	say(is_equal_approx(hp.call(), 420.0), "座機的機槍誤射打不穿裝甲", "")
 	say(before and not tank._crew.visible and tank._nodes.tur.mesh != out and tank._nodes.tur.get_node("Ident").mesh == tank._nodes.tur.mesh, "　一被打到，車長縮進去、艙門關上", "")
 	tank._look_out(AlliedTank.DUCK.y)
 	say(tank._nodes.tur.mesh == out, "　沒再挨打，過一陣子又探頭出來", "")
 	bt.armour.set_process(true)
 	bt.combat.hit_prop(tank._prop, tank.center(), 150.0, true)
-	say(is_equal_approx(hp.call(), 270.0), "　主砲打得穿，扣耐久", "剩 %.0f" % hp.call())
+	say(is_equal_approx(hp.call(), 270.0), "　座機的主砲打得穿，扣耐久", "剩 %.0f" % hp.call())
 	var lost: int = a.lost
 	var kills: int = bt.hud.kills
 	var at := tank.position
@@ -177,6 +277,7 @@ func _fight() -> void:
 	say(not tank.alive() and a.lost == lost + 1 and tank in a.hulks and bt.map.props[tank._prop] == tank and not info.has("hp") and bt.hud.kills == kills, "耐久打光：炸開，殘骸留在原地", "%s" % tank.state)
 	var ray: Dictionary = bt.view.world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(12, 1.2, 0), at + Vector3(-12, 1.2, 0), Gfx.HIT_PROP))
 	say(not ray.is_empty() and tank.rids.has(ray.rid), "　殘骸擋得住砲彈，座機可以躲在後面", "")
+	say(bt.ai.prey.from_air(gun) != tank and (func() -> bool: b.foe = tank; bt.ai.prey.tidy(b); return b.foe == null).call(), "　打掉之後敵人就放手，不會一直打殘骸", "")
 	bt.player.pos = at + Vector3(1.0, 0, 0)
 	await wait(20)
 	var gap := Vector2(bt.player.pos.x - at.x, bt.player.pos.z - at.z).length()
@@ -190,11 +291,43 @@ func _fight() -> void:
 		most = maxi(most, a.tanks.size())
 	say(most == AlliedArmour.MOST and not a.room(), "同時在岸上的戰車有上限", "%d 輛" % most)
 
+## 兩艘船：一艘開過來的時候砲台還在，另一艘的時候已經全部打掉
+func _boats() -> void:
+	bt.landing.skip()
+	bt.ambience.set_process(false)
+	bt.ai.grace = 1e9
+	var battery: Array = bt.combat.units.filter(func(u: Unit) -> bool: return str(u.data.get("eid", "")) == "m272" and u.alive)
+	say(battery.size() >= 2, "瓦勒岬砲台還在", "%d 門" % battery.size())
+	for gone in [false, true]:
+		if gone:
+			for u: Unit in battery:
+				u.alive = false
+		var boat := LandingCraft.new()
+		var run := CraftRun.new(bt, boat, bt.player.pos.x + 60.0, 80.0)
+		boat.stow()
+		run.hit_at = 20.0
+		var by: Unit = null
+		var seen := 0.0                    # 砲彈離船最遠的時候多遠
+		for f in 30 * 26:
+			await process_frame
+			bt.ai.grace = 1e9
+			run.step(1.0 / 30.0)
+			if run.incoming:
+				by = run.incoming.by
+				seen = maxf(seen, run.incoming.p.distance_to(boat.position))
+			if run.burning or run.state == "unload":
+				break
+		if gone:
+			say(not run.burning and by == null, "砲台全部打掉：船平安靠岸", run.state)
+		else:
+			say(run.burning and by in battery and seen > 100.0, "砲台還在：海岸砲真的打過來，船中彈起火", "砲彈從 %.0f 公尺外飛來，離岸 %.0f 公尺中彈" % [seen, run.gap])
+		boat.queue_free()
+
 ## 把戰車擺到一門灘頭砲打得到、看得到的地方，回傳那一門
 func _facing(tank: AlliedTank) -> Unit:
 	for u: Unit in bt.combat.units:
 		var b: EnemyAI.Brain = bt.ai.brain(u)
-		if not u.alive or b == null or b.muzzle == null or not AlliedArmour.GUNS.has(str(u.data.get("eid", ""))) or not Spec.armed(u, b.reserve):
+		if not u.alive or b == null or b.muzzle == null or not BIG.has(str(u.data.get("eid", ""))) or not Spec.armed(u, b.reserve):
 			continue
 		for away in range(28, 80, 6):
 			for side: float in [0.0, 0.2, -0.2]:
@@ -206,7 +339,9 @@ func _facing(tank: AlliedTank) -> Unit:
 				tank.position = Vector3(x, Gfx.height(x, z), z)
 				bt.map.move_prop(tank._prop, x, z)
 				tank.force_update_transform()
-				if bt.armour._prey(u, b) == tank:
+				b.look = 0.0
+				bt.ai.prey.choose(u, b, 0.0)
+				if b.foe == tank:
 					return u
 	return null
 

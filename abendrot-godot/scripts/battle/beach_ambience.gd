@@ -1,9 +1,9 @@
 class_name BeachAmbience
 extends Node
 ## 灘頭的氣氛（照舊版 beachAmb／beachDress／stepLC）。座機還在崖腳以南時才有：
-## 落彈：海灘上還有能打的迫擊砲、火砲、海岸砲越多，落得越密；多半落在遠處，偶爾很近（6 公尺內會受傷）。
+## 落彈：海灘上還有能打的迫擊砲、火砲、海岸砲越多，落得越密；多半落在遠處，偶爾很近（6 公尺內會受傷，座機和友軍戰車都一樣）。
 ## 擱淺燒毀的登陸艇 3～5 艘（每次出擊位置不同），靠近才冒煙。舊版崖坡上的草火不搬（主人 2026-12-26：沒必要的煙霧不用加）。
-## 後續波次的登陸艇：每 9～15 秒來一艘（同時最多 3 艘），靠岸推下補給、或是放一輛戰車開上去，再退灘離開，有些靠岸前就中彈起火（battle/craft_run.gd）。只是畫面，不是單位。
+## 後續波次的登陸艇：每 9～15 秒來一艘（同時最多 3 艘），靠岸推下補給、或是放一輛戰車開上去，再退灘離開，有些靠岸前被瓦勒岬的海岸砲打中起火（ai/coast_battery.gd）。只是畫面，不是單位。
 
 const TANKS := 0.5               # 岸上的友軍戰車還有空位時，多少比例的船載的是戰車（battle/allied_armour.gd 的 MOST）
 const GUNS := ["gw34", "tbmo", "h669", "c677", "m272", "lefh", "sfh", "nw41"]
@@ -93,6 +93,7 @@ func _process(dt: float) -> void:
 	var d := at.distance_to(player.pos)
 	if d < 30.0:
 		combat.shaken.emit(0.3 * (1.0 - d / 30.0))
+	combat.blast_allies(at, 6.0, 44.0)
 	if d < 6.0 and not ai.is_safe():
 		combat.splash(player, at, 6.0, 44.0, null, "灘頭落彈")
 

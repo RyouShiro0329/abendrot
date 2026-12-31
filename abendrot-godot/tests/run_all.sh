@@ -170,6 +170,7 @@ wait
 one_case 友軍戰車上岸 allied-tanks --case=drive --dz=0 &
 one_case 友軍戰車上岸二 allied-tanks --case=drive --dz=2 &
 one_case 友軍戰車挨打 allied-tanks --case=fight --dz=1 &
+one_case 海岸砲打登陸艇 allied-tanks --case=boats --dz=1 &
 one_case 玩家的航道 allied-tanks --case=lanes --dz=1 &
 one_case 登陸過場空戰 landing-scene --case=raid --dz=1 &
 wait
