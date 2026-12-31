@@ -1,7 +1,7 @@
 class_name RoadNet
 extends RefCounted
 ## 道路網：把地圖的道路折線（map.json 的 geo.roads，tools/map/build_map.py 產生）接成可以找路的圖。
-## 給需要沿路走的單位用（battle/ai/road_march.gd）。第一次問路時才建。
+## 給需要沿路走的單位用（battle/ai/road_march.gd、友軍戰車 battle/allied_armour.gd）。第一次問路時才建。
 
 const LINK := 9.0                # 兩條路的點相距多近算路口（公尺）
 
@@ -39,10 +39,19 @@ static func nearest(at: Vector2) -> Vector2:
 		_build()
 	return _net.get_point_position(_net.get_closest_point(at)) if _net.get_point_count() > 0 else at
 
-## 從 from 到 to 沿路怎麼走（最近的路上點之間）；路不通就是空的
-static func path(from: Vector2, to: Vector2) -> PackedVector2Array:
+## 從 from 到 to 沿路怎麼走（最近的路上點之間）；路不通就是空的。shut＝這幾個地方附近走不通，繞別條
+static func path(from: Vector2, to: Vector2, shut: Array = []) -> PackedVector2Array:
 	if _net == null:
 		_build()
 	if _net.get_point_count() == 0:
 		return PackedVector2Array()
-	return _net.get_point_path(_net.get_closest_point(from), _net.get_closest_point(to))
+	var closed: Array[int] = []
+	if not shut.is_empty():
+		for id in _net.get_point_ids():
+			if shut.any(func(s: Vector2) -> bool: return s.distance_to(_net.get_point_position(id)) < LINK):
+				closed.append(id)
+				_net.set_point_disabled(id)
+	var out := _net.get_point_path(_net.get_closest_point(from), _net.get_closest_point(to))
+	for id in closed:
+		_net.set_point_disabled(id, false)
+	return out

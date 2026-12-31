@@ -189,7 +189,7 @@ func _on_button(name: String, inside: bool) -> void:
 ## 敵人被擊毀：擊毀數加一、出橫幅（寫什麼由 battle/kill_text.gd 決定）。座機被擊毀：留 1.5 秒看它垮下來，再出失敗畫面（照舊版）
 func _on_killed(u: Unit, ammo: bool) -> void:
 	if u != combat.player:
-		if u.by_navy:
+		if u.by_ally:
 			return
 		kills += 1
 		banner(KillText.banner(u, ammo), true)

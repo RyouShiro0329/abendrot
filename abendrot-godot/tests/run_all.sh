@@ -170,8 +170,13 @@ wait
 one_case 友軍戰車上岸 allied-tanks --case=drive --dz=0 &
 one_case 友軍戰車上岸二 allied-tanks --case=drive --dz=2 &
 one_case 友軍戰車挨打 allied-tanks --case=fight --dz=1 &
+one_case 友軍三批援軍 allied-tanks --case=waves --dz=1 &
 one_case 玩家的航道 allied-tanks --case=lanes --dz=1 &
 one_case 登陸過場空戰 landing-scene --case=raid --dz=1 &
+wait
+one_case 友軍戰車推進 allied-tanks --case=push --dz=0 &
+one_case 友軍戰車打雜魚 allied-tanks --case=small --dz=1 &
+one_case 友軍的戰果 allied-tanks --case=credit --dz=1 &
 wait
 one_case 近看戰艦時跳過過場 landing-scene --case=skip --at_scene=rodney --dz=0 &
 one_case 岸上跳過過場 landing-scene --case=skip --at_scene=shore --dz=1 &

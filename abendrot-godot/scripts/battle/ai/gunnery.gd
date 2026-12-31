@@ -3,7 +3,7 @@ extends RefCounted
 ## 敵方的射擊（接管火砲、工事，以及載具上的武器）：照各單位的規格表瞄準、等裝填、開火。
 ## 直射砲、速射砲、機槍、迫擊砲、火箭砲、海岸砲、噴火各有自己的打法；托布魯克坑的升降柱、PaK 40 換陣地也在這裡。
 ## 曲射砲：下一發要打哪裡先決定好，砲轉過去、砲管抬到位才擊發，砲彈沿著砲管飛出去（主人 2026-12-29）。砲管的角度與規則在 units/gun_lay.gd。
-## 誰在交戰、看不看得到座機由 enemy_ai.gd 決定；載具怎麼走在 driving.gd。
+## 誰在交戰、看不看得到座機由 enemy_ai.gd 決定，打座機還是打友軍由 prey.gd 決定；載具怎麼走在 driving.gd。
 
 var ai: EnemyAI
 
@@ -54,9 +54,17 @@ func _eye(u: Unit, b: EnemyAI.Brain) -> bool:
 func _feed(u: Unit) -> float:
 	return 1.0 if Spec.role_ok(u, "feed") else 2.5
 
-## 同時交戰的越多，每台打得越慢
-func _crowd() -> float:
-	return sqrt(float(ai.fighting_near()))
+## 同時交戰的越多，每台打得越慢。打友軍的看有幾台在打同一輛
+func _crowd(b: EnemyAI.Brain) -> float:
+	return sqrt(float(maxi(1, b.foe.hunters) if b.foe else ai.fighting_near()))
+
+## 現在要瞄的那一點：座機的某個部位，或友軍戰車的車體
+func _spot(b: EnemyAI.Brain) -> Vector3:
+	if b.foe:
+		return ai.prey.center(b)
+	var player := ai.combat.player
+	var part: Part = player.parts.get(b.aim_part)
+	return part.center() if part and part.works() else player.hull().center()
 
 func _muzzle(u: Unit, b: EnemyAI.Brain) -> Vector3:
 	return b.muzzle.global_position if b.muzzle else u.pos + Vector3(0, 2, 0)
@@ -64,19 +72,17 @@ func _muzzle(u: Unit, b: EnemyAI.Brain) -> Vector3:
 ## 接管火砲與工事
 func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> void:
 	var s := b.spec
-	var player := ai.combat.player
-	if not Spec.armed(u, b.reserve) or ai.is_safe():
+	if not Spec.armed(u, b.reserve) or ai.is_safe() and b.foe == null:
 		return
-	var live := b.squad.fighting
+	var live := b.hot()
 	var turn := float(s.get("tr", 0)) if Spec.role_ok(u, "tur") else 0.0
 	var eye := _eye(u, b)
 	var feed := _feed(u)
 	var mode := str(s.get("mode", ""))
 	var near := Spec.direct(u)
-	var rng := float(near.get("rng", s.get("rng", 0)))
-	var part: Part = player.parts.get(b.aim_part)
-	var tp := part.center() if part and part.works() else player.hull().center()
-	var crowd := _crowd()
+	var rng := ai.prey.reach(u, b, float(near.get("rng", s.get("rng", 0))))
+	var tp := _spot(b)
+	var crowd := _crowd(b)
 	if live and d < maxf(rng, Spec.see(u)) + 40.0:
 		u.wake()
 	# 托布魯克坑：武器裝在升降柱上，交戰時才升出坑口，升到頂才能射擊
@@ -159,14 +165,14 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		b.sight_tick -= dt
 		if b.sight_tick <= 0.0:
 			b.sight_tick = 0.5
-			b.sees = ai.line_of_sight(_muzzle(u, b), tp)
-			if b.sees and b.squad.fighting:
+			b.sees = ai.prey.sees(b, _muzzle(u, b), tp)
+			if b.sees and b.foe == null and b.squad.fighting:
 				ai.contact.seen(u)
 	else:
 		b.sees = false
 	var rear := mode == "rock" and u.is_static      # 後方的火箭陣地：座標要經過指揮中樞（contact.gd）
-	var exact := b.sees or (ai.coast.exact() if mode == "coast" else ai.spotting.on())      # 自己看得到，或有人觀測彈著
-	var reported := ai.reported(rear)
+	var exact := b.sees or b.foe == null and (ai.coast.exact() if mode == "coast" else ai.spotting.on())      # 自己看得到，或有人觀測彈著
+	var reported := ai.prey.spotted(b.foe) if b.foe else ai.reported(rear)
 	var slow := 1.0 if exact else Spotting.SLOW
 	var he: Array = s.get("he", [5.0, 40.0])
 	if not exact and not reported and not salvo:
@@ -177,7 +183,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 		b.mem.told = ai.now()
 		b.mem.aim = tp
 		if not exact:                      # 普通通報：座標有誤差。預先標定過的點不必報座標，照樣準
-			var at := ai.contact.where(rear)
+			var at := b.foe.position if b.foe else ai.contact.where(rear)
 			var off := Vector2.ZERO if mode == "mort" and _registered(at) else Spotting.error(_vague(b), float(he[0]))
 			b.mem.aim = Vector3(at.x + off.x, Gfx.height(at.x + off.x, at.z + off.y) + 1.0, at.z + off.y)
 	var base: Vector3 = b.mem.aim
@@ -217,6 +223,7 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			if b.salvo == 0:
 				b.cooldown = float(s.cd) * slow * (1.0 if u.is_static else crowd) if Spec.role_ok(u, "feed") else 1e9      # 後方的火箭陣地離戰場很遠，前線多熱鬧都不影響裝填
 				_used(u, b)
+				ai.prey.again(b)
 			return
 		if b.cooldown < GunLay.LEAD:       # 快裝好了：抬起來
 			b.raise = GunLay.HOLD
@@ -227,8 +234,9 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 			b.salvo = int(s.get("salvo", 6))
 			b.salvo_tick = 0.0
 			b.warned = false
-			ai.combat.announced.emit("火箭齊射來襲")
-			Sound.i.alert("howl", 0.32)
+			if ai.prey.at(b).distance_to(ai.combat.player.pos) < DANGER:
+				ai.combat.announced.emit("火箭齊射來襲")
+				Sound.i.alert("howl", 0.32)
 		return
 	b.raise = GunLay.HOLD
 	if b.cooldown < 1.5 and not b.warned and d < 60.0:
@@ -273,7 +281,9 @@ func _emplacement(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float
 	Gunfire.lob(ai.fx, m, dir, Gunfire.lob_style(s))
 	_roll(b)
 	_used(u, b)
+	ai.prey.again(b)
 
+const DANGER := 60.0             # 火箭齊射的目標離座機這麼近才警告
 const TRIES := 8                  # 彈道被擋住時，最多抽幾個落點來挑
 const BLOCKED := 3                # 海岸砲連續幾次彈道被地形擋住，就算它現在打不到
 const AIMED_FRAME := 0.05        # 火箭車靠整台車對準，差多少弧度以內就算（3 度）
@@ -368,11 +378,11 @@ func _dice(b: EnemyAI.Brain) -> Vector2:
 		_roll(b)
 	return b.mem.dice
 
-## 看得到座機就抓提前量
+## 看得到目標就抓提前量
 func _lead(b: EnemyAI.Brain, base: Vector3, exact: bool) -> Vector3:
 	if not b.mem.has("ahead"):
 		_roll(b)
-	return base + (ai.combat.player.vel * float(b.mem.ahead) if exact else Vector3.ZERO)
+	return base + (ai.prey.vel(b) * float(b.mem.ahead) if exact else Vector3.ZERO)
 
 ## 這一發的落點：提前量加上散布。scatter＝圓的散布半徑，side＝往左右最多偏幾公尺，超過的變成打遠或打近（偏離目標的距離一樣）；
 ## off＝砲本身的橢圓散布，往右、往遠幾公尺（scatter.gd）
@@ -395,35 +405,34 @@ func _fall_point(b: EnemyAI.Brain, base: Vector3, exact: bool, scatter: float, s
 ## 直射砲與機關砲：轉過去、算提前量、等裝填、開火。s 規格（平時就是單位的規格表，榴彈砲平射時是 Spec.DIRECT）、turn 轉速
 func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing: float, turn: float) -> void:
 	var auto := str(s.get("mode", "")) == "auto"
-	var player := ai.combat.player
-	var rng := float(s.get("rng", 0))
-	if not b.squad.fighting or d > rng + 15.0:
+	var rng := ai.prey.reach(u, b, float(s.get("rng", 0)))
+	if not b.hot() or d > rng + 15.0:
 		return
 	if not _in_arc(u, b, bearing):
 		_clamp_arc(u, b)
 		return
-	var part: Part = player.parts.get(b.aim_part)
-	var tp := part.center() if part and part.works() else player.hull().center()
-	if not Spec.direct(u).is_empty():
+	var tp := _spot(b)
+	if b.foe == null and not Spec.direct(u).is_empty():
 		tp.y += OVER_BELLY
 	var eye := _eye(u, b)
 	var feed := _feed(u)
-	var crowd := _crowd()
+	var crowd := _crowd(b)
 	var big: bool = s.get("big", false)
-	var t := tp + player.vel * (d / float(s.spd)) * randf_range(0.3, 0.9)
-	_lay(u, b, bearing, turn, dt)
+	var t := tp + ai.prey.vel(b) * (d / float(s.spd)) * randf_range(0.3, 0.9)
+	var at := b.turret.global_position if b.turret else u.pos       # PaK 40 會往旁邊挪：砲架轉到哪、對準了沒，都從砲現在的位置算
+	_lay(u, b, atan2(tp.x - at.x, tp.z - at.z), turn, dt)
 	u.aim_at(t, turn, dt)
 	_clamp_arc(u, b)
 	if big or auto:
 		u.pitch = maxf(u.pitch, -float(s.get("dn", 0.15)))      # dn＝砲口最低能壓幾弧度（Opel 要掃得過自己的車頂）
-	var at := b.turret.global_position if b.turret else u.pos       # PaK 40 會往旁邊挪，從砲現在的位置算才知道對準了沒
 	var off := absf(angle_difference(u.aim_yaw, atan2(t.x - at.x, t.z - at.z)))
 	b.cooldown -= dt
 	if d > rng:
 		return
 	if b.cooldown < 1.3 and not b.warned and off < 0.4:
 		b.warned = true
-		ai.combat.noted.emit(_muzzle(u, b), "反戰車砲瞄準" if big else "瞄準中", "r" if big else "y")
+		if b.foe == null:                  # 瞄的是友軍就不用警告座機
+			ai.combat.noted.emit(_muzzle(u, b), "反戰車砲瞄準" if big else "瞄準中", "r" if big else "y")
 	var m := _muzzle(u, b)
 	if auto:
 		if b.cooldown > 0.0 or off > 0.12:
@@ -445,13 +454,14 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 			_used(u, b)
 		return
 	if b.cooldown <= 0.0 and off < (0.06 if big else 0.1):
-		if d > 60.0 and not ai.line_of_sight(m, tp):
+		if d > 60.0 and not ai.prey.sees(b, m, tp):
 			b.cooldown = 0.8
 			return
 		b.cooldown = float(s.cd) * feed * randf_range(0.9, 1.15) * crowd
 		b.warned = false
 		# 十幾秒才一發的重榴彈砲平射時瞄車體正中央，不賭手臂這種小目標；裝填快的砲才輪流挑部位打
-		b.aim_part = "hull" if not Spec.direct(u).is_empty() else _next_spot(m)
+		if b.foe == null:
+			b.aim_part = "hull" if not Spec.direct(u).is_empty() else _next_spot(m)
 		var burst: Array = s.get("burst", [3.0, 0.0])       # 榴彈平射：[爆風半徑, 爆風傷害]
 		ai.shots.fire(u, m, t, float(s.sp) * _smoke(u) * (1.0 if eye else 3.0), float(s.spd), float(s.pen), float(s.dmg), true, float(burst[1]), 0.0, float(burst[0]))
 		Gunfire.sound(m, Gunfire.HEAVY if s.has("burst") else Gunfire.tier(float(s.dmg), true))
@@ -462,7 +472,7 @@ func _gun(u: Unit, b: EnemyAI.Brain, s: Dictionary, dt: float, d: float, bearing
 			if b.shots % 2 == 0:
 				b.shift_to = clampf(b.shift_at + (-1.0 if randf() < 0.5 else 1.0) * randf_range(3.0, float(s.shift)), -float(s.shift), float(s.shift))
 				ai.combat.noted.emit(m + Vector3(0, 1.5, 0), "換陣地", "y")
-		if d < 50.0:
+		if u.pos.distance_to(ai.combat.player.pos) < 50.0:
 			ai.combat.shaken.emit(0.1)
 		_used(u, b)
 
@@ -479,11 +489,11 @@ func _next_spot(m: Vector3) -> String:
 		return SPOTS[randi() % SPOTS.size()]
 	return open[randi() % open.size()]
 
-## 噴火載具：30 公尺內往座機噴，一次噴 2.5 秒、停 2 秒（泵浦補壓）
+## 噴火載具：30 公尺內往目標噴，一次噴 2.5 秒、停 2 秒（泵浦補壓）
 func _flame(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
-	if not Spec.armed(u, b.reserve) or ai.is_safe() or not b.squad.fighting:
+	if not Spec.armed(u, b.reserve) or not b.hot() or b.foe == null and ai.is_safe():
 		return
-	var tp := ai.combat.player.hull().center()
+	var tp := ai.prey.center(b)
 	var off := u.aim_at(tp, float(b.spec.get("tr", 0)) if Spec.role_ok(u, "tur") else 0.0, dt)
 	u.pitch = maxf(u.pitch, 0.05)
 	b.burst -= dt
@@ -501,7 +511,7 @@ func _flame(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 			b.tick = 0.22
 			ai.shots.fire(u, m, tp, 0.05, 32.0, 60.0, 3.0, false, 0.0, 1.6, 3.0, false, false)
 			Sound.i.play("flame", 0.4, 1.0, m)
-			if not b.warned:
+			if not b.warned and b.foe == null:
 				b.warned = true
 				ai.combat.noted.emit(m, "噴火", "r")
 	else:

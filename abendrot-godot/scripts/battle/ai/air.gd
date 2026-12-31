@@ -7,6 +7,7 @@ extends RefCounted
 ## 鬼臉天蛾（攻擊直升機）：繞圈、機頭槍塔點射，每隔一陣子低空衝過座機頭上丟小炸彈。
 ## 大黃蜂 Hornisse（第三代攻擊直升機）：離座機三、四十公尺繞圈，機砲點射與火箭齊射輪流；座機走近就邊橫移邊退開，不衝過頭上
 ## （主人 2026-12-29：「保持距離用機槍跟火箭攻擊玩家就好了 雙螺旋槳為了投彈才需要俯衝」）。
+## 盤旋都繞著座機；要俯衝、投彈、開火之前挑離自己最近的打，座機或上岸的友軍戰車（prey.gd，主人 2026-12-31：「讓他們跟玩家一樣會被打」）。
 ## 返航（mem.home＝機場在哪）：飛離座機、降低高度，到了就標 mem.landed，由派它的程式收掉（battle/air_raid.gd、battle/gun_recon.gd）。
 ## 機翼或旋翼被打掉就墜落，落地爆炸（9 公尺內的座機受傷）。飛行單位不受地面障礙物阻擋。
 ## 機身姿勢、低空揚塵與墜落的樣子在 flight_pose.gd，螺旋槳與旋翼在 units/rotor.gd；這裡只決定往哪飛、什麼時候打。
@@ -103,6 +104,8 @@ func tick(dt: float) -> void:
 		ai.fx.boom(at, 2.4 if big else 0.8)
 		if big and c.player.alive and c.player.pos.distance_to(u.pos) < 9.0:
 			c.splash(c.player, at, 8.0, 60.0, null, BattleStats.name_of(u) + " 墜機")
+		if big:
+			c.blast_allies(at, 8.0, 60.0)
 		if u.alive:
 			c.kill(u, false)
 		u.vel = speed
@@ -130,9 +133,9 @@ static func bite(u: Unit) -> Dictionary:
 static func flies_as(u: Unit) -> String:
 	return str(Spec.of(u).get("fly", u.data.get("mid", "")))
 
-## 是不是正在攻擊座機：俯衝、低空衝過來掃射、火箭鎖定中
+## 是不是正在攻擊座機（打友軍的不算）：俯衝、低空衝過來掃射、火箭鎖定中
 static func attacking(b: EnemyAI.Brain) -> bool:
-	return b != null and (["dive", "run"].has(str(b.mem.get("state", ""))) or float(b.mem.get("lock", -1.0)) >= 0.0 or int(b.mem.get("salvo", 0)) > 0)
+	return b != null and b.foe == null and (["dive", "run"].has(str(b.mem.get("state", ""))) or float(b.mem.get("lock", -1.0)) >= 0.0 or int(b.mem.get("salvo", 0)) > 0)
 
 ## 引擎聲：旋翼機的拍打聲、螺旋槳飛機的轟鳴（audio/engines.gd），離座機越近越大聲。雙旋翼的比較大架，聲音沉一點
 func _engine(u: Unit, dt: float, d: float, mid: String) -> void:
@@ -217,6 +220,7 @@ func _go_home(u: Unit, b: EnemyAI.Brain, dt: float) -> void:
 
 ## 座機被擊毀，正在打它的這一架收手（enemy_ai.gd 的 _stand_down）
 func stand_down(b: EnemyAI.Brain) -> void:
+	b.foe = null
 	if not b.mem.is_empty():           # 還沒飛過第一幀的照平常巡邏
 		b.mem.merge({"over": true, "state": "circle", "lock": -1.0, "salvo": 0, "burst": 0}, true)
 
@@ -311,10 +315,30 @@ func _spotter(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> void:
 	else:
 		m.mark = maxf(0.0, float(m.mark) - 1.0)
 
+## 對著現在的目標多遠、在哪個方位
+func _range_to(u: Unit, b: EnemyAI.Brain) -> Vector2:
+	var to := ai.prey.at(b) - u.pos
+	return Vector2(to.length(), atan2(to.x, to.z))
+
 ## 渡鴉與禿鷲：盤旋 → 拉開 → 接近 → 俯衝 → 拉起（禿鷲投完彈還要飛走補彈）
 func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomber: bool) -> void:
 	var player := ai.combat.player
 	var m := b.mem
+	if m.get("hunt", false) and b.foe == null:      # 正要打的友軍戰車半路上沒了：拉起來重挑
+		m.hunt = false
+		if ["out", "in", "dive"].has(str(m.state)):
+			m.state = "pull"
+			m.t = 4.0
+	if str(m.state) == "circle" and float(m.t) <= dt:
+		b.foe = ai.prey.from_air(u)
+		m.hunt = b.foe != null
+		b.foe_up = 1.5
+	if b.foe:
+		var to := _range_to(u, b)
+		d = to.x
+		bearing = to.y
+	var mark := ai.prey.at(b)
+	var drift := ai.prey.vel(b)
 	var high := cruise(u)
 	var low: float = DIVE_LOW["geier" if bomber else "rb"]
 	m.t = float(m.t) - dt
@@ -330,14 +354,17 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 			if d > (130.0 if bomber else 140.0):
 				m.state = "in"
 		"in":
-			_fly(u, b, player.pos.x, player.pos.z, high, 28.0, 0.9, dt)
+			_fly(u, b, mark.x, mark.z, high, 28.0, 0.9, dt)
 			if absf(angle_difference(u.yaw, bearing)) < 0.25 and d < (130.0 if bomber else 140.0):
 				m.state = "dive"
-				ai.combat.noted.emit(_body(u), "俯衝轟炸" if bomber else "俯衝攻擊", "r")
-				ai.combat.announced.emit("Geier 俯衝轟炸！" if bomber else "渡鴉俯衝：瞄準你的頂部裝甲")
+				if b.foe:
+					ai.combat.announced.emit("%s友軍戰車" % ("Geier 俯衝轟炸" if bomber else "渡鴉俯衝：瞄準"))
+				else:
+					ai.combat.noted.emit(_body(u), "俯衝轟炸" if bomber else "俯衝攻擊", "r")
+					ai.combat.announced.emit("Geier 俯衝轟炸！" if bomber else "渡鴉俯衝：瞄準你的頂部裝甲")
 		"dive":
 			var fall := _fall(u)
-			var lead := player.pos + player.vel * (fall if bomber else 0.6)
+			var lead := mark + drift * (fall if bomber else 0.6)
 			# 渡鴉沿著固定的下滑線飛（每前進 100 公尺降 21 公尺，約 12 度），機鼻一路指著座機；以前是一口氣降到底，離七十公尺就得拉起，一趟打不到兩發
 			_fly(u, b, lead.x, lead.z, low + (0.0 if bomber else maxf(0.0, d - 20.0) * 0.21), 32.0 if bomber else 34.0, 0.45 if bomber else 0.7, dt)
 			if bomber:
@@ -345,8 +372,7 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 					for t in _drop(u, lead, 4.0, 7.0, 55.0):
 						ai.combat.noted.emit(t + Vector3(0, 1, 0), "炸彈落點", "r")
 					m.bombs = 0
-					m.state = "pull"
-					m.t = 5.0
+					_let_go(b, 5.0)
 			else:
 				m.tick = float(m.tick) - dt
 				var pods := _pods(u)
@@ -354,11 +380,10 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 					m.tick = float(DIVE.gap) / pods.size()
 					m.turn = int(m.get("turn", 0)) + 1
 					var from := pods[int(m.turn) % pods.size()].global_position
-					ai.shots.fire(u, from, player.hull().center() + player.vel * 0.6, DIVE.sp, DIVE.spd, DIVE.pen, DIVE.dmg, true)      # 抓 0.6 秒的前置量：站著不動會中，橫著跑才躲得掉
+					ai.shots.fire(u, from, ai.prey.center(b) + drift * 0.6, DIVE.sp, DIVE.spd, DIVE.pen, DIVE.dmg, true)      # 抓 0.6 秒的前置量：站著不動會中，橫著跑才躲得掉
 					Gunfire.sound(from, Gunfire.tier(DIVE.dmg, true))
 				if d < 20.0:
-					m.state = "pull"
-					m.t = 4.0
+					_let_go(b, 4.0)
 		"pull":
 			_fly(u, b, u.pos.x + sin(u.yaw) * 60.0, u.pos.z + cos(u.yaw) * 60.0, high, 30.0, 0.7, dt)
 			if float(m.t) <= 0.0:
@@ -376,8 +401,15 @@ func _diver(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, bomb
 				m.state = "circle"
 				m.t = randf_range(4.0, 7.0) * _crowd()
 
-## 直升機繞著座機飄，機頭朝著它
-func _around(u: Unit, k: Dictionary, far: bool, dt: float) -> void:
+## 這一趟打完了，拉起來 seconds 秒。下一趟再挑目標
+func _let_go(b: EnemyAI.Brain, seconds: float) -> void:
+	b.mem.state = "pull"
+	b.mem.t = seconds
+	b.mem.hunt = false
+	b.foe = null
+
+## 直升機繞著座機飄，機頭朝著它；正在打友軍就朝 face 那個方位
+func _around(u: Unit, k: Dictionary, far: bool, dt: float, face := NAN) -> void:
 	var at := ai.combat.player.pos
 	var radius := float(k.far) if far else float(k.near)
 	var v := float(k.v_far) if far else float(k.v_near)
@@ -387,7 +419,7 @@ func _around(u: Unit, k: Dictionary, far: bool, dt: float) -> void:
 		var close := clampf((float(k.keep) - Vector2(u.pos.x - at.x, u.pos.z - at.z).length()) / 8.0, 0.0, 1.0)
 		v = lerpf(v, float(k.v_back), close)
 		side = lerpf(side, 0.2, close)
-	_hover(u, at.x + sin(out + side) * radius, at.z + cos(out + side) * radius, float(k.alt), v, out + PI, dt)
+	_hover(u, at.x + sin(out + side) * radius, at.z + cos(out + side) * radius, float(k.alt), v, out + PI if is_nan(face) else face, dt)
 
 ## 和別的飛行單位保持間隔
 func _apart(u: Unit, k: Dictionary, dt: float) -> void:
@@ -398,9 +430,19 @@ func _apart(u: Unit, k: Dictionary, dt: float) -> void:
 
 ## 攻擊直升機
 func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Dictionary) -> void:
-	var player := ai.combat.player
 	var m := b.mem
 	var running := str(m.state) == "run"
+	var wide := d > float(k.far_d)          # 盤旋繞的是座機，打的可能是友軍
+	b.look -= dt
+	if b.look <= 0.0 and not running and int(m.burst) <= 0 and float(m.lock) < 0.0 and int(m.salvo) <= 0:
+		b.look = 1.0
+		b.foe = ai.prey.from_air(u, float(k.gun_d))
+		b.foe_up = 1.5
+	if b.foe:
+		var to := _range_to(u, b)
+		d = to.x
+		bearing = to.y
+	var mark := ai.prey.at(b)
 	m.run = float(m.run) - dt
 	if k.bombs:                            # 丟掉就空了；飛出畫面、或下一趟要衝過來了才又掛上，不會當著面憑空長出來
 		var cam := u.get_viewport().get_camera_3d()
@@ -410,26 +452,28 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 		var t: Vector3 = m.to
 		var left := _hover(u, t.x, t.z, float(k.run_alt), float(k.run_v), atan2(u.vel.x, u.vel.z) if u.vel.length() > 1.0 else u.yaw, dt)
 		if int(m.bombs) > 0 and d < maxf(7.0, u.vel.length() * _fall(u)):
-			_drop(u, player.pos, 2.5, 5.0, 40.0)
+			_drop(u, mark, 2.5, 5.0, 40.0)
 			m.bombs = 0
-			ai.combat.noted.emit(_body(u), "炸彈", "r")
+			if b.foe == null:              # 這些字是警告座機用的
+				ai.combat.noted.emit(_body(u), "炸彈", "r")
 		if left < 4.0 or float(m.run) < -12.0:
 			m.state = "circle"
 			m.bombs = 2
 			m.run = randf_range(k.run_after[0], k.run_after[1]) * _crowd()
 	else:
-		_around(u, k, d > float(k.far_d), dt)
+		_around(u, k, wide, dt, bearing if b.foe else NAN)
 		if k.bombs and float(m.run) <= 0.0:
 			if d < float(k.run_d):
 				m.state = "run"
-				m.to = player.pos + Vector3(sin(bearing), 0, cos(bearing)) * float(k.run_back)
-				ai.combat.noted.emit(_body(u), str(k.label), "r")
+				m.to = mark + Vector3(sin(bearing), 0, cos(bearing)) * float(k.run_back)
+				if b.foe == null:
+					ai.combat.noted.emit(_body(u), str(k.label), "r")
 			else:
 				m.run = randf_range(k.run_wait[0], k.run_wait[1])
 	_apart(u, k, dt)
 	# 機槍／機砲塔：一串一串點射
 	var has_turret := u.kind == "v" or u.parts.has("gun")
-	var off := u.aim_at(player.hull().center(), 2.0, dt) if has_turret else absf(angle_difference(u.yaw, bearing))
+	var off := u.aim_at(ai.prey.center(b), 2.0, dt) if has_turret else absf(angle_difference(u.yaw, bearing))
 	if not has_turret:
 		u.aim_yaw = u.yaw
 	elif u.kind != "v":                 # 鬼臉天蛾的槍塔裝在機頭下，左右只轉得到 70 度
@@ -446,7 +490,7 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 		m.burst = int(m.burst) - 1
 		var from := b.muzzle.global_position
 		var hit := bite(u)
-		ai.shots.fire(u, from, player.hull().center() + player.vel * (d / float(k.spd) * float(k.lead)), float(k.sp), float(k.spd), float(hit.pen), float(hit.dmg))
+		ai.shots.fire(u, from, ai.prey.center(b) + ai.prey.vel(b) * (d / float(k.spd) * float(k.lead)), float(k.sp), float(k.spd), float(hit.pen), float(hit.dmg))
 		Gunfire.sound(from, Gunfire.tier(float(hit.dmg), false))
 		b.next_barrel()                # 大黃蜂的機砲是兩管，輪流打
 	if u.kind != "v":
@@ -455,7 +499,8 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 	m.pod = float(m.pod) - dt
 	if float(m.lock) < 0.0 and float(m.pod) <= 0.0 and int(m.burst) <= 0 and d < 75.0 and not _pods(u).is_empty():
 		m.lock = 2.6
-		ai.combat.noted.emit(_body(u), "火箭鎖定", "r")
+		if b.foe == null:
+			ai.combat.noted.emit(_body(u), "火箭鎖定", "r")
 	if float(m.lock) >= 0.0:
 		m.lock = float(m.lock) - dt
 		if float(m.lock) < 0.0:
@@ -468,4 +513,4 @@ func _heli(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float, k: Di
 		var pods := _pods(u)
 		m.salvo = int(m.salvo) - 1
 		if not pods.is_empty():
-			ai.rockets.launch(u, pods[int(m.salvo) % pods.size()].global_position, player.pos + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), PODS.up)
+			ai.rockets.launch(u, pods[int(m.salvo) % pods.size()].global_position, mark + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), PODS.up)

@@ -4,6 +4,7 @@ extends Node
 ## 座機在低潮線到卵石堤後之間時，灘頭還能打的機槍朝座機周圍掃射、迫擊砲朝座機周圍落彈，不必先看到座機。
 ## 迫擊砲選好要打哪裡之後，先把砲轉過去再打，砲彈沿著砲管飛（units/gun_lay.gd）。
 ## 卵石堤背面是死角：機槍打不到，只剩曲射。打掉一座就少一份火力。
+## 潮間帶上的友軍戰車和座機輪流挨打，機會一樣（主人 2026-12-31：「讓他們跟玩家一樣會被打」）。
 ## 簡化：舊版每挺機槍有固定射線與遮蔽檢查，這裡用「在射界內且視線沒被擋住」代替。
 
 const MACHINE_GUNS := ["tbmg", "fmg"]
@@ -64,32 +65,52 @@ func _process(dt: float) -> void:
 			_tipped = true
 			combat.announced.emit("潮間帶在預先標定的火網裡：快衝到卵石堤後面")
 	var cover := u > MapGeo.tide(player.pos.x) + 2.0
+	var open := _open(null if cover else player)
 	_mg -= dt
-	if _mg <= 0.0 and not cover:
+	if _mg <= 0.0 and not open.is_empty():
+		var who: Node3D = open.pick_random()
+		var spot := _at(who)
 		var guns: Array[Unit] = []
-		var eye := player.pos + Vector3(0, 1.6, 0)
+		var eye := spot + Vector3(0, 1.6, 0)
 		for m in _sources(MACHINE_GUNS, 300.0):
 			var b := ai.brain(m)
 			if (not b.spec.has("lift") or b.lift >= 1.0) and b.muzzle and ai.line_of_sight(b.muzzle.global_position, eye):
 				guns.append(m)
 		_mg = randf_range(1.4, 2.6) / sqrt(float(guns.size())) if not guns.is_empty() else 3.0
 		if not guns.is_empty():
-			_burst(guns[randi() % guns.size()], player.pos, 14.0 if safe else 8.0, 9.0, 0.0 if safe else 2.4)
+			var easy: bool = safe and who == player      # 開場保護時間：只打在座機周圍，不會中
+			_burst(guns[randi() % guns.size()], spot, 14.0 if easy else 8.0, 9.0, 0.0 if easy else 2.4)
 	_mortar -= dt
-	if _mortar <= 0.0 and not safe:
+	var all := _open(null if safe else player)
+	if _mortar <= 0.0 and not all.is_empty():
+		var who: Node3D = all.pick_random()
+		var spot := _at(who)
 		var tubes: Array[Unit] = []
 		for m in _sources(MORTARS, 340.0):      # 每門只打自己射程內、安全距離外的地方
-			if Spec.in_reach(ai.brain(m).spec, Vector2(m.pos.x - player.pos.x, m.pos.z - player.pos.z).length()) and not ai.brain(m).mem.has("beach"):
+			if Spec.in_reach(ai.brain(m).spec, Vector2(m.pos.x - spot.x, m.pos.z - spot.z).length()) and not ai.brain(m).mem.has("beach"):
 				tubes.append(m)
 		_mortar = randf_range(3.5, 6.0) / sqrt(float(tubes.size())) if not tubes.is_empty() else 5.0
 		if not tubes.is_empty():
 			var m := tubes[randi() % tubes.size()]
 			var a := randf() * TAU
 			var r := randf_range(5.0, 28.0)
-			ai.brain(m).mem.beach = {"off": Vector3(cos(a) * r, 0, sin(a) * r), "ahead": randf_range(0.5, 1.5), "left": SLOW}
+			ai.brain(m).mem.beach = {"who": who, "off": Vector3(cos(a) * r, 0, sin(a) * r), "ahead": randf_range(0.5, 1.5), "left": SLOW}
 			_laying.append(m)
 
-## 輪到的迫擊砲：轉過去，對準了才打。落點跟著座機走，和以前一樣是打出去那一刻的位置
+## 現在露在潮間帶上的：友軍戰車，再加上 me（座機，不算就給 null）
+func _open(me: Unit) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for t in ai.armour.tanks:
+		if t.ashore() and t.position.z - _shore(t.position.x) < MapGeo.tide(t.position.x) + 2.0:
+			out.append(t)
+	if me:
+		out.append(me)
+	return out
+
+func _at(who: Node3D) -> Vector3:
+	return (who as Unit).pos if who is Unit else who.position
+
+## 輪到的迫擊砲：轉過去，對準了才打。落點跟著目標走，是打出去那一刻的位置
 func _lay_mortars(dt: float) -> void:
 	var player := combat.player
 	var keep: Array[Unit] = []
@@ -99,10 +120,13 @@ func _lay_mortars(dt: float) -> void:
 			continue
 		var o: Dictionary = b.mem.beach
 		o.left -= dt
-		if o.left < 0.0 or ai.is_safe() or b.muzzle == null or not Spec.armed(m, b.reserve):
+		var who: Variant = o.who
+		var gone: bool = not is_instance_valid(who) or who is AlliedTank and not (who as AlliedTank).alive() or who is Unit and ai.is_safe()
+		if o.left < 0.0 or gone or b.muzzle == null or not Spec.armed(m, b.reserve):
 			b.mem.erase("beach")
 			continue
-		var t: Vector3 = player.pos + o.off + Vector3(0, 0, player.vel.z * float(o.ahead))
+		var drift: Vector3 = (who as AlliedTank).pace() if who is AlliedTank else player.vel
+		var t: Vector3 = _at(who) + o.off + Vector3(0, 0, drift.z * float(o.ahead))
 		var off := ai.gunnery._turn_to(m, b, ai.gunnery._toward(m, b, t), float(b.spec.tr) if Spec.role_ok(m, "tur") else 0.0, dt)
 		m.wake()
 		if absf(off) > GunLay.AIMED:

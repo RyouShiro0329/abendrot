@@ -41,7 +41,8 @@ var fly_height := -1.0           # 飛行單位現在離地多高（-1＝用資�
 var hit_rids: Array[RID] = []    # 這台單位所有命中外形（開火時排除自己）
 var climb := 0.0                 # 飛行單位的垂直速度（公尺／秒，往上為正；由 battle/ai/air.gd 更新），鎖定射擊算前置量用
 var tagged_until := -1e9         # 曳光指示：被座機機砲打中，標記到什麼時候（combat.tagged）
-var by_navy := false             # 被戰艦打掉的：不算座機的戰果（battle/naval_support.gd）
+var by_ally := false             # 被戰艦、友軍戰車打掉的：不算座機的戰果（battle/naval_support.gd、allied_armour.gd）
+var claimed := false             # 座機打傷過：之後就算是友軍補最後一下，還是座機的戰果
 var struck := Vector3.ZERO        # 上一次從哪個方向被打（碉堡從那一面開始垮，fx/collapse.gd）
 var last_pos := Vector3.INF      # 上一幀的位置（擋路判定用）
 

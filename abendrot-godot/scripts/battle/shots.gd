@@ -24,6 +24,7 @@ class Shot:
 	var he_radius := 3.0
 	var exclude: Array[RID] = []
 	var ally: AlliedTank         # 友軍戰車打的（battle/allied_tank.gd）；by 是空的
+	var mount: AlliedMg          # 其中哪一挺機槍打的；空的＝主砲
 
 var combat: Combat
 var fx: Fx
@@ -91,7 +92,7 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 	if body.has_meta("part"):
 		var part: Part = body.get_meta("part")
 		if s.ally:
-			s.ally.armour.struck(s.ally, part, at, n)
+			s.ally.armour.struck(s, part, at, n)
 			return
 		var live := part.unit.alive
 		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.mine, s.src, s.he > 0.0 and not s.burst)
@@ -103,15 +104,25 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 			combat.splash(part.unit, at, s.he_radius, s.he, part, s.src)
 			Impact.shell(fx, at, s.tier)
 	elif body.has_meta("prop"):
+		var tank: AlliedTank = combat.map.prop_info[int(body.get_meta("prop"))].get("tank")
+		if tank and tank.alive():            # 友軍戰車：穿深比裝甲，和打座機一樣算
+			if s.ally:                       # 自己人開上來擋住了：只有火花
+				Impact.stopped(fx, at, n, s.tier, Color(0.33, 0.34, 0.25), false)
+				return
+			tank.armour.hurt(tank, s.pen, s.dmg, n, s.d, at, s.big)
+			if s.burst:
+				_burst(s, at)
+			return
 		combat.hit_prop(int(body.get_meta("prop")), at, s.dmg, s.big, false, s.d)
 		if s.burst:
 			_burst(s, at)
 
-## 榴彈爆炸：和曲射彈落地同一種爆炸，附近的座機部位都會受傷。skip＝已經被貫穿的部位，不重複算
+## 榴彈爆炸：和曲射彈落地同一種爆炸，附近的座機部位、友軍戰車都會受傷。skip＝已經被貫穿的部位，不重複算
 func _burst(s: Shot, at: Vector3, skip: Part = null) -> void:
 	Impact.blast(fx, at, s.he_radius, false)
 	if combat.player and combat.player.alive:
 		combat.splash(combat.player, at, s.he_radius, s.he, skip, s.src)
+	combat.blast_allies(at, s.he_radius, s.he)
 
 func _ground(s: Shot) -> void:
 	Gunfire.ground(fx, s.p, s.d, s.tier)

@@ -46,6 +46,10 @@ func _draw() -> void:
 				draw_circle(at.call(e.pos.x, e.pos.z), maxf(1.5, u * 0.14), Color(0.96, 0.27, 0.2))
 			if combat.tagged(e):
 				draw_arc(at.call(e.pos.x, e.pos.z), maxf(2.5, u * 0.24), 0, TAU, 16, Color(0.95, 0.78, 0.35), maxf(1.0, u * 0.07))
+	if combat.ai and combat.ai.armour:           # 友軍戰車：綠點
+		for t: AlliedTank in combat.ai.armour.tanks:
+			if t.ashore():
+				draw_circle(at.call(t.position.x, t.position.z), maxf(1.5, u * 0.16), Pointers.FRIEND)
 	if hud.mission:
 		for ob in hud.mission.objectives:
 			for spot in ob.spots:

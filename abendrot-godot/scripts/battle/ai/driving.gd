@@ -99,7 +99,7 @@ func _truck(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> bool:
 	var m := b.mem
 	if m.is_empty():
 		m.merge({"home": u.pos, "to": Vector3.INF, "wait": randf_range(3.0, 8.0), "clip": b.clip})
-	var fighting := b.squad.fighting and d <= float(b.spec.get("rng", 110.0)) + 15.0
+	var fighting := b.hot() and d <= float(b.spec.get("rng", 110.0)) + 15.0
 	var pick := false
 	if fighting:
 		if b.clip > int(m.clip) and int(m.clip) >= 0:      # 彈夾剛換新＝剛打完一夾
@@ -200,7 +200,7 @@ func _observe(u: Unit, b: EnemyAI.Brain, dt: float, d: float) -> bool:
 ## 火箭車快裝填好、有人回報座標、座機在射程內：該停車對準了（不然倒車卡到樹籬去繞路的時候，會一路背對著目標開走，整輪不打）
 func _laying(u: Unit, b: EnemyAI.Brain, d: float) -> bool:
 	var s := b.spec
-	return str(s.get("mode", "")) == "rock" and (b.salvo > 0 or b.cooldown < 4.0) and Spec.in_reach(s, d) and ai.reported() and Spec.armed(u, b.reserve)
+	return str(s.get("mode", "")) == "rock" and (b.salvo > 0 or b.cooldown < 4.0) and Spec.in_reach(s, d) and (ai.prey.spotted(b.foe) if b.foe else ai.reported()) and Spec.armed(u, b.reserve)
 
 ## 機動載具：保持距離、邊走邊打
 func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) -> void:
@@ -209,7 +209,7 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 	var engine_ok := not u.parts.has("eng") or (u.parts["eng"] as Part).alive
 	var mode := str(s.get("mode", ""))
 	var settled := mode == "obs" and _observe(u, b, dt, d)      # 觀測車放下支腳、升著梯子的時候不能開
-	var go := u.mobile and engine_ok and b.squad.fighting and not settled
+	var go := u.mobile and engine_ok and b.hot() and not settled
 	var want := Vector3.ZERO
 	var speed := 0.0
 	if RoadMarch.on(b.squad) and b.squad.fighting:      # 行軍途中接敵
@@ -222,7 +222,7 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 	var lay := go and _laying(u, b, d)
 	if lay:
 		b.detour = Vector3.INF
-	var special := _special_goal(u, b, d) if go and not lay else Vector3.INF
+	var special := _special_goal(u, b, d) if go and not lay and b.foe == null else (b.detour if go and not lay else Vector3.INF)      # 誘敵、包抄是對付座機的，打友軍時只有繞路
 	if lay:                               # 火箭車：停下來把車頭對準，齊射完再走
 		var before := u.yaw
 		u.yaw = rotate_toward(u.yaw, u.yaw + float(b.mem.turn) if b.mem.has("turn") else bearing, 0.5 * dt)      # 發射框對準落點還差多少（gunnery.gd 量的，算進坡度與提前量）
@@ -246,7 +246,8 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 		var v := float(s.get("v", 3.0)) * (0.7 if ai.fuel_short else 1.0)
 		if u.data.get("fod", false):   # 輕型：邊繞邊接近
 			speed = v
-			want = Vector3((player.pos.x - u.pos.x) / d * k + (player.pos.z - u.pos.z) / d * b.weave * 0.7, 0, (player.pos.z - u.pos.z) / d * k - (player.pos.x - u.pos.x) / d * b.weave * 0.7).normalized() * speed
+			var to := (ai.prey.at(b) - u.pos) / d
+			want = Vector3(to.x * k + to.z * b.weave * 0.7, 0, to.z * k - to.x * b.weave * 0.7).normalized() * speed
 			if u.vel.length() > 0.5:
 				u.yaw = rotate_toward(u.yaw, atan2(u.vel.x, u.vel.z), 2.4 * dt)
 		else:                          # 車體要先轉向目標才走得快；太近就倒車
@@ -260,7 +261,7 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 			speed = absf(f)
 			if speed > 1.0 and randf() < dt * 6.0:
 				ai.fx.dust(u.pos - Vector3(sin(u.yaw), 0, cos(u.yaw)) * 1.5, 2, 0.8)
-	elif u.mobile and engine_ok and not b.squad.fighting and not settled:
+	elif u.mobile and engine_ok and not b.hot() and not settled:
 		want = RoadMarch.step(u, b, dt, float(s.get("v", 3.0)) * (0.7 if ai.fuel_short else 1.0)) if RoadMarch.on(b.squad) else _patrol(u, b, dt)       # 行軍，或平時沿小隊的路線巡邏
 		speed = want.length()
 	b.wants = speed
@@ -282,20 +283,20 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 	ai.gunnery._emplacement(u, b, dt, d, bearing)
 	# 車體機槍：28 公尺內另外掃射
 	var mg: Part = u.parts.get("mg")
-	if mg and mg.alive and mode != "mg" and b.squad.fighting and d < 28.0 and b.muzzle2:
+	if mg and mg.alive and mode != "mg" and b.hot() and d < 28.0 and b.muzzle2:
 		b.hull_mg -= dt
 		if b.hull_mg < 0.0 and absf(angle_difference(u.yaw, bearing)) < 0.6:
 			b.hull_mg_tick -= dt
 			if b.hull_mg_tick <= 0.0:
 				b.hull_mg_tick = 0.11
 				var m := b.muzzle2.global_position
-				ai.shots.fire(u, m, player.hull().center(), 0.045, 60.0, 26.0, 1.8)
+				ai.shots.fire(u, m, ai.prey.center(b), 0.045, 60.0, 26.0, 1.8)
 				Sound.i.gatling(m, false)
 			if b.hull_mg < -1.0:
 				b.hull_mg = randf_range(2.5, 4.5)
 	# 車體副砲（墓碑 7.5 公分短砲）：獨立裝填與開火（照舊版 game.js）
 	var sc: Variant = s.get("sec")
-	if sc is Dictionary and b.muzzle_h and b.squad.fighting and not ai.is_safe() and d < float(sc.rng):
+	if sc is Dictionary and b.muzzle_h and b.hot() and (b.foe or not ai.is_safe()) and d < float(sc.rng):
 		var sp_part: Part = u.parts.get(str(sc.part))
 		if sp_part and sp_part.alive:
 			if b.sec_cd < 0.0:
@@ -303,11 +304,11 @@ func _vehicle(u: Unit, b: EnemyAI.Brain, dt: float, d: float, bearing: float) ->
 			b.sec_cd -= dt
 			if b.sec_cd <= 0.0 and absf(angle_difference(u.yaw, bearing)) < float(sc.arc):
 				var m := b.muzzle_h.global_position
-				var tp := player.hull().center()
+				var tp := ai.prey.center(b)
 				var eye := ai.gunnery._eye(u, b)
 				ai.shots.fire(u, m, tp, float(sc.sp) * ai.gunnery._smoke(u) * (1.0 if eye else 2.0), float(sc.spd), float(sc.pen), float(sc.dmg), true)
 				Gunfire.sound(m, Gunfire.tier(float(sc.dmg), true))
-				if d < 50.0:
+				if u.pos.distance_to(player.pos) < 50.0:
 					ai.combat.shaken.emit(0.1)
 				b.sec_cd = float(sc.cd) * ai.gunnery._feed(u)
 

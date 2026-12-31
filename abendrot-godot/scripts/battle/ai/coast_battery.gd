@@ -17,6 +17,7 @@ const FRESH := 0.8                # 遠處的砲幾幀才算一次（enemy_ai.gd
 
 var ai: EnemyAI
 var salvos := 0                   # 齊射過幾次
+
 var pace := 1.0                   # 這一輪大家共用的裝填長短，下一輪才會同時裝好
 var lost := {}                    # 已經打掉的設施（theater.gd 設定）
 var _store := {}                  # 砲 → 供彈給它的彈藥庫

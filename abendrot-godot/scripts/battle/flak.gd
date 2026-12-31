@@ -22,6 +22,8 @@ func ready(u: Unit) -> bool:
 	var b := combat.ai.brain(u)
 	if b == null or not Spec.armed(u, b.reserve):
 		return false
+	if b.foe:                              # 正在打友軍戰車（ai/prey.gd）
+		return false
 	return not (b.squad.fighting and combat.player.alive and u.pos.distance_to(combat.player.pos) < float(b.spec.get("rng", 100.0)))
 
 ## 射程內的防空砲追著這架飛機打。plane 要有 hp；at 是位置、vel 是速度

@@ -19,7 +19,6 @@ var gap := 0.0                   # 船頭離靠岸點還有幾公尺
 var state := "in"                # in 開進來、drop 放跳板、unload 推補給、wait 等、back 倒退、turn 掉頭、away 離開、adrift 失去動力、wreck 殘骸、sink 下沉
 var burning := false
 var done := false                # 開遠了，可以丟掉
-var hit_at := -1.0               # 離岸多遠時中彈（負的＝不會）
 var _t := 0.0
 var _clock := randf() * 20.0     # 搖晃的相位，每艘不同
 var _v := 0.0                    # 往船頭方向的速度
@@ -111,8 +110,6 @@ func step(dt: float) -> void:
 		"in":
 			_v = CraftRun.speed(gap)
 			gap -= _v * dt
-			if gap < hit_at:
-				strike()
 			if gap <= 0.0:
 				gap = 0.0
 				_aground("drop")

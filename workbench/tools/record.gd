@@ -994,6 +994,80 @@ func do_ashore() -> void:
 		_film_tank(tank, i / 30.0)
 		await process_frame
 
+## 友軍戰車真的在打仗（battle/allied_armour.gd）：敵人會還手。分幾段錄（allies_1、allies_2…），pack_look.py 照 looks.json 的順序接起來，中間空等的不畫。
+## 前三段跟著機槍正在掃雜魚的戰車，第四段是離開灘頭的，後三段是已經開到崖頂上的（MapGeo 的 z）
+const ALLIES := [["mg", 6.0], ["mg", 6.0], ["mg", 6.0], ["push", 6.0], ["inland", 8.0], ["inland", 8.0], ["inland", 8.0]]
+const INLAND := -700.0
+func do_allies() -> void:
+	_clear()
+	await wait(20)
+	var spot: Dictionary = bt.map.info.dz[int(OS.get_environment("DZ")) if OS.has_environment("DZ") else 1]
+	bt.landing.start(float(spot.p[0]), str(spot.n))
+	await wait(5)
+	bt.landing.skip()
+	bt.ai.set_process(true)
+	var seen: Array[AlliedTank] = []
+	for i in ALLIES.size():
+		RenderingServer.render_loop_enabled = false            # 等戲的時候不畫（要配 --fixed-fps）
+		if ALLIES[i][0] == "inland" and ALLIES[i - 1][0] != "inland":
+			_beach_done()
+		var k: AlliedTank = null
+		var waited := 0
+		while k == null and waited < 150 * 30:
+			await process_frame
+			waited += 1
+			_keep_up()
+			var pool: Array = bt.armour.tanks.filter(func(x: AlliedTank) -> bool: return x.ashore() and (_sweeping(x) if ALLIES[i][0] == "mg" else x.pushing and x.speed > 1.0 and (ALLIES[i][0] == "push" or x.position.z > INLAND)))
+			var fresh := pool.filter(func(x: AlliedTank) -> bool: return not seen.has(x))
+			if not fresh.is_empty(): k = fresh[0]
+			elif not pool.is_empty() and waited > 8 * 30: k = pool[0]
+		if k == null:
+			print("［等不到］第 %d 段" % (i + 1))
+			continue
+		seen.append(k)
+		if i == 2: seen.clear()
+		RenderingServer.render_loop_enabled = true
+		bt.hud.visible = false
+		_roll("allies_%d" % (i + 1))
+		var face := _facing_of(k)
+		for f in int(ALLIES[i][1] * 30.0):
+			if not is_instance_valid(k): break
+			face = lerp_angle(face, _facing_of(k), 0.03)
+			var ahead := Vector3(sin(face), 0, cos(face))
+			var side := Vector3(ahead.z, 0, -ahead.x)
+			var from := k.global_position - ahead * (8.5 if ALLIES[i][0] == "mg" else 13.0) + side * 4.5 + Vector3(0, 4.6 if ALLIES[i][0] == "mg" else 7.5, 0)
+			from.y = maxf(from.y, Gfx.height(from.x, from.z) + 2.0)
+			_film(from, k.global_position + ahead * 9.0 + Vector3(0, 1.6, 0), 50.0)
+			_keep_up()
+			await process_frame
+		_cut()
+	RenderingServer.render_loop_enabled = true
+
+## 灘頭砲廓群是離得最近的任務目標，沒拆掉之前戰車會留在灘頭打它：當作座機已經拆掉了
+func _beach_done() -> void:
+	for ob: Mission.Objective in bt.mission.objectives:
+		var them: Array = bt.combat.units.filter(func(u: Unit) -> bool: return u.alive and bt.mission._counts(u, ob, bt.ai))
+		if not them.is_empty() and them.all(func(u: Unit) -> bool: return u.pos.z < MapGeo.beach_back):
+			for u: Unit in them:
+				bt.combat.break_part(u.hull(), Vector3.FORWARD, true)
+	bt.mission.refresh(bt.combat.units, bt.ai)
+
+## 座機在旁邊看，不搶戲；戰車補滿，免得等戲的時候被打光
+func _keep_up() -> void:
+	bt.ai.grace = 1e9
+	for k: AlliedTank in bt.armour.tanks:
+		if k._prop >= 0: bt.map.prop_info[k._prop].hp = 1e6
+
+func _sweeping(k: AlliedTank) -> bool:
+	return k.guns.any(func(g: AlliedMg) -> bool: return g.target != null and is_instance_valid(g.target) and g.target.alive and g.rounds > 0 and g._part != null and g._part.armor <= g.spec.pen and g.target.pos.distance_to(k.position) < 60.0)
+
+## 鏡頭朝哪邊看：正在打的雜魚那邊，沒有就看車頭
+func _facing_of(k: AlliedTank) -> float:
+	for g: AlliedMg in k.guns:
+		if g.target != null and is_instance_valid(g.target) and g.target.alive:
+			return atan2(g.target.pos.x - k.position.x, g.target.pos.z - k.position.z)
+	return k.yaw
+
 ## 登陸艇的船員（world/people.gd 的 2D 人物）：一艘船往灘頭開，鏡頭繞著船尾轉一圈，由低到高再拉遠
 func do_crew() -> void:
 	_clear()

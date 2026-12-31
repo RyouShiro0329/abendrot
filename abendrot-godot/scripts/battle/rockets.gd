@@ -159,6 +159,8 @@ func _explode(s: Shell, at: Vector3, from_player: bool) -> void:
 	for u in targets:
 		if is_instance_valid(u) and u.alive and u.pos.distance_to(at) < 16.0:
 			s.landed = combat.splash(u, at, radius, damage, null, s.src) > 0.0 or s.landed
+	if not from_player:
+		combat.blast_allies(at, radius, damage)
 	if from_player and s.landed:
 		combat.stats.landed(s.src)
 

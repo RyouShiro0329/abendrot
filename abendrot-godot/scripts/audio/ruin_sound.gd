@@ -14,7 +14,10 @@ const GAIN := 1.5                    # 整體音量：和主人 2026-12-29 在�
 const SHOWER := 0.05                 # 只播一次的：落地累積到這麼多才開始，不會被最先掉下來的一小塊提早觸發
 const BREATH := 0.45                 # 只播一次的：最後一處炸開之後，最久這麼多秒就要接上落石聲，中間不能沒聲音
 const POUR := 0.3                    # 只播一次的：剛落地的碎塊，這麼多秒之內都算「正在落」
-const FULL := 0.35                   # 「正在落」的占整棟這麼多，就開到最大聲
+const FULL := 0.5                    # 「正在落」的占整棟這麼多，就開到最大聲
+const AIRBORNE := 0.3                # 只播一次的：碎塊還在空中、沒有東西落地時的音量占多少
+const LIFT := 0.6                    # 只播一次的：錄音自己越後面越小聲，放過 WANE 秒之後每秒補回這麼多。不補的話，主體晚一點才砸地的那幾次，開到最大也蓋不過前面的零星碎塊，聽起來整體早 0.3 秒
+const WANE := 0.4
 const RISE := 3.0                    # 音量每秒最多變多少
 const SPEED := 4.0                   # 整棟平均每秒動這麼多公尺，磨動聲就開到最大
 
@@ -28,6 +31,7 @@ var _done := false
 var _pace := 0.0                     # 大於 0＝整段只播一次，用這麼快的速度放：碎塊掉得越久放得越慢，2.4 秒的錄音才蓋得滿
 var _level := 0.25                   # 只播一次的：現在多大聲（0～1）。先掉下來的零星幾塊小聲，大片落地時最大聲，之後跟著還在動的碎塊變小
 var _pour := 0.0                     # 只播一次的：剛落地的碎塊占整棟多少
+var _ran := 0.0                      # 只播一次的：錄音放到第幾秒
 var _calm := INF                     # 只播一次的：再過幾秒一定要接上落石聲
 
 func _init(mass: float, pace := 0.0) -> void:
@@ -59,8 +63,9 @@ func step(at: Vector3, moving: float, dt: float) -> void:
 			_pour = _pour * exp(-dt / POUR) + _hit / _mass
 			_hit = 0.0
 			var falling := sqrt(clampf(moving / _mass / SPEED, 0.0, 1.0))
-			_level = move_toward(_level, clampf(sqrt(_pour / FULL), 0.5 * falling, minf(1.0, 1.6 * falling)), RISE * dt)
-			Sound.i.level(_takes[0], GAIN * _level, at)
+			_level = move_toward(_level, clampf(sqrt(_pour / FULL), AIRBORNE * falling, minf(1.0, 1.6 * falling)), RISE * dt)
+			_ran += dt * _pace
+			Sound.i.level(_takes[0], GAIN * _level * (1.0 + LIFT * maxf(0.0, _ran - WANE)), at)
 		return
 	_wait -= dt
 	var k := sqrt(clampf(moving / _mass / SPEED, 0.0, 1.0))
