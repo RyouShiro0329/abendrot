@@ -5,6 +5,7 @@
 等著挑的：
 
 - **搶灘開場的語音**（德文）：不是錄音，也不是照哪個真人的聲音做的。五組都是 Qwen3-TTS 1.7B（Apache 2.0）念的虛構聲線，再加上無線電的窄頻與沙沙聲。丙、丁、戊用 VoiceDesign（https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign ）照 `cand/voice/plan.json` 的文字描述設計；甲、乙是第一輪設計好的聲線，用 Base（https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base ）拿 `cand/voice/` 裡第一輪的錄音當範本，念新的稿子。 丙、丁、戊念出來的試聽稿也留在 `cand/voice/`（`c_`、`d_`、`e_` 開頭，艦隊司令、槍砲官、羅德尼號、觀測員各一檔），選中的話拿它當範本念正式稿，才會是同一個人。
+- **噴火長機「目視敵機！就在右邊！」**（英國腔，2026-12-31）：主人說上一版很像機器人（那是把羅德尼號艦長的聲音共鳴調高做的）。三個候選的範本由 Kokoro-82M（Apache 2.0）的合成男聲產生，不是真人錄音：甲 `gb_daniel@pilot.ogg`、乙 `gb_daniel+fable@pilot.ogg`、丙 `gb_lewis+am_liam@pilot.ogg`（兩個聲音各半混出來的），再由 Qwen3-TTS 1.7B（Apache 2.0）照範本念台詞。遊戲裡先放丙。選定之後，`plan.json` 裡 `gb.n` 的舊 `pilot`、沒選上的兩組和範本一起刪掉。
 
 已定案的：
 
