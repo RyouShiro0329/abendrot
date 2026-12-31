@@ -7,7 +7,7 @@ const PROP := 45.0               # 螺旋槳，每秒幾弧度
 const FAN := 30.0                # 大黃蜂的推進風扇
 const ROTOR := [20.0, -20.0]     # 鬼臉天蛾：上下兩組旋翼反向轉，扭力才會互相抵消
 const BLADE := [24.0, -24.0]     # 大黃蜂：左右兩組，一樣反向
-const QUAD := [60.0, -60.0, -60.0, 60.0]      # 蚊子：四旋翼，對角同向、相鄰反向，扭力互相抵消
+const QUAD := [60.0, -60.0, -60.0, 60.0]      # Mücke：四旋翼，對角同向、相鄰反向，扭力互相抵消
 
 static func spin(u: Unit, dt: float, power := 1.0) -> void:
 	if power < 0.01:
@@ -20,7 +20,7 @@ static func spin(u: Unit, dt: float, power := 1.0) -> void:
 		var n := _node(u, path)
 		if n:                            # 打掉的那一具已經不在了
 			n.rotation.z += PROP * power * dt
-	var quad: Array = u.data.get("props", [])            # 蚊子：四具朝天的旋翼
+	var quad: Array = u.data.get("props", [])            # Mücke：四具朝天的旋翼
 	for i in quad.size():
 		var n := _node(u, quad[i])
 		if n:
