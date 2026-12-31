@@ -53,6 +53,7 @@
   ["俾斯麥號觀測員", "遠彈！該死！", "Weit! Verdammt!", "form", "前句是 1939 年德國艦隊年鑑；後句是一般的粗話"],
   ["俾斯麥號槍砲官", "減一百！馬上就中！", "Eins zurück! Das haben wir gleich!", "form", "前句是德弗林格號槍砲官哈瑟回憶日德蘭海戰；後句是一般口語"]]},
  {"h": "空戰", "lang": "en-GB", "lines": [
+  ["羅德尼號瞭望", "右舷警報！俯衝轟炸機，還有戰鬥機護航！", "Alarm starboard! Dive-bombers, with fighters above them!", "form", "Alarm 加左右舷是 1945 年皇家海軍砲術手冊的口令；後半句是照畫面編的，只講看到什麼"],
   ["噴火長機", "目視敵機！就在右邊！", "Tally-ho! Bandits just to our right!", "real", "英國空軍中隊長格利德 1942 年回憶，原句後面還有叫大家排成縱隊"]]},
  {"h": "岸砲還擊", "lang": "en-US", "lines": [
   ["內華達號瞭望", "砲口火光！他們還手了！", "Gun flashes! They're shooting back!", "form", "前半出自驅逐艦 Doyle、Carmick 號 1944 年 6 月 6 日戰報；後半是一般口語"],

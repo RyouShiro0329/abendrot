@@ -121,6 +121,14 @@
    "tally": {
     "en": "Tally-ho! Bandits just to our right!"
    }
+  },
+  "rair": {
+   "_1": {
+    "en": "Starboard lookout. All clear astern."
+   },
+   "alarm": {
+    "en": "Alarm starboard! Dive-bombers, with fighters above them!"
+   }
   }
  },
  "speaks": {
@@ -153,7 +161,8 @@
   "rcapb": "gb",
   "rgunb": "gb",
   "ngunb": "us",
-  "pilot": "gb"
+  "pilot": "gb",
+  "rair": "gb"
  },
  "cap": {
   "gun": 300,
@@ -171,7 +180,8 @@
   "rcapb": 110,
   "rgunb": 110,
   "ngunb": 110,
-  "pilot": 140
+  "pilot": 140,
+  "rair": 140
  },
  "voice": {
   "de": {
@@ -276,6 +286,10 @@
       1.22,
       125
      ]
+    },
+    "rair": {
+     "as": "rlook",
+     "who": "羅德尼號瞭望，發現敵機那一句"
     }
    }
   },
@@ -327,7 +341,8 @@
     "rspot": 1,
     "rcapb": 1,
     "rgunb": 1,
-    "pilot": 1
+    "pilot": 1,
+    "rair": 3
    }
   },
   "us": {
@@ -427,6 +442,12 @@
    "bismarck",
    "俾斯麥號槍砲官",
    "減一百！馬上就中！"
+  ],
+  [
+   "alarm",
+   "rodney",
+   "羅德尼號瞭望",
+   "右舷警報！俯衝轟炸機，還有戰鬥機護航！"
   ],
   [
    "tally",

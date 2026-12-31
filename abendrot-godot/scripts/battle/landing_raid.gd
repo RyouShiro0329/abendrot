@@ -1,41 +1,40 @@
 class_name LandingRaid
 extends Node3D
-## 搶灘過場裡的空戰：五架噴火對五架渡鴉，鏡頭抬起來的時候已經在船隊上空纏鬥，沒有人進場、退場（主人 2026-12-31：「我希望空中纏鬥可以是五台vs五台　最後戰機進場也不需要　就讓他們各自在空中纏鬥就好了」）。
-## 其中一架渡鴉被咬著往下俯衝，從登陸艇頭上掃射過去，被後面那架噴火打掉引擎、斷了一邊機翼，栽進海裡（同一天稍早：「應該要安排一下敵人飛機來攻擊登陸艇　然後被噴火戰鬥機打下來」）；另外四對各打各的，一直打到交還操作。
+## 搶灘過場裡的空戰，順序是主人 2026-12-31 排的：「我覺得可以加一段是敵人戰鬥機聯隊護航要來俯衝轟炸的飛機　然後軍艦發現了然後我方戰鬥機聯隊去攔截他們　然後開始纏鬥」
+## （之前一抬頭就已經打成一團：「少一個過度突然就打起來了」）。
+##   座機開機，背後遠遠的天上飛來一群小點 → 羅德尼號的瞭望喊「右舷警報」，座機轉頭 → 鏡頭升起來：三架禿鷲（俯衝轟炸機），五架渡鴉護航 → 五架噴火從鏡頭頭上飛過去迎上，對頭開火
+##   → 五對五纏鬥。三架禿鷲：一架當場被打下來，一架丟掉炸彈逃走，帶頭的闖過來俯衝，炸彈落在登陸艇旁邊，被咬在後面的噴火打掉引擎、斷了一邊機翼，栽進海裡
+##   （同一天稍早：「應該要安排一下敵人飛機來攻擊登陸艇　然後被噴火戰鬥機打下來」）；戰鬥機各打各的，一直打到交還操作（「我希望空中纏鬥可以是五台vs五台　就讓他們各自在空中纏鬥就好了」）。
 ## 史實：登陸日早上，第 26 戰鬥機聯隊的普里勒和僚機以十幾公尺的高度掃射劍灘一趟；噴火中隊整天在灘頭上空低空巡邏，擊落了好幾架飛過來的德軍轟炸機。出處在 docs/HISTORY_SOURCES.md。
 ## 只有畫面和聲音，不是場上的單位：不會打到座機，船也不會沉，不算戰果。
-## 飛機照航線飛：機頭順著航跡，壓坡度照向心力算（升力要同時托住重量、把飛機拉過彎，所以機背朝著「加速度＋重力」的方向）。
-## 衝到鏡頭前面的那一對用完整模型，每個部位一個節點；一百公尺外的四對用減過面的（tools/bake_far_planes.gd），同一種一次畫完。
+## 這裡管演什麼，每一架飛哪裡在 battle/landing_flight.gd。
+## 衝到鏡頭前面的那一對（帶頭的禿鷲、咬它的噴火長機）用完整模型，每個部位一個節點；其他的用減過面的（tools/bake_far_planes.gd），同一種一次畫完。
 
-const SHOWN := ["raid", "chase", "battery", "well", "shore", "bow", "walk", "follow", "hand"]      # 哪些鏡頭裡有飛機。戰艦近景沒有：戰艦是縮小的，旁邊不能有照實際大小畫的東西
-const FOE := "mob_rb"
-const BIG := 1.45                # 渡鴉放大：戰場上的模型翼展只有 7.5 公尺（和座機的比例配的），旁邊的噴火是照實際的 11.2 公尺畫，不放大看起來像玩具
-const PIVOT := Vector3(0, 1.0, 0)        # 渡鴉的模型原點在肚子底下，繞著機身中間轉才對
-const G := 9.8
-## 低空那一對的航線：[第幾秒, 在哪裡]。0 秒＝鏡頭抬起來的那一刻，原點是那時座機那艘船的中心，+z 朝岸上、+x 是看著海的右邊；中間用平滑的曲線接起來。
-## 渡鴉飛這一條，斷翼之後就往下掉；噴火晚 LAG 秒跟著飛同一條，打完順著拉起來回到海上
-const ROUTE := [[-4.0, Vector3(-10, 84, -447)], [-2.0, Vector3(-40, 85, -331)], [-1.0, Vector3(-46, 85, -272)], [0.0, Vector3(-36, 84, -214)], [1.0, Vector3(-14, 80, -160)], [1.8, Vector3(16, 73, -123)], [2.6, Vector3(34, 61, -82)],
-	[3.3, Vector3(26, 47, -43)], [4.0, Vector3(-2, 33, -12)], [4.65, Vector3(-32, 20, 19)], [5.2, Vector3(-58, 15, 43)], [5.7, Vector3(-90, 17, 56)], [6.2, Vector3(-123, 22, 61)], [6.8, Vector3(-162, 31, 55)],
-	[7.6, Vector3(-206, 46, 26)], [8.6, Vector3(-236, 64, -26)], [9.8, Vector3(-232, 78, -96)], [11.0, Vector3(-186, 84, -150)], [12.2, Vector3(-120, 86, -180)]]
-const LAG := 0.62
-const HIGHER := Vector3(0, 2.0, 0)       # 噴火比渡鴉的航線高一點，不會吃到它的尾流
-const REJOIN := 12.0             # 打完那一架，從這一秒開始在船隊上空盤旋（這時鏡頭看著岸上）
-const ORBIT := [Vector3(0, 60, -96), Vector3(52, 4, 0), Vector3(0, 6, 40), 1.1, 0.0, 1]
-## 另外四對在上空繞著打：[噴火咬渡鴉還是反過來, 前後差幾秒, 航線]。航線＝[中心, 橫的半軸, 直的半軸, 每秒轉幾弧度, 從哪裡開始, 1 繞圈／2 八字]
-const DUELS := [
-	[true, 0.80, [Vector3(-90, 70, -130), Vector3(46, 8, 6), Vector3(4, 18, 40), 1.18, 3.4, 1]],
-	[false, 0.85, [Vector3(89, 79, -127), Vector3(44, -10, 8), Vector3(-6, 18, -42), 1.20, 4.81, 1]],
-	[true, 0.95, [Vector3(0, 133, -158), Vector3(54, 6, 0), Vector3(0, -14, 42), 1.06, 3.48, 1]],
-	[false, 0.80, [Vector3(21, 52, -258), Vector3(96, 0, 0), Vector3(0, 9, 33), 0.60, 1.21, 2]],
-]
-const TURNS := [2.3, 0.8]        # 那四對：每隔幾秒咬上一次、每次打幾秒
-const STRAFE := Vector2(3.2, 4.75)        # 渡鴉從第幾秒掃射到第幾秒
-const GAP := 0.13                # 渡鴉幾秒一發：兩門 3.7 公分砲輪流打
-const TRACK := Vector2(-72.0, 30.0)      # 彈著從船後面多遠一路掃到船前面多遠
-const WIDE := 2.6                # 彈著左右散多開
-const SHELL := 230.0             # 渡鴉的曳光彈每秒幾公尺（畫面上的）
+const SHOWN := ["eye", "inbound", "raid", "chase", "battery", "well", "shore", "bow", "walk", "follow", "hand"]      # 哪些鏡頭裡有飛機。戰艦近景沒有：戰艦是縮小的，旁邊不能有照實際大小畫的東西
+const ESCORT := "mob_rb"
+const BOMBER := "geier"
+const BIG := 1.45                # 敵機放大：戰場上的渡鴉翼展只有 7.5 公尺（和座機的比例配的），旁邊的噴火是照實際的 11.2 公尺畫，不放大看起來像玩具
+const PIVOT := {"mob_rb": Vector3(0, 1.0, 0), "geier": Vector3(0, 30.35, 0)}        # 模型的原點不在機身上，繞著機身中間轉才對
+const MIDDLE := Vector3(0, 66, -150)     # 整片空戰的中心
+const G := LandingFlight.G
+## 纏鬥的五組：[第幾架噴火, 第幾架渡鴉, 是不是噴火在追]。最後兩架渡鴉一起追同一架噴火，噴火長機去咬帶頭的禿鷲
+const DUELS := [[1, 0, true], [4, 1, false], [3, 2, true], [2, 3, false], [2, 4, false]]
+const TURNS := [2.3, 0.8]        # 每隔幾秒咬上一次、每次打幾秒
+const OPEN := 0.5                # 散開之後第幾秒開始咬
+const AIMED := 0.6               # 機頭離目標多少弧度以內才開火
+const CHARGE := Vector2(-1.45, -0.6)     # 對頭開火
+const LOST := -0.75              # 第二架禿鷲在這時候被打中
+const RELEASE := 3.7             # 帶頭的禿鷲投彈
+const FUSE := 1.25               # 炸彈落幾秒
+const MISS := Vector3(-11.5, 0, 5.0)     # 落在登陸艇旁邊多遠（往外海看是 +x）
+const PLUME := 1.05              # 水柱多大
+const RACK := 3.0                # 兩枚炸彈離中間多遠
+const DITCH := 0.25              # 第三架丟掉炸彈逃走
+const CLOSE_BY := -1.1           # 在這之前噴火編隊從鏡頭旁邊飛過，用完整模型
+const FLAMES := Vector3(0, 0.3, -1.6)    # 引擎在機身後半
 const BURSTS := [Vector2(2.7, 3.3), Vector2(4.2, 5.55)]        # 低空那架噴火開火的時間：第一次沒打中，第二次打下來
 const RATE := 0.05
+const GAP := 0.13                # 渡鴉幾秒一發：兩門 3.7 公分砲輪流打
 const HIT := 4.85                # 第一發打中
 const FLAME := 5.1               # 引擎起火
 const SNAP := 5.5                # 機翼斷掉，從這裡開始往下栽
@@ -55,76 +54,93 @@ const AHEAD := 0.05              # 鏡頭搖過去會慢一點點，所以看飛
 
 class Flyer:
 	var curve := Callable()      # 第幾秒在哪裡（空戰的座標）
+	var flight: LandingFlight    # 自己的航線（留著，不然 curve 會失效）；共用同一條的沒有
 	var at := Transform3D()      # 現在的位置與姿勢
 	var vel := Vector3.ZERO
-	var foe := false
 	var muzzles: Array[Vector3] = []
 	var node: Node3D             # 只有低空那一對有自己的節點，其他的合起來畫
 	var prop: Node3D
-	var wings := {}              # 渡鴉的左右機翼：掉的時候要拿下來
+	var wings := {}              # 帶頭那架禿鷲的左右機翼：掉的時候要拿下來
 
 var landing: Landing
-var clock := 0.0                 # 空戰演了幾秒（鏡頭抬起來是 0，在那之前就已經在打了）
-var down := -1.0                 # 掉進海裡之後幾秒（負的＝還沒）
-var splashed := 0                # 打在水裡、船上幾發（測試用）
-var struck := 0
-var hits := 0                    # 噴火打中幾發
+var clock := 0.0                 # 空戰演了幾秒（散開、開始纏鬥的那個鏡頭是 0）
+var down := -1.0                 # 帶頭的禿鷲掉進海裡之後幾秒（負的＝還沒）
+var splashed := 0                # 炸彈落下幾枚、各落在哪裡（測試用）
+var bombed: Array[Vector3] = []
+var hits := 0                    # 噴火長機打中幾發
 var flashes := 0                 # 噴火的槍口閃了幾次
-var ravens: Array[Flyer] = []    # 第一架是低空那一對的
-var spits: Array[Flyer] = []
-var prey: CraftRun               # 渡鴉掃射的是哪一艘
+var bombers: Array[Flyer] = []   # 第一架是帶頭、會俯衝的那一架
+var ravens: Array[Flyer] = []
+var spits: Array[Flyer] = []     # 第一架是長機
+var prey: CraftRun               # 禿鷲炸的是哪一艘
+var lost := -1.0                 # 第二架禿鷲被打下來之後，掉進海裡幾秒（負的＝還沒）
 var _home := Vector3.INF         # 0 秒時座機那艘船的中心
 var _on := false
-var _next := 0.0                 # 渡鴉下一發
 var _reply := 0.0                # 船上的機槍下一發
-var _shot := 0.0                 # 低空那架噴火下一發
-var _volley: Array[float] = [0.0, 0.0, 0.0, 0.0]      # 另外四對，追的那一架下一發
+var _shot := 0.0                 # 噴火長機下一發
+var _volley: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]      # 另外五組，追的那一架下一發
+var _clash := 0.0                # 對頭開火，下一發
 var _tick := 0
 var _dt := 0.0                   # 這一幀多長：粒子第一次畫出來就已經走了一幀，跟著飛機的要從一幀之前的地方出發
-var _flying: Array[Array] = []   # 還在飛的砲彈：[幾秒後落下, 落點, 打中船]
+var _bombs: Node3D               # 帶頭那架掛的兩枚炸彈
+var _bombs_vel := Vector3.ZERO
 var _fall := Vector3.ZERO        # 被打掉之後的速度
+var _sink := Vector3.ZERO        # 第二架禿鷲被打掉之後的速度
 var _spin := 0.0
 var _wing: Node3D                # 斷掉的機翼
 var _wing_vel := Vector3.ZERO
 var _grave := Vector3.ZERO       # 掉在哪裡
 var _smoke := 0.0
-var _far := {}                   # 遠的那四對：哪一種零件 → 一次畫完的那一份
+var _far := {}                   # 遠的那些：哪一種零件 → 一次畫完的那一份
 
 func setup(owner: Landing) -> void:
 	landing = owner
 	visible = false
-	ravens.append(_raven(LandingRaid.along.bind(ROUTE)))
-	spits.append(_spitfire(func(t: float) -> Vector3: return LandingRaid.along(t - LAG, ROUTE) + HIGHER))
-	for d: Array in DUELS:
-		var pair: Array[Flyer] = []
-		for behind: float in [0.0, d[1]]:
-			var p := Flyer.new()
-			p.curve = func(t: float) -> Vector3: return LandingRaid.ring(t - behind, d[2])
-			pair.append(p)
-		var hunted: Flyer = pair[0]
-		var hunter: Flyer = pair[1]
-		var raven := hunted if d[0] else hunter
-		var spit := hunter if d[0] else hunted
-		raven.foe = true
-		raven.muzzles = ravens[0].muzzles
-		ravens.append(raven)
-		spits.append(spit)
+	bombers.append(_bomber(LandingFlight.along.bind(LandingFlight.ROUTE)))
+	bombers.append(_flyer(LandingFlight.inbound.bind(LandingFlight.BOMBERS[1])))
+	bombers.append(_flyer(LandingFlight.along.bind(LandingFlight.FLEE)))
+	for i in LandingFlight.PATROL.size():
+		var flight := LandingFlight.new(true, i)
+		spits.append(_spitfire(flight.at) if i == 0 else _flyer(flight.at))
+		spits[i].flight = flight
+	var unit: Unit = load("res://assets/units/%s.scn" % ESCORT).instantiate()
+	for i in LandingFlight.ESCORT.size():
+		var flight := LandingFlight.new(false, i)
+		ravens.append(_flyer(flight.at))
+		ravens[i].flight = flight
+		ravens[i].muzzles = _muzzles(unit)
 	var skin := ShaderMaterial.new()
 	skin.shader = Gfx.UNIT_SHADER
 	var ident := Gfx.ident_material(Gfx.next_obj(), 0.0)
 	var red := Gfx.ident_material(Gfx.next_obj(), 1.0)      # 敵人的紅框，和戰場上一樣
 	var whirl := Allies.whirling("spitfire")
-	var unit: Unit = load("res://assets/units/%s.scn" % FOE).instantiate()
-	var paint := Gfx.surface_material(unit.data.pal)
-	var blades: Array = LandingRaid.pieces(unit).filter(func(p: Array) -> bool: return p[0] == "prop")[0]
-	unit.free()
-	_far = {"spit": LandingArmada.crowd(self, load("res://assets/allies/spitfire_far.res"), skin, ident), "hub": LandingArmada.crowd(self, whirl[0], skin, ident), "disc": LandingArmada.crowd(self, whirl[1], null, null),
-		"raven": LandingArmada.crowd(self, load("res://assets/models/rb_far.res"), paint, red), "prop": LandingArmada.crowd(self, blades[1], paint, red), "nose": blades[2]}
+	_far = {"spit": LandingArmada.crowd(self, load("res://assets/allies/spitfire_far.res"), skin, ident), "hub": LandingArmada.crowd(self, whirl[0], skin, ident), "disc": LandingArmada.crowd(self, whirl[1], null, null)}
 	for k: String in _far:
-		if _far[k] is MultiMesh:
-			(_far[k] as MultiMesh).instance_count = DUELS.size()
+		(_far[k] as MultiMesh).instance_count = spits.size() - 1
+	_enemies(unit, "raven", ESCORT, "res://assets/far/rb_far.res", red, ravens.size())
+	unit.free()
+	unit = load("res://assets/units/%s.scn" % BOMBER).instantiate()
+	_enemies(unit, "bomber", BOMBER, "res://assets/far/b_far.res", red, 2)
+	unit.free()
 
-## 渡鴉的模型拆成一件一件：[部位, 網格, 在機身上的位置, 原本的節點]
+## 一種敵機的機身、螺旋槳（禿鷲還有炸彈）各一次畫完
+func _enemies(unit: Unit, key: String, kind: String, body: String, ident: Material, many: int) -> void:
+	var paint := Gfx.surface_material(unit.data.pal)
+	_far[key] = LandingArmada.crowd(self, load(body), paint, ident)
+	for p: Array in LandingRaid.pieces(unit):
+		if p[0] in ["prop", "bomb"]:
+			_far[key + "_" + p[0]] = LandingArmada.crowd(self, p[1], paint, ident)
+			_far[key + "_at_" + p[0]] = (p[2] as Vector3) - PIVOT[kind]
+	for k: String in _far:
+		if k.begins_with(key) and _far[k] is MultiMesh:
+			(_far[k] as MultiMesh).instance_count = many
+
+func _flyer(curve: Callable) -> Flyer:
+	var p := Flyer.new()
+	p.curve = curve
+	return p
+
+## 敵機的模型拆成一件一件：[部位, 網格, 在機身上的位置, 原本的節點]
 static func pieces(unit: Node3D) -> Array[Array]:
 	var out: Array[Array] = []
 	for mi: MeshInstance3D in unit.find_children("*", "MeshInstance3D", true, false):
@@ -135,48 +151,47 @@ static func pieces(unit: Node3D) -> Array[Array]:
 		while up != unit:
 			at += (up as Node3D).position
 			up = up.get_parent()
-		out.append([mi.mesh.resource_path.get_file().get_basename().trim_prefix("rb_"), mi.mesh, at, mi])
+		out.append([mi.mesh.resource_path.get_file().get_basename().get_slice("_", 1), mi.mesh, at, mi])
 	return out
 
-## 低空那一架渡鴉：每個部位一個節點，機翼連著底下的機砲莢艙，才掉得下來
-func _raven(curve: Callable) -> Flyer:
-	var p := Flyer.new()
-	p.curve = curve
-	p.foe = true
+## 渡鴉兩門機砲莢艙的砲口，照放大後的機身算
+func _muzzles(unit: Node3D) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for q: Array in LandingRaid.pieces(unit):
+		if (q[0] as String).begins_with("gun"):
+			for m in (q[3] as Node).get_children():
+				if m is Node3D and m.name.begins_with("muz"):
+					out.append(((m as Node3D).position + Vector3(q[2]) - PIVOT[ESCORT]) * BIG)
+					break
+	return out
+
+## 帶頭的禿鷲：每個部位一個節點，炸彈丟得下去、機翼掉得下來
+func _bomber(curve: Callable) -> Flyer:
+	var p := _flyer(curve)
 	p.node = Node3D.new()
 	add_child(p.node)
 	var body := Node3D.new()
 	body.scale = Vector3.ONE * BIG
-	body.position = -PIVOT * BIG
+	body.position = -PIVOT[BOMBER] * BIG
 	p.node.add_child(body)
-	var unit: Unit = load("res://assets/units/%s.scn" % FOE).instantiate()
+	var unit: Unit = load("res://assets/units/%s.scn" % BOMBER).instantiate()
 	var ident := Gfx.ident_material(Gfx.next_obj(), 1.0)
 	for q: Array in LandingRaid.pieces(unit):
-		var key: String = q[0]
 		var piece := MeshInstance3D.new()
 		piece.mesh = q[1]
 		piece.position = q[2]
 		Gfx.dress(piece, Gfx.surface_material((q[3] as Node).get_meta("pal", unit.data.pal)), ident)
 		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.add_child(piece)
-		if key == "prop":
-			p.prop = piece
-		elif key.begins_with("wing"):
-			p.wings[key.right(1)] = piece
-		elif key.begins_with("gun"):
-			p.wings["gun" + key.right(1)] = piece
-			for m in (q[3] as Node).get_children():
-				if m is Node3D and m.name.begins_with("muz"):
-					p.muzzles.append(((m as Node3D).position + Vector3(q[2]) - PIVOT) * BIG)
-					break
+		match q[0]:
+			"prop": p.prop = piece
+			"bomb": _bombs = piece
+			"wingL", "wingR": p.wings[(q[0] as String).right(1)] = piece
 	unit.free()
-	for k in ["L", "R"]:
-		(p.wings["gun" + k] as Node3D).reparent(p.wings[k])
 	return p
 
 func _spitfire(curve: Callable) -> Flyer:
-	var p := Flyer.new()
-	p.curve = curve
+	var p := _flyer(curve)
 	p.node = Node3D.new()
 	add_child(p.node)
 	var surface := ShaderMaterial.new()
@@ -200,7 +215,7 @@ func _spitfire(curve: Callable) -> Flyer:
 	p.node.add_child(p.prop)
 	return p
 
-## 座機開機的時候就開始算（那時鏡頭還沒抬起來，先聽到引擎聲）。lead＝幾秒後鏡頭抬起來
+## 座機開機的時候就開始算，敵機還在遠遠的外海。lead＝幾秒後散開
 func begin(lead: float) -> void:
 	_on = true
 	clock = -lead
@@ -212,49 +227,16 @@ func begin(lead: float) -> void:
 func sight(scene: String) -> void:
 	visible = _on and scene in SHOWN
 
-## 照幾個點排出來的航線，第 t 秒在哪裡。每一點的速度取前後兩點的平均，兩點之間用三次曲線接，所以不會忽快忽慢
-static func along(t: float, path: Array) -> Vector3:
-	var n := path.size()
-	var slope := func(k: int) -> Vector3:
-		var a: Array = path[maxi(k - 1, 0)]
-		var b: Array = path[mini(k + 1, n - 1)]
-		return (b[1] - a[1]) / (b[0] - a[0])
-	for end: int in [0, n - 1]:          # 還沒開始、已經飛完：照那一頭的速度直直飛
-		if (t - path[end][0]) * (1.0 if end > 0 else -1.0) >= 0.0:
-			return path[end][1] + slope.call(end) * (t - path[end][0])
-	var i := 0
-	while t > path[i + 1][0]:
-		i += 1
-	var span: float = path[i + 1][0] - path[i][0]
-	var u: float = (t - path[i][0]) / span
-	var from: Vector3 = path[i][1]
-	var to: Vector3 = path[i + 1][1]
-	return from * (2.0 * u ** 3 - 3.0 * u * u + 1.0) + slope.call(i) * span * (u ** 3 - 2.0 * u * u + u) + to * (3.0 * u * u - 2.0 * u ** 3) + slope.call(i + 1) * span * (u ** 3 - u * u)
-
-## 繞圈、八字的航線（DUELS、ORBIT 裡的那六個數字）
-static func ring(t: float, q: Array) -> Vector3:
-	var a: float = t * q[3] + q[4]
-	return q[0] + q[1] * cos(a) + q[2] * sin(a * q[5])
-
-## 第 t 秒的姿勢：機頭順著航跡，機背朝著加速度加重力的方向
-static func pose(curve: Callable, t: float) -> Transform3D:
-	const D := 0.12
-	var a: Vector3 = curve.call(t - D)
-	var b: Vector3 = curve.call(t)
-	var c: Vector3 = curve.call(t + D)
-	var ahead := (c - a).normalized()
-	var lift := (a + c - 2.0 * b) / (D * D) + Vector3.UP * G
-	var up := (lift - ahead * lift.dot(ahead)).normalized()
-	return Transform3D(Basis(up.cross(ahead), up, ahead), b)
-
-## 鏡頭看哪裡：先看整片空戰，再跟著往下俯衝的那一對；掉下去之後看水柱
+## 鏡頭看哪裡：先看飛過來的編隊，再看整片空戰，再跟著俯衝的那一對；掉下去之後看水柱
 func focus() -> Vector3:
 	if down >= 0.0:
 		return _grave + Vector3(0, 7.0, 0)
-	var chase := ravens[0].at.origin.lerp(spits[0].at.origin, 0.3 * (1.0 - smoothstep(SNAP - 0.4, SNAP + 0.3, clock)))
-	chase += ravens[0].vel * AHEAD
-	chase.y -= 5.0 * smoothstep(3.0, 4.2, clock) * (1.0 - smoothstep(SNAP - 0.4, SNAP + 0.3, clock))      # 往下帶一點，看得到彈著往船上掃
-	return (_home + Vector3(0, 66, -150)).lerp(chase, smoothstep(0.8, 2.6, clock))
+	var diver := bombers[0]
+	var chase := diver.at.origin.lerp(spits[0].at.origin, 0.3 * (1.0 - smoothstep(SNAP - 0.4, SNAP + 0.3, clock)))
+	chase += diver.vel * AHEAD
+	chase.y -= 5.0 * smoothstep(3.0, 4.2, clock) * (1.0 - smoothstep(SNAP - 0.4, SNAP + 0.3, clock))      # 往下帶一點，看得到炸彈往船掉
+	var coming := _home + LandingFlight.inbound(clock, Vector3(0, -24.0 * (1.0 - smoothstep(-2.2, -0.8, clock)), 0))      # 一開始壓低一點，海平線上的船隊留在畫面裡
+	return coming.lerp(_home + MIDDLE, smoothstep(-1.5, 0.6, clock)).lerp(chase, smoothstep(0.8, 2.6, clock))
 
 func step(dt: float) -> void:
 	if not _on:
@@ -262,43 +244,61 @@ func step(dt: float) -> void:
 	clock += dt
 	_dt = dt
 	_spin += Allies.WHIRL * dt
-	if clock > REJOIN and clock - dt <= REJOIN:
-		spits[0].curve = LandingRaid.ring.bind(ORBIT)
-	_fly_raven(dt)
-	for p: Flyer in spits + ravens.slice(1):
+	if clock > LandingFlight.REJOIN and clock - dt <= LandingFlight.REJOIN:
+		spits[0].curve = LandingFlight.ring.bind(LandingFlight.ORBIT)
+	_dive(dt)
+	for p: Flyer in spits + ravens + [bombers[2]]:
 		_put(p, clock)
+	_go_down(dt)
+	if clock >= DITCH and clock - dt < DITCH:      # 丟掉的炸彈：這麼遠只剩兩個小黑點
+		for side: float in [-1.0, 1.0]:
+			var egg := landing.battle.fx.dot(bombers[2].at.origin + bombers[2].at.basis * Vector3(RACK * side, -1.5, 0), bombers[2].vel, 0.9, Color(0.14, 0.14, 0.13), 3.9, 2) as Particles.Dot
+			egg.gravity = -G
+			egg.fade = false
+			egg.stretch = 2.2
 	spits[0].prop.rotation.z = _spin
 	_crowd()
-	if clock < REJOIN:                   # 之後在幾百公尺外打，蓋過去了
+	if clock < LandingFlight.REJOIN:     # 之後在幾百公尺外打，蓋過去了
 		for i in 3:                      # 只有最近的幾架聽得清楚
 			Sound.i.engine(spits[i].get_instance_id(), "prop", 0.9, [1.2, 1.1, 0.95][i], spits[i].at.origin, dt)
-	_strafe(dt)
+	_bombing(dt)
 	_answer(dt)
+	_charge(dt)
 	_hunt(dt)
 	_duel(dt)
 
 func _put(p: Flyer, t: float) -> void:
-	var at := pose(p.curve, t)
+	var at := LandingFlight.pose(p.curve, t)
 	p.at = Transform3D(at.basis, _home + at.origin)
 	p.vel = (p.curve.call(t + 0.05) - p.curve.call(t - 0.05)) / 0.1
 	if p.node:
 		p.node.global_transform = p.at
 
-## 遠的那四對：每架一個位置，同一種一次畫完
+## 遠的那些：每架一個位置，同一種一次畫完
 func _crowd() -> void:
 	var nose := Allies.place("spitfire", "prop")
-	var body := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * BIG), -PIVOT * BIG)
-	for i in DUELS.size():
+	_far.spit.mesh = Allies.fused("spitfire", ["hull", "eng", "tail", "wingL", "wingR", "glass"]) if clock < CLOSE_BY else load("res://assets/allies/spitfire_far.res")
+	for i in spits.size() - 1:
 		var spit := spits[i + 1].at
 		_far.spit.set_instance_transform(i, spit)
 		_far.hub.set_instance_transform(i, spit.translated_local(nose))
 		_far.disc.set_instance_transform(i, spit.translated_local(nose).rotated_local(Vector3.BACK, _spin + i))
-		var raven := ravens[i + 1].at * body
-		_far.raven.set_instance_transform(i, raven)
-		_far.prop.set_instance_transform(i, raven.translated_local(_far.nose).rotated_local(Vector3.BACK, _spin * Rotor.PROP / Allies.WHIRL + i))
+	var big := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * BIG), Vector3.ZERO)
+	for i in ravens.size():
+		var raven := ravens[i].at * big
+		_far.raven.set_instance_transform(i, raven.translated_local(-PIVOT[ESCORT]))
+		_far.raven_prop.set_instance_transform(i, raven.translated_local(_far.raven_at_prop).rotated_local(Vector3.BACK, _spin * Rotor.PROP / Allies.WHIRL + i))
+	for i in 2:
+		var bomber := bombers[i + 1].at * big
+		if i == 0 and lost >= 0.0:           # 已經掉進海裡
+			bomber = Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0, -50, 0))
+		_far.bomber.set_instance_transform(i, bomber.translated_local(-PIVOT[BOMBER]))
+		_far.bomber_prop.set_instance_transform(i, bomber.translated_local(_far.bomber_at_prop).rotated_local(Vector3.BACK, _spin * Rotor.PROP / Allies.WHIRL + i))
+		_far.bomber_bomb.set_instance_transform(i, bomber.translated_local(_far.bomber_at_bomb) if i == 0 or clock < DITCH else Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0, -50, 0)))
 
-func _fly_raven(dt: float) -> void:
-	var p := ravens[0]
+## 帶頭的禿鷲
+func _dive(dt: float) -> void:
+	var p := bombers[0]
 	p.prop.rotation.z += Rotor.PROP * dt * (1.0 if clock < FLAME else maxf(0.0, 1.0 - (clock - FLAME)))      # 引擎中彈，螺旋槳轉不動了
 	if clock < SNAP:
 		_put(p, clock)
@@ -311,37 +311,34 @@ func _fly_raven(dt: float) -> void:
 	else:
 		_blaze(dt)
 
-## 掃射：兩門機砲輪流打，彈著在水面上一路往船走過去；打在船身上的濺火花
-func _strafe(dt: float) -> void:
-	_next -= dt
-	if clock > STRAFE.x and clock < STRAFE.y and _next <= 0.0:
-		_next = GAP
-		_tick += 1
-		var p := ravens[0]
-		var boat := prey.craft.global_transform if prey else landing.craft.global_transform.translated(Vector3(-14, 0, 0))
-		var at := boat.origin + Vector3(randf_range(-WIDE, WIDE), 0, lerpf(TRACK.x, TRACK.y, (clock - STRAFE.x) / (STRAFE.y - STRAFE.x)) + randf_range(-2.0, 2.0))
-		at.y = 0.1
-		var off := boat.affine_inverse() * at
-		var on := prey != null and absf(off.x) < 3.2 and absf(off.z) < 9.0
-		if on:
-			at.y = 2.6
-		var from := p.at * p.muzzles[_tick % p.muzzles.size()]
-		_flare(from, p, 1.7)
-		_tracer(from, at, SHELL, 0.3)
-		Gunfire.sound(from, Gunfire.LIGHT)
-		_flying.append([from.distance_to(at) / SHELL, at, on])
-	for s: Array in _flying.duplicate():
-		s[0] -= dt
-		if s[0] > 0.0:
-			continue
-		_flying.erase(s)
-		if s[2]:
-			struck += 1
-			landing.battle.fx.sparks(s[1], 9, Vector3(0, 0.8, 0.5), 9.0)
-			Sound.i.hit(s[1], Gunfire.AUTO)
-		else:
-			Impact.water(landing.battle.fx, s[1], 1.15)
+## 俯衝投彈：兩枚炸彈從翼下脫離，機頭慢慢朝下，落在登陸艇旁邊的海裡
+func _bombing(dt: float) -> void:
+	if _bombs == null or clock < RELEASE:
+		return
+	if _bombs.get_parent() != self:
+		_bombs.reparent(self)
+		var boat := prey.craft.global_position if prey else landing.craft.global_position + Vector3(-14, 0, 0)
+		var spot := (boat + Vector3(0, 0, CraftRun.CRUISE * FUSE)) * Vector3(1, 0, 1) + MISS
+		_bombs_vel = (spot - _bombs.global_position) / FUSE + Vector3(0, G * FUSE * 0.5, 0)
+	_bombs_vel.y -= G * dt
+	_bombs.global_position += _bombs_vel * dt
+	var turn := _bombs.global_basis.orthonormalized().slerp(Basis.looking_at(_bombs_vel, Vector3.UP, true), 1.0 - exp(-dt * 2.5))
+	_bombs.global_basis = turn.scaled_local(Vector3.ONE * BIG)
+	Sound.i.engine(_bombs.get_instance_id(), "dive", 0.6, 1.5, _bombs.global_position, dt)      # 落下的呼嘯
+	if _bombs.global_position.y > 0.3:
+		return
+	for side: float in [-1.0, 1.0]:
+		var at := _bombs.global_position + turn.x * RACK * side
+		at.y = 0.0
+		NavalBlast.geyser(landing.battle.fx, at, PLUME)
+		landing.battle.fx.flash(at + Vector3(0, 1.0, 0), 3.0, 5.0)
 		splashed += 1
+		bombed.append(at)
+	Sound.i.boom(_bombs.global_position, 1.3)
+	Sound.i.play("spray", 0.6, 0.8, _bombs.global_position, 0.25)
+	landing.battle.rig.shake = maxf(landing.battle.rig.shake, 0.4)
+	_bombs.queue_free()
+	_bombs = null
 
 ## 每艘登陸艇後面的兩挺機槍對著衝下來的那架往上打（沒打中：飛得太低太快）
 func _answer(dt: float) -> void:
@@ -354,7 +351,7 @@ func _answer(dt: float) -> void:
 		if not r.burning:
 			boats.append(r.craft)
 	var from := boats[randi() % boats.size()].to_global(LandingCraft.GUNS[randi() % 2])
-	var at := ravens[0].at.origin + Vector3(randf_range(-7, 7), randf_range(-4, 7), randf_range(-7, 7))
+	var at := bombers[0].at.origin + Vector3(randf_range(-7, 7), randf_range(-4, 7), randf_range(-7, 7))
 	_tracer(from, from + (at - from).normalized() * minf(from.distance_to(at) * 1.3, 190.0), 260.0, 0.15)
 	landing.battle.fx.dot(from, Vector3.ZERO, 0.45, Color(1, 0.7, 0.3), 0.05, 1).fade = false
 	Sound.i.gatling(from, false)
@@ -405,42 +402,92 @@ func _streak(from: Vector3, p: Flyer, way: Vector3, reach: float, size: float, l
 	d.stretch = long
 	d.fade = false
 
-## 低空那架噴火咬在後面開火：先一陣沒打中，第二陣打進渡鴉，先冒火花、再起火
+## 對頭開火：噴火迎上去，每架對著正前方打；渡鴉也打回來。第二架禿鷲被打中
+func _charge(dt: float) -> void:
+	_clash -= dt
+	if clock < CHARGE.x or clock > CHARGE.y or _clash > 0.0:
+		return
+	_clash = RATE * 0.5
+	var p := spits[_tick % spits.size()]
+	var foe := bombers[1] if clock < LOST + 0.1 and randf() < 0.5 else ravens[randi() % ravens.size()]
+	_fire(p, p.at.origin + p.at.basis.z.slerp((foe.at.origin - p.at.origin).normalized(), 0.8) * 100.0, 230.0, false)
+	Gunfire.sound(p.at.origin, Gunfire.MG)
+	if _tick % 3 == 0:
+		var r := ravens[randi() % ravens.size()]
+		var from := r.at * r.muzzles[randi() % r.muzzles.size()]
+		_flare(from, r, 1.5)
+		_streak(from, r, r.at.basis.z.slerp((spits[randi() % spits.size()].at.origin - from).normalized(), 0.6), 230.0, 0.2 * _scale(from), 26.0)
+		Gunfire.sound(from, Gunfire.AUTO)
+
+## 第二架禿鷲：攔截的時候被打中，拖著火往下翻，掉進外海
+func _go_down(dt: float) -> void:
+	var p := bombers[1]
+	if clock < LOST:
+		_put(p, clock)
+		return
+	if lost >= 0.0:
+		lost += dt
+		return
+	var fx: Fx = landing.battle.fx
+	if clock - dt < LOST:
+		_sink = p.vel * Vector3(0.4, 1, 0.8)
+		fx.flash(p.at.origin, 4.0, 6.0)
+		fx.splinter(p.at.origin, 8, Color(0.3, 0.31, 0.29), 12.0, 0.6)
+		Sound.i.play("xboom", 0.9, 0.9, p.at.origin)
+	_sink.y -= DROP * 0.7 * dt
+	p.vel = _sink
+	p.at.origin += _sink * dt
+	var way := _sink.normalized()
+	var side := p.at.basis.z.cross(way)
+	if side.length() > 0.001:
+		p.at.basis = p.at.basis.rotated(side.normalized(), minf(p.at.basis.z.angle_to(way), 0.9 * dt))
+	p.at.basis = (p.at.basis * Basis(Vector3.BACK, ROLL * 0.6 * dt)).orthonormalized()
+	_trail(p.at.origin, -p.at.basis.z, 1.5, dt)
+	if p.at.origin.y < 0.6:
+		lost = 0.0
+		NavalBlast.geyser(fx, p.at.origin * Vector3(1, 0, 1), 1.8)
+		Sound.i.boom(p.at.origin, 1.2)
+
+## 噴火長機咬在後面開火：先一陣沒打中，第二陣打進禿鷲，先冒火花、再起火
 func _hunt(dt: float) -> void:
 	_shot -= dt
 	if _shot > 0.0 or not BURSTS.any(func(b: Vector2) -> bool: return clock > b.x and clock < b.y):
 		return
 	_shot = RATE
 	var p := spits[0]
-	var foe := ravens[0].at.origin
+	var foe := bombers[0].at.origin
 	var on := clock > HIT
 	var off := Vector3(randf_range(-1.6, 1.6), randf_range(-1.0, 1.0), randf_range(-1.6, 1.6)) if on else Vector3(randf_range(-4, 4), randf_range(2, 6), randf_range(-4, 4))
-	_fire(p, foe + ravens[0].vel * p.at.origin.distance_to(foe) / (REACH + 70.0) + off, p.at.origin.distance_to(foe) * (1.1 if on else 1.8), true)
+	_fire(p, foe + bombers[0].vel * p.at.origin.distance_to(foe) / (REACH + 70.0) + off, p.at.origin.distance_to(foe) * (1.1 if on else 1.8), true)
 	Gunfire.sound(p.at.origin, Gunfire.MG)
 	if _tick % 2 == 0:
 		Gunfire.sound(p.at.origin, Gunfire.AUTO)
 	if on and down < 0.0:
 		hits += 1
-		var spot := ravens[0].at * Vector3(randf_range(-2.6, 2.6), randf_range(-0.4, 0.7), randf_range(-1.5, 2.0))
-		landing.battle.fx.dot(spot - ravens[0].vel * dt, ravens[0].vel, randf_range(0.8, 1.5) * _scale(spot), Color(1, 0.75, 0.35), 0.07, 1).fade = false
-		landing.battle.fx.sparks(spot, 6, ravens[0].vel.normalized() * 0.4 + Vector3.UP * 0.6, 12.0)
+		var spot := bombers[0].at * Vector3(randf_range(-2.6, 2.6), randf_range(-0.4, 0.7), randf_range(-1.5, 2.0))
+		landing.battle.fx.dot(spot - bombers[0].vel * dt, bombers[0].vel, randf_range(0.8, 1.5) * _scale(spot), Color(1, 0.75, 0.35), 0.07, 1).fade = false
+		landing.battle.fx.sparks(spot, 6, bombers[0].vel.normalized() * 0.4 + Vector3.UP * 0.6, 12.0)
 		landing.battle.fx.splinter(spot, 2, Color(0.3, 0.31, 0.29), 7.0, 0.3)
 		if hits % 3 == 1:
 			Sound.i.hit(foe, Gunfire.AUTO)
 
-## 另外四對：追的那一架每隔幾秒打一陣，前面那架一直拉彎，打不到
+## 另外五組：追的那一架每隔幾秒打一陣，前面那架一直拉彎，打不到
 func _duel(dt: float) -> void:
-	if not visible:
+	if not visible or clock < OPEN:
 		return
 	for i in DUELS.size():
 		_volley[i] -= dt
 		if _volley[i] > 0.0 or fposmod(clock + i * 0.9, TURNS[0]) > TURNS[1]:
 			continue
-		var hunter: Flyer = spits[i + 1] if DUELS[i][0] else ravens[i + 1]
-		var hunted: Flyer = ravens[i + 1] if DUELS[i][0] else spits[i + 1]
+		var spit := spits[DUELS[i][0]]
+		var raven := ravens[DUELS[i][1]]
+		var hunter := spit if DUELS[i][2] else raven
+		var hunted := raven if DUELS[i][2] else spit
+		if hunter.at.basis.z.angle_to(hunted.at.origin - hunter.at.origin) > AIMED:
+			continue
 		var way := hunter.at.basis.z.slerp((hunted.at.origin - hunter.at.origin).normalized(), 0.35)      # 機槍跟著機頭，前置量不夠，都從後面過去
 		var to := hunter.at.origin + way * 100.0
-		if hunter.foe:
+		if not DUELS[i][2]:
 			_volley[i] = GAP
 			var from := hunter.at * hunter.muzzles[randi() % hunter.muzzles.size()]
 			_flare(from, hunter, 1.5)
@@ -456,23 +503,25 @@ func _burn(dt: float) -> void:
 	if clock < FLAME:
 		return
 	var fx: Fx = landing.battle.fx
-	var at: Vector3 = ravens[0].node.global_transform * Vector3(0, 0.2, 1.6)
+	var at: Vector3 = bombers[0].node.global_transform * FLAMES
 	if clock - dt < FLAME:
 		fx.flash(at, 2.6, 5.0)
 		Sound.i.play("xboom", 0.7, 1.2, at)
-	_smoke -= dt
-	while _smoke <= 0.0:
-		_smoke += 0.022
-		var back := -ravens[0].node.global_basis.z
-		var d := fx.dot(at + back * randf_range(0.0, 3.0), back * 6.0 + Vector3(randf_range(-1, 1), randf_range(0.2, 1.6), randf_range(-1, 1)), randf_range(1.0, 1.7), Color(0.12, 0.11, 0.1, 0.3), randf_range(1.8, 2.8), 4)
+	_trail(at, -bombers[0].node.global_basis.z, 1.0, dt)
+
+## 起火的飛機後面拖的火和黑煙
+func _trail(at: Vector3, back: Vector3, size: float, dt: float) -> void:
+	var fx: Fx = landing.battle.fx
+	for i in maxi(1, roundi(dt / 0.022)):
+		var d := fx.dot(at + back * randf_range(0.0, 3.0), back * 6.0 + Vector3(randf_range(-1, 1), randf_range(0.2, 1.6), randf_range(-1, 1)), randf_range(1.0, 1.7) * size, Color(0.12, 0.11, 0.1, 0.3), randf_range(1.8, 2.8), 4)
 		d.grow = 1.8
 		d.drag = 1.5
-		fx.fire(at + back * randf_range(0.0, 1.8), 1.3)
+		fx.fire(at + back * randf_range(0.0, 1.8), 1.3 * size)
 
 ## 掉了一邊機翼：剩下那邊的升力把飛機掀翻，機頭越栽越低。機翼自己打著轉落下
 func _tumble(p: Flyer, dt: float) -> void:
 	if _wing == null:
-		_fall = (along(SNAP, ROUTE) - along(SNAP - 0.1, ROUTE)) / 0.1
+		_fall = (LandingFlight.along(SNAP, LandingFlight.ROUTE) - LandingFlight.along(SNAP - 0.1, LandingFlight.ROUTE)) / 0.1
 		_wing = p.wings["L"]
 		_wing.reparent(self)
 		_wing_vel = _fall * 0.55 + Vector3(0, 9.0, 0)

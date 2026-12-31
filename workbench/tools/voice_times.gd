@@ -4,7 +4,7 @@ extends "res://tests/battle_case.gd"
 ## 一句最多講到下一句開始之前（voice_fit.py 會在頭尾加 0.13 秒的沙沙聲，再留一點空）；喊「放」的要在開火前講完；報岸砲開火的要在近失彈落下前講完（之後耳朵會聾掉）。
 
 const ORDERS := {"fire_1": 0, "rod_fire": 1, "nev_fire": 2, "fire_2": 0}      # 喊「放」的那幾句 → 哪一艘開火
-const TAIL := {"rod_ready": 1.6, "rod_open": 1.6, "nev_ready": 2.8, "nev_plot": 1.7, "splash": 1.2, "over": 1.55, "rod_straddle": 1.2, "nev_hit": 2.45, "correct": 2.0, "tally": 2.0, "ready": 3.2, "permit": 1.0, "straddle": 1.35, "hit": 1.75, "rapid": 1.9}      # 一句接一句排隊講的：各給幾秒
+const TAIL := {"rod_ready": 1.6, "rod_open": 1.6, "nev_ready": 2.8, "nev_plot": 1.7, "splash": 1.2, "over": 1.55, "rod_straddle": 1.2, "nev_hit": 2.45, "correct": 2.0, "alarm": 2.65, "tally": 2.0, "ready": 3.2, "permit": 1.0, "straddle": 1.35, "hit": 1.75, "rapid": 1.9}      # 一句接一句排隊講的：各給幾秒
 
 func cases() -> void:
 	bt._ended = true

@@ -177,6 +177,7 @@ one_case 近看戰艦時跳過過場 landing-scene --case=skip --at_scene=rodney
 one_case 岸上跳過過場 landing-scene --case=skip --at_scene=shore --dz=1 &
 one_case 艙內跳過過場 landing-scene --case=skip --at_scene=gate --dz=1 &
 one_case 下船時跳過過場 landing-scene --case=skip --at_scene=walk --dz=2 &
+one_case 敵機來襲時跳過過場 landing-scene --case=skip --at_scene=inbound --dz=1 &
 one_case 空戰時跳過過場 landing-scene --case=skip --at_scene=chase --dz=0 &
 wait
 one_case 岸砲打過來時跳過過場 landing-scene --case=skip --at_scene=battery --dz=2 &

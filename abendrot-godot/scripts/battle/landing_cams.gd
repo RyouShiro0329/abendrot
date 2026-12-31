@@ -3,15 +3,15 @@ extends RefCounted
 ## 搶灘過場的鏡頭。每一段一個機位（_shot），只決定「站哪裡、看哪裡、視角多寬、看多遠」；什麼時候演到下一段由 battle/landing.gd 決定。
 ## 幾段連成一鏡到底（主人 2026-12-31：「可以適當的把一些鏡頭做成像是一鏡到底一樣」）：見 TAKES。同一組裡鏡頭從上一個機位一路移到下一個，不切；換組才切。
 ##   沿著戰艦隊伍：bismarck 俾斯麥號船頭前方 → rodney 貼著船舷衝到羅德尼號前面 → nevada 繞到它另一側，回頭看它打第二批 → fire 轉到內華達號前面。
-##   海上：eye 座機開機 → raid 鏡頭升起來，越過座機頭頂，天上已經打成一團 → chase 一架敵機俯衝掃射，跟著它從頭上甩過去，看它被打掉、掉進海裡 → battery 順勢轉到遠處的岸砲 → well 砲彈打中隔壁的船，鏡頭飛進座機的船艙，近失彈落在旁邊。
+##   海上：eye 座機開機 → inbound 鏡頭升起來，越過座機頭頂，看敵機編隊飛過來、噴火從頭上過去迎戰 → raid 兩邊散開，天上打成一團 → chase 帶頭的轟炸機俯衝，跟著它從頭上甩過去，看它被打掉、掉進海裡 → battery 順勢轉到遠處的岸砲 → well 砲彈打中隔壁的船，鏡頭飛進座機的船艙，近失彈落在旁邊。
 ##   沙灘：shore 障礙物後面看船隊 → bow 往前滑到水邊，船頭撞上來。
 ##   下船：walk 座機迎面走下跳板 → follow 從鏡頭旁邊走過去，鏡頭跟著轉向岸上，看砲廓被炸垮 → hand 升起來接回平常的鏡頭。
 ## 單獨的：guns 載著戰車的登陸艇從三艘戰艦前面開過去、over 從座機頭上看砲彈落在灘頭、gate 從座機背後看跳板倒下、again 俾斯麥號第二次齊射。
 ## 除了 eye（主人 2026-12-29：「那個打開電源的部分我喜歡可以保留」，維持原樣）和接回平常鏡頭的那一段，都帶手持攝影的飄移（_hand_held）。
 
-const TAKES := [["bismarck", "rodney", "nevada", "fire"], ["eye", "raid", "chase", "battery", "well"], ["shore", "bow"], ["walk", "follow", "hand"]]
-## 從上一段的機位移過來要幾秒。沒寫的（chase、follow）和上一段是同一個機位函式，本來就連著；hand 看 HAND
-const MOVE := {"rodney": 2.3, "nevada": 1.5, "fire": 2.4, "raid": 1.5, "battery": 1.9, "well": 2.5, "bow": 1.8}
+const TAKES := [["bismarck", "rodney", "nevada", "fire"], ["eye", "inbound", "raid", "chase", "battery", "well"], ["shore", "bow"], ["walk", "follow", "hand"]]
+## 從上一段的機位移過來要幾秒。沒寫的（raid、chase、follow）和上一段是同一個機位函式，本來就連著；hand 看 HAND
+const MOVE := {"rodney": 2.3, "nevada": 1.5, "fire": 2.4, "inbound": 2.4, "battery": 1.9, "well": 2.5, "bow": 1.8}
 
 const NEAR := 0.3
 const HAND := 1.6                # 接回平常鏡頭要幾秒
@@ -32,10 +32,10 @@ const CLOSE := {
 const LOWERED := Vector3(-9.8, 3.6, 1.2)      # 開場第一艘：砲管還放著的時候先看這裡，跟著砲管一起抬上去
 const VIA := {"nevada": Vector3(62.0, 3.6, 27.0)}      # 繞過去的路上往外拉多遠，不從砲口正前方的火雲裡穿過去
 ## 看空戰：[第幾秒, 離座機那艘船的中心多遠]。先往上升、越過座機頭頂，船往前開，鏡頭留在後面；最後停在看岸砲的機位
-const CRANE := [[0.0, Vector3(-2.0, 7.0, 7.4)], [1.4, Vector3(-1.6, 10.8, 4.5)], [3.2, Vector3(0.5, 11.5, -6.0)], [5.2, Vector3(3.0, 9.0, -14.0)]]
+const CRANE := [[-4.8, Vector3(-2.0, 5.4, 7.6)], [-3.0, Vector3(-2.0, 8.2, 6.6)], [-1.3, Vector3(-1.6, 10.9, 4.0)], [3.2, Vector3(0.5, 11.5, -6.0)], [5.2, Vector3(3.0, 9.0, -14.0)]]
 const DIVE := Vector3(6.8, 8.4, -9.0)         # 飛進船艙的路上經過哪裡（岸砲在 −x 那一側）：從船舷外面翻進去，不穿過後面的駕駛臺
 const PAN := 2.4                 # 跟著飛機搖，每秒最多轉幾弧度：從頭上掠過的那一瞬間轉太快，手機上看會暈
-const SWAY := {"bismarck": 0.5, "rodney": 0.5, "nevada": 0.6, "fire": 0.6, "again": 0.7, "raid": 0.9, "chase": 1.1, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
+const SWAY := {"bismarck": 0.5, "rodney": 0.5, "nevada": 0.6, "fire": 0.6, "again": 0.7, "inbound": 0.7, "raid": 0.9, "chase": 1.1, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
 
 var landing: Landing
 var cam: Camera3D
@@ -58,6 +58,13 @@ var _from_fov := 40.0
 static func joined(a: String, b: String) -> bool:
 	return TAKES.any(func(t: Array) -> bool: return a in t and b in t)
 
+## 這幾段加起來幾秒
+static func seconds(scenes: Array) -> float:
+	var sum := 0.0
+	for s: Array in Landing.SCENES:
+		sum += s[1] if s[0] in scenes else 0.0
+	return sum
+
 func cut(scene: String) -> void:
 	_before = _scene if LandingCams.joined(_scene, scene) else ""
 	_long = _t
@@ -78,9 +85,7 @@ func cut(scene: String) -> void:
 		"guns": _mark = Vector3(c.x, 0, c.z)
 		"eye":
 			_from_the_sea()
-			var done := 0.0                # 看岸砲之前演幾秒
-			for s: Array in Landing.SCENES:
-				done += s[1] if s[0] in ["raid", "chase"] else 0.0
+			var done := LandingCams.seconds(["raid", "chase"])      # 看岸砲之前演幾秒
 			_crane = CRANE + [[done, _mark], [done + 1.0, _mark]]
 		"shore": _mark = _behind_gate(c.x)
 
@@ -146,12 +151,12 @@ func _shot(scene: String, t: float, dt: float) -> Array:
 			var down := smoothstep(0.95, 1.75, t)
 			return _look(c.transform * Vector3(0.0, 5.9, -7.6), c.transform * Vector3(0.0, lerpf(15.0, 7.2, down), 30.0), lerpf(42.0, 28.0, down), 620.0)
 		"eye":                         # 座機正面近看，背景是船尾和海：感測鏡片閃兩下亮起來
-			return _tilt(_look(c.transform * Vector3(-1.9, 4.6, 8.6 - t * 0.4), p + Vector3(0, 4.2, 0), 38.0, SEA), -c.rotation.z * 0.7)
-		"raid", "chase":               # 鏡頭升起來看整片空戰，再咬住俯衝下來的那一架：從頭上甩過去，跟到它掉進海裡
+			return _tilt(_look(c.transform * Vector3(-1.9, 4.6, 8.6 - t * 0.4), p + Vector3(0, 4.2, 0), 38.0, FAR), -c.rotation.z * 0.7)
+		"inbound", "raid", "chase":    # 鏡頭升起來，先用長鏡頭看遠遠飛過來的編隊，噴火迎上去時放寬看整片空戰，再咬住俯衝下來的那一架：從頭上甩過去，跟到它掉進海裡
 			var now := landing.raid.clock
-			var eye := level + LandingRaid.along(now, _crane)
+			var eye := level + LandingFlight.along(now, _crane)
 			var spot := landing.raid.focus()
-			if scene == "raid" and t <= dt:
+			if scene == "inbound" and t <= dt:
 				_aim = spot
 				_faced = (spot - eye).normalized()
 			var was := _faced
@@ -159,7 +164,8 @@ func _shot(scene: String, t: float, dt: float) -> Array:
 			var turn := was.angle_to(to)
 			_aim = eye + (to if turn <= PAN * dt else was.slerp(to.normalized(), PAN * dt / turn) * to.length())
 			_faced = (_aim - eye).normalized()
-			return _look(eye, _aim, lerpf(lerpf(52.0, 44.0, smoothstep(1.5, 4.0, now)), 27.0, smoothstep(5.0, 6.2, now)), FAR)
+			var wide := lerpf(lerpf(32.0, 52.0, smoothstep(-2.8, -1.0, now)), 44.0, smoothstep(1.5, 4.0, now))
+			return _look(eye, _aim, lerpf(wide, 27.0, smoothstep(5.0, 6.2, now)), FAR)
 		"battery":                     # 從後面一艘船上往前看：座機的船、隔壁的船、遠處岬角上的岸砲都在同一個畫面裡，砲彈從砲口一路飛到面前。鏡頭跟著船隊走
 			var eye := level + _mark + Vector3(0, sin(t * 1.1) * 0.12, -t * 0.35)
 			return _look(eye, eye + Vector3(sin(_way), 0.045, cos(_way)) * 100.0, 26.0, FAR)
@@ -206,9 +212,7 @@ func _hand_held(sway: float) -> void:
 ## 鏡頭轉過去之前就要知道停在哪裡，所以照那時候船會開到的地方算
 func _from_the_sea() -> void:
 	var c := landing.craft.position
-	var ahead := Vector3.ZERO
-	for s: Array in Landing.SCENES:
-		ahead.z += CraftRun.CRUISE * s[1] if s[0] in ["eye", "raid", "chase"] else 0.0
+	var ahead := Vector3(0, 0, CraftRun.CRUISE * LandingCams.seconds(["eye", "inbound", "raid", "chase"]))
 	c += ahead
 	var other: Vector3 = landing.fire.victim.craft.position + ahead if landing.fire.victim else c + Vector3(27.0 * landing.fire.side(), 0, -7.0)
 	var gun: Vector3 = landing.fire.guns[0].pos if not landing.fire.guns.is_empty() else c + Vector3(140.0 * landing.fire.side(), 0, 210.0)
