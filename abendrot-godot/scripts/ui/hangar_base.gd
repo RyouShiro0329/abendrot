@@ -75,7 +75,7 @@ func _arc(dt: float) -> void:
 	if _burst < -1.9:
 		_burst = randf_range(0.9, 2.4)
 	var on := _burst > 0.0
-	RenderingServer.global_shader_parameter_set("px_flash", Vector4(_weld.x, _weld.y + 0.25, _weld.z, randf_range(0.28, 0.62) if on else 0.0))
+	RenderingServer.global_shader_parameter_set("px_flash", Vector4(_weld.x, _weld.y + 0.25, _weld.z, randf_range(0.20, 0.45) if on else 0.0))
 	if not on:
 		return
 	var glow := Particles.Dot.new()

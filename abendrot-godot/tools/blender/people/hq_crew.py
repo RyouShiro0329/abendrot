@@ -4,7 +4,7 @@
 from boat_crew import *
 
 FINE = 384                                                                               # 最大一級才每公尺 48 格，拍這麼細就夠
-HBT, HBT_D, HBT_F, CANVAS = srgb(0x7d8560), srgb(0x5b6244), srgb(0x979a78), srgb(0xa89c74)
+HBT, HBT_D, HBT_F = srgb(0x7d8560), srgb(0x5b6244), srgb(0x868869)
 CENTRE, BELT, ROWS, LEAN = (0, CENTRE_Y, .10), 1.05, (10,), (0,)
 LEVELS = [48, 32, 24, 16, 12, 8]
 MEN = {'a': ([('caucasian-male-young', 1.), ('universal-male-young-averagemuscle-averageweight', .7), ('universal-male-young-maxmuscle-averageweight', .3)], [('head/head-oval', .4), ('*cheek/cheek-bones-incr', .3), ('*eyes/eye-scale-incr', .2)], dict(skin=srgb(0xc28c6a), hair=srgb(0x51382a), iris=srgb(0x566a72), stubble=.25, grime=.35, brow=.0052)),

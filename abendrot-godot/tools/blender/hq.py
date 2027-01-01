@@ -20,11 +20,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_b
 from hq_kit import *
 import hq_hangar as H, hq_yard as Y, hq_land as L
 
+WELD = (-9.4, -9.4)      # 焊接場：棚口裡面靠左，座機和左邊整備台中間的空隙看得到
 def near():
     """機棚、吊車、整備台與座機周圍的東西"""
     m = Scene('near', 3); H.shell(m); H.inside(m); H.gantry(m); H.stand(m, -5.35, .95, math.pi / 2, 2.5); H.stand(m, 3.75, -5.15, -math.pi / 2, 3.2); H.service(m)
     with m.at(-12.9, 0, -4.3, yaw=-math.pi / 2): Y.generator(m)
-    with m.at(-10.4, 0, -1.3, yaw=.55): Y.welding(m)
+    with m.at(WELD[0], 0, WELD[1], yaw=.55): Y.welding(m)
     with m.at(-9.3, 0, 4.9, yaw=.9): Y.missiles(m)
     m.new('待搬的箱子')
     for x, z, n in ((-5.9, -7.0, 3), (-14.3, -6.7, 4)):
@@ -139,6 +140,6 @@ def main():
     assert base < 250, '物件編號用完了'
     if 'bits' in only:
         for s in (H.hook(), Y.windsock(), Y.beacon(-36.5, -29.5)): open(os.path.join(out, s.name + '.bin'), 'wb').write(pack(s.build(rays=12)))
-        json.dump({'plants': L.plants(), 'hook': [.25, 7.17, -1.9], 'sock': [-31.5, 6.75, -20.5], 'weld': [round(q, 3) for q in Matrix.Translation((-10.4, 0, -1.3)) @ Matrix.Rotation(.55, 4, 'Y') @ V((.18, .93, -.12))], 'weld_yaw': .55}, open(os.path.join(out, 'hq.json'), 'w')); L.mask(os.path.join(out, '../../assets/maps/hq_ground.png'))
+        json.dump({'plants': L.plants(), 'hook': [.25, 7.17, -1.9], 'sock': [-31.5, 6.75, -20.5], 'weld': [round(q, 3) for q in Matrix.Translation((WELD[0], 0, WELD[1])) @ Matrix.Rotation(.55, 4, 'Y') @ V((.18, .93, -.12))], 'weld_yaw': .55}, open(os.path.join(out, 'hq.json'), 'w')); L.mask(os.path.join(out, '../../assets/maps/hq_ground.png'))
 
 main()
