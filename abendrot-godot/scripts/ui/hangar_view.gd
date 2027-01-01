@@ -1,7 +1,7 @@
 class_name HangarView
 extends Node
-## 基地的 3D 背景（照舊版 hq.js）：半圓拱機庫、整備架、補給品、帳篷、無線電塔，座機站在停機坪上，鏡頭在它前方慢慢左右擺。
-## 座機照目前的配備組出來；待機時砲塔與手臂會輕輕晃。場景模型是 assets/maps/hq.scn（由 tools/bake_hq.mjs 轉出）。
+## 基地的 3D 背景：座機站在停機坪上，鏡頭在它前方慢慢左右擺。場景是 ui/hangar_base.gd。
+## 座機照目前的配備組出來；待機時砲塔與手臂會輕輕晃。
 
 var view := PixelView.new()
 var unit: Unit
@@ -15,15 +15,22 @@ func _ready() -> void:
 	Game.apply(view)
 	view.add_sun()
 	Gfx.terrain = null                 # 基地是平地
-	var scene: Node3D = (load("res://assets/maps/hq.scn") as PackedScene).instantiate()
-	var surface := Gfx.surface_material([0, 0, 0, 0, 0, 0, 0, 0])      # 顏色都存在頂點上，用不到色票
+	if DevArgs.has("oldhq"):
+		_old()
+	else:
+		view.world.add_child(HangarBase.new())
+	show_mod(Game.loadout.mod)
+	view.camera.near = 1.0
+	view.camera.far = 170.0
+
+## 2027 年以前的舊場景（開發參數 --oldhq，拿來比對）
+func _old() -> void:
+	var scene: Node3D = (load("res://assets/maps/hq_old.scn") as PackedScene).instantiate()
+	var surface := Gfx.surface_material([0, 0, 0, 0, 0, 0, 0, 0])
 	var ident := Gfx.ident_material(Gfx.next_obj(), 0.0)
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		Gfx.dress(mi, surface, ident)
 	view.world.add_child(scene)
-	show_mod(Game.loadout.mod)
-	view.camera.near = 1.0
-	view.camera.far = 170.0
 
 func _process(dt: float) -> void:
 	_t += dt
