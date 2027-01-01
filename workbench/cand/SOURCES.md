@@ -4,7 +4,26 @@
 
 等著挑的：
 
-（目前沒有。）
+- **座機近距離重火力組**（霰彈砲 `sct`、噴火器 `flm`、打樁機 `pil`、多管火箭 `mrl`，各甲 `a`、乙 `b` 兩款；`flm_a_on`、`flm_b_on` 是點火那一下）：2027-01-02 由 `abendrot-godot/tools/sound/mix_close.py` 剪成。錄音全部取自 FSD50K，照它附的授權資料確認是 CC0；選上之後、放進遊戲之前還要到來源頁再確認一次。
+  - Gunshot 2.wav，Adam_N：https://freesound.org/s/164646/（霰彈砲甲）
+  - Gunshot 1.wav，Adam_N：https://freesound.org/s/164667/（霰彈砲甲）
+  - Medium distance shotgun 1.wav，moosegravy：https://freesound.org/s/431825/（霰彈砲甲的回音）
+  - Heavy Mortar Artillery System and "FIRE!" voice commands，qubodup：https://freesound.org/s/162263/（四種都墊的低音、霰彈砲乙、火箭乙）
+  - Mk 46 30mm gun - single shot，qubodup：https://freesound.org/s/162258/（霰彈砲乙）
+  - Gas Torch Burn，OfItAll：https://freesound.org/s/244230/（噴火器甲）
+  - MrM_Gas_Steam_Escape.wav，mrmccormack：https://freesound.org/s/182359/（噴火器甲的嘶聲）
+  - Gas Torch Light，OfItAll：https://freesound.org/s/244229/（噴火器點火）
+  - Fire -massive no cracking.wav，Aegersum：https://freesound.org/s/387924/（噴火器乙、火箭甲的噴焰）
+  - Fire Flame Burner，qubodup：https://freesound.org/s/176724/（噴火器乙、乙的點火）
+  - howitzer_gun_shot_2_no_echo.flac，qubodup：https://freesound.org/s/67507/（打樁機甲的火藥）
+  - Power hammer - Billeter Klunz 50kg - Quantized forging red glow 8 hit，ldezem：https://freesound.org/s/386374/（打樁機的鋼撞鋼）
+  - Power hammer - Billeter Klunz 50kg - Exhaust vent end short，ldezem：https://freesound.org/s/386356/（打樁機甲的洩氣）
+  - Steel_On_Steel_Impacts_Many.wav，mickyman5000：https://freesound.org/s/340493/（打樁機甲收回來鎖住）
+  - 6AM Pile Driver，Locopomo：https://freesound.org/s/412401/（打樁機乙）
+  - BottleRocket01.wav，kingsrow：https://freesound.org/s/349788/（火箭甲）
+  - BottleRocket02.wav，kingsrow：https://freesound.org/s/349787/（火箭甲）
+  - BottleRocket03.wav，kingsrow：https://freesound.org/s/349786/（火箭甲）
+  - Bottle Rocket.WAV，Alvinwhatup2：https://freesound.org/s/161405/（火箭乙）
 
 已定案的：
 
