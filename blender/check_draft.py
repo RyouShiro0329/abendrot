@@ -2,7 +2,8 @@
   一、手臂從 -26 度掃到 +54 度（遊戲的俯仰範圍），手臂、砲、側裝甲有沒有插進車體、骨盆、腿、飛彈架
   二、上半身左右轉一圈（每 15 度、砲管平放），車體、手臂有沒有撞到腿和骨盆
   三、走路整個循環：兩條腿互相、腿和車體骨盆有沒有相撞；同一條腿的三節只在關節半徑以內可以重疊
-  四、重心、接地壓力、膝關節液壓缸的力（算式都印出來；各部位重量見 docs/DESIGN.md「彈藥與改裝」的重量表）
+  四、懸空：每個部位拆成一塊塊連通的零件，用真的三角面量距離，離主體超過 GAP 就算懸空（tests/check-floating.py 用外框盒量，斜的桿子量不準）
+  五、重心、接地壓力、膝關節液壓缸的力（算式都印出來；各部位重量見 docs/DESIGN.md「彈藥與改裝」的重量表）
 用法：blender --background --python blender/check_draft.py -- 資料夾/me_b1.bin [更多 .bin]
 撞到就回傳 1。本來就要咬在一起的關節（砲耳軸、髖、膝、踝）在 JOINT 的半徑以內不算。"""
 import json,struct,sys,math,os
@@ -10,6 +11,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 JOINT=dict(arm=.52,hip=.46,knee=.50,ank=.36)
+GAP=.02
 ARMS={'cannon','gat','plR','plL'}
 def load(p):
     b=open(p,'rb').read();n=struct.unpack_from('<I',b)[0];h=json.loads(b[4:4+n]);d=b[4+n:];M=[]
@@ -46,6 +48,23 @@ def hits(A,B,skip):
             k=[p for p in(meet(v[f[i]],vb[fb[j]]) for i,j in ta.overlap(tb)) if not skip(p)]
             if k:out[(n,m)]=(len(k),np.mean(k,0).round(2).tolist())
     return out
+def loose(v,f):
+    """一個部位裡沒有碰到主體的零件：回傳 [(離最近的零件多遠, 中心)]"""
+    _,inv=np.unique(v.round(3),axis=0,return_inverse=True);inv=inv.ravel();p=list(range(inv.max()+1))
+    def r(q,x):
+        while q[x]!=x:q[x]=q[q[x]];x=q[x]
+        return x
+    for t in inv[f]:
+        for q in t[1:]:p[r(p,q)]=r(p,t[0])
+    c=np.array([r(p,inv[t[0]]) for t in f]);K=[f[c==k] for k in sorted(set(c.tolist()))];T=[tree(v,k) for k in K];P=[v[np.unique(k)] for k in K];q=list(range(len(K)));near=[9.]*len(K)
+    for i in range(len(K)):
+        for j in range(i):
+            if (np.maximum(P[i].min(0)-P[j].max(0),P[j].min(0)-P[i].max(0))>.3).any():continue
+            d=0 if T[i].overlap(T[j]) else min(min(T[j].find_nearest(Vector(x))[3] for x in P[i]),min(T[i].find_nearest(Vector(x))[3] for x in P[j]))
+            near[i],near[j]=min(near[i],d),min(near[j],d)
+            if d<GAP:q[r(q,i)]=r(q,j)
+    R=[r(q,i) for i in range(len(K))];size={k:sum(len(K[i]) for i in range(len(K)) if R[i]==k) for k in set(R)};main=max(size,key=size.get)
+    return [(round(near[i],3),P[i].mean(0).round(2).tolist()) for i in range(len(K)) if R[i]!=main]
 def run(path):
     h,M=load(path);N=h['nodes'];base=[mat(n['t']) for n in N];name=os.path.basename(path)[:-4];bad=0
     legs={s:[i for i,n in enumerate(N) if n['k']=='leg'+s and n['m']>=0] for s in 'LR'}        # 大腿、小腿、腳掌的順序
@@ -78,6 +97,7 @@ def run(path):
         for A,B in((geo(W,legs['L']),geo(W,legs['R'])),(geo(W,leg),geo(W,pel+[i for i in up if i not in arm])),*[(geo(W,[legs[s][a]]),geo(W,[legs[s][a+1]])) for s in 'LR' for a in(0,1)],*[(geo(W,[legs[s][0]]),geo(W,[legs[s][2]])) for s in 'LR']):
             for k,v in hits(A,B,jo).items():tot.setdefault(k,[]).append((fi,*v))
     print(f' 走路 {len(w["frames"])} 幀：','沒有穿模' if not tot else '');[print('   撞',k,len(v),v[:3]) for k,v in tot.items()];bad+=len(tot)
+    fl=[(key[i],*x) for i in mesh for x in loose(*M[N[i]['m']])];print(' 懸空：','沒有' if not fl else '');[print('   ',*x) for x in fl];bad+=len(fl)
     # ---- 重心與接地 ----
     G={}                                                     # 表面積加權的形心：鋼板件的重量大致跟著表面走
     for v,f,n in C:

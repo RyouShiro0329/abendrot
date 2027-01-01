@@ -66,6 +66,19 @@
 | 邱吉爾 Mk VII | 89,600 磅＝40.6 公噸；7.44 × 3.45 × 2.74 公尺；20 公里；5 人；裝甲 25～152 公釐 | https://www.historyofwar.org/articles/weapons_churchill_VII.html |
 | 噴火 Mk IX | 翼展 11.23、長 9.47 公尺；25,000 呎高度 657 公里；最大起飛 4,309 公斤 | https://airpages.ru/eng/uk/spitf9.shtml |
 
+座機草模（`me_b1.py`～`me_b3.py`）是虛構的機器，只借用下面這些實物的做法和數字：
+
+| 借用的實物 | 用到什麼 | 出處 |
+|---|---|---|
+| M26 潘興 | 41.9 公噸、接地壓力 12.5 psi（約 86 kPa）：和座機同重量級，拿來當腳掌大小的標準；鑄鋼砲塔 | https://afvdatabase.com/usa/m26pershing.html |
+| M10 驅逐戰車 | 前上裝甲傾 55 度、側面 38 度；砲塔後面的鴨嘴形配重 | https://en.wikipedia.org/wiki/M10_tank_destroyer |
+| M18 驅逐戰車 | 約 17 公噸、扭力桿、公路時速 89 公里 | https://en.wikipedia.org/wiki/M18_Hellcat |
+| 蒸汽挖土機 | 迴轉平台、機房、桁架與鋼索滑輪 | https://en.wikipedia.org/wiki/Steam_shovel |
+| 裝甲推土機 | D7 加裝甲駕駛室（英國第 79 裝甲師） | https://en.wikipedia.org/wiki/Armored_bulldozer |
+| 地面承載力 | 中等密實的砂約 100～300 kPa（只看到 BS 8004 的轉述） | https://environment.uwe.ac.uk/geocal/foundations/founbear.htm |
+
+當時液壓系統的壓力（約 1,000 psi，戰後才普及 3,000 psi）只查到搜尋摘要，要正式引用前先另找來源。
+
 登陸艇、氣球、支援機的數字是模型的尺寸，原型的出處寫在 `boats.py`、`balloon.py`、`mustang.py`、`marauder.py`、`skytrain.py` 檔頭。
 
 ## 程式讀不到的網站
