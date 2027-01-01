@@ -15,7 +15,7 @@ export const MOB={
  gw4c:{n:'Trauergast 弔唁者',role:'as',cat:'中戰車',pre:'p4_',mv:'trk',v:3.2,see:72,rr:[20,34],mode:'gun',rng:95,cd:3.8,pen:105,dmg:85,spd:65,sp:.012,arc:null,tr:.9,
   H:['鑄造車體與側裙',680,100],P:[['tur','砲塔與環抱側裙',200,65,'tur'],['feed','自動裝填尾艙與雙推彈缸',95,24,'feed'],['gun','7.5 公分 L/48 膛線主砲',120,30,'gun'],['eye','圓頂感測罩',40,10,'eye'],['eng','車尾引擎龜背與煙囪',120,18,'eng'],['trk','6 路輪與履帶',140,35,'trk',['trkL','trkR']]],tg:'tur',ag:'gun'},
  pz3:{n:'Trauerbote 訃報使',role:'as',cat:'輕中戰車',pre:'p3_',mv:'trk',v:3.9,see:78,rr:[18,32],mode:'gun',rng:82,cd:2.9,pen:78,dmg:58,spd:72,sp:.014,arc:null,tr:1.15,
-  H:['無人車體',520,75],P:[['tur','焊死的砲塔',150,50,'tur'],['feed','雙彈鼓裝填機',80,20,'feed'],['gun','5 公分 L/60 快砲',95,24,'gun'],['eye','測距感測頭',35,10,'eye'],['eng','引擎艙與涉水消音器',95,15,'eng'],['trk','6 對路輪與履帶',120,28,'trk',['trkL','trkR']]],tg:'tur',ag:'gun'},
+  H:['無人車體',520,75],P:[['tur','焊死的砲塔',150,50,'tur'],['feed','雙彈鼓裝填機',80,20,'feed'],['gun','5 公分 L/60 快砲',95,24,'gun'],['eye','圓頂感測罩',35,10,'eye'],['eng','引擎艙與涉水消音器',95,15,'eng'],['trk','6 對路輪與履帶',120,28,'trk',['trkL','trkR']]],tg:'tur',ag:'gun'},
  tg:{n:'Gevatter Tod 死神教父',role:'as',cat:'重戰車',pre:'tg_',mv:'trk',v:2.3,see:90,rr:[30,52],big:1,mode:'gun',rng:145,cd:5.4,pen:165,dmg:125,spd:82,sp:.007,arc:null,tr:.55,
   H:['寬平鐵堡車體',1050,135],P:[['tur','高厚馬蹄重砲塔',320,100,'tur'],['feed','方肩彈藥庫與推彈軌道',140,34,'feed'],['gun','8.8 公分 L/56 膛線巨砲',175,45,'gun'],['eye','重型圓頂感測罩',50,12,'eye'],['eng','百葉甲板與鼓狀空濾罐',160,22,'eng'],['trk','交錯重疊大路輪與履帶',190,45,'trk',['trkL','trkR']]],tg:'tur',ag:'gun'},
  tm:{n:'Totenmesse 安魂彌撒',role:'hu',cat:'中戰車',pre:'tm2_',mv:'trk',v:3.8,see:85,rr:[30,50],mode:'gun',rng:125,cd:4.4,pen:140,dmg:100,spd:80,sp:.008,arc:null,tr:.85,
