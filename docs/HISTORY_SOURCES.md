@@ -16,7 +16,7 @@
 | 雪曼 M4A1（75） | 登陸日早期小艙門車體；車長 230 吋、車寬 103 吋、火線高 88 吋、離地 17 吋、每側履帶 79 節；裝深涉水進排氣筒上岸 | `tools/blender/sherman.py` 檔頭 | https://afvdatabase.com/usa/m4sherman.html 　https://www.the-blueprints.com/ （三面圖 38690、9103、47624）　https://worldwarphotos.info/gallery/usa/tanks/sherman/tanks-and-other-equipment-loaded-in-a-lct-ready-for-the-invasion-of-france |
 | 邱吉爾 Mk VII | 長 7.44、寬 3.45、高約 2.74 公尺；每側履帶 72 節、路輪 11 個；履帶護板分三段可拆。登陸日上岸的例子：皇家裝甲兵團第 141 團的鱷魚式（同一種底盤）在黃金灘 | `tools/blender/churchill.py` 檔頭 | https://en.wikipedia.org/wiki/Churchill_tank 　https://www.historyofwar.org/ 　AFV Weapons Profile 01（archive.org）　加拿大檔案館 MIKAN 5514351 　https://www.normandywarguide.com/articles/141st-rac-normandy-june-1944 |
 | Igel（Sd.Kfz. 303b「歌利亞」V 型） | 1.69 × 0.91 × 0.62 公尺、裝藥 100 公斤、雙缸汽油引擎；側面輪位照側視圖量，寬度分配照照片估（沒找到正面、俯視圖）；接管後只多感測鏡、短天線、尾艙封板 | `abendrot-game/igel.py` 檔頭 | https://en.valka.cz/topic/view/10468 　https://the-blueprints.com/blueprints/tanks/ww2-tanks-germany-2/14734/view/sdkfz_303_ausfb_goliath 　https://www.thearmorylife.com/goliath-tracked-mine/ 　https://www.historyofwar.org/Pictures/pictures_goliath_sdkfz_303_left.html |
-| 訃報使（Panzer III Ausf. M，三號戰車 M 型） | 車長 5.52～5.56（不含砲管）、寬 2.95、高 2.50 公尺，含砲管 6.41；5 cm KwK 39 L/60，俯仰 -10～+20 度；每側 6 對路輪、3 個托帶輪，履帶寬 40 公分、節距 12 公分；位置照 L 型四面圖與 M 型側面圖量；主動輪齒數、引擎艙與砲塔內部配置是估的；接管後只多車長塔感測鏡、裝填彈艙、駕駛窗紅鏡、短天線 | `abendrot-game/pz3.py` 檔頭 | https://www.historyofwar.org/articles/weapons_panzer_III_ausf_M.html 　https://www.quartermastersection.com/german/afvs/444/PzIIIAsufM 　https://www.oocities.org/pentagon/2833/heer/tank/pziii/pziiidata.html 　https://www.the-blueprints.com/blueprints/tanks/ww2-tanks-germany-1/35148/ 　https://worldwarphotos.info/gallery/germany/tanks-2-3/panzer-3-tank/panzer-iii-ausf-m-russia |
+| 訃報使（Panzer III Ausf. M，三號戰車 M 型） | 車長 5.52～5.56（不含砲管）、寬 2.95、高 2.50 公尺，含砲管 6.41；5 cm KwK 39 L/60，俯仰 -10～+20 度；每側 6 對路輪、3 個托帶輪，履帶寬 40 公分、節距 12 公分；位置照 L 型四面圖與 M 型側面圖量；主動輪齒數、引擎艙內部配置是估的；接管後的改造（感測頭、雙彈鼓、遙控機槍、維修機械臂、補給面板等）是虛構，各接手哪件事寫在檔頭 | `abendrot-game/pz3.py` 檔頭 | https://www.historyofwar.org/articles/weapons_panzer_III_ausf_M.html 　https://www.quartermastersection.com/german/afvs/444/PzIIIAsufM 　https://www.oocities.org/pentagon/2833/heer/tank/pziii/pziiidata.html 　https://www.the-blueprints.com/blueprints/tanks/ww2-tanks-germany-1/35148/ 　https://worldwarphotos.info/gallery/germany/tanks-2-3/panzer-3-tank/panzer-iii-ausf-m-russia |
 | 噴火 Mk IXC | 翼展 11.23、長 9.47 公尺；四葉槳 3.27 公尺；登陸日條紋單發機每條 18 吋、白黑白黑白；C 翼武裝：每邊一門 20 公釐機砲、兩挺 .303 機槍（空戰開火特效照這個做，`scripts/battle/landing_raid.gd`） | `tools/blender/spitfire.py` 檔頭 | https://en.wikipedia.org/wiki/Supermarine_Spitfire_(late_Merlin-powered_variants) 　https://airpages.ru/eng/uk/spitf9.shtml 　https://en.wikipedia.org/wiki/Invasion_stripes |
 | 防空氣球（美軍極低空型） | 長約 10.7 公尺、灌氫三千立方呎出頭；第 320 防空氣球營在奧馬哈 | `tools/blender/balloon.py` 檔頭 | https://airandspace.si.edu/stories/editorial/how-black-battalion-protected-d-day-troops-barrage-balloons 　https://www.army.mil/article/119639/ |
 | 遠方船團 | 攻擊運輸艦貝菲爾德號（APA-33）、戰車登陸艦 LST(2)、巡洋艦貝爾法斯特號 | `tools/blender/convoy.py` 檔頭（網址也在那裡） | https://en.wikipedia.org/wiki/Bayfield-class_attack_transport 　https://en.wikipedia.org/wiki/LST_Mk.2 　https://en.wikipedia.org/wiki/HMS_Belfast 　https://www.rmg.co.uk/collections/objects/rmgc-object-50686 |
@@ -65,6 +65,19 @@
 | 雪曼 M4A1 | 30.3 公噸；長 5.84、高 2.74 公尺；公路最快 39、持續 34 公里；5 人 | https://afvdatabase.com/usa/m4sherman.html |
 | 邱吉爾 Mk VII | 89,600 磅＝40.6 公噸；7.44 × 3.45 × 2.74 公尺；20 公里；5 人；裝甲 25～152 公釐 | https://www.historyofwar.org/articles/weapons_churchill_VII.html |
 | 噴火 Mk IX | 翼展 11.23、長 9.47 公尺；25,000 呎高度 657 公里；最大起飛 4,309 公斤 | https://airpages.ru/eng/uk/spitf9.shtml |
+
+座機草模（`me_b1.py`～`me_b3.py`）是虛構的機器，只借用下面這些實物的做法和數字：
+
+| 借用的實物 | 用到什麼 | 出處 |
+|---|---|---|
+| M26 潘興 | 41.9 公噸、接地壓力 12.5 psi（約 86 kPa）：和座機同重量級，拿來當腳掌大小的標準；鑄鋼砲塔 | https://afvdatabase.com/usa/m26pershing.html |
+| M10 驅逐戰車 | 前上裝甲傾 55 度、側面 38 度；砲塔後面的鴨嘴形配重 | https://en.wikipedia.org/wiki/M10_tank_destroyer |
+| M18 驅逐戰車 | 約 17 公噸、扭力桿、公路時速 89 公里 | https://en.wikipedia.org/wiki/M18_Hellcat |
+| 蒸汽挖土機 | 迴轉平台、機房、桁架與鋼索滑輪 | https://en.wikipedia.org/wiki/Steam_shovel |
+| 裝甲推土機 | D7 加裝甲駕駛室（英國第 79 裝甲師） | https://en.wikipedia.org/wiki/Armored_bulldozer |
+| 地面承載力 | 中等密實的砂約 100～300 kPa（只看到 BS 8004 的轉述） | https://environment.uwe.ac.uk/geocal/foundations/founbear.htm |
+
+當時液壓系統的壓力（約 1,000 psi，戰後才普及 3,000 psi）只查到搜尋摘要，要正式引用前先另找來源。
 
 登陸艇、氣球、支援機的數字是模型的尺寸，原型的出處寫在 `boats.py`、`balloon.py`、`mustang.py`、`marauder.py`、`skytrain.py` 檔頭。
 
