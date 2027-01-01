@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.181.0（Godot 版，2027-01-01）。版本號＝100＋GitHub Actions「Android APK」的打包次數，自動產生，不用手改；這一版的內容見 `更新說明.txt` 最上面一段
+- 版本：v0.182.0（Godot 版，2027-01-02）。版本號＝100＋GitHub Actions「Android APK」的打包次數，自動產生，不用手改；這一版的內容見 `更新說明.txt` 最上面一段
 - Godot 版（現在開發的）：網頁 https://ryoushiro0329.github.io/abendrot/abendrot-godot/web/ ；Android APK 與 Windows 版在倉庫的 Releases，合併到 `main` 就自動打包
 - 舊網頁版（three.js，連線合作只有這版有）：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
