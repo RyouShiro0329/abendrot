@@ -83,7 +83,7 @@ def legloft(prof,N=14,n=2.6):  # along -y: (y, half width x, z front, z back)
             a=2*pi*(j+.5)/N;s,c=math.sin(a),math.cos(a);r.append((math.copysign(abs(c)**(2/n),c)*w,y,(zf+zb)/2+math.copysign(abs(s)**(2/n),s)*(zf-zb)/2))
         R.append(r)
     return loft('leg',R)
-def bake(ao_floor=False):                 # 零件可以帶 o['tint']（0～1）：把那一件的明暗整個壓低，例如用淺色 x 壓成磨亮的鋼
+def bake(ao_floor=False):
     bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();out={};parts={}
     for o in objs:parts.setdefault(o['part'],[]).append(o)
     dirs=[]
@@ -98,17 +98,17 @@ def bake(ao_floor=False):                 # 零件可以帶 o['tint']（0～1）
                     n=V((0,0,0))
                     for g in v.link_faces:
                         if g.normal.dot(f.normal)>cs:n+=g.normal*g.calc_area()
-                    T.append((v.co.copy(),n.normalized() if n.length>1e-9 else f.normal.copy(),KEYS.index(o['key']),o['gid'],o['kind'],o.get('tint',1.0)))
+                    T.append((v.co.copy(),n.normalized() if n.length>1e-9 else f.normal.copy(),KEYS.index(o['key']),o['gid'],o['kind']))
             b.free();e.to_mesh_clear()
         tree=BVHTree.FromPolygons(allv,allf);idx={};P_,N_,I_,F=[],[],[],[]
-        for co,n,key,gid,kind,tint in T:
+        for co,n,key,gid,kind in T:
             kk=(round(co.x*S),round(co.y*S),round(co.z*S),round(n.x*12),round(n.y*12),round(n.z*12),key,gid);j=idx.get(kk)
             if j is None:
                 q=V((0,0,1)).rotation_difference(n);hit=0
                 for dr in dirs:
                     h=tree.ray_cast(co+n*.006,q@dr,.5)
                     if h[0] is not None:hit+=(1-h[3]/.5)**.6*(dr.z+.15)
-                j=idx[kk]=len(P_);P_.append((round(co.x*S),round(co.z*S),round(-co.y*S)));N_.append((round(n.x*127),round(n.z*127),round(-n.y*127)));I_.append((key,gid,kind,round(max(0,1-hit/tot*1.15)*255*tint)))
+                j=idx[kk]=len(P_);P_.append((round(co.x*S),round(co.z*S),round(-co.y*S)));N_.append((round(n.x*127),round(n.z*127),round(-n.y*127)));I_.append((key,gid,kind,round(max(0,1-hit/tot*1.15)*255)))
             F.append(j)
         F=[f for t in zip(*[iter(F)]*3) if len(set(t))==3 for f in t];assert len(P_)<65536
         raw=struct.pack('<II',len(P_),len(F))+np.array(P_,'<i2').tobytes()+np.array(N_,'i1').tobytes()+np.array(I_,'u1').tobytes();raw+=b'\0'*(-len(raw)%2)+np.array(F,'<u2').tobytes();out[k]=base64.b64encode(raw).decode();print(k,len(F)//3,'tris',flush=True)

@@ -70,14 +70,3 @@
 
 1. `godot --headless --fixed-fps 30 --path 專案 -s workbench/tools/export_models.gd -- --out=模型資料夾 --only=檔名`；要和現在的比就在新版的專案副本加 `--tag=a`。
 2. `review.json` 加一筆，照上面第 5 步組網頁。模型有增減時加 `--thumbs`。
-
-## 看還沒定案的座機草模
-
-`me_b1`（戰車工業派）、`me_b2`（工程重機派）、`me_b3`（低伏獵殲派）是給主人挑外形用的臨時單位，不在遊戲的單位清單、百科和打包裡，不指名就不會匯出。
-
-1. 改 `abendrot-game/me_bN.py` 後，在 `abendrot-game` 跑 `blender --background --python me_bN.py`（共用工具是 `blender/mekit.py`）。
-2. `godot --headless --path abendrot-godot -s tools/draft_units.gd`：沿用現在座機的骨架組成 `data/drafts/me_bN.scn`（不進版本庫，換機器要重跑）。
-3. `export_models.gd -- --out=模型資料夾 --only=me_b1,me_b2,me_b3`，會歸在「座機」那一類，標「草模」。
-4. `blender --background --python blender/check_draft.py -- 模型資料夾/me_b1.bin …`：查穿模、懸空，並印出重心、接地壓力與膝關節液壓的算式。
-
-主人選定之後，把沒選上的草模和這一段一起刪掉。

@@ -122,7 +122,6 @@ function dumpUnit(file, make) {
       if (o.material.side != 0) n.side = o.material.side;
       if (o.material.transparent) odd('半透明', file);
       if (o.userData.part) n.part = o.userData.part.key;
-      if (o.userData.works) n.works = 1;
       if (!o.layers.isEnabled(1)) n.noshadow = 1;
     }
     nodes.push(n); idx.set(o, i);
@@ -146,7 +145,7 @@ function dumpUnit(file, make) {
     return out;
   };
   const data = ser(M, 0);
-  data.pal = [M.C.a, M.C.b, M.C.c, M.C.d, M.C.m, M.C.dk, M.C.x, M.C.w, ...(M.C.fix || [])];      // fix：座機自己的黃銅、燈、玻璃、銅管、帆布（render/gfx.gd 的 FIX），有給就用黑色漆面 delete data.C;
+  data.pal = [M.C.a, M.C.b, M.C.c, M.C.d, M.C.m, M.C.dk, M.C.x, M.C.w]; delete data.C;
   let off = 0; const tab = geos.map(g => { const e = [off, g.length]; off += pad4(g.length); return e; });
   const bin = Buffer.alloc(off); geos.forEach((g, i) => g.copy(bin, tab[i][0]));
   fs.writeFileSync(path.join(OUT, 'units', file + '.json'), JSON.stringify({nodes, geos: tab, data}));

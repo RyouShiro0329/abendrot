@@ -25,7 +25,7 @@ const ROLLS := {
 	"mob_gs": ["墓碑", TRACK, {"gs_trkL": 13, "gs_trkR": 13}],
 	"mob_gw4c": ["弔唁者", TRACK, {"p4_trkL": 8, "p4_trkR": 8}],
 	"mob_kw": ["哭喪婦（半履帶機車）", TRACK, {"kw_trkL": 5, "kw_trkR": 5, "kw_body": 1}],
-	"mob_pz3": ["訃報使", TRACK, {"p3_trkL": 21, "p3_trkR": 21}],
+	"mob_pz3": ["訃報使", TRACK, {"p3_trkL": 7, "p3_trkR": 7}],
 	"mob_sh": ["火葬堆與燃料拖車", TRACK, {"sh_trkL": 17, "sh_trkR": 17, "sh_trl": 2}],
 	"mob_tg": ["死神教父", TRACK, {"tg_trkL": 9, "tg_trkR": 9}],
 	"mob_tk": ["輓歌（半履帶火箭車）", TRACK, {"tk_trkL": 9, "tk_trkR": 9}],

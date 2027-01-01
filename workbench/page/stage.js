@@ -21,7 +21,7 @@ function geometry({head, at, buf}, m, pal) {
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), info = new Float32Array(n * 2), nn = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const key = inf[i * 4], kind = inf[i * 4 + 2], own = key > 14 && tint;
-    const c = own ? [tint[i * 4] / 255, tint[i * 4 + 1] / 255, tint[i * 4 + 2] / 255] : pal[key] || FIX[key - 8] || (key < 8 ? pal[0] : FIX[0]);
+    const c = own ? [tint[i * 4] / 255, tint[i * 4 + 1] / 255, tint[i * 4 + 2] / 255] : key < 8 ? pal[key] || pal[0] : FIX[key - 8] || FIX[0];
     const ao = own || kind === 3 ? 1 : .42 + .58 * inf[i * 4 + 3] / 255;
     for (let a = 0; a < 3; a++) { pos[i * 3 + a] = k.min[a] + q[i * 4 + a] / 65535 * k.size[a]; nn[i * 3 + a] = nor[i * 4 + a] / 127; col[i * 3 + a] = c[a] * ao; }
     info[i * 2] = inf[i * 4 + 1]; info[i * 2 + 1] = kind;
@@ -45,7 +45,7 @@ class Model {
       if (n.m < 0) o = new T.Object3D();
       else {
         const gk = n.m + '/' + n.c; if (!geos.has(gk)) geos.set(gk, geometry(data, n.m, pals[n.c]));
-        if (!this.mats.has(n.k)) { this.mats.set(n.k, mat(obj, 0)); this.mats.get(n.k).uniforms.uCoat.value = head.pals[n.c][15] ?? (head.pals[n.c].length > 8 ? 1 : 0); }      // 色票有 15 個＝黑色漆面、第 16 個＝哪一種漆面（座機，同 gfx.gd）
+        if (!this.mats.has(n.k)) this.mats.set(n.k, mat(obj, 0));
         o = new T.Mesh(geos.get(gk), this.mats.get(n.k)); o.layers.enable(1); o.userData = {i, k: n.k, model: this}; this.meshes.push(o);
       }
       o.matrixAutoUpdate = false; setT(o.matrix, n.t); return o;
