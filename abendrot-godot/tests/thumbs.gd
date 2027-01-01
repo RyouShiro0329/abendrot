@@ -28,7 +28,10 @@ func _run() -> void:
 			continue
 		for it: LoadoutShop.Item in LoadoutShop.items(c[0]):
 			seen += 1
-			if Thumbs.gear(c[0], it.id) != "":
+			if c[0] == "paint":             # 塗裝畫的是自己的色塊
+				if not Paints.has(it.id):
+					bad.append("塗裝 " + it.name)
+			elif Thumbs.gear(c[0], it.id) != "":
 				pics += 1
 			elif not Icons.has(Thumbs.gear_icon(c[0], it.id)):
 				bad.append("%s %s（圖示 %s）" % [c[1], it.name, Thumbs.gear_icon(c[0], it.id)])

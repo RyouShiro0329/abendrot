@@ -81,6 +81,24 @@
 
 登陸艇、氣球、支援機的數字是模型的尺寸，原型的出處寫在 `boats.py`、`balloon.py`、`mustang.py`、`marauder.py`、`skytrain.py` 檔頭。
 
+## 前進基地（選單背景）
+2027-01-01 查。模型在 `abendrot-godot/tools/blender/hq*.py`，地勤在 `tools/blender/people/hq_*.py`。
+
+| 東西 | 查到的 | 出處 |
+|---|---|---|
+| PSP 跑道板 | 一片 10 呎 × 15 吋（3.05 × 0.38 公尺）、66 磅；一邊鉤一邊槽，錯縫鋪 | https://en.wikipedia.org/wiki/Marston_Mat |
+| 諾曼第前進機場的鋪面 | 方格鋼絲網（SMT）、PSP、塗柏油麻布 | https://www.dday-overlord.com/?p=167799 |
+| Blister 機棚 | 弧形、鋼桁架肋加波浪鋼板，Miskins 1939 年專利 | https://en.wikipedia.org/wiki/Blister_hangar 、https://www.abct.org.uk/airfield-buildings/hangar-types/ |
+| GMC CCKW-353 | 256 × 90 × 117 吋、軸距 164 吋、輪胎 7.50-20 | https://en.wikipedia.org/wiki/GMC_CCKW |
+| M1A1 重型救援車 | 23 呎 5 吋 × 8 呎 3 吋 × 9 呎 9 吋；單臂吊車轉 180 度、兩側外伸腳、兩瓶氧一瓶乙炔 | https://en.wikipedia.org/wiki/Kenworth_10-ton_6x6_heavy_wrecking_truck 、https://www.militarytrader.com/military-vehicles/m1-m1a1-wreckers |
+| B-1 整備架 | 可升降 3～10 呎、承重 500 磅 | https://aviationmiscmanuals.tpub.com/TM-1-1500-204-23-9/css/TM-1-1500-204-23-9_177.htm |
+| 金字塔帳篷 M-1934 | 16 呎見方、11 呎高 | https://a-i-m.forumotion.co.uk/t1327-ref-tent-fire-resistant-pyramidal-m-1934-olive-drab-stock-no-24-t-320 |
+| 偽裝網 | 撐離車身、邊緣拉開釘在地上 | https://lonesentry.com/camouflage_manual/useofnets.html |
+
+**前進基地的地勤**：人字斜紋布（HBT）工作服 1941 年起取代丹寧布，有上衣、褲子、連身服和帽子；保修兵穿的連身服 1943 年改版，同年秋天起布色改成較深的橄欖綠（https://blog.atthefront.com/wwii-army-hbt-uniforms/ 、https://si.edu/object/herringbone-twill-model-1943%3Anmah_1108110 ，只讀到搜尋摘要，月份各家寫的不一樣）。M1 步槍全長 43.6 吋（https://www.nps.gov/Museum/exhibits/eise/Military/WWII_normandy_VEday/EISE15833_MIrifle4.html ，同樣是摘要）。
+
+**查無或取捨**：Blister 各型的確切跨距與高度查不到原始圖，遊戲照大型的量級取跨距 19.8、進深 13.7 公尺，為了放得下座機再墊高 1.5 公尺的矮牆。A-3 型 600 加侖加油拖車只查到型號與年份，發電機拖車、彈藥堆查不到圖，照車輪和人的比例做。整備架的來源是戰後的手冊。
+
 ## 程式讀不到的網站
 2026-12-29～30 用程式開會被擋或頁面已經不在，不要重複嘗試，請換來源或請主人用手機看：hmdb.org、tracesofwar.com（403）；bunkermuseumhanstholm.dk 的三個彈藥庫頁面、history.navy.mil 的幾篇（404）；navweaps.com 的部分頁面、cdvandt.org、panzerworld.com（只給驗證畫面）；tapatalk.com（只看得到搜尋摘要）。
 

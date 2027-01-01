@@ -202,7 +202,7 @@
 | `tools/bake_skins.py` | 用程式算出介面材質（鐵板、按鍵、紙） |
 | `tools/bake_icon.py`、`assets/icon/` | 從封面圖 `assets/title/abendrot.webp` 裁出 Android App 圖示（圖檔**產生出來的，不手改**；換封面時重跑，並把 `boot.gd` 的 `SHELL` 加一） |
 | `tools/android_template.sh` | 裝 Android 的 Gradle 打包範本到 `android/`（不進倉庫）並編譯 Google 登入外掛；匯出 APK 前要先跑 |
-| `tools/bake_hq.mjs`、`tools/import_hq.gd` | 把舊版基地機庫場景轉成 `assets/maps/hq.scn` |
+| `tools/blender/hq.py`、`tools/import_hq.gd` | 前進基地（選單背景）的模型與地面遮罩 → `assets/maps/hq.scn`。舊場景是 `hq_old.scn`（`tools/bake_hq.mjs` 轉的，開發參數 `--oldhq`） |
 | `tools/mesh_io.gd` | 兩支匯入工具共用的模型讀取 |
 | `web/` | 匯出的網頁版（**產生出來的，不手改**） |
 | `tests/run_all.sh` | 整套回歸測試（說明在 `tests/README.md`） |

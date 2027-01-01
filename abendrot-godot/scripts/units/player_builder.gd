@@ -163,6 +163,8 @@ static func build(loadout: Dictionary) -> Unit:
 	if m.ad != "none":
 		_apply(unit, pristine, "pm_ad_%s" % m.ad, "ad")
 	pristine.free()
+	if m.has("paint"):
+		unit.data.pal = Paints.pal(str(m.paint))
 	var dressed := dress(unit, m)
 	if m.get("arm", "") == "add" and not dressed.has("arm"):      # 重裝甲還沒有自己的模型時：側面與正面的裝甲板加厚 1.6 倍
 		for k: String in ["plL", "plR", "plF"]:
