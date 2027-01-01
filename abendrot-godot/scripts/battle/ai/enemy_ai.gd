@@ -90,6 +90,7 @@ var searchlight := Searchlight.new()
 var contact := Contact.new()       # 普通通報：敵方全體知不知道座機在哪裡
 var spotting := Spotting.new()     # 彈著觀測：有沒有人看著砲彈落在哪裡
 var coast := CoastBattery.new()    # 瓦勒岬砲台的齊射與射擊指揮所
+var swarm := Swarm.new()          # 刺蝟自爆車
 var prey := Prey.new()             # 每個敵人現在要打誰：座機或友軍
 
 var _brains := {}                # Unit → Brain
@@ -185,6 +186,7 @@ func _ready() -> void:
 	spotting.ai = self
 	coast.ai = self
 	prey.ai = self
+	swarm.ai = self
 	combat.hit.connect(func(u: Unit): alert(u))
 
 func now() -> float:
@@ -339,6 +341,9 @@ func _step(frame_dt: float) -> void:
 		b.lod_dt = 0.0
 		if d < 260.0:
 			SensorEye.track(u, dt, _time, prey.center(b) if b.hot() else Vector3.INF)
+		if Swarm.is_one(u):
+			swarm.step(u, b, dt)
+			continue
 		if b.spec.is_empty():
 			if u.data.get("air", false):   # 空襲的禿鷲、大黃蜂沒有規格表
 				air.step(u, b, dt, d, bearing)

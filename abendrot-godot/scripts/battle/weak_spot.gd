@@ -78,7 +78,7 @@ static func find(u: Unit, space: PhysicsDirectSpaceState3D, eye: Eye, speed: flo
 	return hidden
 
 ## 打掉一個部位之後該換打哪裡，依打掉的效果排：武器（打光就喪失戰力）→ 會殉爆、會停擺的 → 本體 → 其他（腿、輪子）
-const ARMS := ["tur", "gun", "mg", "podL", "podR", "ant", "opt"]
+const ARMS := ["tur", "gun", "gunL", "gunM", "gunR", "crd", "mg", "podL", "podR", "ant", "opt"]
 const VITAL := ["ammo", "fuel_tank", "mag", "core", "cap", "power", "fab", "repair", "pump", "pipe"]
 
 static func worth(u: Unit) -> Array:

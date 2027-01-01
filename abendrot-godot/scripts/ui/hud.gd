@@ -54,6 +54,7 @@ var _banner_t := 0.0
 var banner_box := Rect2()         # 橫幅現在佔的位置，浮在戰場上的字會避開（battle_notes.gd）
 var _banner_hold := 0.0          # 這段時間內，次要的橫幅不能蓋掉現在這一則
 var _map_tex: ImageTexture
+var blackout := 0.0                  # 過場的開頭：整個畫面有多黑（字幕照樣看得到）
 var cine := "":                  # 過場中（字幕）：只畫上下黑邊、字幕與跳過鍵
 	set(v):
 		cine = v
@@ -424,6 +425,8 @@ func _draw() -> void:
 	if player == null:
 		return
 	if cine != "":
+		if blackout > 0.0:
+			draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, blackout))
 		draw_rect(Rect2(0, 0, s.x, s.y * 0.11), Color.BLACK)
 		draw_rect(Rect2(0, s.y * 0.89, s.x, s.y * 0.11), Color.BLACK)
 		_text(Vector2(_u * 2.0, s.y * 0.89 - _u * 2.4), cine, YELLOW, _fs * 2)

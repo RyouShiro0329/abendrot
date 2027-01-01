@@ -34,6 +34,9 @@
 {"id": "open", "rev": 2, "name": "搶灘開場：三艘戰艦", "when": "整個開場重做一版時用",
  "ask": "照您說的加了三國的俚語。開火的口令一個字都沒改，俚語接在口令後面；瞭望、校射機的回報改得口語一點。您舉的「Let's get this show on the road」查到是美國話，1943 年報紙記下一位美國海軍少尉就這樣喊，所以給內華達號；羅德尼號用意思一樣的英國說法「Let's get cracking」。想對調就寫在備註。",
  "parts": [
+ {"h": "黑畫面", "lang": "en-GB", "lines": [
+  ["羅德尼號艦長", "登陸艇出發了。各艦，準備開火！", "The boats are going in. All ships, ready to open fire!", "form", "「ready to open fire」是皇家海軍砲術軍官報告備便的說法；前半句是自己寫的，交代登陸艇正在往岸上開"]
+ ]},
  {"h": "俾斯麥號齊射", "lang": "de", "lines": [
   ["槍砲官", "主砲備便，請求開火許可？", "Batterie ist feuerbereit! Frage Feuererlaubnis?", "form", "兩個原句接起來：前句出自歐根親王號艦史，後句出自 1939 年德國艦隊年鑑，據轉述俾斯麥號在丹麥海峽也這樣問過"],
   ["艦長", "准許開火！", "Feuererlaubnis!", "real", "歐根親王號 1941 年 5 月 24 日日誌的原句。原本後面接一句方言「那就動手吧」，意思重複，拿掉了"],

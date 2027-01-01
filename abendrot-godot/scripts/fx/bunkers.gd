@@ -72,21 +72,46 @@ static func role(mi: MeshInstance3D, how: Dictionary) -> String:
 			return k
 	return "in"
 
-## 現在還在身上的模型（打飛的已經不在這個節點底下，藏起來的不算）
+## 現在還在身上的模型（打飛的已經不在這個節點底下，個別藏起來的不算）。整座單位暫時不畫（過場裡太小、太遠，battle/landing_stage.gd）的照樣算：
+## 以前算成沒有模型，艦砲炸中時拆出零塊，過場看不到它垮，演完之後還好好站在那裡（主人 2027-01-01：「現在被艦炮射爆的時候不是不會坍塌」）
 static func meshes(u: Unit) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
-		if mi.name != "Ident" and mi.mesh and mi.is_visible_in_tree() and not mi.is_queued_for_deletion():
+		if mi.name != "Ident" and mi.mesh and _shown(mi, u) and not mi.is_queued_for_deletion():
 			out.append(mi)
 	return out
+
+static func _shown(n: Node3D, u: Unit) -> bool:
+	while n and n != u:
+		if not n.visible:
+			return false
+		n = n.get_parent_node_3d()
+	return true
 
 ## 這個模型切成的塊；整件的鐵器就是一塊
 static func blocks(u: Unit, mi: MeshInstance3D, how: Dictionary) -> Array:
 	var pal: Array = mi.get_meta("pal", u.data.pal)
 	if role(mi, how) != "cut":
 		return [Masonry.whole(mi.mesh, pal)]
+	return Masonry.warm(mi.mesh, _for(mi, how), pal)
+
+static func _for(mi: MeshInstance3D, how: Dictionary) -> Dictionary:
 	var fine: Variant = (how.get("fine", {}) as Dictionary).get(str(mi.get_meta("part", "")))
-	return Masonry.warm(mi.mesh, how if fine == null else (how as Dictionary).merged({"step": fine}, true), pal)
+	return how if fine == null else how.merged({"step": fine}, true)
+
+## 這座工事還沒準備的模型，一個一份（battle/muster.gd）：混凝土分幾次切，整件的鐵器一次做完
+static func cuttings(u: Unit) -> Array:
+	var out := []
+	var how := plan(u)
+	if not how.is_empty():
+		for mi in meshes(u):
+			if role(mi, how) == "cut":
+				var job := Masonry.cutting(mi.mesh, _for(mi, how), mi.get_meta("pal", u.data.pal))
+				if job:
+					out.append(job)
+			elif role(mi, how) != "out":
+				out.append(Masonry.whole.bind(mi.mesh, mi.get_meta("pal", u.data.pal)))
+	return out
 
 ## 開戰前先切好，打垮的那一刻才不會頓。同一種工事只切一次
 static func warm(units: Array) -> void:

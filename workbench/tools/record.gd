@@ -386,7 +386,7 @@ func do_post_soft() -> void:
 	c.at = (u.get_node(u.data.root) as Node3D).global_transform * Vector3(-4.4, 0, -5.0)
 	c.at.y = Gfx.height(c.at.x, c.at.z) + 0.05
 	c.fuse = 7.4
-	c.node = ModelKit.part("xc_crate")
+	c.node = Support.crate()
 	c.node.scale = Vector3.ONE * 0.7
 	c.node.position = c.at
 	bt.view.world.add_child(c.node)
@@ -1170,3 +1170,93 @@ func _film_tank(k: AlliedTank, t: float) -> void:
 		_film(p + Vector3(9.0, 7.0, -21.0), p + Vector3(-3.0, 1.5, 14.0), 50.0)
 	else:                                  # 停在堤腳
 		_film(p + Vector3(7.5, 4.2, -10.0), p + Vector3(-5.0, 2.0, 6.0), 50.0)
+
+## 刺蝟自爆車（battle/ai/swarm.gd）：五台一群衝過來，座機一台一台打，打掉的不會引爆旁邊的。視角就是玩的時候的鏡頭
+func do_swarm() -> void:
+	await _field(40)
+	var squad: Variant = bt.ai.new_squad("刺蝟群", {"r": [[me.pos.x, me.pos.z + 46.0], [me.pos.x + 20.0, me.pos.z + 46.0]]})
+	var team: Array[Unit] = []
+	for i in 5:
+		var u: Unit = bt.spawn("igel", me.pos.x + (i - 2) * 3.0, me.pos.z + 46.0 + (i % 2) * 3.0, PI)
+		u.set_meta("actor", true)
+		bt.combat.units.append(u)
+		bt.ai.join(u, squad)
+		team.append(u)
+	for u: Unit in bt.combat.units.duplicate():      # 別的敵人不要來搶戲
+		if not team.has(u): bt.ai.withdraw(u)
+	bt.ai.grace = 0.0
+	hushed = true
+	Morse._free_at = Sound.i.clock() + 60.0
+	await wait(10)
+	_roll("swarm")
+	bt.ai.set_process(true)
+	for i in 20 * 30:
+		var live: Array = team.filter(func(u: Variant) -> bool: return is_instance_valid(u) and u.alive)
+		if live.is_empty():
+			break
+		live.sort_custom(func(a: Unit, b: Unit) -> bool: return a.pos.distance_to(me.pos) < b.pos.distance_to(me.pos))
+		if i > 45 and live.size() > 2:                # 打掉三台，剩下兩台讓它們衝到身邊
+			_aim(live[0])
+			_slot("gat").want = 0.21
+		bt.rig.orbit = lerp_angle(bt.rig.orbit, atan2(live[0].pos.x - me.pos.x, live[0].pos.z - me.pos.z), 0.04)
+		await process_frame
+	await seconds(2.0)
+	_cut()
+	bt.ai.set_process(false)
+
+## 三架友軍支援機（battle/support.gd）：偵察機、轟炸機、運輸機各飛一趟。鏡頭跟著飛機
+const SUPPORTS := [["recon", 6.0], ["bomb", 9.5], ["drop", 9.0]]
+func do_support() -> void:
+	await _field(20)
+	for i in SUPPORTS.size():
+		var kind: String = SUPPORTS[i][0]
+		for k in 4 if kind == "bomb" else 0:
+			_foe("mob_pz3", Vector3(-12 + k * 8, 0, -6 + (k % 2) * 12), PI * 0.5)
+		var cell := MapGeo.cell_of(me.pos)
+		bt.support.send(kind, cell.x, cell.y)
+		var f: Support.Flight = bt.support._flights.back()
+		f.hp = 1e6
+		f.node.position = Vector3(f.target.x, Gfx.height(f.target.x, f.target.z) + Support.ALTITUDE, f.target.z) - f.dir * (150.0 if kind != "drop" else 105.0)
+		await wait(4)
+		_roll("support_%d" % (i + 1))
+		var side := Vector3(f.dir.z, 0, -f.dir.x)
+		for n in int(SUPPORTS[i][1] * 30.0):
+			var t := n / 30.0
+			var p := f.node.global_position if is_instance_valid(f.node) else f.target
+			var look := p
+			if kind == "drop" and not bt.support._crates.is_empty():      # 箱子離機之後跟著箱子
+				look = look.lerp((bt.support._crates[-1][0] as Node3D).position + Vector3(0, 3, 0), smoothstep(0.0, 1.0, t - 3.6))
+			var from := p + f.dir * lerpf(26.0, -30.0, smoothstep(0.0, 7.5 if kind == "bomb" else 4.5, t)) + side * lerpf(20.0, 15.0, t / 6.0) + Vector3(0, lerpf(-12.0, 9.0, smoothstep(3.2, 6.5, t)) if kind == "bomb" else lerpf(-4.0, 9.0, smoothstep(0.5, 4.0, t)), 0)      # 轟炸機先從下面看彈艙門打開
+			if kind == "drop" and not bt.support._crates.is_empty():
+				from = from.lerp(look + side * 24.0 - f.dir * 14.0 + Vector3(0, 5, 0), smoothstep(0.0, 1.6, t - 3.6))
+			from.y = maxf(from.y, Gfx.height(from.x, from.z) + 2.0)
+			_film(from, look, 46.0)
+			await process_frame
+		_cut()
+
+## 支援機被防空砲打壞各部位（battle/support_plane.gd）：左發動機起火還撐著飛、機翼斷了翻下去、機尾斷了栽下去
+const WOUNDS := [["bomb", "engL", 6.0], ["drop", "wingL", 5.5], ["recon", "tail", 5.5]]
+func do_wound() -> void:
+	await _field(20)
+	for i in WOUNDS.size():
+		var cell := MapGeo.cell_of(me.pos)
+		bt.support.send(WOUNDS[i][0], cell.x, cell.y)
+		var f: Support.Flight = bt.support._flights.back()
+		f.node.position = Vector3(f.target.x, Gfx.height(f.target.x, f.target.z) + Support.ALTITUDE, f.target.z) - f.dir * 90.0
+		await wait(4)
+		_roll("wound_%d" % (i + 1))
+		var side := Vector3(f.dir.z, 0, -f.dir.x)
+		var last := f.node.global_position
+		for n in int(float(WOUNDS[i][2]) * 30.0):
+			var t := n / 30.0
+			if n == 36:
+				f.health[WOUNDS[i][1]] = 1.0
+				bt.fx.boom((f.parts[WOUNDS[i][1]] as Node3D).global_transform * (f.parts[WOUNDS[i][1]] as MeshInstance3D).mesh.get_aabb().get_center(), 0.8)
+				f.wound(WOUNDS[i][1], 2.0, bt.fx)
+			if bt.support._flights.has(f):
+				last = f.node.global_position
+			var from := last + f.dir * lerpf(16.0, -14.0, smoothstep(0.0, 5.0, t)) + side * 27.0 + Vector3(0, 3.0, 0)
+			from.y = maxf(from.y, Gfx.height(from.x, from.z) + 7.0)
+			_film(from, last, 48.0)
+			await process_frame
+		_cut()

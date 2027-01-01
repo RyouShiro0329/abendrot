@@ -36,6 +36,8 @@ OUT=$(timeout 60 godot --headless --path . -s tests/thumbs.gd -- --norotate --me
 if echo "$OUT" | grep -q "^縮圖檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 百科、整備、天賦每一格都有圖（$(echo "$OUT" | grep -c "^縮圖 通過") 項）"; else echo "失敗 縮圖或圖示有缺"; FAIL=1; fi
 OUT=$(timeout 120 godot --headless --path . -s tests/rolling.gd 2>&1); echo "$OUT" | grep -E "^履帶 失敗|SCRIPT ERROR" | head -8
 if echo "$OUT" | grep -q "^履帶檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 會移動的車輛與列車，履帶和輪子都照車速轉（$(echo "$OUT" | grep -c "^履帶 通過") 項）"; else echo "失敗 履帶與輪子"; FAIL=1; fi
+OUT=$(timeout 60 godot --headless --path . -s tests/triple-gun.gd 2>&1); echo "$OUT" | grep -E "^三聯砲 失敗|SCRIPT ERROR" | head -8
+if echo "$OUT" | grep -q "^三聯砲檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 三叉戟的三根砲依序後座與裝填（$(echo "$OUT" | grep -c "^三聯砲 通過") 項）"; else echo "失敗 三叉戟的三聯砲"; FAIL=1; fi
 OUT=$(timeout 60 godot --headless --path . -s tests/hud-layout.gd 2>&1); echo "$OUT" | grep -E "^按鍵重疊 失敗|SCRIPT ERROR" | head -8
 if echo "$OUT" | grep -q "^按鍵重疊 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰場按鍵互不重疊$(echo "$OUT" | grep -o "（[0-9]* 種排法）")"; else echo "失敗 戰場按鍵互相壓到"; FAIL=1; fi
 for F in 60 12; do
@@ -151,6 +153,12 @@ CASES=$(mktemp -d)
 one_case 觀測車雲梯 foe-moves --case=mast --nocine --at=-30,-600 --grace=0 --allopt --calm &
 one_case 飛機墜落 foe-moves --case=crash --nocine --at=-30,-700 --grace=0 --raid=geier &
 one_case 裝甲增援 foe-moves --case=reinf --nocine --at=-600,560 --grace=0 --calm --event=reinf &
+wait
+one_case 支援機部位 plane-parts --nocine --at=-400,440 --grace=999 &
+one_case 自爆車名冊 swarm --part=map --nocine --grace=999 --calm &
+one_case 自爆車衝來 swarm --part=rush --nocine --at=-400,440 --grace=0 &
+one_case 自爆車一台一台爆 swarm --part=chain --nocine --at=-330,60 --grace=99 --calm &
+one_case 自爆車找上友軍 swarm --part=ally --dz=0 &
 wait
 one_case 支援機 support-planes --nocine --at=-30,-600 --grace=99 --calm &
 one_case 戰場設定 battle-pause --nocine --at=-30,-600 --grace=99 --calm &
@@ -302,6 +310,7 @@ rm -rf "$CASES"
 }
 
 menu() {
+OUT=$(timeout 200 godot --headless --path . -s tests/deploy.gd -- --norotate 2>&1); echo "$OUT" | grep -E "^出擊檢查 失敗|SCRIPT ERROR"; need "^出擊檢查 全部通過" "點了出擊就順順進場：要現算的都在選單裡先準備好"
 say "選單操作（要 xvfb-run，有畫面才收得到觸控）"
 drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate "$1" 2>&1 | grep "^結果"; }
 [ "$(drag --back)" = "結果 選單" ] && echo "通過 拖動捲動設定清單，放開不會按到手指下的鍵" || { echo "失敗 拖動捲動設定清單會按到手指下的鍵"; FAIL=1; }

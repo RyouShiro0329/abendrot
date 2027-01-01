@@ -721,3 +721,18 @@
   - PaK 40 每打兩發往旁邊挪幾公尺，砲架轉到哪裡卻照基座的位置算（`gunnery.gd` 的 `_gun()`），差的那一點被砲架的左右極限卡住，有些方向就永遠不開火。改成從砲現在的位置算。`tests/gun-turn.gd` 新增「往左、往右挪到底，八個方向都要開得了火」；「有沒有轉過來」也改從砲的位置量。
   - 油庫落石聲：錄音自己越後面越小聲，主體晚一點才砸地的那幾次，音量開到最大也蓋不過前面的零星碎塊，整體早 0.3 秒。`ruin_sound.gd` 把這個衰減補回來（`LIFT`、`WANE`），`FULL` 從 0.35 改 0.5，最大聲與總音量和原本差 3% 以內。油庫用亂數 3～12 各跑一次，偏差從最多 0.33 秒變成 0.17 秒（標準 0.25）；導彈井、彈藥掩體用亂數 3、4 也都通過。
   - 百科第一次翻開一律變線描（第 176 版弄出來的）：換單位時會先叫一次 `_pick_mode("")`，空的被當成線描。改成 `_pick_mode()` 自己認空的＝照介面風格的預設，`tests/book-ally.gd` 有檢查。是畫面比對抓到的，所以「不同」的鏡位每次都要看。
+- **2027-01-01 出擊不用等**（第 178 版，量到的是雲端這台機器：約 10 秒變成約 1.5 秒；手機未量）：
+  - 原本按下出擊才同步算全部東西，最久的是地形網格（五秒多）與碉堡切塊（兩秒）。
+  - 地形：所有地塊共用一張平格子，高低由顯示卡讀高度圖（`shaders/ground_lift.gdshaderinc`）；有坑的地塊與外海還是用 CPU 算好的網格（`terrain.gd` 的 `_carved`）。地塊的外框要自己給（`_bounds`），不然會被提早裁掉。
+  - 選單後面每幀用 6 毫秒分批準備命中外形、碉堡切塊、樹的斷面（`battle/muster.gd`）；沒備完就按，黑幕後加快補完。切塊新舊結果的雜湊相同。檢查 `tests/deploy.gd`。
+- **2027-01-01 刺蝟自爆車**：行為在 `battle/ai/swarm.gd`（數值在檔頭），被打爆與自爆都走 `combat.gd` 的 `detonate()`。隊伍寫在 `tools/map/plan.py` 的 `LATE_MOBILE`；這次是把同樣的六隊直接補進 `assets/maps/brv/map.json`，**沒有重跑 `build_map.py`**（重跑會照 `plan.py` 產生一樣的內容）。路線兩側 7 公尺內要沒有東西，不然第三台以後會卡住。檢查 `tests/swarm.gd`。
+- **2027-01-01 支援機換新**：模型走盟軍那一套（`tools/blender/{mustang,marauder,skytrain}.py` → `tools/import_flora.gd -- allies`，組法在 `world/allies.gd` 的 `KITS`），戰場與百科都從那裡拿；`render/model_kit.gd` 與 `x_*`、`xb_*`、`xr_*`、`xc_*` 退役（舊網頁版還在用，`bl.js` 裡留著，`bake.mjs` 跳過）。飛機被打下來照部位散開，不必事先切塊。各部位的耐久與掉法在 `battle/support_plane.gd`（`SHARE`、`THROUGH` 調耐打程度，`tests/plane-parts.gd` 會量平均要挨多少傷）；彈艙門是 `marauder_bay*` 四片，原點在絞鏈。
+- **2027-01-01 開場照戰場演**：艦砲命中的碉堡走 `fx/bunkers.gd` 真正的坍塌（`naval_blast.gd`、`landing_shells.gd` 呼叫）；敵機到喊警報那一刻才放進畫面（`landing_raid.gd`）。
+- **2027-01-01 空戰真的打壞才掉**：部位範圍、耐久、怎麼掉在 `battle/plane_wounds.gd`（60 分之一秒一小步算，手機跑多慢都掉在差不多的地方）；開火、命中、斷翼在 `landing_raid.gd`（`_rounds`、`_strike`、`_sink`）。被防空砲打下來的噴火，命中部位用固定的骰子，航線到底之後直直飛，不接回纏鬥圈（接回去的話晚一點中彈會甩到幾百公尺外）。
+- **2027-01-01 開場第九輪：友機從海上來、防空砲真的瞄準每一架、黑畫面台詞**（主人的意見見 `docs/DESIGN.md`「搶灘過場」的「第九輪」）
+  - 原因：舊的 `CLIMB` 起點在岸上那一側（z＝+311），先往外海飛再掉頭；隊形的方向卻固定用最後朝岸的方向，所以前段人字倒過來。現在 `landing_flight.gd` 分兩段：`SWEEP`（戰艦齊射，隊形照當時航向排）、`CLIMB`（看完灘頭落彈之後）。換段在 `LandingRaid.begin()` 對時鐘的時候設 `flight.sweep`，那時噴火不在畫面裡。`BREAK` 之後的航線沒動，不用重算 `SCATTER`、`DODGE`。
+  - `landing_flak.gd` 的 `_engage()`：算出砲彈飛到時飛機的位置和姿勢，照 `SPREAD`（弧度）散布，那條線穿過 `PlaneWounds.boxes` 就是打中。五架噴火都有一份平常不顯示的分部位模型（`Flyer.wreck`），打壞才換上。岬角砲位的「每三發中一發」用自己的計數 `_chased`，不能和其他砲位共用，共用的話第五架掉的地方會亂跑。
+  - 台詞 `assets/voice/landing/boats.ogg`：`workbench/cand/voice/plan.json` 的 `rcapc`（沿用羅德尼號艦長的聲音，種子 3）。黑畫面背景很安靜，音量另外定在 1.65 倍，約 −14 LUFS。
+- **2027-01-01 開場的開頭**：`landing.gd` 的 `dawn` 那一段（`DARK` 管黑多久），鏡頭在 `landing_cams.gd` 的 `DAWN`。黑畫面是 `hud.blackout`，地名照樣看得到。
+- **2027-01-01 三叉戟的三根砲**：後座、退殼、推彈、補彈都在 `units/triple_gun.gd`，掛在 `unit.battery`；目前只有百科示範會開火，戰場要讓它出場時，AI 呼叫 `battery.fire(第幾根)`、散布用 `battery.spread()`。尾艙打掉就不再推彈，圓頂散布 3 倍、射控機匣 2.5 倍（數字是估計值，沒有史料）。檢查 `tests/triple-gun.gd`。
+- **舊網頁版**：原始碼可以打包，但倉庫裡的 `abendrot-game/index.html` 停在 2026-12-27 那一份，之後的模型更新沒有重新打包進去。

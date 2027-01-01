@@ -12,7 +12,7 @@ const CLOSE := Vector3(0, 0, -95)        # 近景：主角在航道外海多遠�
 const ROW := [Vector3.ZERO, Vector3(66, 0, 3), Vector3(128, 0, 8)]
 ## 近景的鏡頭 → 這時看的是哪一艘。三艘輪流下令、齊射，各講各的話（主人 2026-12-30：「這樣開場就能讓他們各說各的」）
 ## again 是下船前俾斯麥號第二次齊射，從船尾看過去
-const CLOSE_UPS := {"bismarck": 0, "rodney": 1, "nevada": 2, "again": 0}
+const CLOSE_UPS := {"dawn": 0, "bismarck": 0, "rodney": 1, "nevada": 2, "again": 0}
 const RAISED := "bismarck"               # 只有開場第一艘演抬砲管，其他的一出現就瞄好了（主人 2026-12-31：「他們應該已經校準好準備齊射　每次都抬一次看起來很怪」）
 ## 其他鏡頭裡三艘船各擺在哪：[鏡頭正前方偏左（負）或偏右（正）幾度, 離鏡頭幾公尺]，空的＝這個鏡頭沒有它。挑登陸艇和障礙物之間看得到海平面的地方；沒寫的鏡頭朝岸上看，不畫戰艦；一鏡到底的（LandingCams.TAKES）照那一段第一個鏡頭擺好就不動。eye 裡的羅德尼號被座機擋住，鏡頭升上去才露出來
 const SPOTS := {"guns": [[-13.5, 235.0], [4.5, 205.0], [21.0, 160.0]], "eye": [[-30.0, 230.0], [-5.0, 215.0], [24.0, 190.0]], "shore": [[-9.8, 230.0], [0.5, 262.0], [10.2, 230.0]], "bow": [[37.0, 200.0], [53.0, 250.0], []], "walk": [[-33.0, 160.0], [-21.0, 230.0], [-10.0, 245.0]]}
@@ -96,8 +96,8 @@ func _place(scene: String, cam: Camera3D) -> void:
 			ships[i].visible = true
 			ships[i].position = Vector3(lane, 0, MapGeo.shore(lane)) + CLOSE + ROW[i]
 			ships[i].lay_on(Vector3(0, 0, 1), true)
-		if scene == RAISED:              # 看著砲管抬上來，停住，開火
-			ships[CLOSE_UPS[scene]].lower(float(CUES[scene][0][0]) - HOLD)
+		if scene == "dawn":              # 開頭砲管放著；滑到面前才看著它抬上來，停住，開火
+			ships[CLOSE_UPS[scene]].lower(float(CUES[RAISED][0][0]) - HOLD, LandingCams.seconds([scene]))
 	if not SPOTS.has(scene):
 		return
 	var ahead := -cam.global_basis.z

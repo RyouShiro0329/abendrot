@@ -28,6 +28,7 @@ var unit: Unit
 var weapons: Array[Weapon] = []
 var _rounds: Array[Dictionary] = []      # 飛行中的彈頭
 var _raise := 0.0                        # 發射架抬起多少（0 放平、1 抬到發射角度）
+var _open := 0.0                         # 彈艙門開了多少
 var _hold := 0.0                         # 剛打完，砲管再停幾秒才放下
 
 func arm(u: Unit) -> void:
@@ -72,6 +73,12 @@ func step(dt: float) -> void:
 		if not is_instance_valid(m) or not m.is_inside_tree():
 			w.timer = 1.0
 			continue
+		if unit.battery and unit.battery.index_of(m) >= 0:      # Dreizack ：這一根還沒裝好就等它
+			if not unit.battery.ready(unit.battery.index_of(m)):
+				w.next -= 1
+				w.timer = 0.1
+				continue
+			unit.battery.fire(unit.battery.index_of(m))
 		_shoot(w, m)
 		w.shots += 1
 		w.left = (w.left if w.left > 0 else w.count) - 1
@@ -94,6 +101,10 @@ func _aim(w: Weapon, m: Node3D) -> Vector3:
 		return GunLay.bore(m)
 	var yaw := unit.yaw if w.hull else unit.aim_yaw
 	var pitch := 0.0 if w.hull else unit.pitch
+	if unit.battery:             # Dreizack 的散布看射控機匣、感測圓頂還在不在（units/triple_gun.gd）
+		var off := unit.battery.spread()
+		yaw += randf_range(-off, off)
+		pitch += randf_range(-off, off)
 	return Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 
 func _shoot(w: Weapon, m: Node3D) -> void:
@@ -214,7 +225,9 @@ func _sink(r: Dictionary, dt: float) -> bool:
 	var ground := Gfx.height(node.position.x, node.position.z)
 	node.position.y = maxf(ground, node.position.y - 4.0 * dt)
 	node.rotation.z = sin(node.position.y * 0.5) * 0.08 if node.position.y > ground else 0.0
-	var chute := node.get_node_or_null("chute")
+	var chute := node.get_node_or_null("chute") as Node3D
+	if chute:
+		Support.unfurl(chute, dt)
 	if chute and node.position.y <= ground:
 		chute.queue_free()
 		Sound.i.play("crate", 0.8, 1.0, node.position)
@@ -225,12 +238,33 @@ func _gone(r: Dictionary) -> void:
 	if r.get("node") != null and is_instance_valid(r.node):
 		r.node.queue_free()
 
+## 彈艙：快投彈了才開門，投一枚少一枚；投完關門，下一次投彈前又掛滿（和戰場的 battle/support_plane.gd 同一套）
+func _bay(dt: float, firing: bool) -> void:
+	var w := weapons[0]
+	var rack: Array = unit.data.rack
+	var gone := 0
+	if firing and w.left > 0:
+		gone = w.count - w.left
+	elif firing and w.shots > 0 and w.timer > 1.5:
+		gone = rack.size()
+	for i in rack.size():
+		(unit.get_node(rack[i]) as Node3D).visible = i >= gone
+	_open = move_toward(_open, 1.0 if firing and (w.left > 0 or w.timer < 1.4 or w.timer > w.rest - 0.5 and w.shots > 0) else 0.0, dt / 0.9)
+	var of := {}
+	for key: String in ["bayL", "bayR", "bayL2", "bayR2"]:
+		var leaf := unit.find_child(key, true, false)
+		if leaf:
+			of[key] = leaf
+	SupportPlane.doors(of, _open)
+
 ## 要先抬起來才打得出去的：火箭框（輓歌）、導彈豎起架（導彈車）、列車砲的砲身。firing＝正在播開火。榴彈砲那種砲塔上的砲管在 book_demo.gd 的 _aim
 func pose(dt: float, firing: bool) -> void:
 	_hold -= dt
 	var bombs := FallingBomb.carried(unit)
 	if bombs:                              # 丟掉了掛架就空著，下一次投彈前才又掛上
 		bombs.visible = not firing or weapons.all(func(w: Weapon) -> bool: return w.kind != "bomb" or w.left == 0 and (w.shots == 0 or w.timer < 1.5))
+	if unit.data.has("rack"):
+		_bay(dt, firing)
 	var frames: Array = unit.data.rkF if unit.data.get("rkF") is Array else []
 	var erector: Variant = unit.data.get("ersG")
 	var gun := unit.parts.get("gun") as Part if Spec.of(unit).get("blast", false) else null

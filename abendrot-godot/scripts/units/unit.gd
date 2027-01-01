@@ -63,6 +63,7 @@ var _tilt := Vector3.ZERO
 var _slope := Vector2.ZERO         # 載具順著坡面貼合地形的俯仰與側傾（x＝pitch、y＝roll）
 var _ident: ShaderMaterial
 var _wheels: Rolling               # 履帶與輪子（沒有的單位是 null）
+var battery: TripleGun             # Dreizack 的三根砲與裝填機構（別的單位是 null）
 var _burn_tick := 0.0
 
 static var _shapes := {}         # 模型 → 命中外形（同一種模型共用一份）
@@ -125,6 +126,7 @@ func _ready() -> void:
 	_tur = get_node_or_null(data.get("tur", ^""))
 	_arm = get_node_or_null(data.get("arm", ^""))
 	GunLay.fit(self)
+	battery = TripleGun.fit(self)
 	for d: Dictionary in data.get("legs", []):
 		var l := Leg.from_data(self, d)
 		_legs.append(l)
@@ -153,13 +155,16 @@ func unhook(_mi: MeshInstance3D) -> void:
 func toss(_p: Part, out: Vector3) -> Vector3:
 	return out * randf_range(2, 5) + Vector3(randf_range(-1, 1), randf_range(4, 7), randf_range(-1, 1))
 
+static func shape_of(mesh: Mesh) -> Shape3D:
+	if not _shapes.has(mesh):
+		_shapes[mesh] = mesh.create_trimesh_shape()
+	return _shapes[mesh]
+
 ## 命中外形：跟著模型動的靜態碰撞體。有簡化外形就用簡化的，沒有就用模型本身的三角形。
 func _add_hit_body(mi: MeshInstance3D, part: Part) -> void:
 	var shape: Shape3D = mi.get_meta("hit_shape") if mi.has_meta("hit_shape") else null
 	if shape == null:
-		if not _shapes.has(mi.mesh):
-			_shapes[mi.mesh] = mi.mesh.create_trimesh_shape()
-		shape = _shapes[mi.mesh]
+		shape = shape_of(mi.mesh)
 	if shape == null:
 		return
 	var body := StaticBody3D.new()
@@ -294,6 +299,8 @@ func _tick(dt: float) -> void:
 	else:
 		_walk(dt)
 	_pose(dt)
+	if battery and alive:
+		battery.step(dt)
 	if _wheels and alive:
 		_wheels.step(pos, yaw)
 	var flashing := false

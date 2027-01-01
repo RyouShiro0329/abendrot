@@ -23,14 +23,15 @@ const SECOND := ["again"]                # 第二輪
 const PAUSE := 1.7               # 第一輪：上一艘的最後一批落下之後幾秒，換下一艘的第一批。三艘開火前後差十秒，演的時候集中到看灘頭的鏡頭裡；同一艘的兩批隔多久照開火的樣子，不縮
 const PLAN := [["long", "long"], ["caught"], ["hit", "more"]]      # 第一輪每艘船的每一批打成什麼樣
 ## 落點（離目標左右、前後幾公尺）。遠彈：全部落在目標後面約一百公尺（德國海軍的修正以一百公尺為單位）；跨射：有近有遠，左右都有；命中（bang、hit）：一發砸在目標上，其餘落在旁邊；caught：一次齊射就夾住，有近有遠、中間一發正中（羅德尼號九門一起打）；more：再補一批在旁邊。
+## 近的那幾發不落在目標正前方：土柱會把垮下來的工事整個擋住（主人 2027-01-01：「要以遊戲真正的情況下去演繹」）。
 ## 一次齊射的彈著，前後散得比左右開。頭幾個數字是第一批用的，接著是第二批用的
 const SPREAD := {
 	"long": [Vector2(-11, 98), Vector2(-3, 103), Vector2(4, 96), Vector2(12, 101), Vector2(-14, 104), Vector2(-5, 97), Vector2(5, 105), Vector2(13, 99)],
-	"straddle": [Vector2(-18, -21), Vector2(-9, 24), Vector2(11, 21), Vector2(20, -20), Vector2(1, -25), Vector2(2, 27)],
-	"caught": [Vector2(-18, -21), Vector2(-9, 24), Vector2(11, 21), Vector2(20, -20), Vector2(1, -25), Vector2(2, 27), Vector2(-21, 9), Vector2.ZERO, Vector2(22, 7)],
-	"bang": [Vector2(-13, 19), Vector2.ZERO, Vector2(12, -18), Vector2(21, 20)],
-	"hit": [Vector2(-14, 12), Vector2(-9, -16), Vector2.ZERO, Vector2(10, 15), Vector2(15, -11), Vector2(-3, 25)],
-	"more": [Vector2(-19, -6), Vector2(-7, 19), Vector2(3, -19), Vector2(11, 6), Vector2(21, 17)],
+	"straddle": [Vector2(-18, -21), Vector2(-9, 24), Vector2(11, 21), Vector2(20, -20), Vector2(-30, -25), Vector2(2, 27)],
+	"caught": [Vector2(-18, -21), Vector2(-9, 24), Vector2(11, 21), Vector2(20, -20), Vector2(31, -25), Vector2(2, 27), Vector2(-21, 9), Vector2.ZERO, Vector2(22, 7)],
+	"bang": [Vector2(-13, 19), Vector2.ZERO, Vector2(19, -18), Vector2(21, 20)],
+	"hit": [Vector2(-17, 12), Vector2(-20, -16), Vector2.ZERO, Vector2(10, 17), Vector2(20, -13), Vector2(-3, 25)],
+	"more": [Vector2(-22, -6), Vector2(-7, 19), Vector2(27, -19), Vector2(13, 16), Vector2(24, 14)],
 }
 const LOUD := {"hit": [1.5, 0.75], "bang": [1.4, 0.7], "long": [1.0, 0.55], "straddle": [1.1, 0.7], "caught": [1.4, 0.7], "more": [0.95, 0.5]}      # 落地多大聲：第一發、其他幾發
 const SPARE := ["tbr35", "tbmo", "gw34", "tbmg"]      # 附近沒有第三座砲廓的時候可以打的，照這裡的種類找最近的一座
@@ -171,6 +172,7 @@ func _volley(boat: Vector3, wait: float, parts: Array, plan: Array) -> void:
 			for i in range(first, shells.shells.size()):
 				if Vector2(shells.shells[i].at.x - u.pos.x, shells.shells[i].at.z - u.pos.z).length() < 0.1:
 					_hits[i] = u
+	shells.direct = _hits
 	shells.landed = func(i: int) -> void:
 		if _hits.has(i):
 			strike(_hits[i])

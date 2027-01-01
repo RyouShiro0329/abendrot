@@ -84,13 +84,16 @@ func step(dt: float) -> void:
 		elif (r.hit as Callable).is_valid():
 			r.hit.call()
 		else:
-			_burst(p, r.dmg > 50.0)
+			burst(p, r.dmg > 50.0)
 			if is_instance_valid(r.at):
-				r.at.hp -= float(r.dmg)
+				if r.at is SupportPlane:       # 傷在離炸開的地方最近的部位
+					(r.at as SupportPlane).hit(float(r.dmg), p, fx)
+				else:
+					r.at.hp -= float(r.dmg)
 	_rounds = keep
 
 ## 88 砲是一大團黑煙，小口徑是一小團灰煙
-func _burst(p: Vector3, big: bool) -> void:
+func burst(p: Vector3, big: bool) -> void:
 	seen(p, 5.0, func() -> void:
 		fx.smoke(p, 3 if big else 1, 2.2 if big else 0.9, Color(0.15, 0.14, 0.13) if big else Color(0.5, 0.48, 0.42), 2.6 if big else 0.9)
 		if big:

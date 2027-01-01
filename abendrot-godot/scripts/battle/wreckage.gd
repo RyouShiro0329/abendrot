@@ -61,7 +61,9 @@ static func crash(u: Unit, fx: Fx, speed: float) -> void:
 ## 不是單位的飛機（友軍支援機）在空中被打爆：整架拆成碎片掉下來
 static func scatter(plane: Node3D, fx: Fx, vel: Vector3) -> void:
 	var at := plane.global_position
-	for mi: MeshInstance3D in plane.find_children("*", "MeshInstance3D", true, false):
+	var bits := plane.find_children("*", "MeshInstance3D", true, false)
+	bits.reverse()                                       # 裝在別的零件上面的先拆，不然機身會把機翼也算進自己的大小，躺不平
+	for mi: MeshInstance3D in bits:
 		if mi.name != "Ident" and mi.mesh:
 			_throw(mi, fx, at, vel, Gfx.next_obj())
 
@@ -109,6 +111,10 @@ static func _push(mi: MeshInstance3D, from: Vector3, vel: Vector3) -> Vector3:
 	var c := mi.global_transform * mi.get_aabb().get_center()
 	var out := Vector3(c.x - from.x, 0, c.z - from.z).limit_length(1.0)
 	return vel * randf_range(0.6, 1.0) + out * randf_range(1.5, 4.0) + Vector3(randf_range(-1, 1), randf_range(2.0, 4.5), randf_range(-1, 1))
+
+## 只扯下一件（友軍支援機斷翼、斷尾，battle/support_plane.gd）
+static func fling(mi: MeshInstance3D, fx: Fx, from: Vector3, vel: Vector3) -> void:
+	_throw(mi, fx, from, vel, Gfx.next_obj())
 
 ## 同一個零件的另一塊：位置、材質照原本的
 static func copy(mi: MeshInstance3D, mesh: Mesh, obj: int) -> MeshInstance3D:

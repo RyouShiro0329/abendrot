@@ -655,8 +655,10 @@ func _armed(u: Unit) -> bool:
 			return true
 		"f":
 			return (u as Warship).armed()
-		"n", "w":
+		"n":
 			return _alive(u, "tur") and _alive(u, "gun")
+		"w":                                         # 三聯砲兩足機：三根砲一根一根打，最後一根沒了才算沒有武器
+			return _alive(u, "tur") and (_alive(u, "gunL") or _alive(u, "gunM") or _alive(u, "gunR"))
 		"d":
 			return _alive(u, "gun")
 		"v":
@@ -664,7 +666,7 @@ func _armed(u: Unit) -> bool:
 		"c":
 			return _alive(u, "gun") or _alive(u, "ant")
 		"z":
-			return _alive(u, "whl")
+			return _alive(u, "whlL") and _alive(u, "whlR")      # 斷一條履帶就趴窩
 		"s":
 			return _alive(u, "gun") or (_alive(u, "opt") and u.mobile)
 		"g":
@@ -677,10 +679,16 @@ func _armed(u: Unit) -> bool:
 func kill(u: Unit, ammo: bool) -> void:
 	if not u.alive:
 		return
+	if Swarm.is_one(u) and (ammo or ai and ai.brain(u) and ai.brain(u).mem.has("lit")):
+		detonate(u)
+		return
 	var hull := u.hull()
 	var c := hull.center() if hull else u.pos + Vector3(0, 1.5, 0)
 	u.wreck(ammo)
-	if not ammo and not u.is_player:
+	if not ammo and Swarm.is_one(u):              # 趴窩：裝藥沒爆，只冒煙
+		fx.smoke(c, 5, 0.6, Fx.SMOKE, 2.0)
+		fx.sparks(c, 12, Vector3.UP)
+	elif not ammo and not u.is_player:
 		fx.boom(c, 1.15)
 		fx.splinter(c, 14, _tone(u), 6.0, 0.3)
 		fx.smoke(c, 6, 1.0, Fx.SMOKE, 2.5)
@@ -718,6 +726,47 @@ func kill(u: Unit, ammo: bool) -> void:
 		units.erase(u)
 		wrecks.append(u)
 	killed.emit(u, ammo)
+
+## 刺蝟的裝藥炸開：整台炸碎，什麼都不剩。self_set＝衝到目標旁邊自己引爆的（不算座機的戰果）。
+## 同伴不會跟著爆、也不受傷：要一台一台打掉（主人 2027-01-01）
+func detonate(u: Unit, self_set := false) -> void:
+	if not u.alive:
+		return
+	var c := u.hull().center()
+	var near := self_set or ai != null and ai.brain(u) != null and ai.brain(u).mem.has("lit")
+	var blast: Array = Swarm.SELF if near else Swarm.SHOT
+	if self_set:
+		u.by_ally = true
+	u.alive = false
+	u.mobile = false
+	fx.boom(c, 1.2 if near else 0.95)
+	fx.splinter(c, 14, _tone(u), 8.0, 0.2)
+	for k: String in u.parts:
+		var p: Part = u.parts[k]
+		p.alive = false
+		p.hp = 0.0
+		for mi in p.meshes.duplicate():
+			if p.main:
+				(mi as Node3D).visible = false            # 裝藥就在車體裡，車體炸成碎片
+			else:
+				_detach(p, mi, Vector3(randf_range(-6, 6), randf_range(5, 11), randf_range(-6, 6)))
+	if player and player.alive:
+		splash(player, c, blast[0], blast[1], null, "自爆車")
+	for o: Unit in units.duplicate():
+		if o != u and is_instance_valid(o) and o.alive and not Swarm.is_one(o) and o.pos.distance_to(c) < 12.0:
+			splash(o, c, 3.5, 30.0, null, "自爆車")
+	blast_allies(c, blast[0], float(blast[1]) * 0.5)      # 五台全衝到一輛滿血的雪曼，大約打掉一半；照座機的算法不打折，五台就炸掉一輛還有剩
+	for j in map.props_near(c.x, c.z):
+		var z: Dictionary = map.prop_info[j]
+		if map.props[j] != null and z.has("hp") and not z.has("bodied") and Vector2(z.x - c.x, z.z - c.z).length() < 3.5:
+			hit_prop(j, Vector3(z.x, Gfx.height(z.x, z.z) + 0.6, z.z), 90.0, true, false, Vector3(z.x - c.x, 0, z.z - c.z))
+	if not u.by_ally:
+		noted.emit(c + Vector3(0, 2.0, 0), KillText.big(u, true), "k")
+	killed.emit(u, true)
+	if ai:
+		ai.withdraw(u)
+	else:
+		units.erase(u)
 
 ## 碉堡、指揮所整座垮掉，留下瓦礫（主體打穿、彈藥殉爆、貼牆爆破）。只是打掉火砲、觀測鏡而失去戰力的不會垮：混凝土沒壞，燒黑、熄燈，照樣站著擋路擋砲彈（主人 2026-12-29 同意）
 func cave_in(u: Unit) -> void:

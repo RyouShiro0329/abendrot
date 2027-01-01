@@ -14,8 +14,13 @@ const INBOUND := [Vector3(-45, 90, 215), Vector3(28, 0, -47), -0.3]
 const BOMBERS := [Vector3(0, 0, 0), Vector3(17, -2, 14), Vector3(-17, -2, 14)]
 const ESCORT := [Vector3(-38, 9, 4), Vector3(38, 9, 4), Vector3(-26, 14, 38), Vector3(26, 14, 38), Vector3(0, 18, 26)]
 const PATROL := [Vector3(0, 0, 0), Vector3(15, -1, 12), Vector3(-15, -1, 12), Vector3(30, -2, 24), Vector3(-30, -2, 24)]
-## 噴火編隊：艦砲齊射的時候就在外海的天上，一路往岸邊飛（主人 2026-12-31：「一開始艦炮的時候就可以讓戰鬥機在遠景開始過來了　不然看起來就像他們突然出現」）；衝下來換速度，從船隊頭上低低地過去，再拉起來、在沙灘上空迎上敵機。格式同 ROUTE
-const CLIMB := [[-36.0, Vector3(2050, 640, -1600)], [-20.0, Vector3(950, 330, -760)], [-12.0, Vector3(290, 165, -690)], [-9.0, Vector3(60, 96, -545)], [-6.0, Vector3(40, 62, -296)], [-4.0, Vector3(24, 34, -122)], [-2.6, Vector3(8, 37, 4)], [-1.4, Vector3(-17, 64, 104)], [-0.3, Vector3(-42, 90, 198)], [1.0, Vector3(-72, 120, 310)]]
+## 噴火編隊從外海（船團那一邊）往岸上飛，一路都不回頭。分兩段，中間看灘頭落彈的時候不在畫面裡：
+## SWEEP 艦砲齊射的時候從外海深處過來，沿著戰艦隊伍外側由畫面左邊掃到右邊（右邊是岸上）；CLIMB 從座機背後的海面上飛過來，掠過船隊頭上迎戰。
+## 以前第一段的起點在岸上那一側、先往外海飛再掉頭，隊形又固定照最後的方向排（主人 2027-01-01：「一開始友軍飛機出現的位置很奇怪　怎麼看起來像是從敵人那飛過來一樣　而且聯隊的隊形好像反過來了」），
+## 所以現在隊形照當時的航向排，長機永遠在最前面。遠遠地正對著鏡頭飛會像卡在天上（同一天），所以第一段是橫著掃過去的
+const SWEEP := [[-41.0, Vector3(-105, 240, -1299)], [-36.0, Vector3(297, 230, -1105)], [-32.0, Vector3(598, 218, -809)], [-28.0, Vector3(798, 203, -461)], [-24.0, Vector3(862, 190, -108)], [-20.0, Vector3(790, 178, 222)]]
+const CLIMB := [[-20.0, Vector3(262, 172, -1510)], [-14.0, Vector3(168, 130, -985)], [-10.0, Vector3(104, 98, -645)], [-8.0, Vector3(64, 82, -476)], [-6.0, Vector3(40, 62, -296)], [-4.0, Vector3(24, 34, -122)], [-2.6, Vector3(8, 37, 4)], [-1.4, Vector3(-17, 64, 104)], [-0.3, Vector3(-42, 90, 198)], [1.0, Vector3(-72, 120, 310)]]
+const SWEPT := -30.0             # 空戰的時鐘在這之前重新對的（戰艦齊射那幾個鏡頭），飛的是 SWEEP
 ## 帶頭那架禿鷲：[第幾秒, 在哪裡]，中間用平滑的曲線接起來。闖過攔截，俯衝下來投彈，往岸上拉開想逃回去，斷翼之後就往下掉（那時改由 landing_raid.gd 算）；
 ## 咬它的噴火晚 LAG 秒跟著飛同一條，打完拉起來，繞一圈回到海上
 const ROUTE := [[-9.0, Vector3(-288.6, 90, 623.9)], [-1.0, Vector3(-64.6, 90, 247.9)], [0.0, Vector3(-36.6, 89, 201)], [0.9, Vector3(-1, 97, 156)], [1.7, Vector3(25, 98, 115)], [2.4, Vector3(32, 85, 82)],
@@ -27,9 +32,8 @@ const REJOIN := 12.0             # 打完那一架，從這一秒開始回頭加
 const COVER := [1, 1.65]         # 加入哪一圈、晚幾秒：咬住原本在追第五架噴火的那架渡鴉
 ## 第三架禿鷲被衝散，丟掉炸彈掉頭往內陸逃
 const FLEE := [[-9.0, Vector3(-281.2, 88, 644.6)], [-0.5, Vector3(-43.2, 88, 245.1)], [0.5, Vector3(-12, 87, 204)], [1.6, Vector3(34, 88, 196)], [2.7, Vector3(78, 94, 224)], [4.0, Vector3(102, 102, 292)], [6.0, Vector3(118, 112, 410)], [9.0, Vector3(130, 122, 590)]]
-## 第二架禿鷲被對頭衝過來的噴火打中（第 LOST 秒），起火、往左側翻，斜斜栽進海裡：[往前的速度每秒掉幾成, 往左偏多快, 往下掉多快]
+## 第二架禿鷲被對頭衝過來的噴火打中：大約第 LOST 秒撐不住。中彈之後怎麼掉由 battle/plane_wounds.gd 算
 const LOST := -0.9
-const FALLING := [0.06, 4.0, 9.5]
 ## 四個圈：[中心, 橫的半軸, 直的半軸, 每秒轉幾弧度, 從哪裡開始, 1 繞圈／2 八字]
 const RINGS := [
 	[Vector3(90, 70, 130), Vector3(-46, 8, -6), Vector3(-4, 18, -40), 1.18, 6.00, 1],
@@ -41,13 +45,13 @@ const RINGS := [
 const PATROL_RING := [[-1, 0.0], [0, 0.80], [3, 0.0], [2, 0.95], [1, 0.0]]
 const ESCORT_RING := [[0, 0.0], [1, 0.85], [2, 0.0], [3, 0.80], [3, 1.55]]
 ## 第五架噴火被岸上的防空砲打下來（主人 2026-12-31：「可以讓一架噴火被打下來」）：被渡鴉咬著甩不掉，脫離纏鬥往岸上壓低，貼著懸崖繞出來時從岬角的防空砲前面經過，
-## 第 HIT 秒中彈起火，PLUNGE 秒後栽進沙灘前面的海裡。這時候鏡頭正看著岬角（battery）。三個登陸點鏡頭朝的方向不一樣，各飛一條（東段、中段、西段）。
+## 大約第 HIT 秒（三個登陸點各晚幾秒見 LATE）被打壞，栽進沙灘前面的海裡。這時候鏡頭正看著岬角（battery）。三個登陸點鏡頭朝的方向不一樣，各飛一條（東段、中段、西段）。
 ## DODGE：[從第幾個點開始離開圈, 三個登陸點各一條]，格式同 SCATTER。數字是 tools/plan_loss.py 算的：全程在畫面裡、不靠近別的飛機、不急轉、掉在海上又離船夠遠。改了圈、鏡頭、岸砲開火的時間就要重算
 const SHOT := 4
 const HIT := 8.9
-const PLUNGE := 1.9
+const LATE := [0.1, 0.0, 0.0]
 const DODGE := [9, [
-	[-73, 95, 190, -71, 84, 215, -81, 67, 233, -101, 49, 240, -124, 37, 233, -145, 33, 218, -158, 35, 193, -157, 38, 163, -142, 40, 138, -119, 39, 125, -90, 33, 125],
+	[-73, 95, 190, -71, 84, 215, -81, 67, 233, -101, 49, 240, -124, 37, 233, -145, 33, 218, -163, 38, 165, -155, 40, 139, -140, 39, 122, -118, 33, 113],
 	[-56, 106, 189, -38, 109, 209, -30, 99, 233, -33, 79, 251, -48, 57, 258, -68, 40, 254, -92, 33, 241, -117, 33, 223, -128, 36, 199, -125, 34, 171, -116, 29, 148],
 	[-66, 101, 182, -51, 92, 204, -51, 73, 224, -63, 53, 236, -85, 37, 238, -110, 31, 232, -142, 35, 220, -166, 40, 196, -175, 37, 172, -170, 32, 145, -153, 35, 123],
 ]]
@@ -74,6 +78,7 @@ var _own := true
 var _who := 0
 var _dodge := []                 # 會被打下來的那一架：脫離纏鬥之後的點
 var _knots := {}                 # 算過的控制點
+var sweep := false               # 現在飛的是第一段（landing_raid.gd 對時鐘的時候設）
 
 ## zone＝在哪個登陸點（0 東段、1 中段、2 西段）：會被防空砲打下來的那一架才要給，沒給就一直纏鬥下去
 func _init(own: bool, who: int, zone := -1) -> void:
@@ -84,19 +89,8 @@ func _init(own: bool, who: int, zone := -1) -> void:
 
 ## 第 t 秒在哪裡
 func at(t: float) -> Vector3:
-	return _sink(t) if not _dodge.is_empty() and t > HIT else _path(t)
-
-## 中彈之後：往前的速度慢慢掉，越掉越快，PLUNGE 秒剛好碰到海面
-func _sink(t: float) -> Vector3:
-	const D := 0.02
-	var from := _path(HIT)
-	var way := (_path(HIT + D) - _path(HIT - D)) / (2.0 * D)
-	var drop := func(s: float) -> float: return s * s * s / (s + 1.0)
-	var glide := func(s: float) -> float: return (1.0 - exp(-FALLING[0] * s)) / FALLING[0]
-	var sink: float = (from.y + way.y * glide.call(PLUNGE)) / drop.call(PLUNGE)
-	return from + way * glide.call(t - HIT) + Vector3.DOWN * sink * drop.call(t - HIT)
-
-func _path(t: float) -> Vector3:
+	if sweep:
+		return slot(along(t, SWEEP), along(t + 0.5, SWEEP) - along(t - 0.5, SWEEP), PATROL[_who])
 	var k := floori(t / STEP)
 	var u := t / STEP - k
 	var flown := (_knot(k - 1) * (1.0 - u) ** 3 + _knot(k) * (3.0 * u ** 3 - 6.0 * u * u + 4.0) + _knot(k + 1) * (-3.0 * u ** 3 + 3.0 * u * u + 3.0 * u + 1.0) + _knot(k + 2) * u ** 3) / 6.0
@@ -111,6 +105,8 @@ func _knot(k: int) -> Vector3:
 		var d: int = k - DODGE[0]
 		if d >= 0 and d * 3 < _dodge.size():
 			_knots[k] = Vector3(_dodge[d * 3], _dodge[d * 3 + 1], _dodge[d * 3 + 2])
+		elif d >= 0 and not _dodge.is_empty():      # 航線到底了還沒被打壞：照最後的方向直直飛，不會突然甩回圈裡
+			_knots[k] = _knot(k - 1) * 2.0 - _knot(k - 2)
 		elif n < 0:
 			_knots[k] = slot(along(t, CLIMB), CLIMB[-1][1] - CLIMB[-5][1], PATROL[_who]) if _own else inbound(t, ESCORT[_who])
 		elif n * 3 < turns.size():
@@ -157,20 +153,6 @@ static func along(t: float, path: Array) -> Vector3:
 static func ring(t: float, q: Array) -> Vector3:
 	var a: float = t * q[3] + q[4]
 	return q[0] + q[1] * cos(a) + q[2] * sin(a * q[5])
-
-## 敵機還在內陸很遠的時候飛得高、比較靠正前方：看灘頭落彈的鏡頭裡，懸崖上面的天空就看得到它們。第 t 秒離航線多遠
-static func early(t: float) -> Vector3:
-	var high := maxf(0.0, -9.0 - t)
-	var aside := maxf(0.0, -6.0 - t)
-	return Vector3(33.0 * aside * aside / (aside + 8.0), 16.0 * high * high / (high + 4.0), 0)
-
-## 第二架禿鷲：LOST 之前照編隊飛，中彈之後往左側翻，斜斜往下栽。一條算得出來的曲線，每次都掉在同一個地方
-static func falling(t: float) -> Vector3:
-	var s := maxf(0.0, t - LOST)
-	var way: Vector3 = INBOUND[1]
-	var left := Vector3(way.z, 0, -way.x).normalized()
-	var grip := s * s / (s + 1.0)          # 先慢慢歪過去，再越掉越快
-	return inbound(minf(t, LOST), BOMBERS[1]) + way * (1.0 - exp(-FALLING[0] * s)) / FALLING[0] + left * FALLING[1] * grip + Vector3.DOWN * FALLING[2] * s * grip
 
 ## 第 t 秒：[在哪裡, 機頭朝哪裡, 機翼要往哪裡抬]。機頭順著航跡；機翼的升力要同時托住重量、把飛機拉過彎，所以是「加速度＋重力」去掉機頭那個方向，長度就是要多大的力
 static func course(curve: Callable, t: float) -> Array[Vector3]:

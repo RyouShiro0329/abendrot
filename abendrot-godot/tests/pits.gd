@@ -56,10 +56,10 @@ func _ground() -> void:
 func _triangles(t: Node, c: Vector2) -> Array:
 	var out := []
 	for mi: MeshInstance3D in t._chunks:
-		var box := mi.mesh.get_aabb()
+		var box := mi.transform * mi.mesh.get_aabb()      # 沒有坑的那些共用一張平的格子，位置在節點上
 		if not Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(8.0).has_point(c):
 			continue
-		var f := mi.mesh.get_faces()
+		var f := mi.transform * mi.mesh.get_faces()
 		for i in range(0, f.size(), 3):
 			var a := Vector2(f[i].x, f[i].z)
 			if a.distance_to(c) < 14.0:

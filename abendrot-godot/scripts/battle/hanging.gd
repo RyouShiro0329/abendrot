@@ -6,6 +6,7 @@ extends RefCounted
 
 ## 單位場景檔名 → {打掉的部位: 跟著一起毀掉的部位}
 const WITH := {
+	"dreizack": {"crd": ["gunL", "gunM", "gunR"]},     # Dreizack ：三根砲都架在同一個搖架上
 	"mob_rb": {"wingL": ["gunL"], "wingR": ["gunR"]},      # 渡鴉：兩門機砲莢艙各吊在一邊機翼下
 	"mob_gf": {"cas": ["feed", "eye", "mast"]},        # 墓穴：推彈機構、感測罩、感測桅都裝在戰鬥室上
 	"mob_lb": {"l1": ["head"], "turn": ["l1", "head"]},        # 報喪人：觀測頭在雲梯頂，雲梯在轉盤上

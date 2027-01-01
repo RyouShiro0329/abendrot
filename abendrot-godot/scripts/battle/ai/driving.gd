@@ -144,7 +144,7 @@ func _patrol(u: Unit, b: EnemyAI.Brain, dt: float) -> Vector3:
 		return Vector3.ZERO            # 只有一個點＝原地待命
 	var w: Array = route[b.squad.waypoint % route.size()]
 	var slot := b.squad.members.find(u)
-	var light: bool = u.data.get("fod", false)
+	var light: bool = u.data.get("fod", false) or Swarm.is_one(u)
 	var tx := float(w[0]) + ((slot % 4) * 2.2 if light else slot * -6.0)
 	var tz := float(w[1]) + ((slot >> 2) * 2.2 if light else slot * -4.0)
 	var dx := tx - u.pos.x

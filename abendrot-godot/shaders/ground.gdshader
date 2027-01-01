@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode cull_back, specular_disabled, ambient_light_disabled;
 #include "common.gdshaderinc"
+#include "ground_lift.gdshaderinc"
 uniform bool use_map = false;
 uniform sampler2D ground_tex : filter_nearest, repeat_disable;
 uniform vec4 ground_rect = vec4(-700., -950., 1400., 1900.);   // 底圖左上角的世界座標（x, z）與涵蓋範圍
@@ -15,7 +16,7 @@ uniform sampler2D shore_tex : filter_nearest, repeat_disable;   // 低潮線：�
 varying vec3 v_wp;
 varying vec3 v_wn;
 varying vec3 f_col;
-void vertex() { v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+void vertex() { ground_lift(MODEL_MATRIX, VERTEX, NORMAL); v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {
 	vec2 p = v_wp.xz;
 	vec2 q = mat2(vec2(.86, .5), vec2(-.5, .86)) * p;

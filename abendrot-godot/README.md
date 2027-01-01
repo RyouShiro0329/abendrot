@@ -50,6 +50,7 @@
 | `scripts/battle/ai/gunnery.gd` | 敵方的射擊：各種火砲、工事、載具武器怎麼瞄準、裝填、開火 |
 | `scripts/battle/ai/driving.gd` | 敵方地面單位的移動：保持距離、巡邏、誘敵、包抄、繞路、卡車換位置 |
 | `scripts/battle/ai/rail_ride.gd` | 送葬列車沿鐵軌來回走：前後兩個轉向架各自踩在軌面上 |
+| `scripts/battle/ai/swarm.gd` | 刺蝟自爆車：一台接一台出發、散開蛇行、衝到身邊點引信自爆（數值都在檔頭） |
 | `scripts/battle/ai/road_march.gd` | 車隊沿道路行軍（裝甲增援） |
 | `scripts/battle/ai/air.gd` | 敵方飛行單位的行為：觀測機、俯衝攻擊機、轟炸無人機、攻擊直升機，以及墜落 |
 | `scripts/battle/scatter.gd` | 曲射砲彈的散布：沿著砲擊方向的細長橢圓（重榴彈砲、海岸砲、列車砲細長，迫擊砲較胖；火箭砲不用這個） |
@@ -67,6 +68,7 @@
 | `scripts/battle/gun_recon.gd` | 替列車砲觀測彈著的偵察機：什麼時候派、怎麼飛、什麼時候返航 |
 | `scripts/battle/fall_mark.gd` | 列車砲的紅色落點警戒區（整片斜紋，不倒數） |
 | `scripts/battle/wreckage.gd` | 飛機墜毀：掉翅膀、折尾、機身躺在地上（貼地範圍 `assets/models/rest.json` 與斷開的模型 `*__cut0.res`… 由 `tools/bake_wreck.gd` 產生，**模型有更新時要重跑**） |
+| `scripts/battle/support_plane.gd` | 天上的一架支援機：各部位的耐久、打壞哪裡就怎麼掉、彈艙門與艙裡的炸彈 |
 | `scripts/battle/support.gd` | 友軍支援：空投、維修箱、偵察、轟炸（飛機、敵方防空、落下的補給與炸彈） |
 | `scripts/battle/repair.gd` | 座機的損壞與維修：各級扣多少性能、停擺後自動應急、停車大修、按住用備件，「維修」鍵常駐（數值都在檔頭的表） |
 | `scripts/battle/engine_fire.gd`、`hanging.gd` | 引擎被打掉後持續燃燒；掛在別的部位上的東西跟著掉落 |
@@ -91,7 +93,6 @@
 | `scripts/world/warships.gd` | 搶灘過場外海的俾斯麥號、羅德尼號：每個鏡頭擺在哪、什麼時候齊射、砲聲多大 |
 | `scripts/world/battleship.gd` | 一艘戰艦：艦體、會轉的砲塔、會抬會後座的砲管、副砲塔（同一種零件一次畫完） |
 | `shaders/wake.gdshader` | 船頭浪與尾浪（畫在水面上） |
-| `scripts/render/model_kit.gd` | 用模型檔直接組出不是單位的東西（支援飛機、補給箱） |
 | `scripts/battle/ai/beach_fire.gd` | 灘頭預先標定火力：登陸時的機槍掃射與迫擊砲落彈 |
 | `scripts/battle/theater.gd` | 戰區連動：三座重砲陣地的砲擊、指揮中樞的加成 |
 | `scripts/battle/ai/spec.gd` | 工事與載具的規格判斷：零件作用、還能不能打；哪些是射界固定的砲廓；重榴彈砲近距離平射的數值 |

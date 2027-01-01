@@ -162,8 +162,8 @@ func _place(u: Unit) -> void:
 	var c := Charge.new()
 	c.unit = u
 	c.at = _wall(u)
-	c.node = ModelKit.part("xc_crate")
-	c.node.scale = Vector3.ONE * 0.7
+	c.node = Support.crate()
+	c.node.scale = Vector3.ONE * 0.35         # 同一種木箱的小號
 	c.node.position = c.at
 	pilot.battle.view.world.add_child(c.node)
 	if u.riding():                       # 會走會轉的（列車砲）：炸藥黏在車上跟著走

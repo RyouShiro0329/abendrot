@@ -58,7 +58,7 @@ def fly(turns, start, times):
     return out
 
 def falling(t):
-    s = max(0., t - LOST); p, w, d = inbound(LOST if s else t, BOMBERS[1]), INBOUND[1], const('FALLING'); a = w / w.norm(); side = torch.stack([a[2], a[1] * 0, -a[0]]); grip = s * s / (s + 1)
+    s = max(0., t - LOST); p, w, d = inbound(LOST if s else t, BOMBERS[1]), INBOUND[1], vec(.06, 4., 9.5); a = w / w.norm(); side = torch.stack([a[2], a[1] * 0, -a[0]]); grip = s * s / (s + 1)
     return p + w * (1 - math.exp(-d[0] * s)) / d[0] + side * d[1] * grip - vec(0, 1, 0) * d[2] * s * grip
 A = torch.arange(-3.6, 5.2, .1, dtype=D); B = torch.arange(5.0, 44, .12, dtype=D); AWAY = vec(0, -900, 0)
 others = {'禿鷲一': torch.stack([along(float(t), ROUTE) for t in A]), '禿鷲二': torch.stack([falling(float(t)) for t in A]), '禿鷲三': torch.stack([along(float(t), FLEE) for t in A])}

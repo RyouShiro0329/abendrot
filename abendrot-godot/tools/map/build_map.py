@@ -239,6 +239,7 @@ for g in P.MOBILE_GROUPS:                             # 機動部隊：只記編
     patrols.append(dict(n=g['n'], t=[CAT[u_] for u_ in g['u']], r=[list(q_) for q_ in g['r']], **{k: g[k] for k in ('opt', 'amb', 'lure', 'hit') if g.get(k)}))
 for g in GSITE.groups(): place(g['n'], g['units'], **{k: g[k] for k in ('hit',) if g.get(k)})      # 列車砲陣地的發電機與防空（排在最後，前面各隊的序號才不會變）
 for g in P.LATE_GROUPS: place(g['n'], g['units'])
+patrols += [dict(n=g['n'], t=[CAT[u_] for u_ in g['u']], r=[list(q_) for q_ in g['r']]) for g in P.LATE_MOBILE]      # 刺蝟自爆車
 # 採石場：往山裡挖一個平底坑（坑底和最低的那一側等高，所以一邊開口、三邊是坑壁）
 qx, qz = P.QUARRY['p']; qr = P.QUARRY['r']
 dq = np.hypot(X - qx, Z - qz) + 2.5 * noise(12, 41)

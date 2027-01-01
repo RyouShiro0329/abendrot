@@ -49,10 +49,11 @@ func _dot(p: Vector3, v: Vector3, size: float, color: Color, alpha: float, life:
 	return d
 
 ## 往上飄的煙
-func smoke(p: Vector3, count: int, size: float, color := SMOKE, life := 1.5, rise := 1.0, grow := 1.6, alpha := 0.95) -> void:
+## along＝噴出來的東西原本的速度（飛機上冒的煙、火會先跟著飛機走一段）
+func smoke(p: Vector3, count: int, size: float, color := SMOKE, life := 1.5, rise := 1.0, grow := 1.6, alpha := 0.95, along := Vector3.ZERO) -> void:
 	for i in count:
 		var d := _dot(p + Vector3(randf_range(-0.2, 0.2), randf_range(-0.1, 0.2), randf_range(-0.2, 0.2)),
-			Vector3(randf_range(-0.4, 0.4) + 0.5, randf_range(0.8, 1.8) * rise, randf_range(-0.4, 0.4) + 0.3),
+			along + Vector3(randf_range(-0.4, 0.4) + 0.5, randf_range(0.8, 1.8) * rise, randf_range(-0.4, 0.4) + 0.3),
 			size * randf_range(0.7, 1.2), color, alpha, randf_range(0.8, 1.3) * life)
 		d.grow = grow
 		d.drag = 0.5
@@ -93,8 +94,8 @@ func light(p: Vector3, power: float) -> void:
 		_flash = Vector4(p.x, p.y + 0.4, p.z, power)
 
 ## 一小團往上竄的火（持續呼叫就是燃燒）
-func fire(p: Vector3, size := 0.5) -> void:
-	var d := _dot(p + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)), Vector3(0.2, randf_range(1.2, 2.2), 0.1), size * randf_range(0.7, 1.3), Color(1, 0.5, 0.1), 1.0, randf_range(0.25, 0.5))
+func fire(p: Vector3, size := 0.5, along := Vector3.ZERO) -> void:
+	var d := _dot(p + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)), along + Vector3(0.2, randf_range(1.2, 2.2), 0.1), size * randf_range(0.7, 1.3), Color(1, 0.5, 0.1), 1.0, randf_range(0.25, 0.5))
 	d.kind = 3
 	d.grow = -0.6
 	particles.add(d)

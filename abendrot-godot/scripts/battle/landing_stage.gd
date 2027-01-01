@@ -16,10 +16,12 @@ var _far: Array[Node3D] = []      # 懸崖後面的地塊
 var _tiny: Array[Unit] = []       # 這個鏡頭裡太小而不畫的單位
 var _tall := {}                   # 單位 → 有多高
 var _keep: Array[Unit] = []
+var _aimed: Array[Unit] = []      # 艦砲要打的那幾座：再小也要畫，不然看不到它被炸垮
 
-## keep＝過場裡會朝這裡開火的岸砲：它和旁邊的東西不藏
-func clear(battle: Node, x: float, keep: Array[Unit] = []) -> void:
+## keep＝過場裡會朝這裡開火的岸砲：它和旁邊的東西不藏。aimed＝艦砲要打的那幾座工事：不管在畫面上多小都畫
+func clear(battle: Node, x: float, keep: Array[Unit] = [], aimed: Array[Unit] = []) -> void:
 	_keep = keep
+	_aimed = aimed
 	for i in battle.map.props.size():
 		var p: Node3D = battle.map.props[i]
 		if p:
@@ -48,7 +50,7 @@ func sight(battle: Node, cam: Camera3D, snap: bool) -> void:
 		return
 	var scale := 288.0 * 0.5 / tan(deg_to_rad(cam.fov * 0.5))
 	for u: Unit in battle.combat.units:
-		if u != battle.player and u.visible and not u in _keep and _height(u) / maxf(1.0, cam.global_position.distance_to(u.global_position)) * scale < SMALL:
+		if u != battle.player and u.visible and not u in _keep and not u in _aimed and _height(u) / maxf(1.0, cam.global_position.distance_to(u.global_position)) * scale < SMALL:
 			u.visible = false
 			_tiny.append(u)
 

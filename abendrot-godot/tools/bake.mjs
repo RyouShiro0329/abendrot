@@ -35,7 +35,7 @@ function convBL(b64) {
   return out;
 }
 {
-  const keys = Object.keys(BL).filter(k => !k.startsWith('k_')),      // k_＝舊 Pak 88，只有舊版網頁還在用
+  const keys = Object.keys(BL).filter(k => !/^(k|x|xb|xr|xc)_/.test(k)),      // k_＝舊 Pak 88、x 開頭＝舊的支援機與補給箱，只有舊版網頁還在用
      blobs = keys.map(k => convBL(BL[k]));
   let dir = 8; for (const k of keys) dir += 1 + Buffer.byteLength(k) + 8;
   dir = pad4(dir);
@@ -163,7 +163,7 @@ const {MOB, vehicle} = await import('../../abendrot-game/mobile.js');
 const P = MD.PAL;
 const TY = [[P.slate, 'Totengräber Ausf.A', ''], [P.rust, 'Totengräber Ausf.B', ''], [P.moss, 'Bestatter', 'u'], [P.slate, 'Grabwächter', 't'], [P.conc, EMP.wach.n, 'e', {id: 'wach'}], [P.conc, EMP.mgb.n, 'e', {id: 'mgb'}],
   [P.rust, 'Totengräber Ausf.C', '', {msl: 1}], [P.slate, 'Grabwächter Ausf.R', 't', {msl: 1}], [P.moss, 'Fallbeil', 'h'], [P.conc, EMP.wachp.n, 'e', {id: 'wachp'}], [P.slate, EMP.q151.n, 'e', {id: 'q151'}], [P.moss, 'Totengräber Ausf.D', '', {how: 1}],
-  [P.moss, 'Späher', 's'], [P.rust, 'Igel', 'z'], [P.slate, 'Dirigent', 'c'], [P.slate, 'Hornisse', 'v'], [P.moss, 'Dreizack', 'w'], [P.rust, 'Mücke', 'd'], [P.slate, 'Geier', 'b'], [P.moss, 'Spinne', 'n'],
+  [P.moss, 'Späher', 's'], [P.tan, 'Igel', 'z'], [P.slate, 'Dirigent', 'c'], [P.slate, 'Hornisse', 'v'], [P.moss, 'Dreizack', 'w'], [P.rust, 'Mücke', 'd'], [P.slate, 'Geier', 'b'], [P.moss, 'Spinne', 'n'],
   [P.slate, 'Panzerlok', 'r', {sub: 'L'}], [P.slate, 'Geschützwagen', 'r', {sub: 'G'}], [P.slate, 'Raketenwagen', 'r', {sub: 'M'}], [P.slate, 'Flakwagen', 'r', {sub: 'F'}],
   [P.conc, 'Treibstofflager', 'y'], [P.conc, 'Raketensilo', 'o'], [P.slate, 'Radarstation', 'j'], [P.slate, 'Götterdämmerung', 'i'], [P.conc, 'Flugzeughalle', 'y', {sub: 'H'}], [P.conc, 'Gefechtsstand', 'y', {sub: 'L'}],
   ...['c677', 'h669', 'r667', 'tbmg', 'tbmo', 'tbr35', 'fmg', 'gw34', 'ost', 'm272', 'fcp', 'pak43', 'pak40', 'nw41', 'fv38', 'opel', 'flak88', 'lefh', 'sfh', 'battgen'].map(id => [P.conc, EMP[id].n, 'e', {id}]),

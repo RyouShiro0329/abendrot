@@ -129,6 +129,11 @@
    "alarm": {
     "en": "Alarm port! Dive-bombers, with fighters above them!"
    }
+  },
+  "rcapc": {
+   "boats": {
+    "en": "The boats are going in. All ships, ready to open fire!"
+   }
   }
  },
  "speaks": {
@@ -162,7 +167,8 @@
   "rgunb": "gb",
   "ngunb": "us",
   "pilot": "gb",
-  "rair": "gb"
+  "rair": "gb",
+  "rcapc": "gb"
  },
  "cap": {
   "gun": 300,
@@ -181,7 +187,8 @@
   "rgunb": 110,
   "ngunb": 110,
   "pilot": 140,
-  "rair": 140
+  "rair": 140,
+  "rcapc": 110
  },
  "voice": {
   "de": {
@@ -286,6 +293,11 @@
     "rair": {
      "as": "rlook",
      "who": "羅德尼號瞭望，發現敵機那一句"
+    },
+    "rcapc": {
+     "like": "gb_lewis.ogg",
+     "says": "Rodney to all boats. Our first salvo is on its way, so keep your heads down. We'll have the after guns ready in half a minute. Carry on towards the shore, and don't stop for anything.",
+     "who": "羅德尼號艦長，開頭黑畫面那一句"
     }
    },
    "pc": {
@@ -346,7 +358,8 @@
     "rcapb": 1,
     "rgunb": 2,
     "pilot": 1,
-    "rair": 3
+    "rair": 3,
+    "rcapc": 3
    }
   },
   "us": {

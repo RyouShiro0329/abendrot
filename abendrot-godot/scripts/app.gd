@@ -9,6 +9,8 @@ const BATTLE := preload("res://scenes/battle.tscn")
 var _current: Node
 var _holder := SubViewportContainer.new()
 var _stage := SubViewport.new()
+var _muster := Muster.new()      # 在選單後面先把進戰場要現算的準備好
+var _curtain: ColorRect          # 出擊時拉上的黑幕
 
 func _ready() -> void:
 	Game.load_settings()
@@ -23,6 +25,8 @@ func _ready() -> void:
 	_fit()
 	if not DevArgs.has("nopreheat"):                # 開發用：--nopreheat 不預熱（比對卡頓用）
 		add_child(Preheat.new())                    # 在開始畫面後面先把每種著色器畫一次（見 render/preheat.gd）
+	if not (DevArgs.has("shot") or DevArgs.has("battle")):
+		add_child(_muster)
 	if DevArgs.has("ownall"):                       # 開發用：當成上尉、細部改裝與套件全部買了（只在這次執行，不存檔）、--carry=repair|L|R 帶任務物資
 		Supply.load_all()
 		Supply.frozen = true
@@ -102,8 +106,37 @@ func _menu(page: String) -> void:
 		print("［流程］選單 ", page, " ", Game.result)
 	var m := Menu.new()
 	m.page = page
-	m.sortie.connect(_battle)
+	m.sortie.connect(_deploy)
 	_swap(m)
+
+## 按了出擊：馬上拉上黑幕，沒準備完的在黑幕後面做完，組好戰場再拉開。一般情況選單裡就準備好了，只看得到一下淡出淡入
+func _deploy(drop_zone: int) -> void:
+	if _curtain:                     # 連按兩下
+		return
+	var top := CanvasLayer.new()
+	top.layer = 100
+	top.process_mode = Node.PROCESS_MODE_ALWAYS
+	_curtain = ColorRect.new()
+	_curtain.color = Color.BLACK
+	_curtain.size = Vector2(_stage.size)
+	_curtain.modulate.a = 0.0
+	top.add_child(_curtain)
+	_stage.add_child(top)
+	await _fade(1.0, 0.16)
+	_muster.rush = true
+	while not _muster.done:
+		await get_tree().process_frame
+	_battle(drop_zone)
+	await get_tree().process_frame      # 第一幀最久（網格、貼圖送進顯示卡）：也在黑幕後面
+	await get_tree().process_frame
+	await _fade(0.0, 0.3)
+	_curtain = null
+	top.queue_free()
+
+func _fade(to: float, seconds: float) -> void:
+	var t := _curtain.create_tween()
+	t.tween_property(_curtain, "modulate:a", to, seconds)
+	await t.finished
 
 func _battle(drop_zone: int) -> void:
 	Input.emulate_mouse_from_touch = false

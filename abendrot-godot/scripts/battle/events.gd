@@ -177,8 +177,7 @@ func _run(kind: String) -> void:
 			var r := randf_range(75.0, 115.0)
 			var x := clampf(player.pos.x + cos(a) * r, -MapGeo.half_x + 60.0, MapGeo.half_x - 60.0)
 			var z := clampf(player.pos.z + sin(a) * r, theater.shore(x) + 45.0, MapGeo.half_z - 50.0)
-			_crate = ModelKit.part("xc_crate")
-			_crate.scale = Vector3.ONE * 2.0
+			_crate = Support.crate()
 			_crate.position = Vector3(x, Gfx.height(x, z), z)
 			world.add_child(_crate)
 			combat.noted.emit(_crate.position + Vector3(0, 3, 0), "補給空投", "y")

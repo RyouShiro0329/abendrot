@@ -155,8 +155,12 @@
 		"shape": "702a86316ef47804cfe0f6387b6e013a",
 		"tris": 2560
 	},
-	"z_whl": {
-		"shape": "7d08377a125dd597d1aaa1ab5d395c6a",
-		"tris": 936
+	"z_whlL": {
+		"shape": "e81e015438329e354413d3422aaa32ed",
+		"tris": 3395
+	},
+	"z_whlR": {
+		"shape": "8c3fe63c5a2e8cb15fff667e15943235",
+		"tris": 3395
 	}
 }

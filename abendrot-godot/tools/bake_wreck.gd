@@ -7,10 +7,10 @@ extends SceneTree
 
 const DIR := "res://assets/models/"
 const SHARE := 0.12
+const PLANES := ["mustang", "marauder", "skytrain"]
 # 模型 → 每一刀 [沿哪一軸切（0＝x、2＝z）, 切在哪裡, 本體留哪一邊（1＝數值大的、-1＝數值小的）]
 const CUTS := {
 	tv_body = [[2, -1.3, 1]], rb_body = [[2, -1.3, 1]], th_body = [[2, -0.87, 1]], tvp_body = [[2, -1.3, 1]], thp_body = [[2, -0.59, 1]], v_hull = [[2, -2.0, 1]],
-	x_plane = [[0, -1.0, 1], [0, 1.0, -1], [2, -1.0, 1]], xr_hull = [[0, 0.3, -1], [2, -0.5, 1]], xb_hull = [[0, -0.6, 1], [0, 0.6, -1], [2, -0.9, 1]],
 	b_bomb = [[0, 0.0, 1]], th_bomb = [[0, 0.0, 1]], thp_bomb = [[0, 0.0, 1]],      # 掛著的兩枚炸彈：第 0 塊是 +x 那枚、第 1 塊是 -x 那枚（fx/falling_bomb.gd 也用）
 }
 
@@ -33,6 +33,9 @@ func _initialize() -> void:
 			for i in pieces.size():
 				ResourceSaver.save(pieces[i], DIR + "%s__cut%d.res" % [key, i], ResourceSaver.FLAG_COMPRESS)
 				out["%s__cut%d" % [key, i]] = _box(pieces[i])
+	for kit: String in PLANES:               # 友軍飛機被打下來也是照部位掉在地上
+		for part: Array in Allies.KITS[kit]:
+			out[part[1]] = _box(Allies.mesh(part[1]))
 	var file := FileAccess.open(DIR + "rest.json", FileAccess.WRITE)
 	file.store_string(JSON.stringify(out, "", true) + "\n")
 	file.close()

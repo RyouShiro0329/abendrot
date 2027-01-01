@@ -6,7 +6,7 @@ import ast, json, math, pathlib, re, sys, torch
 D = torch.float64; data = json.load(open(sys.argv[1])); zone = int(sys.argv[2]); tries = int(sys.argv[3]) if len(sys.argv) > 3 else 3; torch.manual_seed(int(sys.argv[4]) if len(sys.argv) > 4 else 1)
 text = (pathlib.Path(__file__).resolve().parent.parent / 'scripts/battle/landing_flight.gd').read_text(encoding='utf8')
 num = lambda name: float(re.search(r'const %s := ([\d.]+)' % name, text)[1])
-STEP, HIT, PLUNGE, K0 = num('STEP'), num('HIT'), num('PLUNGE'), int(re.search(r'const DODGE := \[(\d+)', text)[1]); END = HIT + PLUNGE; N = math.floor(HIT / STEP) + 3 - K0
+STEP, HIT, PLUNGE, K0 = num('STEP'), num('HIT'), 1.9, int(re.search(r'const DODGE := \[(\d+)', text)[1]); END = HIT + PLUNGE; N = math.floor(HIT / STEP) + 3 - K0
 vec = lambda *a: torch.tensor(a, dtype=D); UP = vec(0, 1, 0); HALF = 180 / math.tan(math.radians(13))      # 看岬角的鏡頭視角 26 度，畫面 800×360
 q = re.findall(r'\[Vector3\((.+?)\), Vector3\((.+?)\), Vector3\((.+?)\), ([\d.]+), ([\d.]+), 1\]', text)[1]; C, X, Y = (vec(*map(float, p.split(','))) for p in q[:3]); W, P = float(q[3]), float(q[4])      # 第二個圈
 home = vec(*data['home']); frames = data['frames']; clock = vec(*(f['c'] for f in frames)); dt = .1; T = torch.arange(K0 * STEP - .6, END + .001, dt, dtype=D)
