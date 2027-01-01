@@ -761,3 +761,6 @@
   - 遠看的簡化層級由 `tools/import_models.gd` 的 `_far_levels()` 做，`--lods` 印出來看；腳掌 `p_ft` 不簡化（簡化後磨損會攤成亮斑）。
   - **新增 `class_name` 之後要先 `godot --headless --path abendrot-godot --import`，再跑 `import_models.gd`**；不然存出來的 `.scn` 會掉腳本。
 - **砲耳軸外滑（2027-01-02）**：`scripts/units/gun_slide.gd` 的 `REACH`＝每種武器「仰角→往外幾公尺」，`unit.gd` 轉砲管時套用；鋼軸是獨立模型 `p_shaft`（`abendrot-game/shaft.py`）。改過武器、手臂或腿就重跑：`workbench/tools/export_models.gd -- --units=…` 匯出，再 `blender/check_arms.py`（20 種配備）和 `blender/check_draft.py`（懸空、走路）。
+- **加一種座機武器要改的地方（2027-01-02）**：模型 `abendrot-game/newarms.py` → `bake.mjs`、`import_models.gd`（各臂各側的 `pm_*` 場景）→ `gun_slide.gd` 外滑表 → `loadout.gd`（選項、重量、彈藥、每發重量）→ `arsenal.gd` 數值 → `player_control.gd`（裝填、穿深、射程、補給、瞄準提示都有一段照武器分）→ `tools/bake_mods.mjs` 說明 → `tools/bake_icons.py` 按鍵圖示 → `tools/thumbs.gd` 整備頁縮圖 → `hud.gd` 按鍵字樣 → `ui/book/book_arms.gd`、`book_fire.gd` 百科示範 → `tools/bake_font.py` → `tests/checks.gd` 的武器清單。
+  - 座機部位鍵 `cannon`＝右臂武器、`gat`＝左臂武器，不論裝什麼；`mrl` 才是背部的多管火箭。
+  - `assets/data/mods.json` 是產生出來的，說明文字要改 `tools/bake_mods.mjs`，不要只改 json（重跑就沒了）。

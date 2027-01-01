@@ -13,11 +13,11 @@ const DEFAULT := {"armR": "can", "amR": "std", "armL": "gat", "amL": "std", "bac
 
 ## 選項（照舊版整備畫面的順序）：欄位、名稱、［代號, 顯示名稱］…
 const GROUPS := [
-	["armR", "右臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"]]],
+	["armR", "右臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"], ["sct", "霰彈砲"], ["flm", "噴火器"], ["pil", "打樁機"]]],
 	["amR", "右臂", [["std", "標準臂"], ["heavy", "重型臂"], ["lite", "輕型臂"]]],
-	["armL", "左臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"]]],
+	["armL", "左臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"], ["sct", "霰彈砲"], ["flm", "噴火器"], ["pil", "打樁機"]]],
 	["amL", "左臂", [["std", "標準臂"], ["heavy", "重型臂"], ["lite", "輕型臂"]]],
-	["back", "背部掛載", [["msl", "飛彈架"], ["how", "曲射砲"], ["rep", "維修背包"], ["amm", "彈藥背包"], ["none", "不掛"]]],
+	["back", "背部掛載", [["msl", "飛彈架"], ["how", "曲射砲"], ["mrl", "多管火箭"], ["rep", "維修背包"], ["amm", "彈藥背包"], ["none", "不掛"]]],
 	["gat", "機砲", [["std", "標準"], ["fast", "高射速"], ["heavy", "重機砲"]]],
 	["arm", "車體裝甲", [["std", "標準裝甲"], ["add", "重裝甲"], ["lite", "輕裝甲"]]],
 	["leg", "腿部", [["std", "標準腿"], ["hyd", "重型液壓腿"], ["servo", "輕型高速腿"]]],
@@ -27,8 +27,8 @@ const GROUPS := [
 const WEIGHT := {
 	"arm": {"std": 13.2, "add": 17.2, "lite": 10.2}, "am": {"std": 2.4, "heavy": 3.6, "lite": 1.6},
 	"ad": {"none": 0.0, "front": 1.8, "side": 2.6, "both": 4.4}, "leg": {"std": 8.0, "hyd": 10.0, "servo": 6.5},
-	"eng": {"std": 3.0, "turbo": 4.2, "heavy": 6.0}, "w": {"can": 4.5, "c88": 7.2, "gat": 2.4, "rkt": 3.0},
-	"back": {"msl": 2.6, "how": 3.4, "rep": 1.4, "amm": 1.9, "none": 0.0},
+	"eng": {"std": 3.0, "turbo": 4.2, "heavy": 6.0}, "w": {"can": 4.5, "c88": 7.2, "gat": 2.4, "rkt": 3.0, "sct": 3.6, "flm": 3.4, "pil": 3.0},
+	"back": {"msl": 2.6, "how": 3.4, "mrl": 3.2, "rep": 1.4, "amm": 1.9, "none": 0.0},
 }
 ## 加掛裝甲：裝了的方向，那一面的裝甲板與車體各加多少裝甲值（主人 2027-01-02：要真的增加裝甲值、不會被打掉；重和慢照舊）
 const COVER := {"front": 40.0, "side": 30.0}
@@ -39,7 +39,8 @@ const ARM_TURN := {"std": 1.0, "heavy": 0.85, "lite": 1.1}
 const ARM_HP := {"std": 1.0, "heavy": 1.3, "lite": 0.8}
 const ENGINE := {"std": {"hp": 600.0, "cap": 0.0, "loud": 1.0}, "turbo": {"hp": 780.0, "cap": 5.0, "loud": 1.1}, "heavy": {"hp": 960.0, "cap": 9.0, "loud": 1.25}}
 const POWER_BASE := 15.2
-const AMMO := {"can": 60, "c88": 20, "gat": 1500, "rkt": 24}
+const AMMO := {"can": 60, "c88": 20, "gat": 1500, "rkt": 24, "sct": 24, "flm": 300, "pil": 12}      # 噴火器的是燃料，每秒用 10 份
+const AMMO_WEIGHT := {"can": 0.02, "c88": 0.03, "gat": 0.0003, "rkt": 0.035, "sct": 0.02, "flm": 0.0017, "pil": 0.025}      # 一發（一份燃料）幾噸
 ## 車體裝甲：［車體耐久倍率, 裝甲板耐久倍率, 裝甲加值, 速度倍率］
 const HULL := {"std": [1.4, 1.2, 0.0, 1.0], "add": [1.8, 1.6, 12.0, 1.0], "lite": [1.25, 0.85, 0.0, 1.0]}
 ## 腿：［耐久倍率, 速度倍率, 一步秒數, 跛腳減速］
@@ -120,7 +121,7 @@ func capacity(weapon: String) -> int:
 	return int(AMMO.get(weapon, 0))
 
 func _ammo_weight(w: String) -> float:
-	return capacity("can") * 0.02 if w == "can" else (capacity("c88") * 0.03 if w == "c88" else (capacity("gat") * 0.0003 if w == "gat" else 24 * 0.035))
+	return capacity(w) * float(AMMO_WEIGHT[w])
 
 func _arm(side: String) -> Dictionary:
 	var w: float = WEIGHT.w[mod["arm" + side]]
@@ -181,7 +182,7 @@ func apply_to(u: Unit) -> void:
 		elif p.main: f = d.hull
 		elif k == "cannon": f = d.arm_hp.R
 		elif k == "gat": f = d.arm_hp.L
-		elif mod.skirt == "cover" and ["podL", "podR", "how", "pack", "msl"].has(k): f = 1.4   # 背部掛載護罩
+		elif mod.skirt == "cover" and ["podL", "podR", "how", "pack", "msl", "mrl"].has(k): f = 1.4   # 背部掛載護罩
 		p.max_hp *= f
 		p.hp = p.max_hp
 		if p.kind == "plate" or p.main:

@@ -187,11 +187,11 @@ func _builder() -> void:
 	var count := 0
 	var bad := []
 	var cases := []
-	for w in ["can", "c88", "gat", "rkt"]:
+	for w in ["can", "c88", "gat", "rkt", "sct", "flm", "pil"]:
 		for a in ["std", "heavy", "lite"]:
 			cases.append({"armR": w, "amR": a})
 			cases.append({"armL": w, "amL": a})
-	for b in ["msl", "how", "rep", "amm", "none"]:
+	for b in ["msl", "how", "mrl", "rep", "amm", "none"]:
 		cases.append({"back": b})
 	for e in ["turbo", "heavy"]:
 		cases.append({"eng": e, "back": "none"})
@@ -199,6 +199,7 @@ func _builder() -> void:
 		cases.append({"ad": a})
 	cases.append({"armR": "c88", "amR": "heavy", "armL": "rkt", "back": "how", "ad": "both"})
 	cases.append({"armR": "gat", "armL": "can", "eng": "heavy", "back": "none", "ad": "side"})
+	cases.append({"armR": "pil", "amR": "heavy", "armL": "sct", "amL": "lite", "back": "mrl", "ad": "both"})
 	for c: Dictionary in cases:
 		var u := PlayerBuilder.build(c)
 		count += 1

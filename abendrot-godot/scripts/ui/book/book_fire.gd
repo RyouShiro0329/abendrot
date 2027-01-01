@@ -20,6 +20,8 @@ class Weapon:
 	var next := 0
 	var shots := 0               # 這次展示打了幾發（測試用）
 	var hot := 0.0               # 光束砲還要照多久
+	var far := 0.0               # 座機的噴火器噴多遠（0＝敵方那種）
+	var moves: NodePath          # 開火會動的零件：霰彈砲的轉輪、打樁機的鋼樁
 
 const SWEEP := 2.2               # 光束砲掃幾秒
 
@@ -115,8 +117,33 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 	var fx := stage.fx
 	match w.kind:
 		"flame":                   # 噴火：一道往前噴的火舌
+			if w.far > 0.0:
+				CloseArms.stream(fx, at, dir, w.far, false, w.gap)
+				if w.left % 5 == 0:
+					Sound.i.play("flame", 0.4, 1.0, at)
+				return
 			for i in 3:
 				fx.fire(at + dir * randf_range(1.0, 9.0) + Vector3(randf_range(-0.4, 0.4), randf_range(-0.3, 0.5), randf_range(-0.4, 0.4)), randf_range(0.5, 1.1))
+		"scatter":                 # 霰彈砲：九顆鋼珠散開，轉輪轉一格
+			Gunfire.fire(fx, at, dir, w.tier)
+			Sound.i.cannon(at, 0.8, true)
+			unit.recoil = 0.6
+			for i in int(Arsenal.CLOSE.sct.pellets):
+				var k := float(Arsenal.CLOSE.sct.sp)
+				_rounds.append({"look": "shot", "p": at, "v": (dir + Vector3(randf_range(-k, k), randf_range(-k, k), randf_range(-k, k))).normalized() * float(Arsenal.CLOSE.sct.v), "t": 0.6, "tier": Gunfire.AUTO})
+			var drum := unit.get_node_or_null(w.moves) as Node3D
+			if drum:
+				drum.create_tween().tween_property(drum, "rotation:z", drum.rotation.z + TAU / 6.0, 0.15)
+		"ram":                     # 打樁機：鋼樁推出去，再慢慢收回來
+			Gunfire.fire(fx, at - dir * 1.4, dir, w.tier)
+			Sound.i.cannon(at, 1.1, true)
+			unit.recoil = 1.0
+			var stake := unit.get_node_or_null(w.moves) as Node3D
+			if stake:
+				var t := stake.create_tween()
+				t.tween_property(stake, "position:z", 1.15, 0.04)
+				t.tween_interval(0.3)
+				t.tween_property(stake, "position:z", 0.0, 0.8)
 		"bomb":                    # 投彈：沒有火光，帶著飛機的速度往下掉
 			_rounds.append({"look": "bomb", "p": at, "v": Vector3(dir.x, 0, dir.z).normalized() * 5.0, "t": 0.0, "node": FallingBomb.drop(unit, w.next - 1, fx.get_parent())})
 		"crate":                   # 空投：補給托盤掛著降落傘慢慢落地（模型和戰場同一份，battle/support.gd）

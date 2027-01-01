@@ -4,7 +4,7 @@ extends RefCounted
 ## 沒賺到就不用付，所以不會因為修不起而不能出擊。
 
 ## 整個壞掉要幾張。手臂看裝的武器，背部掛載一件 1 張
-const COST := {"hull": 8.0, "can": 4.0, "gat": 3.0, "rkt": 3.0, "leg": 3.0, "plate": 1.0, "back": 1.0}
+const COST := {"hull": 8.0, "can": 4.0, "gat": 3.0, "rkt": 3.0, "sct": 3.0, "flm": 3.0, "pil": 3.0, "leg": 3.0, "plate": 1.0, "back": 1.0}
 
 ## income＝這場賺到的補給券。回傳 {lines: [[部位, 張數]…], total 合計, paid 實際要付}
 static func make(repair: Repair, income: int) -> Dictionary:

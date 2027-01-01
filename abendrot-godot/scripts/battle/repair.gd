@@ -20,8 +20,8 @@ const RELOAD := [1.0, 1.15, 1.35, 1.35]         # 主砲、火箭莢艙、背部
 const SPREAD := [1.0, 1.2, 1.5, 1.5]            # 主砲散布
 const RATE := [1.0, 1.2, 1.5, 1.5]              # 機砲兩發之間的時間
 const LIMP := [0.0, 0.15, 0.4, 1.5]             # 每條腿減速：乘上配備算出來的跛腳減速（loadout.gd 的 lame，標準腿 30%）
-const PATCH := {"leg": 8.0, "gat": 12.0, "rkt": 12.0, "can": 15.0, "back": 12.0}      # 停擺後幾秒自動恢復
-const FULL := {"leg": 20.0, "gat": 22.0, "rkt": 22.0, "can": 25.0, "back": 22.0, "plate": 15.0, "refit": 15.0}      # 大修一個完全停擺的部位要幾秒；plate＝把凹陷的加掛裝甲敲平，refit＝換上新的裝甲板
+const PATCH := {"leg": 8.0, "gat": 12.0, "rkt": 12.0, "can": 15.0, "sct": 12.0, "flm": 12.0, "pil": 12.0, "back": 12.0}      # 停擺後幾秒自動恢復
+const FULL := {"leg": 20.0, "gat": 22.0, "rkt": 22.0, "can": 25.0, "sct": 22.0, "flm": 22.0, "pil": 22.0, "back": 22.0, "plate": 15.0, "refit": 15.0}      # 大修一個完全停擺的部位要幾秒；plate＝把凹陷的加掛裝甲敲平，refit＝換上新的裝甲板
 const QUICK := 0.35              # 用了備件，時間剩幾成
 const HULL_TIME := 8.0           # 一份備件修車體要幾秒
 const HULL_SHARE := 0.25
@@ -83,7 +83,7 @@ static func mends(p: Part) -> bool:
 func _fixable(p: Part) -> bool:
 	return p.alive and mends(p)
 
-## 這個部位是哪種武器（can、gat、rkt），不是手臂回傳空字串
+## 這個部位是哪種武器（can、gat、rkt、sct、flm、pil），不是手臂回傳空字串
 func weapon(p: Part) -> String:
 	for s in pilot.slots:
 		if s.part == p:
@@ -371,7 +371,7 @@ func report() -> Array:
 	for s in pilot.slots:
 		if s.part:
 			var lv := level(s.part)
-			var cost := "" if lv == 0 or lv == 3 else ("射速 -%d%%" % roundi((1.0 - 1.0 / float(RATE[lv])) * 100.0) if s.kind == "gat" else "裝填 +%d%%" % roundi((float(RELOAD[lv]) - 1.0) * 100.0) + ("、散布 +%d%%" % roundi((float(SPREAD[lv]) - 1.0) * 100.0) if s.kind == "can" else ""))
+			var cost := "" if lv == 0 or lv == 3 else ("射速 -%d%%" % roundi((1.0 - 1.0 / float(RATE[lv])) * 100.0) if PlayerControl.holds(s.kind) else "裝填 +%d%%" % roundi((float(RELOAD[lv]) - 1.0) * 100.0) + ("、散布 +%d%%" % roundi((float(SPREAD[lv]) - 1.0) * 100.0) if s.kind in ["can", "sct"] else ""))
 			_line(out, s.part, lv, cost)
 	for key: String in unit.parts:
 		var p: Part = unit.parts[key]
