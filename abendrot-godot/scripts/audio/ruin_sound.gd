@@ -68,7 +68,7 @@ func step(at: Vector3, moving: float, dt: float) -> void:
 			Sound.i.level(_takes[0], GAIN * _level * (1.0 + LIFT * maxf(0.0, _ran - WANE)), at)
 		return
 	_wait -= dt
-	var k := sqrt(clampf(moving / _mass / SPEED, 0.0, 1.0))
+	var k := pow(clampf(moving / _mass / SPEED, 0.0, 1.0), 0.42)      # 用開根號的話，最後一兩塊還在滑時磨動聲小到像斷掉
 	if k > 0.02:
 		Sound.i.engine(_id, "grind", GAIN * k, lerpf(0.8, 1.0, k), at, dt)
 	var part := _hit / _mass

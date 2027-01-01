@@ -89,6 +89,8 @@ static func doors(of: Dictionary, open: float) -> void:
 
 ## 砲彈在 at 炸開：破片多半打到離那裡近的部位，也可能飛去打到別的
 func hit(dmg: float, at: Vector3, fx: Fx) -> void:
+	if hp <= 0.0 or not is_instance_valid(node) or node.is_queued_for_deletion():      # 砲彈還在路上，飛機已經炸開或飛走了
+		return
 	var near := ""
 	var best := INF
 	for key: String in health:
@@ -204,5 +206,6 @@ func burst(fx: Fx, vel: Vector3) -> void:
 	for d: Node3D in discs.values():
 		d.free()
 	discs.clear()
+	hp = 0.0
 	Wreckage.scatter(node, fx, vel)
 	node.queue_free()

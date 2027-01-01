@@ -42,7 +42,7 @@ var left := {"drop": 2, "fix": 1, "recon": 2, "bomb": 1}
 var marked := {}                 # 被偵察到的敵人（戰術地圖標成橘點）
 var recon_cells: Array = []      # 偵察過的格子中心
 var _flights: Array[Flight] = []
-var _crates: Array = []          # [節點, 目標高度, 降落傘節點, 種類（drop 彈藥、fix 維修箱）]
+var _crates: Array = []          # [節點, 目標高度, 降落傘節點, 種類（drop 彈藥、fix 維修箱）、要落在哪裡]
 var _bombs: Array = []           # [節點, 速度]
 var flak := Flak.new()
 
@@ -190,7 +190,9 @@ func _process(dt: float) -> void:
 			var open := 1.0
 			if is_instance_valid(c[2]):
 				open = unfurl(c[2], dt)
-			node.position.y = maxf(float(c[1]), node.position.y - lerpf(16.0, 10.0, open) * dt)
+			var step := minf(lerpf(16.0, 10.0, open) * dt, node.position.y - float(c[1]))
+			var share := step / (node.position.y - float(c[1]))
+			node.position += Vector3((c[4].x - node.position.x) * share, -step, (c[4].z - node.position.z) * share)      # 從側門出去離目標三公尺，掛著傘飄回指定的點上
 			node.rotation.z = sin(node.position.y * 0.24) * 0.08      # 吊在傘下慢慢晃
 			if node.position.y <= float(c[1]) and is_instance_valid(c[2]):
 				node.rotation.z = 0.0
@@ -271,7 +273,7 @@ func _fly(f: Flight, dt: float) -> void:
 				var box := pallet()
 				box.position = f.node.global_transform * DOOR
 				world.add_child(box)
-				_crates.append([box, Gfx.height(box.position.x, box.position.z), box.get_node("chute"), f.kind])
+				_crates.append([box, f.target.y, box.get_node("chute"), f.kind, f.target])
 			"recon":
 				var found := 0
 				for u in combat.units:
