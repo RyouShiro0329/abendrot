@@ -122,6 +122,7 @@ function dumpUnit(file, make) {
       if (o.material.side != 0) n.side = o.material.side;
       if (o.material.transparent) odd('半透明', file);
       if (o.userData.part) n.part = o.userData.part.key;
+      if (o.userData.works) n.works = 1;
       if (!o.layers.isEnabled(1)) n.noshadow = 1;
     }
     nodes.push(n); idx.set(o, i);

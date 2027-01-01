@@ -108,7 +108,7 @@ func _ready() -> void:
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		var pal: Array = mi.get_meta("pal", data.pal)
 		var pk: String = mi.get_meta("part", "")
-		var key := "%s/%d" % [pk, int(pal[0])]
+		var key := "%s%s/%d" % [pk, ":works" if mi.has_meta("works") else "", int(pal[0])]      # 裡面的機構自己一份材質，百科切外殼時不會一起切掉
 		if not materials.has(key):
 			materials[key] = Gfx.surface_material(pal)
 			if parts.has(pk):
