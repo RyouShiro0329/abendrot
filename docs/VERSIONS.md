@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | commit | 說明 |
 |---|---|---|---|
+| v0.178.0 | 2027-01-01 | 見 main | 搶灘開場加一段開頭、空戰真的打壞部位才掉（`battle/plane_wounds.gd`、`battle/landing_raid.gd`）、艦砲命中走真正的坍塌；支援機換成 F-6C、B-26B、C-47，各部位分開受損（`battle/support_plane.gd`）；刺蝟改成史實的歌利亞並上地圖六隊（`battle/ai/swarm.gd`）；Hornisse、Dreizack 重做，三叉戟三砲獨立與無人裝填（`units/triple_gun.gd`）；出擊等待縮短（`battle/muster.gd`） |
 | v0.177.0 | 2027-01-01 | `cf4f99f` | 友軍戰車和座機一樣會被打（`battle/ai/prey.gd` 決定每個敵人打誰）；友軍戰車機槍會開火（`battle/allied_mg.gd`）、會打雜魚、會自己推進打任務目標（`battle/allied_armour.gd`、`battle/allied_route.gd`）；援軍最多三批（`battle/beach_ambience.gd`）；修正搶灘開場後座機受損圖不見（`ui/damage_view.gd`）；修正 PaK 40 換陣地後有些方向不開火（`battle/ai/gunnery.gd`）、油庫落石聲偏早（`audio/ruin_sound.gd`）、百科第一次翻開一律變線描（`ui/book/book_page.gd`） |
 | v0.176.0 | 2027-01-01 | `5452f2b` | 戰地百科多一個「友軍」分類，十五種（`world/ally_roster.gd` 把戰場與過場那一份模型組成百科看得懂的單位，`ui/book/book_ally.gd` 管軍艦齊射、艏門、跳板）；百科換單位時清掉上一台的彈頭與煙火；Mücke 的四具旋翼會轉（`rotor.gd` 的 `QUAD`）；新測試 `book-ally.gd` |
 | v0.175.0 | 2027-01-01 | `faea54e` | 海岸砲台與觀測所的配套建築二十種（`tools/blender/battery.py`、`tools/map/coastsite.py`），彈藥庫供彈與殉爆（`coast_battery.gd` 的 `feed`、`masonry.gd` 的 `COAST`），瓦勒岬防空砲、機槍坑、迫擊砲坑加量；開場空戰一架噴火被岸上防空砲打下來（`landing_flight.gd` 的 `DODGE`、`landing_flak.gd`），過場的防空砲和戰場上共用 `flak.gd`；座機機砲音量調大（`autofire.gd` 的 `LOUD`）；落石聲對上畫面（K-020，`ruin_sound.gd`）；岸防砲齊射不再少一門（`gunnery.gd` 的 `TRIES`）；飛機投下的炸彈就是掛著的那一顆（`falling_bomb.gd`、`tools/bomb_mesh.gd`），戰場與百科共用；新測試 `coast-site.gd` |
