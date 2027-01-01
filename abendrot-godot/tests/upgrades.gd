@@ -1,6 +1,6 @@
 extends "res://tests/battle_case.gd"
 # 天賦與改裝的效果是不是和說明寫的一樣（只看以前查出沒作用或作用相反的那幾項，其餘在 checks.gd）：
-# 曳光指示（標記）、光學觀測與紅外線探照燈（小地圖揭露範圍）、德系套件（換目標後收圈）、瑞系套件（坡地散布）、側裙鐵絲網（只擋側面）。
+# 曳光指示（標記）、光學觀測與紅外線探照燈（小地圖揭露範圍）、德系套件（換目標後收圈）、瑞系套件（坡地散布）、側裙鐵絲網（只擋側面）、側裙鐵絲網與英系套件被打掉時外觀跟著不見。
 # 用法見 battle_case.gd；開場參數寫在 run_all.sh 的 sim_moves。
 
 func cases() -> void:
@@ -69,7 +69,36 @@ func cases() -> void:
 	var left: float = hurt["側面true"] / hurt["側面false"]
 	var front: float = hurt["正面true"] / hurt["正面false"]
 	say(absf(left - 0.7) < 0.03 and absf(front - 1.0) < 0.03, "側裙鐵絲網：側面來的爆風傷害 -30%，正面沒有", "側面 ×%.2f、正面 ×%.2f" % [left, front])
+
+	# 英系套件、側裙鐵絲網被打掉：外觀跟著不見，別的配件還在；套件沒修好之前重新組裝也不會出現
+	for c: Array in [["kit", "uk", "英系套件"], ["skirt", "mesh", "側裙鐵絲網"]]:
+		_use([], {c[0]: c[1]})
+		Supply.kit_on = true
+		PlayerBuilder.dress(me, Loadout.DEFAULT.merged({c[0]: c[1], "sup": "radio"}, true))
+		var worn := _looks(me, c[0])
+		var other := _looks(me, "sup")
+		if c[0] == "kit":
+			bt.combat.player_kit_hp = 1.0
+			for i in 40:
+				if bt.combat.player_kit_hp > 0.0:
+					bt.combat.hurt(me.hull(), 30.0, 0.5, Vector3.BACK, Vector3.FORWARD, me.hull().center(), true, false)
+		else:
+			bt.combat.fitting_lost.emit("mesh")
+		var left_on: Array = me.parts.values().filter(func(p: Part) -> bool: return p.meshes.any(func(m: Variant) -> bool: return not is_instance_valid(m) or not me.is_ancestor_of(m)))
+		say(worn > 0 and _looks(me, c[0]) == 0 and _looks(me, "sup") == other and left_on.is_empty() and (c[0] != "kit" or not Supply.kit_on), "%s被打掉：外觀跟著不見，別的配件還在" % c[2], "原本 %d 件，剩 %d 件；其他配件 %d 件" % [worn, _looks(me, c[0]), _looks(me, "sup")])
+	Supply.kit_on = false
+	var again := PlayerBuilder.build(Loadout.DEFAULT.merged({"kit": "uk"}, true))
+	var off := _looks(again, "kit")
+	Supply.kit_on = true
+	var fixed := PlayerBuilder.build(Loadout.DEFAULT.merged({"kit": "uk"}, true))
+	say(off == 0 and _looks(fixed, "kit") > 0, "英系套件沒修好之前不裝，修好才裝回去", "沒修好 %d 件、修好 %d 件" % [off, _looks(fixed, "kit")])
+	again.free()
+	fixed.free()
 	Progress.talents = keep
+
+## 座機身上某個欄位的配件有幾件
+func _looks(u: Unit, slot: String) -> int:
+	return u.find_children("look_*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return str(m.get_meta("look", "")) == slot).size()
 
 ## 換上這些天賦與改裝，重新算座機的數值
 func _use(talents: Array, fit: Dictionary) -> void:

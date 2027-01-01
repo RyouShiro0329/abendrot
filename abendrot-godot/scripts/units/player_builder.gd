@@ -174,8 +174,8 @@ static func build(loadout: Dictionary) -> Unit:
 ## 照配備把配件的外觀裝上去，回傳有改到外觀的欄位。換哪一個選項，就只看 looks.json 裡「欄位/代號」那一筆（例如 "muz/brake"、"leg/hyd"、"kit/de"）：
 ##   "swap": {"p_up": "pf_leg_hyd_up"}   把原本的模型整個換掉（位置、部位、命中外形都跟著新模型）
 ##   "add": [{"on": "cannon.1", "mesh": "pf_muz_brake", "at": [x,y,z], "rot": [x,y,z 弧度], "if": ["can"]}]   另外裝上去的零件
-## on＝掛在哪個部位的第幾個模型上（hull＝車體、hull.1＝骨盆、legL.0＝左小腿、legL.1＝左大腿、legL.2＝左腳…），座標就是那個模型自己的座標，會跟著一起動、跟著部位一起被打掉。
-##   "arm.1" 代表兩隻手臂都裝（R＝部位 cannon、L＝部位 gat）：座標寫左手的，右手的 x 自動反過來（照右手建的砲裝到左手時整隻是鏡像的，反之亦然，這時再反一次）。
+## on＝掛在哪個部位的第幾個模型上（hull＝車體、hull.1＝下半身、legL.0＝左小腿、legL.1＝左大腿、legL.2＝左腳…），座標就是那個模型自己的座標，會跟著一起動、跟著部位一起被打掉。
+##   "arm.1" 代表兩隻手臂都裝（R＝部位 cannon、L＝部位 gat）：座標寫左手的，右手的 x 自動反過來（照右手建的砲裝到左手時整隻是鏡像的，機砲裝到右手也一樣，這時再反一次）。
 ##   模型直接照那支武器自己的座標畫的話，"at" 不必寫，左右手都對得上；"if" 是這隻手臂拿什麼武器才裝；"meshR" 可以另外指定右手的模型。
 ## 裝上去的零件記著自己是哪個欄位的（meta "look"），戰鬥中被打掉時用 undress() 拿掉。英系套件被打掉、還沒回基地修好時（Supply.kit_on）不裝。
 ## 只有外觀：命中外形、血量、砲口位置都不變。"muz": 公尺 可以把砲口（火光的起點）往前移，"arm" 的零件才用得到。
@@ -238,14 +238,19 @@ static func _mirrored(n: Node3D, unit: Node) -> bool:
 		n = n.get_parent() as Node3D
 	return b.determinant() < 0.0
 
-## 戰鬥中某個欄位的配件被打掉了（側裙鐵絲網、英系套件）：把它的外觀拿掉，回傳拿掉的零件（已經離開座機，呼叫的人負責釋放）
-static func undress(unit: Unit, slot: String) -> Array[MeshInstance3D]:
-	var out: Array[MeshInstance3D] = []
-	for mi: MeshInstance3D in unit.find_children("look_*", "MeshInstance3D", true, false):
-		if str(mi.get_meta("look", "")) == slot:
-			out.append(mi)
-	for mi in out:
+## 戰鬥中某個欄位的配件被打掉了（側裙鐵絲網、英系套件）：把它的外觀從座機上拿掉
+## fx 有給的話，每一件變成碎片飛出去（debris.gd 會收走）；沒給就直接消失。回傳拿掉幾件
+static func undress(unit: Unit, slot: String, fx: Fx = null) -> int:
+	var out := unit.find_children("look_*", "MeshInstance3D", true, false).filter(func(mi: Node) -> bool: return str(mi.get_meta("look", "")) == slot)
+	for mi: MeshInstance3D in out:
 		for p: Part in unit.parts.values():
 			p.meshes.erase(mi)
-		mi.get_parent().remove_child(mi)
-	return out
+		mi.remove_meta("look")
+		if fx and mi.is_inside_tree():
+			var away := mi.global_transform * mi.mesh.get_aabb().get_center() - unit.global_position
+			away.y = 0.0
+			fx.debris.throw(mi, unit.vel * 0.5 + away.normalized() * randf_range(2.0, 4.0) + Vector3.UP * randf_range(2.0, 4.0))
+		else:
+			mi.get_parent().remove_child(mi)
+			mi.queue_free()
+	return out.size()

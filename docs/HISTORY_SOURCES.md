@@ -81,6 +81,30 @@
 
 登陸艇、氣球、支援機的數字是模型的尺寸，原型的出處寫在 `boats.py`、`balloon.py`、`mustang.py`、`marauder.py`、`skytrain.py` 檔頭。
 
+## 座機配件（細部改裝與各國野戰套件）
+2027-01-01 查。模型在 `abendrot-game/eisen_fit.py`，座機是虛構的，只借用下面這些實物的做法與輪廓，尺寸照座機縮放，不是實物尺寸。
+
+| 遊戲裡的配件 | 借用的實物做法 | 出處 |
+|---|---|---|
+| 側裙鐵絲網 | 四號戰車 J 型後期的鐵絲網側裙（俗稱托馬側裙），比鋼板輕，用來擋反戰車槍。裝了多少輛各處說法不一 | https://panzerworld.com/add-on-armor 、https://axisafvs.blogspot.com/2015/03/thoma-schilde.html （只看到搜尋摘要） |
+| 濕式彈架 | 雪曼後期把彈藥移到底板，每個彈架外面包水套 | https://en.wikipedia.org/wiki/M4_Sherman |
+| 煙霧彈發射器 | 虎式 1942 年 8 月起砲塔兩側各三具煙霧彈筒 | https://en.wikipedia.org/wiki/Tiger_I |
+| 立體測距儀 | 長筒兩端各一個朝前的鏡頭、中間目鏡。這是合像式測距儀的做法，立體式外形相近 | https://en.wikipedia.org/wiki/Coincidence_rangefinder |
+| 紅外線探照燈 | 黑豹的 FG 1250：車長塔上的紅外線燈，約 20 公分、200 瓦。遊戲裡做得比較大，才看得出來 | https://en.wikipedia.org/wiki/FG_1250 、https://www.panther1944.de/index.php/en/sdkfz-171-pzkpfwg-panther/technology/infrarotausstattung （只看到搜尋摘要） |
+| 德系校準鏡座 | 蔡司、萊茲的剪形鏡，兩支鏡筒可以張開 | 只查到商家的收藏品說明（https://www.ima-usa.com/ ，Scherenfernrohr S.F.14.Z），沒有更好的來源 |
+| 瑞系行進瞄具、瑞系套件的供彈導槽 | 博福斯 40 公釐的同心環瞄具（綽號鬆餅）；四發一夾從上方供彈 | https://en.wikipedia.org/wiki/Bofors_40_mm_L/60_gun |
+| 英系工兵步行架 | 貝雷橋的桁架板 | https://en.wikipedia.org/wiki/Bailey_bridge |
+| 英系套件：掃雷鏈枷 | 兩根支臂前端一根橫的轉鼓，鏈條末端是拳頭大的鋼球 | https://en.wikipedia.org/wiki/Mine_flail |
+| 英系套件：柴捆 | 邱吉爾 AVRE 攜帶、填壕溝用的柴捆 | https://en.wikipedia.org/wiki/Fascine |
+| 捷系強化懸吊、捷系套件 | LT vz.38：四個大路輪，兩輪一組裝在鋼板彈簧上；鉚接裝甲 | https://en.wikipedia.org/wiki/Panzer_38(t) 、https://tank-afv.com/ww2/czech/CKD-Skoda_LT-Vz-38.php （只看到搜尋摘要） |
+| 蘇系套件：圓油桶、脫困木 | T-34 系列 1943 年起改用車外圓筒油桶；木樑綁在履帶下脫困 | https://www.tankarchives.com/2022/07/captured-containers.html ；脫困木只有論壇的說法（都只看到搜尋摘要） |
+| 美系套件：沙包、汽油罐 | 雪曼乘員自己加沙包、備用履帶（對裝藥彈效果有限）；美軍汽油罐沿用德國的形狀與三個提把 | https://en.wikipedia.org/wiki/M4_Sherman 、https://en.wikipedia.org/wiki/Jerrycan |
+| 法系護板、法系套件 | 索瑪 S35 的車體是幾大塊鑄件用螺栓接起來，砲塔整個鑄造（車體幾塊各處寫三或四塊） | https://en.wikipedia.org/wiki/SOMUA_S35 、https://www.historyofwar.org/articles/weapons_somua_S35.html （只看到搜尋摘要） |
+| 義系套件：備胎 | AB 41 裝甲車掛在車側、可以自由轉動的備胎 | https://en.wikipedia.org/wiki/Autoblindo_Fiat-Ansaldo （只看到搜尋摘要） |
+| 日系套件：草束與偽裝網 | 1942 年美軍通報：日軍人員與裝備用偽裝網，再加上叢林枝葉；呂宋的九七式戰車埋在枝葉底下。戰車掛網沒有直接證據 | https://lonesentry.com/manuals/japanese-warfare/camouflage.html 、https://lonesentry.com/articles/jp_type97_tank/index.html （只看到搜尋摘要） |
+
+沒有查證、照一般做法畫的：制退器與消焰器的形狀、推彈器、美系供彈圓盤、高壓泵、自封管路、隔音罩、日系的圓鼓殼與蛇腹、義系的飛輪、無線電天線、工具架、德系備用履帶與工具箱。
+
 ## 程式讀不到的網站
 2026-12-29～30 用程式開會被擋或頁面已經不在，不要重複嘗試，請換來源或請主人用手機看：hmdb.org、tracesofwar.com（403）；bunkermuseumhanstholm.dk 的三個彈藥庫頁面、history.navy.mil 的幾篇（404）；navweaps.com 的部分頁面、cdvandt.org、panzerworld.com（只給驗證畫面）；tapatalk.com（只看得到搜尋摘要）。
 
