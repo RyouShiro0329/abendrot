@@ -47,7 +47,7 @@ static func surface_material(pal: Array) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = UNIT_SHADER
 	m.set_shader_parameter("pal", colors(pal))
-	m.set_shader_parameter("coat", 1.0 if pal.size() > 8 else 0.0)
+	m.set_shader_parameter("coat", float(pal[15]) if pal.size() > 15 else (1.0 if pal.size() > 8 else 0.0))      # 第 16 個＝哪一種漆面（unit.gdshader），沒寫就是黑漆
 	m.set_shader_parameter("hit", 0.0)
 	m.set_shader_parameter("burn", 0.0)
 	return m
