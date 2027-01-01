@@ -155,6 +155,8 @@ func _unit(name: String) -> void:
 				mi.mesh = MeshIO.mesh(bin, int(g[0]), true)
 			if d.has("part"):
 				mi.set_meta("part", d.part)
+			if d.has("works"):     # 外殼裡面的機構：百科切開外殼時留著（units/unit.gd、ui/book/book_stage.gd）
+				mi.set_meta("works", true)
 			if d.has("pal"):       # 這個零件用的色票和整台不同
 				mi.set_meta("pal", d.pal)
 			if d.has("hit"):       # 命中判定用的簡化外形（戰鬥階段才會用到）
