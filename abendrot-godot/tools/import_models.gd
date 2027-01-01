@@ -4,12 +4,18 @@
 # 用法：godot --headless --path abendrot-godot -s tools/import_models.gd
 #       godot --headless --path abendrot-godot -s tools/import_models.gd -- --only=panzerlok,flakwagen
 #         只換這幾種單位和它們用到的模型，別的檔案不動（全部重做的話還要補跑 import_buildings.gd、open_embrasure.gd）
+#       godot --headless --path abendrot-godot -s tools/import_models.gd -- --bl=pf_leg,pf_gat
+#         只換名稱這樣開頭的模型（配件的模型不屬於任何單位）
 extends SceneTree
 
 var _made := {}                  # 這次執行已經產生過的去地面模型（舊檔一律重做）
 
 func _init() -> void:
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--bl="):           # 只轉這些開頭的模型（不屬於任何單位的配件模型，例如 --bl=pf_leg,pf_gat）
+			print("模型 ", _models({}, a.substr(5).split(",")))
+			quit()
+			return
 		if a.begins_with("--only="):
 			var units := a.substr(7).split(",")
 			var keys := {}
@@ -80,7 +86,7 @@ func _no_ground(key: String) -> ArrayMesh:
 	ResourceSaver.save(m, path, ResourceSaver.FLAG_COMPRESS)
 	return load(path)
 
-func _models(only := {}) -> int:
+func _models(only := {}, heads: Array = []) -> int:
 	var b := FileAccess.get_file_as_bytes("res://data/models.bin")
 	var n := b.decode_u32(4)
 	var w := 8
@@ -90,7 +96,7 @@ func _models(only := {}) -> int:
 		w += 1 + kl
 		var off := b.decode_u32(w)
 		w += 8
-		if only.is_empty() or only.has(key):
+		if (only.is_empty() or only.has(key)) and (heads.is_empty() or heads.any(func(h): return key.begins_with(h))):
 			var mesh := RollMesh.add(MeshIO.mesh(b, off, false), key)
 			var parts := BombMesh.split(mesh, key) if BombMesh.SPEC.has(key) else []
 			if not parts.is_empty():           # 炸彈和機身連在一起的：拆成兩個網格
@@ -149,6 +155,8 @@ func _unit(name: String) -> void:
 				mi.mesh = MeshIO.mesh(bin, int(g[0]), true)
 			if d.has("part"):
 				mi.set_meta("part", d.part)
+			if d.has("works"):     # 外殼裡面的機構：百科切開外殼時留著（units/unit.gd、ui/book/book_stage.gd）
+				mi.set_meta("works", true)
 			if d.has("pal"):       # 這個零件用的色票和整台不同
 				mi.set_meta("pal", d.pal)
 			if d.has("hit"):       # 命中判定用的簡化外形（戰鬥階段才會用到）

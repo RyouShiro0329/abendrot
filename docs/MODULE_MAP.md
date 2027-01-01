@@ -34,7 +34,8 @@
 |---|---|
 | `turret.py` | 砲塔、主砲（`bl0.js`） |
 | `mechs.py` | 掘墓者 `e_*`、座機 `p_*` |
-| `eisen_fit.py` | 座機的小件配件 `pf_*`：細部改裝 26 種、各國野戰套件 9 種。怎麼掛在 `assets/data/looks.json`，轉檔 `tools/import_looks.gd`，穿模與懸空檢查 `blender/check_fit.py` |
+| `eisen_fit.py` | 座機的大件配件：腿、機砲、裝甲。和本體、小件共用 `blender/eisen_kit.py` 的工具 |
+| `eisen_kits.py` | 座機的小件配件 `pf_*`：細部改裝 26 種、各國野戰套件 9 種。怎麼掛在 `assets/data/looks.json`，轉檔 `tools/import_looks.gd`，穿模與懸空檢查 `blender/check_fit.py` |
 | `undertaker.py` | 送葬者低矮砲塔 `u_tur`、火箭莢艙 `u_pod` |
 | `tank_art.py` | 守墓人 `t_*`、喪鐘榴彈砲 `a_*` |
 | `rkmount.py` | 座機火箭莢艙臂座 `p_rkmR`、`p_rkmL` |

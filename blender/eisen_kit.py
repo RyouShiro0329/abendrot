@@ -1,4 +1,4 @@
-# 座機（鐵鷲）建模腳本共用的工具：abendrot-game/eisen.py（本體）、eisen_fit.py（配件）都從這裡拿。
+# 座機（鐵鷲）建模腳本共用的工具：abendrot-game/eisen.py（本體）、eisen_fit.py（大件配件）、eisen_kits.py（小件配件）都從這裡拿。
 # 倒角鋼邊、螺栓、銅管、液壓缸、彎板這一套零件語言，加上「拿掉看不到的面」。座標一律用遊戲的（x 向左、y 向上、z 向前）。
 # 用法：先把 blender/ 加進 sys.path，再 from eisen_kit import *（blib 的東西也一起帶進來）
 from blib import *
@@ -23,9 +23,9 @@ def orient(vs,F,c):
         for i,f in enumerate(fs):
             p=[V(vs[j]) for j in f];n=(p[1]-p[0]).cross(p[2]-p[0]) if len(f)==3 else (p[2]-p[0]).cross(p[3]-p[1]);m=sum(p,V((0,0,0)))/len(p)
             if n.dot(m-V(c))<0:fs[i]=tuple(reversed(f))
-def cb(w,h,d,c,tone,rot=(0,0,0),ch=.014,edge='ST',id=None,taper=1):
+def cb(w,h,d,c,tone,rot=(0,0,0),ch=.014,edge=None,id=None,taper=1):
     """倒角方塊：六面一個色調、倒角另一個色調"""
-    M=Euler(rot,'YXZ').to_matrix();H=(w/2,h/2,d/2);q=sorted((w,h,d))
+    edge=edge or tone;M=Euler(rot,'YXZ').to_matrix();H=(w/2,h/2,d/2);q=sorted((w,h,d))
     if ch<=0 or q[0]<.036 or q[1]<.075:            # 太小的件倒角看不出來，省面
         vs=[tuple(M@V((a*H[0]*(taper if b>0 else 1),b*H[1],e*H[2]*(taper if b>0 else 1)))+V(c)) for a in(-1,1) for b in(-1,1) for e in(-1,1)];F={tone:[(0,1,3,2),(4,5,7,6),(0,1,5,4),(2,3,7,6),(0,2,6,4),(1,3,7,5)]};orient(vs,F,c);return multi('cb',vs,F,20,id)
     ch=min(ch,w*.4,h*.4,d*.4);vs=[];ix={}
@@ -49,9 +49,9 @@ def cb(w,h,d,c,tone,rot=(0,0,0),ch=.014,edge='ST',id=None,taper=1):
                 e.append(tuple(q))
     e+=[tuple(ix[(a,b,g),ax] for ax in range(3)) for a in S for b in S for g in S]
     F={tone:f};F.setdefault(edge,[]);F[edge]=F[edge]+e if edge==tone else e;orient(vs,F,c);multi('cb',vs,F,20,id)
-def prism(poly,ax,a0,a1,tone,edge='ST',ch=.014,id=None):
+def prism(poly,ax,a0,a1,tone,edge=None,ch=.014,id=None):
     """多邊形往 ax 方向長成一塊，兩面外緣倒角。poly：ax='x' 時是 (z,y)，'y' 時是 (x,z)，'z' 時是 (x,y)"""
-    at=lambda p,t:{'x':(t,p[1],p[0]),'y':(p[0],t,p[1]),'z':(p[0],p[1],t)}[ax];n=len(poly);c=(sum(p[0] for p in poly)/n,sum(p[1] for p in poly)/n)
+    edge=edge or tone;at=lambda p,t:{'x':(t,p[1],p[0]),'y':(p[0],t,p[1]),'z':(p[0],p[1],t)}[ax];n=len(poly);c=(sum(p[0] for p in poly)/n,sum(p[1] for p in poly)/n)
     ins=[]
     for p in poly:
         L=math.dist(p,c) or 1;k=max(.2,1-ch*1.3/L);ins.append((c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k))
@@ -84,9 +84,9 @@ def rev(prof,c,ax,tone,n=14,closed=False,arc=None,sm=40,id=None,turn=.5,tones=No
     o=mesh('tmp',[P(*v) for v in vs],fs);fix(o);fl=[tuple(q.vertices) for q in o.data.polygons];bpy.data.objects.remove(o);F={}
     for f,t in zip(fl,tg):F.setdefault(t,[]).append(f)
     multi('rev',vs,F,sm,id)
-def band(t0,t1,r,c,ax,tone,n=14,edge='ST',h=.022,id=None):
+def band(t0,t1,r,c,ax,tone,n=14,edge=None,h=.022,id=None):
     """箍在圓柱上的環：外圈一個色調、兩側面露鋼，裡面那一面不做"""
-    c=V(c);vs=[];F={}
+    edge=edge or tone;c=V(c);vs=[];F={}
     for t,q in((t0,r-h),(t0,r),(t1,r),(t1,r-h)):
         for j in range(n):a=2*pi*(j+.5)/n;u,v=math.cos(a)*q,math.sin(a)*q;vs.append(tuple(c+V({'x':(t,u,v),'y':(u,t,v),'z':(u,v,t)}[ax])))
     for i,tn in enumerate((edge,tone,edge)):
@@ -94,9 +94,9 @@ def band(t0,t1,r,c,ax,tone,n=14,edge='ST',h=.022,id=None):
             f=(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j);p=[V(vs[k]) for k in f];m=(p[0]+p[1]+p[2]+p[3])/4;nn=(p[2]-p[0]).cross(p[3]-p[1]);ou=(m-c);ou-=V({'x':(ou.x,0,0),'y':(0,ou.y,0),'z':(0,0,ou.z)}[ax]);A=V({'x':(1,0,0),'y':(0,1,0),'z':(0,0,1)}[ax]);w=(-A,ou,A)[i]
             F.setdefault(tn,[]).append(f if nn.dot(w)>0 else f[::-1])
     multi('band',vs,F,40,id)
-def cyl(a,b,r0,tone,r1=None,n=8,ch=0,edge='ST',id=None,sm=45):
+def cyl(a,b,r0,tone,r1=None,n=8,ch=0,edge=None,id=None,sm=45):
     """任意方向的圓柱，兩端封口；ch＝端面倒角"""
-    a,b=V(a),V(b);r1=r0 if r1 is None else r1;u,v,w=frame(b-a);L=(b-a).length;pr=[(0,r0),(L,r1)];T=[tone]
+    edge=edge or tone;a,b=V(a),V(b);r1=r0 if r1 is None else r1;u,v,w=frame(b-a);L=(b-a).length;pr=[(0,r0),(L,r1)];T=[tone]
     if ch:ch=min(ch,L*.3);pr=[(0,r0-ch),(ch,r0),(L-ch,r1),(L,r1-ch)];T=[edge,tone,edge]
     vs=[tuple(a+w*t+u*math.cos(2*pi*(j+.5)/n)*r+v*math.sin(2*pi*(j+.5)/n)*r) for t,r in pr for j in range(n)];F={}
     for i,t in enumerate(T):F.setdefault(t,[]).extend((i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for j in range(n))
@@ -121,16 +121,16 @@ def hose(pts,r,tone,n=5,id=None,k=2):
     """軟管：兩端有接頭"""
     p=bend(pts,k);pipe(p,r,tone,n,id)
     for a,b in((p[0],p[1]),(p[-1],p[-2])):a,b=V(a),V(b);cyl(a,a+(b-a).normalized()*r*1.8,r*1.5,'M',n=5,id=id)
-def bolt(p,d,r=.026,h=.016,tone='ST',n=5,id=None):
+def bolt(p,d,r=.026,h=.016,tone='M',n=5,id=None):
     n=4 if r<.031 else n
     p=V(p);d=V(d).normalized();u,v,_=frame(d);vs=[tuple(p+d*(t*h)+u*math.cos(2*pi*j/n)*r*k+v*math.sin(2*pi*j/n)*r*k) for t,k in((-.5,1),(1,.72)) for j in range(n)]
     multi('bolt',vs,{tone:[(j,(j+1)%n,n+(j+1)%n,n+j) for j in range(n)]+[tuple(range(n,2*n))]},15,id)
-def boltring(c,R,ax,n,r=.026,tone='ST',sgn=1,turn=0,id=None,h=.016):
+def boltring(c,R,ax,n,r=.026,tone='M',sgn=1,turn=0,id=None,h=.016):
     for i in range(n):
         a=2*pi*(i+turn)/n;u,v=math.cos(a)*R,math.sin(a)*R;bolt(V(c)+V({'x':(0,u,v),'y':(u,0,v),'z':(u,v,0)}[ax]),{'x':(sgn,0,0),'y':(0,sgn,0),'z':(0,0,sgn)}[ax],r,h,tone,id=id)
-def pan(f,nu,nv,th,tone,out,bw=.03,edge='ST',back='D',lift=0,id=None,bolts_=(),br=.024,sm=40):
-    """順著曲面 f(u,v) 貼的鋼板，四邊倒角露鋼。out＝哪一邊是外面（方向，或從哪個點往外）；bolts_＝[(u,v)…]"""
-    f0=lambda u,v:V(f(u,v));Lu=(f0(1,.5)-f0(.5,.5)).length+(f0(.5,.5)-f0(0,.5)).length;Lv=(f0(.5,1)-f0(.5,.5)).length+(f0(.5,.5)-f0(.5,0)).length;bu,bv=min(.3,bw/Lu),min(.3,bw/Lv);e=.01
+def pan(f,nu,nv,th,tone,out,bw=.03,edge=None,back='D',lift=0,id=None,bolts_=(),br=.024,sm=40,worn=''):
+    """順著曲面 f(u,v) 貼的鋼板，四邊倒角。倒角和板面同色；worn＝哪幾邊磨到露鋼（b 是 v=0、t 是 v=1、l 是 u=0、r 是 u=1），只給真正的主稜線用。out＝哪一邊是外面（方向，或從哪個點往外）；bolts_＝[(u,v)…]"""
+    edge=edge or tone;f0=lambda u,v:V(f(u,v));Lu=(f0(1,.5)-f0(.5,.5)).length+(f0(.5,.5)-f0(0,.5)).length;Lv=(f0(.5,1)-f0(.5,.5)).length+(f0(.5,.5)-f0(.5,0)).length;bu,bv=min(.3,bw/Lu),min(.3,bw/Lv);e=.01
     def nrm(u,v):
         u,v=min(max(u,e),1-e),min(max(v,e),1-e);n=(f0(u+e,v)-f0(u-e,v)).cross(f0(u,v+e)-f0(u,v-e)).normalized();return n
     o=V(out) if not callable(out) else None;s=1 if (nrm(.5,.5).dot(o) if o is not None else nrm(.5,.5).dot(f0(.5,.5)-V(out())))>0 else -1
@@ -139,7 +139,9 @@ def pan(f,nu,nv,th,tone,out,bw=.03,edge='ST',back='D',lift=0,id=None,bolts_=(),b
     loop=[(j,0) for j in range(nu)]+[(nu,i) for i in range(nv)]+[(nu-j,nv) for j in range(nu)]+[(0,nv-i) for i in range(nv)];L=len(loop);b0=len(vs)
     ex=lambda j,i:(0 if j==0 else 1 if j==nu else U[j],0 if i==0 else 1 if i==nv else W[i])
     vs+=[at(*ex(j,i),th/2-bw*.55) for j,i in loop]+[at(*ex(j,i),-th/2) for j,i in loop]
-    F.setdefault(edge,[]);F[edge]=F[edge]+[(loop[k][1]*w+loop[k][0],b0+k,b0+(k+1)%L,loop[(k+1)%L][1]*w+loop[(k+1)%L][0]) for k in range(L)]+[(b0+k,b0+L+k,b0+L+(k+1)%L,b0+(k+1)%L) for k in range(L)]
+    sd=['b']*nu+['r']*nv+['t']*nu+['l']*nv
+    for k in range(L):
+        k1=(k+1)%L;t_='ST' if sd[k] in worn else edge;F.setdefault(t_,[]).append((loop[k][1]*w+loop[k][0],b0+k,b0+k1,loop[k1][1]*w+loop[k1][0]));F.setdefault(edge,[]).append((b0+k,b0+L+k,b0+L+k1,b0+k1))
     if back:
         bu_,bv_=max(1,(nu+1)//2),max(1,(nv+1)//2);c0=len(vs);w2=bu_+1;vs+=[at(j/bu_,i/bv_,-th/2) for i in range(bv_+1) for j in range(bu_+1)];F.setdefault(back,[]);F[back]=F[back]+[(c0+i*w2+j,c0+(i+1)*w2+j,c0+(i+1)*w2+j+1,c0+i*w2+j+1) for i in range(bv_) for j in range(bu_)]
     if s<0:F={k:[tuple(reversed(q)) for q in fs] for k,fs in F.items()}
@@ -147,7 +149,7 @@ def pan(f,nu,nv,th,tone,out,bw=.03,edge='ST',back='D',lift=0,id=None,bolts_=(),b
     for u,v in bolts_:bolt(at(u,v,th/2),nrm(u,v)*s,br,id=id)
 def ram(a,b,r,tone='M',k=.58,n=7,eye=True,id=None):
     """液壓缸：缸筒、封蓋、鍍鉻桿、兩端耳環"""
-    a,b=V(a),V(b);d=(b-a).normalized();m=a+(b-a)*k;cyl(a+d*r*.6,m,r,tone,n=n,id=id);cyl(m-d*r*.5,m+d*r*.35,r*1.18,'ST',n=n,id=id);cyl(m,b,r*.5,'CH',n=6,id=id)
+    a,b=V(a),V(b);d=(b-a).normalized();m=a+(b-a)*k;cyl(a+d*r*.6,m,r,tone,n=n,id=id);cyl(m-d*r*.5,m+d*r*.35,r*1.18,'M',n=n,id=id);cyl(m,b,r*.5,'CH',n=6,id=id)
     if eye:
         for p in(a,b):cyl(V(p)-V((r*.8,0,0)),V(p)+V((r*.8,0,0)),r*.85,'M',n=7,id=id)
 def spring(c,y0,y1,R,r,turns,tone,n=9,id=None):
@@ -161,6 +163,7 @@ def roll(c,L,r,tone,id,ax='x'):
 def hooke(p,d,r=.05,t=.018,tone='M',id=None,ax='x'):
     """吊環：兩腳立在面上的半圈"""
     p=V(p);d=V(d).normalized();s=V((1,0,0)) if ax=='x' else V((0,0,1));pipe([tuple(p+s*r*math.cos(a)+d*(r*1.3*math.sin(a))) for a in(0,.7,pi/2,pi-.7,pi)],t,tone,5,id)
+def cylx(n_,hw,r,c):return lathe(n_,[(-hw,r),(hw,r)],c,"x",24)      # 沿 x 的圓柱，挖孔用
 def vec(*a):return V(a)
 
 # ---------------- 拿掉看不到的面 ----------------

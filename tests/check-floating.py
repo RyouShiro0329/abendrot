@@ -35,7 +35,7 @@ def aabb_gap(a, b):
 
 def find_scripts(want):
     skip = {'build.py', 'addon.py', 'backgun.py', 'longgun.py', 'rkmount.py', 'newunits.py', 'indep.py',
-            'eisen_fit.py'}                            # 座機的小件配件：零件是扣在本體上的，單獨看本來就各自分開；裝上去之後有沒有懸空、穿模由 blender/check_fit.py 查
+            'eisen_kits.py'}                            # 座機的小件配件：零件是扣在本體上的，單獨看本來就各自分開；裝上去之後有沒有懸空、穿模由 blender/check_fit.py 查
     out = []
     for p in sorted(glob.glob(os.path.join(GAME, '*.py'))):
         bn = os.path.basename(p)

@@ -1,5 +1,5 @@
 extends SceneTree
-## 座機配件的外觀（abendrot-game/eisen_fit.py 做的 pf_*）轉成 assets/models/pf_*.res。配件不在任何單位場景裡，不必走 bake.mjs 與 import_models.gd，直接讀 bl.js。
+## 座機配件的外觀（abendrot-game/eisen_kits.py 做的 pf_*）轉成 assets/models/pf_*.res。配件不在任何單位場景裡，不必走 bake.mjs 與 import_models.gd，直接讀 bl.js。
 ## 用法：godot --headless --path abendrot-godot -s tools/import_looks.gd [-- --only=pf_muz_,pf_kit_de] [--from=別的檔，預設是倉庫的 bl.js]
 ##   --only 是鍵的開頭，逗號隔開；不寫就是全部 pf_ 開頭的。轉完再跑一次 --import
 

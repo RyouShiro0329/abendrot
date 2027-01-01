@@ -72,7 +72,7 @@ vec3 shade(vec3 b,vec3 n,vec3 w){
 float d=max(dot(n,uSun),0.);float sh=shadow(w+n*.07);
 float L=.27+.13*n.y+.6*d*sh;
 if(uBand>.5){L+=(bayer()-.5)*.17*uDith;L=floor(L*6.+.5)/6.;}
-vec3 lo=b*(vCoat>.5?vec3(.40,.41,.48):vec3(.36,.34,.43)),hi=vCoat>.5?b*1.5+vec3(.016,.022,.034):b*1.2+vec3(.07,.055,.01);      // vCoat：黑色漆面（座機），亮部不加暖黃
+bool bk=vCoat>.5&&vCoat<1.5;vec3 lo=b*(bk?vec3(.40,.41,.48):vec3(.36,.34,.43)),hi=bk?b*1.5+vec3(.016,.022,.034):b*1.2+vec3(.07,.055,.01);      // vCoat：黑色漆面（座機），亮部不加暖黃
 vec3 c=L<.5?mix(lo,b,clamp(L/.5,0.,1.)):mix(b,hi,clamp((L-.5)/.4,0.,1.));
 vec3 fd=uFlash.xyz-w;float r=max(length(fd),.05);float f=uFlash.w>.002&&r<80.?uFlash.w*(.35+.65*max(dot(n,fd/r),0.))/(1.+r*r*.12):0.;
 f=floor(f*5.+mix(.5,bayer(),uDith))/5.;
@@ -117,7 +117,9 @@ oC=vec4(shade(c*(.72+.5*vL.y),normalize(vec3(.1,1.,.1)),vW),1.);oI=vec4(0.);retu
 vec2 uv=a.x>a.y&&a.x>a.z?vL.zy:a.y>a.z?vL.xz:vL.xy;
 float k=vI.y,g=ns(vL*2.6+vI.x),g2=ns(vL*9.+3.);
 if(k<3.5&&k>2.5){oC=vec4(c*1.15,1.);oI=vec4(vI.x/255.,uObj/255.,uFlag,1.);return;}
-c*=uCoat>.5?.93+.14*g:.84+.3*g;
+bool black=uCoat>.5&&uCoat<1.5;c*=black?.93+.14*g:.84+.3*g;
+if(uCoat>1.5&&(k<.5||k>6.5))c=mix(c,vec3(.42,.25,.14),.5*step(.71,g)*step(.42,g2));      // 舊漆：板面也長幾塊鏽斑
+if(uCoat>1.5&&k>1.5&&k<2.5)c*=.74;
 if(k>.5&&k<1.5){
  float st=ns(vec3(uv.x*7.,uv.y*.9,vI.x));c*=1.-.28*smoothstep(.55,.85,st);
  c=mix(c,vec3(.42,.25,.14),.5*step(.74,g)*step(.4,g2));
@@ -128,7 +130,7 @@ if(k>.5&&k<1.5){
 }else if(k>1.5&&k<2.5){c*=.82+.36*step(.5,fract(vL.y*1.5+vL.z*1.5));c+=(uCoat>.5?.03:.12)*step(.78,g2);}
 else if(k>3.5&&k<4.5){c*=fract((uv.x+uv.y*.0)/.15)<.5?.45:1.2;}
 else if(k>4.5&&k<5.5){c*=.8+.4*ns(vec3(uv.x*1.5,uv.y*11.,vI.x));c*=1.-.3*step(.76,g2);}
-else if(k>6.5&&uCoat>.5){float st=ns(vec3(uv.x*6.,uv.y*.8,vI.x));c*=1.-.16*smoothstep(.56,.85,st);c=mix(c,c*1.35+.02,step(.86,g2)*.5);}
+else if(k>6.5&&black){float st=ns(vec3(uv.x*6.,uv.y*.8,vI.x));c*=1.-.16*smoothstep(.56,.85,st);c=mix(c,c*1.35+.02,step(.86,g2)*.5);}
 else if(k>6.5){float st=ns(vec3(uv.x*6.,uv.y*.8,vI.x));c*=1.-.24*smoothstep(.56,.85,st);c*=.96+.07*step(.5,ns(vL*15.));c=mix(c,vec3(.42,.25,.14),.5*step(.77,g)*step(.42,g2));c=mix(c,c*1.4+.07,step(.84,g2)*.5);}
 else if(k>5.5){c*=.86+.28*step(.5,fract(uv.x*2.2+g*.8));}
 float lum=dot(c,vec3(.3,.5,.2));

@@ -6,7 +6,7 @@
 # 實物對照（出處見 docs/HISTORY_SOURCES.md「座機配件」）：
 #   制退器＝雙室橫向噴口；消焰器＝喇叭形開縫；供彈盤＝水平圓盤彈匣；煙霧彈＝三管一組向外斜；測距儀＝橫貫車頂的長筒；校準鏡座＝剪形鏡；行進瞄具＝陀螺球座加同心環瞄準圈
 #   步行架＝貝雷橋桁架板；強化懸吊＝疊片鋼板彈簧；英系套件＝連枷掃雷滾筒加柴捆；瑞系＝彈夾式供彈導槽；義系＝掛在車側的備胎
-# 執行（cwd＝abendrot-game）：blender --background --python eisen_fit.py；加 -- --only=pf_muz_,pf_sup_ 只做這幾種；加 -- --out=檔名 就不動 bl.js。做完跑 abendrot-godot/tools/import_looks.gd
+# 執行（cwd＝abendrot-game）：blender --background --python eisen_kits.py；加 -- --only=pf_muz_,pf_sup_ 只做這幾種；加 -- --out=檔名 就不動 bl.js。做完跑 abendrot-godot/tools/import_looks.gd
 import os,sys,random
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from eisen_kit import *

@@ -111,6 +111,19 @@ func _run() -> void:
 				var hip: Vector3 = (page.unit._body if page.unit._body else page.unit._root).global_transform * l.hip
 				stretch = maxf(stretch, hip.distance_to(l.foot + Vector3(0, l.ank, 0)) / (l.l1 + l.l2))
 		_say(stretch < 1.0, "行走時腿沒有被拉長", "%s 拉到腿長的 %.2f 倍" % [f, stretch])
+	# 裝填機收在裝甲裡的車（主人 2027-01-01）：看尾艙、砲塔、引擎時外殼自己切開，裡面的機構要留著
+	page._pick_cat("veh")
+	page._pick_unit("mob_pz3")
+	await _wait(2)
+	for k: String in ["feed", "tur", "eng"]:
+		page._pick_part(k)
+		await _wait(3)
+		var cut := func(tag: String) -> float:
+			for mk: String in page.unit.materials:
+				if mk.get_slice("/", 0) == tag:
+					return float(page.unit.materials[mk].get_shader_parameter("cut_r"))
+			return -1.0
+		_say(cut.call(k) > 0.0 and cut.call("tur:works") == 0.0 and cut.call("hull:works") == 0.0, "對焦時外殼切開、機構留著", "%s：外殼 %.2f、砲塔內 %.2f、車內 %.2f" % [k, cut.call(k), cut.call("tur:works"), cut.call("hull:works")])
 	page._pick_cat("fort")
 	page._pick_unit("emp_h669")
 	await _wait(2)
