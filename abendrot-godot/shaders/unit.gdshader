@@ -5,7 +5,7 @@ render_mode cull_back, specular_disabled, ambient_light_disabled;
 #include "roll.gdshaderinc"
 
 uniform vec3 pal[15];         // 這台單位的色票（sRGB 數值）：前 8 個每台不同，後 7 個（黃銅、紅燈、玻璃、發光、青、銅管、帆布）沒指定就用 render/gfx.gd 的 FIX
-uniform float coat = 0.0;     // 1＝黑色漆面（座機）：冷色調、不長褐色鏽斑、不冒白點
+uniform float coat = 0.0;     // 座機的漆面：1＝黑漆（冷色調、不長褐色鏽斑、不冒白點）、2＝舊漆（鋼邊不發亮，乾淨的板面也長大片鏽斑）
 uniform float hit = 0.0;      // 中彈閃白
 uniform float burn = 0.0;     // 燒焦程度
 uniform float dark = 0.0;     // 發光件熄了（1＝沒電：探照燈的玻璃變暗）
@@ -56,6 +56,7 @@ void fragment() {
 		if (v_roll.w > 1.5) at = vec3(v_lp.x, 0., r_link(v_roll) * v_roll.z);      // 履帶板：查「第幾節」，跳回原位時花紋才接得上
 		if (plain < .5) c *= roll_tone(v_roll);
 	}
+	bool black = coat > .5 && coat < 1.5, old = coat > 1.5;
 	vec2 uv = a.x > a.y && a.x > a.z ? at.zy : a.y > a.z ? at.xz : at.xy;
 	float k = v_inf.y, g = ns(at * 2.6 + v_inf.x), g2 = ns(at * 9. + 3.);
 	f_glow = 0.;
@@ -65,7 +66,9 @@ void fragment() {
 		else if (k > 3.5 && k < 4.5) c *= fract(uv.x / .15) < .4 ? .45 : 1.;
 	} else if (k > 2.5 && k < 3.5) { bool off = max(dark, v_each.z) > .5; c *= off ? .3 : 1.15; f_glow = off ? 0. : 1.; }   // 發光件不吃光影
 	else {
-		c *= coat > .5 ? .93 + .14 * g : .84 + .3 * g;
+		c *= black ? .93 + .14 * g : .84 + .3 * g;
+		if (old && (k < .5 || k > 6.5)) c = mix(c, vec3(.42, .25, .14), .5 * step(.71, g) * step(.42, g2));      // 舊漆：板面也長幾塊鏽斑
+		if (old && k > 1.5 && k < 2.5) c *= .74;
 		if (k > .5 && k < 1.5) {            // 裝甲板：雨痕、鏽斑、掉漆、板縫、鉚釘
 			float st = ns(vec3(uv.x * 7., uv.y * .9, v_inf.x)); c *= 1. - .28 * smoothstep(.55, .85, st);
 			c = mix(c, vec3(.42, .25, .14), .5 * step(.74, g) * step(.4, g2));
@@ -78,7 +81,7 @@ void fragment() {
 			float w = uv.x / .15; c *= mix(fract(w) < .5 ? .45 : 1.2, .82, smoothstep(.3, .5, fwidth(w)));
 		}
 		else if (k > 4.5 && k < 5.5) { c *= .8 + .4 * ns(vec3(uv.x * 1.5, uv.y * 11., v_inf.x)); c *= 1. - .3 * step(.76, g2); }   // 木板、石材
-		else if (k > 6.5 && coat > .5) { float st = ns(vec3(uv.x * 6., uv.y * .8, v_inf.x)); c *= 1. - .16 * smoothstep(.56, .85, st); c = mix(c, c * 1.35 + .02, step(.86, g2) * .5); }   // 黑漆：只有雨痕和淡淡的磨痕
+		else if (k > 6.5 && black) { float st = ns(vec3(uv.x * 6., uv.y * .8, v_inf.x)); c *= 1. - .16 * smoothstep(.56, .85, st); c = mix(c, c * 1.35 + .02, step(.86, g2) * .5); }   // 黑漆：只有雨痕和淡淡的磨痕
 		else if (k > 6.5) { float st = ns(vec3(uv.x * 6., uv.y * .8, v_inf.x)); c *= 1. - .24 * smoothstep(.56, .85, st); c *= .96 + .07 * step(.5, ns(at * 15.)); c = mix(c, vec3(.42, .25, .14), .5 * step(.77, g) * step(.42, g2)); c = mix(c, c * 1.4 + .07, step(.84, g2) * .5); }
 		else if (k > 5.5) { c *= .86 + .28 * step(.5, fract(uv.x * 2.2 + g * .8)); }   // 帆布
 		float lum = dot(c, vec3(.3, .5, .2));
@@ -101,7 +104,7 @@ void fragment() {
 
 void light() {
 	vec3 c = f_col;
-	if (f_glow < .5 && coat > .5) c = px_shade_coat(c, v_wn.y, dot(NORMAL, LIGHT), ATTENUATION, normalize(v_wn), v_wp, FRAGCOORD.xy);
+	if (f_glow < .5 && coat > .5 && coat < 1.5) c = px_shade_coat(c, v_wn.y, dot(NORMAL, LIGHT), ATTENUATION, normalize(v_wn), v_wp, FRAGCOORD.xy);
 	else if (f_glow < .5) c = px_shade(c, v_wn.y, dot(NORMAL, LIGHT), ATTENUATION, normalize(v_wn), v_wp, FRAGCOORD.xy);
 	float flash = max(hit, v_each.x);
 	if (flash > 0. && flash > bayer(FRAGCOORD.xy) * .9) c = mix(c, vec3(1., .96, .82), .85);

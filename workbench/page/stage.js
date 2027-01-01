@@ -45,7 +45,7 @@ class Model {
       if (n.m < 0) o = new T.Object3D();
       else {
         const gk = n.m + '/' + n.c; if (!geos.has(gk)) geos.set(gk, geometry(data, n.m, pals[n.c]));
-        if (!this.mats.has(n.k)) { this.mats.set(n.k, mat(obj, 0)); this.mats.get(n.k).uniforms.uCoat.value = pals[n.c].length > 8 ? 1 : 0; }      // 色票有 15 個＝黑色漆面（座機）
+        if (!this.mats.has(n.k)) { this.mats.set(n.k, mat(obj, 0)); this.mats.get(n.k).uniforms.uCoat.value = head.pals[n.c][15] ?? (head.pals[n.c].length > 8 ? 1 : 0); }      // 色票有 15 個＝黑色漆面、第 16 個＝哪一種漆面（座機，同 gfx.gd）
         o = new T.Mesh(geos.get(gk), this.mats.get(n.k)); o.layers.enable(1); o.userData = {i, k: n.k, model: this}; this.meshes.push(o);
       }
       o.matrixAutoUpdate = false; setT(o.matrix, n.t); return o;
