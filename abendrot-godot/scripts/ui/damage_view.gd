@@ -9,6 +9,8 @@ extends SubViewport
 ## 介面用 display() 拿到的 TextureRect 顯示，後製（shaders/damage_post.gdshader）靠編號畫外輪廓與部位分界線。
 ## 被打中的部位閃白，命中點有閃光球與擴散圈（flash()）。
 
+## 黑色漆面的座機在這裡改用這組深灰：受損圖的顏色深淺跟著本色走，太黑就分不出綠、黃、紅
+const PLAIN := [0x3e3d3a, 0x34332f, 0x5a5852, 0x2b2a27, 0x4a4844, 0x1f1e1c, 0xd8cfb4, 0x6b5a44]
 const SHADER := preload("res://shaders/damage.gdshader")
 const POST := preload("res://shaders/damage_post.gdshader")
 const IDENT := 2                 # 編號替身的圖層（這個小畫面有自己的 3D 世界，不會和戰場混在一起）
@@ -122,10 +124,7 @@ func show_unit(u: Unit) -> void:
 		var pal: Array = mi.get_meta("pal", u.data.pal)      # 每個模型自己一份材質：色票不同，才留得住原本的明暗
 		var m := ShaderMaterial.new()
 		m.shader = SHADER
-		var colors := PackedVector3Array()
-		for c in pal:
-			colors.append(Gfx.hex(int(c)))
-		m.set_shader_parameter("pal", colors)
+		m.set_shader_parameter("pal", Gfx.colors(PLAIN if pal.size() > 8 else pal).slice(0, 8))
 		var copy := MeshInstance3D.new()
 		copy.mesh = mi.mesh
 		copy.material_override = m
