@@ -11,6 +11,11 @@ def height(x, z):
 def field(x, z):
     """一塊一塊的田：格子歪斜、每塊顏色不同。回傳（顏色, 離田界多近）"""
     u = (x * .83 + z * .56) / 31 + .35 * n2(x, z, .02, 1.); v = (z * .83 - x * .56) / 23 + .35 * n2(x, z, .02, 5.); i, j = math.floor(u), math.floor(v); k = abs(math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1; c = [rgb(h) for h in (0x77803f, 0x8b8a4b, 0x9a8f55, 0x6b7a3e, 0x8a7a4d)][int(k * 5)]; return c, min(u - i, i + 1 - u) * 31, min(v - j, j + 1 - v) * 23
+def blob(m, c, r, col):
+    """一團樹葉：歪歪的二十面體，底下暗、頂上亮"""
+    g = (1 + 5 ** .5) / 2; P = [V(p).normalized() for p in ((-1, g, 0), (1, g, 0), (-1, -g, 0), (1, -g, 0), (0, -1, g), (0, 1, g), (0, -1, -g), (0, 1, -g), (g, 0, -1), (g, 0, 1), (-g, 0, -1), (-g, 0, 1))]
+    F = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    m.add([c + p * r * (.78 + .44 * m.rnd.random()) for p in P], [list(f) for f in F], [mul(col, .92 + .22 * p.y) for p in P], RAW)
 def land(m):
     m.new('丘陵'); na, nr = 84, 30; A0, A1 = -.95, 2.15; rs = [40 * (1 + .052 * k) * 1.045 ** k for k in range(nr)]; g = []; cs = []
     for i in range(na + 1):
@@ -18,12 +23,14 @@ def land(m):
         for r in rs:
             x, z = -math.sin(a) * r - 3, -math.cos(a) * r - 1; row.append((x, height(x, z) - (.06 if r < 74 else 0), z)); c, e, f = field(x, z); c = mul(c, .92 + .16 * n2(x, z, .11, 4.)); cr.append(mul(c, .72) if min(e, f) < 1.8 else c)
         g.append(row); cs.append(cr)
-    m.sheet(g, lambda i, j: cs[i][j], RAW, both=False)
+    m.sheet(g[::-1], lambda i, j: cs[na - i][j], RAW, both=False)
     m.new('遠樹')                                                               # 山坡上田界的樹：很遠，一棵只要十來面
-    for k in range(520):
+    for k in range(900):
         a = A0 + .1 + (A1 - A0 - .2) * m.rnd.random(); r = 92 + 74 * m.rnd.random(); x, z = -math.sin(a) * r, -math.cos(a) * r; c, e, f = field(x, z)
         if min(e, f) > 2.0 and m.rnd.random() > .06: continue
-        s = 1.6 + 1.9 * m.rnd.random(); y = height(x, z); t = m.tone(mix(rgb(0x566238), rgb(0x6f6a3c), m.rnd.random()), .12); m.spin((x, y - .3, z), (0, 1, 0), [(0, s * .55), (s * .5, s * 1.0), (s * 1.15, s * .8), (s * 1.6, 0)], [mul(t, .78), t, mul(t, 1.1), t], 6, RAW)
+        s = 1.5 + 1.8 * m.rnd.random(); y = height(x, z); t = m.tone(mix(rgb(0x515d35), rgb(0x6b6639), m.rnd.random()), .10)
+        with m.one():
+            for q in range(2): blob(m, V((x + (m.rnd.random() - .5) * s * 1.7, y + s * (.55 + .5 * q * m.rnd.random()), z + (m.rnd.random() - .5) * s)), s * (1.05 - .25 * q), t)
 
 def plants():
     """樹籬、樹、房子：[檔名, x, z, 轉幾弧度, 大小]，位置的高度由轉檔工具照 y 放"""
@@ -35,7 +42,7 @@ def plants():
     hedge((-60, 14), (-63, -22)); hedge((-61, -27), (-34, -49), ('hedge_a', 'hedge_oak', 'hedge_b')); hedge((-30, -51), (4, -46), ('hedge_c', 'hedge_a', 'hedge_b')); hedge((9, -45), (34, -30), ('hedge_b', 'hedge_a'))      # 圍著場地的一圈
     small = ('hedge_s_a', 'hedge_s_b', 'hedge_s_c')
     hedge((-66, -24), (-98, -40), small, 4.6, 1.15); hedge((-70, 4), (-104, -2), small, 4.6, 1.15); hedge((-38, -54), (-58, -84), small, 4.6, 1.15); hedge((-72, -52), (-100, -72), small, 4.6, 1.2); hedge((0, -52), (-6, -88), small, 4.6, 1.15)
-    for f, x, z, y in (('houses/house_a', -74, -33, .9), ('houses/barn', -83, -27, 2.3), ('houses/longhouse', -70, -46, 2.45), ('houses/cottage_a', -88, -12, 1.5), ('houses/church', -96, -62, 2.2), ('houses/cottage_b', -50, -72, .5), ('houses/house_b', 18, -58, -.4)): put(f, x, z, y)
+    for f, x, z, y in (('houses/house_a', -74, -33, .9), ('houses/barn', -83, -27, 2.3), ('houses/longhouse', -70, -46, 2.45), ('houses/cottage_a', -88, -12, 1.5), ('houses/church', -116, -74, 2.2), ('houses/cottage_b', -50, -72, .5), ('houses/barn', 34, -82, -.6)): put(f, x, z, y)
     for f, x, z in (('poplar_a', -77, -40), ('poplar_b', -79.5, -38), ('poplar_a', -82, -36.5), ('oak_a', -66, -38), ('oak_b', -91, -20), ('apple_a', -57, -31), ('apple_b', -53.5, -35), ('oak_c', -46, -62), ('bush_a', -56.5, -6), ('bush_b', -56, 4), ('bush_a', -41, -42), ('bush_b', 6, -41)): put('flora/' + f, x, z, rnd.random() * 6)
     return out
 

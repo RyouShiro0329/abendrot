@@ -25,7 +25,7 @@ void fragment() {
 	mud *= .93 + .12 * step(.55, fine); mud = mix(mud, vec3(.66, .60, .47), step(.90, ns(vec3(p * 9., 5.))) * .6);
 	// 草：被踩禿的短草，一叢一叢
 	float blade = ns(vec3(p.x * 7. + p.y * 2., p.y * 3.4, 2.));
-	vec3 grass = mix(vec3(.40, .43, .235), vec3(.53, .52, .31), smoothstep(.35, .7, mid)); grass *= blade > .58 ? 1.13 : (blade < .32 ? .84 : 1.);
+	vec3 grass = mix(vec3(.385, .405, .235), vec3(.50, .48, .30), smoothstep(.35, .7, mid)); grass *= blade > .58 ? 1.13 : (blade < .32 ? .84 : 1.);
 	float tuft = smoothstep(.42, .58, m.b + (mid - .5) * .5 + (fine - .5) * .25);
 	vec3 c = mix(mud, grass, tuft);
 	float hard = 0.;

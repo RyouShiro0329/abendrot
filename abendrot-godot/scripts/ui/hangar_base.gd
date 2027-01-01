@@ -12,13 +12,14 @@ func _ready() -> void:
 	var surface := Gfx.surface_material([0, 0, 0, 0, 0, 0, 0, 0])      # 顏色都存在頂點上，用不到色票
 	var ident := ShaderMaterial.new()
 	ident.shader = preload("res://shaders/ident_many.gdshader")
-	for n in scene.get_children():
-		if n is MultiMeshInstance3D:
-			_dress_many(n, surface, ident)
-		else:
-			Gfx.dress(n, surface, ident)
-		if n.name == "Far" or n is MultiMeshInstance3D:
-			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # 在影子的範圍外面
+	for n: MeshInstance3D in scene.get_children():
+		if n.has_meta("spots"):
+			_many(n.mesh, n.get_meta("spots"), surface, ident)
+			n.queue_free()
+			continue
+		Gfx.dress(n, surface, ident)
+		if n.name == "Far":
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # 在影子的範圍外面
 	add_child(scene)
 	_hook = scene.get_node("Hook")
 	_hook.position = scene.get_meta("hook")
@@ -26,16 +27,21 @@ func _ready() -> void:
 	_sock.position = scene.get_meta("sock")
 	_ground()
 
-func _dress_many(mi: MultiMeshInstance3D, surface: Material, ident: Material) -> void:
-	mi.layers = Gfx.LAYER_COLOR
-	mi.material_override = surface
-	var twin := MultiMeshInstance3D.new()
-	twin.name = "Ident"
-	twin.multimesh = mi.multimesh
-	twin.layers = Gfx.LAYER_IDENT
-	twin.material_override = ident
-	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.add_child(twin)
+## 同一種樹籬、樹：一次畫完
+func _many(mesh: Mesh, spots: Array, surface: Material, ident: Material) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		mm.set_instance_transform(i, spots[i])
+	for q: Array in [[Gfx.LAYER_COLOR, surface], [Gfx.LAYER_IDENT, ident]]:
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.layers = q[0]
+		mi.material_override = q[1]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
 
 func _ground() -> void:
 	var mi := MeshInstance3D.new()

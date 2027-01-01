@@ -1,7 +1,7 @@
 # 把 tools/blender/hq.py 轉出的前進基地（data/hq/）存成 assets/maps/hq.scn。
 # 用法：blender --background --factory-startup --python abendrot-godot/tools/blender/hq.py
 #       godot --headless --path abendrot-godot -s tools/import_hq.gd
-# 遠處停著的雪曼、農舍是遊戲裡現成的模型，在這裡併進同一個網格；樹籬與樹重複很多次，用 MultiMesh。舊場景是 assets/maps/hq_old.scn（--oldhq）。
+# 遠處停著的雪曼、農舍是遊戲裡現成的模型，在這裡併進同一個網格；樹籬與樹重複很多次，位置另外存，進遊戲用 MultiMesh 畫。舊場景是 assets/maps/hq_old.scn（--oldhq）。
 extends SceneTree
 
 const PAL := [0x62674a, 0x4b503a, 0x7a7d5b, 0x8a8c80, 0x5a5852, 0x26282a, 0xd8d2bd, 0x6e5a3e]
@@ -54,17 +54,12 @@ func _initialize() -> void:
 		var all := []
 		all.resize(Mesh.ARRAY_MAX)
 		_absorb(all, load("res://assets/%s.res" % k), Transform3D.IDENTITY, OBJ_PLANT + n)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _mesh(all)
-		mm.instance_count = kinds[k].size()
-		for i in mm.instance_count:
-			mm.set_instance_transform(i, kinds[k][i])
-		var mi := MultiMeshInstance3D.new()
+		var mi := MeshInstance3D.new()
 		mi.name = "Plant_" + k.get_file()
-		mi.multimesh = mm
+		mi.mesh = _mesh(all)
+		mi.set_meta("spots", kinds[k])      # 位置另外存：沒有畫面的引擎存不下 MultiMesh 的內容，進遊戲才組（ui/hangar_base.gd）
 		_put(root, mi)
-		total += (all[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 * mm.instance_count
+		total += (all[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 * kinds[k].size()
 		n += 1
 	var ps := PackedScene.new()
 	ps.pack(root)

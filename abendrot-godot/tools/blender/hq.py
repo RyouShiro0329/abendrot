@@ -39,10 +39,10 @@ def yard():
     m = Scene('yard', 4)
     with m.at(-20.6, 0, -5.4, yaw=.22): Y.wrecker(m)
     with m.at(-30.2, 0, -10.8, yaw=.62): Y.cckw(m)
-    with m.at(-24.6, 0, -15.2, yaw=.75):
+    with m.at(-23.9, 0, -16.2, yaw=.75):
         Y.ammo(m); m.new('偽裝網'); f = lambda u, v: (-4.6 + 8.6 * u, 2.9 + .42 * math.cos((u - .5) * 3) - 1.5 * abs(v - .42) ** 2 * 2.2 - .20 * abs(math.sin(u * math.pi * 3)) - 1.25 * max(0, v - .72) * 2, -2.3 + 6.4 * v); m.net(f, 30, 22, fill=.58)
         for u, v in ((0, .06), (.333, .06), (.666, .06), (1, .06), (0, .7), (.333, .7), (.666, .7), (1, .7)): p = V(f(u, v)); m.bar([(p.x, 0, p.z), p], .07, .07, WOOD_D, WD); e = p + V(((u - .5) * 2.6, -p.y, (v - .4) * 3.4)); m.tube([p, e], .014, CANVAS_L, 3, RAW, cap=False) if u in (0, 1) or v < .1 else None
-    m.new('沙包胸牆'); m.sandbags([(-18.0, -4.9), (-18.0, -8.5)], 5); m.sandbags([(-29.3, -20.6), (-25.2, -24.6), (-20.6, -20.2)], 5)
+    m.new('沙包胸牆'); m.sandbags([(-18.2, -4.9), (-18.2, -8.5)], 5); m.sandbags([(-32.5, -24.0), (-27.0, -28.6)], 5)
     Y.booth(m, -16.7, -6.7, .75)
     with m.at(-16.9, 0, -1.2, yaw=.5): Y.tracks(m)
     with m.at(9.8, 0, -11.6, yaw=-.5): Y.fuel(m)
@@ -58,7 +58,7 @@ def yard():
 def far():
     """帳篷、天線塔與丘陵：不投影子"""
     m = Scene('far', 6); L.land(m)
-    for x, z, a in ((-41.5, -17.5, .9), (-48.5, -14.5, 1.0), (-43.5, -25.5, .8), (-51, -22.5, 1.1)): Y.tent(m, x, z, a)
+    for x, z, a in ((-41.5, -17.5, .9), (-51, -18.5, 1.0), (-44, -27.5, .8), (-54, -28.5, 1.1)): Y.tent(m, x, z, a)
     Y.mess(m, -52.5, -5.0, .25); Y.mast(m, -36.5, -29.5); return m
 
 KEEP = (V((-3.3, .45, -3.0)), V((3.3, 6.4, 5.6)))      # 座機連同各種配備、砲塔左右轉的活動範圍
@@ -78,7 +78,15 @@ def check(scenes):
             n = len(tree[a].overlap(tree[b]))
             if n: bad.append('穿過：%s 和 %s（%d 處）' % (a[2], b[2], n))
     # 懸空：同一個場景裡的零件，隔 4 公分以內算接著；一串接不到地面就是懸空
-    lst = [p for s, p in parts if s.things[p[6] - 1] not in free]; A = [np.array([v[:] for v in p[0]]) for p in lst]; lo, hi = np.array([a.min(0) for a in A]), np.array([a.max(0) for a in A]); T = [BVHTree.FromPolygons(p[0], p[1]) for p in lst]; up = list(range(len(lst)))
+    lst = [p for s, p in parts if s.things[p[6] - 1] not in free]; A = [np.array([v[:] for v in p[0]]) for p in lst]; lo, hi = np.array([a.min(0) for a in A]), np.array([a.max(0) for a in A]); T = [BVHTree.FromPolygons(p[0], p[1]) for p in lst]
+    def fat(p):                  # 每個零件鼓出 2 公分：兩根只有中段碰到的桿子也算得出接著
+        vn = [V((0, 0, 0)) for _ in p[0]]
+        for f in p[1]:
+            n = (p[0][f[1]] - p[0][f[0]]).cross(p[0][f[2]] - p[0][f[0]])
+            if n.length > 1e-10:
+                for i in f: vn[i] += n.normalized()
+        return BVHTree.FromPolygons([v + (n.normalized() * .02 if n.length > 1e-6 else n) for v, n in zip(p[0], vn)], p[1])
+    F = [fat(p) for p in lst]; up = list(range(len(lst)))
     def root(i):
         while up[i] != i: up[i] = up[up[i]]; i = up[i]
         return i
@@ -87,15 +95,18 @@ def check(scenes):
         for j in np.nonzero(((lo[i] - G <= hi[i + 1:]) & (lo[i + 1:] - G <= hi[i])).all(1))[0] + i + 1:
             if root(i) == root(j): continue
             a, b = (i, j) if len(lst[i][0]) <= len(lst[j][0]) else (j, i)
-            if T[a].overlap(T[b]) or any(T[b].find_nearest(v, G)[0] is not None for v in lst[a][0]) or any(T[a].find_nearest(v, G)[0] is not None for v in lst[b][0]): up[root(i)] = root(j)
+            if F[a].overlap(F[b]) or any(T[b].find_nearest(v, G)[0] is not None for v in lst[a][0]) or any(T[a].find_nearest(v, G)[0] is not None for v in lst[b][0]): up[root(i)] = root(j)
     low = {}
     for i in range(len(lst)): r = root(i); low[r] = min(low.get(r, 9e9), lo[i][1])
     names = {id(p): s.things[p[6] - 1] for s, p in parts}; seen = {}
     for i in range(len(lst)):
         if low[root(i)] > .06: seen.setdefault(root(i), []).append(i)
     for r, k in seen.items(): c = (lo[k].min(0) + hi[k].max(0)) / 2; bad.append('懸空：%s %d 個零件，最低 %.2f 公尺，在 (%.1f, %.1f, %.1f)' % (names[id(lst[k[0]])], len(k), low[r], *c))
+    a, b = KEEP; box = BVHTree.FromPolygons([(x, y, z) for x in (a.x, b.x) for y in (a.y, b.y) for z in (a.z, b.z)], [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]])
+    if os.environ.get('HQ_DBG'):
+        for r, k in seen.items(): [print('   ', lo[i].round(2), hi[i].round(2)) for i in k[:int(os.environ['HQ_DBG'])]]
     for i, p in enumerate(lst):
-        if (lo[i] < np.array(KEEP[1])).all() and (hi[i] > np.array(KEEP[0])).all(): bad.append('擋到座機的活動範圍：%s，(%s)～(%s)' % (names[id(p)], lo[i].round(2), hi[i].round(2)))
+        if (lo[i] < np.array(KEEP[1])).all() and (hi[i] > np.array(KEEP[0])).all() and (((A[i] > np.array(KEEP[0])) & (A[i] < np.array(KEEP[1]))).all(1).any() or T[i].overlap(box)): bad.append('擋到座機的活動範圍：%s，(%s)～(%s)' % (names[id(p)], lo[i].round(2), hi[i].round(2)))
     hitby = {}
     for s in range(13):
         for d, side in ((13.6, 3.2), (13.6, 0), (19., 0)):
@@ -123,7 +134,7 @@ def main():
         bad = check(scenes); print('\n'.join(['［場景檢查］' + b for b in bad] or ['［場景檢查］全部通過']), '%.0f 秒' % (time.time() - t), flush=True)
     for s in scenes:
         s.parts = [(*p[:6], p[6] + base) for p in s.parts]; base += len(s.things)
-        if s.name in only: b = s.build(rays=12); open(os.path.join(out, s.name + '.bin'), 'wb').write(pack(b)); print(s.name, len(b[0]), '個頂點', '%.0f 秒' % (time.time() - t), flush=True)
+        if s.name in only: b = s.build(rays=12, floor=s.name != 'far'); open(os.path.join(out, s.name + '.bin'), 'wb').write(pack(b)); print(s.name, len(b[0]), '個頂點', '%.0f 秒' % (time.time() - t), flush=True)
     assert base < 250, '物件編號用完了'
     if 'bits' in only:
         for s in (H.hook(), Y.windsock()): open(os.path.join(out, s.name + '.bin'), 'wb').write(pack(s.build(rays=12)))

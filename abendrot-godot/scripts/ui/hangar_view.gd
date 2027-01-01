@@ -20,6 +20,7 @@ func _ready() -> void:
 	else:
 		view.world.add_child(HangarBase.new())
 	show_mod(Game.loadout.mod)
+	_t = DevArgs.number("hangart")      # 開發用：從擺動的哪一刻開始（26＝最右、78＝最左）
 	view.camera.near = 1.0
 	view.camera.far = 170.0
 

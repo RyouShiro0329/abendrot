@@ -216,11 +216,11 @@ class Scene:
 
     # ───── 算法線與環境遮蔽、匯出 ─────
     def faces(m): return sum(len(p[1]) for p in m.parts)
-    def build(m, around=(), rays=16, reach=1.6):
+    def build(m, around=(), rays=16, reach=1.6, floor=True):
         """回傳 (位置, 法線, 資訊, 顏色, 索引)。位置、法線、顏色相同的頂點合併；環境遮蔽每個位置＋法線只算一次"""
         allv, allf = [], []
         for p in [*m.parts, *around]: n0 = len(allv); allv += p[0]; allf += [[n0 + i for i in f] for f in p[1]]
-        n0 = len(allv); allv += [V((-400, 0, -400)), V((-400, 0, 400)), V((400, 0, 400)), V((400, 0, -400))]; allf += [[n0, n0 + 1, n0 + 2], [n0, n0 + 2, n0 + 3]]
+        if floor: n0 = len(allv); allv += [V((-400, 0, -400)), V((-400, 0, 400)), V((400, 0, 400)), V((400, 0, -400))]; allf += [[n0, n0 + 1, n0 + 2], [n0, n0 + 2, n0 + 3]]
         tree = BVHTree.FromPolygons(allv, allf); dirs = []
         for i in range(rays): z = 1 - (i + .5) / rays; r = math.sqrt(1 - z * z); a = i * 2.39996; dirs.append(V((r * math.cos(a), r * math.sin(a), z)))
         tot = sum(d.z + .2 for d in dirs); memo = {}; up = V((0, 0, 1)); P, N, I, C, F = [], [], [], [], []
