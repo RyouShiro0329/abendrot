@@ -29,6 +29,17 @@ function leg(M,scene,key,label,side,o){const m=mat(M.obj,M.flag);const g=M.legsG
  const L={part:p,up,lo,ft,side,hip:o.hip,home:o.home,l1:o.l1,l2:o.l2,ank:o.ank,pole:o.pole,foot:new T.Vector3(),from:new T.Vector3(),to:new T.Vector3(),t:1,yaw:0,grp:o.grp};M.legs.push(L);p.leg=L;return L}
 
 /* player: two-legged reverse-joint walker */
+// 後來加的手持武器（主人 2027-01-02：武器太少），模型在 newarms.py，都以右臂（-x）為準：b 本體、t 會前後動的部分（砲管、噴管、鋼樁）、r 轉輪；muz 砲口、ej 拋殼口
+const ARM2={
+ sct:{n:'霰彈砲',hp:130,ar:44,k:'p_sct',kt:'p_scb',kr:'p_scr',ro:[-1.42,-.07,.5],muz:[-1.42,.18,2.4],ej:[-1.8,.2,-.3],
+  b:(b,C)=>b.box(.64,.86,.93,-1.42,0,-.1,C.a).box(.6,.95,.24,-1.42,-.02,1.17,C.a).box(.3,.1,.86,-1.42,.46,.74,C.a).box(.34,.1,.86,-1.42,-.53,.74,C.b).box(.42,.34,.3,-1.42,.02,-.68,C.b),
+  t:(b,C)=>b.cyl(.22,.22,1.17,-1.42,.18,1.78,C.b,{ax:'z'}),r:(b,C)=>b.cyl(.38,.38,.6,0,0,.2,C.m,{ax:'z'})},
+ flm:{n:'噴火器',hp:90,ar:26,k:'p_flm',kt:'p_fln',muz:[-1.42,-.08,2.24],
+  b:(b,C)=>b.box(.54,.52,1.05,-1.42,-.08,.04,C.a).cyl(.17,.17,1.1,-1.585,.36,-.09,C.b,{ax:'z'}).cyl(.17,.17,1.1,-1.255,.36,-.09,C.b,{ax:'z'}).cyl(.1,.1,.85,-1.42,-.44,.03,C.x,{ax:'z'}),
+  t:(b,C)=>b.cyl(.15,.15,1.65,-1.42,-.08,1.38,C.dk,{ax:'z'})},
+ pil:{n:'打樁機',hp:160,ar:50,k:'p_pil',kt:'p_pis',muz:[-1.42,-.02,2.38],ej:[-1.8,.35,-.2],
+  b:(b,C)=>b.box(.68,.74,1.42,-1.42,0,.17,C.a).cyl(.23,.23,.34,-1.42,-.02,-.69,C.m,{ax:'z'}).box(.44,.2,.5,-1.42,.47,-.12,C.dk).box(.46,.2,1.9,-1.42,-.45,.55,C.dk).cyl(.32,.32,.26,-1.42,-.02,1.53,C.b,{ax:'z'}),
+  t:(b,C)=>b.cyl(.13,.13,1.5,-1.42,-.02,1.35,C.x,{ax:'z'})}};
 const v3=(x,y,z)=>new T.Vector3(x,y,z);
 export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='std',at={R:'std',L:'std'},ad='none'){
  const M={obj:nextObj(),flag:0,parts:{},legs:[],root:new T.Group(),bodyH:2.35,name:'鐵鷺 二型',player:true,C};
@@ -65,7 +76,7 @@ export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='st
   const g=b.mesh(hull.m);M.tur.add(g);hull.meshes.push(g);g.userData.part=hull;M.exh=H?2.36:2.04}
  // weapon slots: right arm (-x) keeps the key 'cannon', left arm (+x) the key 'gat'; any weapon fits either arm (mirrored)
  M.arm=hold(M.tur,0,.62,.1);M.barrel=new T.Group();M.blx=[];M.slots=[];
- for(const side of['R','L']){const w0=arms[side],lg=w0=='c88',w=lg?'can':w0,key=side=='R'?'cannon':'gat',nat=w=='can'?'R':w=='gat'?'L':side;let par=M.arm;if(nat!=side){par=new T.Group();par.scale.x=-1;M.arm.add(par)}
+ for(const side of['R','L']){const w0=arms[side],lg=w0=='c88',w=lg?'can':w0,key=side=='R'?'cannon':'gat',nat=w=='can'||ARM2[w]?'R':w=='gat'?'L':side;let par=M.arm;if(nat!=side){par=new T.Group();par.scale.x=-1;M.arm.add(par)}
   const S={side,w,key,par,recoil:0,cd:0,spin:0,l:lg};M.slots.push(S);const lb=(side=='R'?'右臂':'左臂')+(lg?'88 長砲':({can:'主砲',gat:'旋轉機砲',rkt:'火箭莢艙'})[w]);let b;
   if(lg){b=new B();b.cyl(.38,.38,.56,-1.14,0,0,C.d,{ax:'x'}).box(.72,.74,1.95,-1.42,0,-.07,C.a,{tx:.85}).box(.52,.4,.6,-1.42,0,-1.3,C.m,{k:2}).box(.5,.36,.32,-1.42,-.1,-1.78,C.dk,{k:0}).box(.3,.16,.6,-1.42,.48,-.3,C.b);for(const y of[-.48,.4])b.cyl(.17,.17,1.25,-1.37,y,.48,C.m,{ax:'z'});
    const p=part(M,key,lb,170,44,par,b);M.blx.push([p.mesh,'p_c88']);
@@ -79,6 +90,9 @@ export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='st
    const p=part(M,key,lb,110,30,par,b);M.blx.push([p.mesh,'p_gat']);
    b=new B();for(let i=0;i<6;i++){const a=i/6*PI*2;b.cyl(.052,.052,1.75,Math.cos(a)*.16,Math.sin(a)*.16,.85,i%2?C.m:C.dk,{ax:'z',seg:5,k:0})}for(const z of[.35,1,1.6])b.cyl(.24,.24,.09,0,0,z,C.dk,{ax:'z',seg:12,k:0});
    S.rot=b.mesh(p.m);S.rot.position.set(1.42,.02,.75);par.add(S.rot);p.meshes.push(S.rot);S.rot.userData.part=p;M.blx.push([S.rot,'p_rot']);S.muz=hold(par,1.42,.02,2.7);S.eject=v3(1.75,.1,-.1)}
+  else if(ARM2[w]){const d=ARM2[w];S.lb=d.n;b=new B();d.b(b.cyl(.34,.34,.5,-1.12,0,0,C.d,{ax:'x'}),C);const p=part(M,key,(side=='R'?'右臂':'左臂')+d.n,d.hp,d.ar,par,b);M.blx.push([p.mesh,d.k]);
+   b=new B();d.t(b,C);S.barrel=b.mesh(p.m);par.add(S.barrel);p.meshes.push(S.barrel);S.barrel.userData.part=p;M.blx.push([S.barrel,d.kt]);S.muz=hold(S.barrel,...d.muz);S.eject=d.ej?v3(...d.ej):null;
+   if(d.r){b=new B();d.r(b,C);S.drum=b.mesh(p.m);S.drum.position.set(...d.ro);par.add(S.drum);p.meshes.push(S.drum);S.drum.userData.part=p;M.blx.push([S.drum,d.kr])}}
   else{const x=side=='R'?-1.42:1.42;b=new B();b.cyl(.3,.3,.5,x*.79,0,0,C.d,{ax:'x'});const p=part(M,key,lb,100,24,par,b);M.blx.push([p.mesh,'p_rkm'+side]);
    const g=hold(par,x,.05,.35);g.scale.setScalar(.85);b=new B();b.box(.64,.74,2.0,0,.03,.05,C.a,{tx:.92,tz:.95});for(let i=0;i<6;i++){const xx=(i%3-1)*.17,y=i<3?.2:-.15;b.cyl(.085,.085,.08,xx,y,1.06,C.dk,{ax:'z',seg:8,k:0});b.cyl(.06,.01,.16,xx,y,.98,i%2?0xe7604a:0xb08a3e,{ax:'z',seg:6,k:4})}b.box(.6,.6,.04,0,.02,-.99,C.b,{k:1});
    const pod=b.mesh(p.m);g.add(pod);p.meshes.push(pod);pod.userData.part=p;M.blx.push([pod,'u_pod']);S.muz=hold(g,0,.02,1.15);S.eject=null}
@@ -108,6 +122,8 @@ export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='st
  if(back=='rep'||back=='amm'){const g=hold(M.tur,0,1.25,-.85),b=new B(),R=back=='rep';b.box(1.1,.62,.62,0,0,0,R?C.b:C.d,{tx:.92,tz:.9}).box(1.14,.08,.66,0,.33,0,C.dk,{k:0});for(const s of[-1,1])b.box(.06,.7,.68,s*.4,0,0,C.dk,{k:0}).box(.14,.1,.08,s*.25,.12,.33,C.m,{k:2});
   if(R)b.box(.3,.22,.04,0,.05,.32,C.x,{k:0}).box(.08,.18,.05,0,.05,.34,0xc0392b,{k:3}).box(.18,.06,.05,0,.05,.34,0xc0392b,{k:3});else b.box(.5,.1,.04,0,.08,.32,0xb08a3e,{k:4});
   part(M,'pack',R?'維修背包':'彈藥背包',60,15,g,b,{nobl:true})}
+ if(back=='mrl'){const g=hold(M.tur,0,1.94,-.66);g.rotation.x=-.3;const b=new B();b.box(1.28,.82,1.3,0,0,0,C.b);part(M,'mrl','多管火箭',100,16,g,b,{bk:'p_mrl'});M.muzR=hold(g,0,0,.66);
+  const p=M.parts.mrl,f=new B().box(1.2,.1,.12,0,1.42,-.6,C.d).box(.1,.5,.12,.7,1.1,-.7,C.d).box(.1,.5,.12,-.7,1.1,-.58,C.d).mesh(p.m);M.tur.add(f);p.meshes.push(f);f.userData.part=p;M.blx.push([f,'p_mrm'])}
  if(back=='how'){const g=hold(M.tur,0,1.62,-.75);g.rotation.x=-.75;const b=new B();b.box(.7,.12,.6,0,-.28,-.1,C.d).cyl(.14,.14,2.1,0,.08,.55,C.b,{ax:'z',seg:10}).box(.26,.3,.5,.42,-.15,-.15,C.c);part(M,'how','背掛曲射砲',90,20,g,b,{bk:'p_how'});M.muzH=hold(g,0,.08,1.62)}
  return M}
 

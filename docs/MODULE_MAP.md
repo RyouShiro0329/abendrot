@@ -58,6 +58,7 @@
 | `silo.py` | 導彈基地 `o_silo`、`o_door`（井蓋）、`o_rkt`（彈道導彈）、雷達站 `j_mast`、`j_dish` |
 | `gen4.py` | 第四代 Götterdämmerung：`g4_hull`、`g4_core`（反應爐）、`g4_rtur`、`g4_rail`（軌道砲）、`g4_cap`（電容組）、`g4_rad`（散熱片）、`g4_beam`（光束砲）、`g4_up/lo/ft` |
 | `longgun.py` | 座機 88 長砲管 `p_c88`（機匣）、`p_b88`（砲管）；手臂種類肩部 `p_shHR`／`p_shHL`（重型臂）、`p_shLR`／`p_shLL`（輕型臂） |
+| `newarms.py` | 座機新武器（樣品，T-045）：霰彈砲 `p_sct`（機匣）、`p_scr`（轉輪，原點在轉輪中心）、`p_scb`（砲管）；噴火器 `p_flm`、`p_fln`（噴管）；打樁機 `p_pil`、`p_pis`（鋼樁）；背部多管火箭 `p_mrl`（24 管）、`p_mrm`（車頂架子）。命中外形與砲口位置在 `models.js` 的 `ARM2` |
 | `shaft.py` | 座機砲耳軸的鋼軸 `p_shaft`（武器往外滑開時露出來；滑多少在 `abendrot-godot/scripts/units/gun_slide.gd`） |
 | `addon.py` | 座機加掛裝甲 `p_adF`（正面）、`p_adSR`／`p_adSL`（兩側） |
 | `scout.py` | 偵察型窺伺者（氣墊偵察艇）`s_hull`、`s_fan`、`s_prop`、`s_tur`、`s_gun`、`s_mast` |

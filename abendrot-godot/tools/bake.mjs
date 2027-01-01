@@ -182,11 +182,11 @@ dumpUnit('player', s => MD.player(s, P.blk, {R: 'can', L: 'gat'}, 'msl', 'std', 
 // 座機的各種配備：每個選項各轉一份（其他欄位維持預設），遊戲裡比對它和預設座機的差異來組裝（scripts/units/player_builder.gd）
 const DEF = {R: 'can', L: 'gat', atR: 'std', atL: 'std', back: 'msl', eng: 'std', ad: 'none'};
 const variant = (file, o) => { const m = {...DEF, ...o}; dumpUnit(file, s => MD.player(s, P.blk, {R: m.R, L: m.L}, m.back, m.eng, {R: m.atR, L: m.atL}, m.ad)); };
-for (const w of ['can', 'c88', 'gat', 'rkt']) for (const a of ['std', 'heavy', 'lite']) {
+for (const w of ['can', 'c88', 'gat', 'rkt', 'sct', 'flm', 'pil']) for (const a of ['std', 'heavy', 'lite']) {
   variant(`pm_R_${w}_${a}`, {R: w, atR: a});
   variant(`pm_L_${w}_${a}`, {L: w, atL: a});
 }
-for (const b of ['msl', 'how', 'rep', 'amm', 'none']) variant(`pm_back_${b}`, {back: b});
+for (const b of ['msl', 'how', 'mrl', 'rep', 'amm', 'none']) variant(`pm_back_${b}`, {back: b});
 for (const e of ['turbo', 'heavy']) variant(`pm_eng_${e}`, {eng: e, back: 'none'});   // 大型引擎佔掉背部，不能再掛背部裝備
 for (const a of ['front', 'side', 'both']) variant(`pm_ad_${a}`, {ad: a});
 TY.forEach((t, i) => {
