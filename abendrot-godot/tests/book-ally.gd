@@ -31,6 +31,7 @@ func _run() -> void:
 	await _gate()
 	await _ramp()
 	await _drop()
+	await _bay()
 	await _tanks()
 	await _tidy()
 	print("友軍檢查 %s" % ("全部通過" if fails == 0 else "有 %d 項失敗" % fails))
@@ -83,6 +84,30 @@ func _gate() -> void:
 		bad += int(rad_to_deg(ramp.pitch) < 50.0 and rad_to_deg(gate.pitch) < 60.0)
 	say(opened > 74.0 and lowest < -13.0, "登陸艦的艏門開到底、跳板放到底", "門 %.0f 度、跳板 %.0f 度" % [opened, lowest])
 	say(bad == 0, "跳板下來的時候艏門都是開的", "不對的有 %d 幀" % bad)
+
+## 轟炸機：平常彈艙門關著、五枚都掛在艙裡，投彈前才開，投完關起來再掛上
+func _bay() -> void:
+	page._pick_unit("ally_bomber")
+	for i in 10:
+		await process_frame
+	var u := page.unit
+	var leaf := u.find_child("bayL", true, false) as Node3D
+	var left := func() -> int: return (u.data.rack as Array).filter(func(at: NodePath) -> bool: return (u.get_node(at) as Node3D).visible).size()
+	say(leaf.rotation.z == 0.0 and left.call() == 5, "轟炸機平常彈艙門關著，五枚炸彈都在", "%d 枚" % left.call())
+	page._pick_act("fire")
+	var wide := 0.0
+	var least := 5
+	var early := 0
+	var shut := 9.0      # 投完之後門關到多小
+	for i in int(6.5 / DT):
+		await process_frame
+		wide = maxf(wide, leaf.rotation.z)
+		least = mini(least, left.call())
+		early += int(left.call() < 5 and wide < SupportPlane.DOOR_OUTER * 0.95)
+		if least == 0:
+			shut = minf(shut, leaf.rotation.z)
+	say(wide > SupportPlane.DOOR_OUTER * 0.99 and early == 0, "門開了才投彈", "開 %.0f 度，門還沒開好就少炸彈 %d 幀" % [rad_to_deg(wide), early])
+	say(shut == 0.0 and left.call() == 5, "投一枚少一枚，投完關門再掛上", "最少 %d 枚，門關到 %.0f 度，之後又有 %d 枚" % [least, rad_to_deg(shut), left.call()])
 
 func _ramp() -> void:
 	page._pick_unit("lcm")

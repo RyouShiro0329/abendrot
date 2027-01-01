@@ -242,7 +242,9 @@ func _bay(dt: float, firing: bool) -> void:
 	_open = move_toward(_open, 1.0 if firing and (w.left > 0 or w.timer < 1.4 or w.timer > w.rest - 0.5 and w.shots > 0) else 0.0, dt / 0.9)
 	var of := {}
 	for key: String in ["bayL", "bayR", "bayL2", "bayR2"]:
-		of[key] = unit.find_child(key, true, false)
+		var leaf := unit.find_child(key, true, false)
+		if leaf:
+			of[key] = leaf
 	SupportPlane.doors(of, _open)
 
 ## 要先抬起來才打得出去的：火箭框（輓歌）、導彈豎起架（導彈車）、列車砲的砲身。firing＝正在播開火。榴彈砲那種砲塔上的砲管在 book_demo.gd 的 _aim
