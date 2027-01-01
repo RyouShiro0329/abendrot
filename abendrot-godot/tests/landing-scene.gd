@@ -113,7 +113,7 @@ func _scene() -> void:
 	say(range(3).all(func(i: int) -> bool: return where.has(i) and where[i].all(func(x: float) -> bool: return absf(x) < 0.9)), "　齊射的那一刻，三座都在畫面裡", "在畫面 %s" % "、".join(where.get(0, []).map(func(x: float) -> String: return "%.2f" % x)))
 	say(not heads.is_empty() and back < 0.5 and heads.max() - heads.min() < 20.0, "　打完鏡頭方向不變，順著船身滑到內華達號，不轉回來（主人 2026-12-31：「第二艘鏡頭就不用再轉一次就順著下去就好」）", "方向最多差 %.1f 度、往回走最多 %.2f 公尺" % [heads.max() - heads.min() if heads else INF, back])
 	say(early == 0, "岸砲先開火，四周才開始落彈", "%d 幀" % early)
-	say(t > 72.5 and t < 80.5, "全長約 77 秒（登陸點離岸砲越遠，砲彈飛得越久）", "%.1f 秒" % t)
+	say(t > 74.5 and t < 82.5, "全長約 79 秒（登陸點離岸砲越遠，砲彈飛得越久）", "%.1f 秒" % t)
 	say(top <= CraftRun.CRUISE + 0.3, "船速不超過真實登陸艇的 11 節", "最快 %.1f 節" % (top * KNOTS))
 	say(lift < 0.2, "船浮在水面上", "上下最多 %.2f 公尺" % lift)
 	say(fleet.size() == Warships.LINE.size(), "外海擺著每一艘戰艦", "、".join(fleet.keys()))
@@ -263,6 +263,7 @@ func _story() -> void:
 	var said := {}                     # 講過的對話
 	var cuts := {}                     # 每個鏡頭從第幾秒開始
 	var close := 0                     # 近看戰艦時，畫面上還有照實際大小畫的登陸艇
+	var murk := 0                      # 全黑而且有人講話，幾幀
 	var dark := false                  # 開機前感測鏡片是暗的
 	var bright := false
 	var gun: Unit = land.fire.guns[0]
@@ -396,6 +397,7 @@ func _story() -> void:
 				landed = land._t
 		if worse < 0 and waves[0].size() == FIRED and land._t > waves[0].values().max() + 1.0:
 			worse = hp.keys().filter(func(u: Unit) -> bool: return not u in forts and (not is_instance_valid(u) or _health(u) < hp[u])).size()
+		murk += int(bt.hud.blackout > 0.99 and land.radio.words != "")
 		if land.scene == "eye":
 			dark = dark or not land._lit
 			bright = bright or land._lit
@@ -411,7 +413,8 @@ func _story() -> void:
 		if slam < 0.0 and land._ramp_down >= 0.0:
 			slam = land._t
 	var lead: float = cuts.bismarck      # 開頭那一小段演完的時刻
-	say(lead > 3.0 and lead < 5.0 and not flash.is_empty() and flash[0] - lead < 2.0, "開頭一小段（主人 2027-01-01：「感覺缺少一個開頭」），不超過五秒；滑到俾斯麥號之後 2 秒內開第一砲", "開頭 %.1f 秒，第一砲第 %.2f 秒" % [lead, flash[0] if flash else INF])
+	say(lead > 5.0 and lead < 7.2 and not flash.is_empty() and flash[0] - lead < 2.0, "開頭一小段（主人 2027-01-01：「感覺缺少一個開頭」），不超過七秒；滑到俾斯麥號之後 2 秒內開第一砲", "開頭 %.1f 秒，第一砲第 %.2f 秒" % [lead, flash[0] if flash else INF])
+	say(murk > 45, "　黑畫面的時候有人講話（主人 2027-01-01：「一開始黑畫面的時候可以播放適合的台詞」）", "%.1f 秒" % (murk / 30.0))
 	var lengths: Array = range(1, cuts.size()).map(func(i: int) -> float: return cuts.values()[i] - cuts.values()[i - 1])
 	var stay: Array = range(4).map(func(i: int) -> float: return lengths[i + 1] - LandingCams.MOVE.get(cuts.keys()[i + 1], 0.0))      # 扣掉從上一艘滑過來的時間
 	say(cuts.guns - lead < 16.5 and stay.max() < 4.7, "三艘戰艦輪流齊射，鏡頭停在一艘前面最多四秒半", "、".join(stay.map(func(q: float) -> String: return "%.1f" % q)) + "；每個鏡頭 " + "、".join(lengths.map(func(q: float) -> String: return "%.1f" % q)))
@@ -692,6 +695,8 @@ func _raid() -> void:
 	var close := INF                   # 兩架飛機最近
 	var wander := 0.0                  # 打起來之後，離沙灘上空的中心最遠多少
 	var pops := 0                      # 在畫面裡憑空跳到別的地方
+	var aimed := {}                    # 防空砲瞄過哪幾架噴火
+	var whole := 0                     # 還在飛的戰鬥機全部在同一個畫面裡，幾幀
 	var most := 0                      # 纏鬥的時候，十架戰鬥機最多幾架在同一個畫面裡
 	var frames := 0
 	var seen := 0                      # 俯衝的那架在畫面裡幾幀
@@ -748,7 +753,8 @@ func _raid() -> void:
 			if r.t > 0.0 and r.t < 0.05:
 				var gun: Unit = r.gun
 				same = maxf(same, absf((r.from as Vector3).distance_to(r.to) / r.time / float(Flak.GUNS[str(gun.data.eid)][3]) - 1.0))
-				turned = maxf(turned, absf(angle_difference(gun.aim_yaw, atan2(r.to.x - r.from.x, r.to.z - r.from.z))))
+				var flat: Vector3 = (r.to - r.from) * Vector3(1, 0, 1)
+				turned = maxf(turned, absf(angle_difference(gun.aim_yaw, atan2(flat.x, flat.z))) * flat.length() / (r.from as Vector3).distance_to(r.to))      # 打正上方的時候，方位差很多，實際只差一點點
 		for i in raid.flak.guns.size():
 			if raid.flak._aim[i]:
 				own = minf(own, foes.map(func(q: LandingRaid.Flyer) -> float: return q.at.origin.distance_to(raid.flak._aim[i].at.origin)).min())
@@ -768,10 +774,13 @@ func _raid() -> void:
 			kill_seen = _in_view(grave + Vector3(0, 3, 0))
 			safe = is_equal_approx(_health(me), hp) and land.fleet.runs.filter(func(r: CraftRun) -> bool: return r.burning).size() == burning
 		var on_screen := 0
-		var gone := [raid.bombers[0].struck > -INF, raid.bombers[1].struck > -INF]      # 被打掉的兩架另外量
+		var gone: Array = all.map(func(p: LandingRaid.Flyer) -> bool: return not p.up_there())      # 被打掉的另外量
+		for g in raid.flak._aim:
+			if g:
+				aimed[g] = true
 		for i in all.size():
 			var p: LandingRaid.Flyer = all[i]
-			if (i < 2 and gone[i]) or (p == loser and loser.struck > -INF):
+			if gone[i]:
 				continue
 			var at := _plane(p)
 			var v: Vector3 = (at - was[i]) * 30.0
@@ -805,8 +814,9 @@ func _raid() -> void:
 				if r:
 					boats = minf(boats, at.distance_to(r.craft.global_position))
 			for j in i:
-				if not (j < 2 and gone[j]) and (all[j] != loser or loser.struck == -INF):
+				if not gone[j]:
 					close = minf(close, at.distance_to(_plane(all[j])))
+		whole += int(raid.clock > 0.0 and on_screen >= 8 and on_screen == gone.slice(3).count(false))
 		most = maxi(most, on_screen)
 		for i in raid._volley.size():
 			if raid._volley[i] > 0.0:
@@ -819,6 +829,9 @@ func _raid() -> void:
 	say(raid.flak.guns.size() >= 2 and raid.flak.fired > 40, "岸上的防空砲對噴火開火（主人 2026-12-31：「可以讓範圍內的敵人對空武器可以去攻擊戰鬥機」）", "%d 座，打了 %d 發" % [raid.flak.guns.size(), raid.flak.fired])
 	say(same < 0.15 and turned < 0.35, "　用的是戰場上那一份開火程式（主人 2026-12-31：「那個攻擊特效是遊戲內真實的嗎」）", "砲彈速度和戰場上最多差 %.0f%%，砲塔和射向最多差 %.0f 度" % [same * 100.0, rad_to_deg(turned)])
 	say(own > LandingFlak.OURS - 6.0, "　旁邊有自己的飛機就不打", "瞄準的時候自己人最近 %.0f 公尺，停手 %d 次" % [own, raid.flak.held])
+	say(aimed.size() >= 3, "　進了射程的噴火都會被打，不是只打一架（主人 2027-01-01：「到範圍就該被攻擊」）", "打過 %d 架，第五架以外中了 %d 發、掉了 %d 架（第 %s 秒）" % [aimed.size(), raid.grazed, raid.crashed.size(), "、".join(raid.spits.filter(func(p: LandingRaid.Flyer) -> bool: return p != loser and not p.up_there()).map(func(p: LandingRaid.Flyer) -> String: return "%.1f" % p.struck))])
+	var others: Array = raid.spits.filter(func(p: LandingRaid.Flyer) -> bool: return p != loser and not p.up_there())
+	say(raid.crashed.all(func(q: Array) -> bool: return q[1] > 24.0) and others.all(func(p: LandingRaid.Flyer) -> bool: return p.wounds.lost.all(func(k: String) -> bool: return float(p.wounds.health[k]) <= 0.0)), "　被打下來的都是部位打壞了才掉，沒有砸在船上", "%s" % "、".join(raid.crashed.map(func(q: Array) -> String: return "離船 %.0f 公尺" % q[1])))
 	say(raid.flak.marksmen.size() >= 2 and raid.pierced >= 3 and sink[4] < loser.struck and absf(loser.struck - LandingRaid.HIT_BY_FLAK) < 0.6, "岬角上的防空砲打下一架噴火（主人 2026-12-31：「可以讓一架噴火被打下來」）", "%d 座，先中 %d 發、第 %.1f 秒開始，第 %.1f 秒起火" % [raid.flak.marksmen.size(), raid.pierced, sink[4], loser.struck])
 	say(sink[0] >= sink[1] * 0.95 and sink[1] > 60 and sink[2] < 3.0, "　從中彈到落海都在畫面裡，沿著弧線掉", "%d／%d 幀，一幀之內速度最多變 %.1f 公尺／秒" % [sink[0], sink[1], sink[2]])
 	say(raid.ours >= 0.0 and sink[5] > 40.0 and MapGeo.shore(raid.sunk.x) - raid.sunk.z > 20.0 and Gfx.height(raid.sunk.x, raid.sunk.z) < 0.0 and sink[6] == 0, "　掉在沙灘前面的海裡，離船夠遠，比岸砲第一發早落下", "離岸線 %.0f 公尺、離最近的船 %.0f 公尺" % [MapGeo.shore(raid.sunk.x) - raid.sunk.z, sink[5]])
@@ -827,9 +840,9 @@ func _raid() -> void:
 	say(gap < 1.2, "　帶頭的禿鷲掉進海裡，岸砲馬上接著開火，沒有空檔（主人 2026-12-31：「不用好像要等事件一樣」）", "隔 %.2f 秒" % gap)
 	say(over > 15.0 and over < 45.0, "噴火編隊從座機頭上飛過去攔截", "最低在頭上 %.0f 公尺" % over)
 	say(called.get("tally", INF) < opened and opened > LandingRaid.CHARGE.x - 0.1 and opened < 0.0, "長機喊「目視敵機」之後才對頭開火", "喊在第 %.1f 秒、開火第 %.1f 秒" % [called.get("tally", INF), opened])
-	say(most == 10, "散開之後十架戰鬥機在同一個畫面裡纏鬥", "最多 %d 架" % most)
+	say(whole > 0, "散開之後，還在飛的戰鬥機全部在同一個畫面裡纏鬥", "最多 %d 架，%.1f 秒" % [most, whole / 30.0])
 	say(wander < 300.0 and pops == 0, "戰鬥機一直在沙灘上空打，沒有憑空出現、消失", "離中心最遠 %.0f 公尺，畫面裡跳了 %d 次" % [wander, pops])
-	say(fired.size() == LandingRaid.DUELS.size() and raid.flashes > 60, "每一組都有開火，噴火開火看得到火光", "%d 組，噴火閃了 %d 次" % [fired.size(), raid.flashes])
+	say(range(LandingRaid.DUELS.size()).all(func(i: int) -> bool: return fired.has(i) or not raid.spits[LandingRaid.DUELS[i][0]].up_there()) and raid.flashes > 60, "每一組都有開火（噴火已經被打下來的那一組除外），噴火開火看得到火光", "%d 組，噴火閃了 %d 次" % [fired.size(), raid.flashes])
 	var off := [raid.bombers[1].at.origin, grave].map(func(p: Vector3) -> float: return MapGeo.shore(p.x) - p.z)      # 被打掉的兩架離岸線多遠：都要掉在海裡
 	say(raid.lost >= 0.0 and raid.bombers[1].at.origin.y < 1.0 and off.min() > 20.0 and clear > 40.0, "第二架禿鷲攔截時被打下來，掉在沙灘前面的海裡", "離岸線 %.0f 公尺、離最近的船 %.0f 公尺" % [off[0], clear])
 	say(_plane(raid.bombers[2]).z - land.craft.position.z > 400.0, "第三架往內陸逃走了", "")
@@ -863,6 +876,8 @@ func _approach(raid: LandingRaid, foes: Array) -> void:
 	var close := INF                   # 畫在離鏡頭多近：不可以跑到縮小的戰艦前面
 	var jump := 0.0                    # 一幀在天上最多移動多少（佔畫面寬度的百分之幾）
 	var was := {}
+	var point := -INF                  # 其他四架最多超前長機幾公尺（負的＝都在後面）
+	var inland := INF                  # 往岸上飛的速度最慢多少：負的就是往外海飛，看起來像從敵人那邊來
 	var early := 0                     # 瞭望還沒喊警報，就畫得出敵機的有幾幀
 	var track := {}                    # 看戰艦的每個鏡頭：噴火長機最先、最後在天上的哪個方向、畫多大（佔畫面寬度的百分之幾）
 	while land.scene != "inbound":
@@ -870,6 +885,10 @@ func _approach(raid: LandingRaid, foes: Array) -> void:
 		var got: Array = had.get_or_add(land.scene, [0, 0, 0])
 		got[2] += 1
 		early += int(not land.radio.said.has("alarm") and (raid.bombers[0].node.visible or (raid._far.raven as MultiMesh).visible_instance_count != 0 or (raid._far.bomber as MultiMesh).visible_instance_count != 0))
+		for p: LandingRaid.Flyer in raid.spits:
+			if p != raid.spits[0]:
+				point = maxf(point, (p.at.origin - raid.spits[0].at.origin).dot(raid.spits[0].vel.normalized()))
+			inland = minf(inland, p.vel.z)
 		if not raid.visible:
 			continue
 		var span := tan(deg_to_rad(cam.fov) * 0.5) * 20.0 / 9.0 * 2.0
@@ -898,6 +917,8 @@ func _approach(raid: LandingRaid, foes: Array) -> void:
 		var t: Array = track[q]
 		var pace: float = rad_to_deg((t[0] as Vector3).angle_to(t[1])) / (t[4] / 30.0)
 		say(t[4] < 15 or pace > 2.5 or t[3] > t[2] * 1.5, "　%s：看得出編隊在飛，不會卡在天上同一個地方" % q, "每秒移動 %.1f 度，大小 %.1f → %.1f%%" % [pace, t[2], t[3]])
+	say(inland > 20.0, "噴火一路都從外海往岸上飛（主人 2027-01-01：「看起來像是從敵人那飛過來一樣」）", "往岸上每秒至少 %.0f 公尺" % inland)
+	say(point < -5.0, "　長機在最前面，人字的尖端朝著飛的方向（同一天：「聯隊的隊形好像反過來了」）", "其他四架至少在後面 %.0f 公尺" % -point)
 	say(early == 0 and had.values().all(func(g: Array) -> bool: return g[1] == 0), "敵機等瞭望喊了警報才出現", "提早 %d 幀" % early)
 	say(size[0] > 0.6 and size[1] < 6.0 and close > 200.0, "　看得出是飛機、又還是遠景", "一架佔畫面寬度 %.1f～%.1f%%，畫在 %.0f 公尺外" % [size[0], size[1], close])
 	say(jump < 0.5, "　慢慢飛近，不會跳", "一幀最多移動畫面寬度的 %.2f%%" % jump)

@@ -31,6 +31,7 @@ const CLOSE := {
 const LOWERED := Vector3(-9.8, 3.6, 1.2)      # 開場第一艘：砲管還放著的時候先看這裡，跟著砲管一起抬上去
 ## 開頭從哪裡滑過來：[站在哪裡, 看哪裡, 視角]。三艘戰艦一艘接一艘排到遠處，後面是船團
 const DAWN := [Vector3(-66.0, 4.2, 21.0), Vector3(24.0, 6.0, -31.0), 40.0]      # 朝海上偏一點：飛過來的噴火一開始在畫面外，快滑到的時候才從右邊進來，不會黏在天上同一個地方
+const SLIDE := 4.0               # 開頭最後幾秒在滑；之前黑著，停在起點
 const VIA := {"nevada": Vector3(80.0, 3.4, 25.0)}      # 滑過去的路上往外拉多遠，不從砲口正前方的火雲裡穿過去
 ## 看空戰：[第幾秒, 離座機那艘船的中心多遠]。從座機正面（eye 停的地方）繞過它左邊、邊繞邊升，到背後往岸上看；船往前開，鏡頭留在後面；最後停在看岸砲的機位
 const CRANE := [[-5.6, Vector3(-1.9, 4.6, 6.8)], [-4.9, Vector3(3.2, 5.0, 6.6)], [-4.2, Vector3(7.2, 6.0, 1.6)], [-3.5, Vector3(5.8, 7.8, -5.6)], [-2.7, Vector3(2.6, 9.4, -9.0)], [-1.3, Vector3(1.6, 10.9, -9.6)], [3.2, Vector3(1.6, 11.5, -10.0)], [5.2, Vector3(3.0, 9.0, -15.0)]]
@@ -150,7 +151,7 @@ func _shot(scene: String, t: float, dt: float) -> Array:
 		"dawn":                        # 滑到俾斯麥號船頭斜前方，最後的位置、快慢剛好接上下一段
 			var near: Array = CLOSE.bismarck
 			var late := t - LandingCams.seconds(["dawn"])
-			var s := smoothstep(0.0, 1.0, clampf(1.0 + late / (LandingCams.seconds(["dawn"]) - 0.6), 0.0, 1.0))
+			var s := smoothstep(0.0, 1.0, clampf(1.0 + late / SLIDE, 0.0, 1.0))
 			return _look(_mark + (DAWN[0] as Vector3).lerp(near[0], s) + near[1] * late + Vector3(0, sin(late * 1.3) * 0.06, 0), _mark + (DAWN[1] as Vector3).lerp(LOWERED, s), lerpf(DAWN[2], near[3], s), SEA)
 		"guns":                        # 長鏡頭從水面往外海看：座機的登陸艇從鏡頭前面掠過去，戰艦在後面一艘接一艘開火
 			return _look(_mark + Vector3(-15.5, 8.6, 36.0), _mark + Vector3(-17.5, 4.4, 0.0), 30.0, SEA)

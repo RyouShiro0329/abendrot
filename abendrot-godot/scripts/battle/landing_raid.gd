@@ -38,7 +38,7 @@ const OPEN := 0.5                # 散開之後第幾秒開始咬
 const AIMED := 0.6               # 機頭離目標多少弧度以內才開火
 const CHARGE := Vector2(-1.45, -0.45)     # 對頭開火
 const FACING := 0.4              # 目標離機頭幾弧度以內才打得到
-const SPRAY := 0.011             # 子彈最多散開多少弧度
+const SPRAY := 0.008             # 子彈最多散開多少弧度
 ## 打哪裡（飛機的座標）：從正面打第二架的機身，從後面打帶頭那架的左翼根
 const AIM_AT := [Vector3(2.4, 0.5, 0.2), Vector3(0, 0.2, 0.5)]
 const LAST_WORD := 0.5           # 排定的時間過了這麼多秒還沒打下來，就再補到打下來為止
@@ -47,6 +47,7 @@ const FUSE := 1.25               # 炸彈落幾秒
 const MISS := Vector3(-11.5, 0, 5.0)     # 落在登陸艇旁邊多遠（朝著海看，右邊是 +x）
 const PLUME := 1.05              # 水柱多大
 const RACK := 3.0                # 兩枚炸彈離中間多遠
+const CLEAR := 32.0              # 被打下來的飛機至少掉在離登陸艇多遠的地方
 const DITCH := 0.25              # 第三架丟掉炸彈逃走
 const CLOSE_BY := -1.1           # 在這之前噴火編隊從鏡頭旁邊飛過，用完整模型
 const FLAMES := Vector3(0, 0.3, -1.6)    # 引擎在機身後半
@@ -77,10 +78,15 @@ class Flyer:
 	var muzzles: Array[Vector3] = []
 	var node: Node3D             # 只有低空那一對有自己的節點，其他的合起來畫
 	var prop: Node3D
+	var wreck: Node3D            # 一個部位一個節點的模型：打壞了才換上來（噴火）
 	var parts := {}              # 部位 → 節點：機翼斷了要拿下來
 	var wounds: PlaneWounds      # 打得到、打得壞的才有
 	var struck := -INF           # 第幾秒壞掉第一個部位
 	var gone := false            # 掉進海裡了
+
+	## 還好好的在飛
+	func up_there() -> bool:
+		return struck == -INF
 
 	## 滾到該有的坡度：用滾的過去，有加速、有極限；升力很小的時候機翼往哪邊都一樣，就不急著滾
 	func bank(ahead: Vector3, lift: Vector3, dt: float) -> Basis:
@@ -110,6 +116,8 @@ var doomed := false              # 岸上的防空砲還在，會打下一架噴
 var ours := -1.0                 # 那架噴火掉進海裡幾秒（負的＝還沒）
 var pierced := 0                 # 它起火之前中了幾發（測試用）
 var sunk := Vector3.INF          # 它掉在哪裡
+var grazed := 0                  # 其他四架噴火中了幾發（測試用）
+var crashed: Array[Array] = []   # 其他四架裡被打下來的：[掉在哪裡, 離最近的船多遠]（測試用）
 var _home := Vector3.INF         # 0 秒時座機那艘船的中心
 var _on := false
 var _reply := 0.0                # 船上的機槍下一發
@@ -140,8 +148,7 @@ func setup(owner: Landing) -> void:
 		var flight := LandingFlight.new(true, i, Game.drop_zone if i == SHOT and doomed else -1)
 		spits.append(_spitfire(flight.at) if i == 0 else _flyer(flight.at))
 		spits[i].flight = flight
-	if doomed:
-		_target(spits[SHOT])
+		_target(spits[i])
 	var unit: Unit = load("res://assets/units/%s.scn" % ESCORT).instantiate()
 	for i in LandingFlight.ESCORT.size():
 		var flight := LandingFlight.new(false, i)
@@ -246,14 +253,14 @@ static func target(unit: Unit) -> PlaneWounds:
 		room[key] = room[key].map(func(b: AABB) -> AABB: return AABB((b.position - PIVOT[BOMBER]) * BIG, b.size * BIG))
 	return PlaneWounds.new(room, life)
 
-## 會被岸上防空砲打下來的那架噴火：中彈之後換成一個部位一個節點的模型
+## 噴火每一架都打得壞：部位壞了就換成一個部位一個節點的模型
 func _target(p: Flyer) -> void:
-	p.node = Node3D.new()
-	p.node.visible = false
-	add_child(p.node)
+	p.wreck = Node3D.new()
+	p.wreck.visible = false
+	add_child(p.wreck)
 	var skin := ShaderMaterial.new()
 	skin.shader = Gfx.UNIT_SHADER
-	p.parts = Allies.build("spitfire", p.node, skin, Gfx.ident_material(Gfx.next_obj(), 0.0), ["glass"])
+	p.parts = Allies.build("spitfire", p.wreck, skin, Gfx.ident_material(Gfx.next_obj(), 0.0), ["glass"])
 	var room := {}
 	for key: String in ["hull", "eng", "tail", "wingL", "wingR"]:
 		room[key] = [(p.parts[key] as MeshInstance3D).mesh.get_aabb()]
@@ -292,6 +299,8 @@ func begin(lead: float) -> void:
 	_on = true
 	clock = -lead
 	_home = landing.craft.position * Vector3(1, 0, 1) + Vector3(0, 0, CraftRun.CRUISE * lead)
+	for p in spits:
+		p.flight.sweep = clock < LandingFlight.SWEPT
 	flak.choose(_home + spits[SHOT].flight.at(HIT_BY_FLAK))
 	prey = landing.fire.victim
 	for p: Flyer in spits + ravens + bombers:
@@ -342,6 +351,8 @@ func step(dt: float) -> void:
 	spits[0].prop.rotation.z = _spin
 	if clock > HEAR and clock < LandingFlight.REJOIN:     # 之後在幾百公尺外打，蓋過去了
 		for i in 3:                      # 只有最近的幾架聽得清楚
+			if spits[i].gone:
+				continue
 			Sound.i.engine(spits[i].get_instance_id(), "prop", 0.9, [1.2, 1.1, 0.95][i], spits[i].at.origin, dt)
 	_bombing(dt)
 	_answer(dt)
@@ -393,7 +404,7 @@ func _crowd() -> void:
 			(_far[k] as MultiMesh).visible_instance_count = -1 if sighted() else 0
 	for i in spits.size() - 1:
 		var spit := spits[i + 1].shown
-		if i + 1 == SHOT and doomed and spits[SHOT].node.visible or spits[i + 1].gone:      # 中彈之後換成完整模型
+		if spits[i + 1].node:      # 打壞了，換成完整模型
 			spit = Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0, -50, 0))
 		_far.spit.set_instance_transform(i, spit)
 		_far.hub.set_instance_transform(i, spit.translated_local(nose))
@@ -557,6 +568,8 @@ func _shells(dt: float) -> void:
 
 ## 鏡頭等不了太久：排定的時間過了還沒打下來，後面的子彈就重一點
 func _mercy(p: Flyer) -> float:
+	if p in spits and p != spits[SHOT]:
+		return 1.0
 	var due: float = {bombers[0]: BURSTS[1].x + 0.5, bombers[1]: LandingFlight.LOST}.get(p, HIT_BY_FLAK)
 	return 1.0 if clock < due + LAST_WORD else 4.0
 
@@ -569,17 +582,51 @@ func _strike(p: Flyer, key: String, spot: Vector3, dmg: float, tier: int) -> voi
 		Sound.i.hit(at, tier)
 	if p == bombers[0]: hits += 1
 	elif p == bombers[1]: holed += 1
-	else: pierced += 1
+	elif p == spits[SHOT]: pierced += 1
+	else: grazed += 1
+	if p in spits and dmg >= float(p.wounds.health[key]) and key not in p.wounds.lost and _spared(p, key):
+		dmg = float(p.wounds.health[key]) - 1.0
 	if p.wounds.hurt(key, dmg):      # 之前就飛在路上的砲彈照樣會再打壞別的地方
 		if p.struck == -INF:
 			p.struck = clock
 		_fail(p, key)
 
+## 噴火的這個部位現在壞掉的話不行，先撐著：長機還沒把帶頭的禿鷲打下來、第五架還沒飛到岬角前面，或是會掉在登陸艇上
+func _spared(p: Flyer, key: String) -> bool:
+	if p == spits[0] and not bombers[0].wounds.doomed():
+		return true
+	if p == spits[SHOT] and doomed:
+		return clock < HIT_BY_FLAK - 0.5
+	var w := PlaneWounds.new({}, {})
+	w.lost = p.wounds.lost.duplicate()
+	w.lost.append(key)
+	var at := p.at
+	var vel := p.vel
+	for i in 80:                     # 照同一套算法先算它會掉在哪裡
+		var now := w.fall(at, vel, 0.1)
+		at = now[0]
+		vel = now[1]
+		if at.origin.y < maxf(0.0, Gfx.height(at.origin.x, at.origin.z)):
+			return _nearest_boat(at.origin - Vector3(0, 0, CraftRun.CRUISE * i * 0.1)) < CLEAR
+	return true
+
+## 離最近的登陸艇幾公尺
+func _nearest_boat(at: Vector3) -> float:
+	var near := INF
+	for r: Node in [landing.craft] + landing.fleet.runs.map(func(q: CraftRun) -> Node: return q.craft):
+		if is_instance_valid(r):
+			near = minf(near, Vector2(r.position.x - at.x, r.position.z - at.z).length())
+	return near
+
 ## 一個部位壞了
 func _fail(p: Flyer, key: String) -> void:
 	var fx: Fx = landing.battle.fx
-	if p == spits[SHOT]:
+	if p.wreck and p.node != p.wreck:
+		if p.node:
+			p.node.visible = false
+		p.node = p.wreck
 		p.node.visible = true
+		p.node.global_transform = p.at
 	match key:
 		"wingL", "wingR", "tail":
 			var torn := p.parts[key] as Node3D
@@ -608,11 +655,22 @@ func _sink(p: Flyer, dt: float) -> void:
 		_trail(_hearth(p), -p.vel.normalized(), 1.2, dt)
 	else:                                    # 油箱在翼根：斷口拖著火
 		_trail(p.at * Vector3(1.2 if p.wounds.lost.has("wingL") else -1.2 if p.wounds.lost.has("wingR") else 0.0, 0.1, -0.3 if p.wounds.boxes.has("tail") == false else 0.0), -p.vel.normalized(), 0.9, dt)
-	if p.at.origin.y > 0.6:
+	if p in spits and not (p.wounds.lost.has("eng") or p.wounds.lost.has("hull")):
+		(p.parts.prop as Node3D).rotation.z += Rotor.PROP * dt
+	var ground := Gfx.height(p.at.origin.x, p.at.origin.z)
+	if p.at.origin.y > maxf(0.0, ground) + 0.6:
 		return
 	p.gone = true
-	p.node.visible = false                   # 衝進水裡：水柱蓋住它
 	var at := p.at.origin * Vector3(1, 0, 1)
+	if p in spits and p != spits[SHOT]:
+		crashed.append([Vector3(at.x, maxf(0.0, ground), at.z), _nearest_boat(at)])
+	if ground > 0.0:                         # 掉在岸上：炸開、散成各部位，和戰場上的飛機一樣
+		at.y = ground + 0.5
+		fx.boom(at, 2.6)
+		Wreckage.scatter(p.node, fx, p.vel * 0.3)
+		p.node.visible = false
+		return
+	p.node.visible = false                   # 衝進水裡：水柱蓋住它
 	NavalBlast.geyser(fx, at, 1.7)
 	fx.flash(at + Vector3(0, 1.5, 0), 4.0, 6.0)
 	if p == spits[SHOT]:
@@ -628,7 +686,7 @@ func _sink(p: Flyer, dt: float) -> void:
 		down = 0.0
 		_grave = at
 		landing.battle.rig.shake = maxf(landing.battle.rig.shake, 0.35)
-	else:
+	elif p == bombers[1]:
 		lost = 0.0
 
 ## 對頭開火：每架只打機頭前面看得到的那一架。最對得準的那架噴火一直打第二架禿鷲，打到它往下掉
@@ -640,13 +698,16 @@ func _charge(dt: float) -> void:
 		return
 	_clash = RATE * 0.5
 	_turn += 1
+	var flying := spits.filter(func(p: Flyer) -> bool: return p.up_there())
+	if flying.is_empty():
+		return
 	if alive and (_turn % 4 > 0 or clock > CHARGE.y):
-		var best := _nearest(spits, foe)
+		var best := _nearest(flying, foe)
 		var to := _lead(best, foe, AIM_AT[1])
 		_fire(best, to, best.at.origin.distance_to(to) * 1.3, false, true)
 		Gunfire.sound(best.at.origin, Gunfire.MG)
 	elif clock < CHARGE.y:
-		var p := spits[(_turn / 2) % spits.size()]
+		var p: Flyer = flying[(_turn / 2) % flying.size()]
 		var other: Flyer = null
 		for q in ravens:
 			if _off(p, q) < (FACING if other == null else _off(p, other)):
@@ -659,7 +720,7 @@ func _charge(dt: float) -> void:
 	if _turn % 3 == 0:
 		var r := ravens[randi() % ravens.size()]
 		var at: Flyer = null
-		for q in spits:
+		for q: Flyer in flying:
 			if _off(r, q) < (FACING if at == null else _off(r, at)):
 				at = q
 		if at:
@@ -673,9 +734,9 @@ func _off(p: Flyer, q: Flyer) -> float:
 	return p.at.basis.z.angle_to(q.at.origin - p.at.origin)
 
 ## 哪一架最對得準 foe
-func _nearest(who: Array[Flyer], foe: Flyer) -> Flyer:
-	var best := who[0]
-	for p in who:
+func _nearest(who: Array, foe: Flyer) -> Flyer:
+	var best: Flyer = who[0]
+	for p: Flyer in who:
 		if _off(p, foe) < _off(best, foe):
 			best = p
 	return best
@@ -709,6 +770,8 @@ func _duel(dt: float) -> void:
 			if clock < LandingFlight.REJOIN:
 				continue                 # 它脫離了，沒人可打；之後長機來咬這架渡鴉
 			spit = spits[0]
+		if not spit.up_there():          # 被打下來了
+			continue
 		var chasing: bool = DUELS[i][2] or spit == spits[0]
 		var hunter := spit if chasing else raven
 		var hunted := raven if chasing else spit
@@ -743,8 +806,12 @@ func _drop_wings(dt: float) -> void:
 		w[1] = ((w[1] as Vector3) + Vector3.DOWN * G * dt) * exp(-dt * 0.5)
 		wing.global_position += w[1] * dt
 		wing.rotate_object_local(Vector3(0.3, 0.2, 1.0).normalized(), TORN * dt)
-		if wing.global_position.y < 0.0:
-			Impact.water(landing.battle.fx, wing.global_position, 2.0)
+		var ground := Gfx.height(wing.global_position.x, wing.global_position.z)
+		if wing.global_position.y < maxf(0.0, ground):
+			if ground > 0.0:
+				landing.battle.fx.splinter(wing.global_position, 10, Color(0.3, 0.31, 0.29), 7.0, 0.5)
+			else:
+				Impact.water(landing.battle.fx, wing.global_position, 2.0)
 			wing.queue_free()
 			_loose.erase(w)
 

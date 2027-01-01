@@ -46,6 +46,18 @@ func struck(from: Vector3, to: Vector3) -> Array:
 				out = [key, at]
 	return out
 
+## 離這個點（飛機的座標）最近的部位
+func nearest(at: Vector3) -> String:
+	var best := "hull"
+	var far := INF
+	for key: String in boxes:
+		for box: AABB in boxes[key]:
+			var d := at.distance_to(at.clamp(box.position, box.end))
+			if d < far and not (key in lost):
+				far = d
+				best = key
+	return best
+
 ## 受傷。回傳是不是剛好把這個部位打壞
 func hurt(key: String, dmg: float) -> bool:
 	taken += 1
