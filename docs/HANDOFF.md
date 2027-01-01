@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.180.0（Godot 版，2027-01-01）。版本號＝100＋GitHub Actions「Android APK」的打包次數，自動產生，不用手改；這一版的內容見 `更新說明.txt` 最上面一段
+- 版本：v0.181.0（Godot 版，2027-01-01）。版本號＝100＋GitHub Actions「Android APK」的打包次數，自動產生，不用手改；這一版的內容見 `更新說明.txt` 最上面一段
 - Godot 版（現在開發的）：網頁 https://ryoushiro0329.github.io/abendrot/abendrot-godot/web/ ；Android APK 與 Windows 版在倉庫的 Releases，合併到 `main` 就自動打包
 - 舊網頁版（three.js，連線合作只有這版有）：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
@@ -18,6 +18,7 @@
 - **D-012（車體裝甲用各自的值，主人 2026-12-23 同意）**：敵方車體正面＝單位資料裡的裝甲值，側面六成、頂面四成、背面三成五（`abendrot-godot/scripts/battle/combat.gd` 的 `own_armor`）。取代沿襲舊版的通用表（一律 75／45／25／30）。主人還沒實際打過，難度若不對（尤其虎式正面只剩 15° 穿得過）再調比例；`--oldarmor` 可切回比較。
 
 ## 4. 待辦
+- **T-040（電腦版操作：滑鼠直接轉視角、左右鍵左右手、按鍵地圖、第一次開音量 50%）**：第 181 版上線，待主人的朋友實機驗收。規則見 `docs/DESIGN.md`「操作（電腦）」。要試的：靈敏度「中」合不合適、音量夠不夠小。
 - **T-032（雲端存檔自動同步）**：第 179 版上線，待主人實機驗收（手機登入 Google 後，換一台或用網頁版看進度會不會自己接上）。規則見 `docs/DESIGN.md`「雲端存檔」，做法見 `docs/GODOT_PORT.md` 最後一條。
   - 正式 Firebase 已實測（Android 那一套全過；網頁版的同步、讀寫全過）。測試時限設太短，留下一個沒刪掉的匿名測試帳號（UID `ES8SpGyBrfX1zoJh7XJB9W7v1EF2`）和它的存檔文件，只能由主人在 Firebase 主控台刪，不刪也不影響遊戲。
   - Windows 版沒有雲端：要主人在 Google Cloud 登記「電腦版應用程式」用戶端才能做，主人還沒決定。

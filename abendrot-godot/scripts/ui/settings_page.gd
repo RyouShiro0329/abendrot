@@ -7,6 +7,7 @@ extends RefCounted
 
 var m: CssPage
 var in_battle := false
+var keys := KeymapPage.new(self)      # 電腦的自訂按鍵，開著時蓋掉整頁（ui/keymap_page.gd）
 var notice := ""                 # 下一次重排時標題旁邊要提示的訊息
 
 func _init(host: CssPage, battle := false) -> void:
@@ -15,6 +16,9 @@ func _init(host: CssPage, battle := false) -> void:
 
 ## 整頁（選單）
 func build() -> void:
+	if keys.open:
+		keys.build()
+		return
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.35)
 	m._put(dim, 0, 0, m._s.x, m._s.y)
@@ -41,6 +45,9 @@ func build() -> void:
 
 ## 只佔右邊的面板（戰場）
 func build_side() -> void:
+	if keys.open:
+		keys.build()
+		return
 	var gap := m.P(9)
 	var x := m._s.x * 0.42
 	var w := m._s.x - x - gap
@@ -78,7 +85,8 @@ func _tag(text: String, x: float, y: float) -> void:
 	m._put(tag, x + m.P(4), y + m.P(1), m._tw(text, 13.2) + m.P(8), m.P(20))
 
 func _reset() -> void:
-	Game.settings = Game.DEFAULTS.duplicate(true)
+	Game.settings = Game.defaults()
+	Keymap.apply()
 	Sound.i.apply_settings()
 	Game.save_settings()
 	notice = "已還原預設"
@@ -108,6 +116,10 @@ func _rows(col: VBoxContainer) -> void:
 	_set_choice(col, "音樂音量", "標題、基地與戰場的背景音樂。實際大小還會乘上「音量」。", Game.MUSIC_LEVELS, "mus")
 	_set_head(col, "hand", "操作")
 	_set_choice(col, "自動鎖定", "開＝一定範圍內的敵人自動鎖定、目標被擊毀自動換下一個；隨時可按「解鎖」關掉。關＝出擊時預設不鎖定，要自己按或點敵人。", [[true, "開"], [false, "關"]], "lk")
+	if not TouchControls.touch_device():
+		_set_row(col, "自訂按鍵", "鍵盤與滑鼠的哪一顆鍵做什麼，在按鍵地圖上自己綁。", [[false, "打開按鍵地圖", keys.show]])
+		_set_choice(col, "滑鼠視角", "直接轉＝滑鼠一動就轉視角，左鍵左臂、右鍵右臂；要點畫面上的東西時，按住「叫出游標」的鍵（預設是 Esc 下面那顆 `）。按住拖曳＝照舊，按著左鍵拖才轉。", [[true, "直接轉"], [false, "按住拖曳"]], "mlook")
+		_set_choice(col, "滑鼠靈敏度", "直接轉視角時轉得多快。瞄準鏡裡會照倍率自動變慢。", [[0.5, "很慢"], [0.75, "慢"], [1.0, "中"], [1.5, "快"], [2.0, "很快"]], "msens")
 	_set_choice(col, "按鈕滑動轉鏡頭", "開＝按住按鍵拖曳時也能轉動畫面視角（開火鍵原本就可拖曳瞄準）。關＝只有滑動畫面空白處才轉鏡頭。", [[false, "關"], [true, "開"]], "btn_look")
 	_set_choice(col, "按鍵配置", "戰場按鍵的擺法。三指：左臂鍵移到左上、小地圖下移；四指：再把右臂鍵移到右上；左撇子：左右對調；自訂：自己拖曳。", HudLayout.LAYOUTS, "layout")
 	var edits := []

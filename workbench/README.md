@@ -41,7 +41,7 @@
 1. 候選剪好放 `cand/`（只用 CC0，出處寫進 `SOURCES.md`）。
 2. `sounds.json` 那一項加 `cand`，`rev` 加一（`rev` 變了就會重新排到「等您選」，上一輪選的留在紀錄裡）。
 3. 場面沒變就不用重錄；要重錄時先在專案的**副本**放 `override.cfg`（視窗 800×360，不要放進正式專案），再跑：
-   `POP=hedge,wall OUT=錄影資料夾 godot --write-movie 錄影資料夾/b.avi --fixed-fps 30 --path 專案 -s workbench/tools/record.gd -- --norotate --battle --seed=3 --nocine --grace=999 --allopt --calm > 錄影資料夾/b.log`
+   `POP=hedge,wall OUT=錄影資料夾 godot --write-movie 錄影資料夾/b.avi --fixed-fps 30 --path 專案 -s workbench/tools/record.gd -- --norotate --battle --seed=3 --nocine --grace=999 --allopt --calm --vol=1 > 錄影資料夾/b.log`
 4. `python3 -I workbench/tools/pack.py 錄影資料夾 聲音資料夾`（需要 `numpy`、`scipy`）。只重錄幾段時，先把線上的 `data.json` 放進聲音資料夾，沒重錄的項目就照原本的沿用，更新頁面時只換有變的檔案。
 5. `node workbench/tools/page.mjs 模型資料夾 聲音資料夾 網頁資料夾`，再 `node workbench/tools/check.mjs 網頁資料夾`，全部通過才更新頁面。
 

@@ -4,7 +4,8 @@
 
 | 版本 | 日期 | commit | 說明 |
 |---|---|---|---|
-| v0.180.0 | 2027-01-01 | 見 main | 前進基地整個重做（`assets/maps/hq.scn`、`tools/blender/hq*.py`、`scripts/ui/hangar_base.gd`），地勤五種人用八方向 2D、會動（`world/people.gd` 的 `beats`）；座機、塗裝、三號的半成品沒有放進來 |
+| v0.181.0 | 2027-01-01 | 見 main | 電腦版操作：滑鼠直接轉視角（`input/mouse_look.gd`）、左右鍵左右手、按鍵地圖（`input/keymap.gd`、`ui/keymap_page.gd`、`ui/key_board.gd`）、第一次開音量 50%（`game.gd` 的 `defaults()`）；修正 Esc 關掉設定又打開；新測試 `keymap.gd` |
+| v0.180.0 | 2027-01-01 | `11b31c1` | 前進基地整個重做（`assets/maps/hq.scn`、`tools/blender/hq*.py`、`scripts/ui/hangar_base.gd`），地勤五種人用八方向 2D、會動（`world/people.gd` 的 `beats`）；座機、塗裝、三號的半成品沒有放進來 |
 | v0.179.0 | 2027-01-01 | `ad0bfdc` | 雲端存檔登入後自動同步（`scripts/cloud_sync.gd`、`ui/cloud_ask.gd`）：只有一邊有新進度就直接用，兩邊都有才問；設定頁拿掉上傳、下載，換成「立即同步」 |
 | v0.178.0 | 2027-01-01 | `cc2524b` | 搶灘開場加一段開頭、空戰真的打壞部位才掉（`battle/plane_wounds.gd`、`battle/landing_raid.gd`）、艦砲命中走真正的坍塌；支援機換成 F-6C、B-26B、C-47，各部位分開受損（`battle/support_plane.gd`）；刺蝟改成史實的歌利亞並上地圖六隊（`battle/ai/swarm.gd`）；Hornisse、Dreizack 重做，三叉戟三砲獨立與無人裝填（`units/triple_gun.gd`）；出擊等待縮短（`battle/muster.gd`） |
 | v0.177.0 | 2027-01-01 | `cf4f99f` | 友軍戰車和座機一樣會被打（`battle/ai/prey.gd` 決定每個敵人打誰）；友軍戰車機槍會開火（`battle/allied_mg.gd`）、會打雜魚、會自己推進打任務目標（`battle/allied_armour.gd`、`battle/allied_route.gd`）；援軍最多三批（`battle/beach_ambience.gd`）；修正搶灘開場後座機受損圖不見（`ui/damage_view.gd`）；修正 PaK 40 換陣地後有些方向不開火（`battle/ai/gunnery.gd`）、油庫落石聲偏早（`audio/ruin_sound.gd`）、百科第一次翻開一律變線描（`ui/book/book_page.gd`） |

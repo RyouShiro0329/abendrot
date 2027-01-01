@@ -165,6 +165,17 @@ func look(delta: Vector2) -> void:
 	sky.drag(delta.y)
 	pitch_off = clampf(pitch_off + delta.y * 0.004, -1.6, 0.6)
 
+## 電腦：滑鼠一動就轉視角（input/mouse_look.gd）。左右與上下一樣快；比手指拖曳慢很多，滑鼠走的距離長
+const MOUSE_TURN := 0.0022       # 靈敏度「中」，滑鼠走一點轉幾弧度（約 0.13 度）
+func mouse_look(delta: Vector2) -> void:
+	var turn := delta * MOUSE_TURN * _sens()
+	orbit -= turn.x
+	if free:
+		free_pitch = clampf(free_pitch - turn.y, -0.7, 1.1)
+		return
+	sky.drag(turn.y / 0.004)
+	pitch_off = clampf(pitch_off + turn.y, -1.6, 0.6)
+
 ## 電腦的滾輪：一格一格。拉近到底再滾一格進瞄準鏡，鏡裡滾輪換倍率，縮到最小再滾一格退出（不用像兩指那樣多拉一段）
 func wheel(ratio: float) -> void:
 	if scope:

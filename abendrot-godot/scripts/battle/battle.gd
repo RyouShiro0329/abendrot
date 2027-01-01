@@ -29,6 +29,7 @@ var engine_fire := EngineFire.new()
 var mines := Mines.new()
 var beach := BeachFire.new()
 var hud := Hud.new()
+var mouse := MouseLook.new()        # 電腦的滑鼠視角
 var mission := Mission.new()
 var _clock := 0.0
 var _mission_tick := 0.0
@@ -104,6 +105,7 @@ func _ready() -> void:
 	rig.zoom = DevArgs.number("zoom", 1.0)
 	add_child(rig)
 	controls.looked.connect(rig.look)
+	controls.mouse_looked.connect(rig.mouse_look)
 
 	combat.fx = fx
 	combat.map = map
@@ -196,6 +198,9 @@ func _ready() -> void:
 	mission.setup((map.info.get("ms", [{}]) as Array)[0])
 	mission.refresh(combat.units, ai, true)
 	controls.button_up.connect(_on_button)
+	mouse.battle = self
+	controls.mouse = mouse
+	add_child(mouse)
 	armour.battle = self
 	ai.armour = armour
 	add_child(armour)
