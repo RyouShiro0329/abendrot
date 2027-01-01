@@ -107,7 +107,7 @@ const OUT=`layout(location=0) out vec4 oC;layout(location=1) out vec4 oI;
 varying vec3 vC,vW,vN,vL,vLN;varying vec2 vI;uniform float uObj,uFlag,uHit,uBurn;
 `;
 // 座機的漆面，和 Godot 版 shaders/unit.gdshader 的 worn_paint 同一份（只有工作台用：mat 的 defines 給 COAT、頂點給 aEdge）
-const WORN=`uniform float uCoat;varying vec2 vEdge;
+const WORN=`uniform float uCoat;uniform vec4 uCamo;varying vec2 vEdge;
 vec3 worn_paint(vec3 c, vec3 at, vec3 ln, vec2 uv, float k, bool black, vec2 edge, out vec2 steel) {
 	steel = vec2(0.);
 	float big = ns(at * 1.9 + 3.), mid = ns(at * 5.7), fine = ns(at * 15. + 9.);
@@ -155,7 +155,7 @@ vec2 uv=a.x>a.y&&a.x>a.z?vL.zy:a.y>a.z?vL.xz:vL.xy;
 float k=vI.y,g=ns(vL*2.6+vI.x),g2=ns(vL*9.+3.);
 if(k<3.5&&k>2.5){oC=vec4(c*1.15,1.);oI=vec4(vI.x/255.,uObj/255.,uFlag,1.);return;}
 #ifdef COAT
-{vec2 st=vec2(0.),ed=vec2(vEdge.x*mix(1.,.55,smoothstep(.02,.05,length(fwidth(vW)))),vEdge.y);if(uCoat>2.5)c*=(.93+.14*g)*(1.-(k>6.5?.16:0.)*smoothstep(.56,.85,ns(vec3(uv.x*6.,uv.y*.8,vI.x))));else c=worn_paint(c,vL,vLN,uv,k,uCoat<1.5,ed,st);      // 3＝第 182 版的黑漆，只有比對舊版時用
+{vec2 st=vec2(0.),ed=vec2(vEdge.x*mix(1.,.55,smoothstep(.02,.05,length(fwidth(vW)))),vEdge.y);if(uCoat>2.5)c*=(.93+.14*g)*(1.-(k>6.5?.16:0.)*smoothstep(.56,.85,ns(vec3(uv.x*6.,uv.y*.8,vI.x))));else {if(uCamo.w>0.&&((k>.5&&k<1.5)||k>6.5))c=mix(c,min(c,uCamo.rgb*(.42+.58*vEdge.y)),uCamo.w*smoothstep(.49,.53,ns(vL*vec3(2.6,1.9,2.6)+41.)*.7+ns(vL*7.5+7.)*.3));c=worn_paint(c,vL,vLN,uv,k,uCoat<1.5,ed,st);}      // 3＝第 182 版的黑漆，只有比對舊版時用
 vec3 V=normalize(cameraPosition-vW);float sh=shadow(vW+n*.07),d=dot(n,uSun);vec3 b=c;
 if(uCoat<1.5||uCoat>2.5){bool was=uCoat>2.5;float L=.27+.13*n.y+.6*max(d,0.)*sh;L+=(bayer()-.5)*.17*uDith;L=floor(L*6.+.5)/6.;c=L<.5?mix(b*(was?vec3(.40,.41,.48):vec3(.34,.34,.37)),b,clamp(L/.5,0.,1.)):mix(b,b*1.5+(was?vec3(.016,.022,.034):vec3(.034,.032,.022)),clamp((L-.5)/.4,0.,1.));}
 else c=shade(b,n,vW);

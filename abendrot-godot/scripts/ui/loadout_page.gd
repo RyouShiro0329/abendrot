@@ -168,10 +168,10 @@ func _line_item(on: bool, h: float, go: Callable) -> Button:
 ## 縮圖格：有外型的放模型縮圖，沒有的放圖示。dim＝還不能用
 func _thumb(key: String, id: String, parent: Control, x: float, y: float, w: float, h: float, dim: bool) -> void:
 	var box := m._box("cell", x, y, w, h, parent)
-	if key == "paint":               # 塗裝：直接畫車身、裝甲面、機件、點綴四塊顏色
+	if key == "paint":               # 塗裝：直接畫車身、裝甲板、斑塊（深色）、標線四塊顏色
 		var p := Paints.pal(id)
 		var x0 := 0.06
-		for c: Array in [[0, 0.34], [2, 0.26], [4, 0.12], [6, 0.08], [11 if p.size() > 8 else 6, 0.08]]:
+		for c: Array in [[0, 0.34], [2, 0.26], [3, 0.14], [15, 0.14]]:
 			m._fill(Color.hex((int(p[c[0]]) << 8) | 0xff), w * x0, h * 0.1, w * float(c[1]), h * 0.8, box)
 			x0 += float(c[1])
 		return

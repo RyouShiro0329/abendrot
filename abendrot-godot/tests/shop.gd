@@ -172,7 +172,7 @@ func _run() -> void:
 		_tap("paint", p.id)
 		_press(_node("Action"))
 		var u := PlayerBuilder.build(Game.loadout.mod)
-		if Game.loadout.mod.paint == p.id and u.data.pal == p.pal and (p.pal as Array).size() == 18 and u.find_children("*", "MeshInstance3D", true, false).all(func(n: Node) -> bool: return not n.has_meta("pal")):
+		if Game.loadout.mod.paint == p.id and u.data.pal == p.pal and (p.pal as Array).size() == 19 and u.find_children("*", "MeshInstance3D", true, false).all(func(n: Node) -> bool: return not n.has_meta("pal")):
 			colors[str(u.data.pal)] = true
 		u.free()
 	var saved: bool = Loadout.saved().mod.paint == Paints.all()[-1].id

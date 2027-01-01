@@ -7,6 +7,7 @@ render_mode cull_back, specular_disabled, ambient_light_disabled;
 uniform vec3 pal[8];          // 這台單位的色票（sRGB 數值）
 uniform float coat = 0.0;     // 座機的塗裝（battle/paints.gd）：1＝黑漆（沒有褐鏽）、2＝野戰漆（有鏽）；兩種都是消光金屬漆：凹處積垢、直向雨痕、朝上積灰、稜邊磨到露出鋼。0＝其他單位
 uniform float dash = 0.0;     // 1＝四肢畫上虛線識別帶（材質種類 8 的那些片）；0＝不畫
+uniform float camo = 0.0;     // 迷彩斑塊多濃：深色的斑塊用 pal[3]，只畫在裝甲板和車殼上，比斑塊還深的零件不變
 uniform vec3 trim[8];         // 有塗裝的座機：黃銅、燈、玻璃、發光、青、銅管、帆布的顏色，最後一個是標線（色鍵 x 的平面標記）
 uniform float hit = 0.0;      // 中彈閃白
 uniform float burn = 0.0;     // 燒焦程度
@@ -107,6 +108,7 @@ void fragment() {
 	else if (coat > .5) {
 		vec2 steel;
 		vec2 edge = vec2(v_edge.x * mix(1., .55, smoothstep(.02, .05, length(fwidth(v_wp)))), v_edge.y);      // 遠看用的簡化模型，稜邊的磨損會攤到整片板子上，所以一個像素蓋過一條稜邊時就收掉一些
+		if (camo > 0. && ((k > .5 && k < 1.5) || k > 6.5)) c = mix(c, min(c, pal[3] * (.42 + .58 * v_edge.y)), camo * smoothstep(.49, .53, ns(at * vec3(2.6, 1.9, 2.6) + 41.) * .7 + ns(at * 7.5 + 7.) * .3));
 		c = worn_paint(c, at, v_ln, uv, k, black, edge, steel);
 		f_steel = steel;
 		float soot = max(burn, v_each.y);

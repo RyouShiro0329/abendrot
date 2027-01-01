@@ -22,7 +22,7 @@ function geometry({head, at, buf}, m, pal) {
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), info = new Float32Array(n * 2), nn = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const key = inf[i * 4], wear = inf[i * 4 + 2] >> 4, own = key > 14 && tint; let kind = inf[i * 4 + 2] & 15, c2 = null;
-    const gone = kind === 8 && coat && !pal.dash;                                          // 虛線識別帶：只有純黑有
+    const gone = kind === 8 && coat && !pal.dash;                                          // 虛線識別帶：有些塗裝才有
     if (kind === 8) { kind = gone || !coat ? 7 : 0; if (coat) c2 = pal[15]; } else if (coat && coat < 3 && key === 6 && kind === 0) c2 = pal[15];
     edge[i * 2] = wear / 15; edge[i * 2 + 1] = inf[i * 4 + 3] / 255;
     const c = c2 || (own ? [tint[i * 4] / 255, tint[i * 4 + 1] / 255, tint[i * 4 + 2] / 255] : pal[key] || FIX[key - 8] || (key < 8 ? pal[0] : FIX[0]));
@@ -38,8 +38,9 @@ function geometry({head, at, buf}, m, pal) {
   g.computeBoundingSphere();
   return g;
 }
-/* 色票：座機的有 18 個，前 16 個是顏色，第 17 個是哪一種漆面、第 18 個是要不要虛線識別帶（同 scripts/battle/paints.gd） */
-const palette = p => Object.assign(p.slice(0, 16).map(rgb), p.length > 16 ? {coat: p[16], dash: p[17]} : p.length > 8 ? {coat: 3} : {});
+/* 色票：座機的有 19 個，前 16 個是顏色，接著是哪一種漆面、要不要虛線識別帶、迷彩斑塊多濃（0～100）（同 scripts/battle/paints.gd） */
+const palette = p => Object.assign(p.slice(0, 16).map(rgb), p.length > 16 ? {coat: p[16], dash: p[17], camo: (p[18] || 0) / 100} : p.length > 8 ? {coat: 3} : {});
+const camo = p => p.camo ? new T.Vector4(...p[3], p.camo) : new T.Vector4(0, 0, 0, 0);      // 迷彩斑塊用 pal 的 d 色
 const setT = (m, t, o = 0) => m.set(t[o], t[o + 3], t[o + 6], t[o + 9], t[o + 1], t[o + 4], t[o + 7], t[o + 10], t[o + 2], t[o + 5], t[o + 8], t[o + 11], 0, 0, 0, 1);
 
 const reach = (t, d) => { let i = 1; while (i < t.length - 1 && d > t[i][0]) i++; const [a, b] = t.length > 1 ? [t[i - 1], t[i]] : [t[0], t[0]]; return b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (d - a[0]) / (b[0] - a[0]))); };      // 同 scripts/units/gun_slide.gd
@@ -54,7 +55,7 @@ class Model {
       if (n.m < 0) o = new T.Object3D();
       else {
         const gk = n.m + '/' + n.c; if (!geos.has(gk)) geos.set(gk, geometry(data, n.m, pals[n.c]));
-        if (!this.mats.has(n.k)) { const c = pals[n.c].coat, m = mat(obj, 0, c ? {COAT: ''} : {}); m.uniforms.uCoat = {value: c || 0}; this.mats.set(n.k, m); }
+        if (!this.mats.has(n.k)) { const c = pals[n.c].coat, m = mat(obj, 0, c ? {COAT: ''} : {}); m.uniforms.uCoat = {value: c || 0}; m.uniforms.uCamo = {value: camo(pals[n.c])}; this.mats.set(n.k, m); }
         o = new T.Mesh(geos.get(gk), this.mats.get(n.k)); o.layers.enable(1); o.userData = {i, k: n.k, model: this}; this.meshes.push(o);
       }
       o.matrixAutoUpdate = false; setT(o.matrix, n.t); return o;
@@ -81,7 +82,7 @@ class Model {
   /* 換塗裝：顏色寫在頂點上，重做每個網格的顏色 */
   paint(pal) {
     const p = palette(pal), was = this.geos, geos = new Map();
-    for (const o of this.meshes) { const n = this.head.nodes[o.userData.i], k = n.m + '/' + n.c; if (!geos.has(k)) geos.set(k, geometry(this.data, n.m, p)); o.geometry = geos.get(k); o.material.uniforms.uCoat.value = p.coat; }
+    for (const o of this.meshes) { const n = this.head.nodes[o.userData.i], k = n.m + '/' + n.c; if (!geos.has(k)) geos.set(k, geometry(this.data, n.m, p)); o.geometry = geos.get(k); o.material.uniforms.uCoat.value = p.coat; o.material.uniforms.uCamo.value = camo(p); }
     was.forEach(g => g.dispose()); this.geos = geos;
   }
   free() { this.geos.forEach(g => g.dispose()); this.mats.forEach(m => m.dispose()); }

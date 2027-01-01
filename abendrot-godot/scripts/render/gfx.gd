@@ -46,6 +46,7 @@ static func surface_material(pal: Array) -> ShaderMaterial:
 		m.set_shader_parameter("trim", colors(pal.slice(8, 16)))
 		m.set_shader_parameter("coat", float(pal[16]))
 		m.set_shader_parameter("dash", float(pal[17]))
+		m.set_shader_parameter("camo", float(pal[18]) / 100.0)
 	m.set_shader_parameter("hit", 0.0)
 	m.set_shader_parameter("burn", 0.0)
 	return m
