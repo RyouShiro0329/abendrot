@@ -18,7 +18,7 @@ const ROLLS := {
 	"fallbeil": ["斷頭台", TRACK, {"h_trk": 14}],
 	"grabwaechter": ["守墓人", TRACK, {"t_trk": 11}],
 	"grabwaechter_ausf_r": ["守墓人 R 型", TRACK, {"t_trk": 11}],
-	"igel": ["刺蝟（自爆車）", TRACK, {"z_whlL": 8, "z_whlR": 8}],
+	"igel": ["刺蝟（自爆車）", TRACK, {"z_whlL": 9, "z_whlR": 9}],
 	"mob_fm": ["擺渡人", TRACK, {"fm_trkL": 6, "fm_trkR": 6}],
 	"mob_gf": ["墓穴", TRACK, {"gf_trkL": 8, "gf_trkR": 8}],
 	"mob_gh": ["墳丘", TRACK, {"gh_trkL": 17, "gh_trkR": 17}],
