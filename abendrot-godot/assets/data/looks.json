@@ -21,7 +21,7 @@
 "hyd/seal": {"add": [{"on": "hull.1", "mesh": "pf_hyd_seal_pel"}, {"on": "legL.1", "mesh": "pf_hyd_seal_up"}, {"on": "legL.0", "mesh": "pf_hyd_seal_lo"}, {"on": "legR.1", "mesh": "pf_hyd_seal_up"}, {"on": "legR.0", "mesh": "pf_hyd_seal_lo"}]},
 "hyd/quiet": {"add": [{"on": "hull.1", "mesh": "pf_hyd_quiet"}]},
 "hyd/field_uk": {"add": [{"on": "hull.1", "mesh": "pf_hyd_uk_pel"}, {"on": "legL.0", "mesh": "pf_hyd_uk_lo"}, {"on": "legR.0", "mesh": "pf_hyd_uk_lo"}]},
-"hyd/field_jp": {"add": [{"on": "hull.1", "mesh": "pf_hyd_jp_pel"}, {"on": "legL.0", "mesh": "pf_hyd_jp_lo"}, {"on": "legR.0", "mesh": "pf_hyd_jp_lo"}]},
+"hyd/field_jp": {"add": [{"on": "hull.1", "mesh": "pf_hyd_jp_pel"}, {"on": "legL.1", "mesh": "pf_hyd_jp_up"}, {"on": "legR.1", "mesh": "pf_hyd_jp_up"}, {"on": "legL.0", "mesh": "pf_hyd_jp_lo"}, {"on": "legR.0", "mesh": "pf_hyd_jp_lo"}]},
 "hyd/field_it": {"add": [{"on": "hull.1", "mesh": "pf_hyd_it_pel"}]},
 "hyd/field_cz": {"add": [{"on": "hull.1", "mesh": "pf_hyd_cz_pel"}, {"on": "legL.0", "mesh": "pf_hyd_cz_lo"}, {"on": "legR.0", "mesh": "pf_hyd_cz_lo"}]},
 "sup/smoke": {"add": [{"on": "hull", "mesh": "pf_sup_smoke"}]},
@@ -40,5 +40,5 @@
 "kit/se": {"add": [{"on": "hull", "mesh": "pf_kit_se_hull"}, {"on": "hull.1", "mesh": "pf_kit_se_pel"}]},
 "kit/jp": {"add": [{"on": "hull", "mesh": "pf_kit_jp_hull"}, {"on": "hull.1", "mesh": "pf_kit_jp_pel"}]},
 "kit/it": {"add": [{"on": "hull", "mesh": "pf_kit_it_hull"}, {"on": "hull.1", "mesh": "pf_kit_it_pel"}]},
-"kit/cz": {"add": [{"on": "hull", "mesh": "pf_kit_cz_hull"}, {"on": "legL.2", "mesh": "pf_kit_cz_ft"}, {"on": "legR.2", "mesh": "pf_kit_cz_ft"}]}
+"kit/cz": {"add": [{"on": "hull", "mesh": "pf_kit_cz_hull"}, {"on": "hull.1", "mesh": "pf_kit_cz_pel"}, {"on": "legL.2", "mesh": "pf_kit_cz_ft"}, {"on": "legR.2", "mesh": "pf_kit_cz_ft"}]}
 }
