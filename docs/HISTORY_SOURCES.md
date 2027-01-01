@@ -16,6 +16,7 @@
 | 雪曼 M4A1（75） | 登陸日早期小艙門車體；車長 230 吋、車寬 103 吋、火線高 88 吋、離地 17 吋、每側履帶 79 節；裝深涉水進排氣筒上岸 | `tools/blender/sherman.py` 檔頭 | https://afvdatabase.com/usa/m4sherman.html 　https://www.the-blueprints.com/ （三面圖 38690、9103、47624）　https://worldwarphotos.info/gallery/usa/tanks/sherman/tanks-and-other-equipment-loaded-in-a-lct-ready-for-the-invasion-of-france |
 | 邱吉爾 Mk VII | 長 7.44、寬 3.45、高約 2.74 公尺；每側履帶 72 節、路輪 11 個；履帶護板分三段可拆。登陸日上岸的例子：皇家裝甲兵團第 141 團的鱷魚式（同一種底盤）在黃金灘 | `tools/blender/churchill.py` 檔頭 | https://en.wikipedia.org/wiki/Churchill_tank 　https://www.historyofwar.org/ 　AFV Weapons Profile 01（archive.org）　加拿大檔案館 MIKAN 5514351 　https://www.normandywarguide.com/articles/141st-rac-normandy-june-1944 |
 | Igel（Sd.Kfz. 303b「歌利亞」V 型） | 1.69 × 0.91 × 0.62 公尺、裝藥 100 公斤、雙缸汽油引擎；側面輪位照側視圖量，寬度分配照照片估（沒找到正面、俯視圖）；接管後只多感測鏡、短天線、尾艙封板 | `abendrot-game/igel.py` 檔頭 | https://en.valka.cz/topic/view/10468 　https://the-blueprints.com/blueprints/tanks/ww2-tanks-germany-2/14734/view/sdkfz_303_ausfb_goliath 　https://www.thearmorylife.com/goliath-tracked-mine/ 　https://www.historyofwar.org/Pictures/pictures_goliath_sdkfz_303_left.html |
+| 訃報使（Panzer III Ausf. M，三號戰車 M 型） | 車長 5.52～5.56（不含砲管）、寬 2.95、高 2.50 公尺，含砲管 6.41；5 cm KwK 39 L/60，俯仰 -10～+20 度；每側 6 對路輪、3 個托帶輪，履帶寬 40 公分、節距 12 公分；位置照 L 型四面圖與 M 型側面圖量；主動輪齒數、引擎艙內部配置是估的；接管後的改造（砲塔後壁切開接裝填尾艙、砲塔內的推彈機與射控機櫃、圓頂感測罩、遙控機槍、維修機械臂、補給面板等）是虛構，各接手哪件事寫在檔頭；尾艙的彈鼓配置參考 AMX-13（左右各六發，共 12 發） | `abendrot-game/pz3.py` 檔頭 | https://tankmuseum.org/tank-nuts/tank-collection/amx-13 　https://wiki.warthunder.com/AMX-13 　https://www.historyofwar.org/articles/weapons_panzer_III_ausf_M.html 　https://www.quartermastersection.com/german/afvs/444/PzIIIAsufM 　https://www.oocities.org/pentagon/2833/heer/tank/pziii/pziiidata.html 　https://www.the-blueprints.com/blueprints/tanks/ww2-tanks-germany-1/35148/ 　https://worldwarphotos.info/gallery/germany/tanks-2-3/panzer-3-tank/panzer-iii-ausf-m-russia |
 | 噴火 Mk IXC | 翼展 11.23、長 9.47 公尺；四葉槳 3.27 公尺；登陸日條紋單發機每條 18 吋、白黑白黑白；C 翼武裝：每邊一門 20 公釐機砲、兩挺 .303 機槍（空戰開火特效照這個做，`scripts/battle/landing_raid.gd`） | `tools/blender/spitfire.py` 檔頭 | https://en.wikipedia.org/wiki/Supermarine_Spitfire_(late_Merlin-powered_variants) 　https://airpages.ru/eng/uk/spitf9.shtml 　https://en.wikipedia.org/wiki/Invasion_stripes |
 | 防空氣球（美軍極低空型） | 長約 10.7 公尺、灌氫三千立方呎出頭；第 320 防空氣球營在奧馬哈 | `tools/blender/balloon.py` 檔頭 | https://airandspace.si.edu/stories/editorial/how-black-battalion-protected-d-day-troops-barrage-balloons 　https://www.army.mil/article/119639/ |
 | 遠方船團 | 攻擊運輸艦貝菲爾德號（APA-33）、戰車登陸艦 LST(2)、巡洋艦貝爾法斯特號 | `tools/blender/convoy.py` 檔頭（網址也在那裡） | https://en.wikipedia.org/wiki/Bayfield-class_attack_transport 　https://en.wikipedia.org/wiki/LST_Mk.2 　https://en.wikipedia.org/wiki/HMS_Belfast 　https://www.rmg.co.uk/collections/objects/rmgc-object-50686 |
@@ -65,7 +66,38 @@
 | 邱吉爾 Mk VII | 89,600 磅＝40.6 公噸；7.44 × 3.45 × 2.74 公尺；20 公里；5 人；裝甲 25～152 公釐 | https://www.historyofwar.org/articles/weapons_churchill_VII.html |
 | 噴火 Mk IX | 翼展 11.23、長 9.47 公尺；25,000 呎高度 657 公里；最大起飛 4,309 公斤 | https://airpages.ru/eng/uk/spitf9.shtml |
 
+座機草模（`me_b1.py`～`me_b3.py`）是虛構的機器，只借用下面這些實物的做法和數字：
+
+| 借用的實物 | 用到什麼 | 出處 |
+|---|---|---|
+| M26 潘興 | 41.9 公噸、接地壓力 12.5 psi（約 86 kPa）：和座機同重量級，拿來當腳掌大小的標準；鑄鋼砲塔 | https://afvdatabase.com/usa/m26pershing.html |
+| M10 驅逐戰車 | 前上裝甲傾 55 度、側面 38 度；砲塔後面的鴨嘴形配重 | https://en.wikipedia.org/wiki/M10_tank_destroyer |
+| M18 驅逐戰車 | 約 17 公噸、扭力桿、公路時速 89 公里 | https://en.wikipedia.org/wiki/M18_Hellcat |
+| 蒸汽挖土機 | 迴轉平台、機房、桁架與鋼索滑輪 | https://en.wikipedia.org/wiki/Steam_shovel |
+| 裝甲推土機 | D7 加裝甲駕駛室（英國第 79 裝甲師） | https://en.wikipedia.org/wiki/Armored_bulldozer |
+| 地面承載力 | 中等密實的砂約 100～300 kPa（只看到 BS 8004 的轉述） | https://environment.uwe.ac.uk/geocal/foundations/founbear.htm |
+
+當時液壓系統的壓力（約 1,000 psi，戰後才普及 3,000 psi）只查到搜尋摘要，要正式引用前先另找來源。
+
 登陸艇、氣球、支援機的數字是模型的尺寸，原型的出處寫在 `boats.py`、`balloon.py`、`mustang.py`、`marauder.py`、`skytrain.py` 檔頭。
+
+## 前進基地（選單背景）
+2027-01-01 查。模型在 `abendrot-godot/tools/blender/hq*.py`，地勤在 `tools/blender/people/hq_*.py`。
+
+| 東西 | 查到的 | 出處 |
+|---|---|---|
+| PSP 跑道板 | 一片 10 呎 × 15 吋（3.05 × 0.38 公尺）、66 磅；一邊鉤一邊槽，錯縫鋪 | https://en.wikipedia.org/wiki/Marston_Mat |
+| 諾曼第前進機場的鋪面 | 方格鋼絲網（SMT）、PSP、塗柏油麻布 | https://www.dday-overlord.com/?p=167799 |
+| Blister 機棚 | 弧形、鋼桁架肋加波浪鋼板，Miskins 1939 年專利 | https://en.wikipedia.org/wiki/Blister_hangar 、https://www.abct.org.uk/airfield-buildings/hangar-types/ |
+| GMC CCKW-353 | 256 × 90 × 117 吋、軸距 164 吋、輪胎 7.50-20 | https://en.wikipedia.org/wiki/GMC_CCKW |
+| M1A1 重型救援車 | 23 呎 5 吋 × 8 呎 3 吋 × 9 呎 9 吋；單臂吊車轉 180 度、兩側外伸腳、兩瓶氧一瓶乙炔 | https://en.wikipedia.org/wiki/Kenworth_10-ton_6x6_heavy_wrecking_truck 、https://www.militarytrader.com/military-vehicles/m1-m1a1-wreckers |
+| B-1 整備架 | 可升降 3～10 呎、承重 500 磅 | https://aviationmiscmanuals.tpub.com/TM-1-1500-204-23-9/css/TM-1-1500-204-23-9_177.htm |
+| 金字塔帳篷 M-1934 | 16 呎見方、11 呎高 | https://a-i-m.forumotion.co.uk/t1327-ref-tent-fire-resistant-pyramidal-m-1934-olive-drab-stock-no-24-t-320 |
+| 偽裝網 | 撐離車身、邊緣拉開釘在地上 | https://lonesentry.com/camouflage_manual/useofnets.html |
+
+**前進基地的地勤**：人字斜紋布（HBT）工作服 1941 年起取代丹寧布，有上衣、褲子、連身服和帽子；保修兵穿的連身服 1943 年改版，同年秋天起布色改成較深的橄欖綠（https://blog.atthefront.com/wwii-army-hbt-uniforms/ 、https://si.edu/object/herringbone-twill-model-1943%3Anmah_1108110 ，只讀到搜尋摘要，月份各家寫的不一樣）。M1 步槍全長 43.6 吋（https://www.nps.gov/Museum/exhibits/eise/Military/WWII_normandy_VEday/EISE15833_MIrifle4.html ，同樣是摘要）。
+
+**查無或取捨**：Blister 各型的確切跨距與高度查不到原始圖，遊戲照大型的量級取跨距 19.8、進深 13.7 公尺，為了放得下座機再墊高 1.5 公尺的矮牆。A-3 型 600 加侖加油拖車只查到型號與年份，發電機拖車、彈藥堆查不到圖，照車輪和人的比例做。整備架的來源是戰後的手冊。
 
 ## 程式讀不到的網站
 2026-12-29～30 用程式開會被擋或頁面已經不在，不要重複嘗試，請換來源或請主人用手機看：hmdb.org、tracesofwar.com（403）；bunkermuseumhanstholm.dk 的三個彈藥庫頁面、history.navy.mil 的幾篇（404）；navweaps.com 的部分頁面、cdvandt.org、panzerworld.com（只給驗證畫面）；tapatalk.com（只看得到搜尋摘要）。

@@ -1,5 +1,5 @@
 // 基地機庫場景（舊版 hq.js 的 hqWorld，用積木拼的機庫、整備架、帳篷、無線電塔、遠山）轉成 Godot 讀的模型資料：data/hq.bin、data/hq.json。
-// 接著跑 godot --headless --path .. -s tools/import_hq.gd 產生 assets/maps/hq.scn。只在舊版基地場景有更新時才跑。
+// 轉出來的是 2026 年的舊場景，已經存成 assets/maps/hq_old.scn（開發參數 --oldhq）。現在的前進基地是 tools/blender/hq.py 做的，import_hq.gd 也改成讀那一份，這支留著查舊版用。
 // 用法：cd abendrot-godot/tools && node bake_hq.mjs
 import fs from 'node:fs';
 import path from 'node:path';

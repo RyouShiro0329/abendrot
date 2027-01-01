@@ -741,3 +741,11 @@
   - `cloud_save.gd`、`cloud_android.gd` 改成 `peek`（看雲端）與 `push`（上傳，帶著剛才看到的內容，雲端變了就不寫）；安靜地做，不佔登入鍵的 `busy`。
   - 第 178 版以前的 App 照舊規則上傳，和新版混用不會壞，只是比較常跳出詢問。
   - 正式的 Firebase 專案實測過（`tests/android-cloud.gd`、`web-cloud.mjs`，主人 2027-01-01 同意）；手機實機未測試。Windows 版沒有雲端：Google 登入要主人在 Google Cloud 另外登記一組「電腦版應用程式」用戶端。
+- **2027-01-01 前進基地（選單背景）整個重做**（主人：「我覺得座機跟基礎基地還有玩家能選擇的配件那些比較需要先處理」）
+  - 模型：`tools/blender/hq.py`（`hq_kit.py` 工具、`hq_hangar.py` 機棚吊車整備台、`hq_yard.py` 車輛物資、`hq_land.py` 遠景與地面遮罩）→ `tools/import_hq.gd` → `assets/maps/hq.scn`。東西併成近、中、遠三個網格，每樣東西的物件編號寫在頂點資訊第一格（15＋編號），`shaders/ident_many.gdshader` 讀它畫外輪廓。編號 1～29 留給座機、30 起是地勤、50 起是樹籬、60 起是基地。
+  - `hq.py` 每次都會檢查：不同東西互相穿過、零件懸空、有沒有東西伸進座機的活動範圍 `KEEP`（各種配備、砲塔左右轉都算進去）、鏡頭到座機之間有沒有東西擋著。改擺設後一定要看到「全部通過」。
+  - 遊戲端：`scripts/ui/hangar_base.gd`（場景、地面、焊光、吊鉤、風向袋、紅燈、地勤）；`hangar_view.gd` 只剩座機和鏡頭。地面的花紋在 `shaders/hq_ground.gdshader`，輪胎痕、油漬、草的分布在 `assets/maps/hq_ground.png`。
+  - 會動的人：`people.json` 多了 `beats`，圖集一格動作接一格往下排（總共最多 8 排），遊戲裡設 `People.beat`。影子也跟著換。
+  - 焊光用全域的 `px_flash`，離開選單時 `_exit_tree` 會關掉；沒關的話戰場一開始會有一點殘光。
+  - 開發參數：`--oldhq` 換回舊場景（`assets/maps/hq_old.scn`，`tools/bake_hq.mjs` 轉的那一份），`--hangart=26`／`78` 從鏡頭擺到最右／最左開始。
+  - 效能（1600×720，一幀合計顏色、影子、編號三次）：舊場景 1.1 萬面、約 94 次繪製；新場景約 21.2 萬面（加座機 23.5 萬），約 95 次繪製。
