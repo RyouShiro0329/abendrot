@@ -9,6 +9,7 @@ extends RefCounted
 
 const IDLE := 1.5                # 霰彈砲停火幾秒後開始補轉輪
 const LEAK := 0.3                # 油瓶被打穿漏掉幾成燃料
+const UNLIT := 0.4               # 噴火器停了這麼久才算熄掉，再噴會先聽到點著的那一下
 const SELF := 6.0                # 自己身上著火，車體每秒扣多少
 
 var pilot: PlayerControl
@@ -18,7 +19,7 @@ var _lit := {}                   # 身上還在燒的單位 → 剩幾秒
 var _tell := {}                  # 單位 → 還沒跳出來的傷害
 var _tell_wait := 0.0
 var _jet := {}                   # 哪一隻手臂 → 火焰已經噴出去幾公尺
-var _roar := 0.0
+var _roar := 0.0                 # 噴火聲的下一段幾時接
 var _stone := 0.0
 
 static func has(kind: String) -> bool:
@@ -86,7 +87,7 @@ func _shotgun(s: PlayerControl.Slot, on: bool, ready: bool, aim: Vector3, dt: fl
 	Gunfire.fire(pilot.fx, m, (aim - m).normalized(), Gunfire.LIGHT)
 	pilot.bloom = minf(3.4, pilot.bloom + 0.6)
 	pilot._noise(3.0)
-	Sound.i.cannon(m, 0.8, true)
+	Sound.i.shotgun(m)
 	s.recoil = 1.0
 	unit.recoil = 0.6
 	pilot.rig.shake = maxf(pilot.rig.shake, 0.24)
@@ -118,10 +119,9 @@ func _flame(s: PlayerControl.Slot, on: bool, ready: bool, aim: Vector3, dt: floa
 	pilot._noise(1.5)
 	pilot.rig.shake = maxf(pilot.rig.shake, 0.04)
 	pilot.fx.light(m + dir * 2.0, 2.2)
-	_roar -= float(w.cd)
-	if _roar <= 0.0:
-		_roar = 0.2
-		Sound.i.play("flame", 0.5, 1.0, m)
+	if combat.clock >= _roar:
+		Sound.i.burner(m, combat.clock - _roar > UNLIT)
+		_roar = combat.clock + 0.2
 	if jet >= end:
 		_burn(hit, m + dir * end, dir)
 
@@ -294,8 +294,7 @@ func _pile(s: PlayerControl.Slot, on: bool, ready: bool, aim: Vector3, dt: float
 	pilot.fx.sparks(at, 18, -dir, 11.0)
 	pilot.fx.jolt(at, 0.35, 25.0)
 	pilot._noise(3.0)
-	Sound.i.cannon(m, 1.1, true)
-	Sound.i.play("slam", 0.6, 1.15, at)
+	Sound.i.ram(m)
 	unit.vel += Vector3(dir.x, 0, dir.z).normalized() * float(w.lunge)      # 往前踏一步，讓鋼樁真的頂到
 	pilot.rig.shake = maxf(pilot.rig.shake, 0.45)
 	pilot._eject(s, Vector3(0.14, 0.14, 0.3), Color(0.85, 0.66, 0.3))

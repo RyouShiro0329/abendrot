@@ -21,6 +21,7 @@ class Weapon:
 	var shots := 0               # 這次展示打了幾發（測試用）
 	var hot := 0.0               # 光束砲還要照多久
 	var far := 0.0               # 座機的噴火器噴多遠（0＝敵方那種）
+	var rack := false            # 座機的多管火箭：聲音和飛彈不同
 	var moves: NodePath          # 開火會動的零件：霰彈砲的轉輪、打樁機的鋼樁
 
 const SWEEP := 2.2               # 光束砲掃幾秒
@@ -59,10 +60,14 @@ func reset() -> void:
 		w.timer = w.first
 		w.shots = 0
 		w.hot = 0.0
+		if w.rack:
+			RocketRack.show(unit, RocketRack.TUBES)
 
 func step(dt: float) -> void:
 	for w in weapons:
 		w.timer -= dt
+		if w.rack and w.shots % RocketRack.TUBES == 0 and w.timer < 1.0 and w.timer + dt >= 1.0:      # 24 支打完，下一輪開打前裝滿
+			RocketRack.show(unit, RocketRack.TUBES)
 		if w.kind == "rail" or w.kind == "beam":
 			_charge(w, dt)
 		if w.timer > 0.0:
@@ -120,13 +125,13 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 			if w.far > 0.0:
 				CloseArms.stream(fx, at, dir, w.far, false, w.gap)
 				if w.left % 5 == 0:
-					Sound.i.play("flame", 0.4, 1.0, at)
+					Sound.i.burner(at, w.left == 0)
 				return
 			for i in 3:
 				fx.fire(at + dir * randf_range(1.0, 9.0) + Vector3(randf_range(-0.4, 0.4), randf_range(-0.3, 0.5), randf_range(-0.4, 0.4)), randf_range(0.5, 1.1))
 		"scatter":                 # 霰彈砲：九顆鋼珠散開，轉輪轉一格
 			Gunfire.fire(fx, at, dir, w.tier)
-			Sound.i.cannon(at, 0.8, true)
+			Sound.i.shotgun(at)
 			unit.recoil = 0.6
 			for i in int(Arsenal.CLOSE.sct.pellets):
 				var k := float(Arsenal.CLOSE.sct.sp)
@@ -136,7 +141,7 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 				drum.create_tween().tween_property(drum, "rotation:z", drum.rotation.z + TAU / 6.0, 0.15)
 		"ram":                     # 打樁機：鋼樁推出去，再慢慢收回來
 			Gunfire.fire(fx, at - dir * 1.4, dir, w.tier)
-			Sound.i.cannon(at, 1.1, true)
+			Sound.i.ram(at)
 			unit.recoil = 1.0
 			var stake := unit.get_node_or_null(w.moves) as Node3D
 			if stake:
@@ -152,8 +157,15 @@ func _shoot(w: Weapon, m: Node3D) -> void:
 			node.position = at
 			_rounds.append({"look": "crate", "t": 0.0, "node": node})
 		"salvo":
+			if w.rack:             # 從還裝著的那一管出去；24 支打完，下一輪重新裝滿
+				var n := RocketRack.TUBES - 1 - w.shots % RocketRack.TUBES
+				at = m.to_global(RocketRack.tube(n))
+				RocketRack.show(unit, n)
 			Gunfire.rocket(fx, at, dir)
-			Sound.i.missile(at)
+			if w.rack:
+				Sound.i.rack(at)
+			else:
+				Sound.i.missile(at)
 			_rounds.append({"look": "rocket", "p": at, "v": dir * 40.0, "t": 0.0, "size": 0.9})
 		"missile":                 # 大型導彈：整枚從架上飛走，架子放下來再裝一枚
 			Gunfire.lob(fx, at, dir, "how")

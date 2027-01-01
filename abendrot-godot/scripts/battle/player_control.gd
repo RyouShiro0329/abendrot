@@ -63,6 +63,7 @@ var _back_home: Part
 var _back_want := false
 var _back_total := 0.0          # 這次裝填或作業一共要幾秒（畫進度用）
 var _back_max := 0
+var _racked := -1                  # 多管火箭的模型現在露出幾支
 var _era := 0
 var _gat_count := 0
 var mod := {}                    # 這次出擊的配備（loadout.mod 的副本；側裙網破了只改這一份）
@@ -901,6 +902,9 @@ func _rack(aim: Vector3, want: bool, dt: float) -> void:
 	var w: Dictionary = Arsenal.RACK
 	var p: Part = unit.parts.get("mrl")
 	var muzzle := unit.get_node_or_null(unit.data.muzR) as Node3D
+	if _racked != back_ammo:                 # 打出去、補彈之後，管裡看得到的火箭跟著變
+		_racked = back_ammo
+		RocketRack.show(unit, back_ammo)
 	if p == null or not _mounted(p) or muzzle == null:
 		_back_salvo = 0
 		return
@@ -921,9 +925,10 @@ func _rack(aim: Vector3, want: bool, dt: float) -> void:
 	_back_tick = float(w.gap)
 	_back_salvo -= 1
 	back_ammo -= 1
-	var tube := back_ammo % 24             # 從哪一管出去：六行四列，左右輪流才不會一直從同一邊冒火
-	var from := muzzle.to_global(Vector3(((tube * 5) % 6 - 2.5) * 0.188, (tube / 6 - 1.5) * 0.182, 0.0))
+	var from := muzzle.to_global(RocketRack.tube(back_ammo % RocketRack.TUBES))
 	var a := randf() * TAU
 	var r := sqrt(randf()) * float(w.wide)
-	rockets.launch(unit, from, _back_at + Vector3(cos(a) * r, 0, sin(a) * r), float(w.up), false, 0.0, 0.0, null, str(w.name))
+	var to := _back_at + Vector3(cos(a) * r, 0, sin(a) * r)
+	to.y = Gfx.height(to.x, to.z)            # 落點算在地上；照瞄準點的高度算，低平的彈道會多飛好幾公尺才落地
+	rockets.launch(unit, from, to, float(w.up), false, 0.0, 0.0, null, str(w.name))
 	rig.shake = maxf(rig.shake, 0.14)

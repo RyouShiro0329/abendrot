@@ -62,6 +62,15 @@ func _put(u: Unit, far: float, turn := 0.0) -> void:
 	me.aim_yaw = 0.0
 	await seconds(0.8)
 
+## 這段時間叫了幾次哪一種聲音（名稱不含第幾段），其他武器的聲音混進來也算出來
+func _heard(kinds: Array) -> Array:
+	return kinds.map(func(k: String) -> int:
+		var n := 0
+		for name: String in Sound.i.played:
+			if name.begins_with(k):
+				n += int(Sound.i.played[name])
+		return n)
+
 func _heal(u: Unit) -> void:
 	for k: String in u.parts:
 		var p: Part = u.parts[k]
@@ -109,7 +118,10 @@ func _shotgun() -> void:
 	var full := float(w.pellets) * float(w.dmg)
 	await _put(foe, 15.0, 0.0)
 	say(s.ammo == 24 and s.drum == 6, "霰彈砲帶 24 發、轉輪 6 發", "%d、%d" % [s.ammo, s.drum])
+	Sound.i.played.clear()
 	var back := await _hold(s, 5.0, foe)      # 五秒剛好把轉輪打空
+	var rang := _heard(["sct", "rf"])
+	say(rang == [6, 0], "霰彈砲打六發響六聲自己的聲音", "霰彈砲 %d、主砲 %d" % rang)
 	say(s.ammo == 18 and s.drum == 0 and s.cooldown > 2.0, "六發打空要重裝", "剩 %d 發、轉輪 %d、還要 %.1f 秒" % [s.ammo, s.drum, s.cooldown])
 	say(back > full * 6.0 * 0.6, "15 公尺打背面：九顆裡大半打穿", "六發共 %d（全中是 %d）" % [roundi(back), roundi(full * 6.0)])
 	await seconds(4.5)
@@ -134,7 +146,10 @@ func _flame() -> void:
 	var s := _slot("flm")
 	await _put(foe, 20.0, PI)
 	var was := s.ammo
+	Sound.i.played.clear()
 	var dmg := await _hold(s, 4.0, foe)
+	var rang := _heard(["flm", "flare", "flame"])
+	say(rang[0] >= 18 and rang[0] <= 21 and rang[1] == 1 and rang[2] == 0, "按住時火聲一段接一段，只有開頭有點著的那一下", "火聲 %d、點火 %d、敵方的火 %d" % rang)
 	var used := was - s.ammo
 	say(used >= 30 and used <= 41, "噴火器每秒用 10 份燃料", "4 秒用 %d 份" % used)
 	say(dmg > 120.0, "正面 115 公釐的裝甲擋不住火", "4 秒共 %d" % roundi(dmg))
@@ -172,8 +187,15 @@ func _rack() -> void:
 	await seconds(1.0)
 	say(pilot.back_ammo == 24, "多管火箭太近不會打，不浪費", "%d" % pilot.back_ammo)
 	await _put(foe, 100.0, PI)
+	for far: float in [-45.0, -30.0, -15.0, 0.0, 12.0]:      # 彈道上的樹先打掉：火箭在半路撞到樹冠就炸了，量不到散布
+		for i: int in bt.map.props_near(foe.pos.x, foe.pos.z + far):
+			var z: Dictionary = bt.map.prop_info[i]
+			if bt.map.props[i] != null and z.has("hp"):
+				bt.combat.hit_prop(i, Vector3(z.x, Gfx.height(z.x, z.z) + 1.2, z.z), 9999.0, true)
+	await seconds(1.0)
 	var fell := []
 	var flying := []
+	Sound.i.played.clear()
 	pilot._back_want = true
 	for i in 30 * 8:
 		_heal(foe)
@@ -184,21 +206,36 @@ func _rack() -> void:
 		for r: Variant in flying.duplicate():
 			if not bt.rockets._shells.has(r):
 				flying.erase(r)
-				fell.append(Vector2(r.p.x - foe.pos.x, r.p.z - foe.pos.z).length())
+				fell.append(Vector2(r.p.x - pilot._back_at.x, r.p.z - pilot._back_at.z).length())
 	say(pilot.back_ammo == 16 and fell.size() == 8, "一次齊射 8 發", "剩 %d、落地 %d" % [pilot.back_ammo, fell.size()])
-	say(fell.max() < 16.0 and fell.max() > 3.0, "落在瞄準點周圍一片", "離目標 %s 公尺" % "、".join(fell.map(func(d: float) -> String: return str(roundi(d)))))
+	say(fell.max() < float(Arsenal.RACK.wide) + 1.5 and fell.max() > 3.0, "落在瞄準點周圍 %d 公尺" % int(Arsenal.RACK.wide), "離瞄準點 %s 公尺" % "、".join(fell.map(func(d: float) -> String: return str(roundi(d)))))
+	await wait(1)
+	var tips: MeshInstance3D = (me.parts.mrl as Part).meshes.filter(func(m: MeshInstance3D) -> bool: return m.has_meta("rockets"))[0]
+	var full := (load("res://assets/models/p_mrr.res") as ArrayMesh).surface_get_array_index_len(0)
+	var seen := (tips.mesh as ArrayMesh).surface_get_array_index_len(0) * 24.0 / full
+	say(is_equal_approx(seen, 16.0) and (tips.get_node("Ident") as MeshInstance3D).mesh == tips.mesh, "打出去幾支，架上就空幾管", "看得到 %.1f 支" % seen)
+	var rang := _heard(["mrl", "msl"])
+	say(rang == [8, 0], "八支響八聲自己的聲音", "多管火箭 %d、飛彈 %d" % rang)
 	say(pilot.back_cooldown > 4.0, "之後要裝填", "%.1f 秒" % pilot.back_cooldown)
 
 ## 放最後：引擎壞了會一直燒，會影響別項的數字
 func _engine() -> void:
 	var s := _slot("sct")
 	await _put(foe, 15.0, 0.0)
-	var shots := 0
-	while (foe.parts.eng as Part).alive and shots < 4:
-		shots += 1
+	var eng: Part = foe.parts.eng
+	var tough := eng.max_hp                  # 一發九顆會散，打中引擎幾顆每次不同，只看一輪會 1～3 發跳來跳去；改打八發算平均，引擎先加厚才不會中途壞掉
+	eng.max_hp *= 50.0
+	var took := []
+	for k in 8:
+		_heal(foe)
+		s.ammo = 24
+		s.drum = 6
 		s.want = 1.0
-		await seconds(1.0)
-	say(shots <= 2 and foe.alive, "從背面兩發內打掉重型戰車的引擎", "%d 發" % shots)
+		await seconds(0.8)
+		took.append(eng.max_hp - eng.hp)
+	var mean := float(took.reduce(func(a: float, b: float) -> float: return a + b)) / took.size()
+	eng.max_hp = tough
+	say(mean * 2.0 >= tough and took.min() > 0.0 and foe.alive, "從背面平均兩發內打掉重型戰車的引擎", "引擎 %d，八發平均各掉 %d（%s）" % [roundi(tough), roundi(mean), "、".join(took.map(func(d: float) -> String: return str(roundi(d))))])
 
 func _pile() -> void:
 	var s := _slot("pil")
@@ -213,12 +250,16 @@ func _pile() -> void:
 		for i in 140:                      # 往前走到頂住
 			me.pos.z += 0.06
 			await wait(1)
+		pilot._salvaged[u] = true          # 打掉之後會從殘骸回收一支樁，這裡只數打出去的
 		var was := s.ammo
 		var hp := u.hull().hp
+		Sound.i.played.clear()
 		s.want = 1.0
 		await wait(3)
+		var rang := _heard(["pil", "slam", "rf"])
+		say(rang == [1, 0, 0], "打樁機響自己的聲音（%s）" % q[1], "打樁 %d、鋼板 %d、主砲 %d" % rang)
 		say(s.barrel.position.z > 1.0, "鋼樁推出去（%s）" % q[1], "%.2f 公尺" % s.barrel.position.z)
 		await seconds(0.5)
-		say((s.ammo == was - 1 and hp - u.hull().hp > float(q[2])) if u != bunker else not u.alive, "貼身一樁%s%s" % ["打穿" if u != bunker else "打掉機槍，解決", q[1]], "車體掉 %d，相距 %.1f 公尺" % [roundi(hp - u.hull().hp), u.pos.distance_to(me.pos)])
+		say(s.ammo == was - 1 and (hp - u.hull().hp > float(q[2]) if u != bunker else not u.alive), "貼身一樁%s%s" % ["打穿" if u != bunker else "打掉機槍，解決", q[1]], "車體 %d 掉 %d%s，相距 %.1f 公尺，樁 %d→%d" % [roundi(hp), roundi(hp - u.hull().hp), "" if u.alive else "，擊毀", u.pos.distance_to(me.pos), was, s.ammo])
 		await seconds(1.5)
 		say(absf(s.barrel.position.z) < 0.01, "鋼樁收回來", "%.2f" % s.barrel.position.z)

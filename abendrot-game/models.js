@@ -123,7 +123,8 @@ export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='st
   if(R)b.box(.3,.22,.04,0,.05,.32,C.x,{k:0}).box(.08,.18,.05,0,.05,.34,0xc0392b,{k:3}).box(.18,.06,.05,0,.05,.34,0xc0392b,{k:3});else b.box(.5,.1,.04,0,.08,.32,0xb08a3e,{k:4});
   part(M,'pack',R?'維修背包':'彈藥背包',60,15,g,b,{nobl:true})}
  if(back=='mrl'){const g=hold(M.tur,0,1.94,-.66);g.rotation.x=-.3;const b=new B();b.box(1.28,.82,1.3,0,0,0,C.b);part(M,'mrl','多管火箭',100,16,g,b,{bk:'p_mrl'});M.muzR=hold(g,0,0,.66);
-  const p=M.parts.mrl,f=new B().box(1.2,.1,.12,0,1.42,-.6,C.d).box(.1,.5,.12,.7,1.1,-.7,C.d).box(.1,.5,.12,-.7,1.1,-.58,C.d).mesh(p.m);M.tur.add(f);p.meshes.push(f);f.userData.part=p;M.blx.push([f,'p_mrm'])}
+  const p=M.parts.mrl,f=new B().box(1.2,.1,.12,0,1.42,-.6,C.d).box(.1,.5,.12,.7,1.1,-.7,C.d).box(.1,.5,.12,-.7,1.1,-.58,C.d).mesh(p.m);M.tur.add(f);p.meshes.push(f);f.userData.part=p;M.blx.push([f,'p_mrm']);
+  const k=new B().box(1.1,.7,.1,0,0,.66,C.d).mesh(p.m);g.add(k);p.meshes.push(k);k.userData.part=p;M.blx.push([k,'p_mrr'])}
  if(back=='how'){const g=hold(M.tur,0,1.62,-.75);g.rotation.x=-.75;const b=new B();b.box(.7,.12,.6,0,-.28,-.1,C.d).cyl(.14,.14,2.1,0,.08,.55,C.b,{ax:'z',seg:10}).box(.26,.3,.5,.42,-.15,-.15,C.c);part(M,'how','背掛曲射砲',90,20,g,b,{bk:'p_how'});M.muzH=hold(g,0,.08,1.62)}
  return M}
 

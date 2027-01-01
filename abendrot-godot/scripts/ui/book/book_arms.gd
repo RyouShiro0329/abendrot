@@ -151,4 +151,4 @@ static func _player(u: Unit, out: Array[Dictionary]) -> void:
 	if u.data.get("muzH") is NodePath:
 		_put(out, [u.data.muzH], {"kind": "lob", "gap": 7.0, "first": 3.4, "lob": "how"})
 	if u.data.get("muzR") is NodePath:
-		_put(out, [u.data.muzR], {"kind": "salvo", "gap": Arsenal.RACK.gap, "count": Arsenal.RACK.salvo, "rest": Arsenal.RACK.cd, "first": 3.4})
+		_put(out, [u.data.muzR], {"kind": "salvo", "gap": Arsenal.RACK.gap, "count": Arsenal.RACK.salvo, "rest": Arsenal.RACK.cd, "first": 3.4, "rack": true})
