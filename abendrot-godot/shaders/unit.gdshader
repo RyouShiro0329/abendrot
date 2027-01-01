@@ -49,10 +49,11 @@ void vertex() {
 	float part = q.y, moving;
 	v_roll = roll_move(CUSTOM1, CUSTOM2, VERTEX, NORMAL, part, moving);
 	float dim = key > 14 ? CUSTOM0.w : mix(CUSTOM0.w, CUSTOM2.w, moving);
-	float ao = (q.z > 2.5 && q.z < 3.5) ? 1. : .42 + .58 * dim;
+	float ao = (q.z > 2.5 && q.z < 3.5) || (q.z > 8.5 && key > 8) ? 1. : .42 + .58 * dim;
 	vec3 own = key > 14 && moving > 0. ? mix(COLOR.rgb, r_color(CUSTOM2.w), moving) : COLOR.rgb;
 	v_col = plain > .5 ? vec3(.93, .88, .76) * ao : key > 14 ? own : (key < 8 ? pal[key] : coat > .5 ? trim[key - 8] : FIX[key - 8]) * ao;
-	if (q.z > 7.5) { if (dash > .5) { v_col = trim[7] * ao; q.z = 0.; } else VERTEX = vec3(0.); }      // 沒有識別帶的塗裝把這幾片縮成一點
+	if (q.z > 8.5) { if (plain < .5) v_col = FIX[clamp(key - 8, 0, 6)] * ao; q.z = key > 8 ? 3. : coat > .5 ? 0. : 2.; }      // 9＝彈藥（砲彈、彈鏈、飛彈頭、火箭）：固定原本的顏色，不跟著塗裝變（主人 2027-01-02）
+	else if (q.z > 7.5) { if (dash > .5) { v_col = trim[7] * ao; q.z = 0.; } else VERTEX = vec3(0.); }      // 沒有識別帶的塗裝把這幾片縮成一點
 	else if (coat > .5 && key == 6 && q.z < .5) v_col = trim[7] * ao;      // 標線；同一個色鍵的活塞桿、爪子（砲鋼）用 pal[6]
 	v_inf = q.yz;
 	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;

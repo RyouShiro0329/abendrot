@@ -1,7 +1,7 @@
 class_name Repair
 extends RefCounted
 ## 座機的損壞與維修（主人 2026-12-26 定案，參考《戰車世界》與《戰爭雷霆》手機版，見 docs/DESIGN.md「座機維修」）。
-## 修得了的：手臂、腿、背部掛載（mends）。車體要靠備件；裝甲板是一次性的，打飛了現場修不回來（主人 2026-12-26）。
+## 修得了的：手臂、腿、背部掛載（mends）。車體要靠備件；裝甲板打飛了現場修不回來（主人 2026-12-26）；鎖上加掛裝甲的那一面打不掉，凹陷了大修可以敲平（主人 2027-01-02）。
 ## 損壞分級：這些部位的耐久低於 70% 開始變差、低於 35% 明顯變差、歸零就停擺（part.gd 的 down）。扣多少在下面的表。
 ## 自動應急：停擺的部位過幾秒自己恢復到 35%，不用按、可以移動。
 ## 停車大修：點一下「維修」鍵（一定要停下來），全部同時修到全滿，免費、不限次數。
@@ -21,7 +21,7 @@ const SPREAD := [1.0, 1.2, 1.5, 1.5]            # 主砲散布
 const RATE := [1.0, 1.2, 1.5, 1.5]              # 機砲兩發之間的時間
 const LIMP := [0.0, 0.15, 0.4, 1.5]             # 每條腿減速：乘上配備算出來的跛腳減速（loadout.gd 的 lame，標準腿 30%）
 const PATCH := {"leg": 8.0, "gat": 12.0, "rkt": 12.0, "can": 15.0, "back": 12.0}      # 停擺後幾秒自動恢復
-const FULL := {"leg": 20.0, "gat": 22.0, "rkt": 22.0, "can": 25.0, "back": 22.0, "refit": 15.0}      # 大修一個完全停擺的部位要幾秒；refit＝換上新的裝甲板
+const FULL := {"leg": 20.0, "gat": 22.0, "rkt": 22.0, "can": 25.0, "back": 22.0, "plate": 15.0, "refit": 15.0}      # 大修一個完全停擺的部位要幾秒；plate＝把凹陷的加掛裝甲敲平，refit＝換上新的裝甲板
 const QUICK := 0.35              # 用了備件，時間剩幾成
 const HULL_TIME := 8.0           # 一份備件修車體要幾秒
 const HULL_SHARE := 0.25
@@ -75,9 +75,10 @@ func pace() -> float:
 			k -= float(LIMP[level(p)]) * float(pilot.stats.lame)
 	return maxf(0.12, k)
 
-## 座機的這個部位現場修得了嗎：手臂、腿、背部掛載都可以，打壞是停擺、不會掉（battle/combat.gd）；車體與裝甲板不行
+## 座機的這個部位現場修得了嗎：手臂、腿、背部掛載都可以，打壞是停擺、不會掉（battle/combat.gd）；車體與一般裝甲板不行。
+## 有加掛裝甲的那一面用支架鎖死：打不掉，凹陷了停車大修可以敲平（主人 2027-01-02）
 static func mends(p: Part) -> bool:
-	return not p.main and p.kind != "plate"
+	return not p.main and (p.kind != "plate" or p.bolted)
 
 func _fixable(p: Part) -> bool:
 	return p.alive and mends(p)
@@ -90,6 +91,8 @@ func weapon(p: Part) -> String:
 	return ""
 
 func _type(p: Part) -> String:
+	if p.kind == "plate":
+		return "plate"
 	var w := weapon(p)
 	return "leg" if p.kind == "leg" else (w if w != "" else "back")
 
@@ -307,7 +310,7 @@ func _weld(dt: float) -> void:
 func _patch(dt: float) -> void:
 	for key: String in unit.parts:
 		var p: Part = unit.parts[key]
-		if not p.down or not p.alive:
+		if not p.down or not p.alive or p.kind == "plate":       # 凹陷的加掛裝甲不會自己復原
 			continue
 		p.fix += dt
 		if patch_left(p) <= 0.0:
@@ -378,6 +381,10 @@ func report() -> Array:
 		elif mends(p) and _type(p) == "back":
 			var lv := level(p)
 			_line(out, p, lv, "裝填 +%d%%" % roundi((float(RELOAD[lv]) - 1.0) * 100.0) if (lv == 1 or lv == 2) and pilot.back != "rep" else "")
+	for key: String in unit.parts:
+		var p: Part = unit.parts[key]
+		if p.bolted and (p.down or p.ratio() < 0.995):
+			out.append([p.label + ("　凹陷　裝甲值照舊，打穿會傷到車體" if p.down else "　%d%%" % roundi(p.ratio() * 100.0)), 2 if p.down else level(p)])
 	for p in lost():
 		out.append([p.label + "　脫落　一次性，現場不能修", 3])
 	return out

@@ -78,6 +78,16 @@ func _tone(u: Unit) -> Color:
 ## 開發參數 --oldarmor 可以切回舊表比較。
 static var own_armor := true
 
+## 座機的加掛裝甲：從 from 這個方向（由座機指向來襲的一側）打來，車體多加多少裝甲值。左右各 45 度以內算正面，
+## 再往後到 135 度算側面，背後沒有；裝甲板跟著上半身轉，所以看上半身的朝向
+func cover(p: Part, from: Vector3) -> float:
+	if p.front <= 0.0 and p.side <= 0.0:
+		return 0.0
+	var v := Vector2(from.x, from.z).rotated(p.unit.aim_yaw)
+	if absf(v.x) > absf(v.y):
+		return p.side
+	return p.front if v.y > 0.0 else 0.0
+
 ## 車體依中彈方向決定裝甲：正面最厚、背面最薄、頂部和底部也薄
 func _armor(p: Part, n: Vector3) -> float:
 	var u := p.unit
@@ -113,7 +123,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	u.struck = dir
 	var ca := clampf(-n.dot(dir), 0.12, 1.0)          # 入射角越斜，等效裝甲越厚
 	var wall := Pierce.masonry(p)
-	var result := Pierce.judge(pen, _armor(p, n), ca, wall, blunt)
+	var result := Pierce.judge(pen, _armor(p, n) + cover(p, -dir), ca, wall, blunt)
 	var held := result != Pierce.THROUGH               # 沒打穿
 	var d := dmg * randf_range(0.85, 1.15)
 	if mine and not u.is_player:
@@ -126,6 +136,9 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	var crit := not held and big and randf() < 0.12
 	var size := Gunfire.tier(dmg, big)                # 口徑等級，決定火花與聲音的大小
 	p.set_hit(1.0 if big else 0.55)
+	var side := p.key == "plL" or p.key == "plR"
+	if p.bolted and p.down:                           # 凹陷的加掛裝甲還擋在前面：裝甲值照算，打得穿的才傷到後面的車體
+		p = u.hull()
 	if held:
 		d *= 0.5 if p.kind == "plate" else 0.25
 		if result == Pierce.GLANCE:
@@ -162,7 +175,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 		if not held and big and p.main and randf() < player_rack:
 			d += 28.0
 			noted.emit(at, "彈架誘爆", "r")
-		if player_mesh > 0.0 and (p.key == "plL" or p.key == "plR"):    # 側裙鐵絲網：側面中彈就耗損，小口徑傷害打七折
+		if player_mesh > 0.0 and side:    # 側裙鐵絲網：側面中彈就耗損，小口徑傷害打七折
 			player_mesh -= 6.0 if big else 10.0
 			if not big:
 				d *= 0.7
@@ -255,7 +268,7 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null, 
 		var d := p.center().distance_to(at)
 		if d > radius:
 			continue
-		var x := dmg * (1.0 - d / radius) * 60.0 / (60.0 + p.armor) * randf_range(0.85, 1.15)
+		var x := dmg * (1.0 - d / radius) * 60.0 / (60.0 + p.armor + cover(p, at - t.pos)) * randf_range(0.85, 1.15)
 		if mesh:
 			x *= 0.7                              # 側裙鐵絲網：從側面來的火箭、飛彈提前引爆
 		elif not t.is_player and (p.kind == "leg" or p.kind == "track"):
@@ -632,14 +645,15 @@ func _stall(p: Part, dir: Vector3) -> void:
 		return
 	p.down = true
 	p.fix = 0.0
-	stats.stalls += 1
+	if not p.bolted:
+		stats.stalls += 1
 	var c := p.center()
 	fx.splinter(c, 5, _tone(p.unit), 4.0)
 	fx.sparks(c, 14, -dir)
 	Sound.i.rubble(c)
 	p.set_burn(0.6)
 	shaken.emit(0.35)
-	noted.emit(c, p.label + " 停擺", "r")
+	noted.emit(c, p.label + (" 凹陷" if p.bolted else " 停擺"), "r")
 
 func _alive(u: Unit, key: String) -> bool:
 	var p: Part = u.parts.get(key)

@@ -214,6 +214,7 @@ wait
 one_case 遠處掩體 far-cover --nocine --at=-400,400 --grace=99 --calm --nofoes &
 one_case 天賦與改裝 upgrades --nocine --at=-400,400 --grace=99 --calm &
 one_case 座機維修 repair --nocine --at=-400,400 --grace=999 --calm --allopt &
+one_case 加掛裝甲 add-armor --nocine --at=-400,400 --grace=999 --calm --nofoes &
 one_case 聲音 sound --nocine --at=60,760 --grace=999 --allopt &
 one_case 按鍵配置編輯 layout-edit --nocine --editlayout &
 wait

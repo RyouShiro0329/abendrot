@@ -306,7 +306,7 @@ func _paid() -> void:
 
 # ───────────── 下方中間的數值列 ─────────────
 
-## 載重、功重比、速度、車體耐久。正在看還沒裝上的選項時寫「現在→換上後」，變好的綠色、變差的紅色；細條是換上後的值，白線是現在的值
+## 載重、功重比、速度、車體耐久、車體正面與側面的裝甲值。正在看還沒裝上的選項時寫「現在→換上後」，變好的綠色、變差的紅色；細條是換上後的值，白線是現在的值
 func _stats() -> void:
 	var a := Game.loadout
 	var b := LoadoutShop.trial(cat, _id())
@@ -318,14 +318,19 @@ func _stats() -> void:
 	var ww := _rx() - m.P(16) - x0
 	var y := m._s.y - m.P(48)
 	m._hgrad([[0.0, m._veil(0)], [0.08, m._veil(214)], [0.92, m._veil(214)], [1.0, m._veil(0)]], x0 - m.P(10), y, ww + m.P(20), m.P(39))
-	# 名稱、圖示、現在、換上後、寫法、單位、滿格是多少、越少越好
-	var cells := [["載重", "weight", wa.total, wb.total, "%.1f", "／%.0f 噸" % wb.cap, wb.cap, true], ["功重比", "engine", wa.power, wb.power, "%.1f", " 匹/噸", 22.0, false],
-		["速度", "speed", float(da.speed) * 100.0, float(db.speed) * 100.0, "%.0f", "%", 130.0, false], ["車體耐久", "shield", float(da.hull) * 100.0, float(db.hull) * 100.0, "%.0f", "%", 240.0, false]]
-	var cw := ww / cells.size()
+	# 名稱、欄寬的比重（六欄擠在一排，不放圖示，字才夠大）、現在、換上後、寫法、單位、滿格是多少、越少越好
+	var cells := [["載重", 1.45, wa.total, wb.total, "%.1f", "／%.0f 噸" % wb.cap, wb.cap, true], ["功重比", 1.35, wa.power, wb.power, "%.1f", " 匹/噸", 22.0, false],
+		["速度", 0.95, float(da.speed) * 100.0, float(db.speed) * 100.0, "%.0f", "%", 130.0, false], ["車體耐久", 1.0, float(da.hull) * 100.0, float(db.hull) * 100.0, "%.0f", "%", 240.0, false],
+		["正面裝甲", 0.8, da.front, db.front, "%.0f", "", 140.0, false], ["側面裝甲", 0.8, da.side, db.side, "%.0f", "", 140.0, false]]
+	var share := 0.0
+	for c: Array in cells:
+		share += float(c[1])
+	var x := x0 + m.P(3)
 	for i in cells.size():
 		var c: Array = cells[i]
-		var x := x0 + i * cw + m.P(3)
-		var w := cw - m.P(9)
+		var tx := x
+		var room := ww * float(c[1]) / share - m.P(8)
+		x += ww * float(c[1]) / share
 		var from: String = c[4] % c[2]
 		var to: String = c[4] % c[3]
 		var col := m.k.strong
@@ -333,12 +338,9 @@ func _stats() -> void:
 			col = m.k.good if (float(c[3]) < float(c[2])) == bool(c[7]) else m.k.bad
 		if i == 0 and wb.over:
 			col = m.k.bad
-		m._put(Icons.node(c[1], m.P(14), m.k.accent), x, y + m.P(9), m.P(15), m.P(15))
-		var tx := x + m.P(19)
-		m._put(m._txt(str(c[0]), 8.4, m.k.soft), tx, y + m.P(4), w, m.P(11))
+		m._put(m._txt(str(c[0]), 8.4, m.k.soft), tx, y + m.P(4), room, m.P(11))
 		var value := to if from == to else "%s→%s" % [from, to]
 		var unit := str(c[5])
-		var room := w - m.P(19)
 		var fs := minf(11.6, 11.6 * room / (m._tw(value, 11.6) + m._tw(unit, 8.0)))
 		var vw := m._tw(value, fs) + m.P(0.5)
 		m._put(m._txt(value, fs, col), tx, y + m.P(14), vw, m.P(16))

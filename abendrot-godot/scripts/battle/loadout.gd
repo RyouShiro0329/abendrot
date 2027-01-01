@@ -9,7 +9,7 @@ extends RefCounted
 const PATH := "user://loadout.json"
 const DEFAULT := {"armR": "can", "amR": "std", "armL": "gat", "amL": "std", "back": "msl", "eng": "std", "ad": "none",
 	"gat": "std", "arm": "std", "leg": "std", "ap": 60, "he": 0, "apds": 0,
-	"muz": "none", "breech": "none", "skirt": "none", "hyd": "none", "sup": "none", "fc": "none", "kit": "none", "paint": "black"}
+	"muz": "none", "breech": "none", "skirt": "none", "hyd": "none", "sup": "none", "fc": "none", "kit": "none", "paint": "gold", "painted": false}      # painted＝塗裝是玩家自己選的
 
 ## 選項（照舊版整備畫面的順序）：欄位、名稱、［代號, 顯示名稱］…
 const GROUPS := [
@@ -30,6 +30,9 @@ const WEIGHT := {
 	"eng": {"std": 3.0, "turbo": 4.2, "heavy": 6.0}, "w": {"can": 4.5, "c88": 7.2, "gat": 2.4, "rkt": 3.0},
 	"back": {"msl": 2.6, "how": 3.4, "rep": 1.4, "amm": 1.9, "none": 0.0},
 }
+## 加掛裝甲：裝了的方向，那一面的裝甲板與車體各加多少裝甲值（主人 2027-01-02：要真的增加裝甲值、不會被打掉；重和慢照舊）
+const COVER := {"front": 40.0, "side": 30.0}
+const HULL_ARMOR := 60.0         # 座機車體原本的裝甲值（assets/units/player.scn，tests/add-armor.gd 會核對）
 const LEG_CAPACITY := {"std": 46.0, "hyd": 54.0, "servo": 40.0}
 const ARM_CAPACITY := {"std": 5.0, "heavy": 7.5, "lite": 4.0}
 const ARM_TURN := {"std": 1.0, "heavy": 0.85, "lite": 1.1}
@@ -64,7 +67,7 @@ func save() -> void:
 func fix() -> void:
 	if mod.eng != "std":
 		mod.back = "none"
-	if not Paints.has(str(mod.paint)):
+	if not Paints.has(str(mod.paint)) or not mod.painted and mod.paint == "black":      # 第 182 版的預設是純黑：沒自己選過的改成現在的預設（主人 2027-01-02 指定黑金）
 		mod.paint = DEFAULT.paint
 	for k in ["ap", "he", "apds"]:
 		mod[k] = int(mod[k])
@@ -149,10 +152,11 @@ func derive() -> Dictionary:
 	var su := float(k.hp) if k.su else 1.0         # 蘇系套件的耐久加成連腿和裝甲板一起算
 	var g: Dictionary = (Arsenal.GATLINGS[mod.gat] as Dictionary).duplicate()
 	g.cd = float(g.cd) * float(k.gatCd)
+	var thick := float(h[2]) + (8.0 if Progress.has("a2") else 0.0) + float(k.ar)
 	return {"k": k,
 		"hull": float(h[0]) * (1.1 if Progress.has("a1") else 1.0) * float(k.hp),
 		"plate": float(h[1]) * su * float(k.plate),
-		"armor_add": float(h[2]) + (8.0 if Progress.has("a2") else 0.0) + float(k.ar),
+		"armor_add": thick, "front": HULL_ARMOR + thick + cover("front"), "side": HULL_ARMOR + thick + cover("side"),      # 後兩個是車體正面、側面的裝甲值
 		"leg_hp": float(l[0]) * su * float(k.leg) * (1.2 if mod.skirt == "boots" else 1.0),
 		"speed": float(h[3]) * float(l[1]) * float(w.speed) * float(k.spd) * (0.97 if mod.hyd == "seal" else 1.0),
 		"step": l[2],
@@ -161,6 +165,10 @@ func derive() -> Dictionary:
 		"loud": float(ENGINE[mod.eng].loud) * (0.88 if mod.hyd == "quiet" else 1.0) * (1.08 if mod.hyd == "hi" else 1.0) * (1.1 if mod.fc == "ir" else 1.0) * (1.1 if mod.muz == "brake" else 1.0) * float(k.loud),
 		"arm_hp": {"R": ARM_HP[mod.amR], "L": ARM_HP[mod.amL]},
 		"arm_heavy": {"R": w.arms.R.heavy, "L": w.arms.L.heavy}, "gatling": g}
+
+## 加掛裝甲在這一面（front 正面、side 兩側）加多少裝甲值，沒裝這一面就是 0
+func cover(face: String) -> float:
+	return float(COVER[face]) if mod.ad == "both" or mod.ad == face else 0.0
 
 ## 把耐久與裝甲的倍率套到座機的部位上
 func apply_to(u: Unit) -> void:
@@ -178,10 +186,16 @@ func apply_to(u: Unit) -> void:
 		p.hp = p.max_hp
 		if p.kind == "plate" or p.main:
 			p.armor += float(d.armor_add)
-		if p.flag("ad"):                  # 加掛的裝甲板
-			p.max_hp *= 1.7
-			p.hp = p.max_hp
-			p.armor += 25.0 if k == "plF" else 20.0
+		if p.main:                        # 這一面挨打時，車體也多這麼多裝甲
+			p.front = cover("front")
+			p.side = cover("side")
+		elif p.kind == "plate":
+			var more := cover("front" if k == "plF" else "side")
+			p.armor += more
+			p.bolted = more > 0.0          # 用支架鎖死，不會被打飛
+			if p.bolted:
+				p.max_hp *= 1.7
+				p.hp = p.max_hp
 	u.step_time = float(d.step)
 
 ## 這隻手臂武器的載彈。主砲照整備畫面配的彈種比例；88 長砲管載彈少，照同樣比例換算

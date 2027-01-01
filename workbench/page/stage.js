@@ -23,7 +23,8 @@ function geometry({head, at, buf}, m, pal) {
   for (let i = 0; i < n; i++) {
     const key = inf[i * 4], wear = inf[i * 4 + 2] >> 4, own = key > 14 && tint; let kind = inf[i * 4 + 2] & 15, c2 = null;
     const gone = kind === 8 && coat && !pal.dash;                                          // 虛線識別帶：有些塗裝才有
-    if (kind === 8) { kind = gone || !coat ? 7 : 0; if (coat) c2 = pal[15]; } else if (coat && coat < 3 && key === 6 && kind === 0) c2 = pal[15];
+    if (kind === 9) { kind = key > 8 ? 3 : coat ? 0 : 2; c2 = FIX[key - 8] || FIX[0]; }                       // 彈藥：固定原本的顏色，不跟著塗裝變
+    else if (kind === 8) { kind = gone || !coat ? 7 : 0; if (coat) c2 = pal[15]; } else if (coat && coat < 3 && key === 6 && kind === 0) c2 = pal[15];
     edge[i * 2] = wear / 15; edge[i * 2 + 1] = inf[i * 4 + 3] / 255;
     const c = c2 || (own ? [tint[i * 4] / 255, tint[i * 4 + 1] / 255, tint[i * 4 + 2] / 255] : pal[key] || FIX[key - 8] || (key < 8 ? pal[0] : FIX[0]));
     const ao = own || kind === 3 ? 1 : .42 + .58 * inf[i * 4 + 3] / 255;

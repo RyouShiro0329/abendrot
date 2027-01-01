@@ -142,7 +142,7 @@ HD[0]=True      # 高面數（blender/blib.py）
 cur[0]='p_msl'
 # slim three-cell launcher with a rounded spine cover, blast shield at the rear, brass caps
 o=loft('cell',[sect(z,.24,.3,-.3,3.0,N=18) for z in(-.5,-.42,.42,.5)]);reg(o,'a',45)
-for y in(-.17,0,.17):reg(lathe('tb',[(.44,.07),(.52,.07)],(0,y,0),n=10),'dk',id=160);reg(lathe('cap',[(.5,.05),(.54,.035)],(0,y,0),n=8),'brass',id=161)
+for y in(-.17,0,.17):reg(lathe('tb',[(.44,.07),(.52,.07)],(0,y,0),n=10),'dk',id=160);reg(lathe('cap',[(.5,.05),(.54,.035)],(0,y,0),n=8),'brass',kind=9,id=161)
 reg(sheet(lambda u,v:((u-.5)*.5,.3+.04*math.sin(u*pi),-.48+.9*v),4,2,.03,'c'),'c')
 reg(box('blast',.5,.62,.06,(0,0,-.53),b=.01),'m');reg(box('mt',.16,.18,.3,(0,-.36,0),b=.02),'dk')
 for z in(-.25,.25):reg(box('band',.52,.64,.04,(0,0,z),b=.01),'m',id=162)

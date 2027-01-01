@@ -55,7 +55,7 @@ for (x,y),i in zip([(x,y) for y in(.2,-.15) for x in(-.17,0,.17)],range(6)):
 gouge(o,(.3,.4,.2),.1,(1.3,.8,1));gouge(o,(-.32,-.1,-.4),.09,(.8,1,1.2))
 reg(o,'a',50)
 for i,(x,y) in enumerate([(x,y) for y in(.2,-.15) for x in(-.17,0,.17)]):
-    if i!=4:reg(lathe('rk',[(.72,.07),(.86,.07),(.95,.045),(.99,.012)],(x,y,0),'z',8),'brass' if i%2==0 else 'red',id=150+i)
+    if i!=4:reg(lathe('rk',[(.72,.07),(.86,.07),(.95,.045),(.99,.012)],(x,y,0),'z',8),'brass' if i%2==0 else 'red',kind=9,id=150+i)
     reg(lathe('lip',[(1.02,.09),(1.02,.105),(1.07,.105),(1.07,.09)],(x,y,0),'z',10),'dk',id=160)
 for z in(-.5,.15,.75):reg(loft('band',[sect(zz,.335,.415,-.365,3.4,N=20) for zz in(z-.04,z+.04)]),'m',id=170)
 # rear blast cover, hanging slightly open
