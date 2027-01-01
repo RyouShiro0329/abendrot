@@ -7,8 +7,9 @@ extends SceneTree
 const PAL := [0x62674a, 0x4b503a, 0x7a7d5b, 0x8a8c80, 0x5a5852, 0x26282a, 0xd8d2bd, 0x6e5a3e]
 ## 停著的雪曼：位置、面向；沒有後行李箱那一件，砲塔轉一點
 const TANK := {"at": Vector3(-26.2, 0, -2.6), "yaw": 1.15, "turret": 0.12}
-const OBJ_TANK := 241
-const OBJ_HOUSE := 242             # 房子一棟一個，接著往上
+const OBJ_TANK := 209
+const OBJ_HOUSE := 210             # 房子與單獨的樹一個一個編，接著往上
+const FEW := 3                     # 同一種只有這麼幾棵就直接併進遠景，少畫幾次
 const OBJ_PLANT := 50              # 樹籬與樹：一種一個編號
 
 var _custom := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
@@ -21,6 +22,9 @@ func _initialize() -> void:
 	for k in ["hook", "sock", "weld"]:
 		root.set_meta(k, Vector3(data[k][0], data[k][1], data[k][2]))
 	root.set_meta("weld_yaw", float(data.weld_yaw))
+	var count := {}
+	for q: Array in data.plants:
+		count[q[0]] = count.get(q[0], 0) + 1
 	var total := 0
 	for name in ["near", "yard", "far", "hook", "sock", "beacon"]:
 		var m := MeshIO.mesh(FileAccess.get_file_as_bytes("res://data/hq/%s.bin" % name), 0, true)
@@ -38,7 +42,7 @@ func _initialize() -> void:
 		if name == "far":
 			var n := 0
 			for q: Array in data.plants:
-				if (q[0] as String).begins_with("houses/"):
+				if (q[0] as String).begins_with("houses/") or count[q[0]] <= FEW:
 					_absorb(all, load("res://assets/%s.res" % q[0]), _spot(q), OBJ_HOUSE + n)
 					n += 1
 		var mi := MeshInstance3D.new()
@@ -48,7 +52,7 @@ func _initialize() -> void:
 		_put(root, mi)
 	var kinds := {}
 	for q: Array in data.plants:
-		if (q[0] as String).begins_with("flora/"):
+		if (q[0] as String).begins_with("flora/") and count[q[0]] > FEW:
 			kinds.get_or_add(q[0], []).append(_spot(q))
 	var n := 0
 	for k: String in kinds:
