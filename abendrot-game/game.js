@@ -882,7 +882,7 @@ const EI=id=>TY.findIndex(t=>t[2]=='e'&&t[3]&&t[3].id==id),MI=id=>TY.findIndex(t
 // 接管火砲與工事（等級一）也放進百科：零件、部位效果照 emplace.js 的 EMP 自動產生
 {const RD={hull:'結構本體（混凝土外殼、覆土或砲架底座）。很耐打，要拔掉它通常是打裡面的機構。',gun:'武器本身。打掉就失去戰鬥能力。',tur:'方向機構：伺服馬達接原本的齒弧。打掉就不能轉向，只能打原本對著的方向。',brain:'裝甲控制櫃，整座的大腦。打掉整座停擺。',eye:'紅色鏡片的觀測鏡或測距儀。打掉後散布變大約 3 倍。',pow:'發電機或蓄電池。打掉後只剩液壓蓄壓器裡的存量，再打幾發就停。',feed:'供彈機構。打掉後裝填慢約 2.5 倍。',key:'關鍵機構。打掉就整座失效。',deco:'附屬物，會擋子彈，打掉沒有額外效果。'},
  MD={gun:'直射',mg:'機槍掃射',mort:'迫擊砲曲射（谷口預先標定）',rock:'火箭齊射',coast:'海岸砲曲射（靠射擊指揮所才準）',auto:'速射',obs:'觀測與指揮',how:'榴彈砲（由觀測所指揮）'};
- for(const id in EMP){const S=EMP[id],w='x_'+id,nm=TY[EI(id)][1],d='接管兵器：'+S.n+'。射擊方式：'+MD[S.mode]+(S.rng?'，射程約 '+S.rng+' 公尺':'')+(S.arc!=null?'，射界左右各約 '+Math.round(S.arc*57)+' 度':'')+'。';
+ for(const id in EMP)if(EI(id)>=0){const S=EMP[id],w='x_'+id,nm=TY[EI(id)][1],d='接管兵器：'+S.n+'。射擊方式：'+MD[S.mode]+(S.rng?'，射程約 '+S.rng+' 公尺':'')+(S.arc!=null?'，射界左右各約 '+Math.round(S.arc*57)+' 度':'')+'。';
   WHO[w]=[nm,nm+'（'+S.cat+'）',()=>emplace(scene,PAL.conc,'',id),w,'x'];GEN[w]=1;WTYP[w]='fix';ROLEW[w]='陣地設施';
   PT[w]=[['all','整座',null,d,d],...S.P.map(([k,l,hp,ar,r])=>[k,l,M=>M.parts[k]?M.parts[k].meshes:[],RD[r],RD[r]]),['hull',S.n.length>8?'結構本體':S.n,M=>M.parts.hull.meshes,RD.hull,RD.hull]]}}
 // 等級一機動部隊也放進百科：部位說明直接用模型檢視頁的說明（vmodels.js 的 INFO）
