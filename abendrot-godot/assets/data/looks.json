@@ -1,3 +1,9 @@
 {
-"_": "配件的外觀，寫法見 scripts/units/player_builder.gd 的 dress()"
+"_": "配件的外觀，寫法見 scripts/units/player_builder.gd 的 dress()",
+"leg/hyd": {"swap": {"p_up": "pf_leg_hyd_up", "p_lo": "pf_leg_hyd_lo", "p_ft": "pf_leg_hyd_ft"}},
+"leg/servo": {"swap": {"p_up": "pf_leg_servo_up", "p_lo": "pf_leg_servo_lo", "p_ft": "pf_leg_servo_ft"}},
+"gat/fast": {"swap": {"p_gat": "pf_gat_fast", "p_rot": "pf_rot_fast"}},
+"gat/heavy": {"swap": {"p_gat": "pf_gat_heavy", "p_rot": "pf_rot_heavy"}},
+"arm/add": {"swap": {"p_plF": "pf_arm_add_plF", "p_plL": "pf_arm_add_plL", "p_plR": "pf_arm_add_plR"}, "add": [{"on": "hull", "mesh": "pf_arm_add_hull"}]},
+"arm/lite": {"swap": {"p_plF": "pf_arm_lite_plF", "p_plL": "pf_arm_lite_plL", "p_plR": "pf_arm_lite_plR"}}
 }
