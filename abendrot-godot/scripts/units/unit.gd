@@ -116,7 +116,8 @@ func _ready() -> void:
 		_paint(mi, materials[key])
 		if parts.has(pk):
 			(parts[pk] as Part).meshes.append(mi)
-			_add_hit_body(mi, parts[pk])
+			if not mi.has_meta("look"):         # 座機的外觀配件不擋子彈（units/player_builder.gd）
+				_add_hit_body(mi, parts[pk])
 	_root = get_node(data.root)
 	_wheels = Rolling.fit(self)
 	if _wheels:                    # 編號畫面也要跟著轉，每一組自己一份（左右兩側走得不一樣遠）
