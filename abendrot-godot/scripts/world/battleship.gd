@@ -30,6 +30,7 @@ var kind := ""
 var spec: Dictionary
 var bearing := PackedFloat32Array()      # 每座砲塔現在朝哪裡（相對船頭）
 var pitch := PackedFloat32Array()        # 每座砲塔的砲管仰角
+var _idle := 0.0                       # 砲管先放著幾秒才開始抬
 var _raise := ELEVATE                    # 這次抬多快
 var _want := PackedFloat32Array()        # 要轉到哪裡
 var _since := PackedFloat32Array()       # 這座砲塔開砲後幾秒
@@ -158,10 +159,11 @@ func lay_on(dir: Vector3, at_once := false) -> void:
 	set_process(true)
 	_pose()
 
-## 砲管先放低，再慢慢抬到射擊的仰角，wait 秒後剛好抬到
-func lower(wait: float) -> void:
+## 砲管先放低 hold 秒，再慢慢抬到射擊的仰角，抬 wait 秒
+func lower(wait: float, hold := 0.0) -> void:
 	pitch.fill(maxf(REST, spec.lay - ELEVATE * wait))
 	_raise = (spec.lay - pitch[0]) / wait
+	_idle = hold
 	_pose()
 
 ## 第 i 座砲塔的砲口（世界座標）與砲管方向
@@ -181,12 +183,13 @@ func fire(i: int, j: int) -> void:
 	_kick[i * spec.bores.size() + j] = 0.0
 
 func _process(dt: float) -> void:
+	_idle -= dt
 	for i in _kick.size():
 		_kick[i] += dt
 	for i in bearing.size():
 		_since[i] += dt
 		bearing[i] = rotate_toward(bearing[i], _want[i], TRAIN * dt)
-		if absf(angle_difference(bearing[i], _want[i])) < AIMED:      # 轉到定位才抬砲管
+		if _idle <= 0.0 and absf(angle_difference(bearing[i], _want[i])) < AIMED:      # 轉到定位才抬砲管
 			pitch[i] = move_toward(pitch[i], spec.lay, _raise * dt)
 	_pose()
 

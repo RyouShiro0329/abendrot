@@ -61,7 +61,9 @@ static func crash(u: Unit, fx: Fx, speed: float) -> void:
 ## 不是單位的飛機（友軍支援機）在空中被打爆：整架拆成碎片掉下來
 static func scatter(plane: Node3D, fx: Fx, vel: Vector3) -> void:
 	var at := plane.global_position
-	for mi: MeshInstance3D in plane.find_children("*", "MeshInstance3D", true, false):
+	var bits := plane.find_children("*", "MeshInstance3D", true, false)
+	bits.reverse()                                       # 裝在別的零件上面的先拆，不然機身會把機翼也算進自己的大小，躺不平
+	for mi: MeshInstance3D in bits:
 		if mi.name != "Ident" and mi.mesh:
 			_throw(mi, fx, at, vel, Gfx.next_obj())
 

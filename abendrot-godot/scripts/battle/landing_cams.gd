@@ -2,14 +2,14 @@ class_name LandingCams
 extends RefCounted
 ## 搶灘過場的鏡頭。每一段一個機位（_shot），只決定「站哪裡、看哪裡、視角多寬、看多遠」；什麼時候演到下一段由 battle/landing.gd 決定。
 ## 幾段連成一鏡到底（主人 2026-12-31：「可以適當的把一些鏡頭做成像是一鏡到底一樣」）：見 TAKES。同一組裡鏡頭從上一個機位一路移到下一個，不切；換組才切。
-##   沿著戰艦隊伍：bismarck 俾斯麥號船頭前方 → rodney 貼著船舷衝到羅德尼號前面 → nevada 方向不變，順著滑過羅德尼號的船舷，一路到內華達號前面（主人 2026-12-31：「第二艘鏡頭就不用再轉一次就順著下去就好」）。
+##   沿著戰艦隊伍：dawn 從隊伍旁邊的外海看三艘戰艦和船團，貼著水面滑過去 → bismarck 俾斯麥號船頭前方 → rodney 貼著船舷衝到羅德尼號前面 → nevada 方向不變，順著滑過羅德尼號的船舷，一路到內華達號前面（主人 2026-12-31：「第二艘鏡頭就不用再轉一次就順著下去就好」）。
 ##   海上：eye 座機開機 → inbound 聽到警報，鏡頭從座機正面繞到它背後、升起來往岸上看：敵機編隊從懸崖後面飛過來、噴火從頭上過去迎戰 → raid 兩邊散開，在沙灘上空打成一團 → chase 帶頭的轟炸機俯衝，跟著它橫過船隊前面，看它被打掉、掉進海裡 → battery 順勢轉到遠處的岸砲 → well 砲彈打中隔壁的船，鏡頭飛進座機的船艙，近失彈落在旁邊。
 ##   沙灘：shore 障礙物後面看船隊 → bow 往前滑到水邊，船頭撞上來。
 ##   下船：walk 座機迎面走下跳板 → follow 從鏡頭旁邊走過去，鏡頭跟著轉向岸上，看砲廓被炸垮 → hand 升起來接回平常的鏡頭。
 ## 單獨的：guns 載著戰車的登陸艇從三艘戰艦前面開過去、over 從座機頭上看砲彈落在灘頭、gate 從座機背後看跳板倒下、again 俾斯麥號第二次齊射。
 ## 除了 eye（主人 2026-12-29：「那個打開電源的部分我喜歡可以保留」，維持原樣）和接回平常鏡頭的那一段，都帶手持攝影的飄移（_hand_held）。
 
-const TAKES := [["bismarck", "rodney", "nevada"], ["eye", "inbound", "raid", "chase", "battery", "well"], ["shore", "bow"], ["walk", "follow", "hand"]]
+const TAKES := [["dawn", "bismarck", "rodney", "nevada"], ["eye", "inbound", "raid", "chase", "battery", "well"], ["shore", "bow"], ["walk", "follow", "hand"]]
 ## 從上一段的機位移過來要幾秒。沒寫的（raid、chase、follow）和上一段是同一個機位函式，本來就連著；hand 看 HAND
 const MOVE := {"rodney": 2.3, "nevada": 4.6, "inbound": 0.8, "battery": 1.5, "well": 2.3, "bow": 1.8}
 
@@ -29,13 +29,15 @@ const CLOSE := {
 	"again": [Vector3(20.5, 1.5, 10.8), Vector3(-1.1, 0.1, -0.2), Vector3(3.4, 6.2, 3.8), 58.0],      # 第二次齊射換到船尾斜後方：前面四門先打，跟著是鏡頭面前的後面四門
 }
 const LOWERED := Vector3(-9.8, 3.6, 1.2)      # 開場第一艘：砲管還放著的時候先看這裡，跟著砲管一起抬上去
+## 開頭從哪裡滑過來：[站在哪裡, 看哪裡, 視角]。三艘戰艦一艘接一艘排到遠處，後面是船團
+const DAWN := [Vector3(-66.0, 4.2, 21.0), Vector3(24.0, 6.0, 1.0), 40.0]
 const VIA := {"nevada": Vector3(80.0, 3.4, 25.0)}      # 滑過去的路上往外拉多遠，不從砲口正前方的火雲裡穿過去
 ## 看空戰：[第幾秒, 離座機那艘船的中心多遠]。從座機正面（eye 停的地方）繞過它左邊、邊繞邊升，到背後往岸上看；船往前開，鏡頭留在後面；最後停在看岸砲的機位
 const CRANE := [[-5.6, Vector3(-1.9, 4.6, 6.8)], [-4.9, Vector3(3.2, 5.0, 6.6)], [-4.2, Vector3(7.2, 6.0, 1.6)], [-3.5, Vector3(5.8, 7.8, -5.6)], [-2.7, Vector3(2.6, 9.4, -9.0)], [-1.3, Vector3(1.6, 10.9, -9.6)], [3.2, Vector3(1.6, 11.5, -10.0)], [5.2, Vector3(3.0, 9.0, -15.0)]]
 const TURN := [-4.3, -3.0]       # 繞的時候先看著座機，從這一秒到那一秒，視線抬起來轉到敵機編隊
 const DIVE := Vector3(6.8, 8.4, -9.0)         # 飛進船艙的路上經過哪裡（岸砲在 −x 那一側）：從船舷外面翻進去，不穿過後面的駕駛臺
 const PAN := 2.4                 # 跟著飛機搖，每秒最多轉幾弧度：從頭上掠過的那一瞬間轉太快，手機上看會暈
-const SWAY := {"bismarck": 0.5, "rodney": 0.5, "nevada": 0.6, "again": 0.7, "inbound": 0.7, "raid": 0.9, "chase": 1.1, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
+const SWAY := {"dawn": 0.5, "bismarck": 0.5, "rodney": 0.5, "nevada": 0.6, "again": 0.7, "inbound": 0.7, "raid": 0.9, "chase": 1.1, "guns": 0.8, "over": 1.2, "battery": 0.7, "well": 1.5, "shore": 1.0, "bow": 1.0, "gate": 1.4, "walk": 1.0, "follow": 0.8}      # 手持飄移多大
 
 var landing: Landing
 var cam: Camera3D
@@ -145,6 +147,11 @@ func _shot(scene: String, t: float, dt: float) -> Array:
 			if scene == Warships.RAISED:
 				at = LOWERED.lerp(at, smoothstep(0.1, 1.2, t))
 			return _look(_mark + shot[0] + shot[1] * t + Vector3(0, sin(t * 1.3) * 0.06, 0), _mark + at, shot[3], SEA)
+		"dawn":                        # 滑到俾斯麥號船頭斜前方，最後的位置、快慢剛好接上下一段
+			var near: Array = CLOSE.bismarck
+			var late := t - LandingCams.seconds(["dawn"])
+			var s := smoothstep(0.0, 1.0, clampf(1.0 + late / (LandingCams.seconds(["dawn"]) - 0.6), 0.0, 1.0))
+			return _look(_mark + (DAWN[0] as Vector3).lerp(near[0], s) + near[1] * late + Vector3(0, sin(late * 1.3) * 0.06, 0), _mark + (DAWN[1] as Vector3).lerp(LOWERED, s), lerpf(DAWN[2], near[3], s), SEA)
 		"guns":                        # 長鏡頭從水面往外海看：座機的登陸艇從鏡頭前面掠過去，戰艦在後面一艘接一艘開火
 			return _look(_mark + Vector3(-15.5, 8.6, 36.0), _mark + Vector3(-17.5, 4.4, 0.0), 30.0, SEA)
 		"over":                        # 站在船艙後面的高處，從座機頭上看整片灘頭：三艘戰艦各打的那一座都在畫面裡。聽到呼嘯先抬頭，看著砲彈從頭上過去，再跟著低頭看它們一艘接一艘落在岸上

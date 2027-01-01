@@ -1,6 +1,6 @@
 class_name Landing
 extends Node
-## 開場的搶灘過場，約 72 秒，可以按「跳過」：鏡頭沿著戰艦隊伍一路滑過俾斯麥號、羅德尼號、內華達號，喊完「放」就齊射（俾斯麥號分兩批、羅德尼號九門一次打、內華達號分兩批），第一砲在第 1.9 秒；背後遠遠的天上，噴火編隊已經在飛過來 → 遠景，載著戰車的登陸艇從三艘戰艦前面開過去
+## 開場的搶灘過場，約 77 秒，可以按「跳過」：先是一小段開頭——黑的，聽到海浪、看到地名，慢慢亮起來，看到戰艦隊伍和海平面上的船團，鏡頭貼著水面滑向俾斯麥號，計算室報告裝填完畢 → 沿著戰艦隊伍一路滑過俾斯麥號、羅德尼號、內華達號，喊完「放」就齊射（俾斯麥號分兩批、羅德尼號九門一次打、內華達號分兩批），第一砲在第 6.5 秒；背後遠遠的天上，噴火編隊已經在飛過來 → 遠景，載著戰車的登陸艇從三艘戰艦前面開過去
 ## → 從座機頭上看出去，三艘的砲彈照開火的順序飛過去：右邊打遠了、中間和左邊各掃掉一座 → 座機開機，羅德尼號的瞭望喊敵機來襲，座機轉頭 → 鏡頭繞到它背後往岸上看：五架戰鬥機護航三架俯衝轟炸機，五架噴火迎上去攔截 → 護航的先散開、對頭交火、五對五纏鬥，岸上的防空砲也在打噴火；帶頭的轟炸機俯衝炸登陸艇，被咬在後面的噴火打下來（battle/landing_raid.gd） → 黑煙還沒散，遠處的岸砲就開火，砲彈一路飛過來：一發落在船邊、一發炸掉旁邊的船 → 艙裡看著第三發掉在自己船邊 → 擱淺
 ## → 從座機背後看跳板倒下、灘頭整個露出來 → 俾斯麥號近景，第二次齊射（砲管一直瞄著，不再抬一次） → 下船 → 右邊剛才沒打中的那座先被跨射、再被炸垮，鏡頭剛好交還；旁邊的船放下跳板，友軍戰車開上沙灘。
 ## 一開始就是主砲齊射，中間不拖（主人 2026-12-30：「先去掉開戰演講好了　直接從之前艦炮開始攻擊那開始」、「畫面可以緊湊一點」、「一開始的部分有點太拖沓了 開場的部分沒有很緊湊」）。
@@ -20,8 +20,9 @@ extends Node
 
 ## 鏡頭、幾秒、開始時船頭離岸幾公尺。battery 演多久看砲彈要飛多遠，由 LandingFire.plan() 算；距離寫 0 的接著前一個鏡頭走，eye 從多遠開始也由 plan() 算；bow 演到擱淺為止。
 ## 名字是照「演到哪裡」分的，不是照切鏡頭分：哪幾個連成一鏡到底，見 landing_cams.gd 的 TAKES
-const SCENES := [["bismarck", 4.0, 300.0], ["rodney", 5.0, 0.0], ["nevada", 7.2, 0.0], ["guns", 2.0, 211.0], ["over", 8.2, 200.0], ["eye", 4.2, 0.0], ["inbound", 5.6, 0.0], ["raid", 4.4, 0.0], ["chase", 2.4, 0.0], ["battery", 0.0, 0.0], ["well", 4.0, 0.0], ["shore", 2.9, 0.0], ["bow", 0.0, 0.0]]
-const FIRED_ON := 9               # 從第幾個鏡頭開始挨打
+const SCENES := [["dawn", 4.6, 300.0], ["bismarck", 4.0, 0.0], ["rodney", 5.0, 0.0], ["nevada", 7.2, 0.0], ["guns", 2.0, 211.0], ["over", 8.2, 200.0], ["eye", 4.2, 0.0], ["inbound", 5.6, 0.0], ["raid", 4.4, 0.0], ["chase", 2.4, 0.0], ["battery", 0.0, 0.0], ["well", 4.0, 0.0], ["shore", 2.9, 0.0], ["bow", 0.0, 0.0]]
+const FIRED_ON := 10              # 從第幾個鏡頭開始挨打
+const DARK := [0.9, 2.1]          # 開頭先是黑的，只聽得到海浪和主機、看得到地名；第幾秒開始亮、第幾秒全亮（主人 2027-01-01：「進圖之後直接就開始播感覺缺少一個開頭」）
 const TOUCHING := 5.4            # 換到船頭撞沙灘那個鏡頭時，船頭離岸幾公尺
 const GLANCE := [-0.40, -5.6, -4.7]      # 聽到「左舷警報」，座機轉頭看過去（敵機從岸上來）：轉多少弧度、空戰時鐘第幾秒開始、第幾秒轉到
 const HULL := 0.3                    # 在船艙裡聽，外面的槍砲聲剩三成
@@ -90,6 +91,7 @@ func start(x: float, zone_name: String) -> void:
 	battle.rig.set_process(false)
 	battle.ai.grace = 1e9
 	battle.hud.cine = caption
+	battle.hud.blackout = 1.0
 	player.yaw = 0.0
 	player.aim_yaw = 0.0
 	player.floor_at = craft.floor_y
@@ -124,7 +126,7 @@ func _cut() -> void:
 	_float()
 	_ride()
 	match scene:
-		"bismarck", "eye":                   # 到開機那個鏡頭之前，座機都還沒開機
+		"dawn", "eye":                       # 到開機那個鏡頭之前，座機都還沒開機
 			_power(0.0)
 		"over":
 			navy.open_fire(craft.position)
@@ -172,11 +174,12 @@ func _process(dt: float) -> void:
 		print("cine t=%.1f %s gap=%.1f z=%.1f" % [_t, scene, _gap, player.pos.z])
 	if _left <= 0.0 and scene != "bow" and _index < SCENES.size() - 1:
 		_cut()
+	battle.hud.blackout = 1.0 - smoothstep(DARK[0], DARK[1], _t)
 	_engine_sound(dt)
 	_talk(dt)
 	fire.step(dt)
 	raid.step(dt)
-	if not _scored and (played() >= Warships.CUES.bismarck[0][0] or _index > 0):
+	if not _scored and (_index > 1 or (_index == 1 and fleet.ships and fleet.ships._cue > 0)):
 		_scored = true
 		Sound.i.cue("combat")
 	if _aground < 0.0:
@@ -385,6 +388,7 @@ func _finish() -> void:
 	battle.rig.set_process(true)
 	battle.ai.grace = battle.ai.now() + 6.0
 	battle.hud.cine = ""
+	battle.hud.blackout = 0.0
 	battle.hud.fade_in()
 	var cam: Camera3D = battle.view.camera
 	cam.near = 2.0

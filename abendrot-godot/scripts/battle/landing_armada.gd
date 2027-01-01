@@ -70,7 +70,7 @@ func sight(scene: String, cam: Camera3D) -> void:
 	var facing := atan2(ahead.x, -ahead.z)
 	var eye := cam.global_position
 	var spread := SPREAD
-	if scene == Warships.RAISED:
+	if scene == "dawn":
 		facing = 0.0
 		eye = Vector3(_x, 0, MapGeo.shore(_x)) + Warships.CLOSE + ALONG
 		spread = WIDER

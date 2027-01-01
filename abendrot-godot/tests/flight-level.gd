@@ -38,7 +38,7 @@ func part_own() -> void:
 		var low := INF
 		var land := {}
 		for i in roundi(75.0 / DT):
-			f.hp = f.max_hp                 # 這裡只看飛行，不讓它被防空砲打下來
+			f.hp = f.max_hp * 2.0           # 這裡只看飛行，不讓它被防空砲打壞（support_plane.gd 的 wound：耐久比滿血多的，部位也打不壞）
 			await _tick()
 			for b: Array in s._bombs:
 				land[b[0].get_instance_id()] = (b[0].position - f.target).dot(f.dir)
