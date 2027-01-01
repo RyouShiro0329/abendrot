@@ -1,6 +1,7 @@
 // 雲端存檔實測（主人 2026-12-21 同意）：用一個匿名測試帳號對正式的 Firebase 專案讀寫，測完把測試文件與帳號刪掉。
 // 檢查：上傳只改 abendrot-godot 這一項，舊版的項目與欄位原樣保留；雲端內容無法辨識時不會蓋掉它；下載拿得回來。
 // 用法：先在 web 開本機伺服器（python3 -m http.server 8765 -d web），再 node tests/web-cloud.mjs [截圖資料夾]
+// 要跑兩、三分鐘，不要加 timeout 也不要中途關掉：測試帳號是最後一步才刪，關掉就會留在正式專案裡，只能到 Firebase 主控台刪。
 import {createRequire} from 'node:module';
 const {chromium} = createRequire(import.meta.url)('playwright');
 const out = process.argv[2] || '/tmp';
@@ -18,10 +19,24 @@ try {
   await p.evaluate(() => abCloud.ghost()); await idle();
   let s = await state();
   check('匿名帳號登入', !!s.user && s.ghost, s.msg);
-  // 模擬舊版已經上傳過的存檔
   const uid = s.user;
+  // 遊戲自己的自動同步（scripts/cloud_sync.gd）：登入後自己上傳；別台裝置的進度，重開遊戲就自己接上
+  const item = async () => { const d = await p.evaluate(() => abCloud._raw()); return d && d.payload ? JSON.parse(JSON.parse(d.payload)['abendrot-godot'] || 'null') : null; };
+  let mine = null;
+  for (let i = 0; i < 20 && !mine; i++) { await p.waitForTimeout(1500); mine = await item(); }
+  check('登入後遊戲自己上傳', !!mine && mine.xp === 0 && !!mine.supply, mine ? '功勳 ' + mine.xp : '沒有上傳');
+  await p.evaluate(([uid, t]) => abCloud._raw({uid, displayName: '測試', updatedAt: Date.now(), payload: JSON.stringify({'abendrot-godot': t})}), [uid, JSON.stringify({...mine, xp: 4321, supply: {...mine.supply, earned: 88}})]);
+  await p.reload();
+  let got = '';
+  for (let i = 0; i < 40 && !got.includes('4321'); i++) { await p.waitForTimeout(1500); got = await p.evaluate(() => localStorage.getItem('abendrot-godot') || ''); }
+  await p.waitForTimeout(2500); await p.screenshot({path: out + '/web-cloud-pull.png'});
+  check('別台裝置的進度，重開遊戲自己接上（截圖上方要是上尉、88 張）', got.includes('4321') && (await item()).xp === 4321);
+  // 以下測底層的讀寫：先讓遊戲自己的同步停手，免得兩邊搶著寫
+  await p.evaluate(() => { for (const k of ['peek', 'push']) { abCloud['_' + k] = abCloud[k]; abCloud[k] = () => {}; } });
+  await p.waitForTimeout(4000); await p.evaluate(() => abCloud.take());
+  // 模擬舊版已經上傳過的存檔
   await p.evaluate(uid => abCloud._raw({uid, displayName: '測試', updatedAt: 1000, version: '0.89.0', xp: 5, total: 3, payload: JSON.stringify({'abendrot-xp': '5', 'abendrot-tree': '["f1"]'})}), uid);
-  const sync = (op, ...a) => p.evaluate(async ([op, a]) => { await abCloud[op](...a); return JSON.parse(abCloud.take()); }, [op, a]);
+  const sync = (op, ...a) => p.evaluate(async ([op, a]) => { await abCloud['_' + op](...a); return JSON.parse(abCloud.take()); }, [op, a]);
   await sync('push', '{"v":1,"xp":77}', '');
   let doc = await p.evaluate(() => abCloud._raw());
   let map = JSON.parse(doc.payload);

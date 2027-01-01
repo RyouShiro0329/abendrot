@@ -740,4 +740,4 @@
   - `scripts/cloud_sync.gd`（`CloudSync`）掛在選單底下，所以只在基地跑。`decide()` 拿這台、雲端、上次同步的紀錄（`user://cloud_sync.json`）三份來比：只有一邊變過就用那一邊，兩邊都變過才問（`ui/cloud_ask.gd`）。紀錄裡的 `sent` 是正在上傳的那一份，傳到一半被關掉，下次才不會誤以為別台玩過。第一次同步沒有紀錄：功勳、得到與花掉的補給券都只增不減，有一邊全部不少於另一邊就用它。
   - `cloud_save.gd`、`cloud_android.gd` 改成 `peek`（看雲端）與 `push`（上傳，帶著剛才看到的內容，雲端變了就不寫）；安靜地做，不佔登入鍵的 `busy`。
   - 第 178 版以前的 App 照舊規則上傳，和新版混用不會壞，只是比較常跳出詢問。
-  - 未測試：正式的 Firebase 專案與實機（`tests/android-cloud.gd`、`web-cloud.mjs` 已改成新的讀寫，要主人同意才跑）。Windows 版沒有雲端：Google 登入要主人在 Google Cloud 另外登記一組「電腦版應用程式」用戶端。
+  - 正式的 Firebase 專案實測過（`tests/android-cloud.gd`、`web-cloud.mjs`，主人 2027-01-01 同意）；手機實機未測試。Windows 版沒有雲端：Google 登入要主人在 Google Cloud 另外登記一組「電腦版應用程式」用戶端。
