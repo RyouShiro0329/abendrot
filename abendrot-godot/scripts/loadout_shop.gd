@@ -52,13 +52,15 @@ static func items(cat: String) -> Array[Item]:
 		out = _kits()
 	elif cat == "store":
 		out = _stores()
+	elif cat == "paint":
+		out = _paints()
 	elif Fittings.SLOTS.has(cat):
 		out = _fittings(cat)
 	else:
 		out = _mains(cat)
 	for it in out:
 		if it.state == "on":
-			it.tag = "裝備中" if cat != "store" else "攜帶中"
+			it.tag = {"store": "攜帶中", "paint": "使用中"}.get(cat, "裝備中")
 	return out
 
 static func item(cat: String, id: String) -> Item:
@@ -144,6 +146,18 @@ static func _kits() -> Array[Item]:
 			_lock(it, "%s才能買（%d 張補給券）" % [_rank(Fittings.kit_rank()), int(k.cost)], _rank(Fittings.kit_rank()))
 		else:
 			_price(it, int(k.cost))
+		out.append(it)
+	return out
+
+static func _paints() -> Array[Item]:
+	var out: Array[Item] = []
+	for p: Dictionary in Paints.all():
+		var it := Item.new()
+		it.id = str(p.id)
+		it.name = str(p.n)
+		it.text = str(p.d)
+		it.verb = "塗上"
+		it.state = "on" if current("paint") == it.id else "own"
 		out.append(it)
 	return out
 

@@ -5,6 +5,8 @@ render_mode cull_back, specular_disabled, ambient_light_disabled;
 #include "roll.gdshaderinc"
 
 uniform vec3 pal[8];          // 這台單位的色票（sRGB 數值）
+uniform float coat = 0.0;     // 1＝黑色漆面（座機的純黑、黑金塗裝）：冷色調、不長褐色鏽斑、不冒白點，黃銅、燈、玻璃、銅管、帆布改用 trim 的顏色
+uniform vec3 trim[7];
 uniform float hit = 0.0;      // 中彈閃白
 uniform float burn = 0.0;     // 燒焦程度
 uniform float dark = 0.0;     // 發光件熄了（1＝沒電：探照燈的玻璃變暗）
@@ -18,6 +20,7 @@ uniform vec4 armor = vec4(0.0);      // 裝甲檢視：正面、側面、背面�
 uniform vec3 armor_fwd = vec3(0.0, 0.0, 1.0);   // 這台單位的正面朝哪裡（世界座標）
 uniform float armor_pen = 140.0;     // 拿來比的穿深（座機穿甲彈）
 uniform float plain = 0.0;    // 線描：不管原本的顏色，全部當成淺色的素坯，只留板縫、鉚釘、格柵
+
 const vec3 FIX[7] = vec3[7](vec3(.690, .541, .243), vec3(.906, .376, .290), vec3(.953, .851, .541), vec3(.945, .776, .353), vec3(.620, .831, .816), vec3(.604, .420, .235), vec3(.702, .635, .494));
 
 varying vec3 v_col;
@@ -41,7 +44,7 @@ void vertex() {
 	float dim = key > 14 ? CUSTOM0.w : mix(CUSTOM0.w, CUSTOM2.w, moving);
 	float ao = (q.z > 2.5 && q.z < 3.5) ? 1. : .42 + .58 * dim;
 	vec3 own = key > 14 && moving > 0. ? mix(COLOR.rgb, r_color(CUSTOM2.w), moving) : COLOR.rgb;
-	v_col = plain > .5 ? vec3(.93, .88, .76) * ao : key > 14 ? own : (key < 8 ? pal[key] : FIX[key - 8]) * ao;
+	v_col = plain > .5 ? vec3(.93, .88, .76) * ao : key > 14 ? own : (key < 8 ? pal[key] : coat > .5 ? trim[key - 8] : FIX[key - 8]) * ao;
 	v_inf = q.yz;
 	v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -56,6 +59,7 @@ void fragment() {
 		if (v_roll.w > 1.5) at = vec3(v_lp.x, 0., r_link(v_roll) * v_roll.z);      // 履帶板：查「第幾節」，跳回原位時花紋才接得上
 		if (plain < .5) c *= roll_tone(v_roll);
 	}
+	bool black = coat > .5;
 	vec2 uv = a.x > a.y && a.x > a.z ? at.zy : a.y > a.z ? at.xz : at.xy;
 	float k = v_inf.y, g = ns(at * 2.6 + v_inf.x), g2 = ns(at * 9. + 3.);
 	f_glow = 0.;
@@ -65,7 +69,7 @@ void fragment() {
 		else if (k > 3.5 && k < 4.5) c *= fract(uv.x / .15) < .4 ? .45 : 1.;
 	} else if (k > 2.5 && k < 3.5) { bool off = max(dark, v_each.z) > .5; c *= off ? .3 : 1.15; f_glow = off ? 0. : 1.; }   // 發光件不吃光影
 	else {
-		c *= .84 + .3 * g;
+		c *= black ? .93 + .14 * g : .84 + .3 * g;
 		if (k > .5 && k < 1.5) {            // 裝甲板：雨痕、鏽斑、掉漆、板縫、鉚釘
 			float st = ns(vec3(uv.x * 7., uv.y * .9, v_inf.x)); c *= 1. - .28 * smoothstep(.55, .85, st);
 			c = mix(c, vec3(.42, .25, .14), .5 * step(.74, g) * step(.4, g2));
@@ -73,11 +77,12 @@ void fragment() {
 			vec2 q = fract(uv / .92 + .5) * .92; float e = min(q.x, q.y);
 			if (e < .05) c *= .62; else if (e < .1) c *= 1.14;
 			vec2 r = fract(uv / .23) * .23; if (e > .1 && e < .2 && length(r - .115) < .052) c *= 1.32;
-		} else if (k > 1.5 && k < 2.5) { c *= .82 + .36 * step(.5, fract(at.y * 1.5 + at.z * 1.5)); c += .12 * step(.78, g2); }   // 砲鋼
+		} else if (k > 1.5 && k < 2.5) { c *= .82 + .36 * step(.5, fract(at.y * 1.5 + at.z * 1.5)); c += (black ? .03 : .12) * step(.78, g2); }   // 砲鋼
 		else if (k > 3.5 && k < 4.5) {      // 格柵：遠到一個像素塞得下半條紋的時候改畫平均色，不然整片會冒出水波紋、一轉動就閃（雷達站 7.4 公尺的天線一直在轉）
 			float w = uv.x / .15; c *= mix(fract(w) < .5 ? .45 : 1.2, .82, smoothstep(.3, .5, fwidth(w)));
 		}
 		else if (k > 4.5 && k < 5.5) { c *= .8 + .4 * ns(vec3(uv.x * 1.5, uv.y * 11., v_inf.x)); c *= 1. - .3 * step(.76, g2); }   // 木板、石材
+		else if (k > 6.5 && black) { float st = ns(vec3(uv.x * 6., uv.y * .8, v_inf.x)); c *= 1. - .16 * smoothstep(.56, .85, st); c = mix(c, c * 1.35 + .02, step(.86, g2) * .5); }   // 黑漆：只有雨痕和淡淡的磨痕
 		else if (k > 6.5) { float st = ns(vec3(uv.x * 6., uv.y * .8, v_inf.x)); c *= 1. - .24 * smoothstep(.56, .85, st); c *= .96 + .07 * step(.5, ns(at * 15.)); c = mix(c, vec3(.42, .25, .14), .5 * step(.77, g) * step(.42, g2)); c = mix(c, c * 1.4 + .07, step(.84, g2) * .5); }
 		else if (k > 5.5) { c *= .86 + .28 * step(.5, fract(uv.x * 2.2 + g * .8)); }   // 帆布
 		float lum = dot(c, vec3(.3, .5, .2));
@@ -100,7 +105,8 @@ void fragment() {
 
 void light() {
 	vec3 c = f_col;
-	if (f_glow < .5) c = px_shade(c, v_wn.y, dot(NORMAL, LIGHT), ATTENUATION, normalize(v_wn), v_wp, FRAGCOORD.xy);
+	if (f_glow < .5 && coat > .5) c = px_shade_coat(c, v_wn.y, dot(NORMAL, LIGHT), ATTENUATION, normalize(v_wn), v_wp, FRAGCOORD.xy);
+	else if (f_glow < .5) c = px_shade(c, v_wn.y, dot(NORMAL, LIGHT), ATTENUATION, normalize(v_wn), v_wp, FRAGCOORD.xy);
 	float flash = max(hit, v_each.x);
 	if (flash > 0. && flash > bayer(FRAGCOORD.xy) * .9) c = mix(c, vec3(1., .96, .82), .85);
 	DIFFUSE_LIGHT += to_linear(clamp(c, 0., 1.));

@@ -7,7 +7,7 @@ extends RefCounted
 ## m＝借排版小工具的選單頁（CssPage）。
 
 ## 左邊清單的分組。沒列在這裡的新分類會自動排在最後一組
-const SECTIONS := [["武裝", ["armR", "armL", "back", "ammo", "gat"]], ["機體", ["amR", "amL", "arm", "ad", "leg", "eng"]], ["細部改裝", ["muz", "breech", "skirt", "hyd", "sup", "fc"]], ["攜帶", ["kit", "store"]]]
+const SECTIONS := [["武裝", ["armR", "armL", "back", "ammo", "gat"]], ["機體", ["amR", "amL", "arm", "ad", "leg", "eng", "paint"]], ["細部改裝", ["muz", "breech", "skirt", "hyd", "sup", "fc"]], ["攜帶", ["kit", "store"]]]
 const LEFT := 16.0               # 左欄的左緣與寬、右欄的寬（CSS 像素）
 const LEFT_W := 166.0
 const RIGHT_W := 188.0
@@ -44,7 +44,7 @@ func preview() -> Dictionary:
 
 ## 全部分類（代號、名稱），照左邊清單的順序
 static func categories() -> Array:
-	var names := {"ammo": "主砲配彈", "kit": "野戰套件", "store": "任務物資"}
+	var names := {"ammo": "主砲配彈", "kit": "野戰套件", "store": "任務物資", "paint": "塗裝"}
 	for g: Array in Loadout.GROUPS:
 		names[g[0]] = g[1]
 	for sk in Fittings.SLOTS:
@@ -119,7 +119,7 @@ func _categories() -> void:
 			y += m.P(31)
 	if _seek:
 		_seek = false
-		_show_row.call_deferred(col.get_parent(), at, m.P(31))
+		_show_row.call_deferred(col.get_parent(), at, m.P(31) * 1.6)      # 標題列的實際高度會多一點點，留些餘裕，最後一列才不會被切到
 
 func _category(key: String, title: String) -> Button:
 	var on := key == cat
@@ -168,6 +168,13 @@ func _line_item(on: bool, h: float, go: Callable) -> Button:
 ## 縮圖格：有外型的放模型縮圖，沒有的放圖示。dim＝還不能用
 func _thumb(key: String, id: String, parent: Control, x: float, y: float, w: float, h: float, dim: bool) -> void:
 	var box := m._box("cell", x, y, w, h, parent)
+	if key == "paint":               # 塗裝：直接畫車身、裝甲面、機件、點綴四塊顏色
+		var p := Paints.pal(id)
+		var x0 := 0.06
+		for c: Array in [[0, 0.34], [2, 0.26], [4, 0.12], [6, 0.08], [11 if p.size() > 8 else 6, 0.08]]:
+			m._fill(Color.hex((int(p[c[0]]) << 8) | 0xff), w * x0, h * 0.1, w * float(c[1]), h * 0.8, box)
+			x0 += float(c[1])
+		return
 	var pic := Thumbs.gear(key, id)
 	if pic != "":
 		m._put(Thumbs.node("gear", pic, Color(1, 1, 1, 0.45) if dim else Color.WHITE), w * 0.04, h * 0.04, w * 0.92, h * 0.92, box)
@@ -291,7 +298,7 @@ func _action(it: LoadoutShop.Item) -> Button:
 				m.show_page(""), true, true, 13.4, w, 4.0)
 		"lock":
 			return _fit_button("還不能用", func(): pass, false, false, 12.0, w)
-	return _fit_button("攜帶中" if cat == "store" and it.id != "" else ("裝備中" if cat != "store" else "不攜帶"), func(): pass, false, false, 12.0, w)
+	return _fit_button("攜帶中" if cat == "store" and it.id != "" else (("使用中" if cat == "paint" else "裝備中") if cat != "store" else "不攜帶"), func(): pass, false, false, 12.0, w)
 
 func _paid() -> void:
 	if Sound.i:

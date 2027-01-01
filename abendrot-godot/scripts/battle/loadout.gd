@@ -9,7 +9,7 @@ extends RefCounted
 const PATH := "user://loadout.json"
 const DEFAULT := {"armR": "can", "amR": "std", "armL": "gat", "amL": "std", "back": "msl", "eng": "std", "ad": "none",
 	"gat": "std", "arm": "std", "leg": "std", "ap": 60, "he": 0, "apds": 0,
-	"muz": "none", "breech": "none", "skirt": "none", "hyd": "none", "sup": "none", "fc": "none", "kit": "none"}
+	"muz": "none", "breech": "none", "skirt": "none", "hyd": "none", "sup": "none", "fc": "none", "kit": "none", "paint": "black"}
 
 ## 選項（照舊版整備畫面的順序）：欄位、名稱、［代號, 顯示名稱］…
 const GROUPS := [
@@ -64,6 +64,8 @@ func save() -> void:
 func fix() -> void:
 	if mod.eng != "std":
 		mod.back = "none"
+	if not Paints.has(str(mod.paint)):
+		mod.paint = DEFAULT.paint
 	for k in ["ap", "he", "apds"]:
 		mod[k] = int(mod[k])
 	for g in ["gat", "arm", "leg"]:               # 天賦重置後，還沒解鎖的選項退回標準

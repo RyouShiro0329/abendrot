@@ -749,3 +749,5 @@
   - 焊光用全域的 `px_flash`，離開選單時 `_exit_tree` 會關掉；沒關的話戰場一開始會有一點殘光。
   - 開發參數：`--oldhq` 換回舊場景（`assets/maps/hq_old.scn`，`tools/bake_hq.mjs` 轉的那一份），`--hangart=26`／`78` 從鏡頭擺到最右／最左開始。
   - 效能（1600×720，一幀合計顏色、影子、編號三次）：舊場景 1.1 萬面、約 94 次繪製；新場景約 21.2 萬面（加座機 23.5 萬），約 95 次繪製。
+- **座機的塗裝（2027-01-01）**：`scripts/battle/paints.gd`＋`assets/data/paints.json`，存在配備的 `paint` 欄，`PlayerBuilder.build()` 換掉 `data.pal`，配件跟著變。色票寫 8 個＝一般漆面；寫 15 個＝黑色漆面，後 7 個進著色器的 `trim`，同時開 `coat`（`render/gfx.gd` 的 `surface_material`）。別的單位一律 8 個，畫面不變。受損圖對座機固定用 `DamageView.PLAIN`。
+- **只改一個座機零件的做法（2027-01-01）**：`blender/blib.py` 的零件編號照加入的順序算，新零件要加在 `mechs.py` 最後面（`cur[0]` 指回那個部位），別的零件才不會跟著變；重建後只把有改的鑰匙併回 `bl.js`，再 `tools/bake.mjs`、`import_models.gd -- --only=player`。
