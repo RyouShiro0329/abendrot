@@ -32,13 +32,19 @@ static func bottom(x: float, z: float) -> float:
 static func hex(c: int) -> Vector3:
 	return Vector3((c >> 16 & 255) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0)
 
-static func surface_material(pal: Array) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = UNIT_SHADER
+static func colors(pal: Array) -> PackedVector3Array:
 	var p := PackedVector3Array()
 	for c in pal:
 		p.append(hex(int(c)))
-	m.set_shader_parameter("pal", p)
+	return p
+
+static func surface_material(pal: Array) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = UNIT_SHADER
+	m.set_shader_parameter("pal", colors(pal.slice(0, 8)))
+	if pal.size() > 8:             # 座機的純黑、黑金塗裝（battle/paints.gd）：多給 7 個顏色，用黑色漆面
+		m.set_shader_parameter("trim", colors(pal.slice(8)))
+		m.set_shader_parameter("coat", 1.0)
 	m.set_shader_parameter("hit", 0.0)
 	m.set_shader_parameter("burn", 0.0)
 	return m

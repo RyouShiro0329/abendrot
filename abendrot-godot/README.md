@@ -20,6 +20,7 @@
 | `scripts/progress.gd` | 成長：經驗、軍階、天賦（存在裝置上） |
 | `scripts/supply.gd` | 補給券與買來的東西：細部改裝、國籍件、野戰套件、任務物資的購買規則與存檔 |
 | `scripts/battle/fittings.gd` | 細部改裝、國籍件、野戰套件的資料與倍率（資料檔 `assets/data/fittings.json`） |
+| `scripts/battle/paints.gd` | 座機的塗裝（資料檔 `assets/data/paints.json`）：只換色票，免費、不影響數值 |
 | `scripts/ui/css_page.gd` | 整頁介面共用的底：照舊版比例排版的小工具、清單捲動（選單與戰場設定都從這裡長出來） |
 | `scripts/loadout_shop.gd` | 整備頁每個選項的狀態與動作：看、裝上、購買、升級的規則都在這裡，版面不管錢 |
 | `scripts/ui/menu.gd` | 基地選單的總管：主選單、出擊頁，其餘各頁叫各自的檔案來排 |
