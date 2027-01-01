@@ -2,6 +2,7 @@ class_name CloudSave
 extends RefCounted
 ## 雲端存檔（網頁版與 Android APK 版）。主人 2026-12-21 決定：放進舊版那份雲端存檔裡，佔一個獨立項目 abendrot-godot，其餘項目原樣保留。
 ## 雲端每人一份文件（Firestore users/{uid}），payload 是「存檔項目 → 字串」的 JSON。
+## 什麼時候上傳、下載由 cloud_sync.gd 決定，這裡只管登入和讀寫。
 ## 上傳一律先讀回雲端最新內容，只改 abendrot-godot 這一項再寫回去，不動舊版的項目；
 ## 同時把這一項也寫進這台裝置瀏覽器的存檔，這樣舊版在同一台裝置上傳時會一起帶著。
 ## 注意：舊版的上傳是「用那台裝置的存檔整份蓋過雲端」。如果在另一台沒下載過的裝置用舊版上傳，雲端裡 Godot 版的這一項會被蓋掉。
@@ -10,6 +11,7 @@ extends RefCounted
 ## 開發用：桌面版加 -- --cloud-android 也會走 CloudAndroid（沒有 Google 登入，只能用幽靈帳號），給 tests/android-cloud.gd 測 REST。
 
 const ITEM := "abendrot-godot"
+const FORMAT := 1                # 存檔格式的版本；雲端的比這個新，代表這台的遊戲太舊，不能動它
 ## Firebase 的網頁端設定（公開資訊，和舊版 firebase-applet-config.json 相同）
 const CONFIG := {
 	"apiKey": "AIzaSyAwLjHti6id5O5QyiGh1kBDiQnM2ThdYDg",
@@ -25,7 +27,8 @@ const SDK := "https://www.gstatic.com/firebasejs/10.12.2/"
 const GLUE := """
 (function(){
 if (window.abCloud) return;
-const S = {ready:false, user:null, ghost:false, name:'', busy:false, msg:'', got:null, cloudAt:0};
+const S = {ready:false, user:null, ghost:false, name:'', busy:false, msg:''};
+let done = null;
 let F = null;
 const load = async () => {
   if (F) return F;
@@ -41,43 +44,46 @@ const run = async (label, f) => {
   try { S.msg = await f(await load()); } catch (e) { S.msg = '失敗：' + ((e && (e.code || e.message)) || '未知錯誤'); }
   S.busy = false;
 };
+const quiet = async (op, f) => {
+  const uid = S.user; let r;
+  try { const x = await load(); r = x.auth.currentUser ? await f(x) : {fail: '請先登入'}; } catch (e) { const why = String((e && (e.code || e.message)) || '未知錯誤'); r = {fail: /unavailable|network|fetch|offline/i.test(why) ? '連不上網路' : why}; }
+  done = JSON.stringify(Object.assign({op, uid}, r));
+};
 const ref = f => f.d.doc(f.db, 'users', f.auth.currentUser.uid);
 window.abCloud = {
   state: () => JSON.stringify(S),
-  take: () => { const g = S.got; S.got = null; return g || ''; },
+  take: () => { const g = done; done = null; return g || ''; },
   init: () => run('', async () => ''),
   google: () => run('正在登入…', async f => { await f.u.signInWithPopup(f.auth, new f.u.GoogleAuthProvider()); return '已登入'; }),
   ghost: () => run('正在建立幽靈帳號…', async f => { if (f.auth.currentUser) return '已經登入了'; await f.u.signInAnonymously(f.auth); return '已用幽靈帳號登入（換裝置或清除瀏覽器資料就找不回來）'; }),
   logout: () => run('正在登出…', async f => { await f.u.signOut(f.auth); return '已登出'; }),
-  // 上傳：先讀回雲端最新內容，只改 ITEM 這一項，其餘欄位與項目原樣寫回
-  // auto：回基地時自動上傳，雲端的進度比較多（在別台裝置玩過）就不蓋掉
-  upload: (text, auto) => run('正在上傳…', async f => {
-    if (!f.auth.currentUser) return '請先登入';
-    const snap = await f.d.getDoc(ref(f)), old = snap.exists() ? snap.data() : {};
+  // 自動同步用（cloud_sync.gd）：安靜地做，不佔 busy、不改 msg，結果放在 S.sync
+  peek: () => quiet('peek', async f => {
+    const snap = await f.d.getDoc(ref(f));
+    if (!snap.exists() || !snap.data().payload) return {text: ''};
+    let map; try { map = JSON.parse(snap.data().payload); } catch (e) {}
+    if (!map || typeof map != 'object') return {stop: '雲端存檔格式無法辨識，為了不蓋掉它，沒有同步'};
+    return {text: typeof map[ITEM] == 'string' ? map[ITEM] : ''};
+  }),
+  // 上傳：先讀回雲端最新內容，只改 ITEM 這一項，其餘欄位與項目原樣寫回。
+  // expect＝剛才看到的雲端內容；這中間別台裝置又寫了新的，就不寫（moved），讓外面重新比一次
+  push: (text, expect) => quiet('push', async f => {
+    const at = ref(f), who = f.auth.currentUser.uid, snap = await f.d.getDoc(at), old = snap.exists() ? snap.data() : {};
     let map = {};
-    if (old.payload) { try { map = JSON.parse(old.payload) || {}; } catch (e) { return '雲端存檔格式無法辨識，為了不蓋掉它，沒有上傳'; } }
-    if (auto && typeof map[ITEM] == 'string') { try { if ((JSON.parse(map[ITEM]).xp || 0) > (JSON.parse(text).xp || 0)) return '雲端的進度比這台裝置多，沒有自動上傳'; } catch (e) {} }
+    if (old.payload) { try { map = JSON.parse(old.payload); } catch (e) { map = null; } }
+    if (!map || typeof map != 'object') return {stop: '雲端存檔格式無法辨識，為了不蓋掉它，沒有同步'};
+    if ((typeof map[ITEM] == 'string' ? map[ITEM] : '') !== expect) return {moved: true};
     map[ITEM] = text;
     const payload = JSON.stringify(map);
-    if (payload.length > 200000) return '存檔資料過大（超過 200KB）';
-    const rec = {uid: f.auth.currentUser.uid, updatedAt: Date.now(), payload};
+    if (payload.length > 200000) return {stop: '存檔資料過大（超過 200KB），沒有同步'};
+    const rec = {uid: who, updatedAt: Date.now(), payload};
     for (const k of ['displayName', 'version', 'total', 'xp', 'tp', 'clearCount']) if (k in old) rec[k] = old[k];
     if (!('displayName' in rec)) rec.displayName = S.name.slice(0, 100);
-    await f.d.setDoc(ref(f), rec);
-    try { localStorage.setItem(ITEM, text); } catch (e) {}
-    S.cloudAt = rec.updatedAt;
-    return '已上傳到雲端';
+    await f.d.setDoc(at, rec);
+    return {text};
   }),
-  download: () => run('正在下載…', async f => {
-    if (!f.auth.currentUser) return '請先登入';
-    const snap = await f.d.getDoc(ref(f));
-    if (!snap.exists() || !snap.data().payload) return '雲端還沒有存檔';
-    let map = {}; try { map = JSON.parse(snap.data().payload) || {}; } catch (e) { return '雲端存檔格式無法辨識'; }
-    if (typeof map[ITEM] != 'string') return '雲端存檔裡沒有新版的進度（可以先在這台裝置匯入舊版進度）';
-    S.got = map[ITEM]; S.cloudAt = snap.data().updatedAt || 0;
-    try { localStorage.setItem(ITEM, map[ITEM]); } catch (e) {}
-    return '已下載雲端存檔';
-  }),
+  // 舊版網頁讀得到的那一份：同一台裝置用舊版上傳時會一起帶著
+  mirror: text => { try { localStorage.setItem(ITEM, text); } catch (e) {} },
   // 測試用：直接讀寫整份文件（tests/web-cloud.mjs）
   _raw: async rec => { const f = await load(); if (rec) await f.d.setDoc(ref(f), rec); const s = await f.d.getDoc(ref(f)); return s.exists() ? s.data() : null; },
   // 測試用：刪掉目前帳號的雲端文件與帳號本身，不在專案裡留下測試資料
@@ -116,7 +122,7 @@ static func state() -> Dictionary:
 	var s: Variant = JSON.parse_string(str(JavaScriptBridge.eval("window.abCloud ? abCloud.state() : '{}'", true)))
 	return s if s is Dictionary else {}
 
-## 登入、登出、下載（google／ghost／logout／download）
+## 登入、登出（google／ghost／logout）
 static func call_js(action: String) -> void:
 	start()
 	if _android():
@@ -124,34 +130,42 @@ static func call_js(action: String) -> void:
 		return
 	JavaScriptBridge.eval("abCloud.%s()" % action, true)
 
-## 這份進度要存到雲端的內容
-static func snapshot() -> String:
-	return JSON.stringify({"v": 1, "at": Time.get_unix_time_from_system(), "xp": Progress.xp, "talents": Progress.talents, "loadout": Game.loadout.mod, "supply": Supply.snapshot()})
-
-static func upload(auto := false) -> void:
+## 看一眼雲端現在的內容；結果用 take() 拿
+static func peek() -> void:
 	start()
 	if _android():
-		CloudAndroid.get_instance().act("upload_auto" if auto else "upload", snapshot())
+		CloudAndroid.get_instance().peek()
 		return
-	JavaScriptBridge.eval("abCloud.upload(%s, %s)" % [JSON.stringify(snapshot()), "true" if auto else "false"], true)
+	JavaScriptBridge.eval("abCloud.peek()", true)
 
-## 打完一場回基地時自動上傳（照舊版），只有登入了才做；雲端的進度比這台裝置多就不蓋掉
-static func auto_upload() -> void:
-	if available() and state().get("user"):
-		upload(true)
+## 把 text 寫上雲端。expect＝剛才 peek() 看到的內容，雲端已經不是它就不寫
+static func push(text: String, expect: String) -> void:
+	start()
+	if _android():
+		CloudAndroid.get_instance().push(text, expect)
+		return
+	JavaScriptBridge.eval("abCloud.push(%s, %s)" % [JSON.stringify(text), JSON.stringify(expect)], true)
 
-## 取走剛下載到的內容（沒有就是空字串）
-static func _take() -> String:
+## 取走 peek／push 的結果，還沒好就是空的：{op, uid, 然後其中一個：text 內容、moved 別台剛寫過、stop 不能再試的原因、fail 可以再試的原因}
+static func take() -> Dictionary:
 	if _android():
 		return CloudAndroid.get_instance().take()
-	return str(JavaScriptBridge.eval("abCloud.take()", true))
+	var d: Variant = JSON.parse_string(str(JavaScriptBridge.eval("abCloud.take() || 'null'", true)))
+	return d if d is Dictionary else {}
 
-## 下載完成後呼叫：有新內容就套用並回傳 true
-static func apply_downloaded() -> bool:
-	var text := _take()
-	var d: Variant = JSON.parse_string(text) if text != "" else null
-	if not (d is Dictionary):
-		return false
+## 這台裝置的進度，要存到雲端的樣子
+static func snapshot() -> Dictionary:
+	Progress.load_all()
+	return {"v": FORMAT, "at": Time.get_unix_time_from_system(), "xp": Progress.xp, "talents": Progress.talents, "loadout": Game.loadout.mod, "supply": Supply.snapshot()}
+
+## 舊版網頁讀得到的那一份也跟著更新（只有網頁版有）
+static func mirror(text: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("abCloud.mirror(%s)" % JSON.stringify(text), true)
+
+## 把雲端的進度套用到這台裝置
+static func apply(d: Dictionary) -> void:
+	Progress.load_all()
 	Progress.xp = int(d.get("xp", Progress.xp))
 	var ids := []
 	for id in d.get("talents", []):
@@ -169,4 +183,3 @@ static func apply_downloaded() -> bool:
 				Game.loadout.mod[k] = lo[k]
 		Game.loadout.fix()
 		Game.loadout.save()
-	return true

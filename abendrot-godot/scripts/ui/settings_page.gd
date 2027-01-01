@@ -193,13 +193,13 @@ func _skinned() -> void:
 	Game.save_settings()
 	m.reload()
 
-## 雲端存檔（只有網頁版）：狀態每半秒向瀏覽器問一次，有變化才重排
+## 雲端存檔：登入後自動同步（cloud_sync.gd），這裡看狀態、登入登出。狀態每半秒問一次，有變化才重排
 var _cloud_seen := ""
 var _cloud_tick := 0.0
 
 func _cloud_rows(col: VBoxContainer) -> void:
 	if not CloudSave.available():
-		_set_row(col, "雲端存檔", "只有網頁版能用。進度先存在這台裝置上。", [], false)
+		_set_row(col, "雲端存檔", "Windows 版還不能登入，進度只存在這台電腦。要和手機同步，請用網頁版。", [], false)
 		return
 	var st := CloudSave.state()
 	var busy: bool = st.get("busy", false)
@@ -208,13 +208,14 @@ func _cloud_rows(col: VBoxContainer) -> void:
 	if not st.get("ready", false):
 		_set_row(col, "正在確認登入狀態…", msg, [], false)
 	elif user == null:
-		_set_row(col, "尚未登入", "可先建立「幽靈帳號」立即同步進度，或直接登入 Google 帳號跨裝置遊玩。" + ("\n" + msg if msg != "" else ""), [[false, "建立幽靈帳號", func(): if not busy: CloudSave.call_js("ghost")], [false, "Google 登入", func(): if not busy: CloudSave.call_js("google")]], false)
+		_set_row(col, "尚未登入", "登入後進度會自動同步，不用自己上傳。Google 帳號可以跨裝置；「幽靈帳號」不用註冊，但換裝置就找不回來。" + ("\n" + msg if msg != "" else ""), [[false, "建立幽靈帳號", func(): if not busy: CloudSave.call_js("ghost")], [false, "Google 登入", func(): if not busy: CloudSave.call_js("google")]], false)
 	else:
 		var ghost: bool = st.get("ghost", false)
-		var keys := [[false, "上傳進度", func(): if not busy: CloudSave.upload()], [false, "下載進度", func(): if not busy: CloudSave.call_js("download")], [false, "登出", func(): if not busy: CloudSave.call_js("logout")]]
+		var keys := [[false, "立即同步" if CloudSync.clash.is_empty() else "選擇進度", m.sync_now], [false, "登出", func(): if not busy: CloudSave.call_js("logout")]]
 		if ghost:
 			keys.push_front([false, "綁定 Google", func(): if not busy: CloudSave.call_js("google")])
-		_set_row(col, str(st.get("name", "")) + "　還沒綁定 Google" if ghost else "已綁定 Google：" + str(st.get("name", "")), "目前這台裝置：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()] + ("\n" + msg if msg != "" else ""), keys, false)
+		var say := msg if busy or msg.begins_with("失敗") else CloudSync.note
+		_set_row(col, str(st.get("name", "")) + "　還沒綁定 Google" if ghost else "已綁定 Google：" + str(st.get("name", "")), "目前這台裝置：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()] + ("\n" + say if say != "" else ""), keys, false)
 
 ## 選單每幀呼叫：每半秒問一次雲端狀態，有變化就重排
 func tick(dt: float) -> void:
@@ -224,13 +225,10 @@ func tick(dt: float) -> void:
 	if _cloud_tick > 0.0:
 		return
 	_cloud_tick = 0.5
-	var st := CloudSave.state()
-	var sig := JSON.stringify(st)
+	var sig := JSON.stringify([CloudSave.state(), CloudSync.note])
 	if sig == _cloud_seen:
 		return
 	var first := _cloud_seen == ""
 	_cloud_seen = sig
-	if not st.get("busy", false) and CloudSave.apply_downloaded():
-		notice = "已套用雲端的進度：%s　經驗 %d　天賦 %d 個" % [Progress.rank_name(), Progress.xp, Progress.talents.size()]
 	if not first:
 		m.reload()

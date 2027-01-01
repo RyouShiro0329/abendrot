@@ -48,9 +48,10 @@ func _run() -> void:
 	# 權杖過期時要能用 refresh token 換新的
 	c._id_token = ""
 	c._id_until = 0.0
-	c.act("upload", "{\"v\":1,\"xp\":77}")
-	await _idle(c)
-	ok("權杖過期也能上傳（自動換新）", str(c.S.msg) == "已上傳到雲端", str(c.S.msg))
+	var r: Dictionary = await c._push("{\"v\":1,\"xp\":77}", "")
+	ok("權杖過期也能上傳（自動換新）", r.has("text"), str(r))
+	r = await c._push("{\"v\":1,\"xp\":78}", "")
+	ok("雲端和剛才看到的不一樣就不寫", r.get("moved", false), str(r))
 	var doc: Dictionary = await c._raw()
 	var map: Variant = JSON.parse_string(str(CloudAndroid._from_fs(doc.get("payload", {}))))
 	map = map if map is Dictionary else {}
@@ -58,10 +59,9 @@ func _run() -> void:
 	ok("上傳後新版的項目寫進去了", map.get("abendrot-godot") == "{\"v\":1,\"xp\":77}")
 	ok("其他欄位原樣保留", CloudAndroid._from_fs(doc.version) == "0.89.0" and CloudAndroid._from_fs(doc.xp) == 5 and CloudAndroid._from_fs(doc.total) == 3
 		and CloudAndroid._from_fs(doc.displayName) == "測試" and CloudAndroid._from_fs(doc.uid) == uid and int(CloudAndroid._from_fs(doc.updatedAt)) > 1000)
-	CloudSave.call_js("download")
-	await _idle(c)
-	ok("下載拿得回來", CloudSave._take() == "{\"v\":1,\"xp\":77}", str(c.S.msg))
-	ok("下載內容只給一次", CloudSave._take() == "")
+	await c.peek()
+	ok("下載拿得回來", CloudSave.take().get("text") == "{\"v\":1,\"xp\":77}")
+	ok("下載內容只給一次", CloudSave.take().is_empty())
 	# 重開遊戲：登入狀態要從 user:// 讀回來
 	var c2 := CloudAndroid.new()
 	root.add_child(c2)
@@ -69,10 +69,9 @@ func _run() -> void:
 	c2.queue_free()
 	# 雲端內容壞掉時不能蓋掉它
 	await c._raw({"uid": {"stringValue": uid}, "updatedAt": {"integerValue": "2000"}, "payload": {"stringValue": "這不是 JSON"}})
-	c.act("upload", "{\"v\":1,\"xp\":88}")
-	await _idle(c)
+	r = await c._push("{\"v\":1,\"xp\":88}", "")
 	doc = await c._raw()
-	ok("雲端內容無法辨識時不上傳", CloudAndroid._from_fs(doc.get("payload", {})) == "這不是 JSON" and str(c.S.msg).contains("無法辨識"), str(c.S.msg))
+	ok("雲端內容無法辨識時不上傳", CloudAndroid._from_fs(doc.get("payload", {})) == "這不是 JSON" and str(r.get("stop", "")).contains("無法辨識"), str(r))
 	wiped = await c._wipe()
 	ok("測試文件與測試帳號已刪除", wiped)
 	ok("刪除後回到未登入", c.S.user == null and not FileAccess.file_exists(CloudAndroid.SESSION))

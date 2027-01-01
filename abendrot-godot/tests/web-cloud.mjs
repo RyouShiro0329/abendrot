@@ -21,20 +21,19 @@ try {
   // 模擬舊版已經上傳過的存檔
   const uid = s.user;
   await p.evaluate(uid => abCloud._raw({uid, displayName: '測試', updatedAt: 1000, version: '0.89.0', xp: 5, total: 3, payload: JSON.stringify({'abendrot-xp': '5', 'abendrot-tree': '["f1"]'})}), uid);
-  await p.evaluate(() => abCloud.upload('{"v":1,"xp":77}')); await idle();
+  const sync = (op, ...a) => p.evaluate(async ([op, a]) => { await abCloud[op](...a); return JSON.parse(abCloud.take()); }, [op, a]);
+  await sync('push', '{"v":1,"xp":77}', '');
   let doc = await p.evaluate(() => abCloud._raw());
   let map = JSON.parse(doc.payload);
   check('上傳後舊版的項目還在', map['abendrot-xp'] === '5' && map['abendrot-tree'] === '["f1"]');
   check('上傳後新版的項目寫進去了', map['abendrot-godot'] === '{"v":1,"xp":77}');
   check('其他欄位原樣保留', doc.version === '0.89.0' && doc.xp === 5 && doc.total === 3 && doc.displayName === '測試' && doc.uid === uid && doc.updatedAt > 1000);
-  await p.evaluate(() => abCloud.download()); await idle();
-  check('下載拿得回來', (await p.evaluate(() => abCloud.take())) === '{"v":1,"xp":77}');
-  check('同一台裝置的瀏覽器也留了一份', (await p.evaluate(() => localStorage.getItem('abendrot-godot'))) === '{"v":1,"xp":77}');
+  check('下載拿得回來', (await sync('peek')).text === '{"v":1,"xp":77}');
+  check('雲端和剛才看到的不一樣就不寫', (await sync('push', '{"v":1,"xp":78}', '')).moved === true);
   // 雲端內容壞掉時不能蓋掉它
   await p.evaluate(uid => abCloud._raw({uid, updatedAt: 2000, payload: '這不是 JSON'}), uid);
-  await p.evaluate(() => abCloud.upload('{"v":1,"xp":88}')); await idle();
-  s = await state(); doc = await p.evaluate(() => abCloud._raw());
-  check('雲端內容無法辨識時不上傳', doc.payload === '這不是 JSON' && s.msg.includes('無法辨識'), s.msg);
+  const bad = await sync('push', '{"v":1,"xp":88}', ''); doc = await p.evaluate(() => abCloud._raw());
+  check('雲端內容無法辨識時不上傳', doc.payload === '這不是 JSON' && (bad.stop || '').includes('無法辨識'), JSON.stringify(bad));
   await p.waitForTimeout(1500);
   await p.screenshot({path: out + '/web-cloud.png'});
 } finally {

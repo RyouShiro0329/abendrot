@@ -19,7 +19,8 @@ const TOKEN := "https://securetoken.googleapis.com/v1/token?key="
 
 static var _me: CloudAndroid
 
-var S := {"ready": false, "user": null, "ghost": false, "name": "", "busy": false, "msg": "", "got": null, "cloudAt": 0}
+var S := {"ready": false, "user": null, "ghost": false, "name": "", "busy": false, "msg": ""}
+var _done := {}                  # peek／push 的結果，take() 拿走
 var _refresh := ""
 var _id_token := ""
 var _id_until := 0.0
@@ -52,20 +53,28 @@ func _init() -> void:
 func state() -> Dictionary:
 	return S.duplicate()
 
-## 取走下載到的存檔內容（只給一次）
-func take() -> String:
-	var g: Variant = S.got
-	S.got = null
-	return str(g) if g != null else ""
+## 取走 peek／push 的結果（只給一次），格式見 CloudSave.take()
+func take() -> Dictionary:
+	var g := _done
+	_done = {}
+	return g
 
-func act(action: String, text := "") -> void:
+func act(action: String) -> void:
 	match action:
 		"google": google()
 		"ghost": _run("正在建立幽靈帳號…", _ghost)
 		"logout": _run("正在登出…", _logout)
-		"upload": _run("正在上傳…", _upload.bind(text))
-		"upload_auto": _run("正在上傳…", _upload.bind(text, true))
-		"download": _run("正在下載…", _download)
+
+# 自動同步用：安靜地做，不佔 busy、不改 msg
+func peek() -> void:
+	var uid := str(S.user)
+	var r: Dictionary = await _peek()
+	_done = {"op": "peek", "uid": uid}.merged(r)
+
+func push(text: String, expect: String) -> void:
+	var uid := str(S.user)
+	var r: Dictionary = await _push(text, expect)
+	_done = {"op": "push", "uid": uid}.merged(r)
 
 # ---------- 共用 ----------
 
@@ -219,8 +228,8 @@ static func _from_fs(v: Dictionary) -> Variant:
 	return v
 
 ## 讀回雲端文件：{ok, fields（原始 Firestore 格式）}；文件不存在時 fields 是空的
-func _get_doc(tok: String) -> Dictionary:
-	var r := await _http(_doc_url(), HTTPClient.METHOD_GET, null, tok)
+func _get_doc(url: String, tok: String) -> Dictionary:
+	var r := await _http(url, HTTPClient.METHOD_GET, null, tok)
 	if int(r.code) == 404:
 		return {"ok": true, "fields": {}}
 	if int(r.code) != 200:
@@ -228,62 +237,50 @@ func _get_doc(tok: String) -> Dictionary:
 	var f: Variant = r.body.get("fields", {})
 	return {"ok": true, "fields": f if f is Dictionary else {}}
 
-## auto：回基地時自動上傳，雲端的進度比較多（在別台裝置玩過）就不蓋掉
-func _upload(text: String, auto := false) -> String:
-	var tok: String = await _token()
+## 讀回雲端文件，拆出裡面的存檔項目：{fields, map}，或 {fail}／{stop}
+func _open(url: String, tok: String) -> Dictionary:
 	if tok == "":
-		return "請先登入"
-	var doc := await _get_doc(tok)
+		return {"fail": "登入已過期，請重新登入" if S.user == null else "連不上網路"}
+	var doc := await _get_doc(url, tok)
 	if not doc.ok:
-		return doc.msg
-	var old: Dictionary = doc.fields
-	var map := {}
-	if old.has("payload"):
-		var p: Variant = _json(str(_from_fs(old.payload)))
-		if not (p is Dictionary):
-			return "雲端存檔格式無法辨識，為了不蓋掉它，沒有上傳"
-		map = p
-	if auto and map.has(CloudSave.ITEM):
-		var there: Variant = _json(str(map[CloudSave.ITEM]))
-		var here: Variant = _json(text)
-		if there is Dictionary and here is Dictionary and int(there.get("xp", 0)) > int(here.get("xp", 0)):
-			return "雲端的進度比這台裝置多，沒有自動上傳"
-	map[CloudSave.ITEM] = text
-	var payload := JSON.stringify(map)
+		return {"fail": doc.msg}
+	var map: Variant = _json(str(_from_fs(doc.fields.payload))) if doc.fields.has("payload") else {}
+	if not (map is Dictionary):
+		return {"stop": "雲端存檔格式無法辨識，為了不蓋掉它，沒有同步"}
+	return {"fields": doc.fields, "map": map}
+
+static func _item(map: Dictionary) -> String:
+	return str(map[CloudSave.ITEM]) if map.get(CloudSave.ITEM) is String else ""
+
+func _peek() -> Dictionary:
+	var url := _doc_url()
+	var tok: String = await _token()
+	var d: Dictionary = await _open(url, tok)
+	return {"text": _item(d.map)} if d.has("map") else d
+
+## 上傳：先讀回雲端最新內容，只改這一項；和剛才看到的不一樣就不寫（別台裝置剛寫過）
+func _push(text: String, expect: String) -> Dictionary:
+	var url := _doc_url()
+	var uid := str(S.user)
+	var tok: String = await _token()
+	var d: Dictionary = await _open(url, tok)
+	if not d.has("map"):
+		return d
+	if _item(d.map) != expect:
+		return {"moved": true}
+	d.map[CloudSave.ITEM] = text
+	var payload := JSON.stringify(d.map)
 	if payload.length() > 200000:
-		return "存檔資料過大（超過 200KB）"
-	var at := int(Time.get_unix_time_from_system() * 1000.0)
-	var rec := {"uid": {"stringValue": str(S.user)}, "updatedAt": {"integerValue": str(at)}, "payload": {"stringValue": payload}}
+		return {"stop": "存檔資料過大（超過 200KB），沒有同步"}
+	var rec := {"uid": {"stringValue": uid}, "updatedAt": {"integerValue": str(int(Time.get_unix_time_from_system() * 1000.0))}, "payload": {"stringValue": payload}}
 	for k in ["displayName", "version", "total", "xp", "tp", "clearCount"]:      # 舊版的欄位原樣保留
-		if old.has(k):
-			rec[k] = old[k]
+		if d.fields.has(k):
+			rec[k] = d.fields[k]
 	if not rec.has("displayName"):
 		rec.displayName = {"stringValue": str(S.name).substr(0, 100)}
 	# PATCH 不帶 updateMask＝整份取代，和網頁版的 setDoc 相同
-	var r := await _http(_doc_url(), HTTPClient.METHOD_PATCH, {"fields": rec}, tok)
-	if int(r.code) != 200:
-		return _err(r)
-	S.cloudAt = at
-	return "已上傳到雲端"
-
-func _download() -> String:
-	var tok: String = await _token()
-	if tok == "":
-		return "請先登入"
-	var doc := await _get_doc(tok)
-	if not doc.ok:
-		return doc.msg
-	var fields: Dictionary = doc.fields
-	if not fields.has("payload"):
-		return "雲端還沒有存檔"
-	var map: Variant = _json(str(_from_fs(fields.payload)))
-	if not (map is Dictionary):
-		return "雲端存檔格式無法辨識"
-	if not (map.get(CloudSave.ITEM) is String):
-		return "雲端存檔裡沒有新版的進度（可以先在網頁版匯入舊版進度）"
-	S.got = map[CloudSave.ITEM]
-	S.cloudAt = int(_from_fs(fields.updatedAt)) if fields.has("updatedAt") else 0
-	return "已下載雲端存檔"
+	var r := await _http(url, HTTPClient.METHOD_PATCH, {"fields": rec}, tok)
+	return {"text": text} if int(r.code) == 200 else {"fail": _err(r)}
 
 # ---------- 測試用（tests/android-cloud.gd） ----------
 
@@ -292,7 +289,7 @@ func _raw(fields := {}) -> Dictionary:
 	var tok: String = await _token()
 	if not fields.is_empty():
 		await _http(_doc_url(), HTTPClient.METHOD_PATCH, {"fields": fields}, tok)
-	var doc := await _get_doc(tok)
+	var doc := await _get_doc(_doc_url(), tok)
 	return doc.get("fields", {})
 
 ## 刪掉目前帳號的雲端文件與帳號本身，不在專案裡留下測試資料

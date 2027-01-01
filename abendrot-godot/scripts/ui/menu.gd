@@ -22,6 +22,8 @@ var _settings := SettingsPage.new(self)
 var _debrief := DebriefPage.new(self)
 var _loadout := LoadoutPage.new(self)
 var _talent := TalentPage.new(self)
+var _sync := CloudSync.new()
+var _ask_later := false          # 「兩邊都有新進度」先不選：這次待在基地的期間不再跳出來，設定頁還能選
 var _book_unit := ""
 var _book_part := "all"
 
@@ -30,6 +32,8 @@ func _ready() -> void:
 	_load_map()
 	_book_unit = DevArgs.text("unit") if DevArgs.has("unit") else ""      # 開發用：--menu=unit --unit=代號 --part=部位
 	_book_part = DevArgs.text("part") if DevArgs.has("part") else "all"
+	add_child(_sync)
+	_sync.changed.connect(_on_sync)
 	get_viewport().size_changed.connect(show_page.bind(""))
 	show_page(page)
 
@@ -60,7 +64,8 @@ func show_page(which: String) -> void:
 			_hangar = null
 		if which != "":
 			for c in get_children():
-				c.queue_free()
+				if c != _sync:
+					c.queue_free()
 			var title := TitleScreen.new()
 			add_child(title)
 			title.start.connect(func(): show_page("debrief" if Settlement.unread else "home"))      # 上一場沒打完：先看補算的結算
@@ -94,9 +99,34 @@ func show_page(which: String) -> void:
 		"talents": _talent.build()
 		"settings": _settings.build()
 		"book", "unit": _book()
+	if not CloudSync.clash.is_empty() and not _ask_later:
+		CloudAsk.build(self, CloudSync.clash, _pick_save, _skip_save)
 	if not keep.is_empty():
 		_restore_scroll.call_deferred(_ui, keep)
 	_let_lists_scroll()
+
+# ───────────── 雲端同步 ─────────────
+
+## 換成雲端的進度、或兩邊都有新進度要問時，重排現在這一頁；設定頁自己會看狀態
+func _on_sync(pulled: bool) -> void:
+	if page != "title" and (pulled or not CloudSync.clash.is_empty() and not _ask_later):
+		show_page("")
+
+func _pick_save(cloud: bool) -> void:
+	_sync.choose(cloud)
+	show_page("")
+
+func _skip_save() -> void:
+	_ask_later = true
+	show_page("")
+
+## 設定頁的按鍵：有得選就打開選擇，不然馬上同步一次
+func sync_now() -> void:
+	_ask_later = false
+	if CloudSync.clash.is_empty():
+		_sync.now()
+	else:
+		show_page("")
 
 # ───────────── 主選單 ─────────────
 
