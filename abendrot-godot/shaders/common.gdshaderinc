@@ -27,17 +27,24 @@ vec3 to_unshaded(vec3 c) {
 }
 
 // 光影分階：底 0.27、朝上加 0.13、直射光 0.6；6 階加 4×4 網點；暗部偏冷紫、亮部偏暖黃
-vec3 px_shade(vec3 b, float n_up, float n_dot_sun, float shadow, vec3 n, vec3 w, vec2 fc) {
+// lo、hi＝這個顏色在全暗、全亮時的樣子；一般的東西用下面的 px_shade
+vec3 px_shade_to(vec3 b, vec3 lo, vec3 hi, float n_up, float n_dot_sun, float shadow, vec3 n, vec3 w, vec2 fc) {
 	float L = .27 + .13 * n_up + .6 * max(n_dot_sun, 0.) * shadow;
 	L += (bayer(fc) - .5) * .17 * px_dither;
 	L = floor(L * 6. + .5) / 6.;
-	vec3 lo = b * vec3(.36, .34, .43), hi = b * 1.2 + vec3(.07, .055, .01);
 	vec3 c = L < .5 ? mix(lo, b, clamp(L / .5, 0., 1.)) : mix(b, hi, clamp((L - .5) / .4, 0., 1.));
 	vec3 fd = px_flash.xyz - w; float r = max(length(fd), .05);
 	float f = px_flash.w > .002 && r < 80. ? px_flash.w * (.35 + .65 * max(dot(n, fd / r), 0.)) / (1. + r * r * .12) : 0.;
 	float steps = mix(24., 5., px_dither);      // 網點開：5 階加網點。網點關：階數要細，不然地上會出現一圈一圈的硬邊
 	f = floor(f * steps + mix(.5, bayer(fc), px_dither)) / steps;
 	return c + b * vec3(1.5, .95, .4) * f + vec3(.25, .12, 0.) * f * .4;
+}
+vec3 px_shade(vec3 b, float n_up, float n_dot_sun, float shadow, vec3 n, vec3 w, vec2 fc) {
+	return px_shade_to(b, b * vec3(.36, .34, .43), b * 1.2 + vec3(.07, .055, .01), n_up, n_dot_sun, shadow, n, w, fc);
+}
+// 黑色漆面（座機）：亮部不加暖黃（加在黑底上會變成髒褐色），改成冷灰，明暗拉開才看得出面的轉折
+vec3 px_shade_coat(vec3 b, float n_up, float n_dot_sun, float shadow, vec3 n, vec3 w, vec2 fc) {
+	return px_shade_to(b, b * vec3(.40, .41, .48), b * 1.5 + vec3(.016, .022, .034), n_up, n_dot_sun, shadow, n, w, fc);
 }
 
 // 百科的「切開」（ui/book/book_stage.gd）：看某個部位時，擋在鏡頭和它之間的東西不畫——像在外殼上開一個洞。
