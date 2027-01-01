@@ -1,6 +1,7 @@
 class_name Terrain
 extends Node3D
-## 畫出地面。資料在 TerrainData；這裡把高度格點切成一塊塊網格（看不到的塊不會畫），並套上地面材質。
+## 畫出地面。資料在 TerrainData；這裡把高度格點切成一塊塊（看不到的塊不會畫），並套上地面材質。
+## 每一塊都用同一張平的格子，高低由顯示卡從高度圖讀（shaders/ground_lift.gdshaderinc）；只有要剪開坑口的那幾塊才用程式做網格。
 
 const CHUNK := 40                # 每塊幾格
 const SEA_OUT := 700.0           # 海面往地圖外再畫多遠（公尺）：從海灘往外看才有海平面
@@ -8,6 +9,10 @@ const SEA_OUT := 700.0           # 海面往地圖外再畫多遠（公尺）：
 var data: TerrainData
 var _chunks: Array[MeshInstance3D] = []
 var _where: Array[Vector4i] = []       # 每一塊從第幾格開始、幾格寬、幾格長
+var _carved: Array[ShaderMaterial] = []      # 網格自己有高低的那幾塊用的：[顏色, 編號]
+
+const SAMPLE := 5                # 量一塊地多高多低：每隔幾格看一點
+const SPARE := 2.5               # 兩點中間可能更高更低，多留幾公尺（只影響看不看得到的判斷）
 
 func build(terrain_data: TerrainData) -> void:
 	data = terrain_data
@@ -26,17 +31,37 @@ func build(terrain_data: TerrainData) -> void:
 		var field_tex := ImageTexture.create_from_image(data.field)    # 田界與犁溝方向
 		mat.set_shader_parameter("field_tex", field_tex)
 		mat.set_shader_parameter("field_near", field_tex)
-	var ident := Gfx.ident_material(0, 0.0)
+	var ident := ShaderMaterial.new()
+	ident.shader = preload("res://shaders/ground_ident.gdshader")
+	_carved = [mat, ident]
+	var lifted: Array[ShaderMaterial] = [mat.duplicate(), ident.duplicate()]
+	var high := ImageTexture.create_from_image(Image.create_from_data(data.nx, data.nz, false, Image.FORMAT_RF, data.heights.to_byte_array()))
+	for m in lifted:
+		m.set_shader_parameter("lift", true)
+		m.set_shader_parameter("height_tex", high)
+		m.set_shader_parameter("height_rect", Vector4(data.origin.x, data.origin.y, data.cell.x, data.cell.y))
+		if not data.shore.is_empty():
+			m.set_shader_parameter("has_shore", true)
+			m.set_shader_parameter("coast_x", data.ground_origin.x)
+			m.set_shader_parameter("coast_tex", ImageTexture.create_from_image(Image.create_from_data(data.shore.size(), 1, false, Image.FORMAT_RF, data.shore.to_byte_array())))
+	var flats := {}                  # 幾格乘幾格 → 平的格子（地圖邊緣的那一排比較窄）
 	for cj in range(0, data.nz - 1, CHUNK):
 		for ci in range(0, data.nx - 1, CHUNK):
 			var mi := MeshInstance3D.new()
 			var at := Vector4i(ci, cj, mini(CHUNK, data.nx - 1 - ci), mini(CHUNK, data.nz - 1 - cj))
-			mi.mesh = _chunk(at.x, at.y, at.z, at.w)
+			var size := Vector2i(at.z, at.w)
+			if not flats.has(size):
+				flats[size] = _flat(size)
+			mi.mesh = flats[size]
+			mi.position = Vector3(data.origin.x + ci * data.cell.x, 0, data.origin.y + cj * data.cell.y)
 			_chunks.append(mi)
 			_where.append(at)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # 地面只接收陰影、不投影（照舊版），這樣陰影的偏移可以設小，零件之間的細部陰影才出得來
 			add_child(mi)
-			Gfx.dress(mi, mat, ident)
+			Gfx.dress(mi, lifted[0], lifted[1])
+			var box := _bounds(at)
+			mi.custom_aabb = box
+			(mi.get_node("Ident") as MeshInstance3D).custom_aabb = box
 	if data.ground:
 		_open_sea(mat, ident)
 
@@ -46,8 +71,40 @@ func open_pits() -> void:
 		var w := _where[i]
 		var near := Pits.touching(Rect2(data.origin + Vector2(w.x, w.y) * data.cell, Vector2(w.z, w.w) * data.cell))
 		if not near.is_empty():
+			var twin := _chunks[i].get_node("Ident") as MeshInstance3D
+			_chunks[i].position = Vector3.ZERO
 			_chunks[i].mesh = _chunk(w.x, w.y, w.z, w.w, near)
-			(_chunks[i].get_node("Ident") as MeshInstance3D).mesh = _chunks[i].mesh      # 描邊用的分身要跟著剪，不然描邊以為坑口還蓋著草皮
+			twin.mesh = _chunks[i].mesh      # 描邊用的分身要跟著剪，不然描邊以為坑口還蓋著草皮
+			_chunks[i].material_override = _carved[0]
+			twin.material_override = _carved[1]
+			_chunks[i].custom_aabb = AABB()
+			twin.custom_aabb = AABB()
+
+## 平的格子，w×h 格。切成三角形的方向和 TerrainData.height() 一樣，腳才會剛好踩在地面上
+func _flat(size: Vector2i) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for j in size.y + 1:
+		for i in size.x + 1:
+			verts.append(Vector3(i * data.cell.x, 0, j * data.cell.y))
+			norms.append(Vector3.UP)
+	for j in size.y:
+		for i in size.x:
+			var a := j * (size.x + 1) + i
+			idx.append_array([a, a + 1, a + size.x + 1, a + 1, a + size.x + 2, a + size.x + 1])
+	return _mesh(verts, norms, idx)
+
+## 這一塊地佔的範圍（相對於它的位置）：引擎照它決定要不要畫
+func _bounds(at: Vector4i) -> AABB:
+	var low := INF
+	var top := -INF
+	for j in range(at.y, at.y + at.w + 1, SAMPLE):
+		for i in range(at.x, at.x + at.z + 1, SAMPLE):
+			var h := _h(i, j)
+			low = minf(low, h)
+			top = maxf(top, h)
+	return AABB(Vector3(0, low - SPARE, 0), Vector3(at.z * data.cell.x, top - low + SPARE * 2.0, at.w * data.cell.y))
 
 ## 從這幾個地方往 +z 望過去，被前面的地勢整塊擋住的地塊（搶灘過場用：從海上看，懸崖後面那一大片內陸不必畫）。
 ## 做法和人眼一樣：朝每個方向一步步往外走，記住目前最高的仰角，比它低的就是被擋住了
@@ -105,19 +162,28 @@ func _chunk(i0: int, j0: int, w: int, h: int, pits := []) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var idx := PackedInt32Array()
+	var boxes := pits.map(func(i: int) -> Rect2:
+		var box := Rect2(Pits.all[i][0], Vector2.ZERO)
+		for p in Pits.all[i]:
+			box = box.expand(p)
+		return box)
+	var tall := PackedFloat32Array()      # 這一塊連同外面一圈的高度
+	var row := w + 3
+	for j in range(-1, h + 2):
+		for i in range(-1, w + 2):
+			tall.append(_drawn(i0 + i, j0 + j))
 	for j in h + 1:
 		for i in w + 1:
-			var gi := i0 + i
-			var gj := j0 + j
-			verts.append(Vector3(data.origin.x + gi * data.cell.x, _drawn(gi, gj), data.origin.y + gj * data.cell.y))
+			var k := (j + 1) * row + i + 1
+			verts.append(Vector3(data.origin.x + (i0 + i) * data.cell.x, tall[k], data.origin.y + (j0 + j) * data.cell.y))
 			# 法線用左右、前後的高度差算，塊與塊的接縫才不會有折痕
-			norms.append(Vector3((_drawn(gi - 1, gj) - _drawn(gi + 1, gj)) / (2.0 * data.cell.x), 1.0, (_drawn(gi, gj - 1) - _drawn(gi, gj + 1)) / (2.0 * data.cell.y)).normalized())
+			norms.append(Vector3((tall[k - 1] - tall[k + 1]) / (2.0 * data.cell.x), 1.0, (tall[k - row] - tall[k + row]) / (2.0 * data.cell.y)).normalized())
 	for j in h:
 		for i in w:
 			var a := j * (w + 1) + i
 			var b := a + 1
 			var c := a + w + 1
-			var near := _pits_at(verts[a], verts[c + 1], pits)
+			var near := _pits_at(verts[a], verts[c + 1], pits, boxes)
 			if near.is_empty():
 				idx.append_array([a, b, c, b, c + 1, c])
 				continue
@@ -128,6 +194,9 @@ func _chunk(i0: int, j0: int, w: int, h: int, pits := []) -> ArrayMesh:
 					idx.append(verts.size())
 					verts.append(p)
 					norms.append(norms[a].lerp(norms[b], u).lerp(norms[c].lerp(norms[c + 1], u), v).normalized())
+	return _mesh(verts, norms, idx)
+
+static func _mesh(verts: PackedVector3Array, norms: PackedVector3Array, idx: PackedInt32Array) -> ArrayMesh:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
@@ -137,11 +206,11 @@ func _chunk(i0: int, j0: int, w: int, h: int, pits := []) -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
 
-## 這一格（從 a 到 b 兩個對角）碰得到哪些坑
-func _pits_at(a: Vector3, b: Vector3, pits: Array) -> Array:
+## 這一格（從 a 到 b 兩個對角）碰得到哪些坑。boxes＝每個坑的外框
+func _pits_at(a: Vector3, b: Vector3, pits: Array, boxes: Array) -> Array:
 	var cell := Rect2(a.x, a.z, b.x - a.x, b.z - a.z)
-	return pits.filter(func(i: int) -> bool:
-		var box := Rect2(Pits.all[i][0], Vector2.ZERO)
-		for p in Pits.all[i]:
-			box = box.expand(p)
-		return box.intersects(cell))
+	var out := []
+	for k in pits.size():
+		if (boxes[k] as Rect2).intersects(cell):
+			out.append(pits[k])
+	return out

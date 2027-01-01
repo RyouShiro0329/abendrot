@@ -302,6 +302,7 @@ rm -rf "$CASES"
 }
 
 menu() {
+OUT=$(timeout 200 godot --headless --path . -s tests/deploy.gd -- --norotate 2>&1); echo "$OUT" | grep -E "^出擊檢查 失敗|SCRIPT ERROR"; need "^出擊檢查 全部通過" "點了出擊就順順進場：要現算的都在選單裡先準備好"
 say "選單操作（要 xvfb-run，有畫面才收得到觸控）"
 drag() { timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x360 --path . -s tests/menu-drag.gd -- --menu=settings --norotate "$1" 2>&1 | grep "^結果"; }
 [ "$(drag --back)" = "結果 選單" ] && echo "通過 拖動捲動設定清單，放開不會按到手指下的鍵" || { echo "失敗 拖動捲動設定清單會按到手指下的鍵"; FAIL=1; }

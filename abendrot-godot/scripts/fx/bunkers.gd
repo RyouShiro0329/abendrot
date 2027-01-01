@@ -93,8 +93,25 @@ static func blocks(u: Unit, mi: MeshInstance3D, how: Dictionary) -> Array:
 	var pal: Array = mi.get_meta("pal", u.data.pal)
 	if role(mi, how) != "cut":
 		return [Masonry.whole(mi.mesh, pal)]
+	return Masonry.warm(mi.mesh, _for(mi, how), pal)
+
+static func _for(mi: MeshInstance3D, how: Dictionary) -> Dictionary:
 	var fine: Variant = (how.get("fine", {}) as Dictionary).get(str(mi.get_meta("part", "")))
-	return Masonry.warm(mi.mesh, how if fine == null else (how as Dictionary).merged({"step": fine}, true), pal)
+	return how if fine == null else how.merged({"step": fine}, true)
+
+## 這座工事還沒準備的模型，一個一份（battle/muster.gd）：混凝土分幾次切，整件的鐵器一次做完
+static func cuttings(u: Unit) -> Array:
+	var out := []
+	var how := plan(u)
+	if not how.is_empty():
+		for mi in meshes(u):
+			if role(mi, how) == "cut":
+				var job := Masonry.cutting(mi.mesh, _for(mi, how), mi.get_meta("pal", u.data.pal))
+				if job:
+					out.append(job)
+			elif role(mi, how) != "out":
+				out.append(Masonry.whole.bind(mi.mesh, mi.get_meta("pal", u.data.pal)))
+	return out
 
 ## 開戰前先切好，打垮的那一刻才不會頓。同一種工事只切一次
 static func warm(units: Array) -> void:

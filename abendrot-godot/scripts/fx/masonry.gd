@@ -79,41 +79,92 @@ static func plan(mesh: Mesh) -> Dictionary:
 
 ## how、pal＝工事的切法與色票（bunkers.gd）；場景建築不用給，照 PLANS、顏色直接存在頂點上
 static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
+	var job := cutting(mesh, how, pal)
+	if job:
+		job.run(INF)
+	return _cut.get(mesh, [])
+
+## 切一棟要幾十到幾百毫秒。想分幾次切的（選單畫面後面先準備，battle/muster.gd）拿這個，一直呼叫 run() 到切完；已經切好、不會垮的回傳 null
+static func cutting(mesh: Mesh, how := {}, pal := []) -> Cutting:
 	if _cut.has(mesh):
-		return _cut[mesh]
+		return null
 	if how.is_empty():
 		how = plan(mesh)
-	if how.is_empty():
-		return []
-	var unit := 1.0 / float(how.get("scale", 1.0))      # 一公尺等於模型裡的幾格（工事的模型放大兩倍擺）
-	var wall := float(how.get("wall", WALL)) * unit
-	var step := float(how.step) * unit
-	var small := float(how.get("small", SMALL)) * unit
-	var foot := float(how.foot) * unit if how.has("foot") else -INF
-	var core: Color = how.get("core", CORE)
-	var solid := mesh.generate_triangle_mesh() if how.has("foot") else null
-	var a := mesh.surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var col := _colors(a)
-	var info: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
-	var box := mesh.get_aabb()
+	return null if how.is_empty() else Cutting.new(mesh, how, pal)
+
+class Cutting:
+	var mesh: Mesh
+	var how: Dictionary
+	var pal: Array
+	var unit: float
+	var wall: float
+	var step: float
+	var small: float
+	var foot: float
+	var core: Color
+	var solid: TriangleMesh
+	var v: PackedVector3Array
+	var ix: PackedInt32Array
+	var col: PackedColorArray
+	var info: PackedFloat32Array
+	var box: AABB
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	var xs := _planes(box.position.x, box.end.x, step, rng)
+	var xs: PackedFloat32Array
 	var grid := {}                   # 每一欄自己切：上下左右的縫錯開，不會是一格一格的
 	var blocks := {}
-	if how.has("iron"):
-		ix = _iron(blocks, a, ix, col, info)
-	for t in range(0, ix.size(), 3):
+	var _t := 0
+	var _out := []
+	var _left := []
+
+	func _init(what: Mesh, plan_of: Dictionary, palette: Array) -> void:
+		mesh = what
+		how = plan_of
+		pal = palette
+		unit = 1.0 / float(how.get("scale", 1.0))      # 一公尺等於模型裡的幾格（工事的模型放大兩倍擺）
+		wall = float(how.get("wall", WALL)) * unit
+		step = float(how.step) * unit
+		small = float(how.get("small", SMALL)) * unit
+		foot = float(how.foot) * unit if how.has("foot") else -INF
+		core = how.get("core", CORE)
+		solid = mesh.generate_triangle_mesh() if how.has("foot") else null
+		var a := mesh.surface_get_arrays(0)
+		v = a[Mesh.ARRAY_VERTEX]
+		ix = a[Mesh.ARRAY_INDEX]
+		col = Masonry._colors(a)
+		info = a[Mesh.ARRAY_CUSTOM0]
+		box = mesh.get_aabb()
+		rng.seed = 11
+		xs = Masonry._planes(box.position.x, box.end.x, step, rng)
+		if how.has("iron"):
+			ix = Masonry._iron(blocks, a, ix, col, info)
+
+	## 切 usec 微秒就先停。回傳切完了沒
+	func run(usec: float) -> bool:
+		var from := Time.get_ticks_usec()
+		while _t < ix.size():
+			_triangle(_t)
+			_t += 3
+			if _t >= ix.size():
+				_left = blocks.values()
+				_left.reverse()
+			if Time.get_ticks_usec() - from > usec:
+				return false
+		while not _left.is_empty():
+			_finish(_left.pop_back())
+			if Time.get_ticks_usec() - from > usec and not _left.is_empty():
+				return false
+		Masonry._cut[mesh] = _out
+		return true
+
+	func _triangle(t: int) -> void:
 		var i := ix[t]
 		var tri := PackedVector3Array([v[i], v[ix[t + 1]], v[ix[t + 2]]])
 		var n := (tri[2] - tri[0]).cross(tri[1] - tri[0])
 		if n.length() < 0.0001:
-			continue
+			return
 		n = n.normalized()
 		if n.y < -0.9 and tri[0].y < 0.5 and foot == -INF:
-			continue                     # 貼地的底面
+			return                     # 貼地的底面
 		var part := roundi(info[i * 4 + 1] * 255.0)
 		var skin := {"n": n, "c": col[i], "q": [info[i * 4], info[i * 4 + 1], info[i * 4 + 2], info[i * 4 + 3]], "d": 0.0, "in": core}
 		var limb := -1
@@ -121,25 +172,25 @@ static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
 			if part in how.limbs[k]:
 				limb = k
 		if limb >= 0:                    # 整根的，不切
-			_face(_block(blocks, "葉%d" % limb, true, true), tri, skin)
-			continue
+			Masonry._face(Masonry._block(blocks, "葉%d" % limb, true, true), tri, skin)
+			return
 		if solid:                        # 工事的陰影（環境遮蔽）存在頂點上，切開以後要照位置內插，不然整片三角形會忽明忽暗
 			skin.tri = tri
 			skin.ao = Vector3(info[i * 4 + 3], info[ix[t + 1] * 4 + 3], info[ix[t + 2] * 4 + 3])
 		if solid and roundi(skin.q[2] * 255.0) < 5:      # 工事上的鐵件（欄杆、鋼門、電線管）：薄薄一層，黏在那一塊混凝土上
 			skin.steel = true
 		if foot > -INF:                  # 工事：地面以下的牆基、地板留在原地，上面的才切
-			var low := _between(tri, Vector3.UP, -INF, foot)
+			var low := Masonry._between(tri, Vector3.UP, -INF, foot)
 			if not low.is_empty():
-				var b := _block(blocks, "基", false, false)
+				var b := Masonry._block(blocks, "基", false, false)
 				b.base = true
-				skin.d = 0.0 if skin.has("steel") else _depth(solid, low, n, wall)
-				_face(b, low, skin)
+				skin.d = 0.0 if skin.has("steel") else Masonry._depth(solid, low, n, wall)
+				Masonry._face(b, low, skin)
 				skin.d = 0.0
-			tri = _between(tri, Vector3.UP, foot, INF)
+			tri = Masonry._between(tri, Vector3.UP, foot, INF)
 			if tri.is_empty():
-				continue
-		var dark: bool = tint(col[i], skin.q, pal).get_luminance() < 0.2      # 門窗的暗色薄片：貼在那塊牆上就好
+				return
+		var dark: bool = Masonry.tint(col[i], skin.q, pal).get_luminance() < 0.2      # 門窗的暗色薄片：貼在那塊牆上就好
 		if part in how.get("roof", []):
 			skin.d = ROOF
 			skin["in"] = BEAM
@@ -159,42 +210,39 @@ static func warm(mesh: Mesh, how := {}, pal := []) -> Array:
 		for x in xs.size() - 1:
 			if xs[x] > hi.x or xs[x + 1] < lo.x:
 				continue
-			var px := _between(tri, Vector3.RIGHT, xs[x], xs[x + 1])
+			var px := Masonry._between(tri, Vector3.RIGHT, xs[x], xs[x + 1])
 			if px.is_empty():
 				continue
 			if not grid.has(x):
-				grid[x] = _planes(box.position.z, box.end.z, step, rng)
+				grid[x] = Masonry._planes(box.position.z, box.end.z, step, rng)
 			var zs: PackedFloat32Array = grid[x]
 			for z in zs.size() - 1:
 				if zs[z] > hi.z or zs[z + 1] < lo.z:
 					continue
-				var pz := _between(px, Vector3.BACK, zs[z], zs[z + 1])
+				var pz := Masonry._between(px, Vector3.BACK, zs[z], zs[z + 1])
 				if pz.is_empty():
 					continue
 				var key := Vector2i(x, z)
 				if not grid.has(key):
-					grid[key] = _planes(maxf(box.position.y, foot), box.end.y, step, rng)
+					grid[key] = Masonry._planes(maxf(box.position.y, foot), box.end.y, step, rng)
 				var ys: PackedFloat32Array = grid[key]
 				for y in ys.size() - 1:
 					if ys[y] > hi.y or ys[y + 1] < lo.y:
 						continue
-					var p := _between(pz, Vector3.UP, ys[y], ys[y + 1])
+					var p := Masonry._between(pz, Vector3.UP, ys[y], ys[y + 1])
 					if not p.is_empty():
 						if solid and skin.d > 0.0 and skin["in"] != SOIL:      # 土堆裡面是實心的，不必量
-							skin.d = _depth(solid, p, n, wall)
-						_face(_block(blocks, "%d %d %d %s" % [x, z, y, stem], stem, false), p, skin)
-	var out := []
-	for b: Block in blocks.values():
+							skin.d = Masonry._depth(solid, p, n, wall)
+						Masonry._face(Masonry._block(blocks, "%d %d %d %s" % [x, z, y, stem], stem, false), p, skin)
+	func _finish(b: Block) -> void:
 		b.at = b._box.get_center()
 		b.half = (b._box.size / 2.0).max(Vector3.ONE * 0.05)
 		if b.half.length() < 0.35 * unit and not b.base:
-			continue                     # 太小的碎屑：交給飛濺的碎塊
+			return                       # 太小的碎屑：交給飛濺的碎塊
 		b.arrays = [b._v, b._n, b._c, b._q]
-		b.tone = tint(b._c[0], b._q, pal)
-		b.mesh = build(b.arrays)
-		out.append(b)
-	_cut[mesh] = out
-	return out
+		b.tone = Masonry.tint(b._c[0], b._q, pal)
+		b.mesh = Masonry.build(b.arrays)
+		_out.append(b)
 
 ## 整件的鐵器先挑出來（零件編號尾數不是 0 的）：不切、不補厚度，原樣搬過去。回傳剩下要切的三角形
 static func _iron(blocks: Dictionary, a: Array, ix: PackedInt32Array, col: PackedColorArray, info: PackedFloat32Array) -> PackedInt32Array:

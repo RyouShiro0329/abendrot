@@ -159,9 +159,9 @@ func ensure_line(a: Vector3, b: Vector3) -> void:
 		_line_ready[c] = true
 
 ## 同一種網格共用一份命中外形：全圖四千多個物件只有九十幾種網格，各建各的一個要 1 毫秒，一次建一批就會頓一下。載入地圖時先全部算好
-var _shapes := {}
+static var _shapes := {}         # 整個遊戲期間留著：選單畫面先備好（battle/muster.gd），第二次出擊也不必重算
 
-func _shape(mesh: Mesh) -> Shape3D:
+static func _shape(mesh: Mesh) -> Shape3D:
 	if not _shapes.has(mesh):
 		_shapes[mesh] = mesh.create_trimesh_shape()
 	return _shapes[mesh]
