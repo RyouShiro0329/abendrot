@@ -6,7 +6,7 @@
 import sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from blib import *
-ARM=(0,.62,.1);LINK=1.0
+ARM=(0,.62,.1);FAT=.72                       # FAT：旋轉體的邊數打幾折，草模抓 1.8 萬面以內用
 ORG={}                                      # 部位 → 它的原點在砲塔座標的哪裡（位置, 旋轉 x, 旋轉 z）；沒寫的就是砲塔原點
 def part(k,pos=(0,0,0),rx=0,rz=0):cur[0]=k;ORG[k]=(pos,rx,rz)
 def put(o,key,id=None,sm=35,kind=None):
@@ -16,6 +16,7 @@ def frame(d):
     w=V(d).normalized();u=V((0,1,0)).cross(w);u=u.normalized() if u.length>.05 else V((1,0,0));return u,w.cross(u),w
 def lat(prof,p,d,n,key,id=None,cap0=True,cap1=True,sm=40,turn=.5,kind=None):
     """沿 d 方向的旋轉體，prof＝[(沿軸距離, 半徑)…]；由後往前走，右手邊是外面，凹進去的孔可以直接接著寫"""
+    if n>8:n=max(8,round(n*FAT))
     u,v,w=frame(d);p=V(p);vs=[];fs=[];R=[]
     for t,r in prof:
         if r<1e-4:R.append([len(vs)]*n);vs.append(P(*(p+w*t)));continue
@@ -35,7 +36,7 @@ def drum(a,b,r,n,key,id=None,ch=.03,kind=None,sm=40):
     a,b=V(a),V(b);L=(b-a).length;return lat([(0,r-ch),(ch,r),(L-ch,r),(L,r-ch)],a,b-a,n,key,id,sm=sm,kind=kind)
 def rod(a,b,r,key,id=None,n=6,kind=None):a,b=V(a),V(b);return lat([(0,r),((b-a).length,r)],a,b-a,n,key,id,sm=50,kind=kind)
 def line(pts,r,key,id=None,n=6,cyc=False):return put(poly('ln',pts,r,cyc,n),key,id,50)
-def hose(pts,r,key='copper',id=None,n=6):return put(tube('hs',pts,r,n,res=3),key,id,50)
+def hose(pts,r,key='copper',id=None,n=6):return put(tube('hs',pts,r,n,res=2),key,id,50)
 def bx(w,h,d,c,key,id=None,rot=(0,0,0),b=.02,taper=1,kind=None,sm=35):
     if min(w,h,d)<.13 and max(w,h,d)<.5:b=0                                                  # 小方塊遠看不出倒角，省面
     return put(box('bx',w,h,d,c,rot,b=b,taper=taper),key,id,sm,kind)
@@ -77,7 +78,7 @@ def grid(c,n,w,h,m,key='dk',bar='m',up=(0,1,0),t=.05,frame_='b'):
         ext([tuple(p+r*x*w/2+a*y*(h/m*.42)+n*t*.5) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))],(n*.8-u*.6)*.014,bar,61+i%2)
     if frame_:
         for s in(-1,1):beam(c+r*s*w/2-u*h/2,c+r*s*w/2+u*h/2,.05,t*2,frame_,64,up=n);beam(c+u*s*h/2-r*(w/2+.025),c+u*s*h/2+r*(w/2+.025),.05,t*2,frame_,64,up=n)
-def caps(ps,d,r=.035,h=.03,key='m',n=5):
+def caps(ps,d,r=.035,h=.03,key='m',n=4):
     """大螺栓頭：只用在看得見的大法蘭"""
     for p in ps:lat([(-.01,r),(h,r*.85)],p,d,n,key,9,cap0=False,sm=20,kind=2)
 def ringcaps(c,d,R,m,r=.035,h=.03,key='m',a0=0):
@@ -85,7 +86,7 @@ def ringcaps(c,d,R,m,r=.035,h=.03,key='m',a0=0):
 def cyl(a,b,r,key='d',id=None,part_=.62,n=12,rod_='c'):
     """液壓缸：缸筒、兩端的缸蓋、密封壓蓋、活塞桿（亮鋼）。a＝缸底、b＝桿端"""
     a,b=V(a),V(b);d=b-a;L=d.length;q=L*part_
-    lat([(0,r*.8),(.02,r*1.12),(.09,r*1.12),(.095,r),(q-.10,r),(q-.095,r*1.14),(q-.02,r*1.14),(q,r*.75)],a,d,n,key,id)
+    lat([(0,r*1.12),(.09,r*1.12),(.09,r),(q-.09,r),(q-.09,r*1.14),(q,r*1.10)],a,d,n,key,id,cap0=False)
     lat([(q-.02,r*.56),(L,r*.56)],a,d,max(6,n-4),(rod_,2),id,sm=50);return (b-a).normalized()
 def eye(c,ax,r,w,key='m',n=10,id=None):
     """鉸接耳：一段短圓筒加銷頭"""
