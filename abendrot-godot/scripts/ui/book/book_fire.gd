@@ -73,6 +73,12 @@ func step(dt: float) -> void:
 		if not is_instance_valid(m) or not m.is_inside_tree():
 			w.timer = 1.0
 			continue
+		if unit.battery and unit.battery.index_of(m) >= 0:      # Dreizack ：這一根還沒裝好就等它
+			if not unit.battery.ready(unit.battery.index_of(m)):
+				w.next -= 1
+				w.timer = 0.1
+				continue
+			unit.battery.fire(unit.battery.index_of(m))
 		_shoot(w, m)
 		w.shots += 1
 		w.left = (w.left if w.left > 0 else w.count) - 1
@@ -95,6 +101,10 @@ func _aim(w: Weapon, m: Node3D) -> Vector3:
 		return GunLay.bore(m)
 	var yaw := unit.yaw if w.hull else unit.aim_yaw
 	var pitch := 0.0 if w.hull else unit.pitch
+	if unit.battery:             # Dreizack 的散布看射控機匣、感測圓頂還在不在（units/triple_gun.gd）
+		var off := unit.battery.spread()
+		yaw += randf_range(-off, off)
+		pitch += randf_range(-off, off)
 	return Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 
 func _shoot(w: Weapon, m: Node3D) -> void:

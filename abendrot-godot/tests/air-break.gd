@@ -8,7 +8,7 @@ const LOOSE := 20               # 連不到的格子超過這麼多才算懸空�
 ## 會飛的單位，打掉這些部位就要墜落（機身另外算）
 const LIFT := {"mob_tv": ["wingL", "wingR", "prop"], "mob_rb": ["wingL", "wingR", "prop"], "mob_th": ["r1", "r2", "eng"], "mob_tvp": ["wingL", "wingR", "prop"], "mob_thp": ["r1", "r2", "eng"], "geier": ["wingL", "wingR"], "hornisse": ["rot"]}
 ## 打掉之後上面還架著、掛著別的東西的地面單位（gun+car＝先打掉砲、再打掉砲座）
-const GROUND := {"bestatter": ["fanRF", "fanLB"], "dreizack": ["opt"], "emp_pak40": ["car"], "emp_pak43": ["car"], "emp_opel": ["car", "gun+car", "eye", "amm", "ctl"], "emp_q151": ["car", "gun", "gun+car"], "emp_mgb": ["ring", "gun+ring", "net", "gen"], "emp_wach": ["car", "gun+car", "lamp", "gen", "ctl", "amm"], "emp_wachp": ["car", "gun+car", "lamp", "gen", "ctl", "amm"], "emp_m272": ["car", "gun"], "emp_h669": ["car", "annex", "aroof"], "emp_r667": ["car"], "emp_tbr35": ["r35"], "mob_gf": ["cas"], "mob_lb": ["l1", "turn"], "radarstation": ["ant", "frey", "gen", "gen+frey"]}
+const GROUND := {"bestatter": ["fanRF", "fanLB"], "dreizack": ["opt", "fcs", "feed", "crd", "gunL", "gunL+gunM", "opt+fcs+feed"], "emp_pak40": ["car"], "emp_pak43": ["car"], "emp_opel": ["car", "gun+car", "eye", "amm", "ctl"], "emp_q151": ["car", "gun", "gun+car"], "emp_mgb": ["ring", "gun+ring", "net", "gen"], "emp_wach": ["car", "gun+car", "lamp", "gen", "ctl", "amm"], "emp_wachp": ["car", "gun+car", "lamp", "gen", "ctl", "amm"], "emp_m272": ["car", "gun"], "emp_h669": ["car", "annex", "aroof"], "emp_r667": ["car"], "emp_tbr35": ["r35"], "mob_gf": ["cas"], "mob_lb": ["l1", "turn"], "radarstation": ["ant", "frey", "gen", "gen+frey"]}
 
 var _points := {}               # 模型＋縮放 → 表面取樣點（模型自己的座標）
 

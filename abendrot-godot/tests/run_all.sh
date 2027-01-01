@@ -36,6 +36,8 @@ OUT=$(timeout 60 godot --headless --path . -s tests/thumbs.gd -- --norotate --me
 if echo "$OUT" | grep -q "^縮圖檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 百科、整備、天賦每一格都有圖（$(echo "$OUT" | grep -c "^縮圖 通過") 項）"; else echo "失敗 縮圖或圖示有缺"; FAIL=1; fi
 OUT=$(timeout 120 godot --headless --path . -s tests/rolling.gd 2>&1); echo "$OUT" | grep -E "^履帶 失敗|SCRIPT ERROR" | head -8
 if echo "$OUT" | grep -q "^履帶檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 會移動的車輛與列車，履帶和輪子都照車速轉（$(echo "$OUT" | grep -c "^履帶 通過") 項）"; else echo "失敗 履帶與輪子"; FAIL=1; fi
+OUT=$(timeout 60 godot --headless --path . -s tests/triple-gun.gd 2>&1); echo "$OUT" | grep -E "^三聯砲 失敗|SCRIPT ERROR" | head -8
+if echo "$OUT" | grep -q "^三聯砲檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 三叉戟的三根砲依序後座與裝填（$(echo "$OUT" | grep -c "^三聯砲 通過") 項）"; else echo "失敗 三叉戟的三聯砲"; FAIL=1; fi
 OUT=$(timeout 60 godot --headless --path . -s tests/hud-layout.gd 2>&1); echo "$OUT" | grep -E "^按鍵重疊 失敗|SCRIPT ERROR" | head -8
 if echo "$OUT" | grep -q "^按鍵重疊 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 戰場按鍵互不重疊$(echo "$OUT" | grep -o "（[0-9]* 種排法）")"; else echo "失敗 戰場按鍵互相壓到"; FAIL=1; fi
 for F in 60 12; do

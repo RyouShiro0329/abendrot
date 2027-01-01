@@ -182,7 +182,7 @@ function breakPart(p,dir,quiet){if(!p.alive)return;if(MP.client&&p.mech.nid!=nul
  else if(p.pod){detach(p.mesh,vel(),'z');if(!quiet)label(c,p.label+' 摧毀','r');if(M.alive&&!(M.player&&has('a4'))&&Math.random()<.55){boom(c,.8);M.parts.hull.hp-=70;setTimeout(()=>label(c,'火箭殉爆','r'),250);if(M.parts.hull.hp<=0){kill(M,true);return}}}
  else if(p.key=='eng'){p.m.uniforms.uBurn.value=.85;boom(c,.7);M.burn=99;if(!quiet)label(c,'引擎 摧毀','r');if(!M.player&&Math.random()<.45)setTimeout(()=>{if(M.alive){label(wp(M.parts.hull),'油料起火　殉爆','r');kill(M,true)}},rand(1800,3600))}
  else{const extra=p.meshes.filter(m=>m!==p.mesh&&m.parent);detach(p.mesh,vel(),'x');for(const m of extra)detach(m,vel(),'x');if(!quiet)label(c,p.label+' 摧毀','r')}
- if(!M.player&&M.alive){const a=M.parts;const armed=M.kind=='e'||M.kind=='m'?empArmed(M):'ryoji'.includes(M.kind)&&M.kind?true:M.kind=='n'?a.tur.alive&&a.gun.alive:M.kind=='b'?true:M.kind=='d'?a.gun.alive:M.kind=='w'?a.tur.alive&&a.gun.alive:M.kind=='v'?a.gun.alive||a.podL.alive||a.podR.alive:M.kind=='c'?a.gun.alive||a.ant.alive:M.kind=='z'?a.whl.alive:M.kind=='s'?a.gun.alive||a.opt.alive&&M.mobile:M.kind=='g'?a.mg.alive:a.tur.alive&&(M.kind=='u'?a.podL.alive||a.podR.alive:a.gun.alive||!!(a.podL&&(a.podL.alive||a.podR.alive))||!!(a.how&&a.how.alive));if(!armed&&(!(a.mg&&a.mg.alive)||!M.mobile))kill(M,false);if(M===foe&&!a[tgt]?.alive)pick()}
+ if(!M.player&&M.alive){const a=M.parts;const armed=M.kind=='e'||M.kind=='m'?empArmed(M):'ryoji'.includes(M.kind)&&M.kind?true:M.kind=='n'?a.tur.alive&&a.gun.alive:M.kind=='b'?true:M.kind=='d'?a.gun.alive:M.kind=='w'?a.tur.alive&&(a.gunL.alive||a.gunM.alive||a.gunR.alive):M.kind=='v'?a.gun.alive||a.podL.alive||a.podR.alive:M.kind=='c'?a.gun.alive||a.ant.alive:M.kind=='z'?a.whl.alive:M.kind=='s'?a.gun.alive||a.opt.alive&&M.mobile:M.kind=='g'?a.mg.alive:a.tur.alive&&(M.kind=='u'?a.podL.alive||a.podR.alive:a.gun.alive||!!(a.podL&&(a.podL.alive||a.podR.alive))||!!(a.how&&a.how.alive));if(!armed&&(!(a.mg&&a.mg.alive)||!M.mobile))kill(M,false);if(M===foe&&!a[tgt]?.alive)pick()}
  if(M.player&&M.alive&&!M.parts.cannon.alive&&!M.parts.gat.alive)kill(M,false)}
 let bt=0,pbt=0,pSum=0,pSumP=null,pSumAt=null;
 // hit camera: a close-up of the enemy the player is shooting, top right
@@ -653,10 +653,13 @@ d:[
  ['all','整台',null,'一顆蛋形小機身，四角各一個圓框旋翼，肚子下一根短槍管。','四旋翼機槍無人機：蛋形機身、四具導管旋翼、機腹一挺短機槍，機首一顆紅色感測眼。空中雜魚，五台一群在 5 到 7 公尺低空各自繞著你飛，邊繞邊點放機槍，一台威脅不大，但一群圍著打會一直掉血。裝甲很薄，旋轉機砲一掃就掉，主砲打它太浪費。每擊落 3 台得 1 補給券。'],
  ['gun','機槍',M=>PM(M,'gun'),'機腹的短槍管。','機腹短機槍。打掉它無人機就沒有武器，直接失去戰力。']],
 w:[
- ['all','整台',null,'兩條往後彎的鳥腳撐著一台方車，車頂三根並排的長砲管。','反關節兩足自走砲：兩條反關節長腿撐起鑄造車體，車頂扁平砲塔架三聯裝火砲。職能是火力支援：保持 34 到 55 公尺邊退邊打。開砲前一定會停下來蹲低架砲，頭上會跳「停車架砲」，接著三發連射。你躲到牆、房子或地形後面平射打不到，它會自己算彈道把砲管抬到六十度改曲射（頭上跳「三聯砲 改曲射」，地上出現紅色落點）。架砲時不能走，是繞過去打它的好機會。'],
+ ['all','整台',null,'兩條往後彎的鳥腳撐著一台方車，車頂三根並排的長砲管。','反關節兩足自走砲：兩條反關節長腿撐起鑄造車體，車頂扁平砲塔架三根各自獨立的火砲。職能是火力支援：保持 34 到 55 公尺邊退邊打。開砲前一定會停下來蹲低架砲，頭上會跳「停車架砲」，接著三發連射。你躲到牆、房子或地形後面平射打不到，它會自己算彈道把砲管抬到六十度改曲射（頭上跳「三聯砲 改曲射」，地上出現紅色落點）。架砲時不能走，是繞過去打它的好機會。'],
  ['tur','砲塔',M=>PM(M,'tur'),'車頂扁平的砲塔。','鑄造扁平砲塔，裝甲厚。打掉砲塔它就沒有武器。'],
- ['gun','三聯裝火砲',M=>PM(M,'gun'),'三根並排的長砲管。','三根砲管共用一個搖架，三發連射；平射穿深高，曲射落地有破片。打掉砲管它就無法開火。'],
- ['opt','測距儀',M=>PM(M,'opt'),'砲塔前上方橫著一根長筒，兩端紅色鏡片。','立體測距儀，兩端是紅色感測鏡片。打掉它，平射和曲射的散布都會變大兩倍左右。'],
+ ['gunM','三根砲身',M=>PM(M,'gunL','gunM','gunR'),'三根並排的長砲管。','三根砲各自獨立，可以一根一根打掉，剩幾根就打幾發；平射穿深高，曲射落地有破片。三根都打掉它就失去戰力。'],
+ ['crd','搖架',M=>PM(M,'crd'),'三根砲管根部共用的鑄造護罩。','三根砲都架在同一個搖架上。打掉搖架，三根砲會一起掉下來。'],
+ ['fcs','射控機匣',M=>PM(M,'fcs'),'車頂圓頂旁邊的方匣，前面三個儀表。','算彈道的機器，整台的腦。打掉後散布變成大約兩倍半。'],
+ ['feed','自動裝填尾艙',M=>PM(M,'feed'),'砲塔後面的方艙和車頂的供彈槽。','彈鼓、揚彈機與供彈槽。打掉後每根砲只剩膛裡那一發。'],
+ ['opt','圓頂感測罩',M=>PM(M,'opt'),'車頂的圓頂，兩顆紅色鏡片。','車頂偏右的感測圓頂。打掉後散布變成大約三倍。'],
  ['legL','左腿',M=>PM(M,'legL'),'左邊那條往後彎的腿。','反關節長腿。兩足機只要斷一條腿就站不住，直接倒地失去行動能力。'],
  ['legR','右腿',M=>PM(M,'legR'),'右邊那條往後彎的腿。','同左腿。腿比車體好打，但砲塔還在的話它倒地後仍會開砲。']],
 v:[
@@ -1789,15 +1792,17 @@ function airAI(M,dt,d,to){const a=M.parts,t=G.uTime.value;rotor(M,dt);if(!a.rot.
  podAI(M,tp,d,Math.abs(wrap(to-M.yaw)),dt,6,[10,13],'火箭鎖定',2.6)}
 // 兩足自走砲 Dreizack：開砲前停步蹲低；看得到你就平射三連發，被地形或掩體擋住就自己算彈道抬高砲管改曲射
 function los(a,b){const d=b.clone().sub(a),L=d.length();for(let s=2;s<L-2;s+=2){const q=a.clone().addScaledVector(d,s/L);if(q.y<height(q.x,q.z)+.2)return false}ray.set(a,d.normalize());ray.near=0;ray.far=Math.max(.1,L-2);return!ray.intersectObjects(props.filter(p=>p.mesh.visible&&p.kind!='flat'&&p.r>.5).map(p=>p.mesh),false).length}
-function spgAI(M,tp,d,to,dt){const a=M.parts;M.bodyH+=((M.br?3.8:5)-M.bodyH)*Math.min(1,dt*2.2);if(!a.tur.alive){M.br=0;return}const tw=Math.atan2(tp.x-M.pos.x,tp.z-M.pos.z);M.cd-=dt;
- if(!M.br){aim(M,tp,.5,dt);if(M.cd<2.4&&d<85&&a.gun.alive&&!safe()){M.br=1;M.bT=0;M.sv=0;M.ind=!los(M.muz.getWorldPosition(v()),tp);label(wp(a.hull),M.ind?'三聯砲 改曲射':'三聯砲 停車架砲',M.ind?'y':'r')}return}
+function spgAI(M,tp,d,to,dt){const a=M.parts,G=[a.gunR,a.gunM,a.gunL],sw=(a.opt.alive?1:3)*(a.fcs.alive?1:2.5);   // 三根砲一根一根打；散布看圓頂與射控機匣（和 Godot 版 triple_gun.gd 同一組數字）
+ M.rk=(M.rk||[0,0,0]).map((q,i)=>{q*=Math.exp(-dt*6);G[i].mesh.position.z=-q*clamp(.3-.215*M.pitch,.06,.3);return q});   // 哪一根開火哪一根後座；抬得越高後座越短
+ M.bodyH+=((M.br?3.8:5)-M.bodyH)*Math.min(1,dt*2.2);if(!a.tur.alive){M.br=0;return}const tw=Math.atan2(tp.x-M.pos.x,tp.z-M.pos.z);M.cd-=dt;
+ if(!M.br){aim(M,tp,.5,dt);if(M.cd<2.4&&d<85&&!M.dry&&G.some(g=>g.alive)&&!safe()){M.br=1;M.bT=0;M.sv=0;M.ind=!los(M.muz.getWorldPosition(v()),tp);label(wp(a.hull),M.ind?'三聯砲 改曲射':'三聯砲 停車架砲',M.ind?'y':'r')}return}
  M.bT+=dt;M.yaw=turn(M.yaw,tw,.35*dt);M.ty=turn(M.ty,tw,.5*dt);const off=Math.abs(wrap(tw-M.ty)),dist=Math.hypot(tp.x-M.pos.x,tp.z-M.pos.z),m0=M.arm.getWorldPosition(v());
  const want=M.ind?(dist<40?1.2:1.05):clamp(Math.atan2(tp.y-m0.y,dist),-.3,.5);M.pitch+=clamp(want-M.pitch,-.55*dt,.55*dt);
- if(!M.sv&&M.cd<=0&&off<.05&&Math.abs(want-M.pitch)<.03&&M.bodyH<3.95&&a.gun.alive){M.sv=3;M.st=0;M.sT=tp.clone().addScaledVector(P.vel,M.ind?rand(.6,1.4):d/60*.5)}
- if(M.sv>0){M.st-=dt;if(M.st<=0){M.st=.4;const i=3-M.sv;M.sv--;const m=M.muzW[i].getWorldPosition(v());
-   if(M.ind){const sc=(a.opt.alive?3.2:6.5)*(1+d/120)*(spotted()?.6:1),t=M.sT.clone();t.x+=rand(-sc,sc);t.z+=rand(-sc,sc);t.y=height(t.x,t.z);launch(M,m,t,M.pitch,{big:true,mark:t.clone(),sr:6.5,sd:42});gunBlast(m,t,1);SND.arty(m,1.1);if(i==0)label(t.clone().add(v(0,1,0)),'砲擊落點','r')}
-   else{shoot(M,m,M.sT,a.opt.alive?.016:.05,60,{pen:150,dmg:52,big:true});flash(m,3.2,6);smoke(m,10,1,{c:[.62,.58,.5],a:.85,life:1.2});dust(v(m.x,height(m.x,m.z),m.z),12,1.3);SND.can(1.3);if(d<50)shake=Math.max(shake,.1)}
-   M.recoil=1.1;if(!M.sv){M.cd=rand(9,11)*Math.sqrt(nFight);M.hold=1.3}}}
+ if(!M.sv&&M.cd<=0&&off<.05&&Math.abs(want-M.pitch)<.03&&M.bodyH<3.95&&!M.dry&&G.some(g=>g.alive)){M.sv=3;M.st=0;M.sT=tp.clone().addScaledVector(P.vel,M.ind?rand(.6,1.4):d/60*.5)}
+ if(M.sv>0){M.st-=dt;if(M.st<=0){M.st=.4;let i=3-M.sv;M.sv--;if(!G[i].alive){M.st=0;if(M.sv)return}if(G[i].alive){const m=M.muzW[i].getWorldPosition(v());
+   if(M.ind){const sc=3.2*Math.min(sw,4)*(1+d/120)*(spotted()?.6:1),t=M.sT.clone();t.x+=rand(-sc,sc);t.z+=rand(-sc,sc);t.y=height(t.x,t.z);launch(M,m,t,M.pitch,{big:true,mark:t.clone(),sr:6.5,sd:42});gunBlast(m,t,1);SND.arty(m,1.1);if(i==0)label(t.clone().add(v(0,1,0)),'砲擊落點','r')}
+   else{shoot(M,m,M.sT,.016*sw,60,{pen:150,dmg:52,big:true});flash(m,3.2,6);smoke(m,10,1,{c:[.62,.58,.5],a:.85,life:1.2});dust(v(m.x,height(m.x,m.z),m.z),12,1.3);SND.can(1.3);if(d<50)shake=Math.max(shake,.1)}
+   M.rk[i]=1}if(!M.sv){M.cd=rand(9,11)*Math.sqrt(nFight);M.hold=1.3;if(!a.feed.alive)M.dry=1}}}
  if(!M.sv&&M.hold!=null){M.hold-=dt;if(M.hold<=0){M.hold=null;M.br=0}}
  if(M.bT>9&&!M.sv&&M.hold==null){M.br=0;M.cd=1}}
 // 導彈井：裝填好就翻開井蓋、把彈道導彈升出井口（約 6 秒，頭上跳「導彈井開啟」），高拋打向你、地上先標落點。導彈露出時被打爆整座井殉爆

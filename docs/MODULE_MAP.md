@@ -45,7 +45,7 @@
 | `igel.py` | 刺蝟自爆車：車體與裝藥 `z_hub`、左右履帶 `z_whlL`／`z_whlR`、汽油引擎 `z_eng`、感測鏡 `z_eye` |
 | `commander.py` | 指揮型三足指揮機 `c_hull`、`c_ant`（旋轉雷達）、`c_tur`、`c_gun`、腿 `c_up`／`c_lo`／`c_ft` |
 | `hornet.py` | 空中襲擊直升機 `v_hull`、`v_rot`（旋翼軸）、`v_blade`（三葉槳）、`v_tur`、`v_gun`、`v_pod`、`v_fan`（尾推涵道扇） |
-| `walker.py` | 兩足自走砲 `w_hull`、`w_eng`（引擎艙）、`w_tur`、`w_feed`（供彈尾艙）、`w_gun`（三聯砲）、`w_opt`／`w_eye`（感測圓頂）、腿 `w_up`／`w_lo`／`w_ft` 左右各一（`L`／`R`） |
+| `walker.py` | 兩足自走砲 `w_hull`、`w_eng`（引擎艙）、`w_tur`、`w_feed`（供彈尾艙）、`w_crd`（搖架）、`w_brl`／`w_rec`／`w_blk`（砲身、復進筒、閂體，三根共用）、`w_fcs`（射控機匣）、`w_tray`／`w_ram`／`w_rnd`／`w_cas`／`w_trl`／`w_rop`／`w_grp`／`w_hst`（裝填機構的活動件，動作在 `abendrot-godot/scripts/units/triple_gun.gd`）、`w_opt`／`w_eye`（感測圓頂）、腿 `w_up`／`w_lo`／`w_ft` 左右各一（`L`／`R`） |
 | `drone.py` | 空中雜魚無人機 `d_hull`（機身與導管）、`d_prop`（槳葉，四組共用）、`d_gun` |
 | `bomber.py` | 俯衝轟炸無人機 `b_hull`、`b_wingL`／`b_wingR`（含尾桁）、`b_prop`、`b_bomb` |
 | `spider.py` | 地面雜魚四足爬蟲 `n_body`、`n_tur`、`n_gun`、腿 `n_up`／`n_lo`／`n_ft` |

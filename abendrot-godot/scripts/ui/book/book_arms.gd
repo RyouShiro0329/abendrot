@@ -27,7 +27,7 @@ const LATER := {
 	"c": {"kind": "burst", "gap": 0.08, "count": 14, "rest": 3.7, "tier": Gunfire.MG},        # 指揮機的自衛機槍
 	"n": {"kind": "burst", "gap": 0.09, "count": 6, "rest": 2.1, "tier": Gunfire.MG},         # 機槍爬蟲
 	"d": {"kind": "burst", "gap": 0.08, "count": 8, "rest": 2.3, "tier": Gunfire.MG},         # 四旋翼機槍無人機
-	"w": {"kind": "burst", "gap": 0.4, "count": 3, "rest": 6.0, "tier": Gunfire.MEDIUM},      # 三聯裝火砲：一次三發
+	"w": {"kind": "burst", "gap": 0.4, "count": 3, "rest": 6.0, "tier": Gunfire.MEDIUM},      # 三根砲輪流各一發；後座與裝填在 units/triple_gun.gd，停 6 秒夠三根都裝好
 	"i": {"kind": "rail", "gap": 6.5, "first": 3.5, "tier": Gunfire.HEAVY},                   # 電磁軌道砲：充能 3.5 秒後一發
 	"M": {"kind": "missile", "gap": 10.0, "first": 5.0, "big": true},                         # 導彈車：導彈豎起來高拋，一次一枚
 }

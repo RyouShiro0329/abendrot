@@ -413,7 +413,7 @@ export function muecke(scene,C,name){
  M.props=[];const g=blGeo('d_prop',C);for(const sx of[-1,1])for(const sz of[-1,1]){const m=new T.Mesh(g,M.parts.hull.m);m.position.set(sx*.62,.12,sz*.55);m.layers.enable(1);m.raycast=()=>{};M.parts.hull.mesh.add(m);M.props.push(m)}
  M.tur=hold(M.body,0,-.3,.1);M.arm=hold(M.tur,0,0,0);b=new B();b.box(.12,.12,.6,0,0,.2,C.dk);const gun=part(M,'gun','機槍',14,4,M.arm,b,{bk:'d_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,.64);
  return M}
-/* Dreizack：反關節兩足自走砲，車頂三聯裝火砲；開砲前停步蹲低架砲。左右腿的護甲與油管朝外、朝內不同，模型分 L／R（lr） */
+/* Dreizack：反關節兩足自走砲，車頂三根各自獨立的火砲共用一個搖架；開砲前停步蹲低架砲。左右腿的護甲與油管朝外、朝內不同，模型分 L／R（lr） */
 export function dreizack(scene,C,name){
  const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:5.0,name,C,kind:'w',lp:'w_',lr:true,heavy:true,biped:true};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
@@ -423,9 +423,20 @@ export function dreizack(scene,C,name){
  b=new B();b.box(2.5,.86,1.25,0,.3,-1.65,C.b);for(const s of[-1,1])b.cyl(.15,.15,.6,s*.99,.32,-2.78,C.dk,{ax:'z',seg:8});part(M,'eng','引擎',90,20,M.body,b,{bk:'w_eng'});
  M.tur=hold(M.body,0,.8,.25);b=new B();b.box(2.4,.7,2.0,0,.35,-.5,C.a);for(const s of[-1,1])b.box(.36,.6,.86,s*1.0,.32,.92,C.a);part(M,'tur','砲塔',220,60,M.tur,b,{bk:'w_tur'});
  {const g=hold(M.tur,-.45,.68,-.55);b=new B();b.cyl(.4,.5,.75,0,.4,0,C.d);part(M,'opt','圓頂感測罩',35,8,g,b,{bk:'w_opt'});eyeOn(M,g,'w_eye')}
- {const g=hold(M.tur,0,.35,-1.5);b=new B();b.box(1.96,.66,.9,0,.06,-.5,C.b).box(.62,.14,1.7,.42,.49,.85,C.m);part(M,'feed','自動裝填尾艙',90,24,g,b,{kind:'feed',bk:'w_feed'})}
- M.arm=hold(M.tur,0,.4,1.05);b=new B();b.box(1.5,.56,1,0,0,.16,C.d);for(const x of[-.45,0,.45])b.cyl(.11,.11,3.5,x,0,2.2,C.dk,{ax:'z',seg:8}).cyl(.09,.09,1.1,x,.275,1.0,C.b,{ax:'z',seg:8});
- const gun=part(M,'gun','三聯裝火砲',130,25,M.arm,b,{bk:'w_gun'});M.barrel=gun.mesh;M.muzW=[-.45,0,.45].map(x=>hold(gun.mesh,x,0,3.98));M.muz=M.muzW[1];
+ {const g=hold(M.tur,0,.35,-1.5);b=new B();b.box(1.96,.66,.9,0,.06,-.5,C.b).box(.2,.2,2.1,.66,.47,.85,C.m).box(.28,.4,.68,.66,.5,-.51,C.m);part(M,'feed','自動裝填尾艙',90,24,g,b,{kind:'feed',bk:'w_feed'})}
+ {const g=hold(M.tur,.27,.75,-.62);b=new B();b.box(.42,.3,.6,0,.15,0,C.b);part(M,'fcs','射控機匣',45,12,g,b,{bk:'w_fcs'})}
+ // 搖架三根砲共用；每根砲＝會後座的砲身（閂體掛在上面）＋固定在搖架上的復進筒，可以一根一根打掉。gunR＝-x、gunL＝+x
+ M.arm=hold(M.tur,0,.4,1.05);M.blx=M.blx||[];b=new B();b.box(1.5,.5,.72,0,0,.3,C.d).box(1.3,.3,.5,0,0,.95,C.d);part(M,'crd','搖架',110,35,M.arm,b,{bk:'w_crd'});
+ // 裝填機構的活動件（scripts/units/triple_gun.gd 依這張表動）：sub＝只有模型、不擋砲彈；piece＝屬於某個部位、擋得到砲彈
+ const sub=(par,k,x,y,z)=>{const m=new T.Mesh(blGeo(k,C),M.parts.tur.m);m.position.set(x,y,z);m.layers.enable(1);m.raycast=()=>{};par.add(m);return m},piece=(par,k,own,bx,x,y,z)=>{const m=bx.mesh(M.parts[own].m);m.position.set(x,y,z);m.userData.part=M.parts[own];M.parts[own].meshes.push(m);M.blx.push([m,k]);par.add(m);return m};
+ const L3=M.load={guns:[]};M.muzW=[];
+ for(const[k,l,x]of[['gunR','右砲身',-.45],['gunM','中砲身',0],['gunL','左砲身',.45]]){const g=hold(M.arm,x,0,0);
+  b=new B();b.cyl(.11,.11,4.2,0,0,1.85,C.dk,{ax:'z',seg:8});const p=part(M,k,l,70,25,g,b,{bk:'w_brl'});M.muzW.push(hold(p.mesh,0,0,3.98));
+  piece(g,'w_rec',k,new B().cyl(.09,.09,1.2,0,.275,.5,C.b,{ax:'z',seg:8}),0,0,0);
+  L3.guns.push({key:k,brl:p.mesh,blk:sub(p.mesh,'w_blk',0,0,0),tray:piece(M.tur,'w_tray','tur',new B().box(.18,.14,.57,0,-.03,.135,C.d),x,.4,0),ram:sub(M.tur,'w_ram',x,.4,0),rnd:sub(M.tur,'w_rnd',x,.4,-.05),cas:sub(M.tur,'w_cas',x,.4,.8)})}
+ for(const q of L3.guns)q.cas.visible=false;
+ L3.trl=sub(M.tur,'w_trl',.66,.985,.13);L3.rop=sub(M.tur,'w_rop',.66,.93,.13);L3.rop.scale.y=.02;L3.grp=sub(M.tur,'w_grp',.66,.84,.13);L3.hst=sub(M.parts.feed.mesh,'w_hst',.66,.125,-.78);L3.hrn=sub(L3.hst,'w_rnd',0,0,0);
+ M.barrel=M.parts.gunM.mesh;M.muz=M.muzW[1];
  for(const s of[1,-1]){const up=new B();up.box(.8,2.6,.7,0,-1.3,0,C.a);const lo=new B();lo.box(.5,2.9,.5,0,-1.45,0,C.b);const ft=new B();ft.box(.9,.22,1.3,0,.12,.2,C.d);
   leg(M,scene,s>0?'legL':'legR',s>0?'左腿':'右腿',s,{up,lo,ft,hp:170,ar:40,hip:new T.Vector3(s*1.25,-.55,0),home:new T.Vector3(s*1.45,0,.1),l1:2.6,l2:2.9,ank:.4,pole:[0,.1,-1],grp:s>0?0:1})}
  return M}

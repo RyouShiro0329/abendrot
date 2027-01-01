@@ -655,8 +655,10 @@ func _armed(u: Unit) -> bool:
 			return true
 		"f":
 			return (u as Warship).armed()
-		"n", "w":
+		"n":
 			return _alive(u, "tur") and _alive(u, "gun")
+		"w":                                         # 三聯砲兩足機：三根砲一根一根打，最後一根沒了才算沒有武器
+			return _alive(u, "tur") and (_alive(u, "gunL") or _alive(u, "gunM") or _alive(u, "gunR"))
 		"d":
 			return _alive(u, "gun")
 		"v":
