@@ -1,7 +1,7 @@
 class_name HangarBase
 extends Node3D
 ## 前進基地「灰鴉」：選單後面的場景（assets/maps/hq.scn，tools/blender/hq.py 做的）。
-## 建築、車輛、物資併成三個網格，所以整個基地只畫幾次；地面的材質在 shaders/hq_ground.gdshader。會動的東西與地勤也在這裡。
+## 建築、車輛、物資併成三個網格，所以整個基地只畫幾次；地面的材質在 shaders/hq_ground.gdshader。會動的東西與維修兵也在這裡。
 
 var _hook: MeshInstance3D
 var _sock: MeshInstance3D
@@ -12,7 +12,7 @@ var _crew := {}                     # 名稱 → 人
 var _burst := 1.5                   # 這一段焊接還剩幾秒；負的是停手
 var _t := 0.0
 
-const OBJ := 30                     # 地勤的物件編號從這裡開始（基地本身從 50 起，座機用前面的）
+const OBJ := 30                     # 維修兵的物件編號從這裡開始（基地本身從 50 起，座機用前面的）
 const STEP := 0.30                  # 走路：一格動作走幾公尺
 const PACE := 1.05                  # 每秒走幾公尺
 ## 搬彈藥的走這一條：抱著箱子走過去、空手走回來
@@ -47,7 +47,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("px_flash", Vector4.ZERO)      # 焊光是全域的，離開時要關掉
 
-## 地勤：焊接、搬彈藥、對清單、坐著休息、站崗
+## 維修兵：焊接、搬彈藥、對清單、坐著的、站崗
 func _people(weld_yaw: float) -> void:
 	var spot := _weld + Basis(Vector3.UP, weld_yaw) * Vector3(0.06, 0, -0.68)
 	for q: Array in [["hq_welder", Vector3(spot.x, 1.05, spot.z), weld_yaw], ["hq_loader", HAUL[0], PI / 2], ["hq_clerk", Vector3(-4.75, 1.05, 3.75), 2.1],

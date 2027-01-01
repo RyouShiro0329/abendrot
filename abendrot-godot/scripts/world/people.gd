@@ -28,7 +28,7 @@ var inside := false:                # 縮進車裡了
 	set(to):
 		inside = to
 		visible = visible and not to
-## 會動的人（基地的地勤）：圖集裡一格動作接一格往下排，這是現在演到第幾格。資料裡的 beats＝總共幾格，沒寫就是不會動
+## 會動的人（基地的維修兵）：圖集裡一格動作接一格往下排，這是現在演到第幾格。資料裡的 beats＝總共幾格，沒寫就是不會動
 var beats := 1
 var beat := 0:
 	set(to):
