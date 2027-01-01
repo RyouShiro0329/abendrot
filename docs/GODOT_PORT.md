@@ -749,10 +749,15 @@
   - 焊光用全域的 `px_flash`，離開選單時 `_exit_tree` 會關掉；沒關的話戰場一開始會有一點殘光。
   - 開發參數：`--oldhq` 換回舊場景（`assets/maps/hq_old.scn`，`tools/bake_hq.mjs` 轉的那一份），`--hangart=26`／`78` 從鏡頭擺到最右／最左開始。
   - 效能（1600×720，一幀合計顏色、影子、編號三次）：舊場景 1.1 萬面、約 94 次繪製；新場景約 21.2 萬面（加座機 23.5 萬），約 95 次繪製。
-- **座機的塗裝（2027-01-01）**：`scripts/battle/paints.gd`＋`assets/data/paints.json`，存在配備的 `paint` 欄，`PlayerBuilder.build()` 換掉 `data.pal`，配件跟著變。色票寫 8 個＝一般漆面；寫 15 個＝黑色漆面，後 7 個進著色器的 `trim`，同時開 `coat`（`render/gfx.gd` 的 `surface_material`）。別的單位一律 8 個，畫面不變。受損圖對座機固定用 `DamageView.PLAIN`。
+- **座機的塗裝（2027-01-01）**：`scripts/battle/paints.gd`＋`assets/data/paints.json`，存在配備的 `paint` 欄，`PlayerBuilder.build()` 換掉 `data.pal`，配件跟著變。每一筆寫 `pal` 16 色（第 16 個是標線色）、`coat`（1 黑漆、2 野戰漆）、`dash`（1＝畫虛線識別帶），載入時接成 18 個，第 9 個起進著色器的 `trim`（`render/gfx.gd` 的 `surface_material`）。別的單位一律 8 個，畫面不變。受損圖對座機固定用 `DamageView.PLAIN`。
 - **只改一個座機零件的做法（2027-01-01）**：`blender/blib.py` 的零件編號照加入的順序算，新零件要加在 `mechs.py` 最後面（`cur[0]` 指回那個部位），別的零件才不會跟著變；重建後只把有改的鑰匙併回 `bl.js`，再 `tools/bake.mjs`、`import_models.gd -- --only=player`。
 - 2027-01-01 電腦的滑鼠視角與自訂按鍵（`scripts/input/mouse_look.gd`、`keymap.gd`）：
   - 抓住滑鼠時，引擎仍會把左鍵模擬成一根手指（`emulate_touch_from_mouse`），要用事件的 `DEVICE_ID_EMULATION` 擋掉，不然左鍵會同時按到畫面上的鍵。
   - 瀏覽器要玩家點過一下才准藏游標；按 Esc 時瀏覽器自己放出游標、遊戲收不到那顆 Esc，所以看到游標被放出來就打開設定。網頁版不能綁 Ctrl、Alt（按著 Ctrl 再按 W 會關掉分頁）。
   - 原本就有的毛病：按 Esc 關掉戰場設定，放開那一下會再把設定打開。現在放開只認在戰場上按下去的鍵。
   - 開發參數 `--vol=1`：錄音量音量時指定，不受電腦預設 50% 影響（`tools/sound/listen.py`、`workbench/tools/record.sh` 已帶上）。
+- **座機高面數（2027-01-02）**：`.py` 在 `p_` 那幾段開頭寫 `HD[0]=True`，`blender/blib.py` 就用同一組數字做出更細的網格：圓筒分段照半徑（每段約 5 公分，最多 44）、斷面與薄板用保形三次內插補點（不會鼓出原本的範圍）、稜角倒圓、倒角 2～3 段。零件編號和外框尺寸都不變。環境變數 `ONLY=p_hull,p_plF` 只重做幾個部位，`COUNT=45` 印出每個零件幾面。
+  - 頂點的材質那一格，低 4 位是原本的材質種類、**高 4 位是稜邊磨損**（`edge_wear()` 照曲率算，平的端面不算），讀的地方都要拆開（`unit.gdshader`、`damage.gdshader`、工作台 `stage.js`）。種類 8＝虛線識別帶，`dash` 關著時頂點縮成一點，烘環境遮蔽時不算它。
+  - 遠看的簡化層級由 `tools/import_models.gd` 的 `_far_levels()` 做，`--lods` 印出來看；腳掌 `p_ft` 不簡化（簡化後磨損會攤成亮斑）。
+  - **新增 `class_name` 之後要先 `godot --headless --path abendrot-godot --import`，再跑 `import_models.gd`**；不然存出來的 `.scn` 會掉腳本。
+- **砲耳軸外滑（2027-01-02）**：`scripts/units/gun_slide.gd` 的 `REACH`＝每種武器「仰角→往外幾公尺」，`unit.gd` 轉砲管時套用；鋼軸是獨立模型 `p_shaft`（`abendrot-game/shaft.py`）。改過武器、手臂或腿就重跑：`workbench/tools/export_models.gd -- --units=…` 匯出，再 `blender/check_arms.py`（20 種配備）和 `blender/check_draft.py`（懸空、走路）。

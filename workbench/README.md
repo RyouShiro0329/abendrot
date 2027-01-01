@@ -70,3 +70,4 @@
 
 1. `godot --headless --fixed-fps 30 --path 專案 -s workbench/tools/export_models.gd -- --out=模型資料夾 --only=檔名`；要和現在的比就在新版的專案副本加 `--tag=a`。
 2. `review.json` 加一筆，照上面第 5 步組網頁。模型有增減時加 `--thumbs`。
+3. 座機下面有塗裝按鈕，色票由 `export_models.gd` 從 `paints.json` 帶出來，不用另外寫；砲管拉桿會照遊戲的外滑表動。

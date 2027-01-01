@@ -18,40 +18,49 @@ function geometry({head, at, buf}, m, pal) {
   const k = head.meshes[m], n = k.v, o = at + k.at;
   const q = new Uint16Array(buf, o, n * 4), nor = new Int8Array(buf, o + n * 8, n * 4), inf = new Uint8Array(buf, o + n * 12, n * 4);
   const tint = k.tint ? new Uint8Array(buf, o + n * 16, n * 4) : null, i0 = o + n * (k.tint ? 20 : 16);
+  const coat = pal.coat || 0, edge = new Float32Array(n * 2);
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), info = new Float32Array(n * 2), nn = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
-    const key = inf[i * 4], kind = inf[i * 4 + 2], own = key > 14 && tint;
-    const c = own ? [tint[i * 4] / 255, tint[i * 4 + 1] / 255, tint[i * 4 + 2] / 255] : pal[key] || FIX[key - 8] || (key < 8 ? pal[0] : FIX[0]);
+    const key = inf[i * 4], wear = inf[i * 4 + 2] >> 4, own = key > 14 && tint; let kind = inf[i * 4 + 2] & 15, c2 = null;
+    const gone = kind === 8 && coat && !pal.dash;                                          // 虛線識別帶：只有純黑有
+    if (kind === 8) { kind = gone || !coat ? 7 : 0; if (coat) c2 = pal[15]; } else if (coat && coat < 3 && key === 6 && kind === 0) c2 = pal[15];
+    edge[i * 2] = wear / 15; edge[i * 2 + 1] = inf[i * 4 + 3] / 255;
+    const c = c2 || (own ? [tint[i * 4] / 255, tint[i * 4 + 1] / 255, tint[i * 4 + 2] / 255] : pal[key] || FIX[key - 8] || (key < 8 ? pal[0] : FIX[0]));
     const ao = own || kind === 3 ? 1 : .42 + .58 * inf[i * 4 + 3] / 255;
-    for (let a = 0; a < 3; a++) { pos[i * 3 + a] = k.min[a] + q[i * 4 + a] / 65535 * k.size[a]; nn[i * 3 + a] = nor[i * 4 + a] / 127; col[i * 3 + a] = c[a] * ao; }
+    for (let a = 0; a < 3; a++) { pos[i * 3 + a] = gone ? 0 : k.min[a] + q[i * 4 + a] / 65535 * k.size[a]; nn[i * 3 + a] = nor[i * 4 + a] / 127; col[i * 3 + a] = c[a] * ao; }
     info[i * 2] = inf[i * 4 + 1]; info[i * 2 + 1] = kind;
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nn, 3));
   g.setAttribute('aCol', new T.BufferAttribute(col, 3)); g.setAttribute('aInf', new T.BufferAttribute(info, 2));
+  if (coat) g.setAttribute('aEdge', new T.BufferAttribute(edge, 2));
   g.setIndex(new T.BufferAttribute(k.wide ? new Uint32Array(buf, i0, k.i) : new Uint16Array(buf, i0, k.i), 1));
   g.computeBoundingSphere();
   return g;
 }
+/* 色票：座機的有 18 個，前 16 個是顏色，第 17 個是哪一種漆面、第 18 個是要不要虛線識別帶（同 scripts/battle/paints.gd） */
+const palette = p => Object.assign(p.slice(0, 16).map(rgb), p.length > 16 ? {coat: p[16], dash: p[17]} : p.length > 8 ? {coat: 3} : {});
 const setT = (m, t, o = 0) => m.set(t[o], t[o + 3], t[o + 6], t[o + 9], t[o + 1], t[o + 4], t[o + 7], t[o + 10], t[o + 2], t[o + 5], t[o + 8], t[o + 11], 0, 0, 0, 1);
+
+const reach = (t, d) => { let i = 1; while (i < t.length - 1 && d > t[i][0]) i++; const [a, b] = t.length > 1 ? [t[i - 1], t[i]] : [t[0], t[0]]; return b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (d - a[0]) / (b[0] - a[0]))); };      // 同 scripts/units/gun_slide.gd
 
 /* 一台模型：節點樹照遊戲原樣，砲塔、砲管、旋翼、腿都能動 */
 class Model {
   constructor(data) {
     const {head} = data; this.head = head; this.group = new T.Group(); this.mats = new Map(); this.meshes = [];
-    const pals = head.pals.map(p => p.map(rgb)), geos = new Map(), obj = nextObj();
+    const pals = head.pals.map(palette), geos = new Map(), obj = nextObj();
     this.nodes = head.nodes.map((n, i) => {
       let o;
       if (n.m < 0) o = new T.Object3D();
       else {
         const gk = n.m + '/' + n.c; if (!geos.has(gk)) geos.set(gk, geometry(data, n.m, pals[n.c]));
-        if (!this.mats.has(n.k)) { this.mats.set(n.k, mat(obj, 0)); this.mats.get(n.k).uniforms.uCoat.value = head.pals[n.c][15] ?? (head.pals[n.c].length > 8 ? 1 : 0); }      // 色票有 15 個＝黑色漆面、第 16 個＝哪一種漆面（座機，同 gfx.gd）
+        if (!this.mats.has(n.k)) { const c = pals[n.c].coat, m = mat(obj, 0, c ? {COAT: ''} : {}); m.uniforms.uCoat = {value: c || 0}; this.mats.set(n.k, m); }
         o = new T.Mesh(geos.get(gk), this.mats.get(n.k)); o.layers.enable(1); o.userData = {i, k: n.k, model: this}; this.meshes.push(o);
       }
       o.matrixAutoUpdate = false; setT(o.matrix, n.t); return o;
     });
     head.nodes.forEach((n, i) => (n.p < 0 ? this.group : this.nodes[n.p]).add(this.nodes[i]));
-    this.rest = this.nodes.map(o => o.matrix.clone()); this.geos = geos;
+    this.rest = this.nodes.map(o => o.matrix.clone()); this.geos = geos; this.data = data;
     this.group.updateMatrixWorld(true); this.box = new T.Box3().setFromObject(this.group);
     this.time = 0; this.yaw = 0; this.pitch = 0; this.steps = 0;
   }
@@ -65,8 +74,15 @@ class Model {
     }
     if (h.tur >= 0) this.nodes[h.tur].matrix.multiply(R.makeRotationY(this.yaw));
     if (h.arm >= 0) this.nodes[h.arm].matrix.multiply(R.makeRotationX(-this.pitch));
+    for (const [n, s, t] of h.slide || []) this.nodes[n].matrix.elements[12] += s * (reach(t, this.pitch * 180 / Math.PI) - reach(t, 0));      // 座機的武器抬高時往外滑，讓開大腿
     for (const [n, axis, v] of h.spin || []) this.nodes[n].matrix.multiply(axis === 1 ? R.makeRotationY(this.steps * v) : R.makeRotationZ(this.steps * v));
     this.group.updateMatrixWorld(true);
+  }
+  /* 換塗裝：顏色寫在頂點上，重做每個網格的顏色 */
+  paint(pal) {
+    const p = palette(pal), was = this.geos, geos = new Map();
+    for (const o of this.meshes) { const n = this.head.nodes[o.userData.i], k = n.m + '/' + n.c; if (!geos.has(k)) geos.set(k, geometry(this.data, n.m, p)); o.geometry = geos.get(k); o.material.uniforms.uCoat.value = p.coat; }
+    was.forEach(g => g.dispose()); this.geos = geos;
   }
   free() { this.geos.forEach(g => g.dispose()); this.mats.forEach(m => m.dispose()); }
 }
@@ -158,6 +174,7 @@ export class Stage {
   }
   start() { if (!this.live) { this.live = true; this.dirty = true; requestAnimationFrame(t => this.tick(t)); } }
   stop() { this.live = false; }
+  paint(p) { const m = this.cur; if (m?.head.paints) { m.paint(p.pal); this.dirty = true; } }
   turn_to(yaw, pitch) { for (const m of [this.main, this.alt]) if (m) { if (yaw != null) m.yaw = yaw; if (pitch != null) m.pitch = pitch; } this.dirty = true; }
   /* 畫面上的點 → 打到哪個部位、在那個節點上的哪一點 */
   pick(x, y) {

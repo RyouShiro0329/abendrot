@@ -82,6 +82,8 @@ export function player(scene,C=PAL.tan,arms={R:'can',L:'gat'},back=false,eng='st
   else{const x=side=='R'?-1.42:1.42;b=new B();b.cyl(.3,.3,.5,x*.79,0,0,C.d,{ax:'x'});const p=part(M,key,lb,100,24,par,b);M.blx.push([p.mesh,'p_rkm'+side]);
    const g=hold(par,x,.05,.35);g.scale.setScalar(.85);b=new B();b.box(.64,.74,2.0,0,.03,.05,C.a,{tx:.92,tz:.95});for(let i=0;i<6;i++){const xx=(i%3-1)*.17,y=i<3?.2:-.15;b.cyl(.085,.085,.08,xx,y,1.06,C.dk,{ax:'z',seg:8,k:0});b.cyl(.06,.01,.16,xx,y,.98,i%2?0xe7604a:0xb08a3e,{ax:'z',seg:6,k:4})}b.box(.6,.6,.04,0,.02,-.99,C.b,{k:1});
    const pod=b.mesh(p.m);g.add(pod);p.meshes.push(pod);pod.userData.part=p;M.blx.push([pod,'u_pod']);S.muz=hold(g,0,.02,1.15);S.eject=null}
+  // 砲耳軸：抬高砲管時整把武器沿著它往外滑，讓後膛、彈鼓避開大腿（Godot 版 scripts/units/gun_slide.gd；舊網頁版不會滑，軸藏在車體和臂座裡）
+  {const s=side=='R'?-1:1,p=M.parts[key],g=new B().cyl(.2,.2,1.08,0,0,0,C.x,{ax:'x'}).mesh(p.m);g.position.x=s*.56;M.arm.add(g);p.meshes.push(g);g.userData.part=p;M.blx.push([g,'p_shaft'])}
   // 手臂種類（主人 2026-12-17）：重型臂多一組雙液壓俯仰缸與補強托架，輕型臂是打孔減重的細托架；算在該臂的武器部位上，一起被打掉
   const ak=at[side]||'std';if(ak!='std'){const s=side=='R'?-1:1,H=ak=='heavy',p=M.parts[key];b=new B();
    if(H){b.cyl(.5,.5,.26,s*.91,0,0,C.d,{ax:'x',seg:14}).box(.34,.22,1.1,s*.98,-.42,-.15,C.b,{k:1});for(const z of[-.45,.15])b.cyl(.07,.07,.75,s*1.1,-.4,z+.1,C.m,{ax:'z'})}

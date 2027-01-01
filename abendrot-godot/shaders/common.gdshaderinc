@@ -42,9 +42,9 @@ vec3 px_shade_to(vec3 b, vec3 lo, vec3 hi, float n_up, float n_dot_sun, float sh
 vec3 px_shade(vec3 b, float n_up, float n_dot_sun, float shadow, vec3 n, vec3 w, vec2 fc) {
 	return px_shade_to(b, b * vec3(.36, .34, .43), b * 1.2 + vec3(.07, .055, .01), n_up, n_dot_sun, shadow, n, w, fc);
 }
-// 黑色漆面（座機）：亮部不加暖黃（加在黑底上會變成髒褐色），改成冷灰，明暗拉開才看得出面的轉折
+// 黑色漆面（座機）：暖黃加在黑底上會變成髒褐色，所以亮部只提亮、帶一點點橄欖；明暗拉得比一般的開，才看得出面的轉折
 vec3 px_shade_coat(vec3 b, float n_up, float n_dot_sun, float shadow, vec3 n, vec3 w, vec2 fc) {
-	return px_shade_to(b, b * vec3(.40, .41, .48), b * 1.5 + vec3(.016, .022, .034), n_up, n_dot_sun, shadow, n, w, fc);
+	return px_shade_to(b, b * vec3(.34, .34, .37), b * 1.5 + vec3(.034, .032, .022), n_up, n_dot_sun, shadow, n, w, fc);
 }
 
 // 百科的「切開」（ui/book/book_stage.gd）：看某個部位時，擋在鏡頭和它之間的東西不畫——像在外殼上開一個洞。
