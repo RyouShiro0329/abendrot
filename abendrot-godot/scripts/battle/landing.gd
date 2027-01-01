@@ -95,7 +95,7 @@ func start(x: float, zone_name: String) -> void:
 	player.floor_at = craft.floor_y
 	fire.muster()
 	navy.setup(battle, x)
-	_stage.clear(battle, x, fire.guns)
+	_stage.clear(battle, x, fire.guns, navy.targets)
 	raid.setup(self)
 	Sound.i.hush(0.6)
 	fleet.start(battle, x, SCENES[0][2])

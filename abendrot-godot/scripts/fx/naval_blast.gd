@@ -42,13 +42,16 @@ static func churn(fx: Fx, at: Vector3, out: Vector3, k := 1.0) -> void:
 		var d := _puff(fx, at + way * randf_range(0.3, 2.6) * k + Vector3(0, 0.12, 0), way * randf_range(5.0, 10.0) * k + Vector3(0, 0.35, 0), randf_range(0.7, 1.3) * k, 1.5, randf_range(0.9, 1.7), SPRAY.darkened(randf() * 0.1), 0.0, 3.0)
 		d.delay = 0.05
 
-## 一噸重的高爆彈砸在地上。p 落點（地面高度）、k＝大小（1＝土柱約 30 公尺高）
-static func strike(fx: Fx, p: Vector3, k := 1.0) -> void:
+## 一噸重的高爆彈砸在地上。p 落點（地面高度）、k＝大小（1＝土柱約 30 公尺高）。
+## solid＝直接打中工事：砲彈鑽進混凝土裡才炸，沒有土可以掀，所以沒有土柱；後面的塵土、碎塊是工事自己垮下來的（fx/collapse.gd），和在戰場上打垮它看到的一樣
+static func strike(fx: Fx, p: Vector3, k := 1.0, solid := false) -> void:
 	_puff(fx, p + Vector3(0, 3.0, 0) * k, Vector3(0, 4.0, 0) * k, 10.0 * k, 0.6, 0.17, SOIL, 3.0, 2.0)
 	fx.light(p + Vector3(0, 3.0, 0), 9.0)
 	fx.jolt(p, 1.2, 240.0)
 	for i in 6:                      # 火球：衝起來，很快被土蓋過去
 		_puff(fx, p + Vector3(randf_range(-2.5, 2.5), randf_range(1.5, 4.0), randf_range(-2.5, 2.5)) * k, Vector3(randf_range(-9, 9), randf_range(8, 20), randf_range(-9, 9)) * k, randf_range(4.0, 6.5) * k, 1.0, randf_range(1.6, 2.4), SOIL.darkened(randf() * 0.3), randf_range(0.22, 0.36), 3.0)
+	if solid:
+		return
 	for i in 16:                     # 土柱：一團接一團往上頂，連成一根；底下粗、頂端散開
 		var s := i / 15.0
 		var d := _puff(fx, p + Vector3(randf_range(-2.0, 2.0), 1.0 + 5.0 * s, randf_range(-2.0, 2.0)) * k, Vector3(randf_range(-3.2, 3.2) * (0.4 + s), lerpf(6.0, 42.0, s) * randf_range(0.92, 1.08), randf_range(-3.2, 3.2) * (0.4 + s)) * k, lerpf(6.4, 4.6, s) * k, lerpf(0.7, 1.7, s), lerpf(2.4, 3.6, s) * randf_range(0.9, 1.1), SOIL.darkened(randf() * 0.25), 0.0, 0.9)

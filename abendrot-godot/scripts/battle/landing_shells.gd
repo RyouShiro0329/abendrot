@@ -26,6 +26,7 @@ class Shell:
 var battle: Node
 var clock := 0.0
 var landed := Callable()                 # 落地時呼叫，參數＝第幾發
+var direct := {}                          # 直接打中工事的是第幾發：不掀土柱，讓人看得到它垮
 var shells: Array[Shell] = []
 var _from := Vector3.ZERO
 var _whooshes: Array[float] = []         # 呼嘯聲：第幾秒播，一組一聲
@@ -107,7 +108,7 @@ func step(dt: float) -> void:
 ## 砸在岸上：火光、土柱、爆炸聲同一刻（主人 2026-12-29：「音效要配合畫面」；照聲速算要晚 0.6 秒，聽起來像沒對準）。長什麼樣子見 fx/naval_blast.gd
 func _strike(i: int) -> void:
 	var s := shells[i]
-	NavalBlast.strike(battle.fx, s.at, randf_range(1.1, 1.45))
+	NavalBlast.strike(battle.fx, s.at, randf_range(1.1, 1.45), direct.has(i))
 	Sound.i.play(BANG, s.loud)
 	if landed.is_valid():
 		landed.call(i)

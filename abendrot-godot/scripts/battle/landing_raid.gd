@@ -2,7 +2,7 @@ class_name LandingRaid
 extends Node3D
 ## 搶灘過場裡的空戰，順序是主人 2026-12-31 排的：「我覺得可以加一段是敵人戰鬥機聯隊護航要來俯衝轟炸的飛機　然後軍艦發現了然後我方戰鬥機聯隊去攔截他們　然後開始纏鬥」
 ## （之前一抬頭就已經打成一團：「少一個過度突然就打起來了」）。
-##   戰艦齊射的時候，遠遠的天上就看得到兩邊的編隊飛過來（「一開始艦炮的時候就可以讓戰鬥機在遠景開始過來了　不然看起來就像他們突然出現」）
+##   戰艦齊射的時候，戰艦後面的天上就有噴火編隊在巡邏（「一開始艦炮的時候就可以讓戰鬥機在遠景開始過來了　不然看起來就像他們突然出現」）
 ##   → 座機開機，羅德尼號的瞭望喊「左舷警報」（她左舷朝岸），座機轉頭 → 鏡頭繞到座機背後往岸上看：三架禿鷲（俯衝轟炸機）、五架渡鴉護航，從懸崖後面飛過來 → 五架噴火從外海、鏡頭頭上飛過去迎上，渡鴉先散開，對頭開火；岸上的防空砲也打噴火（battle/landing_flak.gd）
 ##   敵機一定從岸上來、友機一定從海上來（主人 2026-12-31：「敵人轟炸機的方向為什麼從友軍的方向來不是從沙灘的方向來」）：岸上是德軍的，海上是登陸船團。
 ##   → 五對五纏鬥。三架禿鷲：一架被迎頭打中、起火掉進海裡，一架丟掉炸彈逃走，帶頭的闖過來俯衝，炸彈落在登陸艇旁邊，被咬在後面的噴火打掉引擎、斷了一邊機翼，栽進海裡
@@ -13,8 +13,10 @@ extends Node3D
 ## 衝到鏡頭前面的那一對（帶頭的禿鷲、咬它的噴火長機）用完整模型，每個部位一個節點；其他的用減過面的（tools/bake_far_planes.gd），同一種一次畫完。
 
 const SHOWN := ["bismarck", "rodney", "nevada", "guns", "over", "eye", "inbound", "raid", "chase", "battery", "well", "shore", "bow", "walk", "follow", "hand"]      # 哪些鏡頭裡有飛機。戰艦近景裡只有遠方天上那幾個小點：戰艦是縮小的，照實際大小畫的東西不能靠近它
-## 還很遠的編隊畫大一點：一兩公里外的戰鬥機照實際大小不到兩個像素，看不出有東西飛過來。[從幾公尺外開始放大, 每遠幾公尺多一倍, 最多幾倍]
-const LOOM := [340.0, 240.0, 6.5]
+## 噴火編隊在戰艦後面的時候畫大一點：一公里外的戰鬥機照實際大小不到兩個像素，看不出是飛機。[從幾公尺外開始放大, 每遠幾公尺多一倍, 最多幾倍, 到空戰第幾秒為止]。
+## 往鏡頭飛過來的時候不能放大：越近放得越少，剛好把「越飛越近、越來越大」抵消掉，看起來像停在天上
+const LOOM := [340.0, 240.0, 6.5, -10.0]
+const SWAY := [1.3, 0.05]        # 編隊飛行，每一架自己上下左右浮動幾公尺、壓幾弧度坡度：整隊一動也不動很像貼上去的
 const SIGHT := 280.0             # 再遠就拉到這麼近來畫（大小照比例縮，畫面上看起來一樣）：不然會被霧染成天空的顏色，也超出鏡頭看得到的距離
 const LOOSE := -2.0              # 從這一秒開始，飛機都近了，照實際的位置大小畫
 const ROLLING := 2.5             # 真的戰鬥機一秒最多滾一百多度，不會一瞬間翻過去（主人 2026-12-31：「他們被襲擊的時候突然開始抖動很奇怪」）
@@ -249,7 +251,7 @@ func _spitfire(curve: Callable) -> Flyer:
 	p.node.add_child(p.prop)
 	return p
 
-## 從第一個鏡頭就開始算：噴火在外海的天上、敵機在內陸的天上，都往這裡飛。船換了位置就重新對一次。lead＝幾秒後打成一團
+## 從第一個鏡頭就開始算：噴火在外海的天上巡邏，敵機在內陸的天上往這裡飛。船換了位置就重新對一次。lead＝幾秒後打成一團
 func begin(lead: float) -> void:
 	_on = true
 	clock = -lead
@@ -311,7 +313,7 @@ func step(dt: float) -> void:
 	flak.step(dt)
 
 func _put(p: Flyer, t: float) -> void:
-	var way := p.curve if p in spits else func(at: float) -> Vector3: return p.curve.call(at) + LandingFlight.early(at)
+	var way := p.curve
 	var now := LandingFlight.course(way, t)
 	var soon: Vector3 = LandingFlight.course(way, t + 0.3)[2]      # 先壓坡度再轉彎
 	p.at = Transform3D(p.bank(now[1], soon - now[1] * soon.dot(now[1]), _dt), _home + now[0])
@@ -325,19 +327,31 @@ func draw() -> void:
 	for group: Array in [spits, ravens + bombers]:
 		var center: Vector3 = (spits if group == spits else bombers)[0].at.origin
 		var away := eye.distance_to(center)
-		var big := clampf(1.0 + (away - LOOM[0]) / LOOM[1], 1.0, LOOM[2])
+		var big := clampf(1.0 + (away - LOOM[0]) / LOOM[1], 1.0, LOOM[2]) if clock < LOOM[3] else 1.0
 		var near := minf(1.0, SIGHT / away)
 		for p: Flyer in group:
 			p.shown = p.at
 			if clock < LOOSE:
-				p.shown = Transform3D(p.at.basis.scaled(Vector3.ONE * big * near), eye + (center + (p.at.origin - center) * big - eye) * near)
+				var n := group.find(p) * 2.4
+				var loose := smoothstep(LOOSE, LOOSE - 2.0, clock)      # 快打起來的時候收掉，接得上照航線飛的樣子
+				var drift := Vector3(sin(clock * 1.1 + n), sin(clock * 1.7 + n * 1.3), 0) * SWAY[0] * loose
+				var pose := p.at.basis.rotated(p.at.basis.z.normalized(), sin(clock * 1.1 + n + 1.2) * SWAY[1] * loose)
+				p.shown = Transform3D(pose.scaled(Vector3.ONE * big * near), eye + (center + (p.at.origin + pose * drift - center) * big - eye) * near)
 			if p.node and (p != bombers[0] or clock < SNAP):      # 斷翼之後由 _tumble 管
 				p.node.global_transform = p.shown
+	bombers[0].node.visible = sighted()
 	_crowd()
+
+## 敵機被發現了沒：羅德尼號的瞭望喊「左舷警報」的那一刻才出現（主人 2027-01-01：「敵人的乾脆真的通報他們出現的時候再出現也可以」）
+func sighted() -> bool:
+	return landing.radio.said.has("alarm")
 
 ## 遠的那些：每架一個位置，同一種一次畫完
 func _crowd() -> void:
 	var nose := Allies.place("spitfire", "prop")
+	for k: String in _far:
+		if _far[k] is MultiMesh and (k.begins_with("raven") or k.begins_with("bomber")):
+			(_far[k] as MultiMesh).visible_instance_count = -1 if sighted() else 0
 	for i in spits.size() - 1:
 		var spit := spits[i + 1].shown
 		if i + 1 == SHOT and ours >= 0.0:      # 已經掉進海裡

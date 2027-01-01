@@ -3,7 +3,7 @@ extends SceneTree
 ## 用法（要有畫面，走 xvfb；在 abendrot-godot 底下跑）：
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --fixed-fps 30 --resolution 800x360 -s tools/look_asset.gd -- --shot=輸出.png --parts="allies/sherman_hull;allies/sherman_turret@0,1.9,0.2;…"
 ## --parts   用分號隔開，每件「組/檔名@x,y,z,偏航度,俯仰度,側滾度」，@ 後面可以省略，數字可以只寫前幾個。側滾正的是左舷（+x）抬高；原點相同的各部位寫一樣的角度就會整架一起轉
-##           組寫 ship 是整艘戰艦連砲塔（ship/ship_bismarck），寫 kit 是組好的盟軍車輛、飛機（kit/sherman）
+##           組寫 ship 是整艘戰艦連砲塔（ship/ship_bismarck），寫 kit 是組好的盟軍車輛、飛機（kit/sherman），寫 unit 是組好的敵方單位（unit/igel）
 ## --size    模型大約多大（公尺，預設 8），鏡頭照這個退開
 ## --on      ground 平地（預設）、sea 海面、air 空中（沒有地面）
 ## --views   要哪些角度，逗號隔開；預設 front,side,rear,top,low,far。另有 left、back、nose（正前方）、under（從下往上）、at:方位度:仰角度:距離倍數（方位 0＝正前方、90＝左舷）
@@ -47,6 +47,16 @@ func _run() -> void:
 			view.world.add_child(ship)
 			ship.lay_on(Vector3(0, 0, 1), true)
 			pieces = [ship.get_node("Hull")]
+		elif path.begins_with("unit/"):
+			var u: Unit = load("res://assets/units/%s.scn" % path.get_file()).instantiate()
+			u.pos = at.origin
+			u.yaw = deg_to_rad(n[3])
+			view.world.add_child(u)
+			for i in 8:
+				await process_frame
+			for mi: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
+				if mi.mesh and mi.visible and mi.layers & Gfx.LAYER_COLOR and mi.mesh.get_surface_count() > 0:
+					pieces.append(mi)
 		elif path.begins_with("kit/"):
 			var holder := Node3D.new()
 			holder.transform = at

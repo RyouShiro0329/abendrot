@@ -278,6 +278,8 @@ func _story() -> void:
 	var forts := land.navy.targets.duplicate()      # 兩輪齊射要打的砲廓
 	var fell := {}                     # 每一座在第幾秒垮掉
 	var seen := 0                      # 垮的時候在畫面裡的有幾座
+	var broke := 0                     # 垮的時候真的拆成一塊一塊、沒有被藏起來的有幾座
+	var should := 0                    # 有坍塌演出的工事有幾座
 	var kills: int = bt.hud.kills
 	var earned: int = bt.ledger.xp
 	var flash: Array[float] = []       # 每一座砲塔開火在第幾秒（從它這一批的第一根砲管算）
@@ -323,6 +325,8 @@ func _story() -> void:
 		for u: Unit in forts:
 			if not u.alive and not fell.has(u):
 				fell[u] = land._t
+				should += int(not Bunkers.plan(u).is_empty())
+				broke += int(u.visible and bt.fx.ruins._ruins.any(func(r: Collapse.Ruin) -> bool: return r.unit == u and r.pieces.size() > 20))
 				seen += 1 if _in_view(u.pos + Vector3(0, 5, 0)) and _clear_of(me, u.pos) else 0
 		_track(coast)
 		if not cuts.has(land.scene):
@@ -455,6 +459,7 @@ func _story() -> void:
 	var aside: Array = forts.map(func(u: Unit) -> float: return u.pos.x - land._x)
 	say(forts.size() == 3 and aside[0] < aside[1] and aside[1] < aside[2] and aside[0] < 0.0 and aside[2] > 0.0 and forts.all(func(u: Unit) -> bool: return not u.alive and not Bunkers.stands(u)), "三艘戰艦各炸垮一座工事：俾斯麥號最右邊、羅德尼號中間、內華達號最左邊", "、".join(forts.map(func(u: Unit) -> String: return "%s（%+d 公尺）" % [u.data.eid, u.pos.x - land._x])))
 	say(seen == 3 and fell.size() == 3 and fell.get(forts[1], INF) < fell.get(forts[2], 0.0) and fell.get(forts[2], INF) < cuts.eye and fell.get(forts[0], 0.0) > slam + 1.0, "　三座都在畫面裡炸開，沒有被座機擋住：第一輪先中間、再左邊，右邊那座第二輪才中", "第 %s 秒" % str(fell.values().map(func(q: float) -> float: return snappedf(q, 0.1))))
+	say(should >= 2 and broke == should, "　被艦砲打中的工事和戰場上一樣一塊一塊垮下來，不會因為離得遠就不演", "%d／%d 座" % [broke, should])
 	var walls: int = forts.filter(func(u: Unit) -> bool: return str(u.data.eid) in NavalSupport.FORTS).size()
 	bt.mission.refresh(bt.combat.units, bt.ai)
 	var goal: Mission.Objective = bt.mission.objectives.filter(func(o: Mission.Objective) -> bool: return o.squad == "灘頭砲廓群")[0]
@@ -710,7 +715,7 @@ func _raid() -> void:
 			if opened == INF:
 				opened = raid.clock
 				for i in raid.ravens.size():
-					spread = minf(spread, raid.ravens[i].at.origin.distance_to(raid._home + LandingFlight.inbound(raid.clock, LandingFlight.ESCORT[i]) + LandingFlight.early(raid.clock)))
+					spread = minf(spread, raid.ravens[i].at.origin.distance_to(raid._home + LandingFlight.inbound(raid.clock, LandingFlight.ESCORT[i])))
 		elif foes.all(func(p: LandingRaid.Flyer) -> bool: return _in_view(_plane(p))):
 			coming += 1
 		if raid.clock > 1.2 and raid.down < 0.0:      # 鏡頭跟上帶頭那架之後，一直到它掉進海裡
@@ -852,16 +857,19 @@ func _approach(raid: LandingRaid, foes: Array) -> void:
 	var close := INF                   # 畫在離鏡頭多近：不可以跑到縮小的戰艦前面
 	var jump := 0.0                    # 一幀在天上最多移動多少（佔畫面寬度的百分之幾）
 	var was := {}
-	while land.scene != "eye":
+	var early := 0                     # 瞭望還沒喊警報，就畫得出敵機的有幾幀
+	var track := {}                    # 看戰艦的每個鏡頭：噴火長機最先、最後在天上的哪個方向、畫多大（佔畫面寬度的百分之幾）
+	while land.scene != "inbound":
 		await process_frame
 		var got: Array = had.get_or_add(land.scene, [0, 0, 0])
 		got[2] += 1
+		early += int(not land.radio.said.has("alarm") and (raid.bombers[0].node.visible or (raid._far.raven as MultiMesh).visible_instance_count != 0 or (raid._far.bomber as MultiMesh).visible_instance_count != 0))
 		if not raid.visible:
 			continue
 		var span := tan(deg_to_rad(cam.fov) * 0.5) * 20.0 / 9.0 * 2.0
 		got[0] += int(raid.spits.all(func(p: LandingRaid.Flyer) -> bool: return _in_view(p.shown.origin)))
-		got[1] += int(foes.all(func(p: LandingRaid.Flyer) -> bool: return _in_view(p.shown.origin)))
-		for p: LandingRaid.Flyer in (raid.spits if Warships.CLOSE_UPS.has(land.scene) else foes):
+		got[1] += int(raid.sighted() and foes.any(func(p: LandingRaid.Flyer) -> bool: return _in_view(p.shown.origin)))
+		for p: LandingRaid.Flyer in raid.spits:
 			if not _in_view(p.shown.origin):
 				was.erase(p)
 				continue
@@ -873,9 +881,18 @@ func _approach(raid: LandingRaid, foes: Array) -> void:
 			if was.has(p):
 				jump = maxf(jump, way.angle_to(was[p]) / span * 100.0)
 			was[p] = way
+			if p == raid.spits[0]:
+				track.get_or_add(land.scene, [way, way, wide, wide, 0])
+				track[land.scene][1] = way
+				track[land.scene][3] = wide
+				track[land.scene][4] += 1
 	for q: String in ["bismarck", "rodney", "nevada"]:
 		say(had.has(q) and had[q][0] > had[q][2] * 0.5 and had[q][1] == 0, "看 %s 的時候，後面的天上就有五架噴火遠遠飛過來" % q, "%.1f／%.1f 秒看得到" % [had[q][0] / 30.0, had[q][2] / 30.0])
-	say(had.over[1] > 60, "看灘頭落彈的時候，懸崖上空八架敵機正飛過來", "%.1f 秒" % (had.over[1] / 30.0))
+	for q: String in track:
+		var t: Array = track[q]
+		var pace: float = rad_to_deg((t[0] as Vector3).angle_to(t[1])) / (t[4] / 30.0)
+		say(t[4] < 15 or pace > 2.5 or t[3] > t[2] * 1.5, "　%s：看得出編隊在飛，不會卡在天上同一個地方" % q, "每秒移動 %.1f 度，大小 %.1f → %.1f%%" % [pace, t[2], t[3]])
+	say(early == 0 and had.values().all(func(g: Array) -> bool: return g[1] == 0), "敵機等瞭望喊了警報才出現", "提早 %d 幀" % early)
 	say(size[0] > 0.6 and size[1] < 6.0 and close > 200.0, "　看得出是飛機、又還是遠景", "一架佔畫面寬度 %.1f～%.1f%%，畫在 %.0f 公尺外" % [size[0], size[1], close])
 	say(jump < 0.5, "　慢慢飛近，不會跳", "一幀最多移動畫面寬度的 %.2f%%" % jump)
 
