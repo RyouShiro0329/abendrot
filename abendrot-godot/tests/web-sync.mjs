@@ -1,0 +1,41 @@
+// 網頁版雲端同步的讀寫（scripts/cloud_save.gd 裡的 GLUE）：把 Firebase 程式庫換成記憶體裡的假貨，在真的瀏覽器裡跑，不連正式專案。
+// 檢查：只改自己那一項、別台剛寫過就不寫、內容壞掉不蓋、斷線講得清楚、同步不會讓登入鍵變成處理中。
+// 用法：node tests/web-sync.mjs      全部通過時結束代碼 0
+import {createRequire} from 'node:module';
+import fs from 'node:fs';
+import http from 'node:http';
+const {chromium} = createRequire(import.meta.url)('playwright');
+const src = fs.readFileSync(new URL('../scripts/cloud_save.gd', import.meta.url), 'utf8'), glue = src.split('const GLUE := """')[1].split('"""')[0];
+const srv = http.createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end('<!doctype html>'); }).listen(0);
+await new Promise(r => srv.on('listening', r));
+const b = await chromium.launch(), p = await (await b.newContext()).newPage();
+const js = body => r => r.fulfill({contentType: 'text/javascript', headers: {'access-control-allow-origin': '*'}, body});
+await p.route('https://sdk.test/firebase-app.js', js('export const initializeApp=()=>({});'));
+await p.route('https://sdk.test/firebase-auth.js', js('const u={uid:"u1",isAnonymous:true};export const getAuth=()=>({currentUser:u});export const onAuthStateChanged=(a,f)=>f(u);'));
+await p.route('https://sdk.test/firebase-firestore.js', js('window.DOC=null;export const getFirestore=()=>({});export const doc=()=>1;const net=()=>{if(window.OFF){const e=new Error("offline");e.code="unavailable";throw e}};export const getDoc=async()=>{net();const d=window.DOC;return{exists:()=>!!d,data:()=>d}};export const setDoc=async(r,d)=>{net();window.DOC=d};'));
+await p.goto(`http://localhost:${srv.address().port}/`);
+await p.evaluate(`(function(){const SDK='https://sdk.test/',CONFIG={},DATABASE='d',ITEM='abendrot-godot';${glue}})()`);
+let bad = 0;
+const check = (n, ok, x = '') => { console.log((ok ? '通過 ' : '失敗 ') + n + (x ? '：' + x : '')); if (!ok) bad++; };
+const go = (op, ...a) => p.evaluate(async ([op, a]) => { await abCloud[op](...a); return JSON.parse(abCloud.take() || 'null'); }, [op, a]);
+const doc = () => p.evaluate(() => window.DOC);
+await p.evaluate(() => abCloud.init());
+let r = await go('peek');
+check('雲端沒有存檔', r.op === 'peek' && r.uid === 'u1' && r.text === '', JSON.stringify(r));
+await p.evaluate(() => { window.DOC = {uid: 'u1', displayName: '測試', version: '0.89.0', xp: 5, updatedAt: 1, payload: JSON.stringify({'abendrot-xp': '5'})}; });
+r = await go('push', '{"xp":7}', ''); let d = await doc();
+check('上傳只改自己那一項', r.text === '{"xp":7}' && JSON.parse(d.payload)['abendrot-xp'] === '5' && JSON.parse(d.payload)['abendrot-godot'] === '{"xp":7}' && d.version === '0.89.0' && d.xp === 5 && d.updatedAt > 1);
+check('看得到剛上傳的', (await go('peek')).text === '{"xp":7}');
+r = await go('push', '{"xp":8}', ''); d = await doc();
+check('別台裝置剛寫過就不寫', r.moved === true && JSON.parse(d.payload)['abendrot-godot'] === '{"xp":7}');
+await p.evaluate(() => { window.OFF = true; }); r = await go('peek');
+check('斷線講得清楚', r.fail === '連不上網路', JSON.stringify(r));
+await p.evaluate(() => { window.OFF = false; window.DOC.payload = '這不是 JSON'; });
+r = await go('push', '{"xp":9}', '{"xp":7}');
+check('內容無法辨識時不蓋掉', r.stop.includes('無法辨識') && (await doc()).payload === '這不是 JSON');
+const s = await p.evaluate(() => JSON.parse(abCloud.state()));
+check('同步不會讓登入鍵變成處理中', s.busy === false && s.msg === '', JSON.stringify(s));
+await p.evaluate(() => abCloud.mirror('x'));
+check('舊版網頁讀得到的那一份', await p.evaluate(() => localStorage.getItem('abendrot-godot')) === 'x');
+await b.close(); srv.close();
+console.log(bad ? `有 ${bad} 項失敗` : '全部通過'); process.exit(bad ? 1 : 0);

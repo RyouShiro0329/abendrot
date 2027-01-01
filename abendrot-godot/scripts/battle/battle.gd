@@ -339,7 +339,6 @@ func end(won: bool, reason: String) -> void:
 		return
 	_ended = true
 	Settlement.apply(Settlement.draft(self, won, reason))
-	CloudSave.auto_upload()
 	finished.emit()
 
 ## 產生一台單位並放到地圖上。which 是單位序號或檔名

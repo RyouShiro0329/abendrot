@@ -325,6 +325,10 @@ for PG in sortie loadout talents book settings unit debrief; do LABEL="滑動：
 # 標題畫面的帳號與版本號（tests/title-account.gd）：綁定 Google 後畫面要跟著變，版本號不能停在舊的
 OUT=$(timeout 120 godot --headless --path . -s tests/title-account.gd -- --norotate --menu=title --cloud-android 2>&1)
 if echo "$OUT" | grep -q "^標題檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 標題畫面的帳號與版本號（$(echo "$OUT" | grep -c "^標題 通過") 項）"; else echo "失敗 標題畫面的帳號與版本號"; echo "$OUT" | grep -E "^標題 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi
+# 雲端自動同步（tests/cloud-sync.gd、web-sync.mjs）：誰蓋誰、兩邊都有新進度要問、斷線補傳；連線都是假的，不碰正式專案
+OUT=$(timeout 120 godot --headless --path . -s tests/cloud-sync.gd -- --norotate --menu=home --cloud-android 2>&1)
+if echo "$OUT" | grep -q "^同步檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 雲端自動同步（$(echo "$OUT" | grep -c "^同步 通過") 項）"; else echo "失敗 雲端自動同步"; echo "$OUT" | grep -E "^同步 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi
+OUT=$(timeout 60 node tests/web-sync.mjs 2>&1) && echo "通過 雲端自動同步：網頁版的讀寫（$(echo "$OUT" | grep -c "^通過") 項）" || { echo "失敗 雲端自動同步：網頁版的讀寫"; echo "$OUT" | grep -v "^通過" | head -6; FAIL=1; }
 }
 
 book() {
