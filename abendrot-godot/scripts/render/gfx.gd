@@ -32,13 +32,22 @@ static func bottom(x: float, z: float) -> float:
 static func hex(c: int) -> Vector3:
 	return Vector3((c >> 16 & 255) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0)
 
-static func surface_material(pal: Array) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = UNIT_SHADER
+## 色票第 9 到 15 個的預設值（黃銅、紅燈、玻璃、發光、青、銅管、帆布）。色票給滿 15 個的單位用自己的，並且改用黑色漆面（座機）
+const FIX := [Vector3(.690, .541, .243), Vector3(.906, .376, .290), Vector3(.953, .851, .541), Vector3(.945, .776, .353), Vector3(.620, .831, .816), Vector3(.604, .420, .235), Vector3(.702, .635, .494)]
+
+static func colors(pal: Array) -> PackedVector3Array:
 	var p := PackedVector3Array()
 	for c in pal:
 		p.append(hex(int(c)))
-	m.set_shader_parameter("pal", p)
+	for i in range(pal.size(), 15):
+		p.append(FIX[i - 8] if i > 7 else Vector3.ZERO)
+	return p
+
+static func surface_material(pal: Array) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = UNIT_SHADER
+	m.set_shader_parameter("pal", colors(pal))
+	m.set_shader_parameter("coat", 1.0 if pal.size() > 8 else 0.0)
 	m.set_shader_parameter("hit", 0.0)
 	m.set_shader_parameter("burn", 0.0)
 	return m
