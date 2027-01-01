@@ -719,6 +719,71 @@ func do_missile() -> void:
 	pilot._back_want = true
 	await seconds(4.5)
 
+# 近距離重火力組：錄的時候要先把武器裝上去
+#   --mod=armR:sct,armL:flm,back:mrl → POP=sct,flm,mrl　　--mod=armR:pil,armL:flm → POP=pil
+
+## 釘住靶子、不讓它壞掉，一直打到場面演完
+func _hold(u: Unit, at: Vector3, yaw: float) -> void:
+	u.place(at.x, at.z, yaw)
+	u.vel = Vector3.ZERO
+	for k: String in u.parts:
+		u.parts[k].hp = maxf(u.parts[k].hp, 1e5)
+
+func do_sct() -> void:
+	await _field(5)
+	var at := me.pos + Vector3(2, 0, 22)
+	var u := _foe("mob_pz3", at - me.pos, PI * 0.5)
+	_aim(u)
+	await wait(75)
+	_roll("sct")
+	for i in 180:
+		_hold(u, at, PI * 0.5)
+		if i >= 24 and i < 120:
+			_slot("sct").want = 1.0
+		await process_frame
+
+func do_flm() -> void:
+	await _field(5)
+	var at := me.pos + Vector3(2, 0, 19)
+	var u := _foe("mob_pz3", at - me.pos, PI * 0.7)
+	_aim(u)
+	await wait(75)
+	_roll("flm")
+	for i in 180:
+		_hold(u, at, PI * 0.7)
+		if i >= 24 and i < 90 or i >= 120 and i < 155:
+			_slot("flm").want = 0.21
+		await process_frame
+
+func do_pil() -> void:
+	await _field(5)
+	var at := me.pos + Vector3(1.6, 0, 13)
+	var u := _foe("mob_pz3", at - me.pos, PI * 0.5)
+	_aim(u)
+	await wait(75)
+	bt.rig.orbit = 1.05               # 從側面看，鋼樁才不會被自己擋住
+	await wait(40)
+	_roll("pil")
+	for i in 210:
+		_hold(u, at, PI * 0.5)
+		if i < 200 and me.pos.z < at.z - 7.0:          # 走到貼身
+			me.pos.z += 0.16
+		elif i < 200:
+			_slot("pil").want = 1.0
+		await process_frame
+
+func do_mrl() -> void:
+	await _field(5)
+	var at := me.pos + Vector3(2, 0, 50)
+	var u := _foe("mob_pz3", at - me.pos, PI * 0.8)
+	_aim(u)
+	await wait(75)
+	_roll("mrl")
+	for i in 190:
+		_hold(u, at, PI * 0.8)
+		pilot._back_want = i == 24
+		await process_frame
+
 func do_repair() -> void:
 	await _field()
 	for k: String in ["cannon", "legL"]:

@@ -42,9 +42,11 @@ static func surface_material(pal: Array) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = UNIT_SHADER
 	m.set_shader_parameter("pal", colors(pal.slice(0, 8)))
-	if pal.size() > 8:             # 座機的純黑、黑金塗裝（battle/paints.gd）：多給 7 個顏色，用黑色漆面
-		m.set_shader_parameter("trim", colors(pal.slice(8)))
-		m.set_shader_parameter("coat", 1.0)
+	if pal.size() > 8:             # 座機的塗裝（battle/paints.gd）：多給 8 個顏色和漆面種類
+		m.set_shader_parameter("trim", colors(pal.slice(8, 16)))
+		m.set_shader_parameter("coat", float(pal[16]))
+		m.set_shader_parameter("dash", float(pal[17]))
+		m.set_shader_parameter("camo", float(pal[18]) / 100.0)
 	m.set_shader_parameter("hit", 0.0)
 	m.set_shader_parameter("burn", 0.0)
 	return m

@@ -84,7 +84,14 @@ attribute vec3 iTint;
 #endif
 uniform float uTime;
 varying vec3 vC,vW,vN,vL,vLN;varying vec2 vI;
-void main(){vC=aCol;vI=aInf;vL=position;vLN=normal;vec4 p=vec4(position,1.);vec3 n=normal;
+#ifdef COAT
+attribute vec2 aEdge;varying vec2 vEdge;
+#endif
+void main(){
+#ifdef COAT
+vEdge=aEdge;
+#endif
+vC=aCol;vI=aInf;vL=position;vLN=normal;vec4 p=vec4(position,1.);vec3 n=normal;
 #ifdef TINT
 vC*=iTint;
 #endif
@@ -99,11 +106,42 @@ vW=w.xyz;vN=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*viewMatr
 const OUT=`layout(location=0) out vec4 oC;layout(location=1) out vec4 oI;
 varying vec3 vC,vW,vN,vL,vLN;varying vec2 vI;uniform float uObj,uFlag,uHit,uBurn;
 `;
+// 座機的漆面，和 Godot 版 shaders/unit.gdshader 的 worn_paint 同一份（只有工作台用：mat 的 defines 給 COAT、頂點給 aEdge）
+const WORN=`uniform float uCoat;uniform vec4 uCamo;varying vec2 vEdge;
+vec3 worn_paint(vec3 c, vec3 at, vec3 ln, vec2 uv, float k, bool black, vec2 edge, out vec2 steel) {
+	steel = vec2(0.);
+	float big = ns(at * 1.9 + 3.), mid = ns(at * 5.7), fine = ns(at * 15. + 9.);
+	float side = 1. - smoothstep(.55, .9, abs(ln.y)), ao = edge.y;
+	float gloss = ns(at * 3.1 + 20.);
+	if (k > 1.5 && k < 2.5) {       
+		c *= .78 + .3 * mid + .14 * fine;
+		float bare = smoothstep(.45, .7, edge.x * (.5 + .8 * fine));
+		steel = vec2(.45 + .55 * bare, .5 + .5 * gloss);
+		return mix(c, vec3(.44, .44, .42) * (.8 + .4 * fine), bare * .7);
+	}
+	if (k > 5.5 && k < 6.5) return c * (.86 + .28 * step(.5, fract(uv.x * 2.2 + big * .8)));
+	if (k < .5) return c * (.88 + .14 * big + .1 * fine);
+	if (k > 3.5 && k < 5.5) return c * (.84 + .3 * big);
+	c *= .8 + .2 * big + .16 * mid + .1 * fine;
+	float run = ns(vec3(uv.x * 9., at.y * .8, 2.)), thin = ns(vec3(uv.x * 23., at.y * 1.7, 5.));
+	c *= 1. - side * ((black ? .36 : .24) * smoothstep(.5, .82, run) + .2 * smoothstep(.55, .85, thin));
+	c *= 1. + side * .14 * smoothstep(.62, .86, ns(vec3(uv.x * 17., at.y * 1.1, 11.)));
+	vec3 mud = black ? vec3(.17, .155, .12) : vec3(.34, .25, .16);
+	c = mix(c, mud * (.6 + .5 * mid), smoothstep(.75, .35, ao) * (.35 + .4 * big));            
+	c = mix(c, (black ? vec3(.36, .34, .27) : vec3(.58, .5, .36)) * (.8 + .3 * fine), smoothstep(.45, .95, ln.y) * (.1 + .22 * mid));
+	if (!black) c = mix(c, mix(c, vec3(.42, .25, .14), .5), smoothstep(.66, .74, ns(at * vec3(4.2, 2.6, 4.2) + 31.)) * smoothstep(.3, .6, fine));     // 鏽斑
+	float chip = max(smoothstep(.42, .62, edge.x * (.45 + .5 * fine + .4 * mid)), smoothstep(.8, .84, mid * .6 + fine * .45) * .8);
+	steel = vec2(chip, .18 + .3 * gloss + .5 * chip);
+	return mix(c, vec3(.47, .465, .43) * (.72 + .5 * fine), chip * .85);
+}`;
 // kinds: 0 plain 1 armour 2 gunmetal 3 glow 4 grille 5 planks/stone 6 canvas
 const FRAG=`precision highp float;precision highp int;precision highp sampler2D;
 `+OUT+NOISE+SHADE+`
 #ifdef XMOD
 uniform float uRed;uniform vec3 uCol;
+#endif
+#ifdef COAT
+`+WORN+`
 #endif
 void main(){
 vec3 n=normalize(vN),a=abs(vLN),c=vC;
@@ -116,6 +154,15 @@ oC=vec4(shade(c*(.72+.5*vL.y),normalize(vec3(.1,1.,.1)),vW),1.);oI=vec4(0.);retu
 vec2 uv=a.x>a.y&&a.x>a.z?vL.zy:a.y>a.z?vL.xz:vL.xy;
 float k=vI.y,g=ns(vL*2.6+vI.x),g2=ns(vL*9.+3.);
 if(k<3.5&&k>2.5){oC=vec4(c*1.15,1.);oI=vec4(vI.x/255.,uObj/255.,uFlag,1.);return;}
+#ifdef COAT
+{vec2 st=vec2(0.),ed=vec2(vEdge.x*mix(1.,.55,smoothstep(.02,.05,length(fwidth(vW)))),vEdge.y);if(uCoat>2.5)c*=(.93+.14*g)*(1.-(k>6.5?.16:0.)*smoothstep(.56,.85,ns(vec3(uv.x*6.,uv.y*.8,vI.x))));else {if(uCamo.w>0.&&((k>.5&&k<1.5)||k>6.5))c=mix(c,min(c,uCamo.rgb*(.42+.58*vEdge.y)),uCamo.w*smoothstep(.49,.53,ns(vL*vec3(2.6,1.9,2.6)+41.)*.7+ns(vL*7.5+7.)*.3));c=worn_paint(c,vL,vLN,uv,k,uCoat<1.5,ed,st);}      // 3＝第 182 版的黑漆，只有比對舊版時用
+vec3 V=normalize(cameraPosition-vW);float sh=shadow(vW+n*.07),d=dot(n,uSun);vec3 b=c;
+if(uCoat<1.5||uCoat>2.5){bool was=uCoat>2.5;float L=.27+.13*n.y+.6*max(d,0.)*sh;L+=(bayer()-.5)*.17*uDith;L=floor(L*6.+.5)/6.;c=L<.5?mix(b*(was?vec3(.40,.41,.48):vec3(.34,.34,.37)),b,clamp(L/.5,0.,1.)):mix(b,b*1.5+(was?vec3(.016,.022,.034):vec3(.034,.032,.022)),clamp((L-.5)/.4,0.,1.));}
+else c=shade(b,n,vW);
+float h=max(dot(n,normalize(uSun+V)),0.),shine=mix(pow(h,9.)*.09,pow(h,26.)*.55,st.x)*st.y*min(max(d,0.)*sh*2.,1.);c+=vec3(1.,.97,.88)*floor(shine*16.+.5)/16.;
+if(uHit>0.&&uHit>bayer()*.9)c=mix(c,vec3(1.,.96,.82),.85);
+oC=vec4(c,1.);oI=vec4(vI.x/255.,uObj/255.,uFlag,1.);return;}
+#endif
 c*=.84+.3*g;
 if(k>.5&&k<1.5){
  float st=ns(vec3(uv.x*7.,uv.y*.9,vI.x));c*=1.-.28*smoothstep(.55,.85,st);

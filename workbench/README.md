@@ -16,7 +16,7 @@
 | `review.json` | 等主人看的模型：`file`、`title`、`ask`、`rev`；有 `tag` 就能和現在的同角度互換 |
 | `lines.json` | 無線電台詞：`groups` 照遊戲場合分組（`id`、`rev`、`name`、`when`、`ask`、`parts`），每一句是 `[誰講, 中文字幕, 原文, 有沒有查到, 出處]`，第四欄 `real`＝當年資料的原句、`form`＝用當年的詞和格式拼成、`own`＝自己編的；`ways` 三國講話的差別、`wrong` 那時候不這樣講的。用詞查證在 `docs/terms/` |
 | `page/` | 網頁：`app.js` 介面、`sound.js` 播放、`look.js` 新舊畫面、`lines.js` 台詞、`bar.js` 影片下面拖得動的播放列、`stage.js` 模型、`store.js` 存檔 |
-| `tools/record.gd` | 在真的遊戲裡演出每個場面，記下每個聲音的時間、大小、音高 |
+| `tools/record.gd` | 在真的遊戲裡演出每個場面，記下每個聲音的時間、大小、音高。座機要換武器的場面（`sct`、`flm`、`mrl`、`pil`）錄的時候加 `--mod=…`，寫在場面上面 |
 | `tools/export_models.gd` | 把正式模型匯出成網頁讀的檔案 |
 | `tools/cut_metal.py` | 煙幕彈、換彈種怎麼從原始錄音剪出來的（直接輸出到遊戲） |
 | `tools/pack.py` | 切影片、照遊戲實際時間把候選混成一樣長的音軌、拉成一樣響 |
@@ -38,8 +38,8 @@
 
 ## 加一組要挑的聲音
 
-1. 候選剪好放 `cand/`（只用 CC0，出處寫進 `SOURCES.md`）。
-2. `sounds.json` 那一項加 `cand`，`rev` 加一（`rev` 變了就會重新排到「等您選」，上一輪選的留在紀錄裡）。
+1. 候選剪好放 `cand/`（只用 CC0，出處寫進 `SOURCES.md`）。一直響的聲音要有開頭那一下，另存 `<項目>_<a|b|c>_on.ogg`。
+2. `sounds.json` 那一項加 `cand`（現在是兩個聲音疊著響、換掉後只剩一個的，多的那層寫在 `drop`），`rev` 加一（`rev` 變了就會重新排到「等您選」，上一輪選的留在紀錄裡）。
 3. 場面沒變就不用重錄；要重錄時先在專案的**副本**放 `override.cfg`（視窗 800×360，不要放進正式專案），再跑：
    `POP=hedge,wall OUT=錄影資料夾 godot --write-movie 錄影資料夾/b.avi --fixed-fps 30 --path 專案 -s workbench/tools/record.gd -- --norotate --battle --seed=3 --nocine --grace=999 --allopt --calm --vol=1 > 錄影資料夾/b.log`
 4. `python3 -I workbench/tools/pack.py 錄影資料夾 聲音資料夾`（需要 `numpy`、`scipy`）。只重錄幾段時，先把線上的 `data.json` 放進聲音資料夾，沒重錄的項目就照原本的沿用，更新頁面時只換有變的檔案。
@@ -70,3 +70,4 @@
 
 1. `godot --headless --fixed-fps 30 --path 專案 -s workbench/tools/export_models.gd -- --out=模型資料夾 --only=檔名`；要和現在的比就在新版的專案副本加 `--tag=a`。
 2. `review.json` 加一筆，照上面第 5 步組網頁。模型有增減時加 `--thumbs`。
+3. 座機下面有塗裝按鈕，色票由 `export_models.gd` 從 `paints.json` 帶出來，不用另外寫；砲管拉桿會照遊戲的外滑表動。

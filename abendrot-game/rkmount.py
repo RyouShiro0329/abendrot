@@ -2,6 +2,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+HD[0]=True      # 高面數（blender/blib.py）
 for side,s in(('R',-1),('L',1)):
     cur[0]='p_rkm'+side;X=s*1.42
     reg(lathe('dr',[(.86,.28),(.9,.38),(1.3,.38),(1.34,.3)] if s>0 else [(-1.34,.3),(-1.3,.38),(-.9,.38),(-.86,.28)],ax='x',n=18),'d');ring((s*.87,0,0),.3,6,.03,'x')

@@ -80,6 +80,19 @@ func _no_ground(key: String) -> ArrayMesh:
 	ResourceSaver.save(m, path, ResourceSaver.FLAG_COMPRESS)
 	return load(path)
 
+## 座機的高面數模型附上遠看用的簡化層級：整備頁看的是完整的面，戰場上畫面小，引擎自己換成看不出差別的少面數（畫面顏色、編號、影子都一起省）
+func _far_levels(src: ArrayMesh, key: String) -> ArrayMesh:
+	var full: int = src.surface_get_array_index_len(0)
+	if full < 3000:
+		return src
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(0), [], {}, null, "", MeshIO.FMT)
+	im.generate_lods(25.0, 60.0, [])
+	var out: ArrayMesh = im.get_mesh()
+	if DevArgs.has("lods"):
+		print("簡化 %s %d 面：" % [key, full / 3], range(im.get_surface_lod_count(0)).map(func(i: int) -> String: return "%.3f→%d" % [im.get_surface_lod_size(0, i), im.get_surface_lod_indices(0, i).size() / 3]))
+	return out
+
 func _models(only := {}) -> int:
 	var b := FileAccess.get_file_as_bytes("res://data/models.bin")
 	var n := b.decode_u32(4)
@@ -96,6 +109,8 @@ func _models(only := {}) -> int:
 			if not parts.is_empty():           # 炸彈和機身連在一起的：拆成兩個網格
 				mesh = parts[0]
 				ResourceSaver.save(parts[1], "res://assets/models/%s.res" % BombMesh.SPEC[key][0], ResourceSaver.FLAG_COMPRESS)
+			if key.begins_with("p_") and key != "p_ft":      # 腳爪小又靠近鏡頭，簡化了看得出來
+				mesh = _far_levels(mesh, key)
 			ResourceSaver.save(mesh, "res://assets/models/%s.res" % key, ResourceSaver.FLAG_COMPRESS)
 	return n if only.is_empty() else only.size()
 

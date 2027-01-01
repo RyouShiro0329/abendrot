@@ -10,7 +10,7 @@ extends RefCounted
 ##   還沒上戰場的二、三、四代：LATER，照舊版 game.js 的開火程式抄過來，等它們上戰場就改成讀戰場的
 ## tests/book-attack.gd 會把每一種敵人放到戰場上真的打一輪，和這裡逐項比對。
 
-## kind：gun 單發砲、burst 機槍機砲（一串之後停）、salvo 火箭飛彈齊射、lob 曲射砲、bomb 投彈、flame 噴火、missile 大型導彈、rail 軌道砲、beam 光束砲
+## kind：gun 單發砲、burst 機槍機砲（一串之後停）、salvo 火箭飛彈齊射、lob 曲射砲、bomb 投彈、flame 噴火、missile 大型導彈、rail 軌道砲、beam 光束砲、scatter 霰彈砲、ram 打樁機
 ## gap 每發間隔、count 一串幾發、rest 兩串之間停多久、first 按下開火後多久打第一發、tier 口徑等級、hull 固定在車體上（不跟砲塔轉）
 ## 曲射的（ARC 裡的幾種）往哪裡飛不寫在這裡：砲彈一律沿著砲管飛，砲管抬多高在 units/gun_lay.gd（主人 2026-12-29）
 
@@ -137,9 +137,18 @@ static func _player(u: Unit, out: Array[Dictionary]) -> void:
 				_put(out, [sl.get("muz")], {"kind": "burst", "gap": g.cd, "count": 28, "rest": 1.6, "first": 2.2, "tier": Gunfire.tier(float(g.dmg), false)})
 			"rkt":
 				_put(out, [sl.get("muz")], {"kind": "salvo", "gap": 0.1, "count": 6, "rest": 6.0, "first": 2.2})
+			"sct":
+				var w: Dictionary = Arsenal.CLOSE.sct
+				_put(out, [sl.get("muz")], {"kind": "scatter", "gap": w.cd, "count": w.drum, "rest": float(w.load) * int(w.drum), "tier": Gunfire.LIGHT, "moves": sl.get("drum", ^"")})
+			"flm":
+				_put(out, [sl.get("muz")], {"kind": "flame", "gap": 0.04, "count": 75, "rest": 2.0, "first": 2.2, "far": 16.0})      # 戰場噴 30 公尺，百科的台子放不下
+			"pil":
+				_put(out, [sl.get("muz")], {"kind": "ram", "gap": Arsenal.CLOSE.pil.cd, "tier": Gunfire.LIGHT, "moves": sl.get("barrel", ^"")})
 			_:
 				_put(out, [sl.get("muz")], {"kind": "gun", "gap": float(Arsenal.SHELLS.ap.cd), "tier": Gunfire.tier(float(Arsenal.SHELLS.ap.dmg), true)})
 	if u.data.get("muzP") is Dictionary:
 		_put(out, (u.data.muzP as Dictionary).values(), {"kind": "salvo", "gap": 0.18, "count": 4, "rest": 9.0, "first": 3.4})
 	if u.data.get("muzH") is NodePath:
 		_put(out, [u.data.muzH], {"kind": "lob", "gap": 7.0, "first": 3.4, "lob": "how"})
+	if u.data.get("muzR") is NodePath:
+		_put(out, [u.data.muzR], {"kind": "salvo", "gap": Arsenal.RACK.gap, "count": Arsenal.RACK.salvo, "rest": Arsenal.RACK.cd, "first": 3.4, "rack": true})

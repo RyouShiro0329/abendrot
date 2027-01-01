@@ -50,6 +50,7 @@ var _root: Node3D
 var _body: Node3D
 var _tur: Node3D
 var _arm: Node3D
+var slide: GunSlide              # 座機的武器抬高時往外滑，避開大腿（別的單位是 null）
 var _legs: Array[Leg] = []
 var _leg_room := INF             # 腳可以離站立位置多遠（取最短的那條腿，見 Leg.room）
 var _leg_groups := 0             # 腿分成幾組輪流跨
@@ -125,6 +126,7 @@ func _ready() -> void:
 	_body = get_node_or_null(data.get("body", ^""))
 	_tur = get_node_or_null(data.get("tur", ^""))
 	_arm = get_node_or_null(data.get("arm", ^""))
+	slide = GunSlide.fit(self, _arm)
 	GunLay.fit(self)
 	battery = TripleGun.fit(self)
 	for d: Dictionary in data.get("legs", []):
@@ -482,6 +484,8 @@ func _pose(dt: float) -> void:
 		_tur.rotation.y = angle_difference(yaw, aim_yaw) * (-1.0 if mirrored else 1.0)
 	if _arm:
 		_arm.rotation.x = -pitch
+		if slide:
+			slide.turn(pitch)
 	for l in _legs:
 		if l.part and not l.part.alive:
 			continue

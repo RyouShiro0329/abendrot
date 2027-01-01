@@ -9,15 +9,15 @@ extends RefCounted
 const PATH := "user://loadout.json"
 const DEFAULT := {"armR": "can", "amR": "std", "armL": "gat", "amL": "std", "back": "msl", "eng": "std", "ad": "none",
 	"gat": "std", "arm": "std", "leg": "std", "ap": 60, "he": 0, "apds": 0,
-	"muz": "none", "breech": "none", "skirt": "none", "hyd": "none", "sup": "none", "fc": "none", "kit": "none", "paint": "black"}
+	"muz": "none", "breech": "none", "skirt": "none", "hyd": "none", "sup": "none", "fc": "none", "kit": "none", "paint": "gold", "painted": false}      # painted＝塗裝是玩家自己選的
 
 ## 選項（照舊版整備畫面的順序）：欄位、名稱、［代號, 顯示名稱］…
 const GROUPS := [
-	["armR", "右臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"]]],
+	["armR", "右臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"], ["sct", "霰彈砲"], ["flm", "噴火器"], ["pil", "打樁機"]]],
 	["amR", "右臂", [["std", "標準臂"], ["heavy", "重型臂"], ["lite", "輕型臂"]]],
-	["armL", "左臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"]]],
+	["armL", "左臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"], ["sct", "霰彈砲"], ["flm", "噴火器"], ["pil", "打樁機"]]],
 	["amL", "左臂", [["std", "標準臂"], ["heavy", "重型臂"], ["lite", "輕型臂"]]],
-	["back", "背部掛載", [["msl", "飛彈架"], ["how", "曲射砲"], ["rep", "維修背包"], ["amm", "彈藥背包"], ["none", "不掛"]]],
+	["back", "背部掛載", [["msl", "飛彈架"], ["how", "曲射砲"], ["mrl", "多管火箭"], ["rep", "維修背包"], ["amm", "彈藥背包"], ["none", "不掛"]]],
 	["gat", "機砲", [["std", "標準"], ["fast", "高射速"], ["heavy", "重機砲"]]],
 	["arm", "車體裝甲", [["std", "標準裝甲"], ["add", "重裝甲"], ["lite", "輕裝甲"]]],
 	["leg", "腿部", [["std", "標準腿"], ["hyd", "重型液壓腿"], ["servo", "輕型高速腿"]]],
@@ -27,16 +27,20 @@ const GROUPS := [
 const WEIGHT := {
 	"arm": {"std": 13.2, "add": 17.2, "lite": 10.2}, "am": {"std": 2.4, "heavy": 3.6, "lite": 1.6},
 	"ad": {"none": 0.0, "front": 1.8, "side": 2.6, "both": 4.4}, "leg": {"std": 8.0, "hyd": 10.0, "servo": 6.5},
-	"eng": {"std": 3.0, "turbo": 4.2, "heavy": 6.0}, "w": {"can": 4.5, "c88": 7.2, "gat": 2.4, "rkt": 3.0},
-	"back": {"msl": 2.6, "how": 3.4, "rep": 1.4, "amm": 1.9, "none": 0.0},
+	"eng": {"std": 3.0, "turbo": 4.2, "heavy": 6.0}, "w": {"can": 4.5, "c88": 7.2, "gat": 2.4, "rkt": 3.0, "sct": 3.6, "flm": 3.4, "pil": 3.0},
+	"back": {"msl": 2.6, "how": 3.4, "mrl": 3.2, "rep": 1.4, "amm": 1.9, "none": 0.0},
 }
+## 加掛裝甲：裝了的方向，那一面的裝甲板與車體各加多少裝甲值（主人 2027-01-02：要真的增加裝甲值、不會被打掉；重和慢照舊）
+const COVER := {"front": 40.0, "side": 30.0}
+const HULL_ARMOR := 60.0         # 座機車體原本的裝甲值（assets/units/player.scn，tests/add-armor.gd 會核對）
 const LEG_CAPACITY := {"std": 46.0, "hyd": 54.0, "servo": 40.0}
 const ARM_CAPACITY := {"std": 5.0, "heavy": 7.5, "lite": 4.0}
 const ARM_TURN := {"std": 1.0, "heavy": 0.85, "lite": 1.1}
 const ARM_HP := {"std": 1.0, "heavy": 1.3, "lite": 0.8}
 const ENGINE := {"std": {"hp": 600.0, "cap": 0.0, "loud": 1.0}, "turbo": {"hp": 780.0, "cap": 5.0, "loud": 1.1}, "heavy": {"hp": 960.0, "cap": 9.0, "loud": 1.25}}
 const POWER_BASE := 15.2
-const AMMO := {"can": 60, "c88": 20, "gat": 1500, "rkt": 24}
+const AMMO := {"can": 60, "c88": 20, "gat": 1500, "rkt": 24, "sct": 24, "flm": 300, "pil": 12}      # 噴火器的是燃料，每秒用 10 份
+const AMMO_WEIGHT := {"can": 0.02, "c88": 0.03, "gat": 0.0003, "rkt": 0.035, "sct": 0.02, "flm": 0.0017, "pil": 0.025}      # 一發（一份燃料）幾噸
 ## 車體裝甲：［車體耐久倍率, 裝甲板耐久倍率, 裝甲加值, 速度倍率］
 const HULL := {"std": [1.4, 1.2, 0.0, 1.0], "add": [1.8, 1.6, 12.0, 1.0], "lite": [1.25, 0.85, 0.0, 1.0]}
 ## 腿：［耐久倍率, 速度倍率, 一步秒數, 跛腳減速］
@@ -64,7 +68,7 @@ func save() -> void:
 func fix() -> void:
 	if mod.eng != "std":
 		mod.back = "none"
-	if not Paints.has(str(mod.paint)):
+	if not Paints.has(str(mod.paint)) or not mod.painted and mod.paint == "black":      # 第 182 版的預設是純黑：沒自己選過的改成現在的預設（主人 2027-01-02 指定黑金）
 		mod.paint = DEFAULT.paint
 	for k in ["ap", "he", "apds"]:
 		mod[k] = int(mod[k])
@@ -117,7 +121,7 @@ func capacity(weapon: String) -> int:
 	return int(AMMO.get(weapon, 0))
 
 func _ammo_weight(w: String) -> float:
-	return capacity("can") * 0.02 if w == "can" else (capacity("c88") * 0.03 if w == "c88" else (capacity("gat") * 0.0003 if w == "gat" else 24 * 0.035))
+	return capacity(w) * float(AMMO_WEIGHT[w])
 
 func _arm(side: String) -> Dictionary:
 	var w: float = WEIGHT.w[mod["arm" + side]]
@@ -149,10 +153,11 @@ func derive() -> Dictionary:
 	var su := float(k.hp) if k.su else 1.0         # 蘇系套件的耐久加成連腿和裝甲板一起算
 	var g: Dictionary = (Arsenal.GATLINGS[mod.gat] as Dictionary).duplicate()
 	g.cd = float(g.cd) * float(k.gatCd)
+	var thick := float(h[2]) + (8.0 if Progress.has("a2") else 0.0) + float(k.ar)
 	return {"k": k,
 		"hull": float(h[0]) * (1.1 if Progress.has("a1") else 1.0) * float(k.hp),
 		"plate": float(h[1]) * su * float(k.plate),
-		"armor_add": float(h[2]) + (8.0 if Progress.has("a2") else 0.0) + float(k.ar),
+		"armor_add": thick, "front": HULL_ARMOR + thick + cover("front"), "side": HULL_ARMOR + thick + cover("side"),      # 後兩個是車體正面、側面的裝甲值
 		"leg_hp": float(l[0]) * su * float(k.leg) * (1.2 if mod.skirt == "boots" else 1.0),
 		"speed": float(h[3]) * float(l[1]) * float(w.speed) * float(k.spd) * (0.97 if mod.hyd == "seal" else 1.0),
 		"step": l[2],
@@ -161,6 +166,10 @@ func derive() -> Dictionary:
 		"loud": float(ENGINE[mod.eng].loud) * (0.88 if mod.hyd == "quiet" else 1.0) * (1.08 if mod.hyd == "hi" else 1.0) * (1.1 if mod.fc == "ir" else 1.0) * (1.1 if mod.muz == "brake" else 1.0) * float(k.loud),
 		"arm_hp": {"R": ARM_HP[mod.amR], "L": ARM_HP[mod.amL]},
 		"arm_heavy": {"R": w.arms.R.heavy, "L": w.arms.L.heavy}, "gatling": g}
+
+## 加掛裝甲在這一面（front 正面、side 兩側）加多少裝甲值，沒裝這一面就是 0
+func cover(face: String) -> float:
+	return float(COVER[face]) if mod.ad == "both" or mod.ad == face else 0.0
 
 ## 把耐久與裝甲的倍率套到座機的部位上
 func apply_to(u: Unit) -> void:
@@ -173,15 +182,21 @@ func apply_to(u: Unit) -> void:
 		elif p.main: f = d.hull
 		elif k == "cannon": f = d.arm_hp.R
 		elif k == "gat": f = d.arm_hp.L
-		elif mod.skirt == "cover" and ["podL", "podR", "how", "pack", "msl"].has(k): f = 1.4   # 背部掛載護罩
+		elif mod.skirt == "cover" and ["podL", "podR", "how", "pack", "msl", "mrl"].has(k): f = 1.4   # 背部掛載護罩
 		p.max_hp *= f
 		p.hp = p.max_hp
 		if p.kind == "plate" or p.main:
 			p.armor += float(d.armor_add)
-		if p.flag("ad"):                  # 加掛的裝甲板
-			p.max_hp *= 1.7
-			p.hp = p.max_hp
-			p.armor += 25.0 if k == "plF" else 20.0
+		if p.main:                        # 這一面挨打時，車體也多這麼多裝甲
+			p.front = cover("front")
+			p.side = cover("side")
+		elif p.kind == "plate":
+			var more := cover("front" if k == "plF" else "side")
+			p.armor += more
+			p.bolted = more > 0.0          # 用支架鎖死，不會被打飛
+			if p.bolted:
+				p.max_hp *= 1.7
+				p.hp = p.max_hp
 	u.step_time = float(d.step)
 
 ## 這隻手臂武器的載彈。主砲照整備畫面配的彈種比例；88 長砲管載彈少，照同樣比例換算

@@ -3,7 +3,7 @@ extends Node
 ## 座機操控：移動（含擋路）、車體與砲塔轉向、瞄準、兩臂武器開火。數值照舊版的預設配備。
 ## 鎖定與部位選擇在 battle/targeting.gd。主砲鍵放開時開火（最多等 1 秒讓砲塔對準），機砲鍵按住連射；按住開火鍵可以拖曳轉鏡頭，拖回原位放開＝取消。
 ## 自由瞄準：不管鎖定，兩臂都打畫面中心對到的那一點（free_point），飛彈追準星對到的部位（free_part）。
-## 配備與數值來自 battle/loadout.gd：兩臂武器（主砲、88 長砲、機砲、火箭莢艙）、背部（飛彈、曲射砲、維修與彈藥背包）、彈種切換。
+## 配備與數值來自 battle/loadout.gd：兩臂武器（主砲、88 長砲、機砲、火箭莢艙；霰彈砲、噴火器、打樁機在 battle/close_arms.gd）、背部（飛彈、曲射砲、多管火箭、維修與彈藥背包）、彈種切換。
 ## 細部改裝、國籍件與套件的修正：主砲數值在 cannon_stat()，其餘散在用到的地方；資料在 battle/fittings.gd。
 ## 煙霧彈（smoke 鍵）、任務物資的彈箱（store 鍵，停下來作業 3 秒）、靠近殘骸回收彈藥也在這裡。損壞、停擺與維修（repair 鍵）的規則在 battle/repair.gd。
 
@@ -11,7 +11,7 @@ const SPEED := 5.4
 
 ## 一隻手臂上的武器
 class Slot:
-	var kind := ""               # can 主砲（long＝88 長砲管）、gat 旋轉機砲、rkt 火箭莢艙
+	var kind := ""               # can 主砲（long＝88 長砲管）、gat 旋轉機砲、rkt 火箭莢艙、sct 霰彈砲、flm 噴火器、pil 打樁機
 	var long := false
 	var arm := "R"
 	var part: Part
@@ -30,6 +30,8 @@ class Slot:
 	var salvo_at := Vector3.ZERO
 	var heavy := false           # 武器超過手臂承重：散布 ×1.6、裝填 ×1.15
 	var reload := 0.0            # 這一發的裝填時間（準星旁的裝填倒數用）
+	var drum := 0                # 霰彈砲轉輪裡還有幾發
+	var idle := 0.0              # 霰彈砲停火多久了；打樁機搆不到的提示說過了沒（放開前只說一次）
 
 var battle: Node                 # battle.gd
 var unit: Unit
@@ -48,7 +50,8 @@ var hints := MoveHints.new()
 var targeting := Targeting.new()
 var repair := Repair.new()
 var demolition := Demolition.new()    # 貼牆爆破
-# 背部：msl 飛彈、how 曲射砲、rep 維修背包（多帶備件）、amm 彈藥背包、空字串＝沒有
+var close := CloseArms.new()     # 近距離的三種手臂武器
+# 背部：msl 飛彈、how 曲射砲、mrl 多管火箭、rep 維修背包（多帶備件）、amm 彈藥背包、空字串＝沒有
 var back := ""
 var back_ammo := 0
 var back_cooldown := 0.0
@@ -60,6 +63,7 @@ var _back_home: Part
 var _back_want := false
 var _back_total := 0.0          # 這次裝填或作業一共要幾秒（畫進度用）
 var _back_max := 0
+var _racked := -1                  # 多管火箭的模型現在露出幾支
 var _era := 0
 var _gat_count := 0
 var mod := {}                    # 這次出擊的配備（loadout.mod 的副本；側裙網破了只改這一份）
@@ -116,7 +120,9 @@ func setup() -> void:
 		s.part = unit.parts.get(str(d.get("key", "")))
 		s.muzzle = unit.get_node_or_null(d.get("muz", ^"")) if d.get("muz") is NodePath else null
 		s.barrel = unit.get_node_or_null(d.get("barrel", ^"")) if d.get("barrel") is NodePath else null
-		s.rotor = unit.get_node_or_null(d.get("rot", ^"")) if d.get("rot") is NodePath else null
+		for key: String in ["rot", "drum"]:
+			if d.get(key) is NodePath:
+				s.rotor = unit.get_node_or_null(d[key])
 		s.side = -1.0 if s.arm == "R" else 1.0
 		s.heavy = bool(stats.arm_heavy[s.arm])
 		_fill(s)
@@ -131,12 +137,16 @@ func setup() -> void:
 	elif unit.data.get("muzH") is NodePath:
 		back = "how"
 		back_ammo = 14 if Progress.has("s3") else 10
+	elif unit.data.get("muzR") is NodePath:
+		back = "mrl"
+		back_ammo = 32 if Progress.has("s3") else 24
 	elif unit.parts.has("pack"):
 		back = str(loadout.mod.back)
 		back_ammo = 2
 	_back_max = back_ammo
 	repair.setup(self)
 	demolition.setup(self)
+	close.setup(self)
 	_era = 3 if Progress.has("aX") else 0
 	combat.player_era = _era
 	targeting.auto = bool(Game.settings.get("lk", true))
@@ -190,6 +200,16 @@ func _fill(s: Slot) -> void:
 		s.ammo = int(a.ap) + int(a.he) + int(a.apds)
 	else:
 		s.ammo = int(a.n)
+		if s.kind == "sct":
+			s.drum = mini(int(Arsenal.CLOSE.sct.drum), s.ammo)
+
+## 按住連續打的（放開就停）；其他的按一下打一發
+static func holds(kind: String) -> bool:
+	return kind == "gat" or kind == "flm"
+
+## 砲彈直直飛出去的（算得出前置量、有沒有被擋住）；火箭、噴火、打樁不是
+static func direct(kind: String) -> bool:
+	return kind == "can" or kind == "gat" or kind == "sct"
 
 ## 所有主砲合計，這個彈種還剩幾發
 func shells_left(kind: String) -> int:
@@ -229,7 +249,7 @@ func _on_button_up(name: String, inside: bool) -> void:
 			continue
 		if not inside:
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "取消射擊", "g")
-		elif s.kind == "gat":
+		elif holds(s.kind):
 			s.want = 0.0 if s.spin > 0.5 else 0.21     # 短按：補一小段射擊；按住夠久就放開即停
 		elif s.cooldown > 0.0 or s.salvo > 0:
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "裝填中", "g")   # 不排隊，這次命令直接作廢
@@ -237,7 +257,7 @@ func _on_button_up(name: String, inside: bool) -> void:
 			s.want = 1.0
 	if not inside:
 		return
-	if name == "back" and (back == "msl" or back == "how"):
+	if name == "back" and back in ["msl", "how", "mrl"]:
 		_back_want = true
 
 func _on_button_down(name: String) -> void:
@@ -247,7 +267,7 @@ func _on_button_down(name: String) -> void:
 		Sound.i.click()
 	if controls.from_key and name.begins_with("arm"):      # 鍵盤：按下就打，按住裝填好繼續打（照舊版）
 		for s in slots:
-			if name == button_of(s) and s.kind != "gat":
+			if name == button_of(s) and not holds(s.kind):
 				s.want = 1.0
 		return
 	match name:
@@ -306,6 +326,8 @@ func usable(s: Slot) -> bool:
 func reload_time(s: Slot = null) -> float:
 	if s and s.kind == "rkt":
 		return (4.5 if Progress.has("s2") else 6.0) * (0.85 if Progress.has("fY") else 1.0) * float(kf.rel) * float(Repair.RELOAD[Repair.level(s.part)])
+	if s and CloseArms.has(s.kind):
+		return maxf(0.1, s.reload)
 	if s == null:
 		return float(Arsenal.SHELLS[shell].cd)
 	return float(cannon_stat(s).cd)
@@ -361,7 +383,7 @@ func stocked() -> bool:
 			var full := loadout.ammo_for(s.kind, s.long)
 			if s.ammo < (int(full.ap) + int(full.he) + int(full.apds) if s.kind == "can" else int(full.n)):
 				return false
-	return not (back == "msl" or back == "how") or back_ammo >= _back_max
+	return not back in ["msl", "how", "mrl"] or back_ammo >= _back_max
 
 ## 補給：每件武器補回載彈量的 share（1＝補滿）。背部的飛彈與曲射砲、爆破用的炸藥也補
 func resupply(share: float) -> void:
@@ -378,10 +400,12 @@ func resupply(share: float) -> void:
 					s.ammo += add
 		else:
 			s.ammo = mini(int(full.n), s.ammo + ceili(int(full.n) * share))
-	if back == "msl" or back == "how":
+	if back in ["msl", "how", "mrl"]:
 		back_ammo = mini(_back_max, back_ammo + ceili(_back_max * share))
 
-## 靠近殘骸 6 公尺內回收彈藥，每具一次：主砲補 3 發（88 長砲 2 發；野戰補給再多 1 發）、機砲 150 發、火箭 6 發、背部 3～4
+const SALVAGE := {"gat": 150, "rkt": 6, "sct": 3, "flm": 30, "pil": 1}
+
+## 靠近殘骸 6 公尺內回收彈藥，每具一次：主砲補 3 發（88 長砲 2 發；野戰補給再多 1 發）、其他武器照 SALVAGE、背部 3～4（多管火箭 8）
 func _salvage() -> void:
 	for w in combat.wrecks:
 		if _salvaged.has(w) or not is_instance_valid(w) or w.pos.distance_to(unit.pos) > 6.0:
@@ -404,12 +428,12 @@ func _salvage() -> void:
 					s.ammo += 1
 					got = true
 			else:
-				var add := mini(150 if s.kind == "gat" else 6, int(full.n) - s.ammo)
+				var add := mini(int(SALVAGE.get(s.kind, 6)), int(full.n) - s.ammo)
 				if add > 0:
 					s.ammo += add
 					got = true
 		if back != "" and back_ammo < _back_max:
-			back_ammo = mini(_back_max, back_ammo + (3 if back == "how" else 4))
+			back_ammo = mini(_back_max, back_ammo + int({"how": 3, "mrl": 8}.get(back, 4)))
 			got = true
 		if got:
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "回收彈藥", "y")
@@ -451,6 +475,13 @@ func _process(dt: float) -> void:
 			_gatling(s, controls.is_held(button_of(s)) or s.want > 0.0, ready, _aim_for(s, aim), dt)
 		elif s.kind == "rkt":
 			_rocket_pod(s, s.want > 0.0 or controls.is_keyed(button_of(s)), ready, aim, dt)
+		else:
+			var on := s.want > 0.0 or (controls.is_held(button_of(s)) if holds(s.kind) else controls.is_keyed(button_of(s)))
+			if not on and s.kind == "pil":
+				s.idle = 0.0
+			s.spin = lerpf(s.spin, 1.0 if on else 0.0, minf(1.0, dt * 5.0)) if s.kind == "flm" else s.spin
+			close.step(s, on, ready, _aim_for(s, aim), dt)
+	close.tick(dt)
 	_back(aim, dt)
 
 func _move(dt: float) -> void:
@@ -500,17 +531,21 @@ func _aim_point() -> Vector3:
 ## 鎖著碉堡、砲廓時，從現在用的砲口找看得到的弱點（battle/weak_spot.gd）
 func _scout() -> void:
 	var use := slot_in_use()
-	if use and use.muzzle and use.kind != "rkt" and not rig.free:
+	if use and use.muzzle and direct(use.kind) and not rig.free:
 		targeting.scout(unit.get_world_3d().direct_space_state, WeakSpot.Eye.new(unit, use.muzzle.global_position), muzzle_speed(), _pen_of(use), unit.hit_rids, unit.get_process_delta_time())
 
 func _pen_of(s: Slot) -> float:
+	if CloseArms.has(s.kind):
+		return float(Arsenal.CLOSE[s.kind].get("pen", 0.0))
 	return float(cannon_stat(s).pen) if s.kind == "can" else float(stats.gatling.pen)
 
 ## 這隻手臂鎖定射擊要打的點。兩臂的初速不同，前置量各算各的（原本機砲每秒 75 公尺也照主砲的 62 公尺算，打在移動目標的前面）。
 ## 主砲：沒有「火控計算機」（天賦 f5）時，照這門砲打標準穿甲彈的初速估；有的話照目前這種彈的實際初速算
 func _lead(part: Part, s: Slot) -> Vector3:
 	var speed := 62.0
-	if s.kind == "gat":
+	if CloseArms.has(s.kind):
+		speed = float(Arsenal.CLOSE[s.kind].get("v", 400.0))      # 打樁機是貼著打的，不用算前置量
+	elif s.kind == "gat":
 		speed = Arsenal.GATLING_SPEED
 	elif s.kind == "can":
 		speed = float(cannon_stat(s).v) if Progress.has("f5") else float(Arsenal.SHELLS.ap.v) * (1.3 if s.long else 1.0)
@@ -601,7 +636,7 @@ func _check_block(dt: float) -> void:
 	var use := slot_in_use()
 	var part := targeting.part()
 	var now := Vector3.INF
-	if not rig.free and part and use and use.muzzle and use.kind != "rkt":
+	if not rig.free and part and use and use.muzzle and direct(use.kind):
 		map.ensure_line(use.muzzle.global_position, aim_now)
 		now = LineOfFire.blocked_at(unit.get_world_3d().direct_space_state, use.muzzle.global_position, aim_now, muzzle_speed(), part.unit, unit.hit_rids)
 	if now.is_finite() == _block_last.is_finite():
@@ -627,6 +662,12 @@ func _pen_hint() -> int:
 			n = hit.normal
 	if not p.alive:
 		p = p.unit.hull()
+	if use.kind == "flm":                # 不看裝甲：燒得到就有用，混凝土燒不動
+		return 0 if from.distance_to(aim_now) > float(Arsenal.CLOSE.flm.rng) else (5 if Pierce.masonry(p) else 1)
+	if use.kind == "pil" and close.contact(use, aim_now).part == null:
+		return 0                         # 還搆不到
+	if use.kind == "sct" and from.distance_to(aim_now) > float(Arsenal.CLOSE.sct.far):
+		return 0
 	var pen := _pen_of(use)
 	var blunt := use.kind == "can" and float(cannon_stat(use).he) > 0.0
 	var ca := clampf(-n.dot(dir), 0.12, 1.0)
@@ -640,17 +681,23 @@ func _pen_hint() -> int:
 ## 目前會用的那隻手臂打出去的初速（瞄準鏡的距離刻度用）；沒有直射武器回傳 0
 func muzzle_speed() -> float:
 	var use := slot_in_use()
-	if use == null or use.kind == "rkt":
+	if use == null or not direct(use.kind):
 		return 0.0
+	if use.kind == "sct":
+		return float(Arsenal.CLOSE.sct.v)
 	return Arsenal.GATLING_SPEED if use.kind == "gat" else float(cannon_stat(use).v)
 
 ## 目前會用的那隻手臂打得到多遠（公尺）
 func reach() -> float:
 	var use := slot_in_use()
+	if use and CloseArms.has(use.kind):
+		return float(Arsenal.CLOSE[use.kind].get("far", Arsenal.CLOSE[use.kind].get("rng", 0.0)))
 	return muzzle_speed() * (Arsenal.SHELL_LIFE if use and use.kind == "can" else 1.6)
 
 ## 這隻手臂現在打 aim 這一點的散布（方向上加的亂數幅度）：武器本身的散布乘上縮圈，鎖定時再加前置量的估算誤差。開火和準圈都用這一個，圈多大就是多準
 func _spread(s: Slot, aim: Vector3) -> float:
+	if s.kind == "sct":                  # 鋼珠本來就會散開，縮圈只影響一半
+		return float(Arsenal.CLOSE.sct.sp) * (1.6 if s.heavy else 1.0) * (1.0 + (bloom - 1.0) * 0.5) * float(Repair.SPREAD[Repair.level(s.part)])
 	var sp := float(stats.gatling.sp) * (1.6 if s.heavy else 1.0) * (1.0 + (bloom - 1.0) * 0.5) if s.kind == "gat" else float(cannon_stat(s).sp) * bloom
 	return sp + _lead_error(s, aim) / (sqrt(3.0) * maxf(1.0, s.muzzle.global_position.distance_to(aim)))
 
@@ -671,6 +718,8 @@ func spread_radius() -> float:
 		return 0.0
 	if use.kind == "rkt":
 		return sqrt(2.0) * 1.3
+	if use.kind == "flm" or use.kind == "pil":
+		return float(Arsenal.CLOSE.flm.wide) if use.kind == "flm" else 0.4
 	return sqrt(3.0) * _spread(use, aim_now) * use.muzzle.global_position.distance_to(aim_now)
 
 func _eject(s: Slot, size: Vector3, color: Color) -> void:
@@ -749,7 +798,7 @@ func _rocket_pod(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> voi
 ## 背部掛載的部位（飛彈架有左右兩個）
 func back_parts() -> Array[Part]:
 	var out: Array[Part] = []
-	for k: String in {"msl": ["podL", "podR"], "how": ["how"]}.get(back, ["pack"]):
+	for k: String in {"msl": ["podL", "podR"], "how": ["how"], "mrl": ["mrl"]}.get(back, ["pack"]):
 		if unit.parts.has(k):
 			out.append(unit.parts[k])
 	return out
@@ -819,6 +868,9 @@ func _back(aim: Vector3, dt: float) -> void:
 			Gunfire.lob(fx, muzzle.global_position, (t - muzzle.global_position + Vector3(0, muzzle.global_position.distance_to(t), 0)).normalized(), "how")
 			rig.shake = maxf(rig.shake, 0.25)
 		return
+	if back == "mrl":
+		_rack(aim, want, dt)
+		return
 	if back != "msl":
 		return
 	var pods := []
@@ -844,3 +896,39 @@ func _back(aim: Vector3, dt: float) -> void:
 			if muzzle:
 				rockets.launch(unit, muzzle.global_position, _back_at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 0.5, false, 0.0, 0.0, _back_home if _back_home and _back_home.alive else null, "飛彈")
 			rig.shake = maxf(rig.shake, 0.1)
+
+## 多管火箭：一輪 8 發照順序打出去，落在瞄準點周圍一大片，不追蹤；太近的打不到（管子固定往上翹，火箭會飛過頭）
+func _rack(aim: Vector3, want: bool, dt: float) -> void:
+	var w: Dictionary = Arsenal.RACK
+	var p: Part = unit.parts.get("mrl")
+	var muzzle := unit.get_node_or_null(unit.data.muzR) as Node3D
+	if _racked != back_ammo:                 # 打出去、補彈之後，管裡看得到的火箭跟著變
+		_racked = back_ammo
+		RocketRack.show(unit, back_ammo)
+	if p == null or not _mounted(p) or muzzle == null:
+		_back_salvo = 0
+		return
+	if want and back_ammo > 0 and back_cooldown <= 0.0 and _back_salvo == 0:
+		if Vector2(aim.x - unit.pos.x, aim.z - unit.pos.z).length() < float(w.near):
+			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "太近　%d 公尺外才打得到" % int(w.near), "g")
+			return
+		_back_salvo = mini(int(w.salvo), back_ammo)
+		_back_tick = 0.0
+		back_cooldown = float(w.cd) * (0.85 if Progress.has("fY") else 1.0) * float(kf.rel) * float(Repair.RELOAD[repair.back_level()])
+		_noise(4.0)
+		_back_at = aim
+	if _back_salvo <= 0:
+		return
+	_back_tick -= dt
+	if _back_tick > 0.0:
+		return
+	_back_tick = float(w.gap)
+	_back_salvo -= 1
+	back_ammo -= 1
+	var from := muzzle.to_global(RocketRack.tube(back_ammo % RocketRack.TUBES))
+	var a := randf() * TAU
+	var r := sqrt(randf()) * float(w.wide)
+	var to := _back_at + Vector3(cos(a) * r, 0, sin(a) * r)
+	to.y = Gfx.height(to.x, to.z)            # 落點算在地上；照瞄準點的高度算，低平的彈道會多飛好幾公尺才落地
+	rockets.launch(unit, from, to, float(w.up), false, 0.0, 0.0, null, str(w.name))
+	rig.shake = maxf(rig.shake, 0.14)

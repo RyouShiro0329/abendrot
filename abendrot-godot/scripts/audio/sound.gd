@@ -6,7 +6,7 @@ extends Node
 ## 飛機、登陸艇、列車砲的引擎聲在 audio/engines.gd，連發武器在 audio/autofire.gd，大型建築倒塌在 audio/ruin_sound.gd。
 ## 聲音要和畫面上的動作對上（主人 2026-12-28）：動作發生的那一刻才叫，音檔開頭不能有空白，動作停了聲音跟著收（fade）。tests/sync.gd 把關。
 ## 音樂：基地、戰場兩首循環曲交叉淡入淡出，勝利時另播一首。
-## 取樣檔在 assets/sfx/，全部是 CC0 錄音（出處見裡面的 CREDITS.txt；剪輯在 tools/sound/mix_effects.py）；音樂在 assets/music/。
+## 取樣檔在 assets/sfx/，全部是 CC0 錄音（出處見裡面的 CREDITS.txt；剪輯在 tools/sound/mix_effects.py、mix_close.py）；音樂在 assets/music/。
 ## 遊戲裡不臨時用程式算聲音，都是播檔案；摩斯電碼例外，發報機本來就是電子音。
 ## 敵方 MG 42、跳彈、登陸艇擱淺、投入天賦，以及空襲、火箭齊射、完成目標、補給箱的提示音是主人試聽後指定的合成音（mix_kept.py），其他都是錄音。
 ## 主砲開火後不播彈殼聲（主人 2026-12-28：「不要有任何落彈殼聲」）。
@@ -14,6 +14,7 @@ extends Node
 
 const SAMPLES := {
 	"rf": 2, "thump": 1, "mgP": 3, "mgPf": 3, "mgPh": 3, "mgE": 1, "msl": 1, "flame": 3, "breech": 3, "smoke": 3,      # 開火（breech＝換彈種）
+	"sct": 3, "flm": 4, "flare": 1, "pil": 3, "mrl": 4,                 # 座機近距離重火力組：霰彈砲、噴火器（flare＝點著那一下）、打樁機、多管火箭
 	"hit": 3, "ping": 1, "xboom": 4, "pd_6": 1, "thud": 2,               # 命中與爆炸（pd_6＝石頭滾落、thud＝打掉的零件和燈柱掉到地上）
 	"step": 2, "chuff": 3, "horn": 1, "sand": 1, "spray": 2, "chain": 1, "slam": 1,           # 行走、列車、登陸艇
 	"crack": 11, "timber": 1,            # 樹折斷（一聲一聲照順序，倒到哪裡放哪一聲，見 fx/tree_fall.gd）、樹冠著地
@@ -23,7 +24,7 @@ const SAMPLES := {
 	"tap": 1, "tick": 8, "weld": 3, "wrench": 1, "latch": 1, "clank": 1, "parts": 1, "click": 1, "type": 1,      # 裝炸藥、維修、介面
 }
 const STEADY := ["type", "siren", "howl", "bell", "bell2", "supply",            # 有音調的提示音，每次都一樣高（其他聲音每次播放高低略有不同）
-	"mgP", "mgPf", "mgPh", "smoke", "whistle", "chain"]                          # 節奏或長度要和動畫對上的，也不能忽快忽慢
+	"mgP", "mgPf", "mgPh", "smoke", "whistle", "chain", "pil"]                          # 節奏或長度要和動畫對上的，也不能忽快忽慢
 const FADE := 1.35
 const NONE := Vector2i(-1, 0)       # 沒有播（太遠、還沒到時間）
 const TUNES := {"base": "base-home", "combat": "combat", "win": "victory-return"}      # 三首都照原本的大小播，交火時也不變小（主人 2026-12-29：「音樂太小聲戰場聲音太多 我覺得改回原本那樣好了」）
@@ -227,6 +228,25 @@ func gatling(at: Vector3, own: bool, gap := 0.07, slow := 1.0) -> void:
 
 func missile(at: Vector3) -> void:
 	play("msl", 0.5, 1.0, at)
+
+## 座機近距離重火力組（主人 2027-01-02 從候選裡挑的；音量照工作台上試聽的大小）
+func shotgun(at: Vector3) -> void:
+	play("sct", 0.9, 1.06, at)
+	play("thump", 0.27, 1.79, at)
+
+## 打樁機：火藥炸開、鋼樁砸進去、洩氣、收回來鎖住，一段錄音裡都有，和鋼樁的動作對齊
+func ram(at: Vector3) -> void:
+	play("pil", 1.6, 0.9, at)
+	play("thump", 0.32, 1.3, at)
+
+func rack(at: Vector3) -> void:
+	play("mrl", 0.92, 1.0, at)
+
+## 噴火器：按住時一段接一段；lit＝剛點著，先「呼」地一下
+func burner(at: Vector3, lit: bool) -> void:
+	if lit:
+		play("flare", 0.36, 1.0, at)
+	play("flm", 0.375, 1.0, at)
 
 ## 遠處的砲聲：傳得遠、晚到（聲速 343 公尺／秒）、越遠越悶
 func artillery(at: Vector3, k := 1.0) -> void:

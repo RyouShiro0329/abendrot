@@ -7,6 +7,7 @@ extends SceneTree
 ## --at      鏡頭對準哪一點 x,y,z（預設對準整組的中心；天線很長的時候中心會偏高）
 ## --keep    只留 unit 裡的哪幾個模型檔，逗號隔開（例如 p_hull,p_plF）；其他部位藏起來，單獨看一個部位用
 ## --paint   座機換塗裝（assets/data/paints.json 的代號）；沒有那個檔案就不用寫
+## --pitch   unit 的砲管抬幾度（座機 -26～54）
 ## --size    模型大約多大（公尺，預設 8），鏡頭照這個退開
 ## --on      ground 平地（預設）、sea 海面、air 空中（沒有地面）
 ## --views   要哪些角度，逗號隔開；預設 front,side,rear,top,low,far。另有 left、back、nose（正前方）、under（從下往上）、at:方位度:仰角度:距離倍數（方位 0＝正前方、90＝左舷）
@@ -54,11 +55,10 @@ func _run() -> void:
 			var u: Unit = load("res://assets/units/%s.scn" % path.get_file()).instantiate()
 			u.pos = at.origin
 			if DevArgs.text("paint", "") != "":
-				for q: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/paints.json")):
-					if q.id == DevArgs.text("paint", ""):
-						u.data.pal = (q.pal as Array).map(func(h: String) -> int: return h.hex_to_int())
+				u.data.pal = Paints.pal(DevArgs.text("paint", ""))
 			u.yaw = deg_to_rad(n[3])
 			view.world.add_child(u)
+			u.pitch = deg_to_rad(DevArgs.number("pitch", 0.0))
 			for i in 8:
 				await process_frame
 			var keep := DevArgs.text("keep", "").split(",", false)

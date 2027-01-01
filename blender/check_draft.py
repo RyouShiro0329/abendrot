@@ -80,6 +80,7 @@ def run(path):
     tot={}
     for d in range(-26,55,8):
         L=list(base);L[h['arm']]=base[h['arm']]@rot(0,-math.radians(min(d,54.4)))
+        for i,s,t in h.get('slide',[]):L[i]=L[i].copy();L[i][0,3]+=s*(np.interp(min(d,54.4),*zip(*t))-np.interp(0,*zip(*t)))      # 武器抬高時往外滑（scripts/units/gun_slide.gd）
         for k,v in hits(geo(world(h,L),arm),geo(W0,body),skip).items():tot.setdefault(k,[]).append((d,*v))
     print(' 手臂俯仰 -26～54：','沒有穿模' if not tot else '');[print('   撞',k,v[:4]) for k,v in tot.items()];bad+=len(tot)
     tot={}

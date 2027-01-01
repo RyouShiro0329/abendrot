@@ -13,6 +13,7 @@ for y in(.36,-.12):reg(lathe('rc',[(-.45,.07),(-.4,.09),(.9,.09),(.95,.06)],(0,y
 reg(box('breech',.44,.4,.45,(0,.12,-.6),b=.04,seg=2),'dk')
 for i in range(3):reg(lathe('sh',[(-.25,.075),(.15,.075),(.28,.04),(.34,.01)],(-.35+i*.12,-.18,-.75),'z',10),'brass' if i!=1 else 'red',id=80+i)
 reg(box('rack',.5,.08,.36,(-.23,-.26,-.72),b=.01),'dk')
+HD[0]=True      # 高面數（blender/blib.py）
 cur[0]='p_how'
 # compact breech-loading mortar on a yoke, armoured ammo box beside it
 reg(box('yoke',.7,.12,.6,(0,-.28,-.1),b=.02),'d')

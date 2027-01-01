@@ -3,6 +3,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
+HD[0]=True      # 高面數（blender/blib.py）
 cur[0]='p_adF'
 reg(box('pl',1.5,.72,.09,(0,0,.2),b=.02,seg=2),'c')
 reg(box('lip',1.52,.08,.14,(0,.36,.2),(.25,0,0),.015),'a')

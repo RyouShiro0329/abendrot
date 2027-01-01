@@ -1,6 +1,7 @@
 extends SceneTree
 ## 把遊戲裡的正式模型匯出成工作台網頁讀的 .bin（一個模型一個檔）。模型是什麼樣子就匯出什麼樣子，不簡化。
 ## 用法：godot --headless --fixed-fps 30 --path 專案資料夾 -s ../workbench/tools/export_models.gd -- --out=輸出資料夾 [--only=player,mob_tm] [--tag=a]
+##   --units=pm_R_c88_std,pm_L_gat_heavy 直接匯出 assets/units/ 裡的場景（座機每一種配備各一份，blender/check_arms.py 檢查穿模用），不進清單
 ##   要看還沒放進遊戲的新模型：先在專案的副本裡匯入，再用 --tag=a 匯出成「名稱__a.bin」，工作台就能新舊互換。
 ## 檔案格式：4 位元組＝標頭長度，接著標頭（JSON），再來是各網格的資料（每段都對齊 4 位元組）：
 ##   位置 uint16×3（照 min、size 還原）＋補 2 位元組、法線 int8×4、CUSTOM0 uint8×4（色鍵、零件編號、材質種類、環境遮蔽）、有的話再加 COLOR uint8×4、索引 uint16 或 uint32
@@ -11,6 +12,7 @@ const WALK_MAX := 70
 
 var out := ""
 var tag := ""
+var units := []
 
 func _initialize() -> void:
 	var only := []
@@ -18,11 +20,17 @@ func _initialize() -> void:
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--tag="): tag = "__" + a.substr(6)
 		if a.begins_with("--only="): only = a.substr(7).split(",")
+		if a.begins_with("--units="): units = a.substr(8).split(",")
 	DirAccess.make_dir_recursive_absolute(out)
 	_run(only)
 
 func _run(only: Array) -> void:
 	await process_frame
+	for f: String in units:
+		await _unit({"file": f, "name": f})
+	if not units.is_empty():
+		quit()
+		return
 	var list := []
 	for e: Dictionary in BookData.entries():
 		if only.is_empty() or only.has(e.file):
@@ -132,6 +140,8 @@ func _kit(kit: String) -> Dictionary:
 func _unit(e: Dictionary) -> Dictionary:
 	var u: Unit = (load("res://assets/units/%s.scn" % e.file) as PackedScene).instantiate()
 	root.add_child(u)
+	if u.data.get("player", false):
+		u.data.pal = Paints.all()[0].pal           # 座機用預設的塗裝
 	u.place(0.0, 0.0, 0.0)
 	await process_frame
 	var nodes: Array[Node3D] = []
@@ -166,6 +176,10 @@ func _unit(e: Dictionary) -> Dictionary:
 		parts[k] = {"n": p.label, "hp": roundi(p.max_hp), "text": BookData.part_text(e.file, k)}
 	var head := {"file": e.file, "name": e.name, "nodes": rows, "pals": pals, "meshes": meshes, "parts": parts,
 		"tur": _find(nodes, u, "tur"), "arm": _find(nodes, u, "arm"), "root": _find(nodes, u, "root"), "spin": _spin(nodes, u), "dig": _dig(u), "static": u.is_static, "air": bool(u.data.get("air", false))}
+	if u.slide:
+		head["slide"] = u.slide.nodes.map(func(n: Array) -> Array: return [nodes.find(n[0]), n[1], GunSlide.REACH[u.slide.kinds[n[1]]]])
+	if u.data.get("player", false):
+		head["paints"] = Paints.all().map(func(p: Dictionary) -> Dictionary: return {"id": p.id, "n": p.n, "pal": p.pal})
 	if u.has_legs():
 		head["walk"] = await _gait(u, nodes)
 	_save(e.file, head, blob)

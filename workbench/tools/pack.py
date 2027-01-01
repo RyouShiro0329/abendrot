@@ -54,18 +54,24 @@ for it in spec['items']:
             print(' ', it['id'], k['v'], '最響', round(loud(x), 1), '最高', round(float(np.abs(x).max()), 2))
         e['hot'] = it.get('hot', 0); out.append(e); continue
     mine = [c for c in s['cues'] if (c['s'] == it['only'] if 'only' in it else any(c['s'].startswith(k) for k in it['keys']))]
+    gone = [c for c in s['cues'] if c not in mine and any(c['s'].startswith(k) for k in it.get('drop', []))]      # drop：現在和 keys 疊在一起響、換成候選之後就不要的那一層
     if not mine: print('［沒有聲音］', it['id'], it['scene']); continue
     n = int(s['sec'] * SR); base = np.zeros(n); old = np.zeros(n)
-    for c in s['cues']: put(old if c in mine else base, c, REC)
-    e = {k: v for k, v in it.items() if k not in ('keys', 'cand', 'only')}
+    for c in s['cues']: put(old if c in mine or c in gone else base, c, REC)
+    e = {k: v for k, v in it.items() if k not in ('keys', 'cand', 'only', 'drop')}
     e['sec'] = round(s['sec'], 3); e['hot'] = round(min(c['t'] if 't' in c else 0 for c in mine), 2)
     save(soft(base), OUT / f"a/{it['id']}_base.mp3"); save(soft(old), OUT / f"a/{it['id']}_old.mp3")
     e['o'] = [{'v': 'old', 't': it['now'], 'w': bars(old)}]
     for k in it.get('cand', []):
         files = k.get('f') or ['+' + p.stem for p in sorted((HERE / 'cand').glob(f"{it['id']}_{k['v']}?.ogg"))]
         ref = max(loud(sample(c['s'], REC)) for c in mine); gain = [float(min(10 ** ((ref - loud(sample(f, REC))) / 20), 1.3 / np.abs(sample(f, REC)).max())) for f in files]      # 每個變化各自對齊；尖峰最多超過 3 成，交給 soft 壓住
-        x = np.zeros(n)
-        for j, c in enumerate(mine): put(x, c, REC, files[j % len(files)], gain[j % len(files)])
+        on = HERE / 'cand' / f"{it['id']}_{k['v']}_on.ogg"      # 有 _on 的：停了超過 0.6 秒再響，先放這一下（噴火器點火）
+        for again in range(2):                 # 連著響好幾聲的，疊起來會比單一聲大或小；第二次照整段再對齊一次
+            x = np.zeros(n); last = -9.0
+            for j, c in enumerate(mine):
+                if on.exists() and c['t'] - last > .6: put(x, c, REC, '+' + on.stem, gain[0])
+                last = c.get('t', 0); put(x, c, REC, files[j % len(files)], gain[j % len(files)])
+            if not again: f = float(np.clip(10 ** ((loud(old) - loud(x)) / 20), .6, 1.7)); gain = [g * f for g in gain]
         x = soft(x); save(x, OUT / f"a/{it['id']}_{k['v']}.mp3")
         e['o'].append({'v': k['v'], 't': k['t'], 'w': bars(x), 'gain': [round(g, 2) for g in gain]})
         print(' ', it['id'], k['v'], '倍數', [round(g, 2) for g in gain], '現在', round(loud(old), 1), '候選', round(loud(x), 1), '最高', round(float(np.abs(x).max()), 2))
