@@ -25,9 +25,7 @@
 | `renderer/gfx.js` | 像素渲染核心：`Pipe`（`draw`、`inset` 畫右上角小畫面）、`mat`（材質，`GHOST`、`XMOD`、`GRASS`、`TINT` 選項）、`B`（幾何積木）、`Parts`（粒子）、`TER`／`setTerrain`（目前地形：ash、bocage、beach、merge、l1；l1 的地面用貼圖 `uGT` 與鏡像 `uMir`）、`BCH`／`deep`（灘頭：海岸線、谷口、崖；深水擋路）、`flatZone`（樹籬地形整平）、`BOC`（樹籬區小路、河、田埂格線、橋）、`height`、`rim`、`swamp`（依地形分派）、`hill`、`PLAT`（要塞台地）、`SUN`、`G`（共用 uniform） |
 | `renderer/l1ter.js` | 等級一合併大地圖的地形 `L1`：區域 `REG`／`RN`、海岸 `shoreX`、谷口 `DRAWS`、灰柳河 `xr`、淺灘 `FORDS`、橋 `BR`、聖阿芒嶺 `ridgeZ`、地物折線 `feats`（道路、鐵路、支線、反戰車壕、塹壕、鐵絲網）、`initL1`（2 公尺網格：整平、鐵路縱斷面、低窪小路、塹壕）、灘頭砲廓土丘 `L1.CASE`／`L1.padZ`／`flatR`、工事座位整平 `L1.SEAT`、`hL`、世界座標分派 `heightW`／`deepW`／`swampW`／`rimW`、`regionOf`、地面貼圖 `bakeL1`／`groundCol` |
 | `blender/blib.py` | Blender 建模工具函式（`reg`、`lathe`、`loft`、`sect`、`ring` 等） |
-| `blender/cast.py` | 鑄件工具：用距離函數（`block`、`ball`、`disc`、`tunnel`，`join`／`both`／`carve` 圓角接合與挖空）做出一整張連續網格的外殼 `casting`，接縫刻線 `seam`。大塊主體用這個，不要一片一片拼 |
-| `blender/steel.py` | 硬表面小件：板、筒、管、螺栓、軟管、液壓缸、提把等，同一組零件用 `grp` 給同一個編號 |
-| `blender/check_cast.py`、`blender/check_draft.py` | 座機模型檢查：碎不碎與觀察鏡視線；手臂、轉塔、走路時的穿模與懸空（吃工作台匯出的 `.bin`） |
+| `blender/check_draft.py` | 座機模型檢查：手臂俯仰、上半身轉一圈、走路時的穿模與懸空（吃工作台匯出的 `.bin`） |
 
 ## Blender 建模腳本（`abendrot-game/`）
 
@@ -37,7 +35,6 @@
 |---|---|
 | `turret.py` | 砲塔、主砲（`bl0.js`） |
 | `mechs.py` | 掘墓者 `e_*`、座機 `p_*` |
-| `eisen_hull.py` | 座機車體 `p_hull`、前裝甲 `p_plF` 的整塊鑄造版（T-034，等主人點頭，還沒寫進 `bl.js`，一定要給 `--out`） |
 | `undertaker.py` | 送葬者低矮砲塔 `u_tur`、火箭莢艙 `u_pod` |
 | `tank_art.py` | 守墓人 `t_*`、喪鐘榴彈砲 `a_*` |
 | `rkmount.py` | 座機火箭莢艙臂座 `p_rkmR`、`p_rkmL` |

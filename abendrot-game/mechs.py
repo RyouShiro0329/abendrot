@@ -207,4 +207,8 @@ for ang,L in((.0,.78),(.42,.7),(-.42,.7),(pi,.5)):
     reg(bev(loft('toe',R),.018,1),'d' if ang<3 else 'm');k=.12+.52*L;bolts([(s*k,.2,c*k)],.045,'m')
     d=.12+.86*L;reg(bev(loft('claw',[[(s*(d+q)+c*x,y,c*(d+q)-s*x) for x,y in((-w,0),(w,0),(w*.7,h),(-w*.7,h))] for q,w,h in((0,.085,.13),(.1,.06,.09),(.24,.008,.01))]),.01,1),'x',kind=2)
 piston((0,.4,-.16),(0,.2,-.42),.05)
+# 轉台：車體和骨盆之間接實（主人 2027-01-01）。上面埋進車底，下面的軸插進骨盆座圈（座圈頂面在 y -.01）；整圈對著轉軸，上半身怎麼轉都不會刮到。放在最後面才不會動到其他零件的編號
+cur[0]='p_hull'
+reg(lathe('trn',[(-.05,.70),(.0,.72),(.004,.84),(.02,.865),(.09,.865),(.115,.84),(.30,.77)],ax='y',n=24),'m',id=92);ring((0,.055,0),.865,16,.026,'y','dk',93)
+cur[0]='p_pel';reg(lathe('trs',[(-.04,.56),(.10,.72),(.235,.845)],ax='y',n=24),'d',id=94)      # 座圈底下的斜座：座圈前後懸出骨盆的那一圈也接到骨盆上
 out=bake();old=json.loads(open('bl0.js').read().split('=',1)[1]);out.update(old);open('bl.js','w').write('export const BL='+json.dumps(out));bpy.ops.wm.save_as_mainfile(filepath=os.getcwd()+'/mechs.blend')
