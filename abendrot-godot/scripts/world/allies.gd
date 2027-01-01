@@ -1,5 +1,5 @@
 class_name Allies
-## 盟軍的車輛與飛機：每一個部位是自己的模型（tools/blender/ 的 sherman.py、churchill.py、spitfire.py、balloon.py、convoy.py），
+## 盟軍的車輛與飛機：每一個部位是自己的模型（tools/blender/ 的 sherman.py、churchill.py、spitfire.py、mustang.py、marauder.py、skytrain.py、balloon.py、convoy.py），
 ## 這裡記它們怎麼組起來。遊戲和工作台都讀這一份。
 
 ## 名稱 → [部位鑰匙, 檔名（assets/allies/）, 掛在哪個部位上, 原點在那個部位上的位置]；第一個是本體，上層要寫在前面
@@ -14,6 +14,16 @@ const KITS := {
 	"spitfire": [["hull", "spitfire_hull", "", Vector3.ZERO], ["eng", "spitfire_eng", "hull", Vector3.ZERO], ["prop", "spitfire_prop", "eng", Vector3(0, 0, 2.24)],
 		["wingL", "spitfire_wingL", "hull", Vector3.ZERO], ["wingR", "spitfire_wingR", "hull", Vector3.ZERO], ["tail", "spitfire_tail", "hull", Vector3.ZERO],
 		["glass", "spitfire_glass", "hull", Vector3.ZERO]],     # 玻璃單獨一件（框留在機身），畫成鏤空網點就看得到座艙裡面
+	"mustang": [["hull", "mustang_hull", "", Vector3.ZERO], ["eng", "mustang_eng", "hull", Vector3.ZERO], ["prop", "mustang_prop", "eng", Vector3(0, 0, 2.89)],
+		["wingL", "mustang_wingL", "hull", Vector3.ZERO], ["wingR", "mustang_wingR", "hull", Vector3.ZERO], ["tail", "mustang_tail", "hull", Vector3.ZERO],
+		["glass", "mustang_glass", "hull", Vector3.ZERO]],     # 美軍 F-6C 偵察機，原點在重心（第 99 號站位），部位分法和噴火相同
+	"marauder": [["hull", "marauder_hull", "", Vector3.ZERO], ["wingL", "marauder_wingL", "hull", Vector3.ZERO], ["wingR", "marauder_wingR", "hull", Vector3.ZERO],
+		["engL", "marauder_engL", "wingL", Vector3.ZERO], ["engR", "marauder_engR", "wingR", Vector3.ZERO], ["tail", "marauder_tail", "hull", Vector3.ZERO], ["tur", "marauder_tur", "hull", Vector3(0, 1.03, -4.68)],
+		["propL", "marauder_prop", "engL", Vector3(3.33, 0.1, 3.33)], ["propR", "marauder_prop", "engR", Vector3(-3.33, 0.1, 3.33)], ["glass", "marauder_glass", "hull", Vector3.ZERO]],     # 炸彈是另一個檔 marauder_bomb，原點在重心
+	"skytrain": [["hull", "skytrain_hull", "", Vector3.ZERO], ["wingL", "skytrain_wingL", "hull", Vector3.ZERO], ["wingR", "skytrain_wingR", "hull", Vector3.ZERO],
+		["engL", "skytrain_engL", "hull", Vector3.ZERO], ["engR", "skytrain_engR", "hull", Vector3.ZERO], ["tail", "skytrain_tail", "hull", Vector3.ZERO],
+		["propL", "skytrain_prop", "engL", Vector3(2.86, 0, 3.2)], ["propR", "skytrain_prop", "engR", Vector3(-2.86, 0, 3.2)],
+		["glass", "skytrain_glass", "hull", Vector3.ZERO]],     # 貨艙門在左後方，門板拆掉了；空投箱 skytrain_crate、降落傘 skytrain_chute 不算飛機的部位
 	"balloon": [["hull", "balloon_hull", "", Vector3.ZERO], ["bagF", "balloon_bagF", "hull", Vector3.ZERO], ["bagA", "balloon_bagA", "hull", Vector3.ZERO],
 		["finL", "balloon_finL", "bagA", Vector3.ZERO], ["finR", "balloon_finR", "bagA", Vector3.ZERO], ["finB", "balloon_finB", "bagA", Vector3.ZERO],
 		["rig", "balloon_rig", "hull", Vector3.ZERO], ["ballast", "balloon_ballast", "rig", Vector3.ZERO]],      # 原點是吊繩收攏的繫點，纜繩從轉環底下 (0, -0.27, 0) 往下畫。升空時 skip 掉 ballast
@@ -25,10 +35,13 @@ const LIFT := {"sherman": 25.0, "churchill": 20.0}        # 主砲最多抬高�
 ## 主砲最多往下幾度：[離正前方幾度以內, 幾度]。再低砲管會碰到翹起的履帶、引擎蓋或車尾掛的東西
 const DROP := {"sherman": [[180.0, 10.0]], "churchill": [[15.0, 12.0], [40.0, 10.0], [130.0, 12.0], [180.0, 5.0]]}
 const PART := {"hull": "車體", "eng": "引擎", "trkL": "左履帶", "trkR": "右履帶", "tur": "砲塔", "gun": "主砲", "mg": "機槍", "hatch": "車長艙門", "trunk": "涉水筒",
-	"wingL": "左主翼", "wingR": "右主翼", "tail": "機尾", "prop": "螺旋槳", "glass": "座艙罩",
+	"wingL": "左主翼", "wingR": "右主翼", "tail": "機尾", "prop": "螺旋槳", "glass": "座艙罩", "engL": "左發動機", "engR": "右發動機", "propL": "左螺旋槳", "propR": "右螺旋槳",
 	"bagF": "布囊前段", "bagA": "布囊後段", "finL": "左尾翼", "finR": "右尾翼", "finB": "下尾翼", "rig": "吊索", "ballast": "壓載沙包",
 	"balPit": "沙包固定座", "balGas": "氫氣鋼瓶", "balMat": "鋪地帆布與器材"}
-const NAMES := {"sherman": "雪曼 M4A1 戰車", "churchill": "邱吉爾 Mk VII 步兵戰車", "spitfire": "噴火戰鬥機 Mk IX", "balloon": "防空氣球",
+## 沒有自己上色的地方用的配色（舊版 PAL.air）
+const PAL := [0x5d6148, 0x4f5342, 0x6c705a, 0x8a8c80, 0x5a5852, 0x26282a, 0xd8d2bd, 0x6e5a3e]
+
+const NAMES := {"sherman": "雪曼 M4A1 戰車", "churchill": "邱吉爾 Mk VII 步兵戰車", "spitfire": "噴火戰鬥機 Mk IX", "mustang": "F-6C 野馬戰術偵察機", "marauder": "B-26B 掠奪者轟炸機", "skytrain": "C-47 空中列車運輸機", "balloon": "防空氣球",
 	"balloon_ground": "氣球地面設備", "balloon_wreck": "洩氣的防空氣球", "balloon_far": "防空氣球（遠景）"}
 
 static func mesh(file: String) -> ArrayMesh:
@@ -36,7 +49,7 @@ static func mesh(file: String) -> ArrayMesh:
 
 ## 飛機的發動機艙不叫引擎（百科和工作台顯示用）
 static func part_name(kit: String, key: String) -> String:
-	if kit == "spitfire" and key == "hull":
+	if kit in ["spitfire", "mustang", "marauder", "skytrain"] and key == "hull":
 		return "機身"
 	if key == "hull" and kit.begins_with("balloon"):
 		return {"balloon": "布囊中段", "balloon_ground": "絞盤", "balloon_wreck": "洩氣的布囊", "balloon_far": "氣球"}[kit]

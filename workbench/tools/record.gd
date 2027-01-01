@@ -386,7 +386,7 @@ func do_post_soft() -> void:
 	c.at = (u.get_node(u.data.root) as Node3D).global_transform * Vector3(-4.4, 0, -5.0)
 	c.at.y = Gfx.height(c.at.x, c.at.z) + 0.05
 	c.fuse = 7.4
-	c.node = ModelKit.part("xc_crate")
+	c.node = Support.crate()
 	c.node.scale = Vector3.ONE * 0.7
 	c.node.position = c.at
 	bt.view.world.add_child(c.node)

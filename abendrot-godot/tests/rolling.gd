@@ -18,7 +18,7 @@ const ROLLS := {
 	"fallbeil": ["斷頭台", TRACK, {"h_trk": 14}],
 	"grabwaechter": ["守墓人", TRACK, {"t_trk": 11}],
 	"grabwaechter_ausf_r": ["守墓人 R 型", TRACK, {"t_trk": 11}],
-	"igel": ["刺蝟（自爆車）", TRACK, {"z_whl": 4}],
+	"igel": ["刺蝟（自爆車）", TRACK, {"z_whlL": 8, "z_whlR": 8}],
 	"mob_fm": ["擺渡人", TRACK, {"fm_trkL": 6, "fm_trkR": 6}],
 	"mob_gf": ["墓穴", TRACK, {"gf_trkL": 8, "gf_trkR": 8}],
 	"mob_gh": ["墳丘", TRACK, {"gh_trkL": 17, "gh_trkR": 17}],
@@ -138,7 +138,7 @@ func _rollers(u: Node) -> Array[MeshInstance3D]:
 const BLADES := {
 	"geier": {"b_prop": 1}, "hornisse": {"v_fan": 1, "v_blade": 2}, "mob_rb": {"rb_prop": 1}, "muecke": {"d_prop": 4},
 	"mob_th": {"th_r1": 1, "th_r2": 1}, "mob_thp": {"thp_r1": 1, "thp_r2": 1}, "mob_tv": {"tv_prop": 1}, "mob_tvp": {"tvp_prop": 1},
-	"spitfire": {"spitfire_prop": 1}, "ally_recon": {"xr_prop": 1}, "ally_bomber": {"xb_prop": 2}, "ally_transport": {"x_prop": 4},
+	"spitfire": {"spitfire_prop": 1}, "ally_recon": {"mustang_prop": 1}, "ally_bomber": {"marauder_prop": 2}, "ally_transport": {"skytrain_prop": 2},
 }
 
 func _blades() -> void:
@@ -277,7 +277,7 @@ func _unit(name: String) -> void:
 			var step: Vector3 = _roll_of(mi) - (mi.get_meta("was") as Vector3)
 			if mi.mesh.get_meta("roll").band:
 				var x := _x_of(mi, u)
-				var both: bool = mi.mesh.get_meta("roll").x > 0.0 and mi.mesh.resource_path.contains("tm2") or name == "igel"
+				var both: bool = mi.mesh.get_meta("roll").x > 0.0 and mi.mesh.resource_path.contains("tm2")
 				if x > 0.05 or both:
 					l = step.x
 				if x < -0.05 or both:

@@ -9,12 +9,9 @@ extends RefCounted
 ## 百科照這個順序排
 const LIST: Array[String] = ["bismarck", "rodney", "nevada", "belfast", "bayfield", "lst", "lcm", "sherman", "churchill", "spitfire", "ally_recon", "ally_bomber", "ally_transport", "balloon", "balloon_ground"]
 const SHIPS: Array[String] = ["bismarck", "rodney", "nevada", "belfast", "bayfield", "lst"]
-## 支援機：哪一種支援（battle/support.gd 的 KINDS）、主翼從離中線多遠算起、機尾從哪裡算起（模型座標，模型是 1/5，放大 5 倍）
-const PLANES := {"ally_recon": ["recon", 0.3, -0.5], "ally_bomber": ["bomb", 0.6, -0.9], "ally_transport": ["drop", 1.0, -1.0]}
-const PLANE_SIZE := 5.0
+## 支援機：派哪一種支援（battle/support.gd 的 KINDS），模型和戰場上同一架
+const PLANES := {"ally_recon": "recon", "ally_bomber": "bomb", "ally_transport": "drop"}
 const SKY := 12.0                # 飛機離地幾公尺（插圖沒有地面，只是讓炸彈有地方掉）
-const BOMB_SIZE := 2.0           # 炸彈模型是 1/2（abendrot-game/sup_bomber.py）
-const PROPS := ["右外側螺旋槳", "右內側螺旋槳", "左內側螺旋槳", "左外側螺旋槳"]
 
 static func has(file: String) -> bool:
 	return LIST.has(file)
@@ -45,7 +42,7 @@ static func _frame(more := {}) -> AllyUnit:
 	var body := Node3D.new()
 	body.name = "body"
 	top.add_child(body)
-	u.data = {"kind": "", "flag": 0, "bodyH": 0.0, "pal": ModelKit.AIR, "root": ^"root", "body": ^"root/body", "parts": {}, "legs": [], "arms": []}
+	u.data = {"kind": "", "flag": 0, "bodyH": 0.0, "pal": Allies.PAL, "root": ^"root", "body": ^"root/body", "parts": {}, "legs": [], "arms": []}
 	u.data.merge(more, true)
 	return u
 
@@ -103,69 +100,26 @@ static func _kit(file: String) -> Unit:
 			{"kind": "burst", "gap": 0.06, "count": 18, "rest": 1.5, "tier": Gunfire.MG, "hull": true, "muz": guns[LandingRaid.BROWNING]}]
 	return u
 
-## 支援機：機身是一整塊，照主翼、機尾分成四個部位（只是分開畫，拼起來和原本一模一樣）
+## 支援機：world/allies.gd 的 KITS
 static func _plane(file: String) -> Unit:
-	var set: Array = PLANES[file]
-	var k: Dictionary = Support.KINDS[set[0]]
+	var k: Dictionary = Support.KINDS[PLANES[file]]
 	var u := _frame({"air": true, "bodyH": SKY, "hp": k.hp})
-	var rig := Node3D.new()
-	rig.name = "rig"
-	rig.scale = Vector3.ONE * PLANE_SIZE
-	u.get_node(u.data.body).add_child(rig)
-	var pieces := _carve(load("res://assets/models/%s.res" % k.hull), set[1], set[2])
-	for key: String in ["hull", "wingL", "wingR", "tail"]:
-		_put(rig, pieces[key], key)
-		_part(u, key, Allies.part_name("spitfire", key))
+	var body: Node3D = u.get_node(u.data.body)
+	var nodes := {}
 	var props := []
-	for i in k.props.size():
-		var key := "prop%d" % i
-		props.append(u.get_path_to(_put(rig, load("res://assets/models/%s.res" % k.prop), key, k.props[i])))
-		_part(u, key, "螺旋槳" if k.props.size() == 1 else (PROPS[i] if k.props.size() == 4 else ["右螺旋槳", "左螺旋槳"][i]))
+	for p: Array in Allies.KITS[k.kit]:
+		nodes[p[0]] = _put(nodes.get(p[2], body), Allies.mesh(p[1]), p[0], p[3])
+		_part(u, p[0], Allies.part_name(k.kit, p[0]))
+		if str(p[0]).begins_with("prop"):
+			props.append(u.get_path_to(nodes[p[0]]))
 	u.data.airscrews = props
-	if set[0] == "bomb":
-		u.data.bombFile = "xb_bomb"
-		u.data.arms = [{"kind": "bomb", "gap": Support.BOMB.gap, "count": Support.BOMB.count, "rest": 5.0, "first": 1.0, "muz": [_muzzle(u, u.get_node(u.data.body), Vector3(0, -1.5, 0))]}]
-	elif set[0] == "drop":                # 從機尾的貨艙門推出去
-		u.data.arms = [{"kind": "crate", "gap": 6.0, "first": 0.8, "muz": [_muzzle(u, u.get_node(u.data.body), Vector3(0, -1.6, -15.0))]}]
+	match PLANES[file]:
+		"bomb":
+			u.data.loose = true              # 炸彈在彈艙裡，另外一個模型（fx/falling_bomb.gd）
+			u.data.arms = [{"kind": "bomb", "gap": Support.BOMB.gap, "count": Support.BOMB.count, "rest": 5.0, "first": 1.0, "muz": [_muzzle(u, body, Support.BAY)]}]
+		"drop":
+			u.data.arms = [{"kind": "crate", "gap": 6.0, "first": 0.8, "muz": [_muzzle(u, body, Support.DOOR)]}]
 	return u
-
-## 照三角形的位置分成幾塊：wing 以外是主翼，tail 以後是機尾，其他是機身。每一塊只留自己的頂點，標註線才會指到自己的中央
-static func _carve(mesh: ArrayMesh, wing: float, tail: float) -> Dictionary:
-	var all := mesh.surface_get_arrays(0)
-	var points: PackedVector3Array = all[Mesh.ARRAY_VERTEX]
-	var index: PackedInt32Array = all[Mesh.ARRAY_INDEX]
-	var lists := {"hull": PackedInt32Array(), "wingL": PackedInt32Array(), "wingR": PackedInt32Array(), "tail": PackedInt32Array()}
-	for i in range(0, index.size(), 3):
-		var c := (points[index[i]] + points[index[i + 1]] + points[index[i + 2]]) / 3.0
-		var key := "tail" if c.z < tail else ("wingL" if c.x > wing else ("wingR" if c.x < -wing else "hull"))
-		lists[key].append_array(index.slice(i, i + 3))      # 不能先轉型別：緊湊陣列轉型會複製一份
-	var out := {}
-	for key: String in lists:
-		out[key] = ArrayMesh.new()
-		out[key].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _only(all, lists[key]), [], {}, mesh.surface_get_format(0) & Allies.CUSTOM)
-	return out
-
-## 只留 index 用到的頂點
-static func _only(all: Array, index: PackedInt32Array) -> Array:
-	var spot := {}                       # 原本第幾個頂點 → 新的第幾個
-	var again := PackedInt32Array()
-	for i in index:
-		if not spot.has(i):
-			spot[i] = spot.size()
-		again.append(spot[i])
-	var out := []
-	out.resize(Mesh.ARRAY_MAX)
-	var total: int = all[Mesh.ARRAY_VERTEX].size()
-	for a in Mesh.ARRAY_MAX:
-		if all[a] == null or a == Mesh.ARRAY_INDEX:
-			continue
-		var wide: int = all[a].size() / total      # 一個頂點佔幾格（切線、附加資料是四格）
-		var kept: Variant = all[a].slice(0, 0)
-		for i: int in spot:
-			kept.append_array(all[a].slice(i * wide, (i + 1) * wide))
-		out[a] = kept
-	out[Mesh.ARRAY_INDEX] = again
-	return out
 
 ## 登陸艇：world/landing_craft.gd 的船殼、跳板、鋼索、編號、船員
 static func _boat() -> Unit:

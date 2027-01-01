@@ -35,7 +35,7 @@ function convBL(b64) {
   return out;
 }
 {
-  const keys = Object.keys(BL).filter(k => !k.startsWith('k_')),      // k_＝舊 Pak 88，只有舊版網頁還在用
+  const keys = Object.keys(BL).filter(k => !/^(k|x|xb|xr|xc)_/.test(k)),      // k_＝舊 Pak 88、x 開頭＝舊的支援機與補給箱，只有舊版網頁還在用
      blobs = keys.map(k => convBL(BL[k]));
   let dir = 8; for (const k of keys) dir += 1 + Buffer.byteLength(k) + 8;
   dir = pad4(dir);

@@ -64,7 +64,7 @@
 | 邱吉爾 Mk VII | 89,600 磅＝40.6 公噸；7.44 × 3.45 × 2.74 公尺；20 公里；5 人；裝甲 25～152 公釐 | https://www.historyofwar.org/articles/weapons_churchill_VII.html |
 | 噴火 Mk IX | 翼展 11.23、長 9.47 公尺；25,000 呎高度 657 公里；最大起飛 4,309 公斤 | https://airpages.ru/eng/uk/spitf9.shtml |
 
-登陸艇、氣球、支援機的數字是模型的尺寸，原型的出處寫在 `boats.py`、`balloon.py`、`sup_*.py` 檔頭。
+登陸艇、氣球、支援機的數字是模型的尺寸，原型的出處寫在 `boats.py`、`balloon.py`、`mustang.py`、`marauder.py`、`skytrain.py` 檔頭。
 
 ## 程式讀不到的網站
 2026-12-29～30 用程式開會被擋或頁面已經不在，不要重複嘗試，請換來源或請主人用手機看：hmdb.org、tracesofwar.com（403）；bunkermuseumhanstholm.dk 的三個彈藥庫頁面、history.navy.mil 的幾篇（404）；navweaps.com 的部分頁面、cdvandt.org、panzerworld.com（只給驗證畫面）；tapatalk.com（只看得到搜尋摘要）。

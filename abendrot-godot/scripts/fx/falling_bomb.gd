@@ -8,7 +8,7 @@ const TURN := 2.5                # 機頭轉向落下方向的快慢（每秒）
 
 ## 從第 i 個掛架放一枚下去。單位沒有獨立的炸彈模型就回傳 null
 static func drop(u: Unit, i: int, world: Node3D) -> FallingBomb:
-	if u.data.has("bombFile"):             # 友軍轟炸機：炸彈在彈艙裡，另外一個模型（和戰場的 battle/support.gd 同一個）
+	if u.data.has("loose"):                # 友軍轟炸機：炸彈在彈艙裡，另外一個模型（和戰場的 battle/support.gd 同一個）
 		return _loose(u, world)
 	var hung := carried(u)
 	var racks: Array = u.data.bombQ if u.data.get("bombQ") is Array else []
@@ -29,9 +29,7 @@ static func _loose(u: Unit, world: Node3D) -> FallingBomb:
 	var b := FallingBomb.new()
 	world.add_child(b)
 	b.basis = Basis(Vector3.UP, u.yaw)
-	var body := ModelKit.part(u.data.bombFile)
-	body.scale = Vector3.ONE * AllyRoster.BOMB_SIZE
-	b.add_child(body)
+	b.add_child(Support.bomb())
 	return b
 
 ## 掛著的那兩枚（丟掉之後藏起來）

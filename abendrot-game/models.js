@@ -12,7 +12,7 @@ export function blMesh(k,C){const m=new T.Mesh(blGeo(k,C),mat());m.layers.enable
 // swap every box-built mesh for its Blender twin; hits always use the simple shape
 const GK={hull:'g_hull',mg:'g_mg'};
 const TK={hull:'t_hull',eng:'t_eng',trkL:'t_trk',trkR:'t_trk',plL:'t_skirt',plR:'t_skirt',tur:'t_tur',gun:'t_gun',opt:'t_opt',mg:'t_mg'},AK={hull:'a_base',tur:'a_tur',gun:'a_gun',shd:'a_shd',amm:'a_amm',opt:'a_opt'};
-export function blMap(M){if(M.bl)return M.bl;const L=M.bl=[],add=(m,k)=>L.push([m,k]),p=M.parts,e=!M.player;for(const k in p){const q=p[k];if(q.nobl)continue;if(q.bk){add(q.mesh,q.bk);continue}if(q.kind=='leg'){const lp=M.lp||(!e?'p_':M.kind=='u'?'u_':'e_');add(q.leg.up,lp+'up');add(q.leg.lo,lp+'lo');add(q.leg.ft,lp+'ft')}else if(e)add(q.mesh,M.kind=='t'?TK[k]:M.kind=='a'?AK[k]:M.kind=='g'?GK[k]:M.kind=='u'?(q.pod?'ub_pod':k.startsWith('sh')?'u_sh':'ub_'+k):k=='tur'||k=='gun'?k:k.startsWith('sh')?'e_sh':'e_'+k);else if(k!='cannon'&&k!='gat')add(q.mesh,'p_'+k)}
+export function blMap(M){if(M.bl)return M.bl;const L=M.bl=[],add=(m,k)=>L.push([m,k]),p=M.parts,e=!M.player;for(const k in p){const q=p[k];if(q.nobl)continue;if(q.bk){add(q.mesh,q.bk);continue}if(q.kind=='leg'){const lp=M.lp||(!e?'p_':M.kind=='u'?'u_':'e_');const sd=M.lr?q.leg.side>0?'L':'R':'';add(q.leg.up,lp+'up'+sd);add(q.leg.lo,lp+'lo'+sd);add(q.leg.ft,lp+'ft'+sd)}else if(e)add(q.mesh,M.kind=='t'?TK[k]:M.kind=='a'?AK[k]:M.kind=='g'?GK[k]:M.kind=='u'?(q.pod?'ub_pod':k.startsWith('sh')?'u_sh':'ub_'+k):k=='tur'||k=='gun'?k:k.startsWith('sh')?'e_sh':'e_'+k);else if(k!='cannon'&&k!='gat')add(q.mesh,'p_'+k)}
  if(!e)add(M.pel,'p_pel');if(M.blx)for(const x of M.blx)add(...x);return L}
 export function useBlender(M,on){for(const[m,k]of blMap(M)){if(!m.userData.box){const bx=m.userData.box=m.geometry;m.raycast=function(r,h){const g=this.geometry;this.geometry=bx;T.Mesh.prototype.raycast.call(this,r,h);this.geometry=g}}m.geometry=on?blGeo(k,M.C):m.userData.box;if(k&&k.startsWith('ub_'))m.scale.setScalar(on?2:1)}}
 export const tris=M=>blMap(M).reduce((a,[m])=>a+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0);
@@ -263,13 +263,17 @@ export function spaeher(scene,C,name){
  M.mastG=hold(M.body,0,.9,-.75);b=new B();b.cyl(.13,.13,3.4,0,1.7,0,C.m,{seg:8}).box(.5,.4,.45,0,3.58,0,C.d);part(M,'opt','伸縮感測桅',45,10,M.mastG,b,{bk:'s_mast'});
  M.mastU=0;M.mastG.position.y=-1.55;M.head=hold(M.mastG,0,3.58,.25);
  return M}
-/* 第一代・刺蝟 小型履帶自爆車（雜魚）：低矮菱形車體、兩側包覆式履帶，前艙炸藥、後艙二行程汽油引擎（排氣管、散熱柵）。
-   成群衝到身邊自爆；履帶被打斷就趴窩報廢（igel.py，2026-12-17 依動力源鐵則重做） */
+/* 第一代・刺蝟 小型履帶自爆車（雜魚）：全包履帶，車頭三桶外露的錐形裝藥與斜伸的接觸引信刺，後艙雙缸二行程汽油引擎，車尾一個空捲盤。
+   成群衝到身邊自爆；履帶被打斷就趴窩報廢（igel.py，2026-12-17 依動力源鐵則重做，2027-01-01 整台再升級） */
 export function igel(scene,C,name){
- const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:.34,name,C,kind:'z',heavy:false};
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:.42,name,C,kind:'z',heavy:false};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
- let b=new B();b.box(.72,.36,1.7,0,.02,0,C.a);part(M,'hull','車體（炸藥艙）',40,8,M.body,b,{main:true,bk:'z_hub'});M.exh=[[.3,.36,-.76]];M.fireP=[0,.2,-.4];
- const g=hold(M.body,0,0,0);b=new B();b.box(.2,.32,1.6,.46,-.02,0,C.dk).box(.2,.32,1.6,-.46,-.02,0,C.dk);part(M,'whl','履帶',35,6,g,b,{bk:'z_whl'});
+ // 命中方塊照外形：船形下車體、起爆艙圓肩、三桶裝藥（兩下一上）、車頭防撞板、車尾空捲盤
+ let b=new B();b.box(.78,.22,1.5,0,-.15,.1,C.a).box(.76,.42,.5,0,.15,0,C.a).box(.64,.32,.62,0,.05,.53,C.b).box(.32,.3,.58,0,.31,.5,C.b).box(.8,.18,.08,0,-.19,.88,C.b).box(.62,.27,.3,0,.055,-.83,C.d).box(.78,.2,.46,0,.06,-.47,C.b);
+ part(M,'hull','車體（炸藥艙）',40,8,M.body,b,{main:true,bk:'z_hub'});M.exh=[[-.475,.42,-.82]];M.fireP=[0,.33,-.45];
+ b=new B();b.box(.7,.36,.4,0,.16,-.47,C.a).box(.14,.14,.38,.475,.305,-.52,C.b).box(.14,.14,.38,-.475,.305,-.52,C.m).box(.6,.14,.14,0,.38,-.53,C.m);part(M,'eng','引擎艙',26,5,M.body,b,{bk:'z_eng'});
+ for(const[k,l,s]of[['whlL','左履帶',1],['whlR','右履帶',-1]]){b=new B();b.box(.212,.43,1.5,s*.53,-.01,0,C.dk).box(.212,.16,1.28,s*.53,-.34,0,C.dk).box(.212,.3,.22,s*.53,-.03,.85,C.dk).box(.212,.3,.22,s*.53,-.045,-.85,C.dk);part(M,k,l,30,6,M.body,b,{bk:'z_'+k})}
+ b=new B();b.box(.18,.18,.2,.235,.45,.045,C.c);part(M,'eye','感測鏡',12,2,M.body,b,{bk:'z_eye'});
  M.tur=hold(M.body,0,0,0);M.arm=hold(M.tur,0,0,0);M.barrel=M.muz=hold(M.arm,0,0,0);return M}
 /* 第三代・指揮者 三足指揮機：三條液壓腿撐起裝甲指揮艙（離地約 4 公尺），後段柴油發電機組供電，艙頂旋轉雷達陣列連結整個小隊，
    艙底吊自衛雙聯機槍塔。活著時小隊更準、射得更快；雷達被打掉就斷開指揮鏈；本體被擊毀小隊陷入混亂（commander.py）。 */
@@ -409,15 +413,18 @@ export function muecke(scene,C,name){
  M.props=[];const g=blGeo('d_prop',C);for(const sx of[-1,1])for(const sz of[-1,1]){const m=new T.Mesh(g,M.parts.hull.m);m.position.set(sx*.62,.12,sz*.55);m.layers.enable(1);m.raycast=()=>{};M.parts.hull.mesh.add(m);M.props.push(m)}
  M.tur=hold(M.body,0,-.3,.1);M.arm=hold(M.tur,0,0,0);b=new B();b.box(.12,.12,.6,0,0,.2,C.dk);const gun=part(M,'gun','機槍',14,4,M.arm,b,{bk:'d_gun'});M.barrel=gun.mesh;M.muz=hold(gun.mesh,0,0,.64);
  return M}
-/* Dreizack：反關節兩足自走砲，車頂三聯裝火砲；開砲前停步蹲低架砲 */
+/* Dreizack：反關節兩足自走砲，車頂三聯裝火砲；開砲前停步蹲低架砲。左右腿的護甲與油管朝外、朝內不同，模型分 L／R（lr） */
 export function dreizack(scene,C,name){
- const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:5.0,name,C,kind:'w',lp:'w_',heavy:true,biped:true};
+ const M={obj:nextObj(),flag:1,parts:{},legs:[],root:new T.Group(),bodyH:5.0,name,C,kind:'w',lp:'w_',lr:true,heavy:true,biped:true};
  M.legsG=new T.Group();scene.add(M.root,M.legsG);M.body=hold(M.root,0,M.bodyH,0);
- let b=new B();b.box(2.7,1.5,4,0,0,0,C.a).box(.42,.62,1.5,1.45,.15,-.55,C.b).box(.42,.62,1.5,-1.45,.15,-.55,C.b);
- part(M,'hull','車體',480,55,M.body,b,{main:true,bk:'w_hull'});M.exh=[[1,1.5,-2],[-1,1.5,-2]];M.fireP=[0,.9,-1.2];
- M.tur=hold(M.body,0,.8,.25);b=new B();b.box(2.3,.7,2.6,0,.35,-.2,C.a);part(M,'tur','砲塔',220,60,M.tur,b,{bk:'w_tur'});
+ // 命中外形：上半車體、車頭、骨盆、左右彈藥箱、髖軸
+ let b=new B();b.box(2.64,.9,2.6,0,.32,.3,C.a).box(1.9,.6,.7,0,.02,1.9,C.a).box(1.4,.85,3.7,0,-.45,-.1,C.b).cyl(.5,.5,1.56,0,-.55,0,C.m,{ax:'x',seg:12}).box(.42,.62,1.58,1.52,.3,-.5,C.b).box(.42,.62,1.58,-1.52,.3,-.5,C.b);
+ part(M,'hull','車體',480,55,M.body,b,{main:true,bk:'w_hull'});M.exh=[[1,.42,-3.02],[-1,.42,-3.02]];M.fireP=[0,.9,-1.5];
+ b=new B();b.box(2.5,.86,1.25,0,.3,-1.65,C.b);for(const s of[-1,1])b.cyl(.15,.15,.6,s*.99,.32,-2.78,C.dk,{ax:'z',seg:8});part(M,'eng','引擎',90,20,M.body,b,{bk:'w_eng'});
+ M.tur=hold(M.body,0,.8,.25);b=new B();b.box(2.4,.7,2.0,0,.35,-.5,C.a);for(const s of[-1,1])b.box(.36,.6,.86,s*1.0,.32,.92,C.a);part(M,'tur','砲塔',220,60,M.tur,b,{bk:'w_tur'});
  {const g=hold(M.tur,-.45,.68,-.55);b=new B();b.cyl(.4,.5,.75,0,.4,0,C.d);part(M,'opt','圓頂感測罩',35,8,g,b,{bk:'w_opt'});eyeOn(M,g,'w_eye')}
- M.arm=hold(M.tur,0,.4,1.05);b=new B();b.box(1.5,.6,1,0,0,.1,C.d);for(const x of[-.45,0,.45])b.cyl(.11,.11,3.5,x,0,2.2,C.dk,{ax:'z',seg:8});
+ {const g=hold(M.tur,0,.35,-1.5);b=new B();b.box(1.96,.66,.9,0,.06,-.5,C.b).box(.62,.14,1.7,.42,.49,.85,C.m);part(M,'feed','自動裝填尾艙',90,24,g,b,{kind:'feed',bk:'w_feed'})}
+ M.arm=hold(M.tur,0,.4,1.05);b=new B();b.box(1.5,.56,1,0,0,.16,C.d);for(const x of[-.45,0,.45])b.cyl(.11,.11,3.5,x,0,2.2,C.dk,{ax:'z',seg:8}).cyl(.09,.09,1.1,x,.275,1.0,C.b,{ax:'z',seg:8});
  const gun=part(M,'gun','三聯裝火砲',130,25,M.arm,b,{bk:'w_gun'});M.barrel=gun.mesh;M.muzW=[-.45,0,.45].map(x=>hold(gun.mesh,x,0,3.98));M.muz=M.muzW[1];
  for(const s of[1,-1]){const up=new B();up.box(.8,2.6,.7,0,-1.3,0,C.a);const lo=new B();lo.box(.5,2.9,.5,0,-1.45,0,C.b);const ft=new B();ft.box(.9,.22,1.3,0,.12,.2,C.d);
   leg(M,scene,s>0?'legL':'legR',s>0?'左腿':'右腿',s,{up,lo,ft,hp:170,ar:40,hip:new T.Vector3(s*1.25,-.55,0),home:new T.Vector3(s*1.45,0,.1),l1:2.6,l2:2.9,ank:.4,pole:[0,.1,-1],grp:s>0?0:1})}

@@ -214,7 +214,9 @@ func _sink(r: Dictionary, dt: float) -> bool:
 	var ground := Gfx.height(node.position.x, node.position.z)
 	node.position.y = maxf(ground, node.position.y - 4.0 * dt)
 	node.rotation.z = sin(node.position.y * 0.5) * 0.08 if node.position.y > ground else 0.0
-	var chute := node.get_node_or_null("chute")
+	var chute := node.get_node_or_null("chute") as Node3D
+	if chute:
+		Support.unfurl(chute, dt)
 	if chute and node.position.y <= ground:
 		chute.queue_free()
 		Sound.i.play("crate", 0.8, 1.0, node.position)

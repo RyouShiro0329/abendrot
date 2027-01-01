@@ -312,20 +312,22 @@ export const MODELS=[
   ['earth','覆土與坡道','碉堡四周堆土蓋住，只露出排氣煙囪、進氣百葉和天線。從外面看得到的就是煙囪冒煙：這是找到它的線索。【弱點】排氣煙囪與散熱百葉。']]}}},
 {id:'dz',n:'三叉戟 Dreizack（兩足自走砲，遊戲內單位）',build(root,add,PAL){
  const C=PAL.moss,M={};const g=new T.Group();g.scale.setScalar(.5);root.add(g);   // walker.py 是原尺寸烘焙
- const body=new T.Group();body.position.set(0,5.0,0);g.add(body);M.hull=add('w_hull',C,body);
- const tu=new T.Group();tu.position.set(0,.8,.25);body.add(tu);M.tur=add('w_tur',C,tu);
+ const body=new T.Group();body.position.set(0,5.0,0);g.add(body);M.hull=add('w_hull',C,body);M.eng=add('w_eng',C,body);
+ const tu=new T.Group();tu.position.set(0,.8,.25);body.add(tu);M.tur=add('w_tur',C,tu);const fe=new T.Group();fe.position.set(0,.35,-1.5);tu.add(fe);M.feed=add('w_feed',C,fe);
  const op=new T.Group();op.position.set(-.45,.68,-.55);tu.add(op);M.opt=add('w_opt',C,op);const eye=new T.Group();op.add(eye);M.eye=add('w_eye',C,eye);
  const ar=new T.Group();ar.position.set(0,.4,1.05);tu.add(ar);M.gun=add('w_gun',C,ar);
- const legs=[];for(const s of[1,-1]){const up=new T.Group();up.position.set(s*1.25,-.55,0);body.add(up);add('w_up',C,up);
-  const lo=new T.Group();lo.position.set(0,-2.6,0);up.add(lo);add('w_lo',C,lo);const ft=new T.Group();ft.position.set(0,-2.9,0);lo.add(ft);add('w_ft',C,ft);legs.push([up,lo,ft])}
- const pose=c=>{for(const[up,lo,ft]of legs){up.rotation.x=-.45-c*.15;lo.rotation.x=.95+c*.3;ft.rotation.x=-.5-c*.15}body.position.y=4.55-c*.35};pose(0);
+ const legs=[];for(const s of[1,-1]){const up=new T.Group();up.position.set(s*1.25,-.55,0);body.add(up);const sd=s>0?'L':'R',bk=(k,g)=>{const q=new T.Group();q.rotation.y=Math.PI;g.add(q);add(k,C,q)};bk('w_up'+sd,up);
+  const lo=new T.Group();lo.position.set(0,-2.6,0);up.add(lo);bk('w_lo'+sd,lo);const ft=new T.Group();ft.position.set(0,-2.9,0);lo.add(ft);add('w_ft'+sd,C,ft);legs.push([up,lo,ft])}
+ const pose=c=>{for(const[up,lo,ft]of legs){up.rotation.x=.72+c*.12;lo.rotation.x=-1.42-c*.25;ft.rotation.x=.70+c*.13}body.position.y=4.55-c*.35};pose(0);
  return {M,look:[eye],tgt:[0,2.6,0],dist:22,inside:[],
   anim:t=>{tu.rotation.y=Math.sin(t*.4)*.9;ar.rotation.x=-.6+.6*Math.sin(t*.6);pose(.5+.5*Math.sin(t*.5))},
   INFO:[['opt','感測罩頸座','砲塔頂後方左側（右側是檢修艙蓋）加高一段鑄造頸座，離三聯砲搖架、砲管後座和抬高曲射的範圍都遠，視線又能越過砲塔前緣。座圈上是電動旋轉環，後方一條裝甲電纜套管接回砲塔。'],
   ['eye','圓頂感測罩（AI 的眼睛）','胖墩墩的半球鑄鋼罩，正面一扇紅色鏡片窗，不管砲塔朝哪，它都會轉過來盯著你。罩內是短基線雙鏡測距光學頭。看得到你就平射三連發；被地形擋住時，就用它量好的座標算彈道改曲射。【弱點】打掉它只能靠友軍回報座標，準度大降。'],
-  ['tur','扁平砲塔','前寬後窄的低矮砲塔，後面是尾艙。'],
-  ['gun','三聯裝火砲','共用搖架的三根砲管，開砲前停步蹲低架砲。'],
-  ['hull','鑄造車體與動力','前低後高的鑄造車體，兩側彈藥箱。車尾引擎甲板有散熱柵與兩根排氣管，柴油引擎直接驅動液壓泵，供兩條腿的液壓缸。']]}}},
+  ['tur','扁平砲塔','前寬後窄的低矮鑄造砲塔，兩側厚頰甲之間的開槽裝搖架。原本車長坐的地方換成射控計算機和一具旋轉潛望鏡，裡面沒有人。'],
+  ['feed','自動裝填尾艙','三具彈鼓、兩支推彈液壓缸，三條裝甲供彈槽越過砲塔頂接到三根砲管後面；艙頂三片洩壓板，殉爆時往上洩。【弱點】打掉它，裝填時間變成兩倍半。'],
+  ['gun','三聯裝火砲','共用搖架的三根膛線砲管，各有復進筒與雙室制退器，開砲前停步蹲低架砲。'],
+  ['eng','引擎艙','柴油引擎、散熱格柵與風扇、左右各一個油箱蓋，兩支排氣管裝消焰筒。排氣管往後平伸，砲塔才能轉一整圈。【弱點】打掉它就走不動，還可能油料起火。'],
+  ['hull','鑄造車體與動力','上寬下窄的兩件式鑄造車體，外面一片片弧面甲板，兩側各三格彈藥箱。柴油引擎驅動液壓泵，供骨盆兩側的髖關節液壓馬達與腿上的作動筒。']]}}},
 {id:'lb',n:'報喪人 Leichenbitter（雲梯觀測車）',build(root,add,PAL){
  const C=PAL.slate,M={};M.body=add('lb_body',C);M.jack=add('lb_jack',C);const jack=new T.Group();root.add(jack);M.pad=add('lb_pad',C,jack);
  const tg=new T.Group();tg.position.set(0,.86,-.94);root.add(tg);M.turn=add('lb_turn',C,tg);
