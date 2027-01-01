@@ -162,6 +162,7 @@ one_case 自爆車找上友軍 swarm --part=ally --dz=0 &
 wait
 one_case 支援機 support-planes --nocine --at=-30,-600 --grace=99 --calm &
 one_case 戰場設定 battle-pause --nocine --at=-30,-600 --grace=99 --calm &
+one_case 自訂按鍵與滑鼠視角 keymap --nocine --at=-30,-600 --grace=99 --calm &
 one_case 登陸掃射 foe-moves --case=landing &
 wait
 one_case 鎖定摩托車 aim-lock --part=moto --nocine --at=-400,400 --grace=0 --calm --allopt &

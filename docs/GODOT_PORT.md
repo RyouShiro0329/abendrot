@@ -751,3 +751,8 @@
   - 效能（1600×720，一幀合計顏色、影子、編號三次）：舊場景 1.1 萬面、約 94 次繪製；新場景約 21.2 萬面（加座機 23.5 萬），約 95 次繪製。
 - **座機的塗裝（2027-01-01）**：`scripts/battle/paints.gd`＋`assets/data/paints.json`，存在配備的 `paint` 欄，`PlayerBuilder.build()` 換掉 `data.pal`，配件跟著變。色票寫 8 個＝一般漆面；寫 15 個＝黑色漆面，後 7 個進著色器的 `trim`，同時開 `coat`（`render/gfx.gd` 的 `surface_material`）。別的單位一律 8 個，畫面不變。受損圖對座機固定用 `DamageView.PLAIN`。
 - **只改一個座機零件的做法（2027-01-01）**：`blender/blib.py` 的零件編號照加入的順序算，新零件要加在 `mechs.py` 最後面（`cur[0]` 指回那個部位），別的零件才不會跟著變；重建後只把有改的鑰匙併回 `bl.js`，再 `tools/bake.mjs`、`import_models.gd -- --only=player`。
+- 2027-01-01 電腦的滑鼠視角與自訂按鍵（`scripts/input/mouse_look.gd`、`keymap.gd`）：
+  - 抓住滑鼠時，引擎仍會把左鍵模擬成一根手指（`emulate_touch_from_mouse`），要用事件的 `DEVICE_ID_EMULATION` 擋掉，不然左鍵會同時按到畫面上的鍵。
+  - 瀏覽器要玩家點過一下才准藏游標；按 Esc 時瀏覽器自己放出游標、遊戲收不到那顆 Esc，所以看到游標被放出來就打開設定。網頁版不能綁 Ctrl、Alt（按著 Ctrl 再按 W 會關掉分頁）。
+  - 原本就有的毛病：按 Esc 關掉戰場設定，放開那一下會再把設定打開。現在放開只認在戰場上按下去的鍵。
+  - 開發參數 `--vol=1`：錄音量音量時指定，不受電腦預設 50% 影響（`tools/sound/listen.py`、`workbench/tools/record.sh` 已帶上）。
