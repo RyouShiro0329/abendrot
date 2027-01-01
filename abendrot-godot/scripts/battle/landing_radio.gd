@@ -10,7 +10,7 @@ extends RefCounted
 ## 觀測員報什麼，畫面就炸成什麼樣子（同一天：「畫面效果也要符合台詞　例如說是跨射之類的」），見 battle/naval_support.gd。
 ## 台詞的錄音在 assets/voice/landing/，一句一個檔，檔名就是這裡的代號；怎麼做出來的見 workbench/cand/voice/。
 
-const LINES := {                 # 代號 → [誰, 字幕]；從 workbench/lines.json 的 open 那一組挑的，主人 2026-12-30 點過頭；沒用到的錄音在 workbench/cand/voice/spare/
+const LINES := {                 # 代號 → [誰, 字幕]；從 workbench/lines.json 的 open 那一組挑的，主人 2026-12-30 點過頭
 	"loaded": ["俾斯麥號計算室", "全部砲塔裝填完畢！"],
 	"ready": ["俾斯麥號槍砲官", "主砲備便，請求開火許可？"],
 	"permit": ["俾斯麥號艦長", "准許開火！"],

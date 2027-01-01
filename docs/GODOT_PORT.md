@@ -728,3 +728,5 @@
 - **2027-01-01 刺蝟自爆車**：行為在 `battle/ai/swarm.gd`（數值在檔頭），被打爆與自爆都走 `combat.gd` 的 `detonate()`。隊伍寫在 `tools/map/plan.py` 的 `LATE_MOBILE`；這次是把同樣的六隊直接補進 `assets/maps/brv/map.json`，**沒有重跑 `build_map.py`**（重跑會照 `plan.py` 產生一樣的內容）。路線兩側 7 公尺內要沒有東西，不然第三台以後會卡住。檢查 `tests/swarm.gd`。
 - **2027-01-01 支援機換新**：模型走盟軍那一套（`tools/blender/{mustang,marauder,skytrain}.py` → `tools/import_flora.gd -- allies`，組法在 `world/allies.gd` 的 `KITS`），戰場與百科都從那裡拿；`render/model_kit.gd` 與 `x_*`、`xb_*`、`xr_*`、`xc_*` 退役（舊網頁版還在用，`bl.js` 裡留著，`bake.mjs` 跳過）。飛機被打下來照部位散開，不必事先切塊。各部位的耐久與掉法在 `battle/support_plane.gd`（`SHARE`、`THROUGH` 調耐打程度，`tests/plane-parts.gd` 會量平均要挨多少傷）；彈艙門是 `marauder_bay*` 四片，原點在絞鏈。
 - **2027-01-01 開場照戰場演**：艦砲命中的碉堡走 `fx/bunkers.gd` 真正的坍塌（`naval_blast.gd`、`landing_shells.gd` 呼叫）；敵機到喊警報那一刻才放進畫面（`landing_raid.gd`）。
+- **2027-01-01 空戰真的打壞才掉**：部位範圍、耐久、怎麼掉在 `battle/plane_wounds.gd`（60 分之一秒一小步算，手機跑多慢都掉在差不多的地方）；開火、命中、斷翼在 `landing_raid.gd`（`_rounds`、`_strike`、`_sink`）。被防空砲打下來的噴火，命中部位用固定的骰子，航線到底之後直直飛，不接回纏鬥圈（接回去的話晚一點中彈會甩到幾百公尺外）。
+- **2027-01-01 開場的開頭**：`landing.gd` 的 `dawn` 那一段（`DARK` 管黑多久），鏡頭在 `landing_cams.gd` 的 `DAWN`。黑畫面是 `hud.blackout`，地名照樣看得到。
