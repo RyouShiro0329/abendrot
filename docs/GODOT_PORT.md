@@ -730,3 +730,5 @@
 - **2027-01-01 開場照戰場演**：艦砲命中的碉堡走 `fx/bunkers.gd` 真正的坍塌（`naval_blast.gd`、`landing_shells.gd` 呼叫）；敵機到喊警報那一刻才放進畫面（`landing_raid.gd`）。
 - **2027-01-01 空戰真的打壞才掉**：部位範圍、耐久、怎麼掉在 `battle/plane_wounds.gd`（60 分之一秒一小步算，手機跑多慢都掉在差不多的地方）；開火、命中、斷翼在 `landing_raid.gd`（`_rounds`、`_strike`、`_sink`）。被防空砲打下來的噴火，命中部位用固定的骰子，航線到底之後直直飛，不接回纏鬥圈（接回去的話晚一點中彈會甩到幾百公尺外）。
 - **2027-01-01 開場的開頭**：`landing.gd` 的 `dawn` 那一段（`DARK` 管黑多久），鏡頭在 `landing_cams.gd` 的 `DAWN`。黑畫面是 `hud.blackout`，地名照樣看得到。
+- **2027-01-01 三叉戟的三根砲**：後座、退殼、推彈、補彈都在 `units/triple_gun.gd`，掛在 `unit.battery`；目前只有百科示範會開火，戰場要讓它出場時，AI 呼叫 `battery.fire(第幾根)`、散布用 `battery.spread()`。尾艙打掉就不再推彈，圓頂散布 3 倍、射控機匣 2.5 倍（數字是估計值，沒有史料）。檢查 `tests/triple-gun.gd`。
+- **舊網頁版**：原始碼可以打包，但倉庫裡的 `abendrot-game/index.html` 停在 2026-12-27 那一份，之後的模型更新沒有重新打包進去。
