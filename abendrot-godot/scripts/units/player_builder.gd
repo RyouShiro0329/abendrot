@@ -174,14 +174,16 @@ static func build(loadout: Dictionary) -> Unit:
 ## 照配備把配件的外觀裝上去，回傳有改到外觀的欄位。換哪一個選項，就只看 looks.json 裡「欄位/代號」那一筆（例如 "muz/brake"、"leg/hyd"、"kit/de"）：
 ##   "swap": {"p_up": "pf_leg_hyd_up"}   把原本的模型整個換掉（位置、部位、命中外形都跟著新模型）
 ##   "add": [{"on": "cannon.1", "mesh": "pf_muz_brake", "at": [x,y,z], "rot": [x,y,z 弧度], "if": ["can"]}]   另外裝上去的零件
-## on＝掛在哪個部位的第幾個模型上（hull＝車體、hull.1＝骨盆、legL.0～2＝左腿的大腿、小腿、腳…），座標就是那個模型自己的座標，會跟著一起動、跟著部位一起被打掉。
-##   "arm.1" 代表兩隻手臂都裝（R＝部位 cannon、L＝部位 gat）：座標寫左手的，右手的 x 自動反過來；"if" 是這隻手臂拿什麼武器才裝；"meshR" 可以另外指定右手的模型。
+## on＝掛在哪個部位的第幾個模型上（hull＝車體、hull.1＝骨盆、legL.0＝左小腿、legL.1＝左大腿、legL.2＝左腳…），座標就是那個模型自己的座標，會跟著一起動、跟著部位一起被打掉。
+##   "arm.1" 代表兩隻手臂都裝（R＝部位 cannon、L＝部位 gat）：座標寫左手的，右手的 x 自動反過來（照右手建的砲裝到左手時整隻是鏡像的，反之亦然，這時再反一次）。
+##   模型直接照那支武器自己的座標畫的話，"at" 不必寫，左右手都對得上；"if" 是這隻手臂拿什麼武器才裝；"meshR" 可以另外指定右手的模型。
+## 裝上去的零件記著自己是哪個欄位的（meta "look"），戰鬥中被打掉時用 undress() 拿掉。英系套件被打掉、還沒回基地修好時（Supply.kit_on）不裝。
 ## 只有外觀：命中外形、血量、砲口位置都不變。"muz": 公尺 可以把砲口（火光的起點）往前移，"arm" 的零件才用得到。
 static func dress(unit: Unit, m: Dictionary) -> Dictionary:
 	var done := {}
 	for slot: String in m:
 		var look: Dictionary = looks().get("%s/%s" % [slot, m[slot]], {})
-		if look.is_empty():
+		if look.is_empty() or (slot == "kit" and m[slot] == "uk" and not Supply.kit_on):
 			continue
 		done[slot] = true
 		var swap: Dictionary = look.get("swap", {})
@@ -195,26 +197,28 @@ static func dress(unit: Unit, m: Dictionary) -> Dictionary:
 			var on := str(e.on).split(".")
 			var index := int(on[1]) if on.size() > 1 else 0
 			if on[0] != "arm":
-				_hang(unit, on[0], index, e, 1.0, str(e.mesh))
+				_hang(unit, on[0], index, e, 1.0, str(e.mesh), slot)
 				continue
 			for i in 2:
 				var s: Dictionary = unit.data.slots[i]
 				var weapon := str(m["armR" if i == 0 else "armL"])
 				if e.has("if") and not (e["if"] as Array).has(weapon):
 					continue
-				_hang(unit, str(s.key), index, e, -1.0 if i == 0 else 1.0, str(e.get("meshR", e.mesh)) if i == 0 else str(e.mesh))
+				_hang(unit, str(s.key), index, e, -1.0 if i == 0 else 1.0, str(e.get("meshR", e.mesh)) if i == 0 else str(e.mesh), slot)
 				var muz := unit.get_node_or_null(s.get("muz", ^"")) as Node3D
 				if muz and e.has("muz"):
 					muz.position.z += float(e.muz)
 	return done
 
-static func _hang(unit: Unit, part: String, index: int, e: Dictionary, side: float, mesh: String) -> void:
+static func _hang(unit: Unit, part: String, index: int, e: Dictionary, side: float, mesh: String, slot: String) -> void:
 	var d: Dictionary = (unit.data.parts as Dictionary).get(part, {})
 	var all: Array = [d.mesh] if d.has("mesh") else []
 	all.append_array(d.get("meshes", []).filter(func(x): return not all.has(x)))
 	var host := unit.get_node_or_null(all[index]) as MeshInstance3D if index < all.size() else null
 	if host == null:                                 # 這一組配備沒有這個部位（例如沒掛背包）
 		return
+	if _mirrored(host, unit):
+		side = -side
 	var mi := MeshInstance3D.new()
 	mi.name = "look_" + mesh
 	mi.mesh = load(MODELS % mesh)
@@ -223,5 +227,25 @@ static func _hang(unit: Unit, part: String, index: int, e: Dictionary, side: flo
 	mi.position = Vector3(float(at[0]) * side, at[1], at[2])
 	mi.rotation = Vector3(rot[0], float(rot[1]) * side, float(rot[2]) * side)
 	mi.set_meta("part", host.get_meta("part", part))
-	mi.set_meta("look", true)                       # 只有外觀，不擋子彈（units/unit.gd）
+	mi.set_meta("look", slot)                       # 只有外觀，不擋子彈（units/unit.gd）
 	host.add_child(mi, true)
+
+## 這個模型是不是被上層鏡像過來的（75 砲裝在左手、機砲裝在右手）
+static func _mirrored(n: Node3D, unit: Node) -> bool:
+	var b := Basis.IDENTITY
+	while n and n != unit:
+		b = n.transform.basis * b
+		n = n.get_parent() as Node3D
+	return b.determinant() < 0.0
+
+## 戰鬥中某個欄位的配件被打掉了（側裙鐵絲網、英系套件）：把它的外觀拿掉，回傳拿掉的零件（已經離開座機，呼叫的人負責釋放）
+static func undress(unit: Unit, slot: String) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for mi: MeshInstance3D in unit.find_children("look_*", "MeshInstance3D", true, false):
+		if str(mi.get_meta("look", "")) == slot:
+			out.append(mi)
+	for mi in out:
+		for p: Part in unit.parts.values():
+			p.meshes.erase(mi)
+		mi.get_parent().remove_child(mi)
+	return out

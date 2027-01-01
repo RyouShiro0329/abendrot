@@ -2,6 +2,7 @@ extends SceneTree
 ## 把遊戲裡的正式模型匯出成工作台網頁讀的 .bin（一個模型一個檔）。模型是什麼樣子就匯出什麼樣子，不簡化。
 ## 用法：godot --headless --fixed-fps 30 --path 專案資料夾 -s ../workbench/tools/export_models.gd -- --out=輸出資料夾 [--only=player,mob_tm] [--tag=a]
 ##   座機的外形草模（me_b1、me_b2、me_b3，只在點名時匯出）：先跑 abendrot-godot/tools/draft_units.gd
+##   座機換了配備的樣子（給 blender/check_fit.py 查穿模與懸空用）：--mods="muz:brake;skirt:mesh,back:how"，一組匯出一個 mod_0.bin、mod_1.bin…，其他模型都不匯出
 ##   要看還沒放進遊戲的新模型：先在專案的副本裡匯入，再用 --tag=a 匯出成「名稱__a.bin」，工作台就能新舊互換。
 ## 檔案格式：4 位元組＝標頭長度，接著標頭（JSON），再來是各網格的資料（每段都對齊 4 位元組）：
 ##   位置 uint16×3（照 min、size 還原）＋補 2 位元組、法線 int8×4、CUSTOM0 uint8×4（色鍵、零件編號、材質種類、環境遮蔽）、有的話再加 COLOR uint8×4、索引 uint16 或 uint32
@@ -20,7 +21,19 @@ func _initialize() -> void:
 		if a.begins_with("--tag="): tag = "__" + a.substr(6)
 		if a.begins_with("--only="): only = a.substr(7).split(",")
 	DirAccess.make_dir_recursive_absolute(out)
-	_run(only)
+	if DevArgs.has("mods"):
+		_mods(DevArgs.text("mods").split(";"))
+	else:
+		_run(only)
+
+func _mods(list: PackedStringArray) -> void:
+	await process_frame
+	for i in list.size():
+		var mod: Dictionary = Loadout.DEFAULT.duplicate()
+		for kv in list[i].split(",", false):
+			mod[kv.get_slice(":", 0)] = kv.get_slice(":", 1)
+		await _unit({"file": "mod_%d" % i, "name": list[i], "mod": mod})
+	quit()
 
 func _run(only: Array) -> void:
 	await process_frame
@@ -138,7 +151,7 @@ func _kit(kit: String) -> Dictionary:
 	return {"file": kit, "name": Allies.NAMES[kit], "cat": "land", "group": "盟軍", "gen": 0, "role": "", "tri": tri, "size": [snappedf(box.size.x, 0.1), snappedf(box.size.y, 0.1), snappedf(box.size.z, 0.1)]}
 
 func _unit(e: Dictionary) -> Dictionary:
-	var u: Unit = (load(DRAFTS % e.file if ResourceLoader.exists(DRAFTS % e.file) else "res://assets/units/%s.scn" % e.file) as PackedScene).instantiate()
+	var u: Unit = PlayerBuilder.build(e.mod) if e.has("mod") else (load(DRAFTS % e.file if ResourceLoader.exists(DRAFTS % e.file) else "res://assets/units/%s.scn" % e.file) as PackedScene).instantiate()
 	root.add_child(u)
 	u.place(0.0, 0.0, 0.0)
 	await process_frame

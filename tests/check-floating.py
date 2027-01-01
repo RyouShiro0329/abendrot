@@ -34,7 +34,8 @@ def aabb_gap(a, b):
     return float(np.linalg.norm(d))
 
 def find_scripts(want):
-    skip = {'build.py', 'addon.py', 'backgun.py', 'longgun.py', 'rkmount.py', 'newunits.py', 'indep.py'}
+    skip = {'build.py', 'addon.py', 'backgun.py', 'longgun.py', 'rkmount.py', 'newunits.py', 'indep.py',
+            'eisen_fit.py'}                            # 座機的小件配件：零件是扣在本體上的，單獨看本來就各自分開；裝上去之後有沒有懸空、穿模由 blender/check_fit.py 查
     out = []
     for p in sorted(glob.glob(os.path.join(GAME, '*.py'))):
         bn = os.path.basename(p)
@@ -43,7 +44,7 @@ def find_scripts(want):
         if want and bn not in want:
             continue
         txt = open(p, encoding='utf-8').read()
-        if re.search(r'\b(blib|vkit|rkit|mekit)\b.*\bimport\b|\bimport\b.*\b(blib|vkit|rkit|mekit)\b', txt):      # 每個建模工具庫都要認得，不然用 vkit 的檔案會被悄悄跳過
+        if re.search(r'\b(blib|vkit|rkit|mekit|eisen_kit)\b.*\bimport\b|\bimport\b.*\b(blib|vkit|rkit|mekit|eisen_kit)\b', txt):      # 每個建模工具庫都要認得，不然用 vkit 的檔案會被悄悄跳過
             out.append(p)
     lost = want - {os.path.basename(p) for p in out}
     if lost:
@@ -54,7 +55,7 @@ def check_script(path):
     bn = os.path.basename(path)
     clear_scene()
     for mod in list(sys.modules.keys()):
-        if mod in ('blib', 'vkit', 'rkit', 'mekit'):
+        if mod in ('blib', 'vkit', 'rkit', 'mekit', 'eisen_kit'):
             del sys.modules[mod]
     import blib
     blib.bake = lambda *a, **kw: {}
