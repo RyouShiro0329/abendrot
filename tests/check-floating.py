@@ -43,7 +43,7 @@ def find_scripts(want):
         if want and bn not in want:
             continue
         txt = open(p, encoding='utf-8').read()
-        if re.search(r'\b(blib|vkit|rkit)\b.*\bimport\b|\bimport\b.*\b(blib|vkit|rkit)\b', txt):      # 三個建模工具庫都要認得，不然用 vkit 的檔案會被悄悄跳過
+        if re.search(r'\b(blib|vkit|rkit|mekit)\b.*\bimport\b|\bimport\b.*\b(blib|vkit|rkit|mekit)\b', txt):      # 每個建模工具庫都要認得，不然用 vkit 的檔案會被悄悄跳過
             out.append(p)
     lost = want - {os.path.basename(p) for p in out}
     if lost:
@@ -54,7 +54,7 @@ def check_script(path):
     bn = os.path.basename(path)
     clear_scene()
     for mod in list(sys.modules.keys()):
-        if mod in ('blib', 'vkit', 'rkit'):
+        if mod in ('blib', 'vkit', 'rkit', 'mekit'):
             del sys.modules[mod]
     import blib
     blib.bake = lambda *a, **kw: {}
@@ -159,7 +159,7 @@ def check_script(path):
     for x in objs:
         by_part.setdefault(x[2], []).append(x)
     floating = []
-    if len(by_part) > 1 and bn in ('pzug.py', 'tz.py', 'opel.py'):
+    if len(by_part) > 1 and (bn in ('pzug.py', 'tz.py', 'opel.py') or bn.startswith('me_b')):      # me_b*.py＝座機草模，腿三節各有自己的原點
         for pk, sub in sorted(by_part.items()):
             if pk == 'op_jack':                       # 千斤頂的螺桿：插在車斗支腳的套筒裡
                 sub = sub + by_part.get('op_truck', [])

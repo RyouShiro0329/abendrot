@@ -108,7 +108,7 @@ func _ready() -> void:
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		var pal: Array = mi.get_meta("pal", data.pal)
 		var pk: String = mi.get_meta("part", "")
-		var key := "%s/%d" % [pk, int(pal[0])]
+		var key := "%s%s/%d" % [pk, ":works" if mi.has_meta("works") else "", int(pal[0])]      # 裡面的機構自己一份材質，百科切外殼時不會一起切掉
 		if not materials.has(key):
 			materials[key] = Gfx.surface_material(pal)
 			if parts.has(pk):
@@ -116,7 +116,8 @@ func _ready() -> void:
 		_paint(mi, materials[key])
 		if parts.has(pk):
 			(parts[pk] as Part).meshes.append(mi)
-			_add_hit_body(mi, parts[pk])
+			if not mi.has_meta("look"):         # 座機的外觀配件不擋子彈（units/player_builder.gd）
+				_add_hit_body(mi, parts[pk])
 	_root = get_node(data.root)
 	_wheels = Rolling.fit(self)
 	if _wheels:                    # 編號畫面也要跟著轉，每一組自己一份（左右兩側走得不一樣遠）

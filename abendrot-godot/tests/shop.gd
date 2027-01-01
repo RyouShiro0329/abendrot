@@ -165,6 +165,20 @@ func _run() -> void:
 	var kept := Progress.talents.size()
 	wipe.call("再按一次")
 	say(asked and kept == 2 and Progress.talents.is_empty(), "全部重置要按兩次", "按一次剩 %d 個、按兩次剩 %d 個" % [kept, Progress.talents.size()])
+	# 塗裝：不用錢、不用軍階，塗上去整台（含配件）真的換色；存檔裡有不認得的塗裝就用預設
+	_reset(0, 0)
+	var colors := {}
+	for p: Dictionary in Paints.all():
+		_tap("paint", p.id)
+		_press(_node("Action"))
+		var u := PlayerBuilder.build(Game.loadout.mod)
+		if Game.loadout.mod.paint == p.id and u.data.pal == p.pal and (p.pal as Array).size() in [8, 15, 16] and u.find_children("*", "MeshInstance3D", true, false).all(func(n: Node) -> bool: return not n.has_meta("pal")):
+			colors[str(u.data.pal)] = true
+		u.free()
+	var saved: bool = Loadout.saved().mod.paint == Paints.all()[-1].id
+	Game.loadout.mod.paint = "沒有這種"
+	Game.loadout.fix()
+	say(colors.size() == Paints.all().size() and saved and Game.loadout.mod.paint == Loadout.DEFAULT.paint, "沒有補給券的二等兵也能換塗裝，整台換色、會存檔", "%d 種" % colors.size())
 	# 八、每一列的字都在框裡（小畫面曾經把右邊的「裝備中」擠出去）
 	_reset(5, 0)
 	var out := []
