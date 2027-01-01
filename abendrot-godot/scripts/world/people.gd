@@ -8,6 +8,7 @@ extends MeshInstance3D
 
 const DIR := "res://assets/people/"
 const SEEN := 110.0                 # 鏡頭多遠以內才畫：再遠只剩一兩格
+const OFF := 99.0
 const STICK := 0.11                 # 超過兩格中線多少才換圖（占一格的幾成）：剛好在中線上時才不會來回抖
 
 ## 誰坐在哪裡：掛在哪個部位、皮帶的位置（那個部位的座標，公尺）、面向（度，正的是往左）、大小
@@ -27,8 +28,17 @@ var inside := false:                # 縮進車裡了
 	set(to):
 		inside = to
 		visible = visible and not to
+## 會動的人（基地的維修兵）：圖集裡一格動作接一格往下排，這是現在演到第幾格。資料裡的 beats＝總共幾格，沒寫就是不會動
+var beats := 1
+var beat := 0:
+	set(to):
+		to = posmod(to, beats)
+		if to != beat:
+			beat = to
+			_cue()
 var _middle := Vector3.ZERO         # 圖中央（從皮帶量）
-var _rows := PackedFloat32Array()
+var _rows := PackedFloat32Array()   # 各排的仰角；不是這一格動作的排寫成 OFF，怎麼挑都不會挑到
+var _all := PackedFloat32Array()
 var _turns := 8                     # 一圈拍幾個方位
 var _dir := -1
 var _row := 0
@@ -65,9 +75,10 @@ func _dress(who: String, mark: Variant) -> void:
 	for i in d.rows.size():
 		el.append(deg_to_rad(d.rows[i]))
 		lean.append(deg_to_rad(d.lean[i]))
-		_rows.append(el[i])
+	_all = el
+	beats = int(d.get("beats", 1))
 	_middle = Vector3(d.centre[0], d.centre[1] - d.belt, d.centre[2])
-	var same := {"atlas": load(DIR + who + ".png"), "levels": boxes, "ppm": ppm, "row_el": el, "row_lean": lean, "rows": _rows.size(), "turns": _turns, "frame": Vector2(d.frame[0], d.frame[1]), "centre": _middle, "span": d.span, "pal_y": d.size[1] - 1}
+	var same := {"atlas": load(DIR + who + ".png"), "levels": boxes, "ppm": ppm, "row_el": el, "row_lean": lean, "rows": _all.size(), "turns": _turns, "frame": Vector2(d.frame[0], d.frame[1]), "centre": _middle, "span": d.span, "pal_y": d.size[1] - 1}
 	for k: String in same:
 		surface.set_shader_parameter(k, same[k])
 		ident.set_shader_parameter(k, same[k])
@@ -75,7 +86,20 @@ func _dress(who: String, mark: Variant) -> void:
 	ident.set_shader_parameter("obj", from.get_shader_parameter("obj") if from else float(mark))
 	ident.set_shader_parameter("flag", from.get_shader_parameter("flag") if from else 0.0)
 	Gfx.dress(self, surface, ident)
+	_cue()
 	process_priority = 90            # 鏡頭動完才挑圖
+
+## 換到這一格動作：只留它的那幾排可以挑（影子在著色器裡自己挑，所以仰角也要告訴它）
+func _cue() -> void:
+	var each := _all.size() / beats
+	_rows = _all.duplicate()
+	for i in _rows.size():
+		if i / each != beat:
+			_rows[i] = OFF
+	_row = beat * each + _row % each
+	for m: ShaderMaterial in [surface, ident]:
+		m.set_shader_parameter("row_el", _rows)
+		m.set_shader_parameter("row", _row)
 
 ## 一片 1×1 的四邊形；真正的位置在著色器裡算，所以要自己給範圍，不然會被當成在畫面外
 static func _shape() -> ArrayMesh:
