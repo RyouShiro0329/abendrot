@@ -18,10 +18,11 @@ func _initialize() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/hq/hq.json"))
 	var root := Node3D.new()
 	root.name = "Base"
-	for k in ["hook", "sock", "mast"]:
+	for k in ["hook", "sock", "weld"]:
 		root.set_meta(k, Vector3(data[k][0], data[k][1], data[k][2]))
+	root.set_meta("weld_yaw", float(data.weld_yaw))
 	var total := 0
-	for name in ["near", "yard", "far", "hook", "sock"]:
+	for name in ["near", "yard", "far", "hook", "sock", "beacon"]:
 		var m := MeshIO.mesh(FileAccess.get_file_as_bytes("res://data/hq/%s.bin" % name), 0, true)
 		var all := m.surface_get_arrays(0)
 		if name == "yard":

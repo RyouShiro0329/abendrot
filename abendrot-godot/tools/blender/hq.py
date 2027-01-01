@@ -8,7 +8,7 @@
 #   跑道板 PSP（M8）：一片 10 呎 × 15 吋（3.05 × 0.38 公尺）、30 公斤，長邊一邊是鉤一邊是槽，錯縫鋪、洞口往上捲邊 https://en.wikipedia.org/wiki/Marston_Mat
 #   諾曼第前進機場的 PSP、方格鋼絲網（SMT，整捲鋪開、底下有時墊麻布）、塗柏油麻布 https://www.dday-overlord.com/?p=167799
 #   Blister 機棚：弧形、早期木肋，後來用鋼桁架肋加波浪鋼板，Miskins 1939 年專利；有 Over、Extra Over 等大小 https://en.wikipedia.org/wiki/Blister_hangar
-#   GMC CCKW：長 6.50、寬 2.29、篷高 2.97 公尺，353 型軸距 4.17，輪胎 7.50-20 https://en.wikipedia.org/wiki/CCKW
+#   GMC CCKW：長 6.50、寬 2.24～2.29、篷高 2.97 公尺，353 型軸距 4.17，輪胎 7.50-20 https://en.wikipedia.org/wiki/GMC_CCKW
 #   M1A1 重型救援車：長 7.14、寬 2.51、高 2.97 公尺 https://en.wikipedia.org/wiki/Kenworth_10-ton_6x6_heavy_wrecking_truck ；單臂吊車 180 度、手輪操作、兩側外伸腳、兩瓶氧一瓶乙炔、後期彎臂 https://www.militarytrader.com/military-vehicles/m1-m1a1-wreckers
 #   整備台 B-1：可攜、液壓升降的樓梯加平台，0.9～3 公尺 https://aviationmiscmanuals.tpub.com/TM-1-1500-204-23-9/css/TM-1-1500-204-23-9_177.htm
 #   金字塔帳篷 M-1934：16 呎見方、11 呎高 https://a-i-m.forumotion.co.uk/t1327-ref-tent-fire-resistant-pyramidal-m-1934-olive-drab-stock-no-24-t-320
@@ -52,6 +52,7 @@ def yard():
     for k in range(260):
         x, z = -46 + 62 * r.random(), -44 + 42 * r.random()
         if (-15.5 < x < 5.5 and z > -22.5) or (-36 < x < -15 and -19 < z < -1 and r.random() < .8): continue
+        if z > -21 and x > -38: continue
         m.tuft((x, -.02, z), .28 + .3 * r.random(), mix(rgb(0x77803f), rgb(0x9a8f55), r.random()))
     return m
 
@@ -137,7 +138,7 @@ def main():
         if s.name in only: b = s.build(rays=12, floor=s.name != 'far'); open(os.path.join(out, s.name + '.bin'), 'wb').write(pack(b)); print(s.name, len(b[0]), '個頂點', '%.0f 秒' % (time.time() - t), flush=True)
     assert base < 250, '物件編號用完了'
     if 'bits' in only:
-        for s in (H.hook(), Y.windsock()): open(os.path.join(out, s.name + '.bin'), 'wb').write(pack(s.build(rays=12)))
-        json.dump({'plants': L.plants(), 'hook': [.25, 7.17, -1.9], 'sock': [-31.5, 6.75, -20.5], 'mast': [-36.5, 22.7, -29.5]}, open(os.path.join(out, 'hq.json'), 'w')); L.mask(os.path.join(out, '../../assets/maps/hq_ground.png'))
+        for s in (H.hook(), Y.windsock(), Y.beacon(-36.5, -29.5)): open(os.path.join(out, s.name + '.bin'), 'wb').write(pack(s.build(rays=12)))
+        json.dump({'plants': L.plants(), 'hook': [.25, 7.17, -1.9], 'sock': [-31.5, 6.75, -20.5], 'weld': [round(q, 3) for q in Matrix.Translation((-10.4, 0, -1.3)) @ Matrix.Rotation(.55, 4, 'Y') @ V((.18, .93, -.12))], 'weld_yaw': .55}, open(os.path.join(out, 'hq.json'), 'w')); L.mask(os.path.join(out, '../../assets/maps/hq_ground.png'))
 
 main()

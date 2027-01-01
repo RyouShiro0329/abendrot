@@ -50,7 +50,7 @@ def shell(m):
         c = m.tone(mix(CANVAS_L, rgb(0xb7ac86), .5), .07); g = []
         for u in range(9):
             x = x0 + (i + u / 8 * 1.03) * wd; f = math.sin(u / 8 * math.tau * 2 + i) * .07; top = roof(min(x1, max(x0, x)), R - .45) - .04; g.append([(min(x, x1), .06 + (top - .06) * t, Z1 + .18 + f * (1 - .5 * t) + .02 * (i % 2)) for t in (0, .14, .5, 1)])
-        m.sheet(g, lambda u, t: mul(mix(c, MUD, .45 if t == 0 else 0), (1 + .10 * math.sin(u / 8 * math.tau * 2 + i)) * (1 - .05 * t)), CV)
+        m.sheet(g, lambda u, t: mul(mix(c, MUD, .45 if t == 0 else 0), (1 + .13 * math.sin(u / 8 * math.tau * 2 + i)) * (1 - .05 * t)), RAW)      # 不用帆布的花紋：這麼大一片會像樹皮
     m.new('前簾'); n = 20                                                          # 前緣捲起來綁著的帆布
     for i in range(n):
         a, b = -HALF * .97 + 2 * HALF * .97 * i / n, -HALF * .97 + 2 * HALF * .97 * (i + 1) / n

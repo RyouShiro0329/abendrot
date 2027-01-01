@@ -269,12 +269,12 @@ def mess(m, x, z, yaw):
     with m.at(x, 0, z, yaw=yaw):
         m.new('大帳篷'); c = m.tone(CANVAS, .05); L, W, hw, hr, n = 12.0, 3.1, 1.75, 3.7, 16
         def p(i, j): t = i / n; sag = math.sin((i % 4) / 4 * math.pi); q = (-1 + j / 4); a = abs(q); return (q * (W + .25), hr - (hr - hw) * a - .10 * math.sin(a * math.pi) - .12 * sag * (1 - a * .5), -L / 2 + L * t)
-        m.sheet([[p(i, j) for j in range(9)] for i in range(n + 1)], lambda i, j: mul(mix(c, CANVAS_L, .30 if i % 4 == 0 else .10), .94 + .10 * m.rnd.random()), CV, .03)
+        m.sheet([[p(i, j) for j in range(9)] for i in range(n + 1)], lambda i, j: mul(mix(c, CANVAS_L, .30 if i % 4 == 0 else .10), .94 + .10 * m.rnd.random()), RAW, .03)
         for s in (-1, 1):
-            m.sheet([[(s * W, .03 + (hw + .05) * k / 2, -L / 2 + L * i / 24 * 1.0) if 1 else 0 for k in range(3)][::1] for i in range(25)][::-s], lambda i, k: mul(mix(c, MUD, .35 if k == 0 else 0), .84 + .12 * (i % 2)), CV, .02)
+            m.sheet([[(s * W, .03 + (hw + .05) * k / 2, -L / 2 + L * i / 24 * 1.0) if 1 else 0 for k in range(3)][::1] for i in range(25)][::-s], lambda i, k: mul(mix(c, MUD, .35 if k == 0 else 0), .84 + .12 * (i % 2)), RAW, .02)
             for i in range(5): zz = -L / 2 + i * L / 4; m.rope((s * (W + .25), hw, zz), (s * (W + 1.9), .05, zz), 0, .018, CANVAS_L); m.bar([(s * (W + 1.84), .22, zz), (s * (W + 1.96), -.05, zz)], .06, .06, WOOD_D, WD)
         for e in (-1, 1):
-            z_ = e * (L / 2 - .02); vs = [(-W, 0, z_), (-.9, 0, z_), (-.9, 2.5, z_), (.9, 2.5, z_), (.9, 0, z_), (W, 0, z_), (W, hw, z_), (0, hr - .05, z_), (-W, hw, z_)]; fs = [[0, 1, 2], [0, 2, 8], [2, 7, 8], [2, 3, 7], [3, 6, 7], [3, 4, 5], [3, 5, 6]]; m.add(vs, fs if e > 0 else [f[::-1] for f in fs], mul(c, .9), CV); m.add([(a, b, d - e * .02) for a, b, d in vs], [f[::-1] for f in fs] if e > 0 else fs, mul(c, .6), CV)
+            z_ = e * (L / 2 - .02); vs = [(-W, 0, z_), (-.9, 0, z_), (-.9, 2.5, z_), (.9, 2.5, z_), (.9, 0, z_), (W, 0, z_), (W, hw, z_), (0, hr - .05, z_), (-W, hw, z_)]; fs = [[0, 1, 2], [0, 2, 8], [2, 7, 8], [2, 3, 7], [3, 6, 7], [3, 4, 5], [3, 5, 6]]; m.add(vs, fs if e > 0 else [f[::-1] for f in fs], mul(c, .9), RAW); m.add([(a, b, d - e * .02) for a, b, d in vs], [f[::-1] for f in fs] if e > 0 else fs, mul(c, .6), RAW)
             m.box((1.8, 2.5, .03), (0, 1.25, z_ - e * 1.2), rgb(0x26251e), kind=RAW); m.tube([(0, 0, z_ + e * .05), (0, hr + .25, z_ + e * .05)], .05, WOOD_D, 5, WD)
 
 def mast(m, x, z):
@@ -331,6 +331,12 @@ def windsock():
     m = Scene('sock', 9); m.new('風向袋'); m.spin((.12, 0, 0), (1, 0, 0), [(0, .29), (.03, .31), (.06, .29)], IRON, 10); a, b = rgb(0xc86a35), rgb(0xcfc3a0); prof = [(.15 + i * .30, .29 - i * .024 + .012 * (i % 2)) for i in range(8)]; cols = [(a, b)[i // 2 % 2] for i in range(8)]
     m.spin((0, 0, 0), (1, 0, 0), prof, cols, 10, CV); m.spin((0, 0, 0), (1, 0, 0), [(x, r - .01) for x, r in prof[::-1]], [mul(c, .6) for c in cols[::-1]], 10, CV)
     for k in (-1, 1): m.tube([(0, k * .05, 0), (.14, k * .29, 0)], .012, IRON, 3, RAW)
+    return m
+
+def beacon(x, z):
+    """天線塔上的紅燈：自己一個網格，遊戲裡一明一滅"""
+    m = Scene('beacon', 2); m.new('紅燈')
+    for y, dx in ((22.72, 0), (11.0, .46)): m.spin((x + dx, y - .12, z), (0, 1, 0), [(0, .10), (.06, .17), (.20, .15), (.28, 0)], rgb(0xf2553c), 7, GLOW)
     return m
 
 def booth(m, x, z, yaw):
