@@ -25,7 +25,7 @@ func _make(name: String) -> void:
 	data.bodyH = float(meta.bodyH)
 	var put := func(path: Variant, key: String) -> Node3D:
 		var mi := u.get_node(path) as MeshInstance3D
-		mi.mesh = _mesh(Marshalls.base64_to_raw(bl[key]))
+		mi.mesh = MeshIO.bl(Marshalls.base64_to_raw(bl[key]))
 		mi.remove_meta("hit_shape")
 		return mi
 	put.call(data.pel, "pel")
@@ -54,29 +54,3 @@ func _make(name: String) -> void:
 	ResourceSaver.save(ps, "res://data/drafts/%s.scn" % name, ResourceSaver.FLAG_COMPRESS)
 	print("草模 ", name)
 	u.free()
-
-## *_bl.js 裡的一個模型（int16 位置、int8 法線、四個位元組的資訊、uint16 索引）→ 遊戲的網格；轉法和 tools/bake.mjs 的 convBL 一樣
-func _mesh(b: PackedByteArray) -> ArrayMesh:
-	var nv := b.decode_u32(0)
-	var ni := b.decode_u32(4)
-	var at := 8 + nv * 13
-	at += at % 2
-	var pos := PackedVector3Array()
-	var nor := PackedVector3Array()
-	var idx := PackedInt32Array()
-	for i in nv:
-		pos.append(Vector3(b.decode_s16(8 + i * 6), b.decode_s16(10 + i * 6), b.decode_s16(12 + i * 6)) / 4000.0)
-		var q := 8 + nv * 6 + i * 3
-		nor.append(Vector3(b.decode_s8(q), b.decode_s8(q + 1), b.decode_s8(q + 2)) / 127.0)
-	for i in range(0, ni, 3):
-		for k: int in [0, 2, 1]:
-			idx.append(b.decode_u16(at + (i + k) * 2))
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = pos
-	a[Mesh.ARRAY_NORMAL] = nor
-	a[Mesh.ARRAY_CUSTOM0] = MeshIO.info(b.slice(8 + nv * 9, 8 + nv * 13))
-	a[Mesh.ARRAY_INDEX] = idx
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, MeshIO.FMT)
-	return m
