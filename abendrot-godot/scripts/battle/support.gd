@@ -20,23 +20,19 @@ const ALTITUDE := 32.0           # 比附近的地勢高多少（battle/flight_l
 const BOMB := {"count": 5, "gap": 0.22, "speed": 22.0, "fall": 22.0}      # 一次幾顆、隔幾秒一顆、離機後往前每秒幾公尺、往下加速
 const CHUTE := Vector3(0, 1.76, 0)    # 降落傘的吊繩收在箱子頂上哪裡
 const UNFURL := 0.9              # 降落傘幾秒張開：剛離機時是收著的，張開前掉得快，才不會撞上機尾
-const BAY := Vector3(0, -1.1, 0.1)     # 炸彈從彈艙哪裡掉出來（前彈艙的中間）
+const OPEN := 1.4                # 到投彈點之前幾秒開始開彈艙門
 const DOOR := Vector3(3.0, -1.2, -6.5)      # 補給托盤從左後方的貨艙門推出去：艙門中心在 (1.07, 1.25, -6.5)，托盤有三公尺寬，放在門外側
 const OUTSIDE := 80.0            # 從地圖南緣外幾公尺飛進來
 
-class Flight:
-	var kind := ""
-	var node: Node3D
+class Flight extends SupportPlane:
 	var target := Vector3.ZERO
 	var dir := Vector3.ZERO
-	var hp := 0.0
-	var max_hp := 0.0
 	var done := false
 	var cell := ""
 	var bombs := 0
 	var bomb_tick := 0.0
 	var climb := 0.0               # 現在每秒爬升幾公尺
-	var discs: Array[Node3D] = []  # 轉起來的螺旋槳
+	var open := 0.0                # 彈艙門開多少
 
 var battle: Node
 var combat: Combat
@@ -135,25 +131,6 @@ static func skins() -> Array[ShaderMaterial]:
 	skin.shader = Gfx.UNIT_SHADER
 	return [skin, Gfx.ident_material(Gfx.next_obj(), 0.0)]
 
-## 飛在天上的一架：每個部位各自一個模型（被打下來會散開），螺旋槳換成轉起來的樣子。discs 收那幾片會轉的
-static func craft(kit: String, discs: Array[Node3D]) -> Node3D:
-	var node := Node3D.new()
-	var skin := skins()
-	var parts := Allies.build(kit, node, skin[0], skin[1])
-	var whirl := Allies.whirling(kit)
-	for key: String in parts:
-		if key.begins_with("prop"):
-			var hub: MeshInstance3D = parts[key]
-			hub.mesh = whirl[0]
-			(hub.get_node("Ident") as MeshInstance3D).mesh = whirl[0]
-			var disc := MeshInstance3D.new()
-			disc.mesh = whirl[1]
-			disc.layers = Gfx.LAYER_COLOR
-			disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			hub.add_child(disc)
-			discs.append(disc)
-	return node
-
 ## 一枚 500 磅炸彈
 static func bomb() -> MeshInstance3D:
 	return _loose("marauder_bomb")
@@ -187,7 +164,7 @@ func send(kind: String, col: int, row: int) -> bool:
 			return false
 	left[kind] = int(left[kind]) - 1
 	var k: Dictionary = KINDS[kind]
-	var f := Flight.new()
+	var f := Flight.new(str(k.kit), str(k.plane), float(k.hp))
 	f.kind = kind
 	f.cell = cell_name(col, row)
 	f.target = target
@@ -195,10 +172,7 @@ func send(kind: String, col: int, row: int) -> bool:
 	var dz: Dictionary = battle.map.drop_zone(Game.drop_zone)
 	var start := Vector3(float(dz.x), ALTITUDE, -MapGeo.half_z - OUTSIDE)      # 從南邊外海進來
 	f.dir = Vector3(f.target.x - start.x, 0, f.target.z - start.z).normalized()
-	f.hp = float(k.hp)
-	f.max_hp = f.hp
 	f.bombs = BOMB.count if kind == "bomb" else 0
-	f.node = craft(str(k.kit), f.discs)
 	f.node.position = start
 	f.node.rotation.y = atan2(f.dir.x, f.dir.z)
 	world.add_child(f.node)
@@ -256,33 +230,39 @@ func _process(dt: float) -> void:
 ## 轟炸機離目標多遠要開始投：炸彈往下掉時還會往前飛，中間那一顆要落在目標上
 func _lead(f: Flight) -> float:
 	var sec := sqrt(2.0 * maxf(1.0, f.node.position.y - 1.5 - f.target.y) / BOMB.fall)
-	return BOMB.speed * sec + (BOMB.count - 1) * 0.5 * BOMB.gap * float(KINDS.bomb.speed)
+	return BOMB.speed * sec + (BOMB.count - 1) * 0.5 * BOMB.gap * float(KINDS.bomb.speed) * f.pace()
+
+## 掉下來了：炸開、散成各部位，不是憑空消失
+func _downed(f: Flight, size: float, speed: float) -> void:
+	fx.boom(f.node.position, size)
+	combat.announced.emit("%s遭防空火力擊落 %s" % [str(KINDS[f.kind].n), f.cell])
+	f.burst(fx, f.node.global_basis.z * speed * 0.5)
+	_flights.erase(f)
 
 func _fly(f: Flight, dt: float) -> void:
 	var k: Dictionary = KINDS[f.kind]
-	f.node.position += f.dir * float(k.speed) * dt
+	var speed := float(k.speed) * f.pace()
+	if f.news != "":
+		combat.announced.emit("%s %s" % [f.news, f.cell])
+		f.news = ""
+	if f.hp <= 0.0:                        # 機身撐不住，在空中炸開
+		_downed(f, 3.2, speed)
+		return
+	f.turn_props(dt)
+	f.smoke(fx, dt, f.node.global_basis.z * speed)
+	Sound.i.engine(f.node.get_instance_id(), "prop", 1.0, speed / 36.0, f.node.position, dt)      # 從頭上飛過去聽得到，運輸機比較沉、偵察機比較尖
+	if f.fall != "":
+		if f.falling(dt, speed, fx):
+			_downed(f, 3.8 if not f.eggs.is_empty() else 2.6, speed * 0.6)
+		return
+	f.node.position += f.dir * speed * dt
 	var at := f.node.position
 	f.climb = FlightLevel.climb(at.y, FlightLevel.ground(at.x, at.z) + ALTITUDE, f.climb, 6.0, 6.0, 1.5, dt)      # 看前後一大片的地勢慢慢爬升、下降，機頭跟著抬
 	f.node.position.y += f.climb * dt
-	f.node.rotation.x = -atan2(f.climb, float(k.speed))
-	for d in f.discs:
-		d.rotation.z += Allies.WHIRL * dt
+	f.node.rotation.x = -atan2(f.climb, speed)
+	f.lean(dt)
 	var p := f.node.position
-	Sound.i.engine(f.node.get_instance_id(), "prop", 1.0, float(k.speed) / 36.0, p, dt)      # 從頭上飛過去聽得到，運輸機比較沉、偵察機比較尖
-	flak.engage(f, p, f.dir * float(k.speed), dt)
-	if f.hp < f.max_hp * 0.65 and randf() < dt * 8.0:
-		fx.smoke(p, 1, 1.6 if f.hp < f.max_hp * 0.35 else 1.0, Color(0.16, 0.15, 0.14), 2.0)
-	if f.hp < f.max_hp * 0.35 and randf() < dt * 6.0:
-		fx.fire(p, 1.0)
-	if f.hp <= 0.0:
-		fx.boom(p, 3.2)
-		combat.announced.emit("%s遭防空火力擊落 %s" % [str(k.n), f.cell])
-		for d in f.discs:
-			d.free()
-		Wreckage.scatter(f.node, fx, f.dir * float(k.speed) * 0.5)      # 解體掉下來，不是憑空消失
-		f.node.queue_free()
-		_flights.erase(f)
-		return
+	flak.engage(f, p, f.dir * speed, dt)
 	var along := (f.target - p).dot(f.dir)
 	if not f.done and along <= (_lead(f) if f.kind == "bomb" else (DOOR.z if f.kind != "recon" else 0.0)):
 		f.done = true
@@ -308,13 +288,18 @@ func _fly(f: Flight, dt: float) -> void:
 		if f.bomb_tick <= 0.0:
 			f.bomb_tick = BOMB.gap
 			var side := Vector3(f.dir.z, 0, -f.dir.x) * (f.bombs - 3) * 3.6      # 離開彈艙後往兩側散開，落地時左右差 6 公尺
-			var egg := bomb()
-			world.add_child(egg)
-			egg.global_transform = Transform3D(Basis(Vector3.UP, f.node.rotation.y), f.node.global_transform * BAY)
+			var egg: MeshInstance3D = f.eggs.pop_front()      # 艙裡掛著的那一枚
+			egg.reparent(world)
 			_bombs.append([egg, f.dir * BOMB.speed + side])
 			f.bombs -= 1
 			if f.bombs == 0:
 				combat.announced.emit("%s已完成 %s" % [str(k.n), f.cell])
+	if f.kind == "bomb":                   # 投彈前才開艙門，投完關起來
+		var ready := along < _lead(f) + OPEN * speed and (f.bombs > 0 or f.bomb_tick > -0.6)
+		if f.done and f.bombs == 0:
+			f.bomb_tick -= dt
+		f.open = move_toward(f.open, 1.0 if ready else 0.0, dt / 0.9)
+		SupportPlane.doors(f.parts, f.open)
 	if along < -260.0:
 		f.node.queue_free()
 		_flights.erase(f)

@@ -28,6 +28,7 @@ var unit: Unit
 var weapons: Array[Weapon] = []
 var _rounds: Array[Dictionary] = []      # 飛行中的彈頭
 var _raise := 0.0                        # 發射架抬起多少（0 放平、1 抬到發射角度）
+var _open := 0.0                         # 彈艙門開了多少
 var _hold := 0.0                         # 剛打完，砲管再停幾秒才放下
 
 func arm(u: Unit) -> void:
@@ -227,12 +228,31 @@ func _gone(r: Dictionary) -> void:
 	if r.get("node") != null and is_instance_valid(r.node):
 		r.node.queue_free()
 
+## 彈艙：快投彈了才開門，投一枚少一枚；投完關門，下一次投彈前又掛滿（和戰場的 battle/support_plane.gd 同一套）
+func _bay(dt: float, firing: bool) -> void:
+	var w := weapons[0]
+	var rack: Array = unit.data.rack
+	var gone := 0
+	if firing and w.left > 0:
+		gone = w.count - w.left
+	elif firing and w.shots > 0 and w.timer > 1.5:
+		gone = rack.size()
+	for i in rack.size():
+		(unit.get_node(rack[i]) as Node3D).visible = i >= gone
+	_open = move_toward(_open, 1.0 if firing and (w.left > 0 or w.timer < 1.4 or w.timer > w.rest - 0.5 and w.shots > 0) else 0.0, dt / 0.9)
+	var of := {}
+	for key: String in ["bayL", "bayR", "bayL2", "bayR2"]:
+		of[key] = unit.find_child(key, true, false)
+	SupportPlane.doors(of, _open)
+
 ## 要先抬起來才打得出去的：火箭框（輓歌）、導彈豎起架（導彈車）、列車砲的砲身。firing＝正在播開火。榴彈砲那種砲塔上的砲管在 book_demo.gd 的 _aim
 func pose(dt: float, firing: bool) -> void:
 	_hold -= dt
 	var bombs := FallingBomb.carried(unit)
 	if bombs:                              # 丟掉了掛架就空著，下一次投彈前才又掛上
 		bombs.visible = not firing or weapons.all(func(w: Weapon) -> bool: return w.kind != "bomb" or w.left == 0 and (w.shots == 0 or w.timer < 1.5))
+	if unit.data.has("rack"):
+		_bay(dt, firing)
 	var frames: Array = unit.data.rkF if unit.data.get("rkF") is Array else []
 	var erector: Variant = unit.data.get("ersG")
 	var gun := unit.parts.get("gun") as Part if Spec.of(unit).get("blast", false) else null

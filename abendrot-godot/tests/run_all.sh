@@ -152,6 +152,7 @@ one_case 觀測車雲梯 foe-moves --case=mast --nocine --at=-30,-600 --grace=0 
 one_case 飛機墜落 foe-moves --case=crash --nocine --at=-30,-700 --grace=0 --raid=geier &
 one_case 裝甲增援 foe-moves --case=reinf --nocine --at=-600,560 --grace=0 --calm --event=reinf &
 wait
+one_case 支援機部位 plane-parts --nocine --at=-400,440 --grace=999 &
 one_case 自爆車名冊 swarm --part=map --nocine --grace=999 --calm &
 one_case 自爆車衝來 swarm --part=rush --nocine --at=-400,440 --grace=0 &
 one_case 自爆車一台一台爆 swarm --part=chain --nocine --at=-330,60 --grace=99 --calm &

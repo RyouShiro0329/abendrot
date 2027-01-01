@@ -115,8 +115,12 @@ static func _plane(file: String) -> Unit:
 	u.data.airscrews = props
 	match PLANES[file]:
 		"bomb":
-			u.data.loose = true              # 炸彈在彈艙裡，另外一個模型（fx/falling_bomb.gd）
-			u.data.arms = [{"kind": "bomb", "gap": Support.BOMB.gap, "count": Support.BOMB.count, "rest": 5.0, "first": 1.0, "muz": [_muzzle(u, body, Support.BAY)]}]
+			u.data.rack = SupportPlane.RACK.map(func(at: Vector3) -> NodePath:      # 彈艙裡掛著的五枚（fx/falling_bomb.gd）
+				var egg := Support.bomb()
+				body.add_child(egg)
+				egg.position = at
+				return u.get_path_to(egg))
+			u.data.arms = [{"kind": "bomb", "gap": Support.BOMB.gap, "count": Support.BOMB.count, "rest": 5.0, "first": 1.0, "muz": SupportPlane.RACK.map(func(at: Vector3) -> NodePath: return _muzzle(u, body, at))}]
 		"drop":
 			u.data.arms = [{"kind": "crate", "gap": 6.0, "first": 0.8, "muz": [_muzzle(u, body, Support.DOOR)]}]
 	return u

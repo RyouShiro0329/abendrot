@@ -42,10 +42,10 @@
 | `quad.py` | 四聯裝防空機槍 `q_*`（Godot 版 2026-12-28 起改用 `q151.py`） |
 | `indep.py` | 拆掉共用：坦克專用砲塔與主砲 `t_tur`／`t_gun`／`t_opt`／`t_mg`、榴彈砲測距儀 `a_opt`、送葬者專用車體與腿 `u_*` |
 | `backgun.py` | 敵方背掛榴彈砲 `b_how`、座機背掛曲射砲 `p_how` |
-| `igel.py` | 雜魚刺蝟自爆輪 `z_whl`（輪胎，遊戲內滾動）、`z_hub`（炸藥艙） |
+| `igel.py` | 刺蝟自爆車：車體與裝藥 `z_hub`、左右履帶 `z_whlL`／`z_whlR`、汽油引擎 `z_eng`、感測鏡 `z_eye` |
 | `commander.py` | 指揮型三足指揮機 `c_hull`、`c_ant`（旋轉雷達）、`c_tur`、`c_gun`、腿 `c_up`／`c_lo`／`c_ft` |
 | `hornet.py` | 空中襲擊直升機 `v_hull`、`v_rot`（旋翼軸）、`v_blade`（三葉槳）、`v_tur`、`v_gun`、`v_pod`、`v_fan`（尾推涵道扇） |
-| `walker.py` | 兩足自走砲 `w_hull`、`w_tur`、`w_gun`（三聯砲）、`w_opt`（測距儀）、腿 `w_up`／`w_lo`／`w_ft` |
+| `walker.py` | 兩足自走砲 `w_hull`、`w_eng`（引擎艙）、`w_tur`、`w_feed`（供彈尾艙）、`w_gun`（三聯砲）、`w_opt`／`w_eye`（感測圓頂）、腿 `w_up`／`w_lo`／`w_ft` 左右各一（`L`／`R`） |
 | `drone.py` | 空中雜魚無人機 `d_hull`（機身與導管）、`d_prop`（槳葉，四組共用）、`d_gun` |
 | `bomber.py` | 俯衝轟炸無人機 `b_hull`、`b_wingL`／`b_wingR`（含尾桁）、`b_prop`、`b_bomb` |
 | `spider.py` | 地面雜魚四足爬蟲 `n_body`、`n_tur`、`n_gun`、腿 `n_up`／`n_lo`／`n_ft` |
@@ -58,7 +58,7 @@
 | `longgun.py` | 座機 88 長砲管 `p_c88`（機匣）、`p_b88`（砲管）；手臂種類肩部 `p_shHR`／`p_shHL`（重型臂）、`p_shLR`／`p_shLL`（輕型臂） |
 | `addon.py` | 座機加掛裝甲 `p_adF`（正面）、`p_adSR`／`p_adSL`（兩側） |
 | `scout.py` | 偵察型窺伺者（氣墊偵察艇）`s_hull`、`s_fan`、`s_prop`、`s_tur`、`s_gun`、`s_mast` |
-| `plane.py` | 空投運輸機 `x_plane`、螺旋槳 `x_prop`（1/5 比例建模，`hq.js` 的 `transport()` 放大 5 倍；配色 `PAL.air`） |
+| `plane.py` | （只剩舊網頁版用）空投運輸機 `x_plane`、螺旋槳 `x_prop`（1/5 比例建模，`hq.js` 的 `transport()` 放大 5 倍；配色 `PAL.air`） |
 | `tv.py`、`rb.py`、`th.py` | 第一代飛機翻新（2026-12-28）：報死鳥觀測機 `tv_*`、渡鴉攻擊機 `rb_*`、鬼臉天蛾雙旋翼直升機 `th_*` |
 | `tvp.py`、`thp.py` | 報死鳥、鬼臉天蛾的「試做版本」`tvp_*`、`thp_*`：歸第三代，先只放百科 |
 | `opel.py` | 3.7 公分 FlaK 36 的 Opel 卡車 `op_*`（千斤頂 `op_jack` 獨立，開車時往上收） |

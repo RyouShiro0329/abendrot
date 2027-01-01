@@ -110,6 +110,10 @@ static func _push(mi: MeshInstance3D, from: Vector3, vel: Vector3) -> Vector3:
 	var out := Vector3(c.x - from.x, 0, c.z - from.z).limit_length(1.0)
 	return vel * randf_range(0.6, 1.0) + out * randf_range(1.5, 4.0) + Vector3(randf_range(-1, 1), randf_range(2.0, 4.5), randf_range(-1, 1))
 
+## 只扯下一件（友軍支援機斷翼、斷尾，battle/support_plane.gd）
+static func fling(mi: MeshInstance3D, fx: Fx, from: Vector3, vel: Vector3) -> void:
+	_throw(mi, fx, from, vel, Gfx.next_obj())
+
 ## 同一個零件的另一塊：位置、材質照原本的
 static func copy(mi: MeshInstance3D, mesh: Mesh, obj: int) -> MeshInstance3D:
 	var bit := MeshInstance3D.new()

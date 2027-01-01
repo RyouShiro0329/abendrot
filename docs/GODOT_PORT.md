@@ -721,3 +721,10 @@
   - PaK 40 每打兩發往旁邊挪幾公尺，砲架轉到哪裡卻照基座的位置算（`gunnery.gd` 的 `_gun()`），差的那一點被砲架的左右極限卡住，有些方向就永遠不開火。改成從砲現在的位置算。`tests/gun-turn.gd` 新增「往左、往右挪到底，八個方向都要開得了火」；「有沒有轉過來」也改從砲的位置量。
   - 油庫落石聲：錄音自己越後面越小聲，主體晚一點才砸地的那幾次，音量開到最大也蓋不過前面的零星碎塊，整體早 0.3 秒。`ruin_sound.gd` 把這個衰減補回來（`LIFT`、`WANE`），`FULL` 從 0.35 改 0.5，最大聲與總音量和原本差 3% 以內。油庫用亂數 3～12 各跑一次，偏差從最多 0.33 秒變成 0.17 秒（標準 0.25）；導彈井、彈藥掩體用亂數 3、4 也都通過。
   - 百科第一次翻開一律變線描（第 176 版弄出來的）：換單位時會先叫一次 `_pick_mode("")`，空的被當成線描。改成 `_pick_mode()` 自己認空的＝照介面風格的預設，`tests/book-ally.gd` 有檢查。是畫面比對抓到的，所以「不同」的鏡位每次都要看。
+- **2027-01-01 出擊不用等**（第 178 版，量到的是雲端這台機器：約 10 秒變成約 1.5 秒；手機未量）：
+  - 原本按下出擊才同步算全部東西，最久的是地形網格（五秒多）與碉堡切塊（兩秒）。
+  - 地形：所有地塊共用一張平格子，高低由顯示卡讀高度圖（`shaders/ground_lift.gdshaderinc`）；有坑的地塊與外海還是用 CPU 算好的網格（`terrain.gd` 的 `_carved`）。地塊的外框要自己給（`_bounds`），不然會被提早裁掉。
+  - 選單後面每幀用 6 毫秒分批準備命中外形、碉堡切塊、樹的斷面（`battle/muster.gd`）；沒備完就按，黑幕後加快補完。切塊新舊結果的雜湊相同。檢查 `tests/deploy.gd`。
+- **2027-01-01 刺蝟自爆車**：行為在 `battle/ai/swarm.gd`（數值在檔頭），被打爆與自爆都走 `combat.gd` 的 `detonate()`。隊伍寫在 `tools/map/plan.py` 的 `LATE_MOBILE`；這次是把同樣的六隊直接補進 `assets/maps/brv/map.json`，**沒有重跑 `build_map.py`**（重跑會照 `plan.py` 產生一樣的內容）。路線兩側 7 公尺內要沒有東西，不然第三台以後會卡住。檢查 `tests/swarm.gd`。
+- **2027-01-01 支援機換新**：模型走盟軍那一套（`tools/blender/{mustang,marauder,skytrain}.py` → `tools/import_flora.gd -- allies`，組法在 `world/allies.gd` 的 `KITS`），戰場與百科都從那裡拿；`render/model_kit.gd` 與 `x_*`、`xb_*`、`xr_*`、`xc_*` 退役（舊網頁版還在用，`bl.js` 裡留著，`bake.mjs` 跳過）。飛機被打下來照部位散開，不必事先切塊。各部位的耐久與掉法在 `battle/support_plane.gd`（`SHARE`、`THROUGH` 調耐打程度，`tests/plane-parts.gd` 會量平均要挨多少傷）；彈艙門是 `marauder_bay*` 四片，原點在絞鏈。
+- **2027-01-01 開場照戰場演**：艦砲命中的碉堡走 `fx/bunkers.gd` 真正的坍塌（`naval_blast.gd`、`landing_shells.gd` 呼叫）；敵機到喊警報那一刻才放進畫面（`landing_raid.gd`）。

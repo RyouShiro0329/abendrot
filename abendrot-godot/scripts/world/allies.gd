@@ -19,6 +19,8 @@ const KITS := {
 		["glass", "mustang_glass", "hull", Vector3.ZERO]],     # 美軍 F-6C 偵察機，原點在重心（第 99 號站位），部位分法和噴火相同
 	"marauder": [["hull", "marauder_hull", "", Vector3.ZERO], ["wingL", "marauder_wingL", "hull", Vector3.ZERO], ["wingR", "marauder_wingR", "hull", Vector3.ZERO],
 		["engL", "marauder_engL", "wingL", Vector3.ZERO], ["engR", "marauder_engR", "wingR", Vector3.ZERO], ["tail", "marauder_tail", "hull", Vector3.ZERO], ["tur", "marauder_tur", "hull", Vector3(0, 1.03, -4.68)],
+		["bayL", "marauder_bayL", "hull", Vector3(0.595, -1.005, 0)], ["bayR", "marauder_bayR", "hull", Vector3(-0.595, -1.005, 0)],
+		["bayL2", "marauder_bayL2", "bayL", Vector3(-0.31, -0.12, 0)], ["bayR2", "marauder_bayR2", "bayR", Vector3(0.31, -0.12, 0)],
 		["propL", "marauder_prop", "engL", Vector3(3.33, 0.1, 3.33)], ["propR", "marauder_prop", "engR", Vector3(-3.33, 0.1, 3.33)], ["glass", "marauder_glass", "hull", Vector3.ZERO]],     # 炸彈是另一個檔 marauder_bomb，原點在重心
 	"skytrain": [["hull", "skytrain_hull", "", Vector3.ZERO], ["wingL", "skytrain_wingL", "hull", Vector3.ZERO], ["wingR", "skytrain_wingR", "hull", Vector3.ZERO],
 		["engL", "skytrain_engL", "hull", Vector3.ZERO], ["engR", "skytrain_engR", "hull", Vector3.ZERO], ["tail", "skytrain_tail", "hull", Vector3.ZERO],
@@ -35,7 +37,7 @@ const LIFT := {"sherman": 25.0, "churchill": 20.0}        # 主砲最多抬高�
 ## 主砲最多往下幾度：[離正前方幾度以內, 幾度]。再低砲管會碰到翹起的履帶、引擎蓋或車尾掛的東西
 const DROP := {"sherman": [[180.0, 10.0]], "churchill": [[15.0, 12.0], [40.0, 10.0], [130.0, 12.0], [180.0, 5.0]]}
 const PART := {"hull": "車體", "eng": "引擎", "trkL": "左履帶", "trkR": "右履帶", "tur": "砲塔", "gun": "主砲", "mg": "機槍", "hatch": "車長艙門", "trunk": "涉水筒",
-	"wingL": "左主翼", "wingR": "右主翼", "tail": "機尾", "prop": "螺旋槳", "glass": "座艙罩", "engL": "左發動機", "engR": "右發動機", "propL": "左螺旋槳", "propR": "右螺旋槳",
+	"wingL": "左主翼", "wingR": "右主翼", "tail": "機尾", "prop": "螺旋槳", "glass": "座艙罩", "engL": "左發動機", "engR": "右發動機", "propL": "左螺旋槳", "propR": "右螺旋槳", "bayL": "左彈艙門外片", "bayL2": "左彈艙門內片", "bayR": "右彈艙門外片", "bayR2": "右彈艙門內片",
 	"bagF": "布囊前段", "bagA": "布囊後段", "finL": "左尾翼", "finR": "右尾翼", "finB": "下尾翼", "rig": "吊索", "ballast": "壓載沙包",
 	"balPit": "沙包固定座", "balGas": "氫氣鋼瓶", "balMat": "鋪地帆布與器材"}
 ## 沒有自己上色的地方用的配色（舊版 PAL.air）

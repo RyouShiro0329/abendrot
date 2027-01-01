@@ -1,9 +1,9 @@
-# 美軍轟炸機 B-26B-50-MA Marauder（Blender 腳本），1944 年 6 月 6 日第九航空軍的樣子：長翼型、高尾翼、手刷登陸識別條紋、起落架收起、彈艙門打開。另外附一顆 500 磅炸彈 AN-M64。
+# 美軍轟炸機 B-26B-50-MA Marauder（Blender 腳本），1944 年 6 月 6 日第九航空軍的樣子：長翼型、高尾翼、手刷登陸識別條紋、起落架收起、彈艙門會開關。另外附一顆 500 磅炸彈 AN-M64。
 # 用法：blender --background --python abendrot-godot/tools/blender/marauder.py
 #       godot --headless --path abendrot-godot -s tools/import_flora.gd -- allies
 # data/allies 每次只裝這支腳本自己的模型（不進倉庫），轉檔也只寫這幾個 .res，不會動到別人的。蒙皮工具（soup、plate、shape、Skin…）直接用 spitfire.py 的。
 # 部位：marauder_hull 機身（機鼻框、座艙、彈艙、砲塔座圈、翼根）、wingL／wingR 主翼（含發動機短艙後半、主輪艙）、engL／engR 防火牆以前的發動機與整流罩、tail 機尾（腰部槍位、尾翼、尾槍座）、
-#   tur 背部砲塔（原點在旋轉軸與座圈面，槍口朝 +z；沒有人用的時候實機朝後收，轉 180 度就是）、prop 螺旋槳（左右共用，原點在槳轂）、glass 玻璃（只有機鼻和座艙；砲塔、尾槍座的玻璃跟著那個部位一起掉，所以做在該部位上）、bomb 炸彈（原點在重心）。
+#   tur 背部砲塔（原點在旋轉軸與座圈面，槍口朝 +z；沒有人用的時候實機朝後收，轉 180 度就是）、prop 螺旋槳（左右共用，原點在槳轂）、glass 玻璃（只有機鼻和座艙；砲塔、尾槍座的玻璃跟著那個部位一起掉，所以做在該部位上）、bomb 炸彈（原點在重心）、bayL／bayR／bayL2／bayR2 彈艙門（原點在絞鏈）。
 #   除了 tur、prop、bomb 原點都相同：機身中線、主翼平均弦的前四分之一（離估計的重心很近），y 0＝機身最粗處的中心。tur 放在 TUR_AT，prop 放在 (±PROP_AT)。
 # 尺寸來源：
 #   翼展 71 呎（21.64 公尺）、全長 58 呎 3 吋（17.75 公尺）、翼剖面 NACA 0017-64 → 0010-64（上下對稱）、R-2800-43、11 挺 .50 的位置；B-26B-10 起加長翼展、加高垂直尾翼：https://en.wikipedia.org/wiki/Martin_B-26_Marauder
@@ -91,7 +91,7 @@ def nmid(sd): return lambda s: (sd * NX, ncenter(s))
 def ncenter(s): t, b, w = table(NAC, s); return (t + b) / 2
 
 # ---------- 工具 ----------
-SOLO = ('marauder_tur', 'marauder_prop', 'marauder_glass', 'marauder_bomb')          # 會轉的、透光的：陰影只看自己
+SOLO = ('marauder_tur', 'marauder_prop', 'marauder_glass', 'marauder_bomb', 'marauder_bayL', 'marauder_bayR', 'marauder_bayL2', 'marauder_bayR2')          # 會轉的、透光的：陰影只看自己
 def grime(p):
     """油煙與油漬：排氣管往後拖過短艙側面和翼下、機腹中線的滑油"""
     x, y, s = abs(p.x), p.y, -p.z; k = 1.
@@ -312,7 +312,7 @@ def cockpit(m):
     block(m, (.44, .5, .28), (.62, fy + .25, 3.60), OD, PAINT); block(m, (.38, .6, .22), (-.64, fy + .30, 3.58), rgb(0x33352f), PAINT)
 
 def bay(m):
-    """彈艙：兩面側壁、天花板（上面就是主翼翼梁）、前後隔框、四支掛架（掛鉤空著）、輸油管；門是四片摺門，往外往上摺"""
+    """彈艙：兩面側壁、天花板（上面就是主翼翼梁）、前後隔框、四支掛架（炸彈另外一個模型，遊戲裡掛上去）、輸油管；四片摺門是另外的部位（door）"""
     a, b, w = BAY; g = m.fix = 60; top = .20; c = (0, -.4, -(a + b) / 2); Z = lambda s: -s; lo = lambda s: -wide_y(s, w) + .03
     for sd in (-1, 1):
         n = 4
@@ -330,21 +330,21 @@ def bay(m):
                 block(m, (.045, .05, .24), (sd * .45, y, Z(s)), STEEL_L, STL); block(m, (.05, .09, .07), (sd * .41, y - .02, Z(s)), ENG_BLK, STL); rod(m, (sd * .44, y - .03, Z(s - .09)), (sd * .33, y - .06, Z(s - .09)), .013, STEEL_L, n=3)
     block(m, (.10, .07, b - a - .06), (0, .02, Z((a + b) / 2)), ALLOY, STL)
     for i in range(3): block(m, (.16, .05, .05), (0, -.03, Z(a + .6 + i * 1.15)), STEEL, STL)
-    # 門：每邊兩片，絞鏈在彈艙邊，靠近中線的那片往外摺貼在外面那片上
-    L = (b - a) / 2
     for sd in (-1, 1):
-        for i in range(2):
-            s0, s1 = a + L * i + .012, a + L * (i + 1) - .012; P = []
-            for s in (s0, s1):
-                y = wide_y(s, w); h = V((sd * (w + .015), -y - .005, Z(s))); k = h + V((sd * .15, -.30, 0)); e = k + V((sd * .145, .245, 0)); P.append((h, k, e))
-            (h0, k0, e0), (h1, k1, e1) = P; m.fix = 62; out = [GRAY, mul(GRAY, .93), mul(GRAY, 1.05)][i]
-            for q, face_ in (((h0, h1, k1, k0), -sd), ((k0, k1, e1, e0), sd)):
-                q = list(q); nn = (q[1] - q[0]).cross(q[2] - q[0]).normalized()
-                if nn.x * face_ < 0: q = q[::-1]; nn = -nn
-                slab(m, q, .022, mul(CHROME, 1.02), 62); slab(m, [p - nn * .024 for p in q], .006, out, 62)          # 內面是底漆，外面是灰漆
-                for t in (.08, .36, .64, .92): p = (q[0].lerp(q[1], t) + q[3].lerp(q[2], t)) / 2; d = (q[3] - q[0]) if abs((q[1] - q[0]).z) > .5 else (q[1] - q[0]); d = d.normalized(); rod(m, p - d * .12 + nn * .012, p + d * .12 + nn * .012, .014, mul(CHROME, 1.2), n=3)
-            m.fix = 63; s = (s0 + s1) / 2; y = wide_y(s, w); rod(m, (sd * (w - .05), -.55, Z(s)), (sd * (w + .11), -y - .20, Z(s)), .018, STEEL_L, STL, 5)          # 開門的致動桿
-            rod(m, (sd * (w + .012), -wide_y(s0, w) - .004, Z(s0)), (sd * (w + .012), -wide_y(s1, w) - .004, Z(s1)), .016, STEEL, n=4)
+        for s in (a + (b - a) * .25, a + (b - a) * .75): m.fix = 63; rod(m, (sd * (w - .05), -.55, Z(s)), (sd * (w - .03), -wide_y(s, w) + .05, Z(s)), .018, STEEL_L, STL, 5)          # 開門的致動桿（收在艙裡）
+# 彈艙門：每邊兩片摺門，照關著的樣子做，原點在絞鏈上。遊戲裡轉：bayL／bayR 外片繞彈艙邊的絞鏈往外翻，bayL2／bayR2 內片往外摺貼在外片上（battle/support_plane.gd 的 doors）
+BAY_H, BAY_K = (.595, -1.005), (.285, -1.125)                    # 彈艙邊的絞鏈、兩片中間的絞鏈（離中線、高度）
+def door(name, sd, inner):
+    m = Part(name); a, b, w = BAY; L = (b - a) / 2; ox, oy = BAY_K if inner else BAY_H
+    ends = (BAY_K, (.006, -1.172)) if inner else (BAY_H, BAY_K)
+    for i in range(2):
+        s0, s1 = a + L * i + .012, a + L * (i + 1) - .012; out = [GRAY, mul(GRAY, .93), mul(GRAY, 1.05)][(i + inner) % 3]; P = [V((sd * (x - ox), y - oy, -s)) for s in (s0, s1) for x, y in ends]
+        q = [P[0], P[1], P[3], P[2]]; nn = (q[1] - q[0]).cross(q[2] - q[0]).normalized()
+        if nn.y < 0: q = q[::-1]; nn = -nn                          # nn 朝艙裡
+        slab(m, [p + nn * .004 for p in q], .020, mul(CHROME, 1.02), 62); slab(m, [p - nn * .016 for p in q], .006, out, 62)          # 內面是底漆，外面是灰漆
+        for t in (.1, .37, .63, .9): c = (P[0].lerp(P[2], t), P[1].lerp(P[3], t)); rod(m, c[0].lerp(c[1], .12) + nn * .03, c[0].lerp(c[1], .88) + nn * .03, .014, mul(CHROME, 1.2), n=3)
+        m.fix = 63; rod(m, P[0] + nn * .004, P[2] + nn * .004, .016, STEEL, n=4)
+    return m
 def wide_y(s, w):
     """機身底在離中線 w 的地方有多低（正值）"""
     r = ring(s)[:10]
@@ -684,7 +684,7 @@ def bomb():
     return m
 
 if __name__ == '__main__':
-    makers = {'hull': hull, 'glass': glass, 'wingL': lambda: wing('marauder_wingL', 1), 'wingR': lambda: wing('marauder_wingR', -1), 'engL': lambda: engine('marauder_engL', 1), 'engR': lambda: engine('marauder_engR', -1), 'tail': tail, 'tur': turret, 'prop': prop, 'bomb': bomb}
+    makers = {'hull': hull, 'glass': glass, 'wingL': lambda: wing('marauder_wingL', 1), 'wingR': lambda: wing('marauder_wingR', -1), 'engL': lambda: engine('marauder_engL', 1), 'engR': lambda: engine('marauder_engR', -1), 'tail': tail, 'tur': turret, 'prop': prop, 'bomb': bomb, 'bayL': lambda: door('marauder_bayL', 1, False), 'bayR': lambda: door('marauder_bayR', -1, False), 'bayL2': lambda: door('marauder_bayL2', 1, True), 'bayR2': lambda: door('marauder_bayR2', -1, True)}
     only = sys.argv[sys.argv.index('--') + 1].split(',') if '--' in sys.argv else list(makers)          # 改一件的時候只做那一件（陰影會缺鄰居，交件前要整批重做）
     models = [makers[k]() for k in only]
     for m in models:
