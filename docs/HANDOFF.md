@@ -3,7 +3,7 @@
 這份只寫現況，固定 5 段。每次更新是**改寫**這 5 段，不往後加；每版的經過寫在 `docs/VERSIONS.md` 和 `更新說明.txt`。寫法規則在 `docs/RULES.md` 第七節。
 
 ## 1. 目前版本
-- 版本：v0.184.0（Godot 版，2027-01-02）。版本號＝100＋GitHub Actions「Android APK」的打包次數，自動產生，不用手改；這一版的內容見 `更新說明.txt` 最上面一段
+- 版本：v0.185.0（Godot 版，2027-01-02）。版本號＝100＋GitHub Actions「Android APK」的打包次數，自動產生，不用手改；這一版的內容見 `更新說明.txt` 最上面一段
 - Godot 版（現在開發的）：網頁版停止維護（主人 2027-01-02：太重，不適合在網頁上玩），停在第 183 版 https://ryoushiro0329.github.io/abendrot/abendrot-godot/web/ ；Android APK 與 Windows 版在倉庫的 Releases，合併到 `main` 就自動打包
 - 舊網頁版（three.js，連線合作只有這版有）：https://ryoushiro0329.github.io/abendrot/abendrot-game/ （GitHub Pages，主人 2026-12-18 把倉庫改公開；Pages 的分支要設成 `main`）
 - 試玩（Claude 作品，前一版 v0.78.0）：https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU
@@ -18,7 +18,7 @@
 - **D-012（車體裝甲用各自的值，主人 2026-12-23 同意）**：敵方車體正面＝單位資料裡的裝甲值，側面六成、頂面四成、背面三成五（`abendrot-godot/scripts/battle/combat.gd` 的 `own_armor`）。取代沿襲舊版的通用表（一律 75／45／25／30）。主人還沒實際打過，難度若不對（尤其虎式正面只剩 15° 穿得過）再調比例；`--oldarmor` 可切回比較。
 
 ## 4. 待辦
-- **T-046（開火鍵設定與裝彈鍵）**：做好了，規則見 `docs/DESIGN.md`「開火鍵與裝彈鍵」。還沒部署，等主人同意；之後其他主砲也要改彈夾制（主人 2027-01-02）。
+- **T-046（開火鍵設定與裝彈鍵）**：做好了，規則見 `docs/DESIGN.md`「開火鍵與裝彈鍵」。第 185 版部署，待主人實機驗收；之後其他主砲也要改彈夾制（主人 2027-01-02）。
 - **T-047（`main` 的合併鎖）**：檢查流程 `.github/workflows/gate.yml` 已上線，等主人到 GitHub 設定把「可以合併」設成必要檢查才真的鎖住。
 - **T-040（電腦版操作：滑鼠直接轉視角、左右鍵左右手、按鍵地圖、第一次開音量 50%）**：第 181 版上線，待主人的朋友實機驗收。規則見 `docs/DESIGN.md`「操作（電腦）」。要試的：靈敏度「中」合不合適、音量夠不夠小。
 - **T-032（雲端存檔自動同步）**：第 179 版上線，待主人實機驗收（手機登入 Google 後，換一台或用網頁版看進度會不會自己接上）。規則見 `docs/DESIGN.md`「雲端存檔」，做法見 `docs/GODOT_PORT.md` 最後一條。
