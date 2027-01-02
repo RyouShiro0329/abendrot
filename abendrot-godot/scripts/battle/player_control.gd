@@ -894,7 +894,7 @@ func back_progress() -> float:
 	_back_total = maxf(_back_total, left)
 	return 1.0 - left / _back_total
 
-## 背部：飛彈一輪 4 發會追蹤鎖定的部位；曲射砲打到瞄準點；彈藥背包停下來按一下，不動 3 秒就會完成，彈藥全滿時不會用掉（維修背包只是多帶備件，見 battle/repair.gd）
+## 背部：飛彈一輪 4 發會追蹤鎖定的部位；曲射砲打到瞄準點；彈藥背包按一下，3 秒補完，邊走邊補也可以（主人 2027-01-02：「裝其他的不用停下來吧」），彈藥全滿時不會用掉（維修背包只是多帶備件，見 battle/repair.gd）
 func _back(aim: Vector3, dt: float) -> void:
 	back_cooldown -= dt
 	var want := _back_want and not demolition.working
@@ -912,13 +912,8 @@ func _back(aim: Vector3, dt: float) -> void:
 				combat.noted.emit(unit.pos + Vector3(0, 4, 0), "彈藥是滿的", "g")
 				return
 			back_charge = 3.0 * (0.75 if mod.sup == "tools" else 1.0) * float(Repair.RELOAD[repair.back_level()])
-			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "補彈中，別移動", "y")
+			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "補彈中", "y")
 		if back_charge > 0.0:
-			if unit.vel.length() > 1.2:
-				back_charge = 0.0
-				back_cooldown = 0.6
-				combat.noted.emit(unit.pos + Vector3(0, 4, 0), "中斷", "r")
-				return
 			back_charge -= dt
 			if back_charge <= 0.0:
 				back_cooldown = 0.6

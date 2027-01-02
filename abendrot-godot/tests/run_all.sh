@@ -212,7 +212,7 @@ one_case 各國主砲85 t025 --mod=armR:c85z,amR:heavy --nocine --at=-440,360 --
 one_case 各國主砲75長 t025 --mod=armR:c75p --nocine --at=-440,360 --grace=999 --calm --nofoes
 one_case 聲音 sound --nocine --at=60,760 --grace=999 --allopt
 one_case 開火鍵與裝彈鍵 fire-keys --mod=armR:c17p,armL:can --nocine --at=-440,360 --grace=999 --calm --nofoes
-one_case 開火鍵與裝彈鍵轉輪 fire-keys --mod=armR:sct,armL:gat --nocine --at=-440,360 --grace=999 --calm --nofoes
+one_case 開火鍵與裝彈鍵轉輪 fire-keys --mod=armR:sct,armL:gat,back:amm --nocine --at=-440,360 --grace=999 --calm --nofoes
 one_case 按鍵配置編輯 layout-edit --nocine --editlayout
 one_case 目標失去戰力 foe-down --nocine --at=-400,400 --grace=999 --calm --allopt
 one_case 打掉的是什麼 kill-text --nocine --at=-400,400 --grace=999 --calm --allopt

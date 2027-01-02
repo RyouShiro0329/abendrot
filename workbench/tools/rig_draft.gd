@@ -40,7 +40,7 @@ static func build(k: String, dir: String) -> Unit:
 			m.mesh = null
 	return u
 
-## 乙：敵人掘墓者的底盤、四條腿、裝甲板、砲塔照用，只換砲、塗裝和擋到砲塔轉動的東西（車頂零件、引擎）
+## 乙：敵人掘墓者的底盤、四條腿、裝甲板照用，擋到砲塔轉動的車頂零件和引擎改矮；砲塔是自己設計的 21 公分砲座
 static func _quad(dir: String) -> Unit:
 	var u: Unit = load("res://assets/units/totengraeber_ausf_a.scn").instantiate()
 	u.data.flag = 0
@@ -54,14 +54,13 @@ static func _quad(dir: String) -> Unit:
 	_by(u, "e_eng").mesh = load("%s/rgq_eng.res" % dir)
 	var gun := _by(u, "gun")
 	gun.mesh = load("%s/rgb_gun.res" % dir)
-	var tur := u.get_node(u.data.tur) as Node3D
-	tur.position.y += 0.13
-	for a: Array in [[tur, "rgq_top", "tur"], [gun, "rgb_brl", "gun"]]:
-		var mi := MeshInstance3D.new()
-		mi.name = a[1]
-		mi.mesh = load("%s/%s.res" % [dir, a[1]])
-		mi.set_meta("part", a[2])
-		(a[0] as Node).add_child(mi)
+	_by(u, "tur").mesh = load("%s/rgq_tur.res" % dir)
+	(u.get_node(u.data.arm) as Node3D).position = Vector3(0, 0.90, 0.20)
+	var brl := MeshInstance3D.new()
+	brl.name = "rgb_brl"
+	brl.mesh = load("%s/rgb_brl.res" % dir)
+	brl.set_meta("part", "gun")
+	gun.add_child(brl)
 	return u
 
 static func _res(m: MeshInstance3D) -> String:

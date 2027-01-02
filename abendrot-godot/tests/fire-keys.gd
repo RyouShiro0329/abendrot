@@ -25,6 +25,8 @@ func cases() -> void:
 		await _release()
 	else:
 		await _drum()
+	if pilot.back == "amm":
+		await _pack()
 	await _keyboard()
 
 func _finger(name: String, down: bool) -> void:
@@ -206,6 +208,24 @@ func _drum() -> void:
 	await _tap("armL")
 	await seconds(0.6)
 	say(l.ammo < was, "機砲點一下打一小段", "%d 發" % (was - l.ammo))
+
+## 彈藥背包邊走邊補（主人 2027-01-02：「裝其他的不用停下來吧」）
+func _pack() -> void:
+	r.ammo = 5
+	l.ammo = 50
+	var packs := pilot.back_ammo
+	var from := unit_pos()
+	c.stick = Vector2(0, -1)
+	await seconds(1.0)
+	await _tap("back")
+	await seconds(1.5)
+	say(pilot.back_charge > 0.0 and pilot.unit.vel.length() > 1.2, "邊走邊按補彈，不會中斷", "速度 %.1f，還剩 %.1f 秒" % [pilot.unit.vel.length(), pilot.back_charge])
+	await seconds(2.5)
+	c.stick = Vector2.ZERO
+	say(r.ammo > 5 and l.ammo > 50 and pilot.back_ammo == packs - 1, "走著補完，兩手都滿，用掉一份", "右 %d、左 %d、剩 %d 份，走了 %.0f 公尺" % [r.ammo, l.ammo, pilot.back_ammo, from.distance_to(unit_pos())])
+
+func unit_pos() -> Vector3:
+	return pilot.unit.pos
 
 func _keyboard() -> void:
 	say(Keymap.current().ab_reload == [KEY_R] and Keymap.current().ab_shell == [KEY_2], "電腦：R 裝彈、2 換彈種", "")
