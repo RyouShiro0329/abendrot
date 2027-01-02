@@ -1,0 +1,50 @@
+# 合併到 main 之前的檢查（主人 2027-01-02 同意：沒過就不能合併；只改文件不用跑測試）。main 的鎖看的是「可以合併」這一項。
+# tools/release/need_tests.py 照實際改到的檔案決定：只改文件直接放行，其他跑整套（tests.yml）。
+# 同一份內容用 [整套檢查] 測過、之後只多改文件的，沿用那次結果不重跑。
+# 一定要獨立成一支、只由 PR 觸發：和 tests.yml 放一起的話，推送時會多出一個「略過」的「可以合併」，GitHub 把略過當成通過，鎖就沒用了。
+name: 合併檢查
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  decide:
+    name: 要不要跑整套
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.d.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.event.pull_request.head.sha }}', fetch-depth: 0, filter: 'blob:none'}
+      - id: d
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          TESTED=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs" -f branch="$BRANCH" -f status=success -f per_page=20 --jq '.workflow_runs[].head_sha' | tr '\n' ' ')
+          export TESTED
+          python3 tools/release/need_tests.py origin/main HEAD | tee -a "$GITHUB_STEP_SUMMARY" /tmp/d.txt
+          tail -1 /tmp/d.txt >> "$GITHUB_OUTPUT"
+  tests:
+    name: 整套
+    needs: decide
+    if: needs.decide.outputs.full == 'true'
+    uses: ./.github/workflows/tests.yml
+  gate:
+    name: 可以合併
+    needs: [decide, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "判斷：${{ needs.decide.result }}　要跑整套：${{ needs.decide.outputs.full }}　整套：${{ needs.tests.result }}"
+          [ "${{ needs.decide.result }}" = success ] || exit 1
+          [ "${{ needs.decide.outputs.full }}" = false ] || [ "${{ needs.tests.result }}" = success ]

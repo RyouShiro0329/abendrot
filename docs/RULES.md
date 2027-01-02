@@ -68,11 +68,11 @@
 5. 回報主人。
 
 上面第 2、4 點是舊網頁版的做法。**Godot 版照下面的順序**（在倉庫根目錄執行，腳本在 `tools/release/`，用法寫在各檔開頭）：
-1. `sh abendrot-godot/tests/run_all.sh` 整套跑完、全部通過才往下做（約 30～65 分鐘，放背景）。跑的時候不改 `abendrot-godot/` 裡的檔案。網頁版停止維護（主人 2027-01-02），不匯出、不測、不部署，`abendrot-godot/web/` 停在第 183 版。
+1. 整套測試交給 GitHub 跑（推送的最後一筆提交訊息寫 `[整套檢查]`，約 9 分鐘），15 台全部通過才往下做。只改文件或工作台不用跑，由 `tools/release/need_tests.py` 判斷。網頁版停止維護（主人 2027-01-02），不匯出、不測、不部署，`abendrot-godot/web/` 停在第 183 版。
 2. 主人在對話裡同意過部署才繼續。`SHELL` 要加一（得重裝 APK）時先告訴主人。
 3. `python3 tools/release/notes.py 說明檔 "VERSIONS 那一格"`：寫好三份紀錄，版本號自動查。
-4. `sh tools/release/ship.sh 提交訊息檔 PR內文檔`：提交、開 PR、合併、把開發分支對齊 `main`。
-5. `sh tools/release/check.sh main的提交編號`（背景）：等三個自動流程跑完，核對 APK、更新包、Windows 版都是這一版。
+4. `sh tools/release/ship.sh 提交訊息檔 PR內文檔`：提交、開 PR、等「可以合併」打勾、合併、把開發分支對齊 `main`（放背景；整套測過之後只加紀錄的話約一分鐘）。
+5. `sh tools/release/check.sh main的提交編號`（背景）：等手機版、電腦版兩個打包流程跑完，核對 APK、更新包、Windows 版都是這一版。
 6. 用推播提醒主人，並把 `docs/VERSIONS.md` 那一行的「見 main」補成 `main` 的提交編號（下次提交一起帶上）。
 
 ## 六、回報給主人的格式
