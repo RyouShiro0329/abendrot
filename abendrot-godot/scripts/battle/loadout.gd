@@ -13,7 +13,7 @@ const DEFAULT := {"armR": "can", "amR": "std", "armL": "gat", "amL": "std", "bac
 
 ## 選項（照舊版整備畫面的順序）：欄位、名稱、［代號, 顯示名稱］…
 const GROUPS := [
-	["armR", "右臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["c17p", "17 磅砲(4發)"], ["c85z", "85mm(6發)"], ["c75p", "7.5cm L/70(6發)"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"], ["sct", "霰彈砲"], ["flm", "噴火器"], ["pil", "打樁機"]]],
+	["armR", "右臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["c17p", "17 磅砲（4 發）"], ["c85z", "85mm（6 發）"], ["c75p", "7.5cm L/70（6 發）"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"], ["sct", "霰彈砲"], ["flm", "噴火器"], ["pil", "打樁機"]]],
 	["amR", "右臂", [["std", "標準臂"], ["heavy", "重型臂"], ["lite", "輕型臂"]]],
 	["armL", "左臂武器", [["can", "75 短砲管"], ["c88", "88 長砲管"], ["gat", "旋轉機砲"], ["rkt", "火箭莢艙"], ["sct", "霰彈砲"], ["flm", "噴火器"], ["pil", "打樁機"]]],
 	["amL", "左臂", [["std", "標準臂"], ["heavy", "重型臂"], ["lite", "輕型臂"]]],
@@ -118,6 +118,7 @@ func capacity(weapon: String) -> int:
 		"can": return maxi(8, roundi(((66 if Progress.has("f4") else 60) + int(extra[0])) * float(k.ammo)))
 		"c88": return maxi(6, roundi(((24 if Progress.has("f4") else 20) + int(extra[1])) * float(k.ammo)))
 		"gat": return roundi((2000 if Progress.has("s1") else 1500) * float(k.gat) * float(k.ammo)) + (300 if mod.sup == "belt" else 0)
+		"c17p", "c85z", "c75p": return maxi(6, roundi((int(AMMO[weapon]) + (4 if Progress.has("f4") else 0) + int(extra[1])) * float(k.ammo)))
 	return int(AMMO.get(weapon, 0))
 
 func _ammo_weight(w: String) -> float:

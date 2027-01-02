@@ -563,7 +563,6 @@ func _fire_keys() -> void:
 			if sl.loader.is_refilling():
 				label = "補彈中"
 				count = "%d 秒" % ceili(sl.loader.refill_left())
-				ready = clampf(1.0 - sl.loader.refill_left() / maxf(sl.loader.clip_cd, 0.5), 0.0, 1.0)
 			else:
 				count = "%d／%d" % [sl.loader.clip, maxi(0, sl.ammo - sl.loader.clip)]
 		elif sl.kind == "sct":                  # 轉輪裡幾發／還有幾發

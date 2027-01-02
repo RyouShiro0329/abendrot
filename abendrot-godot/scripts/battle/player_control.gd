@@ -129,11 +129,8 @@ func setup() -> void:
 		s.side = -1.0 if s.arm == "R" else 1.0
 		s.heavy = bool(stats.arm_heavy[s.arm])
 		if s.t025 != "" and Arsenal.T025.has(s.t025):
-			s.loader = T025Loader.fit(unit, unit.get_node_or_null(unit.data.arm))
-			s.ammo = int(Loadout.AMMO.get(s.t025, 24))
-			s.shells = {"ap": s.ammo, "he": 0, "apds": 0}
-		else:
-			_fill(s)
+			s.loader = T025Loader.fit(unit)
+		_fill(s)
 		slots.append(s)
 	for k in ["ap", "he", "apds"]:
 		if shells_left(k) > 0:
@@ -201,8 +198,16 @@ func cannon_stat(s: Slot) -> Dictionary:
 		"he": float(sh.get("he", 0.0)) * float(kf.heD),
 		"he_radius": (3.9 if Progress.has("fB") else Arsenal.HE_RADIUS) * float(kf.heR)}
 
+## 這件武器載滿是多少。各國主砲（T-025）只帶穿甲彈，載彈量看那一門，不照 75 短砲的配彈
+func full_load(s: Slot) -> Dictionary:
+	return {"ap": loadout.capacity(s.t025), "he": 0, "apds": 0} if s.loader else loadout.ammo_for(s.kind, s.long)
+
+## 這一門現在打哪一種彈：T-025 的砲只有穿甲彈，左手的主砲換彈種不影響它
+func loaded(s: Slot) -> String:
+	return "ap" if s.loader else shell
+
 func _fill(s: Slot) -> void:
-	var a := loadout.ammo_for(s.kind, s.long)
+	var a := full_load(s)
 	if s.kind == "can":
 		s.shells = a
 		s.ammo = int(a.ap) + int(a.he) + int(a.apds)
@@ -219,11 +224,11 @@ static func holds(kind: String) -> bool:
 static func direct(kind: String) -> bool:
 	return kind == "can" or kind == "gat" or kind == "sct"
 
-## 所有主砲合計，這個彈種還剩幾發
+## 能換彈種的主砲合計，這個彈種還剩幾發（T-025 的砲只有自己的穿甲彈，不算進來）
 func shells_left(kind: String) -> int:
 	var n := 0
 	for s in slots:
-		if s.kind == "can" and s.part and s.part.alive:
+		if s.kind == "can" and s.loader == null and s.part and s.part.alive:
 			n += int(s.shells.get(kind, 0))
 	return n
 
@@ -235,7 +240,7 @@ func cycle_shell() -> void:
 		if shells_left(k) > 0:
 			shell = k
 			for s in slots:                # 退掉膛裡的、換上新的：要重新裝填
-				if s.kind == "can":
+				if s.kind == "can" and s.loader == null:
 					s.reload = reload_time(s)
 					s.cooldown = maxf(s.cooldown, s.reload)
 			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "換裝 " + str(Arsenal.SHELLS[k].name), "y")
@@ -338,7 +343,7 @@ func reload_time(s: Slot = null) -> float:
 		return maxf(0.1, s.reload)
 	if s == null:
 		return float(Arsenal.SHELLS[shell].cd)
-	return float(cannon_stat(s).cd)
+	return s.loader.refill_time() if s.loader and s.loader.is_refilling() else float(cannon_stat(s).cd)
 
 ## 開火的聲響：sec 秒內附近的敵人會被驚動
 func _noise(sec: float) -> void:
@@ -358,7 +363,7 @@ func _smoke() -> void:
 func store_target() -> Variant:
 	for s in slots:
 		if s.arm == carried and s.part and s.part.alive:
-			var full := loadout.ammo_for(s.kind, s.long)
+			var full := full_load(s)
 			var top := int(full.ap) + int(full.he) + int(full.apds) if s.kind == "can" else int(full.n)
 			if s.ammo < top:
 				return s
@@ -388,7 +393,7 @@ func stocked() -> bool:
 		return false
 	for s in slots:
 		if s.part and s.part.alive:
-			var full := loadout.ammo_for(s.kind, s.long)
+			var full := full_load(s)
 			if s.ammo < (int(full.ap) + int(full.he) + int(full.apds) if s.kind == "can" else int(full.n)):
 				return false
 	return not back in ["msl", "how", "mrl"] or back_ammo >= _back_max
@@ -399,7 +404,7 @@ func resupply(share: float) -> void:
 	for s in slots:
 		if s.part == null or not s.part.alive:
 			continue
-		var full := loadout.ammo_for(s.kind, s.long)
+		var full := full_load(s)
 		if s.kind == "can":
 			for kind: String in full:
 				var add := mini(ceili(int(full[kind]) * share), int(full[kind]) - int(s.shells.get(kind, 0)))
@@ -423,7 +428,7 @@ func _salvage() -> void:
 		for s in slots:
 			if s.part == null or not s.part.alive:
 				continue
-			var full := loadout.ammo_for(s.kind, s.long)
+			var full := full_load(s)
 			if s.kind == "can":
 				for i in (2 if s.long else 3) + (1 if Progress.has("a5") else 0):
 					var need := ""                    # 一發一發補，補缺最多的那種
@@ -741,25 +746,20 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	s.recoil *= exp(-dt * 6.0)
 	if s.barrel:
 		s.barrel.position.z = -s.recoil * 0.6
-	if s.loader:
-		s.loader.step(dt, s.ammo)
-		if s.loader.is_refilling():
-			unit.pitch = lerpf(unit.pitch, 0.0, minf(1.0, dt * 4.5))
-			return
-		elif s.loader.clip <= 0 and s.ammo > 0:
-			s.loader.start_refill(s.ammo)
-			return
-	if int(s.shells.get(shell, 0)) <= 0 and shells_left(shell) <= 0:
+	if s.loader and not _load_clip(s, dt):
+		return
+	if s.loader == null and int(s.shells.get(shell, 0)) <= 0 and shells_left(shell) <= 0:
 		cycle_shell()                  # 這種彈打完了，自動換下一種
-	if not (usable(s) and int(s.shells.get(shell, 0)) > 0 and on and s.cooldown <= 0.0 and ready and s.muzzle):
+	var round := loaded(s)
+	if not (usable(s) and int(s.shells.get(round, 0)) > 0 and on and s.cooldown <= 0.0 and ready and s.muzzle):
 		return
 	var st := cannon_stat(s)
 	s.cooldown = float(st.cd)
 	s.want = 0.0
 	s.ammo -= 1
-	s.shells[shell] = int(s.shells[shell]) - 1
+	s.shells[round] = int(s.shells[round]) - 1
 	if s.loader:
-		s.loader.on_fire(s.ammo)
+		s.loader.on_fire(s.ammo, float(st.cd))
 	var m := s.muzzle.global_position
 	s.reload = float(st.cd)
 	shots.fire(unit, m, aim, _spread(s, aim), st.v, st.pen, st.dmg, true, st.he, Arsenal.SHELL_LIFE, st.he_radius, rig.free)
@@ -771,7 +771,26 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	s.recoil = 1.0
 	unit.recoil = 0.9 if s.long else 0.7
 	rig.shake = maxf(rig.shake, 0.36 if s.long else 0.28)
-	_eject(s, Vector3(0.16, 0.16, 0.5), Color(0.85, 0.66, 0.3))
+	if s.loader == null:                   # T-025 的砲等開閂才退殼（_load_clip）
+		_eject(s, Vector3(0.16, 0.16, 0.5), Color(0.85, 0.66, 0.3))
+
+## T-025 的砲每一幀的裝填機構：彈夾打空就停射、右邊的砲自己回平、車尾彈藥艙伸橋補滿。現在能打就回傳 true
+func _load_clip(s: Slot, dt: float) -> bool:
+	if not usable(s):                      # 手臂停擺或修理中：裝填機構停在原地
+		return false
+	if s.loader.clip <= 0 and s.ammo > 0 and not s.loader.is_refilling():
+		s.loader.start_refill(s.ammo)
+	var filling := s.loader.is_refilling()
+	if s.loader.step(dt, s.ammo):
+		_eject(s, Vector3(0.16, 0.16, 0.5), Color(0.85, 0.66, 0.3))
+	if not s.loader.is_refilling():
+		if filling:
+			Sound.i.play("breech", 0.27)
+		return true
+	s.want = 0.0                           # 補彈中按的不算，補完再按
+	s.reload = s.loader.refill_time()      # 準星旁、按鈕上的倒數都看這兩個數字
+	s.cooldown = s.loader.refill_left()
+	return false
 
 func _gatling(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	s.cooldown -= dt

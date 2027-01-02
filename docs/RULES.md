@@ -40,7 +40,8 @@
 - 全域新增函式、常數、CSS id／class 前先 `grep` 防撞名。
 
 ## 四、測試
-- 測試是 `tests/*.mjs`（puppeteer，開 `dev.html` 實際跑遊戲），用法見 `tests/README.md`。
+- **Godot 版整套測試交給 GitHub 分工跑**（主人 2027-01-02：「直接改成分給github試試看」）：推送的最後一筆提交訊息裡寫 `[整套檢查]`，`.github/workflows/tests.yml` 就開 15 台電腦同時跑，約 9 分鐘；15 台全綠才能部署。平常改東西只在本機跑相關的段落。新的戰場檢查照樣加在 `run_all.sh` 的 `sim_moves`，會自動分到某一台。
+- 舊網頁版的測試是 `tests/*.mjs`（puppeteer，開 `dev.html` 實際跑遊戲），用法見 `tests/README.md`。
 - 每次改完至少跑 `regression.mjs`；改到畫面要跑 `phone-layout.mjs` 並親眼看截圖（橫拿 800×360、直拿 360×800 都要看）；改到哪個系統就跑那個系統的測試。
 - **改到 3D 模型（`abendrot-game/*.py` 或 `blender/*.py`）一定要跑懸空零件出廠檢查**：`blender --background --python tests/check-floating.py`（或 `-- 腳本名.py` 聚焦單支），確認無新增懸空／脫離零件，並親眼看截圖（含像素解析度下小底座是否顯空）。
 - **可旋轉砲塔／武器出廠必查（主人 2026-12-27）**：

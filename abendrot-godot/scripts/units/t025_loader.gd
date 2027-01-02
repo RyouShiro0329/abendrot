@@ -22,11 +22,14 @@ var clip_cd := 6.0
 var refill_t := -1.0             # >= 0 表示正在進行大循環補彈
 var small_t := -1.0              # >= 0 表示正在播放小循環動作
 var small_dur := 1.8
+var cased := true                # 這一發的空彈殼退出來了沒
+var slide: GunSlide
 
-static func fit(unit: Unit, arm_node: Node3D) -> T025Loader:
-	if arm_node == null:
-		return null
-	var h := arm_node.get_node_or_null("T025Gun") as Node3D
+const BRIDGE := Vector2(0.2, -0.06)      # 過渡橋收著、伸出時的位置：收著要離開彈夾，砲管才能自由俯仰
+const CASE_OUT := 0.44           # 小循環走到幾成，空彈殼離開砲尾
+
+static func fit(unit: Unit) -> T025Loader:
+	var h := unit.get_node_or_null(str(unit.data.arm) + "/T025Gun") as Node3D
 	if h == null:
 		return null
 	var k := str(h.get_meta("t025_kind", ""))
@@ -52,6 +55,7 @@ static func fit(unit: Unit, arm_node: Node3D) -> T025Loader:
 	l.clip = l.clip_max
 	l.clip_cd = float(spec.clip_cd)
 	l.small_dur = float(spec.cd)
+	l.slide = unit.slide
 	if l.cas:
 		l.cas.visible = false
 	if l.rnd:
@@ -61,44 +65,57 @@ static func fit(unit: Unit, arm_node: Node3D) -> T025Loader:
 func is_refilling() -> bool:
 	return refill_t >= 0.0
 
-func refill_left() -> float:
-	return maxf(0.0, clip_cd - refill_t) if refill_t >= 0.0 else 0.0
+## 補滿一個彈夾要幾秒：裝填改裝、天賦、手臂受損讓每發變快變慢多少，這裡就跟著變多少
+func refill_time() -> float:
+	return clip_cd * small_dur / float(Arsenal.T025[kind].cd)
 
-func on_fire(reserve_left: int) -> void:
+func refill_left() -> float:
+	return maxf(0.0, refill_time() - refill_t) if refill_t >= 0.0 else 0.0
+
+## 打出一發：cd＝這一發的裝填秒數
+func on_fire(reserve_left: int, cd: float) -> void:
+	small_dur = cd
 	clip = maxi(0, clip - 1)
 	small_t = 0.0
-	if clip <= 0 and reserve_left > 0:
-		refill_t = 0.0
+	cased = false
+	if clip <= 0:
+		start_refill(reserve_left)
 
 func start_refill(reserve_left: int) -> void:
 	if refill_t < 0.0 and clip < clip_max and reserve_left > 0:
 		refill_t = 0.0
 
-func step(dt: float, reserve_left: int) -> void:
+## 每幀推進。回傳 true＝這一幀空彈殼剛退出來（掉到地上的那一顆由 player_control.gd 拋）
+func step(dt: float, reserve_left: int) -> bool:
 	# 1. 大循環：打空鎖射、回平、伸出肩部過渡橋補滿彈夾、收橋
+	var u := 0.0
 	if refill_t >= 0.0:
 		refill_t += dt
-		var u := clampf(refill_t / maxf(clip_cd, 0.5), 0.0, 1.0)
-		var ext := smoothstep(0.18, 0.34, u) - smoothstep(0.76, 0.94, u)
-		if is_instance_valid(bridge):
-			bridge.position.x = -0.26 * ext
-		if refill_t >= clip_cd:
+		u = refill_t / refill_time()
+		if u >= 1.0:
 			refill_t = -1.0
-			clip = mini(clip_max, maxi(0, reserve_left))
-			if is_instance_valid(bridge):
-				bridge.position.x = 0.0
-	else:
-		if is_instance_valid(bridge):
-			bridge.position.x = 0.0
+			clip = mini(clip_max, reserve_left)
+			u = 0.0
+	if slide:                        # 只有右邊的砲回平，左手的武器照樣瞄準
+		slide.level[-1] = smoothstep(0.0, 0.16, u) - smoothstep(0.88, 1.0, u)
+	if is_instance_valid(bridge):
+		bridge.position.x = lerpf(BRIDGE.x, BRIDGE.y, smoothstep(0.18, 0.34, u) - smoothstep(0.70, 0.86, u))
 
 	# 2. 小循環：開閂退殼 → 轉運補彈 → 推彈入膛 → 閉鎖
-	if small_t >= 0.0:
-		small_t += dt
-		var p := clampf(small_t / maxf(small_dur, 0.6), 0.0, 1.0)
-		_pose_small(p)
-		if small_t >= small_dur:
-			small_t = -1.0
-			_reset_small()
+	if small_t < 0.0:
+		return false
+	small_t += dt
+	var p := small_t / small_dur
+	if p >= 1.0:
+		small_t = -1.0
+		_reset_small()
+		return false
+	_pose_small(p)
+	if clip <= 0 and is_instance_valid(rnd):      # 彈夾空了：沒有下一發可以裝
+		rnd.visible = false
+	var out := p >= CASE_OUT and not cased
+	cased = cased or out
+	return out
 
 func _reset_small() -> void:
 	for n: Node3D in [brl, blk, trn, tray, ram, rnd]:

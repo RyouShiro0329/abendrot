@@ -187,10 +187,11 @@ func _builder() -> void:
 	var count := 0
 	var bad := []
 	var cases := []
-	for w in ["can", "c88", "gat", "rkt", "sct", "flm", "pil"]:
+	for w in ["can", "c88", "c17p", "c85z", "c75p", "gat", "rkt", "sct", "flm", "pil"]:
 		for a in ["std", "heavy", "lite"]:
 			cases.append({"armR": w, "amR": a})
-			cases.append({"armL": w, "amL": a})
+			if not Arsenal.T025.has(w):          # 各國主砲只做右手的
+				cases.append({"armL": w, "amL": a})
 	for b in ["msl", "how", "mrl", "rep", "amm", "none"]:
 		cases.append({"back": b})
 	for e in ["turbo", "heavy"]:
@@ -213,7 +214,7 @@ func _builder() -> void:
 				broken = true
 		var m: Dictionary = PlayerBuilder.DEFAULT.duplicate()
 		m.merge(c, true)
-		if str((u.data.slots as Array)[0].w) != ("can" if m.armR == "c88" else m.armR) or str((u.data.slots as Array)[1].w) != ("can" if m.armL == "c88" else m.armL):
+		if str((u.data.slots as Array)[0].w) != ("can" if m.armR == "c88" or Arsenal.T025.has(m.armR) else m.armR) or str((u.data.slots as Array)[1].w) != ("can" if m.armL == "c88" else m.armL):
 			broken = true
 		if (m.back == "msl" and m.eng == "std") != (u.data.get("muzP") is Dictionary):
 			broken = true

@@ -60,8 +60,8 @@ const HE_RADIUS := 3.0
 ##   clip＝臂上彈夾發數、clip_cd＝打空後回平透過肩橋補滿秒數、cd＝彈夾內連射間隔、muzzle＝砲口 Z
 const T025 := {
 	"c17p": {"name": "17 磅砲", "pen": 185.0, "dmg": 96.0, "v": 82.0, "sp": 0.006, "cd": 1.8, "clip": 4, "clip_cd": 5.8, "muzzle": 4.20},
-	"c85z": {"name": "85mm ZiS-S-53", "pen": 145.0, "dmg": 112.0, "v": 72.0, "sp": 0.008, "cd": 2.0, "clip": 6, "clip_cd": 7.2, "muzzle": 3.74},
-	"c75p": {"name": "7.5cm KwK 42", "pen": 195.0, "dmg": 90.0, "v": 92.0, "sp": 0.004, "cd": 1.7, "clip": 6, "clip_cd": 6.6, "muzzle": 4.68},
+	"c85z": {"name": "85 砲", "pen": 145.0, "dmg": 112.0, "v": 72.0, "sp": 0.008, "cd": 2.0, "clip": 6, "clip_cd": 7.2, "muzzle": 3.74},
+	"c75p": {"name": "75 長砲", "pen": 195.0, "dmg": 90.0, "v": 92.0, "sp": 0.004, "cd": 1.7, "clip": 6, "clip_cd": 6.6, "muzzle": 4.68},
 }
 ## 預設攜彈
 const CANNON_AMMO := 60

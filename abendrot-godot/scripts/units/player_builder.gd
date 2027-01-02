@@ -166,64 +166,56 @@ static func build(loadout: Dictionary) -> Unit:
 				plate.scale = Vector3(1.0, 1.0, 1.6) if k == "plF" else Vector3(1.6, 1.0, 1.0)
 	return unit
 
-static func _t025_mesh(parent: Node3D, res_name: String, color_mat: Material, ident_mat: Material) -> MeshInstance3D:
-	var m := load("res://assets/meshes/t025/%s.res" % res_name) as ArrayMesh
+## 掛一件 T-025 的模型。材質、編號畫面、命中外形由 unit.gd 進場時統一處理，這裡不先上一次（會重複畫）
+static func _t025_mesh(parent: Node3D, res_name: String, part: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = res_name
-	mi.mesh = m
-	mi.set_meta("part", "cannon")
-	Gfx.dress(mi, color_mat, ident_mat)
+	mi.mesh = load("res://assets/meshes/t025/%s.res" % res_name) as ArrayMesh
+	if part != "":
+		mi.set_meta("part", part)
 	parent.add_child(mi)
 	return mi
 
+## 右臂換成 T-025 的主砲：原本的砲身與砲管拆掉（留著看不到也會擋子彈），肩軸和重型／輕型臂的肩座留著，車尾加主彈藥艙與過渡橋
 static func _mount_t025(unit: Unit, kind: String) -> void:
-	var arm := unit.get_node_or_null(unit.data.arm) as Node3D
-	var tur := unit.get_node_or_null(unit.data.tur) as Node3D
-	if arm == null or tur == null:
-		return
-	var color_mat: Material = null
-	var ident_mat: Material = null
-	for ch in arm.find_children("*", "MeshInstance3D", true, false):
-		var mi := ch as MeshInstance3D
-		if mi.material_override != null and (mi.layers & Gfx.LAYER_COLOR):
-			color_mat = mi.material_override
-		if mi.material_override != null and (mi.layers & Gfx.LAYER_IDENT):
-			ident_mat = mi.material_override
-	# 隱藏舊版右臂主砲網格（保留 plR 裝甲板與肩軸）
-	for ch in arm.get_children():
-		var is_can := false
-		for mc in ch.find_children("*", "MeshInstance3D", true, false):
-			if str(mc.get_meta("part", "")) == "cannon":
-				is_can = true
-		if ch is MeshInstance3D and str(ch.get_meta("part", "")) == "cannon":
-			is_can = true
-		if is_can:
-			ch.visible = false
-	# 掛上車尾主彈藥艙＋可伸縮肩部過渡橋
-	var mm := Node3D.new()
-	mm.name = "T025MainMag"
-	tur.add_child(mm)
-	_t025_mesh(mm, "p_mainmag", color_mat, ident_mat)
-	_t025_mesh(mm, "p_feed_bridge", color_mat, ident_mat)
-	# 掛上拆分後的 8 件高面數 T-025 主砲
-	var pfx := kind.substr(1) # 17p / 85z / 75p
-	var holder := Node3D.new()
-	holder.name = "T025Gun"
-	holder.set_meta("t025_kind", kind)
-	arm.add_child(holder)
-	var trn_name := "p_%s_shut" % pfx if pfx == "17p" else ("p_%s_hst" % pfx if pfx == "85z" else "p_%s_arm" % pfx)
-	for rn: String in ["p_c" + pfx, "p_b" + pfx, "p_%s_blk" % pfx, trn_name, "p_%s_tray" % pfx, "p_%s_ram" % pfx, "p_%s_rnd" % pfx, "p_%s_cas" % pfx]:
-		_t025_mesh(holder, rn, color_mat, ident_mat)
-	# 更新右臂武器槽資料：保留 can 邏輯並加上 t025 標記與新砲口位置
+	var arm := unit.get_node(unit.data.arm) as Node3D
+	var tur := unit.get_node(unit.data.tur) as Node3D
+	var cannon: Dictionary = unit.data.parts.cannon
+	var keep: Array = []
+	for path: NodePath in cannon.meshes:
+		var old := unit.get_node(path) as MeshInstance3D
+		if old.mesh.resource_path.get_file().begins_with("p_sh"):
+			keep.append(path)
+		else:
+			old.get_parent().remove_child(old)
+			old.free()
+	# 彈藥艙釘在車體上，打到算車體，不算右臂
+	var mag := Node3D.new()
+	mag.name = "T025MainMag"
+	tur.add_child(mag)
+	_t025_mesh(mag, "p_mainmag", "hull")
+	_t025_mesh(mag, "p_feed_bridge", "hull").position.x = T025Loader.BRIDGE.x
+	var gun := Node3D.new()
+	gun.name = "T025Gun"
+	gun.set_meta("t025_kind", kind)
+	arm.add_child(gun)
+	arm.move_child(gun, 0)                 # 砲身要是右臂的第一塊模型：瞄準點、部位中心都看第一塊
+	var pfx := kind.substr(1)              # 17p／85z／75p
+	var feed: String = {"17p": "p_17p_shut", "85z": "p_85z_hst", "75p": "p_75p_arm"}[pfx]
+	for rn: String in ["p_c" + pfx, "p_b" + pfx, "p_%s_blk" % pfx, feed, "p_%s_tray" % pfx, "p_%s_ram" % pfx]:
+		_t025_mesh(gun, rn, "cannon")
+	for rn: String in ["p_%s_rnd" % pfx, "p_%s_cas" % pfx]:      # 砲彈、彈殼只有裝填時看得到，不算部位
+		_t025_mesh(gun, rn, "").visible = false
+	cannon.mesh = unit.get_path_to(gun.get_node("p_c" + pfx))
+	cannon.meshes = [cannon.mesh, unit.get_path_to(gun.get_node("p_b" + pfx))] + keep
+	# 武器槽：還是主砲（can），多一個 t025 標記，砲口移到新砲管的前端
 	var sl: Dictionary = (unit.data.slots as Array)[0]
-	var spec: Dictionary = Arsenal.T025[kind]
 	sl.w = "can"
 	sl.t025 = kind
 	sl.l = false
 	sl.barrel = NodePath("")
 	var muz := Marker3D.new()
 	muz.name = "T025Muzzle"
-	muz.position = Vector3(-1.42, 0.04, float(spec.muzzle))
-	holder.add_child(muz)
+	muz.position = Vector3(-1.42, 0.04, float(Arsenal.T025[kind].muzzle))
+	gun.add_child(muz)
 	sl.muz = unit.get_path_to(muz)
-

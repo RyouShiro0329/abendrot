@@ -6,6 +6,7 @@ extends SceneTree
 ## 整備：名稱、配備、留下哪些部位、只留哪些模型檔（空的＝不挑）、從哪個角度看（左右、俯角）
 const GEAR := [
 	["w_can", {}, ["cannon"], [], 1.25, 0.32], ["w_c88", {"armR": "c88", "amR": "heavy"}, ["cannon"], ["p_c88", "p_b88"], 1.25, 0.32], ["w_gat", {"armR": "gat"}, ["cannon"], [], 1.25, 0.32], ["w_rkt", {"armR": "rkt"}, ["cannon"], [], 1.25, 0.32],
+	["w_c17p", {"armR": "c17p"}, ["cannon"], ["p_c17p", "p_b17p", "p_17p"], 1.25, 0.32], ["w_c85z", {"armR": "c85z"}, ["cannon"], ["p_c85z", "p_b85z", "p_85z"], 1.25, 0.32], ["w_c75p", {"armR": "c75p"}, ["cannon"], ["p_c75p", "p_b75p", "p_75p"], 1.25, 0.32],
 	["w_sct", {"armR": "sct"}, ["cannon"], [], 1.25, 0.32], ["w_flm", {"armR": "flm"}, ["cannon"], [], 1.25, 0.32], ["w_pil", {"armR": "pil"}, ["cannon"], [], 1.25, 0.32], ["back_mrl", {"back": "mrl"}, ["mrl"], [], 0.75, 0.35],
 	["am_std", {}, ["cannon"], [], 0.5, 0.3], ["am_heavy", {"amR": "heavy"}, ["cannon"], [], 0.5, 0.3], ["am_lite", {"amR": "lite"}, ["cannon"], [], 0.5, 0.3],
 	["back_msl", {}, ["podR", "podL"], [], 0.75, 0.4], ["back_how", {"back": "how"}, ["how"], [], 1.1, 0.35], ["back_rep", {"back": "rep"}, ["pack"], [], 2.5, 0.35], ["back_amm", {"back": "amm"}, ["pack"], [], 2.5, 0.35],
