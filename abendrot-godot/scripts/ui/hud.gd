@@ -557,18 +557,28 @@ func _fire_keys() -> void:
 		var dead := sl.part == null or not sl.part.alive
 		var label := {"can": "88 長砲" if sl.long else "主砲", "gat": "機砲", "rkt": "火箭", "sct": "霰彈", "flm": "噴火", "pil": "打樁"}.get(sl.kind, sl.kind) as String
 		var count := str(int(sl.shells.get(pilot.shell, 0))) if sl.kind == "can" else str(sl.ammo)
-		if sl.kind == "sct":                  # 轉輪裡幾發／還有幾發
+		var ready := 1.0 if PlayerControl.holds(sl.kind) else 1.0 - clampf(sl.cooldown / pilot.reload_time(sl), 0.0, 1.0)
+		if sl.loader != null:
+			label = str(Arsenal.T025[sl.t025].name)
+			if sl.loader.is_refilling():
+				label = "補彈中"
+				count = "%d 秒" % ceili(sl.loader.refill_left())
+				ready = clampf(1.0 - sl.loader.refill_left() / maxf(sl.loader.clip_cd, 0.5), 0.0, 1.0)
+			else:
+				count = "%d／%d" % [sl.loader.clip, maxi(0, sl.ammo - sl.loader.clip)]
+		elif sl.kind == "sct":                  # 轉輪裡幾發／還有幾發
 			count = "%d／%d" % [sl.drum, sl.ammo - sl.drum]
 		elif sl.kind == "flm":
 			count = "%d%%" % ceili(sl.ammo * 100.0 / float(pilot.loadout.capacity("flm")))
-		var ready := 1.0 if PlayerControl.holds(sl.kind) else 1.0 - clampf(sl.cooldown / pilot.reload_time(sl), 0.0, 1.0)
 		var mode := "dn" if controls.is_held(b) else ""
 		if controls.is_cancelling(b):
 			label = "取消"
-		elif controls.is_held(b) and not dead and sl.ammo > 0:
+		elif controls.is_held(b) and not dead and sl.ammo > 0 and (sl.loader == null or not sl.loader.is_refilling()):
 			label = {"gat": "連射", "flm": "噴射"}.get(sl.kind, "放開射擊")
 		if dead or sl.ammo <= 0:
 			label = "損毀" if dead else "彈盡"
+			mode = "off"
+		elif sl.loader != null and sl.loader.is_refilling():
 			mode = "off"
 		elif not editing and pilot.demolition.working and sl.part.works() and not pilot.repair.busy(sl.part):
 			label = "裝炸藥中"

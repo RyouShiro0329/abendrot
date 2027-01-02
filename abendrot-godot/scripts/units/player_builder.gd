@@ -141,7 +141,12 @@ static func build(loadout: Dictionary) -> Unit:
 	var pristine := _scene("player")
 	var m := DEFAULT.duplicate()
 	m.merge(loadout, true)
-	if m.armR != "can" or m.amR != "std":
+	var t025_kind := str(m.armR) if Arsenal.T025.has(str(m.armR)) else ""
+	if t025_kind != "":
+		if m.amR != "std":
+			_apply(unit, pristine, "pm_R_can_%s" % m.amR, "R")
+		_mount_t025(unit, t025_kind)
+	elif m.armR != "can" or m.amR != "std":
 		_apply(unit, pristine, "pm_R_%s_%s" % [m.armR, m.amR], "R")
 	if m.armL != "gat" or m.amL != "std":
 		_apply(unit, pristine, "pm_L_%s_%s" % [m.armL, m.amL], "L")
@@ -160,3 +165,65 @@ static func build(loadout: Dictionary) -> Unit:
 			if plate:
 				plate.scale = Vector3(1.0, 1.0, 1.6) if k == "plF" else Vector3(1.6, 1.0, 1.0)
 	return unit
+
+static func _t025_mesh(parent: Node3D, res_name: String, color_mat: Material, ident_mat: Material) -> MeshInstance3D:
+	var m := load("res://assets/meshes/t025/%s.res" % res_name) as ArrayMesh
+	var mi := MeshInstance3D.new()
+	mi.name = res_name
+	mi.mesh = m
+	mi.set_meta("part", "cannon")
+	Gfx.dress(mi, color_mat, ident_mat)
+	parent.add_child(mi)
+	return mi
+
+static func _mount_t025(unit: Unit, kind: String) -> void:
+	var arm := unit.get_node_or_null(unit.data.arm) as Node3D
+	var tur := unit.get_node_or_null(unit.data.tur) as Node3D
+	if arm == null or tur == null:
+		return
+	var color_mat: Material = null
+	var ident_mat: Material = null
+	for ch in arm.find_children("*", "MeshInstance3D", true, false):
+		var mi := ch as MeshInstance3D
+		if mi.material_override != null and (mi.layers & Gfx.LAYER_COLOR):
+			color_mat = mi.material_override
+		if mi.material_override != null and (mi.layers & Gfx.LAYER_IDENT):
+			ident_mat = mi.material_override
+	# 隱藏舊版右臂主砲網格（保留 plR 裝甲板與肩軸）
+	for ch in arm.get_children():
+		var is_can := false
+		for mc in ch.find_children("*", "MeshInstance3D", true, false):
+			if str(mc.get_meta("part", "")) == "cannon":
+				is_can = true
+		if ch is MeshInstance3D and str(ch.get_meta("part", "")) == "cannon":
+			is_can = true
+		if is_can:
+			ch.visible = false
+	# 掛上車尾主彈藥艙＋可伸縮肩部過渡橋
+	var mm := Node3D.new()
+	mm.name = "T025MainMag"
+	tur.add_child(mm)
+	_t025_mesh(mm, "p_mainmag", color_mat, ident_mat)
+	_t025_mesh(mm, "p_feed_bridge", color_mat, ident_mat)
+	# 掛上拆分後的 8 件高面數 T-025 主砲
+	var pfx := kind.substr(1) # 17p / 85z / 75p
+	var holder := Node3D.new()
+	holder.name = "T025Gun"
+	holder.set_meta("t025_kind", kind)
+	arm.add_child(holder)
+	var trn_name := "p_%s_shut" % pfx if pfx == "17p" else ("p_%s_hst" % pfx if pfx == "85z" else "p_%s_arm" % pfx)
+	for rn: String in ["p_c" + pfx, "p_b" + pfx, "p_%s_blk" % pfx, trn_name, "p_%s_tray" % pfx, "p_%s_ram" % pfx, "p_%s_rnd" % pfx, "p_%s_cas" % pfx]:
+		_t025_mesh(holder, rn, color_mat, ident_mat)
+	# 更新右臂武器槽資料：保留 can 邏輯並加上 t025 標記與新砲口位置
+	var sl: Dictionary = (unit.data.slots as Array)[0]
+	var spec: Dictionary = Arsenal.T025[kind]
+	sl.w = "can"
+	sl.t025 = kind
+	sl.l = false
+	sl.barrel = NodePath("")
+	var muz := Marker3D.new()
+	muz.name = "T025Muzzle"
+	muz.position = Vector3(-1.42, 0.04, float(spec.muzzle))
+	holder.add_child(muz)
+	sl.muz = unit.get_path_to(muz)
+

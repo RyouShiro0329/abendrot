@@ -32,6 +32,8 @@ class Slot:
 	var reload := 0.0            # 這一發的裝填時間（準星旁的裝填倒數用）
 	var drum := 0                # 霰彈砲轉輪裡還有幾發
 	var idle := 0.0              # 霰彈砲停火多久了；打樁機搆不到的提示說過了沒（放開前只說一次）
+	var t025 := ""               # T-025 兩段式自動供彈主砲代號（c17p / c85z / c75p）
+	var loader: T025Loader       # T-025 動畫與 4/6/6 彈夾控制器
 
 var battle: Node                 # battle.gd
 var unit: Unit
@@ -116,6 +118,7 @@ func setup() -> void:
 		var s := Slot.new()
 		s.kind = str(d.get("w", ""))
 		s.long = bool(d.get("l", false))
+		s.t025 = str(d.get("t025", ""))
 		s.arm = str(d.get("side", "R"))
 		s.part = unit.parts.get(str(d.get("key", "")))
 		s.muzzle = unit.get_node_or_null(d.get("muz", ^"")) if d.get("muz") is NodePath else null
@@ -125,7 +128,12 @@ func setup() -> void:
 				s.rotor = unit.get_node_or_null(d[key])
 		s.side = -1.0 if s.arm == "R" else 1.0
 		s.heavy = bool(stats.arm_heavy[s.arm])
-		_fill(s)
+		if s.t025 != "" and Arsenal.T025.has(s.t025):
+			s.loader = T025Loader.fit(unit, unit.get_node_or_null(unit.data.arm))
+			s.ammo = int(Loadout.AMMO.get(s.t025, 24))
+			s.shells = {"ap": s.ammo, "he": 0, "apds": 0}
+		else:
+			_fill(s)
 		slots.append(s)
 	for k in ["ap", "he", "apds"]:
 		if shells_left(k) > 0:
@@ -173,7 +181,7 @@ func _on_fitting_lost(what: String) -> void:
 
 ## 主砲這一發的數值（照舊版 canStat）：散布、裝填、穿深、傷害、彈速、爆風
 func cannon_stat(s: Slot) -> Dictionary:
-	var sh: Dictionary = Arsenal.SHELLS[shell]
+	var sh: Dictionary = Arsenal.T025[s.t025] if s.t025 != "" and Arsenal.T025.has(s.t025) else Arsenal.SHELLS[shell]
 	var moving := unit.vel.length() > 1.0
 	var boost := Progress.has("f2")
 	var sp := float(sh.sp) * (0.8 if Progress.has("f3") else 1.0) * (0.6 if moving and Progress.has("m2") else 1.0) * (0.8 if s.long else 1.0) * (1.6 if s.heavy else 1.0)
@@ -184,13 +192,13 @@ func cannon_stat(s: Slot) -> Dictionary:
 	sp *= 1.0 + clampf(tilt - SLOPE_FREE, 0.0, 1.0) * SLOPE_SPREAD * float(kf.slope)
 	var worn := Repair.level(s.part)    # 手臂受損：散布變大、裝填變慢
 	sp *= float(Repair.SPREAD[worn])
-	var he := float(sh.he) > 0.0
+	var he := float(sh.get("he", 0.0)) > 0.0
 	return {"sp": sp,
 		"cd": float(sh.cd) * (0.92 if Progress.has("f1") else 1.0) * (1.35 if s.long else 1.0) * (1.15 if s.heavy else 1.0) * (0.9 if mod.breech == "ram" else 1.0) * (1.05 if mod.breech == "rack" else 1.0) * float(kf.cd) * float(Repair.RELOAD[worn]),
 		"pen": (float(sh.pen) + (10.0 if boost else 0.0)) * (1.35 if s.long else 1.0) + float(kf.pen),
 		"dmg": float(sh.dmg) * (1.08 if boost else 1.0) * (1.25 if s.long else 1.0) * float(kf.dmg) * (float(kf.heD) if he else 1.0),
 		"v": float(sh.v) * (1.3 if s.long else 1.0),
-		"he": float(sh.he) * float(kf.heD),
+		"he": float(sh.get("he", 0.0)) * float(kf.heD),
 		"he_radius": (3.9 if Progress.has("fB") else Arsenal.HE_RADIUS) * float(kf.heR)}
 
 func _fill(s: Slot) -> void:
@@ -733,6 +741,14 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	s.recoil *= exp(-dt * 6.0)
 	if s.barrel:
 		s.barrel.position.z = -s.recoil * 0.6
+	if s.loader:
+		s.loader.step(dt, s.ammo)
+		if s.loader.is_refilling():
+			unit.pitch = lerpf(unit.pitch, 0.0, minf(1.0, dt * 4.5))
+			return
+		elif s.loader.clip <= 0 and s.ammo > 0:
+			s.loader.start_refill(s.ammo)
+			return
 	if int(s.shells.get(shell, 0)) <= 0 and shells_left(shell) <= 0:
 		cycle_shell()                  # 這種彈打完了，自動換下一種
 	if not (usable(s) and int(s.shells.get(shell, 0)) > 0 and on and s.cooldown <= 0.0 and ready and s.muzzle):
@@ -742,6 +758,8 @@ func _cannon(s: Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	s.want = 0.0
 	s.ammo -= 1
 	s.shells[shell] = int(s.shells[shell]) - 1
+	if s.loader:
+		s.loader.on_fire(s.ammo)
 	var m := s.muzzle.global_position
 	s.reload = float(st.cd)
 	shots.fire(unit, m, aim, _spread(s, aim), st.v, st.pen, st.dmg, true, st.he, Arsenal.SHELL_LIFE, st.he_radius, rig.free)
