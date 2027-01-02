@@ -14,6 +14,8 @@ signal killed(unit: Unit, ammo: bool)
 signal shaken(amount: float)
 ## 有敵方單位中彈（小隊會因此進入交戰）
 signal hit(unit: Unit)
+## 座機的手臂、腿或背部掛載停擺了（噴火器的油瓶會因此起火，battle/close_arms.gd）
+signal stalled(part: Part)
 ## 座機最近一次打中敵人：{unit, text, style, at}（右上角受損圖用，顯示 2.5 秒）
 var last_hit := {}
 
@@ -27,6 +29,7 @@ var wrecks: Array[Unit] = []
 var player: Unit
 var ai: EnemyAI                      # 接管火砲與載具「還能不能打」要問它（動力壞掉後的存量記在那裡）
 var last_result := Pierce.THROUGH       # 最近一發直射彈的結果（battle/pierce.gd）
+var last_damage := 0.0               # 那一發扣了多少
 var focus: Part                      # 座機目前鎖定的部位（天賦「弱點分析」用）
 var player_era := 0                  # 座機還剩幾塊反應裝甲
 var player_hit_time := -1e9          # 座機上次中彈的時間
@@ -78,6 +81,16 @@ func _tone(u: Unit) -> Color:
 ## 開發參數 --oldarmor 可以切回舊表比較。
 static var own_armor := true
 
+## 座機的加掛裝甲：從 from 這個方向（由座機指向來襲的一側）打來，車體多加多少裝甲值。左右各 45 度以內算正面，
+## 再往後到 135 度算側面，背後沒有；裝甲板跟著上半身轉，所以看上半身的朝向
+func cover(p: Part, from: Vector3) -> float:
+	if p.front <= 0.0 and p.side <= 0.0:
+		return 0.0
+	var v := Vector2(from.x, from.z).rotated(p.unit.aim_yaw)
+	if absf(v.x) > absf(v.y):
+		return p.side
+	return p.front if v.y > 0.0 else 0.0
+
 ## 車體依中彈方向決定裝甲：正面最厚、背面最薄、頂部和底部也薄
 func _armor(p: Part, n: Vector3) -> float:
 	var u := p.unit
@@ -103,17 +116,17 @@ func _armor(p: Part, n: Vector3) -> float:
 	return a * (0.75 if u.data.get("hover", false) else 1.0)
 
 ## 一發直射彈命中某個部位。pen 穿深、dmg 傷害、n 命中面的法線、dir 彈道方向、at 命中點、big＝主砲等級的大口徑；mine＝座機打的；
-## src＝誰打的（數據報告用：座機的武器名稱，或敵方單位、地雷等的名稱）；blunt＝高爆彈（碰到就炸，不會跳彈）
-func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, mine := false, src := "", blunt := false) -> void:
+## src＝誰打的（數據報告用：座機的武器名稱，或敵方單位、地雷等的名稱）；blunt＝高爆彈（碰到就炸，不會跳彈）；quiet＝不跳字（霰彈一發好幾顆，合起來只跳一次，見 shots.gd 的 Volley）
+func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3, big: bool, mine := false, src := "", blunt := false, quiet := false) -> void:
 	var u := p.unit
-	var tell := not u.is_player and u.alive           # 殘骸被打到還是有火花與聲音，但不跳字（主人 2026-12-26）
+	var tell := not u.is_player and u.alive and not quiet      # 殘骸被打到還是有火花與聲音，但不跳字（主人 2026-12-26）
 	if not p.alive and u.alive and not u.is_player:
 		p = u.hull()
 	u.wake()
 	u.struck = dir
 	var ca := clampf(-n.dot(dir), 0.12, 1.0)          # 入射角越斜，等效裝甲越厚
 	var wall := Pierce.masonry(p)
-	var result := Pierce.judge(pen, _armor(p, n), ca, wall, blunt)
+	var result := Pierce.judge(pen, _armor(p, n) + cover(p, -dir), ca, wall, blunt)
 	var held := result != Pierce.THROUGH               # 沒打穿
 	var d := dmg * randf_range(0.85, 1.15)
 	if mine and not u.is_player:
@@ -126,6 +139,9 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 	var crit := not held and big and randf() < 0.12
 	var size := Gunfire.tier(dmg, big)                # 口徑等級，決定火花與聲音的大小
 	p.set_hit(1.0 if big else 0.55)
+	var side := p.key == "plL" or p.key == "plR"
+	if p.bolted and p.down:                           # 凹陷的加掛裝甲還擋在前面：裝甲值照算，打得穿的才傷到後面的車體
+		p = u.hull()
 	if held:
 		d *= 0.5 if p.kind == "plate" else 0.25
 		if result == Pierce.GLANCE:
@@ -162,7 +178,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 		if not held and big and p.main and randf() < player_rack:
 			d += 28.0
 			noted.emit(at, "彈架誘爆", "r")
-		if player_mesh > 0.0 and (p.key == "plL" or p.key == "plR"):    # 側裙鐵絲網：側面中彈就耗損，小口徑傷害打七折
+		if player_mesh > 0.0 and side:    # 側裙鐵絲網：側面中彈就耗損，小口徑傷害打七折
 			player_mesh -= 6.0 if big else 10.0
 			if not big:
 				d *= 0.7
@@ -186,6 +202,7 @@ func hurt(p: Part, pen: float, dmg: float, n: Vector3, dir: Vector3, at: Vector3
 		stats.dealt(src, d * (1.0 + shock))
 	p.hp -= d
 	last_result = result
+	last_damage = d * (1.0 + shock)
 	if p.down and big and not held:
 		p.fix = 0.0                                   # 停擺的部位又被大口徑打穿：應急從頭來
 	if mine and big and not held and Progress.has("fX") and p.main and u.alive and p.alive and not u.is_player and randf() < Progress.rack_chance():
@@ -229,6 +246,21 @@ func _kit_wear(d: float) -> void:
 		noted.emit(player.pos + Vector3(0, 3.5, 0), "野戰套件被打掉", "r")
 		fitting_lost.emit("kit")
 
+## 座機的噴火器燒到一個部位：不看裝甲厚薄，照實扣；混凝土、沙包和建築燒不動。回傳扣了多少
+func scorch(p: Part, dmg: float, src: String) -> float:
+	var u := p.unit
+	if not p.alive or not u.alive or Pierce.masonry(p):
+		return 0.0
+	u.wake()
+	u.claimed = true
+	stats.dealt(src, dmg)
+	p.hp -= dmg
+	p.raise_burn((1.0 - maxf(p.hp, 0.0) / p.max_hp) * 0.7)
+	hit.emit(u)
+	if p.hp <= 0.0:
+		break_part(p, Vector3.UP)
+	return dmg
+
 ## 炸點在座機的側面（左右兩邊各 90 度）還是前後。裝甲板與側裙跟著上半身轉，所以看上半身的朝向
 func _from_side(t: Unit, at: Vector3) -> bool:
 	var v := Vector2(at.x - t.pos.x, at.z - t.pos.z).rotated(t.aim_yaw)
@@ -255,7 +287,7 @@ func splash(t: Unit, at: Vector3, radius: float, dmg: float, skip: Part = null, 
 		var d := p.center().distance_to(at)
 		if d > radius:
 			continue
-		var x := dmg * (1.0 - d / radius) * 60.0 / (60.0 + p.armor) * randf_range(0.85, 1.15)
+		var x := dmg * (1.0 - d / radius) * 60.0 / (60.0 + p.armor + cover(p, at - t.pos)) * randf_range(0.85, 1.15)
 		if mesh:
 			x *= 0.7                              # 側裙鐵絲網：從側面來的火箭、飛彈提前引爆
 		elif not t.is_player and (p.kind == "leg" or p.kind == "track"):
@@ -632,14 +664,16 @@ func _stall(p: Part, dir: Vector3) -> void:
 		return
 	p.down = true
 	p.fix = 0.0
-	stats.stalls += 1
+	if not p.bolted:
+		stats.stalls += 1
 	var c := p.center()
 	fx.splinter(c, 5, _tone(p.unit), 4.0)
 	fx.sparks(c, 14, -dir)
 	Sound.i.rubble(c)
 	p.set_burn(0.6)
 	shaken.emit(0.35)
-	noted.emit(c, p.label + " 停擺", "r")
+	noted.emit(c, p.label + (" 凹陷" if p.bolted else " 停擺"), "r")
+	stalled.emit(p)
 
 func _alive(u: Unit, key: String) -> bool:
 	var p: Part = u.parts.get(key)

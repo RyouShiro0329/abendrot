@@ -50,6 +50,7 @@ var _root: Node3D
 var _body: Node3D
 var _tur: Node3D
 var _arm: Node3D
+var slide: GunSlide              # 座機的武器抬高時往外滑，避開大腿（別的單位是 null）
 var _legs: Array[Leg] = []
 var _leg_room := INF             # 腳可以離站立位置多遠（取最短的那條腿，見 Leg.room）
 var _leg_groups := 0             # 腿分成幾組輪流跨
@@ -108,7 +109,7 @@ func _ready() -> void:
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		var pal: Array = mi.get_meta("pal", data.pal)
 		var pk: String = mi.get_meta("part", "")
-		var key := "%s%s/%d" % [pk, ":works" if mi.has_meta("works") else "", int(pal[0])]      # 裡面的機構自己一份材質，百科切外殼時不會一起切掉
+		var key := "%s/%d" % [pk, int(pal[0])]
 		if not materials.has(key):
 			materials[key] = Gfx.surface_material(pal)
 			if parts.has(pk):
@@ -116,8 +117,7 @@ func _ready() -> void:
 		_paint(mi, materials[key])
 		if parts.has(pk):
 			(parts[pk] as Part).meshes.append(mi)
-			if not mi.has_meta("look"):         # 座機的外觀配件不擋子彈（units/player_builder.gd）
-				_add_hit_body(mi, parts[pk])
+			_add_hit_body(mi, parts[pk])
 	_root = get_node(data.root)
 	_wheels = Rolling.fit(self)
 	if _wheels:                    # 編號畫面也要跟著轉，每一組自己一份（左右兩側走得不一樣遠）
@@ -126,6 +126,7 @@ func _ready() -> void:
 	_body = get_node_or_null(data.get("body", ^""))
 	_tur = get_node_or_null(data.get("tur", ^""))
 	_arm = get_node_or_null(data.get("arm", ^""))
+	slide = GunSlide.fit(self, _arm)
 	GunLay.fit(self)
 	battery = TripleGun.fit(self)
 	for d: Dictionary in data.get("legs", []):
@@ -483,6 +484,8 @@ func _pose(dt: float) -> void:
 		_tur.rotation.y = angle_difference(yaw, aim_yaw) * (-1.0 if mirrored else 1.0)
 	if _arm:
 		_arm.rotation.x = -pitch
+		if slide:
+			slide.turn(pitch)
 	for l in _legs:
 		if l.part and not l.part.alive:
 			continue

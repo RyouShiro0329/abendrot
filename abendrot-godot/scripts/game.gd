@@ -7,9 +7,11 @@ const SETTINGS_PATH := "user://settings.json"
 const PIXEL_SIZES := [[320, "細"], [230, "中"], [150, "粗"]]
 const DITHERS := [[1.0, "原本"], [0.4, "弱"], [0.0, "關"]]
 
+## keys 電腦改過的按鍵（input/keymap.gd）、mlook 滑鼠一動就轉視角、msens 滑鼠靈敏度
 ## fps 戰場左下角顯示幀數、shk 畫面震動、lk 出擊時預設自動鎖定、btn_look 按住按鍵滑動時可轉鏡頭
-const DEFAULTS := {"px": 320, "dith": 0.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true, "shk": true, "lk": true, "btn_look": false, "layout": 0, "customs": [{}, {}, {}], "raw": false, "scope": 0, "fps": false, "skins": {}}
+const DEFAULTS := {"px": 320, "dith": 0.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true, "shk": true, "lk": true, "btn_look": false, "layout": 0, "customs": [{}, {}, {}], "raw": false, "scope": 0, "fps": false, "skins": {}, "keys": {}, "mlook": true, "msens": 1.0}
 static var settings := DEFAULTS.duplicate(true)
+const PC_VOLUME := 0.5               # 電腦第一次開遊戲的音量（主人 2027-01-01：朋友說電腦版一開始太大聲）。耳機和喇叭比手機響得多，手機照舊 100%
 const VOLUMES := [[0.25, "25%"], [0.5, "50%"], [0.75, "75%"], [1.0, "100%"]]
 const MUSIC_LEVELS := [[0.0, "關"], [0.25, "25%"], [0.5, "50%"], [0.75, "75%"], [1.0, "100%"]]
 static var loadout: Loadout      # 座機配備（整備畫面改的就是它）
@@ -20,10 +22,17 @@ static var edit_layout := false   # 這次進戰場是為了編輯按鍵配置�
 static var result := {}          # 上一場的結算（battle/settlement.gd 寫的）：{won, reason, kills, time, objectives: [{n, done}], bill, stats…}
 static var _loaded := false
 
+## 沒調過時的設定：電腦的音量比較小。--vol=1 開發用，錄音量音量時指定
+static func defaults() -> Dictionary:
+	var d := DEFAULTS.duplicate(true)
+	d.vol = DevArgs.number("vol", 1.0 if TouchControls.touch_device() else PC_VOLUME)
+	return d
+
 static func load_settings() -> void:
 	if _loaded:
 		return
 	_loaded = true
+	settings = defaults()
 	Progress.load_all()
 	loadout = Loadout.saved()
 	if FileAccess.file_exists(SETTINGS_PATH):

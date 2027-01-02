@@ -295,7 +295,7 @@
   - 分檔：`scripts/ui/book/` 四個檔——`book_page.gd`（頁面）、`book_stage.gd`（模型舞台）、`book_demo.gd`（動作展示）、`book_data.gd`（資料與分類）；文字正本 `assets/data/book.json`（手寫，直接改；舊的 `tools/bake_book.mjs` 與舊格式刪除）。`menu.gd` 只剩把頁面放進畫面。
   - **跳回最上面**：以前每點一下就 `show_page` 整頁重建，清單當然回到頂端。現在整頁只在進來時建一次，換單位、部位、檢視都是就地更新，右邊的清單不重建。
   - 參考的成熟做法：戰爭雷霆機庫的透視與裝甲檢視、戰車世界車庫的分類加規格表、機戰傭兵的動作預覽。
-  - 檢視（`BookStage`）：對焦部位時鏡頭移過去並拉近，擋在鏡頭和它之間的外殼**自動切開**（`common.gdshaderinc` 的 `book_cut`：鏡頭到部位之間的錐形範圍不畫，網點收邊）——不用替每個模型標哪些是屋頂，所以新單位自動適用。車內有機構的車（`mobile.js` 寫 `works:[…]`，目前是三號）對焦時砲塔、尾艙、引擎甲板也會切開，機構留著。透視：本體畫成網點。裝甲：每個面照「座機穿甲彈（穿深 140）打不打得穿」染綠／黃／紅，門檻和準星的穿深指示相同，數值直接呼叫 `Combat._armor()`。單獨：只顯示對焦的部位。這些都是每幀設到這台單位的材質上（`unit.gdshader`、`ident.gdshader` 加了幾個預設不作用的參數），戰場不受影響；沒有動 `project.godot`（那樣遊戲內更新就得換 App 本體）。
+  - 檢視（`BookStage`）：對焦部位時鏡頭移過去並拉近，擋在鏡頭和它之間的外殼**自動切開**（`common.gdshaderinc` 的 `book_cut`：鏡頭到部位之間的錐形範圍不畫，網點收邊）——不用替每個模型標哪些是屋頂，所以新單位自動適用。透視：本體畫成網點。裝甲：每個面照「座機穿甲彈（穿深 140）打不打得穿」染綠／黃／紅，門檻和準星的穿深指示相同，數值直接呼叫 `Combat._armor()`。單獨：只顯示對焦的部位。這些都是每幀設到這台單位的材質上（`unit.gdshader`、`ident.gdshader` 加了幾個預設不作用的參數），戰場不受影響；沒有動 `project.godot`（那樣遊戲內更新就得換 App 本體）。
   - 動作（`BookDemo`）：從單位資料判斷能做什麼——有腿「行走」、履帶輪車「行駛」、飛行器「飛行」（旋翼會轉）、列車來回開；有砲口節點且不是觀測／設施的有「瞄準」「開火」（單發、連發、火箭齊射、噴火、曲射抬砲口各照規格的 `mode`）；「展示」循環播放。單位照常由 `unit.gd` 自己算步態與姿勢，這裡只餵位置、速度、砲塔角度。
   - 資料（`BookData`）：百科＝座機＋單位目錄的每一台，進了目錄就會出現。分類八種：座機、步行機甲、戰車與車輛、列車、飛行器、火砲、碉堡工事、設施（原本「陣地」一類塞了 29 台）。規格表與「打掉之後會怎樣」由遊戲資料自動產生（部位的作用 `tur/gun/brain/eye/pow/feed/key/deco/eng/trk` 與種類），手寫文字只寫簡介、戰法、對策與部位外觀；一條說明可以給一整組部位共用（`leg` 套到每條腿）。沒寫到的單位自動猜分類。
   - 文字：69 台都有說明。機動部隊、接管火砲、座機、設施共 43 台重寫成三段式（原本是制式一句話或做模型時的設計筆記）；其餘 26 台沿用舊文字。
@@ -749,3 +749,18 @@
   - 焊光用全域的 `px_flash`，離開選單時 `_exit_tree` 會關掉；沒關的話戰場一開始會有一點殘光。
   - 開發參數：`--oldhq` 換回舊場景（`assets/maps/hq_old.scn`，`tools/bake_hq.mjs` 轉的那一份），`--hangart=26`／`78` 從鏡頭擺到最右／最左開始。
   - 效能（1600×720，一幀合計顏色、影子、編號三次）：舊場景 1.1 萬面、約 94 次繪製；新場景約 21.2 萬面（加座機 23.5 萬），約 95 次繪製。
+- **座機的塗裝（2027-01-01）**：`scripts/battle/paints.gd`＋`assets/data/paints.json`，存在配備的 `paint` 欄，`PlayerBuilder.build()` 換掉 `data.pal`，配件跟著變。每一筆寫 `pal` 16 色（第 16 個是標線色）、`coat`（1 黑漆、2 野戰漆）、`dash`（1＝畫虛線識別帶）、`camo`（迷彩斑塊多濃，0～100，斑塊用第 4 色），載入時接成 19 個，第 9 個起進著色器的 `trim`（`render/gfx.gd` 的 `surface_material`）。別的單位一律 8 個，畫面不變。受損圖對座機固定用 `DamageView.PLAIN`。預設是 `Loadout.DEFAULT.paint`（黑金）；`painted` 記玩家有沒有自己選過，沒選過又存著舊預設（純黑）的改成現在的預設。頂點的材質種類 9＝彈藥，固定用原色、不查塗裝（`shaders/unit.gdshader`、`workbench/page/stage.js`）。
+- **只改一個座機零件的做法（2027-01-01）**：`blender/blib.py` 的零件編號照加入的順序算，新零件要加在 `mechs.py` 最後面（`cur[0]` 指回那個部位），別的零件才不會跟著變；重建後只把有改的鑰匙併回 `bl.js`，再 `tools/bake.mjs`、`import_models.gd -- --only=player`。
+- 2027-01-01 電腦的滑鼠視角與自訂按鍵（`scripts/input/mouse_look.gd`、`keymap.gd`）：
+  - 抓住滑鼠時，引擎仍會把左鍵模擬成一根手指（`emulate_touch_from_mouse`），要用事件的 `DEVICE_ID_EMULATION` 擋掉，不然左鍵會同時按到畫面上的鍵。
+  - 瀏覽器要玩家點過一下才准藏游標；按 Esc 時瀏覽器自己放出游標、遊戲收不到那顆 Esc，所以看到游標被放出來就打開設定。網頁版不能綁 Ctrl、Alt（按著 Ctrl 再按 W 會關掉分頁）。
+  - 原本就有的毛病：按 Esc 關掉戰場設定，放開那一下會再把設定打開。現在放開只認在戰場上按下去的鍵。
+  - 開發參數 `--vol=1`：錄音量音量時指定，不受電腦預設 50% 影響（`tools/sound/listen.py`、`workbench/tools/record.sh` 已帶上）。
+- **座機高面數（2027-01-02）**：`.py` 在 `p_` 那幾段開頭寫 `HD[0]=True`，`blender/blib.py` 就用同一組數字做出更細的網格：圓筒分段照半徑（每段約 5 公分，最多 44）、斷面與薄板用保形三次內插補點（不會鼓出原本的範圍）、稜角倒圓、倒角 2～3 段。零件編號和外框尺寸都不變。環境變數 `ONLY=p_hull,p_plF` 只重做幾個部位，`COUNT=45` 印出每個零件幾面。
+  - 頂點的材質那一格，低 4 位是原本的材質種類、**高 4 位是稜邊磨損**（`edge_wear()` 照曲率算，平的端面不算），讀的地方都要拆開（`unit.gdshader`、`damage.gdshader`、工作台 `stage.js`）。種類 8＝虛線識別帶，`dash` 關著時頂點縮成一點，烘環境遮蔽時不算它。
+  - 遠看的簡化層級由 `tools/import_models.gd` 的 `_far_levels()` 做，`--lods` 印出來看；腳掌 `p_ft` 不簡化（簡化後磨損會攤成亮斑）。
+  - **新增 `class_name` 之後要先 `godot --headless --path abendrot-godot --import`，再跑 `import_models.gd`**；不然存出來的 `.scn` 會掉腳本。
+- **砲耳軸外滑（2027-01-02）**：`scripts/units/gun_slide.gd` 的 `REACH`＝每種武器「仰角→往外幾公尺」，`unit.gd` 轉砲管時套用；鋼軸是獨立模型 `p_shaft`（`abendrot-game/shaft.py`）。改過武器、手臂或腿就重跑：`workbench/tools/export_models.gd -- --units=…` 匯出，再 `blender/check_arms.py`（20 種配備）和 `blender/check_draft.py`（懸空、走路）。
+- **加一種座機武器要改的地方（2027-01-02）**：模型 `abendrot-game/newarms.py` → `bake.mjs`、`import_models.gd`（各臂各側的 `pm_*` 場景）→ `gun_slide.gd` 外滑表 → `loadout.gd`（選項、重量、彈藥、每發重量）→ `arsenal.gd` 數值 → `player_control.gd`（裝填、穿深、射程、補給、瞄準提示都有一段照武器分）→ `tools/bake_mods.mjs` 說明 → `tools/bake_icons.py` 按鍵圖示 → `tools/thumbs.gd` 整備頁縮圖 → `hud.gd` 按鍵字樣 → `ui/book/book_arms.gd`、`book_fire.gd` 百科示範 → `tools/bake_font.py` → `tests/checks.gd` 的武器清單。
+  - 座機部位鍵 `cannon`＝右臂武器、`gat`＝左臂武器，不論裝什麼；`mrl` 才是背部的多管火箭。
+  - `assets/data/mods.json` 是產生出來的，說明文字要改 `tools/bake_mods.mjs`，不要只改 json（重跑就沒了）。

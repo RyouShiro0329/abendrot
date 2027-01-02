@@ -67,12 +67,11 @@ const SHADE=`
 uniform sampler2D uSh;uniform mat4 uShM;uniform vec4 uFlash;uniform float uDith,uBand,uTime;uniform vec3 uSun;
 float shadow(vec3 w){vec4 s=uShM*vec4(w,1.);vec3 c=s.xyz*.5+.5;if(c.x<0.||c.y<0.||c.x>1.||c.y>1.||c.z>1.)return 1.;
 return texture(uSh,c.xy).r<c.z-.0022?0.:1.;}
-float vCoat=0.;
 vec3 shade(vec3 b,vec3 n,vec3 w){
 float d=max(dot(n,uSun),0.);float sh=shadow(w+n*.07);
 float L=.27+.13*n.y+.6*d*sh;
 if(uBand>.5){L+=(bayer()-.5)*.17*uDith;L=floor(L*6.+.5)/6.;}
-bool bk=vCoat>.5&&vCoat<1.5;vec3 lo=b*(bk?vec3(.40,.41,.48):vec3(.36,.34,.43)),hi=bk?b*1.5+vec3(.016,.022,.034):b*1.2+vec3(.07,.055,.01);      // vCoat：黑色漆面（座機），亮部不加暖黃
+vec3 lo=b*vec3(.36,.34,.43),hi=b*1.2+vec3(.07,.055,.01);
 vec3 c=L<.5?mix(lo,b,clamp(L/.5,0.,1.)):mix(b,hi,clamp((L-.5)/.4,0.,1.));
 vec3 fd=uFlash.xyz-w;float r=max(length(fd),.05);float f=uFlash.w>.002&&r<80.?uFlash.w*(.35+.65*max(dot(n,fd/r),0.))/(1.+r*r*.12):0.;
 f=floor(f*5.+mix(.5,bayer(),uDith))/5.;
@@ -85,7 +84,14 @@ attribute vec3 iTint;
 #endif
 uniform float uTime;
 varying vec3 vC,vW,vN,vL,vLN;varying vec2 vI;
-void main(){vC=aCol;vI=aInf;vL=position;vLN=normal;vec4 p=vec4(position,1.);vec3 n=normal;
+#ifdef COAT
+attribute vec2 aEdge;varying vec2 vEdge;
+#endif
+void main(){
+#ifdef COAT
+vEdge=aEdge;
+#endif
+vC=aCol;vI=aInf;vL=position;vLN=normal;vec4 p=vec4(position,1.);vec3 n=normal;
 #ifdef TINT
 vC*=iTint;
 #endif
@@ -98,15 +104,46 @@ float s=position.y*.28*sin(uTime*1.7+w.x*.6+w.z*.4);w.x+=s;w.z+=s*.5;
 #endif
 vW=w.xyz;vN=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const OUT=`layout(location=0) out vec4 oC;layout(location=1) out vec4 oI;
-varying vec3 vC,vW,vN,vL,vLN;varying vec2 vI;uniform float uObj,uFlag,uHit,uBurn,uCoat;
+varying vec3 vC,vW,vN,vL,vLN;varying vec2 vI;uniform float uObj,uFlag,uHit,uBurn;
 `;
+// 座機的漆面，和 Godot 版 shaders/unit.gdshader 的 worn_paint 同一份（只有工作台用：mat 的 defines 給 COAT、頂點給 aEdge）
+const WORN=`uniform float uCoat;uniform vec4 uCamo;varying vec2 vEdge;
+vec3 worn_paint(vec3 c, vec3 at, vec3 ln, vec2 uv, float k, bool black, vec2 edge, out vec2 steel) {
+	steel = vec2(0.);
+	float big = ns(at * 1.9 + 3.), mid = ns(at * 5.7), fine = ns(at * 15. + 9.);
+	float side = 1. - smoothstep(.55, .9, abs(ln.y)), ao = edge.y;
+	float gloss = ns(at * 3.1 + 20.);
+	if (k > 1.5 && k < 2.5) {       
+		c *= .78 + .3 * mid + .14 * fine;
+		float bare = smoothstep(.45, .7, edge.x * (.5 + .8 * fine));
+		steel = vec2(.45 + .55 * bare, .5 + .5 * gloss);
+		return mix(c, vec3(.44, .44, .42) * (.8 + .4 * fine), bare * .7);
+	}
+	if (k > 5.5 && k < 6.5) return c * (.86 + .28 * step(.5, fract(uv.x * 2.2 + big * .8)));
+	if (k < .5) return c * (.88 + .14 * big + .1 * fine);
+	if (k > 3.5 && k < 5.5) return c * (.84 + .3 * big);
+	c *= .8 + .2 * big + .16 * mid + .1 * fine;
+	float run = ns(vec3(uv.x * 9., at.y * .8, 2.)), thin = ns(vec3(uv.x * 23., at.y * 1.7, 5.));
+	c *= 1. - side * ((black ? .36 : .24) * smoothstep(.5, .82, run) + .2 * smoothstep(.55, .85, thin));
+	c *= 1. + side * .14 * smoothstep(.62, .86, ns(vec3(uv.x * 17., at.y * 1.1, 11.)));
+	vec3 mud = black ? vec3(.17, .155, .12) : vec3(.34, .25, .16);
+	c = mix(c, mud * (.6 + .5 * mid), smoothstep(.75, .35, ao) * (.35 + .4 * big));            
+	c = mix(c, (black ? vec3(.36, .34, .27) : vec3(.58, .5, .36)) * (.8 + .3 * fine), smoothstep(.45, .95, ln.y) * (.1 + .22 * mid));
+	if (!black) c = mix(c, mix(c, vec3(.42, .25, .14), .5), smoothstep(.66, .74, ns(at * vec3(4.2, 2.6, 4.2) + 31.)) * smoothstep(.3, .6, fine));     // 鏽斑
+	float chip = max(smoothstep(.42, .62, edge.x * (.45 + .5 * fine + .4 * mid)), smoothstep(.8, .84, mid * .6 + fine * .45) * .8);
+	steel = vec2(chip, .18 + .3 * gloss + .5 * chip);
+	return mix(c, vec3(.47, .465, .43) * (.72 + .5 * fine), chip * .85);
+}`;
 // kinds: 0 plain 1 armour 2 gunmetal 3 glow 4 grille 5 planks/stone 6 canvas
 const FRAG=`precision highp float;precision highp int;precision highp sampler2D;
 `+OUT+NOISE+SHADE+`
 #ifdef XMOD
 uniform float uRed;uniform vec3 uCol;
 #endif
-void main(){vCoat=uCoat;
+#ifdef COAT
+`+WORN+`
+#endif
+void main(){
 vec3 n=normalize(vN),a=abs(vLN),c=vC;
 #ifdef GHOST
 {float l=dot(vC,vec3(.3,.5,.2)),f=1.-abs(dot(n,normalize(cameraPosition-vW)));f=.24+.76*f*f;if(bayer()>f)discard;oC=vec4(mix(vec3(.30,.44,.50),vec3(.62,.80,.84),f)*(.75+.5*l),1.);oI=vec4(0.,0.,.5,1.);return;}
@@ -117,9 +154,16 @@ oC=vec4(shade(c*(.72+.5*vL.y),normalize(vec3(.1,1.,.1)),vW),1.);oI=vec4(0.);retu
 vec2 uv=a.x>a.y&&a.x>a.z?vL.zy:a.y>a.z?vL.xz:vL.xy;
 float k=vI.y,g=ns(vL*2.6+vI.x),g2=ns(vL*9.+3.);
 if(k<3.5&&k>2.5){oC=vec4(c*1.15,1.);oI=vec4(vI.x/255.,uObj/255.,uFlag,1.);return;}
-bool black=uCoat>.5&&uCoat<1.5;c*=black?.93+.14*g:.84+.3*g;
-if(uCoat>1.5&&(k<.5||k>6.5))c=mix(c,vec3(.42,.25,.14),.5*step(.71,g)*step(.42,g2));      // 舊漆：板面也長幾塊鏽斑
-if(uCoat>1.5&&k>1.5&&k<2.5)c*=.74;
+#ifdef COAT
+{vec2 st=vec2(0.),ed=vec2(vEdge.x*mix(1.,.55,smoothstep(.02,.05,length(fwidth(vW)))),vEdge.y);if(uCoat>2.5)c*=(.93+.14*g)*(1.-(k>6.5?.16:0.)*smoothstep(.56,.85,ns(vec3(uv.x*6.,uv.y*.8,vI.x))));else {if(uCamo.w>0.&&((k>.5&&k<1.5)||k>6.5))c=mix(c,min(c,uCamo.rgb*(.42+.58*vEdge.y)),uCamo.w*smoothstep(.49,.53,ns(vL*vec3(2.6,1.9,2.6)+41.)*.7+ns(vL*7.5+7.)*.3));c=worn_paint(c,vL,vLN,uv,k,uCoat<1.5,ed,st);}      // 3＝第 182 版的黑漆，只有比對舊版時用
+vec3 V=normalize(cameraPosition-vW);float sh=shadow(vW+n*.07),d=dot(n,uSun);vec3 b=c;
+if(uCoat<1.5||uCoat>2.5){bool was=uCoat>2.5;float L=.27+.13*n.y+.6*max(d,0.)*sh;L+=(bayer()-.5)*.17*uDith;L=floor(L*6.+.5)/6.;c=L<.5?mix(b*(was?vec3(.40,.41,.48):vec3(.34,.34,.37)),b,clamp(L/.5,0.,1.)):mix(b,b*1.5+(was?vec3(.016,.022,.034):vec3(.034,.032,.022)),clamp((L-.5)/.4,0.,1.));}
+else c=shade(b,n,vW);
+float h=max(dot(n,normalize(uSun+V)),0.),shine=mix(pow(h,9.)*.09,pow(h,26.)*.55,st.x)*st.y*min(max(d,0.)*sh*2.,1.);c+=vec3(1.,.97,.88)*floor(shine*16.+.5)/16.;
+if(uHit>0.&&uHit>bayer()*.9)c=mix(c,vec3(1.,.96,.82),.85);
+oC=vec4(c,1.);oI=vec4(vI.x/255.,uObj/255.,uFlag,1.);return;}
+#endif
+c*=.84+.3*g;
 if(k>.5&&k<1.5){
  float st=ns(vec3(uv.x*7.,uv.y*.9,vI.x));c*=1.-.28*smoothstep(.55,.85,st);
  c=mix(c,vec3(.42,.25,.14),.5*step(.74,g)*step(.4,g2));
@@ -127,10 +171,9 @@ if(k>.5&&k<1.5){
  vec2 q=fract(uv/.92+.5)*.92;float e=min(q.x,q.y);
  if(e<.05)c*=.62;else if(e<.1)c*=1.14;
  vec2 r=fract(uv/.23)*.23;if(e>.1&&e<.2&&length(r-.115)<.052)c*=1.32;
-}else if(k>1.5&&k<2.5){c*=.82+.36*step(.5,fract(vL.y*1.5+vL.z*1.5));c+=(uCoat>.5?.03:.12)*step(.78,g2);}
+}else if(k>1.5&&k<2.5){c*=.82+.36*step(.5,fract(vL.y*1.5+vL.z*1.5));c+=.12*step(.78,g2);}
 else if(k>3.5&&k<4.5){c*=fract((uv.x+uv.y*.0)/.15)<.5?.45:1.2;}
 else if(k>4.5&&k<5.5){c*=.8+.4*ns(vec3(uv.x*1.5,uv.y*11.,vI.x));c*=1.-.3*step(.76,g2);}
-else if(k>6.5&&black){float st=ns(vec3(uv.x*6.,uv.y*.8,vI.x));c*=1.-.16*smoothstep(.56,.85,st);c=mix(c,c*1.35+.02,step(.86,g2)*.5);}
 else if(k>6.5){float st=ns(vec3(uv.x*6.,uv.y*.8,vI.x));c*=1.-.24*smoothstep(.56,.85,st);c*=.96+.07*step(.5,ns(vL*15.));c=mix(c,vec3(.42,.25,.14),.5*step(.77,g)*step(.42,g2));c=mix(c,c*1.4+.07,step(.84,g2)*.5);}
 else if(k>5.5){c*=.86+.28*step(.5,fract(uv.x*2.2+g*.8));}
 float lum=dot(c,vec3(.3,.5,.2));
@@ -144,7 +187,7 @@ oC=vec4(c,1.);oI=vec4(vI.x/255.,uObj/255.,uFlag,1.);}`;
 const mk=(o)=>new T.ShaderMaterial({glslVersion:T.GLSL3,...o});
 let objN=1;export const nextObj=()=>{objN=objN%250+1;return objN};
 export function mat(obj=nextObj(),flag=0,defines={}){return mk({vertexShader:VERT,fragmentShader:FRAG,defines,
- uniforms:{...G,uObj:{value:obj},uFlag:{value:flag},uHit:{value:0},uBurn:{value:0},uCoat:{value:0}}});}
+ uniforms:{...G,uObj:{value:obj},uFlag:{value:flag},uHit:{value:0},uBurn:{value:0}}});}
 export const depthMat=mk({vertexShader:`void main(){vec4 p=vec4(position,1.);
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;

@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""將 pz4_bl.js / tg_bl.js 縮放為遊戲的 1/2 比例、調整 eye/gun 局部旋轉軸心，並合併進 abendrot-game/bl.js。
-三號戰車（p3_*）不在這裡：abendrot-game/pz3.py 自己換好比例與軸心，直接寫進 bl.js。"""
+"""將 pz3_bl.js / pz4_bl.js 縮放為遊戲的 1/2 比例、調整 eye/gun 局部旋轉軸心，並合併進 abendrot-game/bl.js。"""
 import base64, json, os, re, struct
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -8,6 +7,8 @@ GAME = os.path.join(ROOT, 'abendrot-game')
 
 # 局部軸心偏移（原始公尺座標）：使 gun 繞耳軸俯仰、eye 繞圓頂座旋轉
 PIVOTS = {
+    'p3_eye': (0.28, 1.58 + 0.80, -0.22),
+    'p3_gun': (0.00, 1.58 + 0.33,  0.76),
     'p4_eye': (0.32, 1.64 + 0.89, -0.26),
     'p4_gun': (0.00, 1.64 + 0.37,  0.84),
     'tg_eye': (0.42, 1.88 + 1.34, -0.28),
@@ -37,7 +38,7 @@ def transform_part(b64, scale=0.5, pivot=(0.0, 0.0, 0.0)):
 def main():
     bl_path = os.path.join(GAME, 'bl.js')
     bl = load_js_dict(bl_path)
-    for fn in ('pz4_bl.js', 'tg_bl.js'):
+    for fn in ('pz3_bl.js', 'pz4_bl.js', 'tg_bl.js'):
         sub = load_js_dict(os.path.join(GAME, fn))
         for k, v in sub.items():
             piv = PIVOTS.get(k, (0.0, 0.0, 0.0))

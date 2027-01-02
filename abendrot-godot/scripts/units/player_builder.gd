@@ -7,17 +7,6 @@ extends RefCounted
 const DEFAULT := {"armR": "can", "amR": "std", "armL": "gat", "amL": "std", "back": "msl", "eng": "std", "ad": "none"}
 const SKIP_KEYS := ["parts", "slots", "legs", "root", "body", "tur", "arm", "legsG", "pal", "obj", "flag", "name", "player", "bodyH", "pel", "matH", "barrel"]
 
-## 每個配件裝上去長什麼樣子：assets/data/looks.json，寫法見 dress()
-const LOOKS := "res://assets/data/looks.json"
-const MODELS := "res://assets/models/%s.res"
-
-static var _looks := {}
-
-static func looks() -> Dictionary:
-	if _looks.is_empty():
-		_looks = JSON.parse_string(FileAccess.get_file_as_string(LOOKS))
-	return _looks
-
 static func _scene(file: String) -> Unit:
 	return load("res://assets/units/%s.scn" % file).instantiate()
 
@@ -165,65 +154,9 @@ static func build(loadout: Dictionary) -> Unit:
 	pristine.free()
 	if m.has("paint"):
 		unit.data.pal = Paints.pal(str(m.paint))
-	var dressed := dress(unit, m)
-	if m.get("arm", "") == "add" and not dressed.has("arm"):      # 重裝甲還沒有自己的模型時：側面與正面的裝甲板加厚 1.6 倍
+	if m.get("arm", "") == "add":                    # 重裝甲：側面與正面的裝甲板看得出來比較厚（照舊版 1.6 倍，往外加厚）
 		for k: String in ["plL", "plR", "plF"]:
 			var plate := unit.get_node_or_null(unit.data.parts[k].mesh) as Node3D if (unit.data.parts as Dictionary).has(k) else null
 			if plate:
 				plate.scale = Vector3(1.0, 1.0, 1.6) if k == "plF" else Vector3(1.6, 1.0, 1.0)
 	return unit
-
-## 照配備把配件的外觀裝上去，回傳有改到外觀的欄位。換哪一個選項，就只看 looks.json 裡「欄位/代號」那一筆（例如 "muz/brake"、"leg/hyd"、"kit/de"）：
-##   "swap": {"p_up": "pf_leg_hyd_up"}   把原本的模型整個換掉（位置、部位、命中外形都跟著新模型）
-##   "add": [{"on": "cannon.1", "mesh": "pf_muz_brake", "at": [x,y,z], "rot": [x,y,z 弧度], "if": ["can"]}]   另外裝上去的零件
-## on＝掛在哪個部位的第幾個模型上（hull＝車體、hull.1＝骨盆、legL.0～2＝左腿的大腿、小腿、腳…），座標就是那個模型自己的座標，會跟著一起動、跟著部位一起被打掉。
-##   "arm.1" 代表兩隻手臂都裝（R＝部位 cannon、L＝部位 gat）：座標寫左手的，右手的 x 自動反過來；"if" 是這隻手臂拿什麼武器才裝；"meshR" 可以另外指定右手的模型。
-## 只有外觀：命中外形、血量、砲口位置都不變。"muz": 公尺 可以把砲口（火光的起點）往前移，"arm" 的零件才用得到。
-static func dress(unit: Unit, m: Dictionary) -> Dictionary:
-	var done := {}
-	for slot: String in m:
-		var look: Dictionary = looks().get("%s/%s" % [slot, m[slot]], {})
-		if look.is_empty():
-			continue
-		done[slot] = true
-		var swap: Dictionary = look.get("swap", {})
-		if not swap.is_empty():
-			for mi: MeshInstance3D in unit.find_children("*", "MeshInstance3D", true, false):
-				var key := mi.mesh.resource_path.get_file().get_basename() if mi.mesh else ""
-				if swap.has(key):
-					mi.mesh = load(MODELS % swap[key])
-					mi.remove_meta("hit_shape")
-		for e: Dictionary in look.get("add", []):
-			var on := str(e.on).split(".")
-			var index := int(on[1]) if on.size() > 1 else 0
-			if on[0] != "arm":
-				_hang(unit, on[0], index, e, 1.0, str(e.mesh))
-				continue
-			for i in 2:
-				var s: Dictionary = unit.data.slots[i]
-				var weapon := str(m["armR" if i == 0 else "armL"])
-				if e.has("if") and not (e["if"] as Array).has(weapon):
-					continue
-				_hang(unit, str(s.key), index, e, -1.0 if i == 0 else 1.0, str(e.get("meshR", e.mesh)) if i == 0 else str(e.mesh))
-				var muz := unit.get_node_or_null(s.get("muz", ^"")) as Node3D
-				if muz and e.has("muz"):
-					muz.position.z += float(e.muz)
-	return done
-
-static func _hang(unit: Unit, part: String, index: int, e: Dictionary, side: float, mesh: String) -> void:
-	var d: Dictionary = (unit.data.parts as Dictionary).get(part, {})
-	var all: Array = [d.mesh] if d.has("mesh") else []
-	all.append_array(d.get("meshes", []).filter(func(x): return not all.has(x)))
-	var host := unit.get_node_or_null(all[index]) as MeshInstance3D if index < all.size() else null
-	if host == null:                                 # 這一組配備沒有這個部位（例如沒掛背包）
-		return
-	var mi := MeshInstance3D.new()
-	mi.name = "look_" + mesh
-	mi.mesh = load(MODELS % mesh)
-	var at: Array = e.get("at", [0, 0, 0])
-	var rot: Array = e.get("rot", [0, 0, 0])
-	mi.position = Vector3(float(at[0]) * side, at[1], at[2])
-	mi.rotation = Vector3(rot[0], float(rot[1]) * side, float(rot[2]) * side)
-	mi.set_meta("part", host.get_meta("part", part))
-	mi.set_meta("look", true)                       # 只有外觀，不擋子彈（units/unit.gd）
-	host.add_child(mi, true)

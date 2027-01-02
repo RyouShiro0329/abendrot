@@ -555,14 +555,18 @@ func _fire_keys() -> void:
 		if not controls.buttons.has(b):
 			continue
 		var dead := sl.part == null or not sl.part.alive
-		var label := {"can": "88 長砲" if sl.long else "主砲", "gat": "機砲", "rkt": "火箭"}.get(sl.kind, sl.kind) as String
+		var label := {"can": "88 長砲" if sl.long else "主砲", "gat": "機砲", "rkt": "火箭", "sct": "霰彈", "flm": "噴火", "pil": "打樁"}.get(sl.kind, sl.kind) as String
 		var count := str(int(sl.shells.get(pilot.shell, 0))) if sl.kind == "can" else str(sl.ammo)
-		var ready := 1.0 if sl.kind == "gat" else 1.0 - clampf(sl.cooldown / pilot.reload_time(sl), 0.0, 1.0)
+		if sl.kind == "sct":                  # 轉輪裡幾發／還有幾發
+			count = "%d／%d" % [sl.drum, sl.ammo - sl.drum]
+		elif sl.kind == "flm":
+			count = "%d%%" % ceili(sl.ammo * 100.0 / float(pilot.loadout.capacity("flm")))
+		var ready := 1.0 if PlayerControl.holds(sl.kind) else 1.0 - clampf(sl.cooldown / pilot.reload_time(sl), 0.0, 1.0)
 		var mode := "dn" if controls.is_held(b) else ""
 		if controls.is_cancelling(b):
 			label = "取消"
 		elif controls.is_held(b) and not dead and sl.ammo > 0:
-			label = "連射" if sl.kind == "gat" else "放開射擊"
+			label = {"gat": "連射", "flm": "噴射"}.get(sl.kind, "放開射擊")
 		if dead or sl.ammo <= 0:
 			label = "損毀" if dead else "彈盡"
 			mode = "off"
@@ -577,14 +581,14 @@ func _fire_keys() -> void:
 			ready = 0.0
 		_k.fade = layout.fade(b)
 		_k.fire_key(controls.buttons[b], sl.kind == "can" or (not cannon and sl.arm == "R"), "右臂" if sl.arm == "R" else "左臂",
-			{"can": "shells", "gat": "gun", "rkt": "rkt"}.get(sl.kind, "shells"), label, count, ready, mode)
+			{"can": "shells", "gat": "gun", "rkt": "rkt", "sct": "sct", "flm": "flm", "pil": "pil"}.get(sl.kind, "shells"), label, count, ready, mode)
 		_k.fade = 1.0
 
 ## 背部掛載（飛彈、曲射砲、維修背包、彈藥背包）
 func _back_button() -> void:
 	if pilot.back == "":
 		return
-	var names := {"msl": ["msl", "飛彈"], "how": ["how", "曲射砲"], "rep": ["tools", "備件"], "amm": ["reserve", "補彈"]}
+	var names := {"msl": ["msl", "飛彈"], "how": ["how", "曲射砲"], "mrl": ["mrl", "多管火箭"], "rep": ["tools", "備件"], "amm": ["reserve", "補彈"]}
 	var it: Array = names.get(pilot.back, ["more", pilot.back])
 	var state := "%.1f 秒" % pilot.back_cooldown if pilot.back_cooldown > 0.0 else str(pilot.back_ammo)
 	if pilot.back_charge > 0.0:
@@ -709,7 +713,7 @@ func _scope_cfg(s: Vector2) -> Dictionary:
 ## 自由瞄準時畫在畫面中心。圈的大小＝這一發可能落在多大的範圍（走路、轉砲塔、開火會變大，站穩慢慢縮小）；
 ## 圈的顏色＝這一發打得穿嗎（綠：會擊穿、黃：不一定、紅：打不穿、淡金：沒有對到敵人），底下有同樣意思的字；
 ## 鎖定的目標前面有東西擋著（樹籬、房屋、土坡、殘骸）：圈變灰、字換成「被擋住」，砲彈會撞上的地方畫一個叉，照著它就知道該往哪邊挪；
-## 圈外的弧線＝主砲裝填進度（右臂在右半、左臂在左半），旁邊是還要幾秒。
+## 圈外的弧線＝主砲（霰彈砲、打樁機）裝填進度（右臂在右半、左臂在左半），旁邊是還要幾秒。
 ## 打不穿分成三種（battle/pierce.gd）：會跳彈（擦過去）、角度太斜（打正就穿得過）、無法擊穿（換位置、換彈種或改打弱點）。
 const PEN_RED := Color(0.95, 0.33, 0.25)
 const PEN_COLOR := [Color(0.91, 0.86, 0.75), Color(0.45, 0.86, 0.42), Color(0.95, 0.78, 0.35), PEN_RED, PEN_RED, PEN_RED]
@@ -758,6 +762,9 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 	draw_circle(p, maxf(1.5, _u * 0.09), col)
 	var small := _sz(9.5)
 	var word := "被擋住" if blocked else str(PEN_TEXT[pilot.pen_hint])
+	var use := pilot.slot_in_use()
+	if not blocked and use and use.kind == "flm" and pilot.pen_hint > 0:      # 噴火器不看穿深
+		word = "燒得到" if pilot.pen_hint == 1 else "燒不動"
 	if word != "":                  # 字後面墊一塊深色：字就在目標旁邊，不墊的話和目標、草地混在一起看不清楚
 		var half := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x / 2.0 + small * 0.3
 		draw_rect(Rect2(p.x - half, p.y + r + small * 0.38, half * 2.0, small * 1.3), Color(dark, 0.6))
@@ -773,7 +780,7 @@ func _draw_aim(s: Vector2, player: Unit) -> void:
 	# 主砲裝填：圈外的弧線從上面往下填滿，旁邊寫還要幾秒
 	var wait := 0.0
 	for sl in pilot.slots:
-		if sl.kind != "can" or sl.part == null or not sl.part.alive or sl.reload <= 0.0:
+		if not sl.kind in ["can", "sct", "pil"] or sl.part == null or not sl.part.alive or sl.reload <= 0.0:
 			continue
 		var f := clampf(1.0 - sl.cooldown / sl.reload, 0.0, 1.0)
 		if f >= 1.0:

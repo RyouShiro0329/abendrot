@@ -210,6 +210,8 @@ static func equip(cat: String, id: String) -> bool:
 		Supply.save()
 		return true
 	Game.loadout.mod[cat] = id
+	if cat == "paint":
+		Game.loadout.mod.painted = true
 	Game.loadout.fix()
 	Game.loadout.save()
 	return true

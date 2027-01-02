@@ -20,6 +20,7 @@
 | `scripts/progress.gd` | 成長：經驗、軍階、天賦（存在裝置上） |
 | `scripts/supply.gd` | 補給券與買來的東西：細部改裝、國籍件、野戰套件、任務物資的購買規則與存檔 |
 | `scripts/battle/fittings.gd` | 細部改裝、國籍件、野戰套件的資料與倍率（資料檔 `assets/data/fittings.json`） |
+| `scripts/battle/paints.gd` | 座機的塗裝（資料檔 `assets/data/paints.json`）：只換色票，免費、不影響數值 |
 | `scripts/ui/css_page.gd` | 整頁介面共用的底：照舊版比例排版的小工具、清單捲動（選單與戰場設定都從這裡長出來） |
 | `scripts/loadout_shop.gd` | 整備頁每個選項的狀態與動作：看、裝上、購買、升級的規則都在這裡，版面不管錢 |
 | `scripts/ui/menu.gd` | 基地選單的總管：主選單、出擊頁，其餘各頁叫各自的檔案來排 |
@@ -37,6 +38,7 @@
 | `scripts/ui/roll_label.gd` | 限寬的一行字：放不下就跑馬燈（選單用；戰場上的在 `hud.gd`） |
 | `scripts/ui/debrief_page.gd` | 結算頁與「數據報告」 |
 | `scripts/ui/settings_page.gd` | 系統設定的內容，選單與戰場共用 |
+| `scripts/ui/keymap_page.gd`、`key_board.gd` | 電腦的按鍵地圖：改鍵的頁面、左邊那張鍵盤圖 |
 | `scripts/ui/battle_settings.gd` | 戰場裡的「設定」：暫停、打開設定面板、關掉接著打 |
 | `scripts/ui/ui_theme.gd` | 選單共用的外觀：字型、面板、按鍵 |
 | `scripts/ui/icons.gd` | 全部圖示（圖集 `assets/ui/icons.png`，148 個），戰場與選單共用 |
@@ -112,7 +114,9 @@
 | `scripts/world/pits.gd` | 工事挖在地裡的坑：坑口在哪（規格表的 `dig`）、把地面剪開、不讓座機走進去、砲彈飛得進去 |
 | `scripts/world/grass.gd`、`grass_data.gd` | 跟著座機走的草地 |
 | `scripts/world/camera_rig.gd` | 主鏡頭取景（定案值，不准隨意改） |
-| `scripts/input/touch_controls.gd` | 觸控與鍵鼠輸入：多指各管各的（按鍵、搖桿、轉鏡頭）、開火鍵拖曳與取消；鍵盤用引擎的按鍵對應（InputMap）登記 |
+| `scripts/input/touch_controls.gd` | 觸控與鍵鼠輸入：多指各管各的（按鍵、搖桿、轉鏡頭）、開火鍵拖曳與取消；鍵盤照 `keymap.gd` 寫進引擎的按鍵對應（InputMap） |
+| `scripts/input/keymap.gd` | 電腦的動作清單、預設按鍵、玩家改過的按鍵。加新的戰場按鍵時在 `ACTIONS` 加一行，按鍵地圖就會列出來 |
+| `scripts/input/mouse_look.gd` | 電腦滑鼠直接轉視角：什麼時候藏游標、什麼時候放出來，網頁版的 Esc |
 | `scripts/ui/hud.gd` | 戰場介面的總管：更新資料、把各塊畫出來、準星、戰場文字、橫幅、右上角的敵人命中部位螢幕、作戰失敗畫面 |
 | `scripts/ui/battle/gauges.gd` | 羅盤、任務牌、作戰目標清單（長什麼樣子問介面風格；速度與耐久錶整個在風格檔裡） |
 | `scripts/ui/battle/mini_map.gd` | 小地圖 |

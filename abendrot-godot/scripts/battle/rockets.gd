@@ -56,7 +56,10 @@ func launch(by: Unit, from: Vector3, to: Vector3, theta := 0.55, big := false, r
 	_shells.append(s)
 	if big:
 		return s
-	Sound.i.missile(from)
+	if s.src == str(Arsenal.RACK.name):
+		Sound.i.rack(from)
+	else:
+		Sound.i.missile(from)
 	Gunfire.rocket(fx, from, s.v.normalized())
 	return s
 

@@ -122,7 +122,6 @@ function dumpUnit(file, make) {
       if (o.material.side != 0) n.side = o.material.side;
       if (o.material.transparent) odd('半透明', file);
       if (o.userData.part) n.part = o.userData.part.key;
-      if (o.userData.works) n.works = 1;
       if (!o.layers.isEnabled(1)) n.noshadow = 1;
     }
     nodes.push(n); idx.set(o, i);
@@ -146,7 +145,7 @@ function dumpUnit(file, make) {
     return out;
   };
   const data = ser(M, 0);
-  data.pal = [M.C.a, M.C.b, M.C.c, M.C.d, M.C.m, M.C.dk, M.C.x, M.C.w, ...(M.C.fix || [])];      // fix：座機自己的黃銅、燈、玻璃、銅管、帆布（render/gfx.gd 的 FIX），有給就用黑色漆面 delete data.C;
+  data.pal = [M.C.a, M.C.b, M.C.c, M.C.d, M.C.m, M.C.dk, M.C.x, M.C.w]; delete data.C;
   let off = 0; const tab = geos.map(g => { const e = [off, g.length]; off += pad4(g.length); return e; });
   const bin = Buffer.alloc(off); geos.forEach((g, i) => g.copy(bin, tab[i][0]));
   fs.writeFileSync(path.join(OUT, 'units', file + '.json'), JSON.stringify({nodes, geos: tab, data}));
@@ -183,11 +182,11 @@ dumpUnit('player', s => MD.player(s, P.blk, {R: 'can', L: 'gat'}, 'msl', 'std', 
 // 座機的各種配備：每個選項各轉一份（其他欄位維持預設），遊戲裡比對它和預設座機的差異來組裝（scripts/units/player_builder.gd）
 const DEF = {R: 'can', L: 'gat', atR: 'std', atL: 'std', back: 'msl', eng: 'std', ad: 'none'};
 const variant = (file, o) => { const m = {...DEF, ...o}; dumpUnit(file, s => MD.player(s, P.blk, {R: m.R, L: m.L}, m.back, m.eng, {R: m.atR, L: m.atL}, m.ad)); };
-for (const w of ['can', 'c88', 'gat', 'rkt']) for (const a of ['std', 'heavy', 'lite']) {
+for (const w of ['can', 'c88', 'gat', 'rkt', 'sct', 'flm', 'pil']) for (const a of ['std', 'heavy', 'lite']) {
   variant(`pm_R_${w}_${a}`, {R: w, atR: a});
   variant(`pm_L_${w}_${a}`, {L: w, atL: a});
 }
-for (const b of ['msl', 'how', 'rep', 'amm', 'none']) variant(`pm_back_${b}`, {back: b});
+for (const b of ['msl', 'how', 'mrl', 'rep', 'amm', 'none']) variant(`pm_back_${b}`, {back: b});
 for (const e of ['turbo', 'heavy']) variant(`pm_eng_${e}`, {eng: e, back: 'none'});   // 大型引擎佔掉背部，不能再掛背部裝備
 for (const a of ['front', 'side', 'both']) variant(`pm_ad_${a}`, {ad: a});
 TY.forEach((t, i) => {

@@ -124,7 +124,7 @@ func show_unit(u: Unit) -> void:
 		var pal: Array = mi.get_meta("pal", u.data.pal)      # 每個模型自己一份材質：色票不同，才留得住原本的明暗
 		var m := ShaderMaterial.new()
 		m.shader = SHADER
-		m.set_shader_parameter("pal", Gfx.colors(PLAIN if u.data.get("player", false) else pal).slice(0, 8))
+		m.set_shader_parameter("pal", Gfx.colors(PLAIN if u.data.get("player", false) else pal))
 		var copy := MeshInstance3D.new()
 		copy.mesh = mi.mesh
 		copy.material_override = m

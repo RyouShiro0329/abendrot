@@ -15,7 +15,6 @@ const ROOM := 0.66               # 整台最多佔插圖寬度的幾成：兩邊
 const HIGH := 0.97               # 最多佔插圖高度的幾成
 const TILT := 0.3                # 預設的俯角
 const BIG := 32.0                # 整台的半徑超過這麼多（軍艦）：照「一半左右」拉近還是看不到一座機砲，改成部位的幾倍大
-const CASES := ["tur", "feed", "eng"]      # 有內部機構的車（模型帶 works 標記），這幾種部位也算外殼
 const CLOSER := 3.2
 
 var mode := "normal"
@@ -33,7 +32,6 @@ var _away := 20.0                # 看整台時鏡頭離多遠
 var _part := 6.0                 # 對焦部位的半徑（對焦時量一次；動作播放中部位會轉，每幀重量鏡頭會抖）
 var _yaw_goal := NAN             # 對焦時鏡頭自己繞到部位那一側；玩家一拖就取消
 var _snap := true
-var _inside := false              # 這台有沒有另外做的內部機構
 var _judge := Combat.new()       # 只借它的裝甲規則（_armor），不放進場景
 var _shown: Array[MeshInstance3D] = []      # 對焦時暫時顯示出來的
 var _touches := {}
@@ -81,9 +79,7 @@ func show_unit(u: Unit) -> void:
 			continue
 		var m := (mi.material_override as ShaderMaterial).duplicate() as ShaderMaterial      # 每個分身自己一份：對焦的部位不能被切
 		mi.material_override = m
-		var body := mi.get_parent() as Node
-		_twins.append([m, str(body.get_meta("part", "")) + (":works" if body.has_meta("works") else "")])
-	_inside = u.materials.keys().any(func(k: String) -> bool: return k.contains(":works"))
+		_twins.append([m, str((mi.get_parent() as Node).get_meta("part", ""))])
 	focus_key = "all"
 	_snap = true
 	var all := _bounds("all")
@@ -165,27 +161,19 @@ func _armor_of(p: Part) -> Vector4:
 	var b := root.global_transform.basis
 	return Vector4(maxf(1.0, _judge._armor(p, b.z)), maxf(1.0, _judge._armor(p, b.x)), maxf(1.0, _judge._armor(p, -b.z)), maxf(1.0, _judge._armor(p, b.y)))
 
-## tag＝部位的鑰匙；裡面的機構後面多一段 ":works"
-func _dress(m: ShaderMaterial, tag: String, eye: Vector3, surface: bool) -> void:
-	var key := tag.get_slice(":", 0)
-	var works := tag.ends_with(":works")
+func _dress(m: ShaderMaterial, key: String, eye: Vector3, surface: bool) -> void:
 	var p: Part = unit.parts.get(key)
 	var focused := focus_key != "all" and key == focus_key
-	var other := focus_key != "all" and not focused
-	# 切外殼（本體與外掛裝甲板）。別的機件擋在前面也不切——砲管被切掉一截看起來像扭曲變形（主人 2026-12-23）。
-	# 裡面做了機構的車，砲塔、尾艙、引擎甲板也是外殼：看它們的時候自己也切開，機構留著
-	var case := _inside and p != null and CASES.has(str(p.info.get("role", "")))
-	var cutting := focus_key != "all" and not works and (case or (other and (p == null or p.main or p.kind == "plate")))
+	var cutting := focus_key != "all" and not focused
+	# 只切外殼（本體與外掛裝甲板）。別的機件擋在前面也不切——砲管被切掉一截看起來像扭曲變形（主人 2026-12-23）
+	var shell_part := p == null or p.main or p.kind == "plate"
 	var small: float = float(_bounds(focus_key)[1]) if cutting else 0.0
-	m.set_shader_parameter("cut_r", clampf(small, 0.5, _whole * 0.5) * (0.8 if case and focused else 1.2) if cutting and not solo else 0.0)
+	m.set_shader_parameter("cut_r", clampf(small, 0.5, _whole * 0.5) * 1.2 if cutting and shell_part and not solo else 0.0)
 	m.set_shader_parameter("cut_eye", eye)
 	m.set_shader_parameter("cut_at", _aim)
-	var shell := (p == null or p.main or case) and not works
-	# 看引擎艙時帶出車裡的機構，看砲塔、尾艙、主砲時帶出砲塔裡的：單獨檢視與描邊都一起留著
-	var role := str((unit.parts[focus_key] as Part).info.get("role", "")) if focus_key != "all" else ""
-	var kin := works and p != null and (role == "eng" if p.main else role in ["tur", "feed", "gun"])
+	var shell := p == null or p.main
 	# 編號分身（描邊用）：對焦時只留對焦的部位，描邊就只框住它，等於把它標出來；也不會在切口邊緣描出雜點
-	m.set_shader_parameter("ghost", 1.0 if (other and not kin and (solo or not surface)) else (0.62 if mode == "xray" and shell and not focused else 0.0))
+	m.set_shader_parameter("ghost", 1.0 if (cutting and (solo or not surface)) else (0.62 if mode == "xray" and shell and not focused else 0.0))
 	if surface:
 		m.set_shader_parameter("armor", (_armor_of(p) if p else Vector4(1, 1, 1, 1)) if mode == "armor" else Vector4.ZERO)
 		m.set_shader_parameter("armor_fwd", (unit.get_node(unit.data.root) as Node3D).global_transform.basis.z)

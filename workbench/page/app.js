@@ -166,7 +166,7 @@ async function modelOne() {
   try {
     stage ??= make(); resize(); const ok = await stage.show(m.file, {tag: r?.tag, mate: opt.mate}); if (!ok || at.model !== m.file) return;
     stage.frame(true); $('#wait').hidden = true; const c = stage.cur.can;
-    $('#turW').hidden = !c.tur; $('#armW').hidden = !c.arm; $('#walk').hidden = !c.walk; $('#spin').hidden = !c.spin; $('#mate').hidden = m.file === 'player';
+    $('#turW').hidden = !c.tur; $('#armW').hidden = !c.arm; $('#walk').hidden = !c.walk; $('#spin').hidden = !c.spin; $('#mate').hidden = m.file === 'player'; paints();
     $('#tur').value = 0; $('#arm').value = 0; opt.near = true; modelMarks(); if (!document.hidden) stage.start();
   } catch (e) { console.error(e); $('#wait').textContent = '模型載入失敗，請退回去再點一次。'; }
 }
@@ -180,6 +180,11 @@ function partBox() {
   const n = spot.part?.n || '車體', t = h('input', {type: 'text', id: 'pinText', placeholder: '這裡要怎麼改', 'aria-label': '留言內容', autocomplete: 'off', enterkeyhint: 'done', onkeydown: e => e.key === 'Enter' && add()});
   const add = () => { const v = t.value.trim(); if (!v) return t.focus(); const w = stage.view, r = D.review.find(x => x.file === at.model); store.put('pins', 'p' + Date.now().toString(36), {file: at.model, name: row(at.model).name, tag: stage.useAlt ? r?.tag || '' : '', part: n, text: v, node: spot.node, p: spot.at, cam: [w.yaw, w.pitch, w.dist, w.x, w.y, w.z].map(q => +q.toFixed(3)), tur: [stage.cur.yaw, stage.cur.pitch]}); spot = null; partBox(); };
   b.replaceChildren(h('b', {}, n), spot.part?.hp ? h('small', {}, `耐久 ${spot.part.hp}`) : '', spot.part?.text ? h('p', {}, spot.part.text) : '', h('div', {class: 'add'}, t, h('button', {onclick: add}, '留話')));
+}
+/* 座機的塗裝：點了整台換色（只有新版的檔案帶著塗裝） */
+function paints() {
+  const l = stage.cur?.head.paints, b = $('#paints'); b.hidden = !l; if (!l) return; const m = stage.cur; m.worn ??= l[0].id;
+  b.replaceChildren(...l.map(p => h('button', {'aria-pressed': String(p.id === m.worn), onclick: () => { m.worn = p.id; stage.paint(p); paints(); }}, p.n)));
 }
 function modelMarks() {
   const m = row(at.model), r = D.review.find(x => x.file === at.model), v = r ? judged(r) : store.get('model', at.model).ok || ''; if (!m) return;
@@ -235,7 +240,7 @@ function wire() {
   $('#mate').onclick = async () => { opt.mate = !opt.mate; const [y, p] = [stage.cur.yaw, stage.cur.pitch], alt = stage.useAlt; await stage.show(at.model, {tag: D.review.find(r => r.file === at.model)?.tag, mate: opt.mate}); stage.swap(alt); stage.turn_to(y, p); stage.frame(opt.near); modelMarks(); };
   $('#walk').onclick = () => { stage.walk = !stage.walk; modelMarks(); }; $('#spin').onclick = () => { stage.spin = !stage.spin; modelMarks(); };
   $('#tur').oninput = e => stage.turn_to(-e.target.value * Math.PI / 180, null); $('#arm').oninput = e => stage.turn_to(null, e.target.value * Math.PI / 180);
-  $('#abOld').onclick = () => { stage.swap(false); modelMarks(); }; $('#abNew').onclick = () => { stage.swap(true); modelMarks(); };
+  $('#abOld').onclick = () => { stage.swap(false); paints(); modelMarks(); }; $('#abNew').onclick = () => { stage.swap(true); paints(); modelMarks(); };
   $('#yes').onclick = () => judge('yes'); $('#fix').onclick = () => judge('fix');
   $('#mNote').onchange = e => store.put('model', at.model, {note: e.target.value.trim(), name: row(at.model).name});
   $('#go').onclick = async () => { const t = report(), n = count(); say('#sendMsg', '送出中…'); try { await store.submit(t, n); say('#sendMsg', '已送出。回到對話跟我說「選好了」，我就照您選的做。'); } catch { say('#sendMsg', '這裡沒辦法直接送出。請按「複製結果」，貼回對話給我。', true); } };

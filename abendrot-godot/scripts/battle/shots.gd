@@ -6,6 +6,14 @@ extends Node
 
 const GONE := 400.0              # 飛這麼遠就收掉：最遠的射程 180 公尺，再加鏡頭看得到的 170 公尺還有餘
 
+## 一次打出好幾顆（座機的霰彈砲）：傷害加起來只跳一次字，最後一顆落地才跳
+class Volley:
+	var left := 0
+	var total := 0.0
+	var result := Pierce.SOLID    # 其中最好的結果：有一顆打穿就算打穿
+	var unit: Unit
+	var at := Vector3.ZERO
+
 class Shot:
 	var by: Unit                  # 誰射的。飛到一半那台可能已經離開戰場被刪掉，所以命中時只看下面兩項，不要再讀它
 	var mine := false             # 座機射的
@@ -22,6 +30,8 @@ class Shot:
 	var life := 1.6               # 飛多久沒打到東西就消失
 	var burst := false            # 打到什麼都會爆炸、有爆風（敵方榴彈砲平射）。座機的高爆彈打在地上沒有爆風，不走這條
 	var he_radius := 3.0
+	var near := 0.0               # 飛超過這麼多公尺傷害開始變小，飛到盡頭剩三成（霰彈）；0＝不變
+	var volley: Volley
 	var exclude: Array[RID] = []
 	var ally: AlliedTank         # 友軍戰車打的（battle/allied_tank.gd）；by 是空的
 	var mount: AlliedMg          # 其中哪一挺機槍打的；空的＝主砲
@@ -33,8 +43,8 @@ var _shots: Array[Shot] = []
 
 ## 開一槍（砲口特效一起放；show＝false 不放，噴火器用）。spread＝散布（方向上加的亂數幅度）。sight＝false：火控算好仰角，打得到 to（鎖定射擊、敵方）；
 ## life＝0：照彈速算，飛滿 GONE 公尺；座機的武器自己給（射程上限）。敵方的砲彈有 he 就是榴彈：打到什麼都爆炸
-## sight＝true：歸零直瞄，to 只是視線對到的點，比歸零距離遠就會偏低（自由瞄準、瞄準鏡）
-func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 0.0, he_radius := 3.0, sight := false, show := true) -> Shot:
+## sight＝true：歸零直瞄，to 只是視線對到的點，比歸零距離遠就會偏低（自由瞄準、瞄準鏡）；src＝數據報告上的名稱，沒給就照口徑分主砲、旋轉機砲
+func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen: float, dmg: float, big := false, he := 0.0, life := 0.0, he_radius := 3.0, sight := false, show := true, src := "") -> Shot:
 	var d := Arsenal.zeroed(to - from, speed) if sight else Arsenal.launch(from, to, speed)
 	d = (d + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))).normalized()
 	var s := Shot.new()
@@ -44,7 +54,7 @@ func fire(by: Unit, from: Vector3, to: Vector3, spread: float, speed: float, pen
 	if show:
 		Gunfire.fire(fx, from, d, s.tier)
 	s.by = by; s.p = from; s.d = d; s.speed = speed; s.pen = pen; s.dmg = dmg; s.big = big; s.he = he; s.life = life if life > 0.0 else GONE / speed; s.he_radius = he_radius
-	s.src = ("主砲" if big else "旋轉機砲") if s.mine else BattleStats.name_of(by)
+	s.src = src if src != "" else (("主砲" if big else "旋轉機砲") if s.mine else BattleStats.name_of(by))
 	if s.mine:
 		combat.stats.fired(s.src)
 	if by:
@@ -83,7 +93,24 @@ func _process(dt: float) -> void:
 			_tracer(s, step, dt)
 		if not dead:
 			keep.append(s)
+		elif s.volley:
+			_sum(s.volley)
 	_shots = keep
+
+## 這一發現在的傷害
+static func bite(s: Shot) -> float:
+	if s.near <= 0.0:
+		return s.dmg
+	var end := s.speed * s.life
+	return s.dmg * lerpf(1.0, 0.3, clampf((s.speed * s.t - s.near) / maxf(1.0, end - s.near), 0.0, 1.0))
+
+func _sum(v: Volley) -> void:
+	v.left -= 1
+	if v.left > 0 or v.unit == null or not is_instance_valid(v.unit):
+		return
+	var through := v.result == Pierce.THROUGH
+	combat.noted.emit(v.at, "-%d" % roundi(v.total) if through else Pierce.WORD[v.result], "w" if through else "g")
+	combat.last_hit = {unit = v.unit, text = ("擊穿 -%d" % roundi(v.total)) if through else Pierce.WORD[v.result], style = "y" if through else "g", at = combat.clock, pos = v.at}
 
 func _impact(s: Shot, hit: Dictionary) -> void:
 	var at: Vector3 = hit.position
@@ -95,7 +122,13 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 			s.ally.armour.struck(s, part, at, n)
 			return
 		var live := part.unit.alive
-		combat.hurt(part, s.pen, s.dmg, n, s.d, at, s.big, s.mine, s.src, s.he > 0.0 and not s.burst)
+		combat.hurt(part, s.pen, bite(s), n, s.d, at, s.big, s.mine, s.src, s.he > 0.0 and not s.burst, s.volley != null)
+		if s.volley and live:
+			if s.volley.unit == null or combat.last_result == Pierce.THROUGH and s.volley.result != Pierce.THROUGH:
+				s.volley.result = combat.last_result
+				s.volley.at = at
+			s.volley.unit = part.unit
+			s.volley.total += combat.last_damage
 		if live and s.mine:
 			combat.stats.landed(s.src, combat.last_result)
 		if s.burst:
@@ -113,7 +146,7 @@ func _impact(s: Shot, hit: Dictionary) -> void:
 			if s.burst:
 				_burst(s, at)
 			return
-		combat.hit_prop(int(body.get_meta("prop")), at, s.dmg, s.big, false, s.d)
+		combat.hit_prop(int(body.get_meta("prop")), at, bite(s), s.big, false, s.d)
 		if s.burst:
 			_burst(s, at)
 

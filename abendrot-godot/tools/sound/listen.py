@@ -58,7 +58,7 @@ def wave(avi):
 
 
 def events(out, say):
-    runs = [record(out / f"part{i}.avi", ["-s", str(ROOT / "tools/sound/events.gd")], [str(out / f"part{i}.json"), str(i), str(PARTS)]) for i in range(PARTS)]
+    runs = [record(out / f"part{i}.avi", ["-s", str(ROOT / "tools/sound/events.gd")], [str(out / f"part{i}.json"), str(i), str(PARTS), "--vol=1"]) for i in range(PARTS)]
     for i, p in enumerate(runs):
         if p.wait(300) or not (out / f"part{i}.json").exists():
             sys.exit(f"錄音失敗，看 {out}/part{i}.log")
@@ -82,7 +82,7 @@ def events(out, say):
 
 
 def battle(out, args, sec=15):
-    p = record(out / "battle.avi", [], ["--norotate", "--battle", "--nocine", "--grace=0", *args.split()], sec * 30)
+    p = record(out / "battle.avi", [], ["--norotate", "--battle", "--nocine", "--grace=0", "--vol=1", *args.split()], sec * 30)
     if p.wait(400):
         sys.exit(f"錄音失敗，看 {out}/battle.log")
     x = wave(out / "battle.avi")

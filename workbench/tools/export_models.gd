@@ -1,7 +1,7 @@
 extends SceneTree
 ## 把遊戲裡的正式模型匯出成工作台網頁讀的 .bin（一個模型一個檔）。模型是什麼樣子就匯出什麼樣子，不簡化。
 ## 用法：godot --headless --fixed-fps 30 --path 專案資料夾 -s ../workbench/tools/export_models.gd -- --out=輸出資料夾 [--only=player,mob_tm] [--tag=a]
-##   座機的外形草模（me_b1、me_b2、me_b3，只在點名時匯出）：先跑 abendrot-godot/tools/draft_units.gd
+##   --units=pm_R_c88_std,pm_L_gat_heavy 直接匯出 assets/units/ 裡的場景（座機每一種配備各一份，blender/check_arms.py 檢查穿模用），不進清單
 ##   要看還沒放進遊戲的新模型：先在專案的副本裡匯入，再用 --tag=a 匯出成「名稱__a.bin」，工作台就能新舊互換。
 ## 檔案格式：4 位元組＝標頭長度，接著標頭（JSON），再來是各網格的資料（每段都對齊 4 位元組）：
 ##   位置 uint16×3（照 min、size 還原）＋補 2 位元組、法線 int8×4、CUSTOM0 uint8×4（色鍵、零件編號、材質種類、環境遮蔽）、有的話再加 COLOR uint8×4、索引 uint16 或 uint32
@@ -12,6 +12,7 @@ const WALK_MAX := 70
 
 var out := ""
 var tag := ""
+var units := []
 
 func _initialize() -> void:
 	var only := []
@@ -19,11 +20,17 @@ func _initialize() -> void:
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--tag="): tag = "__" + a.substr(6)
 		if a.begins_with("--only="): only = a.substr(7).split(",")
+		if a.begins_with("--units="): units = a.substr(8).split(",")
 	DirAccess.make_dir_recursive_absolute(out)
 	_run(only)
 
 func _run(only: Array) -> void:
 	await process_frame
+	for f: String in units:
+		await _unit({"file": f, "name": f})
+	if not units.is_empty():
+		quit()
+		return
 	var list := []
 	for e: Dictionary in BookData.entries():
 		if only.is_empty() or only.has(e.file):
@@ -36,11 +43,6 @@ func _run(only: Array) -> void:
 		if (only.is_empty() or only.has(s[0])) and ResourceLoader.exists("res://assets/units/%s.scn" % s[0]):
 			var row := await _unit({"file": s[0], "name": s[1]})
 			row.merge({"cat": "land", "group": "船艦", "gen": 0, "role": ""})
-			list.append(row)
-	for f: String in only:                   # 還沒定案的草模：不在單位清單與百科裡，點名才匯出
-		if ResourceLoader.exists(DRAFTS % f):
-			var row := await _unit({"file": f, "name": str((load(DRAFTS % f) as PackedScene).instantiate().get("data").name)})
-			row.merge({"cat": "me", "gen": 0, "role": "草模"})
 			list.append(row)
 	for group: Array in SCENERY:
 		for f in DirAccess.get_files_at("res://assets/%s" % group[0]):
@@ -66,8 +68,6 @@ func _run(only: Array) -> void:
 	file.close()
 	print("匯出 ", list.size(), " 個模型")
 	quit()
-
-const DRAFTS := "res://data/drafts/%s.scn"
 
 # ---- 場景物件：資料夾、放在哪一組 ----
 const SCENERY := [["flora", "植物"], ["houses", "房屋"], ["manor", "莊園"], ["railway", "鐵路"], ["obstacles", "障礙物"], ["gunsite", "砲兵陣地"], ["turntable", "轉車台"], ["battery", "海岸砲台"], ["boats", "船艦"], ["ships", "船艦"], ["allies", "盟軍"]]
@@ -138,8 +138,10 @@ func _kit(kit: String) -> Dictionary:
 	return {"file": kit, "name": Allies.NAMES[kit], "cat": "land", "group": "盟軍", "gen": 0, "role": "", "tri": tri, "size": [snappedf(box.size.x, 0.1), snappedf(box.size.y, 0.1), snappedf(box.size.z, 0.1)]}
 
 func _unit(e: Dictionary) -> Dictionary:
-	var u: Unit = (load(DRAFTS % e.file if ResourceLoader.exists(DRAFTS % e.file) else "res://assets/units/%s.scn" % e.file) as PackedScene).instantiate()
+	var u: Unit = (load("res://assets/units/%s.scn" % e.file) as PackedScene).instantiate()
 	root.add_child(u)
+	if u.data.get("player", false):
+		u.data.pal = Paints.all()[0].pal           # 座機用預設的塗裝
 	u.place(0.0, 0.0, 0.0)
 	await process_frame
 	var nodes: Array[Node3D] = []
@@ -174,6 +176,10 @@ func _unit(e: Dictionary) -> Dictionary:
 		parts[k] = {"n": p.label, "hp": roundi(p.max_hp), "text": BookData.part_text(e.file, k)}
 	var head := {"file": e.file, "name": e.name, "nodes": rows, "pals": pals, "meshes": meshes, "parts": parts,
 		"tur": _find(nodes, u, "tur"), "arm": _find(nodes, u, "arm"), "root": _find(nodes, u, "root"), "spin": _spin(nodes, u), "dig": _dig(u), "static": u.is_static, "air": bool(u.data.get("air", false))}
+	if u.slide:
+		head["slide"] = u.slide.nodes.map(func(n: Array) -> Array: return [nodes.find(n[0]), n[1], GunSlide.REACH[u.slide.kinds[n[1]]]])
+	if u.data.get("player", false):
+		head["paints"] = Paints.all().map(func(p: Dictionary) -> Dictionary: return {"id": p.id, "n": p.n, "pal": p.pal})
 	if u.has_legs():
 		head["walk"] = await _gait(u, nodes)
 	_save(e.file, head, blob)

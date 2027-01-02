@@ -17,6 +17,7 @@ varying vec3 v_wp;
 varying vec2 v_inf;
 void vertex() {
 	vec4 q = CUSTOM0 * 255.;
+	q.z = mod(q.z + .5, 16.) - .5;      // 高 4 位是稜邊磨損（unit.gdshader），這裡用不到
 	int key = int(q.x + .5);
 	float ao = (q.z > 2.5 && q.z < 3.5) ? 1. : .42 + .58 * CUSTOM0.w;
 	v_col = key > 14 ? COLOR.rgb : (key < 8 ? pal[key] : FIX[key - 8]) * ao;

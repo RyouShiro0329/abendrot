@@ -3,11 +3,12 @@ extends Node
 ## 觸控與鍵鼠輸入。多指同時操作：每根手指按下時決定它是「某個按鍵」、「搖桿」還是「轉鏡頭」，之後一路歸它。
 ## 按鍵的位置由介面（ui/hud.gd）告訴這裡：buttons＝名稱 → 螢幕上的範圍。
 ## 開火鍵（aim_buttons）可以按住拖曳：拖曳量交給鏡頭（aimed），拖出去再拖回起點附近放開＝取消這次射擊（照舊版）。
-## 電腦（按鍵照舊版，登記在引擎的按鍵對應裡，見 ACTIONS）：方向鍵或 WASD 移動，按住滑鼠拖曳轉鏡頭（滑鼠會被當成一根手指），空白鍵或 J 兩臂開火、K 或左 Shift 左臂、L 背部、
-## R 換彈種、Tab 換目標、Q 換部位、E 鎖定開關、F 自由瞄準、C 換肩、M 戰術地圖、X 維修、B 爆破、V 按住看支援機、Esc 設定。
+## 電腦：滑鼠一動就轉視角（input/mouse_look.gd）；游標出現時、或設定改成「按住拖曳」時，滑鼠會被當成一根手指。其他動作用哪顆鍵由玩家決定，預設與清單在 input/keymap.gd。
 ## 點一下畫面上的敵人＝鎖定它（點到哪個部位就瞄哪個部位）；兩指捏合或滑鼠滾輪縮放鏡頭；按住轉鏡頭的手指要移動超過 8 像素才開始轉（照舊版）。
 
 signal looked(delta: Vector2)
+## 滑鼠直接轉視角（電腦，滑鼠被抓住時）
+signal mouse_looked(delta: Vector2)
 ## 點一下畫面（手指幾乎沒移動就放開）：拿來點敵人換目標（照舊版 tap）
 signal tapped(at: Vector2)
 ## 兩指捏合：比例（>1＝手指張開）；滑鼠滾輪也算
@@ -35,6 +36,7 @@ var last_pos := Vector2.ZERO     # 最近一次放開手指的位置（戰術地
 var aim_buttons: Array[String] = ["armR", "armL"]
 var cancel_radius := 24.0        # 拖回起點這麼近＝取消（介面依螢幕大小設定）
 
+var mouse: MouseLook             # 電腦的滑鼠視角（戰場建立時給）
 var _start := {}                 # 手指編號 → 按下的位置（開火鍵用）
 var _out := {}                   # 手指編號 → 是否曾經拖出去過
 var _cancel := {}                # 按鍵名稱 → 現在放開會取消
@@ -51,41 +53,8 @@ const TAP_SLOP := 8.0
 var _deaf := 0.0
 const DEAF := 0.45
 
-## 鍵盤：用引擎的按鍵對應（InputMap）。每個動作對應一組按鍵，按下去等於按了哪幾顆戰場按鍵。
-## 之後要讓玩家改鍵，改 InputMap 裡這些動作的按鍵就好，這裡不用動。
-const ACTIONS := {
-	"ab_fire": {"keys": [KEY_J, KEY_SPACE], "buttons": ["armR", "armL"]},
-	"ab_fire_left": {"keys": [KEY_K, KEY_SHIFT], "buttons": ["armL"]},
-	"ab_back": {"keys": [KEY_L], "buttons": ["back"]},
-	"ab_shell": {"keys": [KEY_R], "buttons": ["shell"]},
-	"ab_target": {"keys": [KEY_TAB], "buttons": ["target"]},
-	"ab_part": {"keys": [KEY_Q], "buttons": ["part"]},
-	"ab_lock": {"keys": [KEY_E], "buttons": ["lock"]},
-	"ab_free": {"keys": [KEY_F], "buttons": ["free"]},
-	"ab_shoulder": {"keys": [KEY_C], "buttons": ["shoulder"]},
-	"ab_scope": {"keys": [KEY_Z], "buttons": ["scope"]},
-	"ab_map": {"keys": [KEY_M], "buttons": ["map"]},
-	"ab_smoke": {"keys": [KEY_G], "buttons": ["smoke"]},
-	"ab_repair": {"keys": [KEY_X], "buttons": ["repair"]},
-	"ab_charge": {"keys": [KEY_B], "buttons": ["charge"]},
-	"ab_watch": {"keys": [KEY_V], "buttons": ["fly"]},
-	"ab_settings": {"keys": [KEY_ESCAPE], "buttons": ["set"]},
-}
-const MOVES := {"ab_left": [KEY_A, KEY_LEFT], "ab_right": [KEY_D, KEY_RIGHT], "ab_up": [KEY_W, KEY_UP], "ab_down": [KEY_S, KEY_DOWN]}
-
 func _ready() -> void:
-	var all := {}
-	for a: String in ACTIONS:
-		all[a] = ACTIONS[a].keys
-	all.merge(MOVES)
-	for a: String in all:
-		if InputMap.has_action(a):
-			continue
-		InputMap.add_action(a)
-		for key: int in all[a]:
-			var ev := InputEventKey.new()
-			ev.physical_keycode = key
-			InputMap.action_add_event(a, ev)
+	Keymap.apply()
 
 func _process(dt: float) -> void:
 	_deaf -= dt
@@ -185,7 +154,23 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		release_all()
 
+## 滑鼠不再轉視角了（開地圖、叫出游標）：用鍵盤、滑鼠按著的開火鍵放掉，不然收不到放開會一直打
+func drop_keys() -> void:
+	for b: String in _keyed.keys():
+		if _keyed[b]:
+			_keyed[b] = false
+			_held[b] = false
+			from_key = true
+			button_up.emit(b, false)
+			from_key = false
+
 func _unhandled_input(ev: InputEvent) -> void:
+	var aiming := mouse != null and mouse.grabbed
+	if mouse != null and mouse.takes(ev):
+		return
+	if aiming and ev is InputEventMouseMotion:
+		mouse_looked.emit(mouse.turn(ev.relative))
+		return
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
 			if _owner.has(ev.index):            # 同一根手指沒收到放開就又按下：先把舊的放掉，免得卡住
@@ -242,10 +227,15 @@ func _unhandled_input(ev: InputEvent) -> void:
 			looked.emit(_css(ev.relative))
 	elif ev is InputEventMouseButton and ev.pressed and (ev.button_index == MOUSE_BUTTON_WHEEL_UP or ev.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 		wheeled.emit(1.1 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)   # 電腦：滾輪縮放
-	elif ev is InputEventKey and not ev.echo:
-		for a: String in ACTIONS:
+	elif (ev is InputEventMouseButton and (aiming or ev.button_index != MOUSE_BUTTON_LEFT)) or (ev is InputEventKey and not ev.echo):
+		for a: String in Keymap.ACTIONS:
 			if ev.is_action_pressed(a) or ev.is_action_released(a):
-				for b: String in ACTIONS[a].buttons:
+				var it: Dictionary = Keymap.ACTIONS[a]
+				for b: String in it.get("buttons", []):
+					if ev.pressed and it.get("on", false) and not buttons.has(b):
+						continue
+					if not ev.pressed and not is_keyed(b):      # 不是在戰場上按下去的：例如按 Esc 關掉設定，放開那一下不能又把設定打開
+						continue
 					_held[b] = ev.pressed
 					_keyed[b] = ev.pressed
 					from_key = true

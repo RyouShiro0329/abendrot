@@ -35,6 +35,11 @@ func _list() -> void:
 	add("火箭呼嘯 40 公尺", s.rocket_fall.bind(at(40)), 1.6)
 	add("火箭呼嘯 六枚連續", _rain, 4.0)
 	add("飛彈發射 30 公尺", s.missile.bind(at(30)))
+	add("座機霰彈砲", s.shotgun.bind(at(10)), 1.6)
+	add("座機噴火器 點著", s.burner.bind(at(10), true), 1.4)
+	add("座機打樁機", s.ram.bind(at(10)), 1.9)
+	add("座機多管火箭 一支", s.rack.bind(at(10)), 1.7)
+	add("座機多管火箭 八支", _rack, 2.8)
 	add("換彈種", s.play.bind("breech", 0.27), 1.2)
 	add("煙幕彈", s.play.bind("smoke", 0.53), 2.0)
 	add("火焰 20 公尺", s.play.bind("flame", 0.4, 1.0, at(20)), 1.0)
@@ -77,6 +82,10 @@ func _burst(t: int, d: float, own: bool, every: float) -> void:
 		create_timer(i * every).timeout.connect(Gunfire.sound.bind(at(d), t, own))
 
 ## 一門六管火箭砲的六枚接連落在旁邊
+func _rack() -> void:
+	for i in int(Arsenal.RACK.salvo):
+		create_timer(i * float(Arsenal.RACK.gap)).timeout.connect(s.rack.bind(at(10)))
+
 func _rain() -> void:
 	for i in 6:
 		create_timer(i * 0.45).timeout.connect(s.rocket_fall.bind(at(40)))
