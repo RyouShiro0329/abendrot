@@ -10,8 +10,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var jdata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(jpath))
-	var out_dir := "res://assets/meshes/t025"
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+	var out_dir := DevArgs.text("dir", "res://assets/meshes/t025")      # --dir=別的資料夾：還沒核准的樣品放在專案外面
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir) if out_dir.begins_with("res:") else out_dir)
 	var count := 0
 	for k: String in jdata:
 		var m := _decode_b64_mesh(str(jdata[k]))
