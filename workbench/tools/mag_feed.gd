@@ -2,21 +2,22 @@
 extends RefCounted
 ## 甲的 57 公釐自動砲：打一發、換彈匣的整套動作（T-049 樣品）。模型在 abendrot-game/rig_draft.py 的 rga_*，兩邊的位置是同一組數字。
 ## 每一發砲彈都真的有位置：砲膛、彈匣的哪一格、備用彈匣、供彈槽裡。
-##   ・打一發：砲管和閂體一起後座 → 砲管復進、閂體帶著空彈殼繼續往後 → 彈殼從外側窗口拋出去 → 托彈板把下一發壓到砲軸上 → 閂體往前推彈上膛、閉鎖
+##   ・打一發：砲管和閂體一起後座 → 砲管復進、閂體帶著空彈殼繼續往後 → 彈殼從外側窗口拋出去 → 閂體往前走，凸榫把彈匣最下面那一發頂出來，彈頭順著斜坡進砲膛、閉鎖 → 彈匣裡的往下補一格
 ##   ・打完最後一發閂體停在後面。換彈匣：前後扣榫鬆開 → 吊臂夾走空彈匣、放進架上的空格 → 夾下一個滿的插上砲身 → 扣榫扣住、閂體推彈上膛
 ##   ・30 發：背包的彈鏈順著供彈槽走，打一發走一格；供彈槽跟著砲管俯仰彎
 ## 節奏照史實的 Molins 自動裝填 6 磅砲，每分鐘約 55 發（CYCLE）。
 
 const CYCLE := 1.09
 const AXIS := Vector2(-1.42, 0.04)               # 砲軸（手臂座標）
-const MAG := Vector3(-1.42, 0.25, -0.10)         # 彈匣插在砲身上的位置（手臂座標）
+const MAG := Vector3(-1.42, 0.095, -0.26)        # 彈匣插在機匣裡的位置（手臂座標）：最下面那一發貼著閂體上緣，只比砲軸高 11.5 公分。
+                                                 # 主人 2027-01-02：「彈夾懸空 然後子彈掉下來裝進去怎麼看都覺得很奇怪」，彈匣一定要插進砲身，砲彈不准自由落下
 const FIRST := 0.06                              # 彈匣裡最下面那一發離插入面多高
 const KAPPA := 0.36842                            # 彈匣每公尺往前彎幾弧度（rig_draft.py 的 KAPPA）
 const COILS := 7
 const BASE_Z := -0.35                            # 彈底在彈匣裡的前後位置
 const FACE := 0.27                               # 閂面閉鎖時的位置
-const BACK := 0.75                               # 閂體往後拉多遠
-const KICK := 0.20
+const BACK := 0.90                               # 閂體往後拉多遠
+const KICK := 0.13
 const KINDS := {6: {"cols": 1, "pitch": 0.100, "grip": 0.82, "gz": 0.07, "lid": 0.67, "slots": [-1.35, -1.13, -0.91, -0.69]},
 	12: {"cols": 2, "pitch": 0.050, "grip": 0.87, "gz": 0.08, "lid": 0.72, "slots": [-1.32, -1.02, -0.72]}}
 # 以下是砲塔座標
@@ -104,13 +105,13 @@ static func fit(u: Unit, folder: String, n: int) -> RefCounted:
 	f.blt = f._add(f.gun, "rga_blt")
 	f.round_ = f._add(f.gun, "rga_rnd")
 	f.cas = f._add(f.gun, "rga_cas")
+	f._add(f.gun, "rga_w%d" % n)
 	if n == 30:
-		f._add(f.gun, "rga_mth", MAG)
 		for i in RIBS: f.ribs.append(f._add(f.tur, "rga_rib"))
 		for i in RIBS + 3: f.belt.append(f._add(f.tur, "rga_rnd"))
 	else:
 		for s in [1, -1]:
-			var l := f._add(f.gun, "rga_lat", MAG + Vector3(0, 0, 0.468 * s))
+			var l := f._add(f.gun, "rga_lat", MAG + Vector3(0, 0.143, 0.468 * s))
 			l.rotation.y = 0.0 if s > 0 else PI
 			f.lats.append(l)
 		f.on = f._mag(f.gun, MAG, n - 1)
@@ -195,17 +196,22 @@ func step(dt: float) -> bool:
 		if not _feeding:
 			_feeding = true
 			_from = (float(left - 1) if size == 30 else on.left)
-		var drop := _way(0.44, 0.64, u)
-		var push := _way(0.66, 0.94, u)
+		var push := clampf((u - 0.48) / 0.40, 0.0, 1.0)
+		push = push * push * (2.0 - push)
 		round_.visible = true
 		var x0 := 0.0
 		if size != 30:
 			x0 = on.shells[size - roundi(_from)].position.x
-			on.show(_from - _way(0.48, 0.74, u))
+			on.show(_from - _way(0.76, 0.90, u))
 			on.shells[size - roundi(_from)].visible = false
-		round_.position = Vector3(AXIS.x + x0 * (1.0 - _way(0.44, 0.56, u)), lerpf(MAG.y + FIRST, AXIS.y, drop), MAG.z + BASE_Z + (FACE - MAG.z - BASE_Z) * push)
-		back = BACK - (BACK - 0.0) * push + (1.0 - push) * 0.0
-		if u >= 0.94:
+		# 彈頭先順著斜坡往下，彈底離開抱彈唇才跟著下來：整發是斜著推進去的
+		var gone := (FACE - MAG.z - BASE_Z) * push
+		var tail := lerpf(MAG.y + FIRST, AXIS.y, _way(0.17, 0.50, gone))
+		var nose := lerpf(MAG.y + FIRST, AXIS.y, _way(0.0, 0.17, gone))
+		round_.position = Vector3(AXIS.x + x0 * (1.0 - _way(0.03, 0.35, gone)), tail, MAG.z + BASE_Z + gone)
+		round_.rotation.x = atan2(tail - nose, 0.70)
+		back = BACK - maxf(0.0, gone - 0.01) * BACK / (FACE - MAG.z - BASE_Z - 0.01)
+		if u >= 0.90:
 			chambered = true
 			_feeding = false
 			chamber_t = -1.0
@@ -219,7 +225,7 @@ func step(dt: float) -> bool:
 	var out := false
 	if cas.visible:
 		var away := maxf(0.0, t - 0.28)
-		cas.position = Vector3(AXIS.x - 2.6 * away, AXIS.y + 0.25 * away - 4.9 * away * away, FACE - back)
+		cas.position = Vector3(AXIS.x - 2.6 * away, AXIS.y - 4.9 * away * away, FACE - back)
 		cas.rotation = Vector3(away * 1.5, 0, away * 3.0)
 		if away > 0.78:                            # 落到地上（進遊戲時改成離開窗口就交給戰場的拋殼）
 			ejected = true
@@ -355,7 +361,7 @@ func _belt() -> void:
 	for i in RIBS:
 		ribs[i].transform = at.call(0.14 + (run[40] - 0.14) * (i + 0.5) / RIBS)
 	var t := fire_t if _feeding else 99.0
-	var moved := _way(0.48, 0.74, t) if _feeding else 0.0
+	var moved := _way(0.70, 0.90, t) if _feeding else 0.0
 	var pitch := (run[40]) / (RIBS - 1)
 	for i in belt.size():
 		var k := i + (1 if _feeding else 0)        # 第 0 發已經離開槽口往砲軸落
