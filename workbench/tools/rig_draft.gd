@@ -59,6 +59,7 @@ static func _quad(dir: String) -> Unit:
 	brl.mesh = load("%s/rgb_brl.res" % dir)
 	brl.set_meta("part", "gun")
 	gun.add_child(brl)
+	u.set_meta("feed", load(ProjectSettings.globalize_path("res://") + "../workbench/tools/heavy_feed.gd").fit(u, dir))      # 裝填機構：吊臂、裝彈槽、推彈鏈、砲閂
 	return u
 
 static func _res(m: MeshInstance3D) -> String:

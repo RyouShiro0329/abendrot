@@ -74,12 +74,18 @@ class Model {
       const w = h.walk, f = w.frames[Math.floor(this.time * 30) % w.frames.length];
       w.nodes.forEach((n, i) => setT(this.nodes[n].matrix, f, i * 12));
     }
+    let level = 1;
     if (this.act) {                                                       // 裝填動作：播一次就停
-      const w = this.act, f = w.frames[Math.min(w.frames.length - 1, Math.floor(this.actT * 30))];
-      w.nodes.forEach((n, i) => setT(this.nodes[n].matrix, f, i * 12));
+      const w = this.act, at = Math.min(w.frames.length - 1, this.actT * (w.fps || 30)), k = Math.floor(at), f = w.frames[k], g = w.frames[k + 1]; level = w.level?.[k] ?? 1;
+      w.nodes.forEach((n, i) => {
+        const e = this.nodes[n].matrix.elements; setT(this.nodes[n].matrix, f, i * 12);
+        if (w.fps && g && f[i * 12] ** 2 + f[i * 12 + 1] ** 2 + f[i * 12 + 2] ** 2 > .5 && g[i * 12] ** 2 + g[i * 12 + 1] ** 2 + g[i * 12 + 2] ** 2 > .5) {      // 記得比較疏的動作：兩格中間補起來（藏起來的不補）
+          const a = e.slice(); setT(this.nodes[n].matrix, g, i * 12); for (let q = 0; q < 16; q++) e[q] = a[q] + (e[q] - a[q]) * (at - k);
+        }
+      });
     }
     if (h.tur >= 0) this.nodes[h.tur].matrix.multiply(R.makeRotationY(this.yaw));
-    if (h.arm >= 0) this.nodes[h.arm].matrix.multiply(R.makeRotationX(-this.pitch));
+    if (h.arm >= 0) this.nodes[h.arm].matrix.multiply(R.makeRotationX(-this.pitch * level));
     for (const [n, s, t] of h.slide || []) this.nodes[n].matrix.elements[12] += s * (reach(t, this.pitch * 180 / Math.PI) - reach(t, 0));      // 座機的武器抬高時往外滑，讓開大腿
     for (const [n, axis, v] of h.spin || []) this.nodes[n].matrix.multiply(axis === 1 ? R.makeRotationY(this.steps * v) : R.makeRotationZ(this.steps * v));
     this.group.updateMatrixWorld(true);
@@ -170,7 +176,7 @@ export class Stage {
     if (!moving && !this.dirty) return;
     if (this.walk && m.can.walk) { m.time += dt; this.off.y += (m.head.walk.speed || 3) * dt; }
     if (this.spin) m.steps += dt;
-    if (m.act && (m.actT += dt) * 30 >= m.act.frames.length) m.act = null;
+    if (m.act && (m.actT += dt) * (m.act.fps || 30) >= m.act.frames.length) m.act = null;
     if (this.flash) { const f = this.flash; f.t += dt; const v = f.t < .9 ? Math.max(0, .9 * Math.cos(f.t * 14) ** 2) : 0; f.m.uniforms.uHit.value = v; if (f.t >= .9) this.flash = null; }
     this.render();
   }

@@ -168,7 +168,7 @@ func _unit(e: Dictionary) -> Dictionary:
 		var row := {"n": str(n.name), "p": _at(nodes, n.get_parent()), "t": _flat(n.transform), "m": -1, "c": 0, "k": ""}
 		var mi := n as MeshInstance3D
 		var seen := mi != null and mi.mesh != null and mi.is_visible_in_tree()
-		if seen or mi and mi.mesh and u.has_meta("feed") and mi.mesh.resource_path.get_file().begins_with("rga_"):      # 裝填動作會用到、現在藏著的（空彈殼、正在上膛的那一發）
+		if seen or mi and mi.mesh and u.has_meta("feed") and mi.mesh.resource_path.get_file().left(4) in ["rga_", "rgb_"]:      # 裝填動作會用到、現在藏著的（空彈殼、正在上膛的那一發）
 			if not seen: row.t = HIDDEN
 			var pal: Array = mi.get_meta("pal", u.data.pal)
 			if not pals.has(pal):
@@ -212,11 +212,13 @@ func _acts(u: Unit, nodes: Array[Node3D]) -> Array:
 	var l: RefCounted = u.get_meta("feed")
 	var homes := nodes.map(func(n: Node3D) -> Node: return n.get_parent())
 	var list := []
-	for act: Array in ([["連打五發", 5, false, 30]] if l.size == 30 else [["打一發", 1, false, l.size], ["打完換彈匣", 1, true, 1]]):
-		if l.size != 30: l.on.show(act[3] - 1)
-		l.chambered = true
+	var fps := 15 if l.size == 21 else 30         # 裝一發要二十秒的，記疏一點，網頁在兩格之間補
+	for act: Array in ([["打一發再裝好", 1, false, 6]] if l.size == 21 else [["連打五發", 5, false, 30]] if l.size == 30 else [["打一發", 1, false, l.size], ["打完換彈匣", 1, true, 1]]):
+		if l.size < 20: l.on.show(act[3] - 1)
+		if l.size < 21 or l.size == 30: l.chambered = true
 		l.fire_t = 99.0
 		var shots := []
+		var level := []                          # 裝填時砲要放平的：網頁把抬砲角度乘上它
 		var fired := 0
 		var swapped := false
 		var rest := 12
@@ -227,7 +229,8 @@ func _acts(u: Unit, nodes: Array[Node3D]) -> Array:
 			if act[2] and not swapped and l.fire_t > 0.6:
 				l.swap()
 				swapped = true
-			l.step(1.0 / 30.0)
+			l.step(1.0 / fps)
+			if l.size == 21: level.append(snappedf(l.level, 0.01))
 			if fired == act[1] and l.ready() and l.fire_t > 1.2: rest -= 1
 			var shot := []
 			for i in nodes.size():
@@ -235,7 +238,7 @@ func _acts(u: Unit, nodes: Array[Node3D]) -> Array:
 				shot.append((_flat((homes[i] as Node3D).global_transform.affine_inverse() * n.global_transform) if n.visible else HIDDEN) if u._tur.is_ancestor_of(n) else HIDDEN)
 			shots.append(shot)
 		var moving := range(nodes.size()).filter(func(i: int) -> bool: return shots.any(func(s: Array) -> bool: return s[i] != shots[0][i]))
-		list.append({"n": act[0], "nodes": moving, "frames": shots.map(func(s: Array) -> Array:
+		list.append({"n": act[0], "fps": fps, "level": level, "nodes": moving, "frames": shots.map(func(s: Array) -> Array:
 			var row := []
 			for i: int in moving: row.append_array(s[i])
 			return row)})
