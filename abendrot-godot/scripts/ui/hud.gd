@@ -229,7 +229,7 @@ func banner(text: String, minor := false) -> void:
 ## 只有這一刻才有的鍵（位置在 hud_layout.gd）；和上次排版時不一樣就重排
 func _extras() -> Array:
 	if editing:
-		return ["repair", "smoke", "charge"]       # 編輯時：能搬的全部擺出來，不能搬的臨時鍵都收起來
+		return ["repair", "smoke", "charge", "reload"]       # 編輯時：能搬的全部擺出來，不能搬的臨時鍵都收起來
 	var extra := []
 	if not brief_open:             # 展開作戰目標時，那個位置讓給清單
 		extra.append("set")
@@ -240,6 +240,8 @@ func _extras() -> Array:
 	if pilot.unit.alive:
 		extra.append("repair")
 		extra.append("charge")
+	if pilot.unit.alive and pilot.has_clip():
+		extra.append("reload")
 	if pilot.carried == "L" or pilot.carried == "R":
 		extra.append("store")
 	if rig.free and not rig.scope:
@@ -258,6 +260,7 @@ func _layout() -> void:
 		editor.position = Vector2.ZERO
 		editor.size = s
 	var which := int(Game.settings.get("layout", 0))
+	controls.cancel_radius = layout.p(24)
 	layout.battle(s, extra, 4 if editing else which, editor.work if editing else Game.custom(which - 4), editing)
 	_u = layout.u
 	_fs = layout.fs
@@ -268,7 +271,6 @@ func _layout() -> void:
 	_foe_rect = layout.foe_rect
 	_self_rect = layout.self_rect
 	controls.stick_radius = P(52)                  # 舊版搖桿 104 像素寬
-	controls.cancel_radius = _u * 2.0
 	controls.stick_right = layout.stick_right
 	# 受損圖的小畫面：用和戰場一樣粗細的像素畫，再放大貼上去
 	var k := 2.0 / maxf(2.0, view.pixel_scale())      # 像素比戰場細一倍：受損圖很小，照戰場的粗細畫會糊掉細節（主人 2026-12-22）
@@ -518,7 +520,8 @@ func _draw() -> void:
 	_fire_keys()
 	_repair_button()
 	_charge_button()
-	_button("shell", {"ap": "ap", "he": "fB", "apds": "fA"}[pilot.shell], str(Arsenal.SHELLS[pilot.shell].name))
+	_button("shell", {"ap": "ap", "he": "fB", "apds": "fA"}[pilot.shell], str(Arsenal.SHELLS[pilot.shell].name), "", false, not editing and not pilot.slots.any(func(q) -> bool: return q.kind == "can" and q.loader == null))
+	_reload_button()
 	_back_button()
 	if controls.buttons.has("smoke"):
 		_button("smoke", "smoke", "煙幕", str(pilot.smoke_left), false, pilot.smoke_left <= 0 and not editing)
@@ -573,7 +576,7 @@ func _fire_keys() -> void:
 		if controls.is_cancelling(b):
 			label = "取消"
 		elif controls.is_held(b) and not dead and sl.ammo > 0 and (sl.loader == null or not sl.loader.is_refilling()):
-			label = {"gat": "連射", "flm": "噴射"}.get(sl.kind, "放開射擊")
+			label = {"gat": "連射", "flm": "噴射"}.get(sl.kind, "放開射擊" if TouchControls.fires_on_release() and not controls.is_keyed(b) else label)
 		if dead or sl.ammo <= 0:
 			label = "損毀" if dead else "彈盡"
 			mode = "off"
@@ -592,6 +595,18 @@ func _fire_keys() -> void:
 		_k.fire_key(controls.buttons[b], sl.kind == "can" or (not cannon and sl.arm == "R"), "右臂" if sl.arm == "R" else "左臂",
 			{"can": "shells", "gat": "gun", "rkt": "rkt", "sct": "sct", "flm": "flm", "pil": "pil"}.get(sl.kind, "shells"), label, count, ready, mode)
 		_k.fade = 1.0
+
+## 「裝彈」鍵：手臂上有彈夾或轉輪才出現。滿的時候是暗的，補的時候跑進度與倒數
+func _reload_button() -> void:
+	if not controls.buttons.has("reload"):
+		return
+	var left := 0.0
+	var done := -1.0
+	for sl in pilot.slots:
+		if sl.loader and sl.loader.is_refilling() and pilot.usable(sl) and sl.loader.refill_left() > left:
+			left = sl.loader.refill_left()
+			done = 1.0 - left / maxf(0.1, sl.loader.refill_time())
+	_button("reload", "reload", "裝彈", "%d 秒" % ceili(left) if left > 0.0 else "", left > 0.0, left <= 0.0 and not editing and not pilot.can_reload(), done)
 
 ## 背部掛載（飛彈、曲射砲、維修背包、彈藥背包）
 func _back_button() -> void:

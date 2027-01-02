@@ -19,6 +19,7 @@ var cas: Node3D
 var clip_max := 4
 var clip := 4
 var clip_cd := 6.0
+var feed := 1.0                  # 這次要補的佔整夾幾成
 var refill_t := -1.0             # >= 0 表示正在進行大循環補彈
 var small_t := -1.0              # >= 0 表示正在播放小循環動作
 var small_dur := 1.8
@@ -26,6 +27,8 @@ var cased := true                # 這一發的空彈殼退出來了沒
 var slide: GunSlide
 
 const BRIDGE := Vector2(0.2, -0.06)      # 過渡橋收著、伸出時的位置：收著要離開彈夾，砲管才能自由俯仰
+const FEED_A := 0.34             # 橋伸到位，開始推砲彈
+const FEED_B := 0.70             # 推完，開始收橋
 const CASE_OUT := 0.44           # 小循環走到幾成，空彈殼離開砲尾
 
 static func fit(unit: Unit) -> T025Loader:
@@ -65,9 +68,28 @@ static func fit(unit: Unit) -> T025Loader:
 func is_refilling() -> bool:
 	return refill_t >= 0.0
 
-## 補滿一個彈夾要幾秒：裝填改裝、天賦、手臂受損讓每發變快變慢多少，這裡就跟著變多少
+## 彈夾還缺幾發（備彈不夠就只算補得到的）
+func lacking(reserve_left: int) -> int:
+	return maxi(0, mini(clip_max, reserve_left) - clip)
+
+## 補彈要幾秒：裝填改裝、天賦、手臂受損讓每發變快變慢多少，這裡就跟著變多少。
+## 回平、伸橋、收橋的時間固定；中間推砲彈那一段（FEED_A～FEED_B）照要補幾發算，所以補得越少越快
 func refill_time() -> float:
+	return _full_time() * (1.0 - (FEED_B - FEED_A) * (1.0 - feed))
+
+func _full_time() -> float:
 	return clip_cd * small_dur / float(Arsenal.T025[kind].cd)
+
+## 動作走到哪（0～1，照補滿整夾的動作表）：推砲彈那一段照比例縮短
+func _stage() -> float:
+	var full := _full_time()
+	var a := full * FEED_A
+	var b := full * (FEED_B - FEED_A) * feed
+	if refill_t < a:
+		return refill_t / full
+	if refill_t < a + b:
+		return FEED_A + (refill_t - a) / b * (FEED_B - FEED_A)
+	return FEED_B + (refill_t - a - b) / full
 
 func refill_left() -> float:
 	return maxf(0.0, refill_time() - refill_t) if refill_t >= 0.0 else 0.0
@@ -82,8 +104,9 @@ func on_fire(reserve_left: int, cd: float) -> void:
 		start_refill(reserve_left)
 
 func start_refill(reserve_left: int) -> void:
-	if refill_t < 0.0 and clip < clip_max and reserve_left > 0:
+	if refill_t < 0.0 and lacking(reserve_left) > 0:
 		refill_t = 0.0
+		feed = float(lacking(reserve_left)) / clip_max
 
 ## 每幀推進。回傳 true＝這一幀空彈殼剛退出來（掉到地上的那一顆由 player_control.gd 拋）
 func step(dt: float, reserve_left: int) -> bool:
@@ -91,7 +114,7 @@ func step(dt: float, reserve_left: int) -> bool:
 	var u := 0.0
 	if refill_t >= 0.0:
 		refill_t += dt
-		u = refill_t / refill_time()
+		u = _stage()
 		if u >= 1.0:
 			refill_t = -1.0
 			clip = mini(clip_max, reserve_left)

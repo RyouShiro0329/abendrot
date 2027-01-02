@@ -44,7 +44,7 @@ func cases() -> void:
 	_slot(page, "ab_evac", 0).pressed.emit()
 	await wait(2)
 	await _key(KEY_R)
-	say(Keymap.current().ab_evac == [KEY_R] and Keymap.current().ab_shell == [] and keys._say.contains("彈種"), "別的動作在用的鍵直接拿過來，並寫出是誰的", keys._say)
+	say(Keymap.current().ab_evac == [KEY_R] and Keymap.current().ab_reload == [] and keys._say.contains("裝彈"), "別的動作在用的鍵直接拿過來，並寫出是誰的", keys._say)
 	_slot(page, "ab_back", 0).pressed.emit()
 	await wait(2)
 	await _key(KEY_ESCAPE)

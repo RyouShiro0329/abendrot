@@ -8,8 +8,8 @@ const PIXEL_SIZES := [[320, "細"], [230, "中"], [150, "粗"]]
 const DITHERS := [[1.0, "原本"], [0.4, "弱"], [0.0, "關"]]
 
 ## keys 電腦改過的按鍵（input/keymap.gd）、mlook 滑鼠一動就轉視角、msens 滑鼠靈敏度
-## fps 戰場左下角顯示幀數、shk 畫面震動、lk 出擊時預設自動鎖定、btn_look 按住按鍵滑動時可轉鏡頭
-const DEFAULTS := {"px": 320, "dith": 0.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true, "shk": true, "lk": true, "btn_look": false, "layout": 0, "customs": [{}, {}, {}], "raw": false, "scope": 0, "fps": false, "skins": {}, "keys": {}, "mlook": true, "msens": 1.0}
+## fps 戰場左下角顯示幀數、shk 畫面震動、lk 出擊時預設自動鎖定、btn_look 按住按鍵滑動時可轉鏡頭、fire_up 開火鍵放開才開火、fire_look 自由瞄準時按住開火鍵拖曳可轉視角
+const DEFAULTS := {"px": 320, "dith": 0.0, "line": true, "vol": 1.0, "mus": 1.0, "snd": true, "shk": true, "lk": true, "btn_look": false, "fire_look": true, "fire_up": false, "layout": 0, "customs": [{}, {}, {}], "raw": false, "scope": 0, "fps": false, "skins": {}, "keys": {}, "mlook": true, "msens": 1.0}
 static var settings := DEFAULTS.duplicate(true)
 const PC_VOLUME := 0.5               # 電腦第一次開遊戲的音量（主人 2027-01-01：朋友說電腦版一開始太大聲）。耳機和喇叭比手機響得多，手機照舊 100%
 const VOLUMES := [[0.25, "25%"], [0.5, "50%"], [0.75, "75%"], [1.0, "100%"]]
