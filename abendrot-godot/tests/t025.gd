@@ -100,9 +100,41 @@ func _refill() -> void:
 			pilot.slots[1].want = 1.0
 			await wait(1)
 		say(absf(rotor.rotation.z - was_z) > 1.0, "左手機砲的砲管照樣會轉", "%.1f 弧度" % (rotor.rotation.z - was_z))
-	say(out < T025Loader.BRIDGE.y + 0.01, "過渡橋伸出去接上彈夾", "%.2f" % out)
+	say(out < T025Loader.bridge_travel(s.t025).y + 0.01, "過渡橋伸出去接上彈夾", "%.2f" % out)
 	await wait(2)
-	say(is_equal_approx(s.loader.bridge.position.x, T025Loader.BRIDGE.x), "補完過渡橋收回來", "")
+	say(is_equal_approx(s.loader.bridge.position.x, T025Loader.bridge_travel(s.t025).x), "補完過渡橋收回來", "")
+	if T025Loader.SEALED.has(s.t025):
+		_sealed()
+
+## 砲彈包在裝甲裡的砲：觀察孔裡亮幾顆要和彈夾對得上，補彈門、拋殼門會開也會關
+func _sealed() -> void:
+	var l := s.loader
+	var lit := func() -> int: return l.seen.filter(func(n: Node3D) -> bool: return n.visible).size()
+	var was := [l.clip, l.refill_t, l.small_t]
+	var wrong := []
+	for n in range(l.clip_max, 0, -1):
+		l.clip = n
+		l._show_rounds(0.0)
+		if lit.call() != n:
+			wrong.append("%d 發亮 %d 顆" % [n, lit.call()])
+	say(l.seen.size() == l.clip_max and wrong.is_empty(), "觀察孔亮幾顆＝彈夾剩幾發", str(wrong))
+	l.clip = 0
+	l.refill_t = -1.0
+	l.start_refill(20)
+	l.step(l.refill_time() * 0.5, 20)
+	var half: int = lit.call()
+	var up := l.gate.position.y
+	l.step(l.refill_time() * 0.49, 20)
+	say(half > 0 and half < l.clip_max and lit.call() == l.clip_max and up > 0.2 and l.gate.position.y < 0.01, "補彈時補彈門打開、彈底一顆一顆補回來，補完關上", "一半時 %d 顆、門開 %.2f" % [half, up])
+	l.refill_t = -1.0
+	l._pose_small(0.3)
+	var open := l.door.rotation.x
+	l._reset_small()
+	say(open > 1.0 and l.door.rotation.x == 0.0, "退彈殼時底下的拋殼門打開，退完關上", "%.1f" % open)
+	l.clip = was[0]
+	l.refill_t = was[1]
+	l.small_t = was[2]
+	l._show_rounds(0.0)
 
 func _ammo() -> void:
 	s.ammo = 3

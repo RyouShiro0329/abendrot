@@ -91,7 +91,7 @@ func _reload() -> void:
 			out = minf(out, r.loader.bridge.position.x)
 		took[missing] = t
 		say(r.loader.clip == r.loader.clip_max and r.ammo == 20, "補滿，原本剩的留著、總數不變", "彈夾 %d、共 %d" % [r.loader.clip, r.ammo])
-		say(out < T025Loader.BRIDGE.y + 0.01, "過渡橋照樣伸到位", "%.2f" % out)
+		say(out < T025Loader.bridge_travel(r.t025).y + 0.01, "過渡橋照樣伸到位", "%.2f" % out)
 	say(took[1] < took[r.loader.clip_max - 1] - 0.4 and took[r.loader.clip_max - 1] < float(w.clip_cd), "缺越少補越快", str(took))
 	# 備彈不夠一夾
 	r.ammo = 2

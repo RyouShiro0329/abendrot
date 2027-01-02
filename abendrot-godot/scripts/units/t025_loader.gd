@@ -16,6 +16,10 @@ var ram: Node3D
 var rnd: Node3D
 var cas: Node3D
 
+var gate: Node3D                 # 彈倉側面的補彈門
+var door: Node3D                 # 底下的拋殼門
+var seen: Array = []             # 觀察孔裡看得到的彈底，照打掉的順序
+
 var clip_max := 4
 var clip := 4
 var clip_cd := 6.0
@@ -27,9 +31,17 @@ var cased := true                # 這一發的空彈殼退出來了沒
 var slide: GunSlide
 
 const BRIDGE := Vector2(0.2, -0.06)      # 過渡橋收著、伸出時的位置：收著要離開彈夾，砲管才能自由俯仰
+const SEALED := ["c17p"]         # 砲彈全部包在裝甲裡的砲（T-048 重做，主人 2027-01-02）：看得到的只有觀察孔裡的彈底、補彈門、拋殼門
+const BRIDGE_SEALED := Vector2(0.126, 0.0)
 const FEED_A := 0.34             # 橋伸到位，開始推砲彈
 const FEED_B := 0.70             # 推完，開始收橋
+const CRANK := Vector3(-1.755, 0.06, -0.66)         # 17 磅砲後膛手搖臂的軸
+const DOOR_HINGE := Vector3(-1.44, -0.252, -1.28)   # 17 磅砲拋殼門的鉸鏈
 const CASE_OUT := 0.44           # 小循環走到幾成，空彈殼離開砲尾
+
+## 過渡橋收著、伸出時的位置
+static func bridge_travel(k: String) -> Vector2:
+	return BRIDGE_SEALED if SEALED.has(k) else BRIDGE
 
 static func fit(unit: Unit) -> T025Loader:
 	var h := unit.get_node_or_null(str(unit.data.arm) + "/T025Gun") as Node3D
@@ -47,12 +59,18 @@ static func fit(unit: Unit) -> T025Loader:
 		l.bridge = tur.get_node_or_null("T025MainMag/p_feed_bridge") as Node3D
 	l.brl = h.get_node_or_null("p_b" + l.pfx) as Node3D
 	l.blk = h.get_node_or_null("p_%s_blk" % l.pfx) as Node3D
-	var trn_name := "p_%s_shut" % l.pfx if l.pfx == "17p" else ("p_%s_hst" % l.pfx if l.pfx == "85z" else "p_%s_arm" % l.pfx)
+	var trn_name := "p_%s_hst" % l.pfx if l.pfx == "85z" else "p_%s_arm" % l.pfx
 	l.trn = h.get_node_or_null(trn_name) as Node3D
 	l.tray = h.get_node_or_null("p_%s_tray" % l.pfx) as Node3D
 	l.ram = h.get_node_or_null("p_%s_ram" % l.pfx) as Node3D
 	l.rnd = h.get_node_or_null("p_%s_rnd" % l.pfx) as Node3D
 	l.cas = h.get_node_or_null("p_%s_cas" % l.pfx) as Node3D
+	l.gate = h.get_node_or_null("p_%s_gate" % l.pfx) as Node3D
+	l.door = h.get_node_or_null("p_%s_door" % l.pfx) as Node3D
+	for i in int(Arsenal.T025[k].clip):
+		var r := h.get_node_or_null("p_%s_r%d" % [l.pfx, i + 1]) as Node3D
+		if r:
+			l.seen.append(r)
 	var spec: Dictionary = Arsenal.T025[k]
 	l.clip_max = int(spec.clip)
 	l.clip = l.clip_max
@@ -122,7 +140,11 @@ func step(dt: float, reserve_left: int) -> bool:
 	if slide:                        # 只有右邊的砲回平，左手的武器照樣瞄準
 		slide.level[-1] = smoothstep(0.0, 0.16, u) - smoothstep(0.88, 1.0, u)
 	if is_instance_valid(bridge):
-		bridge.position.x = lerpf(BRIDGE.x, BRIDGE.y, smoothstep(0.18, 0.34, u) - smoothstep(0.70, 0.86, u))
+		var way := bridge_travel(kind)
+		bridge.position.x = lerpf(way.x, way.y, smoothstep(0.18, 0.34, u) - smoothstep(0.70, 0.86, u))
+	if is_instance_valid(gate):      # 補彈門往上滑開，讓送彈橋接上來
+		gate.position.y = 0.27 * (smoothstep(0.12, 0.20, u) - smoothstep(0.84, 0.92, u))
+	_show_rounds(u)
 
 	# 2. 小循環：開閂退殼 → 轉運補彈 → 推彈入膛 → 閉鎖
 	if small_t < 0.0:
@@ -140,8 +162,17 @@ func step(dt: float, reserve_left: int) -> bool:
 	cased = cased or out
 	return out
 
+## 觀察孔裡亮幾顆：打一發少一顆，補彈時一顆一顆補回來
+func _show_rounds(u: float) -> void:
+	var n := clip
+	if refill_t >= 0.0:
+		n += floori(clampf((u - FEED_A) / (FEED_B - FEED_A), 0.0, 1.0) * feed * clip_max + 0.01)
+	for i in seen.size():
+		if is_instance_valid(seen[i]):
+			seen[i].visible = i >= seen.size() - n
+
 func _reset_small() -> void:
-	for n: Node3D in [brl, blk, trn, tray, ram, rnd]:
+	for n: Node3D in [brl, blk, door, trn, tray, ram, rnd]:
 		if is_instance_valid(n):
 			n.position = Vector3.ZERO
 			n.rotation = Vector3.ZERO
@@ -156,6 +187,10 @@ static func _s(a: float, b: float, t: float) -> float:
 func _place_around(node: Node3D, orig: Vector3, target: Vector3, rot: Vector3) -> void:
 	node.rotation = rot
 	node.position = target - Basis.from_euler(rot) * orig
+
+## 零件繞自己的轉軸轉（模型都畫在砲的座標上）
+func _turn_at(node: Node3D, pivot: Vector3, rot: Vector3) -> void:
+	_place_around(node, pivot, pivot, rot)
 
 func _pose_small(p: float) -> void:
 	# p: 0.0 ~ 1.0
@@ -174,23 +209,13 @@ func _pose_small(p: float) -> void:
 
 	if pfx == "17p":
 		if is_instance_valid(blk):
-			blk.position = Vector3(0.24 * open, 0, 0)
-		if is_instance_valid(trn):
-			var sh := _s(0.26, 0.46, p) - _s(0.52, 0.64, p)
-			trn.position = Vector3(0.18 * sh, -0.22 * sh, 0)
+			_turn_at(blk, CRANK, Vector3(1.1 * open, 0, 0))
+		if is_instance_valid(door):
+			_turn_at(door, DOOR_HINGE, Vector3(1.25 * (_s(0.10, 0.18, p) - _s(0.50, 0.64, p)), 0, 0))
 		if is_instance_valid(cas):
 			cas.visible = ej > 0.0 and ej < 1.0
 			if cas.visible:
-				cas.position = Vector3(0, lerpf(0.0, -0.42, ej), lerpf(0.0, 0.72, ej))
-				cas.rotation = Vector3(0.32, 0, 0)
-		if is_instance_valid(rnd):
-			rnd.visible = p >= 0.26 and p < 0.66
-			if rnd.visible:
-				if p < 0.50:
-					var k := _s(0.26, 0.46, p)
-					rnd.position = Vector3(lerpf(-0.18, 0.0, k), lerpf(0.35, 0.0, k), lerpf(-0.14, 0.0, k))
-				else:
-					rnd.position = Vector3(0, 0, 0.48 * _s(0.50, 0.66, p))
+				cas.position = Vector3(0, -0.95 * ej * ej, 0)      # 在彈倉裡往後退出砲膛，從拋殼門掉下去
 	elif pfx == "85z":
 		if is_instance_valid(blk):
 			blk.position = Vector3(0, -0.18 * open, 0)

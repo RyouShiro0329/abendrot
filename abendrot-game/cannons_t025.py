@@ -8,6 +8,7 @@
 #     3. 德國 7.5cm KwK 42 L/70（6 發／夾）：立式 3×2 雙排裝甲彈匣（Pzgr.39/42＋雙燒結鐵環）→ 上置伺服擺臂下翻 90° → 精密楔栓＋電擊發 → 伸縮液壓推彈缸 → 開放式接殼籃
 #
 # 預覽匯出（不覆蓋 bl.js）：blender --background --python abendrot-game/cannons_t025.py -- --out <json路徑>
+# ※ 17 磅砲（p_c17p、p_b17p、p_17p_*）已由 cannon_17p.py 重做（T-048）：重跑這支再匯入會蓋回舊版，之後要接著重跑 cannon_17p.py。
 import os,sys,math,json
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender'))
 from blib import *
