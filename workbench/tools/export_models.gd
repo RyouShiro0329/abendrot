@@ -189,7 +189,7 @@ func _unit(e: Dictionary) -> Dictionary:
 		"tur": _find(nodes, u, "tur"), "arm": _find(nodes, u, "arm"), "root": _find(nodes, u, "root"), "spin": _spin(nodes, u), "dig": _dig(u), "static": u.is_static, "air": bool(u.data.get("air", false))}
 	if u.slide:
 		head["slide"] = u.slide.nodes.map(func(n: Array) -> Array: return [nodes.find(n[0]), n[1], GunSlide.REACH[u.slide.kinds[n[1]]]])
-	if u.data.get("player", false):
+	if u.data.get("player", false) or str(e.file).begins_with("rig:"):
 		head["paints"] = Paints.all().map(func(p: Dictionary) -> Dictionary: return {"id": p.id, "n": p.n, "pal": p.pal})
 	if u.has_legs():
 		head["walk"] = await _gait(u, nodes)

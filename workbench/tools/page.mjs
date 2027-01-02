@@ -12,6 +12,13 @@ const list = JSON.parse(fs.readFileSync(path.join(models, 'models.json'), 'utf8'
 for (const d of ['v', 'a']) for (const f of fs.readdirSync(path.join(sounds, d))) copy(path.join(sounds, d, f), path.join(out, d, f));
 for (const f of ['data.json', 'look.json']) copy(path.join(sounds, f), path.join(out, f)); for (const f of ['review.json', 'lines.json']) copy(path.join(bench, f), path.join(out, f));
 
+// --only=檔名,檔名：只放討論中的模型，其他分頁清空（清單原稿留在倉庫，不加這個參數就是全部）
+const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(',');
+if (only) {
+  const edit = (f, k) => { const p = path.join(out, f), d = JSON.parse(fs.readFileSync(p, 'utf8')); fs.writeFileSync(p, JSON.stringify(k(d))); };
+  edit('data.json', d => ({...d, items: []})); edit('look.json', () => []); edit('lines.json', d => ({...d, groups: []}));
+  edit('review.json', d => d.filter(r => only.includes(r.file))); edit('m/models.json', d => ({...d, list: d.list.filter(m => only.includes(m.file))}));
+}
 const esbuild = createRequire(path.join(nm, 'x.js'))('esbuild');
 const js = esbuild.buildSync({entryPoints: [path.join(src, 'app.js')], bundle: true, minify: true, write: false, format: 'iife', charset: 'utf8', target: 'es2021', alias: {three: path.join(nm, 'three/build/three.module.min.js')}}).outputFiles[0].text;
 const page = fs.readFileSync(path.join(src, 'page.html'), 'utf8'), css = fs.readFileSync(path.join(src, 'style.css'), 'utf8');
@@ -30,7 +37,7 @@ if (redo || !fs.existsSync(path.join(out, 'thumbs.webp'))) {
   const {chromium} = createRequire(import.meta.url)('playwright'), type = {html: 'text/html', json: 'application/json', webp: 'image/webp', mp4: 'video/mp4', mp3: 'audio/mpeg'};
   const srv = http.createServer((q, r) => { const f = path.join(out, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, {'content-type': type[f.split('.').pop()] || 'application/octet-stream'}); r.end(b); }); }).listen(0);
   const br = await chromium.launch(), pg = await br.newPage({viewport: {width: 480, height: 400}}); pg.on('console', m => m.type() === 'error' && console.log('［網頁］', m.text().slice(0, 400))); pg.on('pageerror', e => console.log('［網頁］', e.message)); await pg.goto(`http://localhost:${srv.address().port}/`); await pg.waitForFunction(() => window.workbench?.D.model);
-  const files = list.list.map(m => m.file), W = 200, H = 140, cols = 12, rows = Math.ceil(files.length / cols);
+  const files = list.list.map(m => m.file).filter(f => !only || only.includes(f)), W = 200, H = 140, cols = 12, rows = Math.ceil(files.length / cols);
   const png = await pg.evaluate(async ({files, W, H, cols, rows}) => {
     const cv = document.createElement('canvas'), st = window.workbench.make(cv), sheet = document.createElement('canvas'), x = sheet.getContext('2d'); sheet.width = W * cols; sheet.height = H * rows;
     st.rows = 0; st.size(W, H, 1); st.pipe.size(W, H); st.W = W; st.H = st.rows = H; st.cam.aspect = W / H; st.cam.updateProjectionMatrix();

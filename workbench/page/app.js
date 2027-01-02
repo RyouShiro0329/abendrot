@@ -35,11 +35,12 @@ const waitM = () => D.review.filter(r => !judged(r));
 const pins = file => Object.entries(store.S.pins).filter(([, p]) => p.file === file && !p.gone).sort((a, b) => a[1].at - b[1].at);
 const news = () => ['sound', 'look', 'model', 'pins', 'lines'].flatMap(k => Object.entries(store.S[k]).filter(([, e]) => (e.at || 0) > store.S.sent).map(([id, e]) => [k, id, e]));
 
-/* ── 上方分頁 ── */
+/* ── 上方分頁 ── 沒有東西的分頁不顯示（主人 2027-01-02：「工作臺只保留現在正在討論的部分就好」） */
+const has = t => t === 'send' || !!{sound: D.sound.items, look: D.look, model: D.model.list, lines: D.lines.groups}[t]?.length;
 function bar() {
   if (!D.sound) return;
   const n = {sound: waitS().length, look: look.wait().length, model: waitM().length, lines: lines.wait().length, send: news().length};
-  document.querySelectorAll('#tabs button').forEach(b => { const t = b.dataset.t; b.setAttribute('aria-current', at.tab === t ? 'page' : 'false'); b.querySelector('i').textContent = n[t] || ''; b.querySelector('i').hidden = !n[t]; });
+  document.querySelectorAll('#tabs button').forEach(b => { const t = b.dataset.t; b.hidden = !has(t); b.setAttribute('aria-current', at.tab === t ? 'page' : 'false'); b.querySelector('i').textContent = n[t] || ''; b.querySelector('i').hidden = !n[t]; });
 }
 function go(tab, id = '') {
   leave(); mixer?.stop(); look?.close(); lines?.close(); stage?.stop();
@@ -138,7 +139,7 @@ const step = k => { const l = D.sound.items; go('sound', l[l.findIndex(i => i.id
 
 /* ── 模型：清單 ── */
 const row = f => D.model.list.find(m => m.file === f);
-function thumb(m) { const t = D.thumbs[m.file]; if (!t) return h('div', {class: 'th'}); const [i, cols, rows] = [t, D.thumbs.$[0], D.thumbs.$[1]]; return h('div', {class: 'th', style: `background-size:${cols * 100}% ${rows * 100}%;background-position:${(i - 1) % cols / (cols - 1) * 100}% ${Math.floor((i - 1) / cols) / (rows - 1) * 100}%`}); }
+function thumb(m) { const t = D.thumbs[m.file]; if (!t) return h('div', {class: 'th'}); const [i, cols, rows] = [t, D.thumbs.$[0], D.thumbs.$[1]]; return h('div', {class: 'th', style: `background-size:${cols * 100}% ${rows * 100}%;background-position:${(i - 1) % cols / Math.max(1, cols - 1) * 100}% ${Math.floor((i - 1) / cols) / Math.max(1, rows - 1) * 100}%`}); }
 function modelCard(m, note) {
   const e = store.get('model', m.file), r = D.review.find(x => x.file === m.file), n = pins(m.file).length, v = r ? judged(r) : e.ok;
   const s = v === 'yes' ? '可以' : v === 'fix' ? '要改' : r ? '等您看' : '';
@@ -147,6 +148,10 @@ function modelCard(m, note) {
 function modelList() {
   const box = show('modelList'), out = [], w = D.review;
   if (w.length) out.push(h('h2', {}, '等您看'), h('div', {class: 'grid'}, w.map(r => row(r.file) && modelCard(row(r.file), r.title))));
+  if (D.model.list.length <= 12) {                     // 只放討論中的那幾台：不分類
+    const l = D.model.list.filter(m => !w.some(r => r.file === m.file)); if (l.length) out.push(h('h2', {}, '同一組的其他樣子'), h('div', {class: 'grid'}, l.map(m => modelCard(m))));
+    return box.replaceChildren(...out);
+  }
   const cat = at.cat || 'leg';
   out.push(h('h2', {}, `全部模型　${D.model.list.length} 個`), h('div', {class: 'chips', role: 'group', 'aria-label': '分類'}, D.model.cats.map(([k, n]) => h('button', {'aria-pressed': k === cat, onclick: () => { at.cat = k; const x = $('#modelList .chips').scrollLeft; modelList(); $('#modelList .chips').scrollLeft = x; }}, n))));
   const l = D.model.list.filter(m => m.cat === cat);
@@ -256,6 +261,7 @@ async function start(old) {
     const j = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
     [D.sound, D.model, D.thumbs, D.look, D.review, D.lines] = await Promise.all([j('data.json'), j('m/models.json'), j('thumbs.json'), j('look.json'), j('review.json'), j('lines.json')]);
   } catch { $('#boot').textContent = '資料載入失敗，請重新整理。'; return; }
+  if (!has(at.tab) || at.tab === 'model' && at.model && !row(at.model)) { at.tab = ['model', 'sound', 'look', 'lines', 'send'].find(has); at.model = ''; }
   $('#boot').remove(); wire(); bar(); paint(); store.link();
 }
 window.workbench = {at, D, store, go, get stage() { return stage; }, get mixer() { return mixer; }, get look() { return look; }, get lines() { return lines; }, make};
