@@ -225,8 +225,9 @@ func step(dt: float) -> bool:
 	var out := false
 	if cas.visible:
 		var away := maxf(0.0, t - 0.28)
-		cas.position = Vector3(AXIS.x - 2.6 * away, AXIS.y - 4.9 * away * away, FACE - back)
-		cas.rotation = Vector3(away * 1.5, 0, away * 3.0)
+		cas.position = Vector3(AXIS.x - 4.0 * away, AXIS.y - 4.9 * away * away, FACE - back)
+		var free := maxf(0.0, away - 0.07)         # 整個離開拋殼口才開始翻滾，不然筒口會刮到框
+		cas.rotation = Vector3(free * 3.0, 0, free * 3.0)
 		if away > 0.78:                            # 落到地上（進遊戲時改成離開窗口就交給戰場的拋殼）
 			ejected = true
 			cas.visible = false
