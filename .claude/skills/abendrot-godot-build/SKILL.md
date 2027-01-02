@@ -1,6 +1,6 @@
 ---
 name: abendrot-godot-build
-description: 《往日餘暉（Abendrot）》Godot 版建置、測試、模型轉入補丁與發布流程。只要準備跑 Godot 測試、匯出網頁版、轉入模型或發布版本時使用。
+description: 《往日餘暉（Abendrot）》Godot 版建置、測試、模型轉入補丁與發布流程。只要準備跑 Godot 測試、轉入模型或發布版本時使用。
 ---
 
 # 《往日餘暉》Godot 版建置與測試
@@ -12,7 +12,7 @@ description: 《往日餘暉（Abendrot）》Godot 版建置、測試、模型�
   ```sh
   sh abendrot-godot/tests/run_all.sh
   ```
-  - 跑完會重新匯出 `abendrot-godot/web/` 三個檔案；若本次不部署，用 `git checkout -- abendrot-godot/web` 還原。
+  - 網頁版 2027-01-02 起停止維護（主人決定），不匯出、不測、不部署。
 - 單獨規則檢查：
   ```sh
   sh abendrot-godot/tests/run_all.sh rules
@@ -46,5 +46,5 @@ description: 《往日餘暉（Abendrot）》Godot 版建置、測試、模型�
 5. 依序執行：
    - `python3 tools/release/notes.py 說明檔 "VERSIONS 那一格"`
    - `sh tools/release/ship.sh 提交訊息檔 PR內文檔`
-   - `sh tools/release/check.sh <main的提交編號> 截圖.png`（放背景等待核對完成並看截圖）
+   - `sh tools/release/check.sh <main的提交編號>`（放背景等待核對完成）
 6. 禁止自己合併 PR；未經測試的項目誠實標記「未測試（原因）」，手機實機一律寫「待主人實機驗收」。

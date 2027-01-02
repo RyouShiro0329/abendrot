@@ -30,7 +30,7 @@ jobs:
           - {part: sim_zone}
           - {part: menu}
           - {part: book}
-          - {part: update_web}
+          - {part: update}
           - {part: visual}
           - {part: sim_moves, shard: 1/8}
           - {part: sim_moves, shard: 2/8}
@@ -56,22 +56,16 @@ jobs:
           B=https://github.com/godotengine/godot-builds/releases/download/$GODOT-stable
           curl -sSfL -o g.zip $B/Godot_v$GODOT-stable_linux.x86_64.zip && unzip -q g.zip && rm g.zip
           curl -sSfL -o t.tpz $B/Godot_v$GODOT-stable_export_templates.tpz
-          unzip -q -j t.tpz templates/version.txt 'templates/web*.zip' templates/linux_release.x86_64 templates/linux_debug.x86_64 && rm t.tpz
+          unzip -q -j t.tpz templates/version.txt templates/linux_release.x86_64 templates/linux_debug.x86_64 && rm t.tpz
       - name: 安裝 Godot 與畫面程式
         run: |
           set -e
           sudo cp ~/godot-cache/Godot_v$GODOT-stable_linux.x86_64 /usr/local/bin/godot
           T=~/.local/share/godot/export_templates/$GODOT.stable
-          mkdir -p $T && cp ~/godot-cache/version.txt ~/godot-cache/web*.zip ~/godot-cache/linux_* $T/
-          case "${{ matrix.part }}" in menu|book|visual|update_web)
+          mkdir -p $T && cp ~/godot-cache/version.txt ~/godot-cache/linux_* $T/
+          case "${{ matrix.part }}" in menu|book|visual|update)
             sudo apt-get update -qq; sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6 python3-pil >/dev/null;;
           esac
-      - name: 安裝瀏覽器
-        if: matrix.part == 'update_web' || matrix.part == 'menu'
-        run: |
-          set -e
-          npm i -g --silent playwright@$PLAYWRIGHT
-          playwright install --with-deps chromium >/dev/null
       - name: 匯入專案
         run: |
           cd abendrot-godot

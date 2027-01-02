@@ -1,6 +1,6 @@
 # 往日餘暉（Abendrot）：給所有 AI 的入口
 
-手機可玩的像素風步行戰車射擊遊戲。現行版本是 Godot 版（`abendrot-godot/`：Android APK、Windows 版，網頁版走 GitHub Pages）。舊網頁版的試玩作品是 <https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU>，單檔成品在 `abendrot-game/index.html`。
+手機可玩的像素風步行戰車射擊遊戲。現行版本是 Godot 版（`abendrot-godot/`：Android APK、Windows 版，網頁版 2027-01-02 起停止維護）。舊網頁版的試玩作品是 <https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU>，單檔成品在 `abendrot-game/index.html`。
 
 **硬規則（細節見 `docs/RULES.md`）**
 1. 一律使用台灣繁體中文與台灣用語，禁止簡體字與中國大陸用語；遊戲文字、文件、回報都一樣。

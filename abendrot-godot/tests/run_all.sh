@@ -1,8 +1,8 @@
 #!/bin/sh
 # Godot 版回歸測試。用法：sh abendrot-godot/tests/run_all.sh        需要 godot（4.7.2）、node、playwright、python3、xvfb-run
-#   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_rules sim_zone sim_moves menu book update_web visual）
+#   sh tests/run_all.sh 段名…     只跑其中幾段（rules sim_rules sim_zone sim_moves menu book update visual）
 # 一、rules 規則與資料檢查   二、sim_rules／sim_zone 戰場模擬（不開畫面，看戰場訊息）   sim_moves 敵軍動作、支援機、戰場設定（直接讀單位狀態）   menu 選單操作與滑動   book 戰地百科逐台檢查
-# 三、update_web 遊戲內更新與網頁版（匯出後用瀏覽器跑：冒煙、直拿、匯入舊版進度）   四、visual 特效看不看得到（tests/fx-look.gd）、履帶與輪子的著色器（tests/rolling.gd --gpu）、敵人命中螢幕不能變（tests/foe-screen.gd）、畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
+# 三、update 遊戲內更新（網頁版 2027-01-02 起不再維護，不測）   四、visual 特效看不看得到（tests/fx-look.gd）、履帶與輪子的著色器（tests/rolling.gd --gpu）、敵人命中螢幕不能變（tests/foe-screen.gd）、畫面比對（固定鏡位和基準圖比，只提醒不算失敗，見 visual.sh）
 # 各段彼此獨立，分兩輪同時跑：第一輪是照固定步長算的（模擬、畫面比對），機器忙也不影響結果；
 # 第二輪是看真實時間的（觸控、瀏覽器），只同時跑兩段，免得太忙造成假失敗。每段的輸出先存起來，最後照順序印。
 # 不包含 web-cloud.mjs（會讀寫正式的 Firebase 專案，只在主人同意時另外跑）。
@@ -297,7 +297,6 @@ if echo "$OUT" | grep -q "^標題檢查 全部通過" && ! echo "$OUT" | grep -q
 # 雲端自動同步（tests/cloud-sync.gd、web-sync.mjs）：誰蓋誰、兩邊都有新進度要問、斷線補傳；連線都是假的，不碰正式專案
 OUT=$(timeout 120 godot --headless --path . -s tests/cloud-sync.gd -- --norotate --menu=home --cloud-android 2>&1)
 if echo "$OUT" | grep -q "^同步檢查 全部通過" && ! echo "$OUT" | grep -q "SCRIPT ERROR"; then echo "通過 雲端自動同步（$(echo "$OUT" | grep -c "^同步 通過") 項）"; else echo "失敗 雲端自動同步"; echo "$OUT" | grep -E "^同步 失敗|SCRIPT ERROR" | head -6; FAIL=1; fi
-OUT=$(timeout 60 node tests/web-sync.mjs 2>&1) && echo "通過 雲端自動同步：網頁版的讀寫（$(echo "$OUT" | grep -c "^通過") 項）" || { echo "失敗 雲端自動同步：網頁版的讀寫"; echo "$OUT" | grep -v "^通過" | head -6; FAIL=1; }
 }
 
 book() {
@@ -316,19 +315,10 @@ K=$(timeout 120 xvfb-run -a godot --rendering-driver opengl3 --resolution 800x36
 echo "$K" | awk '{exit !($2 == $4 && $2 > 0)}' && echo "通過 在設定頁點選項，清單停在原處（$K）" || { echo "失敗 在設定頁點選項，清單跳走了（$K）"; FAIL=1; }
 }
 
-update_web() {
+update() {
 say "遊戲內更新（下載流程、實際用舊版開機掛新版的更新包）"
 OUT=$(sh tests/update-download.sh 2>&1); echo "$OUT" | grep -E "^(通過|失敗)"; echo "$OUT" | grep -q "^更新下載 全部通過" || FAIL=1
 OUT=$(sh tests/update-e2e.sh 2>&1); echo "$OUT" | grep -E "^(通過|失敗|略過)"; echo "$OUT" | grep -q "^更新實際開機 全部通過\|^略過" || FAIL=1
-
-say "三、網頁版"
-sh tools/export_web.sh
-python3 -m http.server 8765 -d web >/dev/null 2>&1 & SRV=$!
-sleep 1
-SHOTS=${SHOTS:-/tmp}
-for t in web-smoke web-portrait; do OUT=$(timeout 600 node tests/$t.mjs "$SHOTS" 2>&1); need "沒有錯誤訊息" "$t（截圖在 $SHOTS，要親眼看）"; done
-OUT=$(timeout 300 node tests/web-import.mjs 2>&1); need "^通過" "web-import 匯入舊版進度"
-kill $SRV
 }
 
 visual() {
@@ -357,8 +347,8 @@ part() { FAIL=0; T0=$(date +%s); own_save; $1 > "$LOGS/$1" 2>&1; echo "（$1 花
 if [ $# = 0 ]; then
 	(part rules)
 	(part sim_rules) & A=$!; (part sim_zone) & B=$!; { (part visual); (part sim_moves); } & C=$!; wait $A $B $C
-	(part menu) & A=$!; { (part update_web); (part book); } & B=$!; wait $A $B
-	set -- rules sim_rules sim_zone sim_moves menu book update_web visual
+	(part menu) & A=$!; { (part update); (part book); } & B=$!; wait $A $B
+	set -- rules sim_rules sim_zone sim_moves menu book update visual
 else
 	for p in "$@"; do (part "$p"); done
 fi

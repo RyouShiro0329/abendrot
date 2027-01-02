@@ -77,7 +77,7 @@
 | `workbench/` | 工作台：主人挑聲音、比畫面、看模型、看台詞的固定網頁，與錄影、混音、匯出模型、檢查的工具（見 `workbench/README.md`） |
 | `docs/HISTORY_SOURCES.md` | 戰艦、碉堡、雷達、彈藥庫的史實來源索引：重點、寫在哪、網址、哪些網站讀不到 |
 | `docs/terms/` | 德、英、美三國海陸空軍當年真實用語的查證，附出處；遊戲台詞在 `workbench/lines.json` |
-| `tools/release/` | 部署 Godot 版：寫三份紀錄（`notes.py`）、開 PR 並合併（`ship.sh`）、部署後核對（`check.sh`、`webcheck.mjs`）；順序見 `docs/RULES.md` 第五節 |
+| `tools/release/` | 部署 Godot 版：寫三份紀錄（`notes.py`）、開 PR 並合併（`ship.sh`）、部署後核對（`check.sh`）；順序見 `docs/RULES.md` 第五節 |
 | `sfx/index.html` | 舊的音效試聽頁（主人用代號指出要換的音效） |
 | `sfx/ogg/` | 音效原檔與候選 |
 | `sfx/synth_gen.py` | 機槍合成音產生腳本 |
