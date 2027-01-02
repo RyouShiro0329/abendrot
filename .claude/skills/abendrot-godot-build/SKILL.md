@@ -8,7 +8,7 @@ description: 《往日餘暉（Abendrot）》Godot 版建置、測試、模型�
 依照倉庫 `docs/RULES.md` 第四、五節執行，所有回報一律使用台灣繁體中文。
 
 ## 1. 常用測試流程
-- 完整回歸測試（約 30～65 分鐘，建議放背景執行，期間不要改 `abendrot-godot/` 內檔案）：
+- 完整回歸測試：部署前交給 GitHub 分工跑，推送的最後一筆提交訊息裡寫 `[整套檢查]`，15 台同時跑約 9 分鐘，全部打勾才算過。連不到 GitHub 時才在本機跑（約 30～65 分鐘，放背景，期間不要改 `abendrot-godot/` 內檔案）：
   ```sh
   sh abendrot-godot/tests/run_all.sh
   ```
@@ -39,7 +39,7 @@ description: 《往日餘暉（Abendrot）》Godot 版建置、測試、模型�
 - **地圖原稿修改**：`python3 tools/map/build_map.py` → `tools/import_map.gd` → `tools/bake_minimap.gd`，原稿與 `assets/maps/brv/` 一起進同一個 commit。
 
 ## 3. 發布流程（`tools/release/`）
-1. 確認 `run_all.sh` 全部通過。
+1. 確認 GitHub「整套測試」15 台全部通過。
 2. 取得主人明確同意部署才繼續；若 `SHELL` 需要加一（需重裝 APK），先告知主人。
 3. **版本號由打包流程自動產生（100＋GitHub Actions 次數），不准手改版本號。**
 4. APK 一律由 GitHub Actions 打包，不在對話裡自行打包傳送。
