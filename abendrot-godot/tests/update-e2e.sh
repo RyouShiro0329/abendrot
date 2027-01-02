@@ -33,7 +33,7 @@ godot --headless --path "$W/new" --export-pack Linux "$W/new.pck" >/dev/null 2>&
 [ -s "$W/new.pck" ] || { echo "失敗 遊戲內更新的實際開機測試：新版資料包匯出失敗"; exit 1; }
 SHELL_N=$(sed -n 's/^const SHELL := \([0-9]*\).*/\1/p' scripts/boot/boot.gd)      # 更新包要標成這一代 App 本體用的才會被採用
 SIZE=$(stat -c %s "$W/new.pck")
-boot() { OUT=$(cd "$W/old" && timeout 90 ./game.x86_64 --headless --quit-after 240 2>&1 | grep -E "探測］|SCRIPT ERROR|Parse Error" | head -4 | tr '\n' ' '); }
+boot() { OUT=$(cd "$W/old" && timeout 270 ./game.x86_64 --headless --quit-after 240 2>&1 | grep -E "探測］|SCRIPT ERROR|Parse Error" | head -4 | tr '\n' ' '); }
 place() { rm -rf "$U"; mkdir -p "$U"; cp "$W/new.pck" "$U/game.pck"; printf '{"code":%s,"name":"new","shell":%s,"size":%s,"sha256":"x"}' "$1" "$SHELL_N" "$SIZE" > "$U/meta.json"; }
 
 rm -rf "$U"; boot

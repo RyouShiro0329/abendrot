@@ -1,6 +1,6 @@
 # 往日餘暉（Abendrot）：給所有 AI 的入口
 
-手機可玩的像素風步行戰車射擊遊戲。現行版本是 Godot 版（`abendrot-godot/`：Android APK、Windows 版，網頁版走 GitHub Pages）。舊網頁版的試玩作品是 <https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU>，單檔成品在 `abendrot-game/index.html`。
+手機可玩的像素風步行戰車射擊遊戲。現行版本是 Godot 版（`abendrot-godot/`：Android APK、Windows 版，網頁版 2027-01-02 起停止維護）。舊網頁版的試玩作品是 <https://claude.ai/artifact/Gc6wA4qVwheBMpXuUg1mtU>，單檔成品在 `abendrot-game/index.html`。
 
 **硬規則（細節見 `docs/RULES.md`）**
 1. 一律使用台灣繁體中文與台灣用語，禁止簡體字與中國大陸用語；遊戲文字、文件、回報都一樣。
@@ -10,6 +10,7 @@
 5. 平常要給主人看的東西放工作台（同一頁，不另開新頁，見 `workbench/README.md`），原始碼推到這個倉庫。試玩版不必每次跟著更新，真的需要時才更新：例如改的地方要重新走一次流程才看得到，讓主人直接去試玩版看比較省事（主人 2026-12-30）。
 6. 不准自己合併 PR；主人在對話裡說「可以合併」才合併。
 7. 不准為了讓測試通過去刪測試或放寬檢查。
+8. 部署前一定要跑整套測試，而且交給 GitHub 分工跑：推送的最後一筆提交訊息裡寫 `[整套檢查]`，「整套測試」15 台全部打勾才算過（約 9 分鐘）。回報要附那一次執行的網址；沒跑就寫「未測試」，不准說通過。
 
 開工前依序讀（只讀需要的部分）：
 1. `docs/RULES.md`：共用開發規則（Godot 版的部署步驟在第五節，主人的長期指示在第九節）

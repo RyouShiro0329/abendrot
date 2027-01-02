@@ -40,7 +40,8 @@
 - 全域新增函式、常數、CSS id／class 前先 `grep` 防撞名。
 
 ## 四、測試
-- 測試是 `tests/*.mjs`（puppeteer，開 `dev.html` 實際跑遊戲），用法見 `tests/README.md`。
+- **Godot 版整套測試交給 GitHub 分工跑**（主人 2027-01-02：「直接改成分給github試試看」）：推送的最後一筆提交訊息裡寫 `[整套檢查]`，`.github/workflows/tests.yml` 就開 15 台電腦同時跑，約 9 分鐘；15 台全綠才能部署。平常改東西只在本機跑相關的段落。新的戰場檢查照樣加在 `run_all.sh` 的 `sim_moves`，會自動分到某一台。
+- 舊網頁版的測試是 `tests/*.mjs`（puppeteer，開 `dev.html` 實際跑遊戲），用法見 `tests/README.md`。
 - 每次改完至少跑 `regression.mjs`；改到畫面要跑 `phone-layout.mjs` 並親眼看截圖（橫拿 800×360、直拿 360×800 都要看）；改到哪個系統就跑那個系統的測試。
 - **改到 3D 模型（`abendrot-game/*.py` 或 `blender/*.py`）一定要跑懸空零件出廠檢查**：`blender --background --python tests/check-floating.py`（或 `-- 腳本名.py` 聚焦單支），確認無新增懸空／脫離零件，並親眼看截圖（含像素解析度下小底座是否顯空）。
 - **可旋轉砲塔／武器出廠必查（主人 2026-12-27）**：
@@ -67,11 +68,11 @@
 5. 回報主人。
 
 上面第 2、4 點是舊網頁版的做法。**Godot 版照下面的順序**（在倉庫根目錄執行，腳本在 `tools/release/`，用法寫在各檔開頭）：
-1. `sh abendrot-godot/tests/run_all.sh` 整套跑完、全部通過才往下做（約 30～65 分鐘，放背景）。跑的時候不改 `abendrot-godot/` 裡的檔案。它會重新匯出網頁版三個檔，部署時一起提交；沒有要部署就用 `git checkout -- abendrot-godot/web` 還原。
+1. `sh abendrot-godot/tests/run_all.sh` 整套跑完、全部通過才往下做（約 30～65 分鐘，放背景）。跑的時候不改 `abendrot-godot/` 裡的檔案。網頁版停止維護（主人 2027-01-02），不匯出、不測、不部署，`abendrot-godot/web/` 停在第 183 版。
 2. 主人在對話裡同意過部署才繼續。`SHELL` 要加一（得重裝 APK）時先告訴主人。
 3. `python3 tools/release/notes.py 說明檔 "VERSIONS 那一格"`：寫好三份紀錄，版本號自動查。
 4. `sh tools/release/ship.sh 提交訊息檔 PR內文檔`：提交、開 PR、合併、把開發分支對齊 `main`。
-5. `sh tools/release/check.sh main的提交編號 截圖.png`（背景）：等三個自動流程跑完，核對 APK、更新包、Windows 版、網頁版都是這一版，再看截圖。
+5. `sh tools/release/check.sh main的提交編號`（背景）：等三個自動流程跑完，核對 APK、更新包、Windows 版都是這一版。
 6. 用推播提醒主人，並把 `docs/VERSIONS.md` 那一行的「見 main」補成 `main` 的提交編號（下次提交一起帶上）。
 
 ## 六、回報給主人的格式

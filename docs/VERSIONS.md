@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | commit | 說明 |
 |---|---|---|---|
+| v0.184.0 | 2027-01-02 | 見 main | 右手三門各國主砲（T-025）：17 磅砲、85 公釐砲、7.5 公分長管砲，彈夾制與車尾自動補彈（`units/t025_loader.gd`、`units/gun_slide.gd` 的 `level`、`battle/arsenal.gd` 的 `T025`，模型 `abendrot-game/cannons_t025.py`）；整套測試改由 GitHub 分 15 台跑（`.github/workflows/tests.yml`）；新測試 `t025.gd` |
 | v0.183.0 | 2027-01-02 | `69270e48` | 座機近距離重火力組：霰彈砲、噴火器、打樁機（左右手）、多管火箭（背部）（`battle/close_arms.gd`、`units/gun_slide.gd`、`units/rocket_rack.gd`、`battle/arsenal.gd` 的 `CLOSE`／`RACK`，模型 `abendrot-game/newarms.py`）；加掛裝甲真的加裝甲值、打不掉（`loadout.gd` 的 `COVER`）；座機加面數、大燈移出車殼、塗裝 12 種且彈藥不變色、預設黑金（`paints.json`、`unit.gdshader`）；新測試 `close-arms.gd`、`book-close.gd`、`add-armor.gd` |
 | v0.182.0 | 2027-01-02 | `6fd1a943` | 座機車體和骨盆接實（`mechs.py` 最後面的轉台）；整備頁「機體」可換四種塗裝（`battle/paints.gd`、`assets/data/paints.json`、`unit.gdshader` 的 `coat`／`trim`），預設純黑，原色和以前完全相同；新版座機、三號沒有放進來 |
 | v0.181.0 | 2027-01-01 | `dd99504` | 電腦版操作：滑鼠直接轉視角（`input/mouse_look.gd`）、左右鍵左右手、按鍵地圖（`input/keymap.gd`、`ui/keymap_page.gd`、`ui/key_board.gd`）、第一次開音量 50%（`game.gd` 的 `defaults()`）；修正 Esc 關掉設定又打開；新測試 `keymap.gd` |

@@ -13,10 +13,15 @@ const REACH := {
 	"sct": [[-26, 0.25], [-17, 0.0], [46, 0.0], [54.4, 0.1]],
 	"flm": [[0, 0.0]],
 	"pil": [[-26, 0.32], [-20, 0.04], [-18, 0.0], [44, 0.0], [54.4, 0.14]],
+	# 各國主砲（T-025）。平放時也往外 8～12 公分，彈夾才不會擠到收著的過渡橋
+	"c17p": [[-26, 0.38], [-18, 0.14], [24, 0.08], [38, 0.36], [46, 0.62], [54.4, 0.76]],
+	"c85z": [[-26, 0.44], [-18, 0.18], [22, 0.12], [36, 0.46], [44, 0.76], [54.4, 0.94]],
+	"c75p": [[-26, 0.38], [-18, 0.14], [24, 0.08], [38, 0.42], [44, 0.68], [54.4, 0.86]],
 }
 
 var arm: Node3D
-var nodes := []                  # [節點, 哪一側（右 -1、左 +1）, 原本的 x]
+var nodes := []                  # [節點, 哪一側（右 -1、左 +1）, 原本的位置與角度, 現在是不是轉開了]
+var level := {-1: 0.0, 1: 0.0}   # 這一側的武器回平了幾成（T-025 的砲補彈時，1＝完全放平，另一側照樣瞄準）
 var kinds := {}                  # 哪一側 → REACH 的鑰匙
 
 ## 只有座機（資料裡有武器槽的）會滑，其他單位回傳 null
@@ -27,9 +32,9 @@ static func fit(unit: Unit, arm_node: Node3D) -> GunSlide:
 	var g := GunSlide.new()
 	g.arm = arm_node
 	for s: Dictionary in slots:
-		g.kinds[-1 if s.get("side", "R") == "R" else 1] = "c88" if s.get("l", false) else str(s.get("w", "can"))
+		g.kinds[-1 if s.get("side", "R") == "R" else 1] = "c88" if s.get("l", false) else str(s.get("t025", s.get("w", "can")))
 	for n: Node3D in arm_node.find_children("*", "Node3D", false, false):
-		g.nodes.append([n, _side(n), n.position.x])
+		g.nodes.append([n, _side(n), n.transform, false])
 	return g
 
 static func reach(kind: String, degrees: float) -> float:
@@ -41,8 +46,15 @@ static func reach(kind: String, degrees: float) -> float:
 
 func turn(pitch: float) -> void:
 	for n: Array in nodes:
-		if is_instance_valid(n[0]) and n[0].get_parent() == arm:          # 被打掉的已經飛走了
-			n[0].position.x = n[2] + n[1] * reach(kinds.get(n[1], "rkt"), rad_to_deg(pitch))
+		if not is_instance_valid(n[0]) or n[0].get_parent() != arm:       # 被打掉的已經飛走了
+			continue
+		var back: float = pitch * level[n[1]]                         # 手臂抬了 pitch，這一側轉回來多少
+		var at := n[2] as Transform3D
+		if back != 0.0 or n[3]:                # 平常不准碰角度：旋轉機砲的砲管、霰彈砲的轉輪自己在轉
+			at = Transform3D(Basis(Vector3.RIGHT, back), Vector3.ZERO) * at
+			n[0].transform = at
+			n[3] = back != 0.0                     # 放回去的那一次也要擺正
+		n[0].position.x = at.origin.x + n[1] * reach(kinds.get(n[1], "rkt"), rad_to_deg(pitch - back))
 
 ## 這個零件是哪一側的：看它（或它底下第一個模型）屬於哪個部位，沒有部位的看位置
 static func _side(n: Node3D) -> int:

@@ -1,4 +1,5 @@
 #!/bin/sh
+# 網頁版 2027-01-02 起停止維護（主人決定，遊戲太重）；這支留著備用，部署流程不再呼叫。
 # 匯出網頁版到 web/，並裝上自動更新（tools/web_update.js）：版本編號＝index.pck 的雜湊前 12 碼，寫進 web/version.json 與 index.html。
 # 用法（在 abendrot-godot 底下）：sh tools/export_web.sh
 # 遊戲裡顯示的版本號（scripts/release.gd）：匯出時把「合併後會是第幾版」（tools/next_version.sh）寫進 apk_version.json，匯出完刪掉。

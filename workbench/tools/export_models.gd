@@ -2,6 +2,7 @@ extends SceneTree
 ## 把遊戲裡的正式模型匯出成工作台網頁讀的 .bin（一個模型一個檔）。模型是什麼樣子就匯出什麼樣子，不簡化。
 ## 用法：godot --headless --fixed-fps 30 --path 專案資料夾 -s ../workbench/tools/export_models.gd -- --out=輸出資料夾 [--only=player,mob_tm] [--tag=a]
 ##   --units=pm_R_c88_std,pm_L_gat_heavy 直接匯出 assets/units/ 裡的場景（座機每一種配備各一份，blender/check_arms.py 檢查穿模用），不進清單
+##   --units=armR:c17p+amR:heavy 有冒號的是一套配備，照遊戲裡的組裝方式組出來再匯出（T-025 的主砲沒有自己的場景檔）
 ##   要看還沒放進遊戲的新模型：先在專案的副本裡匯入，再用 --tag=a 匯出成「名稱__a.bin」，工作台就能新舊互換。
 ## 檔案格式：4 位元組＝標頭長度，接著標頭（JSON），再來是各網格的資料（每段都對齊 4 位元組）：
 ##   位置 uint16×3（照 min、size 還原）＋補 2 位元組、法線 int8×4、CUSTOM0 uint8×4（色鍵、零件編號、材質種類、環境遮蔽）、有的話再加 COLOR uint8×4、索引 uint16 或 uint32
@@ -138,7 +139,14 @@ func _kit(kit: String) -> Dictionary:
 	return {"file": kit, "name": Allies.NAMES[kit], "cat": "land", "group": "盟軍", "gen": 0, "role": "", "tri": tri, "size": [snappedf(box.size.x, 0.1), snappedf(box.size.y, 0.1), snappedf(box.size.z, 0.1)]}
 
 func _unit(e: Dictionary) -> Dictionary:
-	var u: Unit = (load("res://assets/units/%s.scn" % e.file) as PackedScene).instantiate()
+	var u: Unit
+	if str(e.file).contains(":"):
+		var mod := {}
+		for kv in str(e.file).split("+"):
+			mod[kv.get_slice(":", 0)] = kv.get_slice(":", 1)
+		u = PlayerBuilder.build(mod)
+	else:
+		u = (load("res://assets/units/%s.scn" % e.file) as PackedScene).instantiate()
 	root.add_child(u)
 	if u.data.get("player", false):
 		u.data.pal = Paints.all()[0].pal           # 座機用預設的塗裝

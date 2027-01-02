@@ -1,5 +1,5 @@
 #!/bin/sh
-# 部署 Godot 版：提交、推送、開 PR、合併到 main（合併後 GitHub Actions 自動打包 APK 與 Windows 版，GitHub Pages 自動更新網頁版）。
+# 部署 Godot 版：提交、推送、開 PR、合併到 main（合併後 GitHub Actions 自動打包 APK 與 Windows 版）。
 # 主人在對話裡同意部署、而且整套測試全部通過，才可以執行。
 # 用法（倉庫根目錄）：sh tools/release/ship.sh 提交訊息檔 PR內文檔
 #   提交訊息檔第一行就是 PR 標題；署名那幾行由當時的對話自己寫在兩個檔案最後面。

@@ -10,7 +10,7 @@ SHA=$(sha256sum "$W/game.pck" | cut -d' ' -f1)
 json() { printf '{"code":999,"name":"9.9.9","shell":1,"pack":{"size":%s,"sha256":"%s"}}\n' "$1" "$2" > "$W/update.json"; }
 (cd "$W" && python3 -m http.server $PORT --bind 127.0.0.1 >/dev/null 2>&1) & SRV=$!
 sleep 1
-run() { rm -rf "$U"; OUT=$(timeout 120 godot --headless --path . --quit-after 500 -- --checkupdate --updateurl=http://127.0.0.1:$PORT/ --updateshell=1 --updatelocal=100 --autoupdate 2>&1 | grep "更新］"); }
+run() { rm -rf "$U"; OUT=$(timeout 360 godot --headless --path . --quit-after 500 -- --checkupdate --updateurl=http://127.0.0.1:$PORT/ --updateshell=1 --updatelocal=100 --autoupdate 2>&1 | grep "更新］"); }
 say() { if [ "$1" = 1 ]; then echo "通過 $2"; else echo "失敗 $2　（$OUT）"; FAIL=1; fi; }
 
 json 3000000 "$SHA"; run
