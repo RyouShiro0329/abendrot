@@ -1,14 +1,19 @@
 # 整套回歸測試，分給好幾台電腦同時跑（主人 2027-01-02：「直接改成分給github試試看」）。
 # 怎麼叫它跑：推送的最後一筆提交訊息裡寫「[整套檢查]」；這支檔案進了 main 之後，也可以用 workflow_dispatch 指定分支跑。
+# 要合併到 main 的 PR 會自動檢查：tools/release/need_tests.py 照實際改到的檔案決定，只改文件就直接放行，其他跑整套；
+# 最後的結論是「可以合併」這一項，main 的鎖就是看它。同一份內容用 [整套檢查] 測過、之後只多改文件的，沿用那次結果不重跑。
 # 看結果：全部打勾才算過。失敗的項目會列在那一台的註解（annotations）與摘要裡；完整輸出與畫面比對的圖在附件（artifacts）。
 # 測試內容都在 abendrot-godot/tests/run_all.sh，這裡只決定怎麼分。不含會讀寫正式 Firebase 的 web-cloud.mjs、android-cloud.gd。
 name: 整套測試
 on:
   push:
     branches-ignore: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
@@ -16,8 +21,42 @@ env:
   GODOT: 4.7.2
   PLAYWRIGHT: 1.63.0
 jobs:
+  decide:
+    name: 要不要跑整套
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[整套檢查]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.d.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with: {ref: '${{ github.event.pull_request.head.sha }}', fetch-depth: 0, filter: 'blob:none'}
+      - id: d
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          set -e
+          if [ "${{ github.event_name }}" != pull_request ]; then echo full=true | tee -a "$GITHUB_OUTPUT"; exit 0; fi
+          TESTED=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs" -f branch="$BRANCH" -f status=success -f per_page=20 --jq '.workflow_runs[] | select(.event != "pull_request") | .head_sha' | tr '\n' ' ')
+          export TESTED
+          python3 tools/release/need_tests.py origin/main HEAD | tee -a "$GITHUB_STEP_SUMMARY" | tee /tmp/d.txt
+          tail -1 /tmp/d.txt >> "$GITHUB_OUTPUT"
+  gate:
+    name: 可以合併
+    needs: [decide, test]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "判斷：${{ needs.decide.result }}　要跑整套：${{ needs.decide.outputs.full }}　整套：${{ needs.test.result }}"
+          [ "${{ needs.decide.result }}" = success ] || exit 1
+          [ "${{ needs.decide.outputs.full }}" = false ] || [ "${{ needs.test.result }}" = success ]
   test:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[整套檢查]')
+    needs: decide
+    if: needs.decide.outputs.full == 'true'
     name: ${{ matrix.part }} ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
