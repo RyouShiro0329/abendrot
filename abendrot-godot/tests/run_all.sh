@@ -12,6 +12,9 @@ FREE=$(df -Pm "${TMPDIR:-/tmp}" | awk 'NR==2{print $4}')      # 空間不夠時�
 TMPDIR=$(mktemp -d); export TMPDIR; trap 'rm -rf "$TMPDIR"' EXIT; trap 'exit 1' INT TERM      # 暫存檔都放這裡，跑完一起清掉
 FAIL=0
 say() { echo; echo "== $1 =="; }
+# 時限只是防止卡死。GitHub 派來的電腦快慢差到將近一倍，同一場檢查 165 秒到 300 秒都有（2027-01-02 被時限砍掉過一次），所以統一放寬三倍；真的到了時限會寫「逾時」，和檢查沒過分得開
+export LATE=$(mktemp)
+timeout() { _t=$(($1 * 3)); shift; command timeout $_t "$@"; _c=$?; [ $_c = 124 ] && echo "逾時（$_t 秒）：$*" | cut -c1-200 >> "$LATE"; return $_c; }
 need() { if echo "$OUT" | grep -q -e "$1"; then echo "通過 $2"; else echo "失敗 $2"; FAIL=1; fi; }
 # 每一段用自己的臨時存檔（同時跑才不會互相蓋掉，也不受這台機器上玩過的進度影響）；匯出範本要連過去才找得到
 own_save() { D=${XDG_DATA_HOME:-$HOME/.local/share}/godot; SAVE=$(mktemp -d); mkdir -p "$SAVE/godot"; for x in export_templates keystores; do [ -e "$D/$x" ] && ln -s "$D/$x" "$SAVE/godot/$x"; done; export XDG_DATA_HOME="$SAVE"; }
@@ -355,6 +358,7 @@ fi
 FAIL=0
 for p in "$@"; do cat "$LOGS/$p"; [ "$(cat "$LOGS/$p.fail" 2>/dev/null)" = 0 ] || FAIL=1; done
 rm -rf "$LOGS"
+cat "$LATE"; rm -f "$LATE"
 echo
 [ $FAIL = 0 ] && echo "全部通過" || echo "有測試失敗"
 exit $FAIL
