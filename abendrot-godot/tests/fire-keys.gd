@@ -84,14 +84,14 @@ func _reload() -> void:
 		await _tap("reload")
 		say(r.loader.is_refilling(), "缺 %d 發，沒打空也能先裝彈" % missing, "")
 		var t := 0.0
-		var out := 9.0
+		var out := 0.0
 		while r.loader.is_refilling() and t < 20.0:
 			await wait(1)
 			t += 1.0 / 30.0
-			out = minf(out, r.loader.bridge.position.x)
+			out = maxf(out, r.loader.reach())
 		took[missing] = t
 		say(r.loader.clip == r.loader.clip_max and r.ammo == 20, "補滿，原本剩的留著、總數不變", "彈夾 %d、共 %d" % [r.loader.clip, r.ammo])
-		say(out < T025Loader.bridge_travel(r.t025).y + 0.01, "過渡橋照樣伸到位", "%.2f" % out)
+		say(out > 0.99, "送彈橋照樣伸到位", "%.2f" % out)
 	say(took[1] < took[r.loader.clip_max - 1] - 0.4 and took[r.loader.clip_max - 1] < float(w.clip_cd), "缺越少補越快", str(took))
 	# 備彈不夠一夾
 	r.ammo = 2

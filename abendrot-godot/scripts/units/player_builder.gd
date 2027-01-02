@@ -193,30 +193,23 @@ static func _mount_t025(unit: Unit, kind: String) -> void:
 	var mag := Node3D.new()
 	mag.name = "T025MainMag"
 	tur.add_child(mag)
-	var sealed: bool = T025Loader.SEALED.has(kind)      # 砲彈全部包在裝甲裡的新做法（T-048）
-	_t025_mesh(mag, "p_bay" if sealed else "p_mainmag", "hull")
-	var bridge := _t025_mesh(mag, "p_bay_bridge" if sealed else "p_feed_bridge", "hull")
-	bridge.name = "p_feed_bridge"
-	bridge.position.x = T025Loader.bridge_travel(kind).x
+	var whole := ClipFeed.TIME.has(kind)                 # 重做過、整套裝填機構都看得到的砲（T-048）
+	if not whole:
+		_t025_mesh(mag, "p_mainmag", "hull")
+		_t025_mesh(mag, "p_feed_bridge", "hull").position.x = T025Loader.BRIDGE.x
 	var gun := Node3D.new()
 	gun.name = "T025Gun"
 	gun.set_meta("t025_kind", kind)
 	arm.add_child(gun)
 	arm.move_child(gun, 0)                 # 砲身要是右臂的第一塊模型：瞄準點、部位中心都看第一塊
 	var pfx := kind.substr(1)              # 17p／85z／75p
-	var solid: Array = ["p_c" + pfx, "p_b" + pfx, "p_%s_blk" % pfx]
-	var loose: Array = ["p_%s_cas" % pfx]
-	if sealed:
-		solid += ["p_%s_gate" % pfx, "p_%s_door" % pfx]
-		for i in int(Arsenal.T025[kind].clip):
-			solid.append("p_%s_r%d" % [pfx, i + 1])
+	if whole:
+		ClipFeed.mount(mag, gun, pfx, _t025_mesh)
 	else:
-		solid += [{"85z": "p_85z_hst", "75p": "p_75p_arm"}[pfx], "p_%s_tray" % pfx, "p_%s_ram" % pfx]
-		loose.append("p_%s_rnd" % pfx)
-	for rn: String in solid:
-		_t025_mesh(gun, rn, "cannon")
-	for rn: String in loose:      # 砲彈、彈殼只有裝填時看得到，不算部位
-		_t025_mesh(gun, rn, "").visible = false
+		for rn: String in ["p_c" + pfx, "p_b" + pfx, "p_%s_blk" % pfx, {"85z": "p_85z_hst", "75p": "p_75p_arm"}[pfx], "p_%s_tray" % pfx, "p_%s_ram" % pfx]:
+			_t025_mesh(gun, rn, "cannon")
+		for rn: String in ["p_%s_cas" % pfx, "p_%s_rnd" % pfx]:      # 砲彈、彈殼只有裝填時看得到，不算部位
+			_t025_mesh(gun, rn, "").visible = false
 	cannon.mesh = unit.get_path_to(gun.get_node("p_c" + pfx))
 	cannon.meshes = [cannon.mesh, unit.get_path_to(gun.get_node("p_b" + pfx))] + keep
 	# 武器槽：還是主砲（can），多一個 t025 標記，砲口移到新砲管的前端

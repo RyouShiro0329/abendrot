@@ -68,7 +68,7 @@ func _clip() -> void:
 func _refill() -> void:
 	var left := me.slide.nodes.filter(func(n: Array) -> bool: return n[1] == 1)[0][0] as Node3D
 	var gun := s.muzzle.get_parent() as Node3D
-	var out := s.loader.bridge.position.x
+	var out := 0.0
 	var took := 0.0
 	var tilt := 99.0
 	var aimed := 99.0
@@ -82,7 +82,7 @@ func _refill() -> void:
 		if s.loader.is_refilling():
 			was = mini(was, s.ammo)
 			took += 1.0 / 30.0
-			out = minf(out, s.loader.bridge.position.x)
+			out = maxf(out, s.loader.reach())
 			if s.loader.refill_left() > s.loader.refill_time() * 0.4 and s.loader.refill_left() < s.loader.refill_time() * 0.6:
 				tilt = absf(asin(clampf((gun.global_basis.z.normalized()).y, -1, 1)))
 				aimed = asin(clampf(left.global_basis.z.normalized().y, -1, 1))
@@ -100,41 +100,71 @@ func _refill() -> void:
 			pilot.slots[1].want = 1.0
 			await wait(1)
 		say(absf(rotor.rotation.z - was_z) > 1.0, "左手機砲的砲管照樣會轉", "%.1f 弧度" % (rotor.rotation.z - was_z))
-	say(out < T025Loader.bridge_travel(s.t025).y + 0.01, "過渡橋伸出去接上彈夾", "%.2f" % out)
+	say(out > 0.99, "送彈橋伸出去接上彈夾", "%.2f" % out)
 	await wait(2)
-	say(is_equal_approx(s.loader.bridge.position.x, T025Loader.bridge_travel(s.t025).x), "補完過渡橋收回來", "")
-	if T025Loader.SEALED.has(s.t025):
-		_sealed()
+	say(is_zero_approx(s.loader.reach()), "補完送彈橋收回來", "")
+	if s.loader is ClipFeed:
+		_whole()
 
-## 砲彈包在裝甲裡的砲：觀察孔裡亮幾顆要和彈夾對得上，補彈門、拋殼門會開也會關
-func _sealed() -> void:
-	var l := s.loader
-	var lit := func() -> int: return l.seen.filter(func(n: Node3D) -> bool: return n.visible).size()
-	var was := [l.clip, l.refill_t, l.small_t]
+## 整套裝填機構（T-048）：每一發都真的有位置，從彈鼓一路走到砲膛，不會憑空出現或消失
+func _whole() -> void:
+	var l := s.loader as ClipFeed
+	var was := [l.clip, l.refill_t]
+	l.refill_t = -1.0
+	var held := func() -> int: return l.cells.filter(func(n: Node3D) -> bool: return n.visible).size() + int(l.chambered) + int(l.on_tray.visible)
 	var wrong := []
-	for n in range(l.clip_max, 0, -1):
+	for n in range(l.clip_max, -1, -1):
 		l.clip = n
-		l._show_rounds(0.0)
-		if lit.call() != n:
-			wrong.append("%d 發亮 %d 顆" % [n, lit.call()])
-	say(l.seen.size() == l.clip_max and wrong.is_empty(), "觀察孔亮幾顆＝彈夾剩幾發", str(wrong))
-	l.clip = 0
-	l.refill_t = -1.0
-	l.start_refill(20)
-	l.step(l.refill_time() * 0.5, 20)
-	var half: int = lit.call()
-	var up := l.gate.position.y
-	l.step(l.refill_time() * 0.49, 20)
-	say(half > 0 and half < l.clip_max and lit.call() == l.clip_max and up > 0.2 and l.gate.position.y < 0.01, "補彈時補彈門打開、彈底一顆一顆補回來，補完關上", "一半時 %d 顆、門開 %.2f" % [half, up])
-	l.refill_t = -1.0
-	l._pose_small(0.3)
-	var open := l.door.rotation.x
-	l._reset_small()
-	say(open > 1.0 and l.door.rotation.x == 0.0, "退彈殼時底下的拋殼門打開，退完關上", "%.1f" % open)
+		l.step(0.0001, 20)
+		if held.call() != n:
+			wrong.append("%d 發，機構裡有 %d 發" % [n, held.call()])
+	say(wrong.is_empty(), "轉輪加砲膛裡的砲彈＝彈夾剩幾發", str(wrong))
+	# 連打到空再補滿：逐格看砲彈走的路
+	l.clip = l.clip_max
+	l.step(2.0, 20)
+	var cd := float(w.cd)
+	var jump := 0.0
+	var ram := 0
+	var fed := 0
+	var gap := 0.0
+	var at := {}
+	var out := 0
+	for n in l.clip_max:
+		l.on_fire(20, cd)
+		for i in roundi(cd / 0.02):
+			if l.clip == 0 and i * 0.02 > 1.0:      # 打空以後的補彈另外看
+				break
+			out += int(l.step(0.02, 20))
+			ram += int(l.on_tray.visible and not at.has("t"))
+			jump = maxf(jump, _moved(at, "t", l.on_tray))
+		if l.clip > 0 and not l.chambered:
+			wrong.append("剩 %d 發，下一發沒進砲膛" % l.clip)
+	say(ram == l.clip_max - 1 and out == l.clip_max and wrong.is_empty(), "每打一發：退一個空彈殼、托盤送一發進砲膛", "送 %d 次、退 %d 個 %s" % [ram, out, wrong])
+	while l.refill_t >= 0.0:
+		var n := l.filled
+		var from := l.moving.global_position
+		l.step(0.02, 20)
+		me._process(0.0)                            # 讓砲管回平、往外滑照這一格的樣子擺好
+		if l.filled > n:                            # 放進轉輪了：接手的那一格要在同一個位置，下一發重新從彈鼓算起
+			fed += 1
+			gap = maxf(gap, from.distance_to(l.cells[l._cell(0) if not (l.dry and fed == 1) else l._cell(3)].global_position))
+			at.erase("m")
+			continue
+		jump = maxf(jump, maxf(_moved(at, "m", l.moving), _moved(at, "t", l.on_tray)))
+	say(fed == l.clip_max and l.chambered and held.call() == l.clip_max, "補彈：彈鼓一發一發送過去，補完砲膛和轉輪都有彈", "送 %d 發、機構裡 %d 發" % [fed, held.call()])
+	say(gap < 0.06, "送到的位置就是轉輪那一格", "最多差 %.3f 公尺" % gap)
+	say(jump < 0.12, "砲彈一路連續移動，不會瞬間跳位置", "0.02 秒最多 %.2f 公尺" % jump)
 	l.clip = was[0]
 	l.refill_t = was[1]
-	l.small_t = was[2]
-	l._show_rounds(0.0)
+
+## 看得見的時候，這一格比上一格移動多遠；看不見就忘掉
+func _moved(at: Dictionary, k: String, n: Node3D) -> float:
+	if not n.visible:
+		at.erase(k)
+		return 0.0
+	var d: float = n.position.distance_to(at.get(k, n.position))
+	at[k] = n.position
+	return d
 
 func _ammo() -> void:
 	s.ammo = 3
