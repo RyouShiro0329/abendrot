@@ -140,9 +140,9 @@ func _kit(kit: String) -> Dictionary:
 
 func _unit(e: Dictionary) -> Dictionary:
 	var u: Unit
-	if str(e.file).begins_with("rig:"):        # 整台改裝的樣品（tools/rig_draft.gd）：rig:a6、rig:a12、rig:a30（彈匣大小）、rig:b、rig:bf（架砲）；模型資料夾用 --rig= 指定
+	if str(e.file).begins_with("rig:"):        # 整台改裝的樣品（tools/rig_draft.gd）：rig:a6、rig:bt……，代號見那支檔頭；模型資料夾用 --rig= 指定
 		var k := str(e.file).substr(4)
-		u = load(ProjectSettings.globalize_path("res://") + "../workbench/tools/rig_draft.gd").build(k[0], k.ends_with("f"), DevArgs.text("rig", ""), int(k))
+		u = load(ProjectSettings.globalize_path("res://") + "../workbench/tools/rig_draft.gd").build(k, DevArgs.text("rig", ""))
 	elif str(e.file).contains(":"):
 		var mod := {}
 		for kv in str(e.file).split("+"):
