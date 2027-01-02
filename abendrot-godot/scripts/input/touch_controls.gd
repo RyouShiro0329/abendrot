@@ -2,7 +2,7 @@ class_name TouchControls
 extends Node
 ## 觸控與鍵鼠輸入。多指同時操作：每根手指按下時決定它是「某個按鍵」、「搖桿」還是「轉鏡頭」，之後一路歸它。
 ## 按鍵的位置由介面（ui/hud.gd）告訴這裡：buttons＝名稱 → 螢幕上的範圍。
-## 開火鍵（aim_buttons）可以按住拖曳：拖曳量交給鏡頭（aimed），拖出去再拖回起點附近放開＝取消這次射擊（照舊版）。
+## 開火鍵（aim_buttons）可以可以按住拖曳，拖曳量交給鏡頭（aimed）。按下就打還是放開才打由玩家選（設定 fire_up，主人 2027-01-02：只用兩根拇指玩的人要按住瞄準、放開才打）；放開才打時，拖出去再拖回起點附近放開＝取消這次射擊。
 ## 電腦：滑鼠一動就轉視角（input/mouse_look.gd）；游標出現時、或設定改成「按住拖曳」時，滑鼠會被當成一根手指。其他動作用哪顆鍵由玩家決定，預設與清單在 input/keymap.gd。
 ## 點一下畫面上的敵人＝鎖定它（點到哪個部位就瞄哪個部位）；兩指捏合或滑鼠滾輪縮放鏡頭；按住轉鏡頭的手指要移動超過 8 像素才開始轉（照舊版）。
 
@@ -34,16 +34,16 @@ var stick_right := false          # 左撇子：搖桿在右半邊
 var last_pos := Vector2.ZERO     # 最近一次放開手指的位置（戰術地圖點格子用）
 
 var aim_buttons: Array[String] = ["armR", "armL"]
-var cancel_radius := 24.0        # 拖回起點這麼近＝取消（介面依螢幕大小設定）
 
 var mouse: MouseLook             # 電腦的滑鼠視角（戰場建立時給）
 var _start := {}                 # 手指編號 → 按下的位置（開火鍵用）
-var _out := {}                   # 手指編號 → 是否曾經拖出去過
-var _cancel := {}                # 按鍵名稱 → 現在放開會取消
 var _owner := {}                 # 手指編號 → "stick"、"look" 或按鍵名稱
 var _keyed := {}                 # 鍵盤按住的鍵
 var from_key := false            # 正在送出的 button_down／button_up 是不是鍵盤按的
 var _held := {}                  # 按鍵名稱 → 是否按著（觸控或鍵盤）
+var cancel_radius := 24.0        # 拖回起點這麼近＝取消（介面依螢幕大小設定）
+var _out := {}                   # 手指編號 → 是否曾經拖出去過
+var _cancel := {}                # 按鍵名稱 → 現在放開會取消
 var _moved := {}                 # 手指編號 → 轉鏡頭的手指累計移動了多少（舊版的 CSS 像素；不到 8 就放開＝點一下，照舊版）
 var _pos := {}                   # 手指編號 → 現在位置（兩指捏合用）
 var _pinch := 0.0                # 上一次兩指距離
@@ -69,7 +69,7 @@ func move() -> Vector2:
 	var k := Input.get_vector("ab_left", "ab_right", "ab_up", "ab_down")
 	return k.limit_length(1.0)
 
-## 這顆鍵是用鍵盤按住的（開火鍵用觸控是放開才開火，用鍵盤是按住就一直打）
+## 這顆鍵是用鍵盤按住的
 func is_keyed(name: String) -> bool:
 	return _keyed.get(name, false)
 
@@ -82,6 +82,10 @@ func resting(r: Rect2) -> bool:
 		if _owner[i] == "look" and float(_moved.get(i, 0.0)) < TAP_SLOP and r.has_point(_start.get(i, Vector2.INF)):
 			return true
 	return false
+
+## 觸控的開火鍵是不是放開才開火（鍵盤、滑鼠一律按下就打）
+static func fires_on_release() -> bool:
+	return bool(Game.settings.get("fire_up", false))
 
 ## 這顆開火鍵現在放開會不會取消射擊
 func is_cancelling(name: String) -> bool:
@@ -218,10 +222,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 			elif float(_moved[ev.index]) > TAP_SLOP:
 				looked.emit(rel)
 		elif aim_buttons.has(who):
-			var far: float = (ev.position - (_start[ev.index] as Vector2)).length()
-			if far > cancel_radius * 1.4:
-				_out[ev.index] = true
-			_cancel[who] = _out[ev.index] and far < cancel_radius
+			if fires_on_release():
+				var far: float = (ev.position - (_start[ev.index] as Vector2)).length()
+				if far > cancel_radius * 1.4:
+					_out[ev.index] = true
+				_cancel[who] = _out[ev.index] and far < cancel_radius
 			aimed.emit(_css(ev.relative))
 		elif who != "none" and bool(Game.settings.get("btn_look", false)):
 			looked.emit(_css(ev.relative))

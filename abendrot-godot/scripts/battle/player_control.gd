@@ -1,7 +1,7 @@
 class_name PlayerControl
 extends Node
 ## 座機操控：移動（含擋路）、車體與砲塔轉向、瞄準、兩臂武器開火。數值照舊版的預設配備。
-## 鎖定與部位選擇在 battle/targeting.gd。主砲鍵放開時開火（最多等 1 秒讓砲塔對準），機砲鍵按住連射；按住開火鍵可以拖曳轉鏡頭，拖回原位放開＝取消。
+## 鎖定與部位選擇在 battle/targeting.gd。開火鍵按下就打（最多等 1 秒讓砲塔對準），按著裝好自動接著打；設定成「放開才打」的話放開那一下才打；按住可以拖曳轉鏡頭（自由瞄準時可在設定關掉）。「裝彈」鍵提早補滿彈夾。
 ## 自由瞄準：不管鎖定，兩臂都打畫面中心對到的那一點（free_point），飛彈追準星對到的部位（free_part）。
 ## 配備與數值來自 battle/loadout.gd：兩臂武器（主砲、88 長砲、機砲、火箭莢艙；霰彈砲、噴火器、打樁機在 battle/close_arms.gd）、背部（飛彈、曲射砲、多管火箭、維修與彈藥背包）、彈種切換。
 ## 細部改裝、國籍件與套件的修正：主砲數值在 cannon_stat()，其餘散在用到的地方；資料在 battle/fittings.gd。
@@ -159,7 +159,7 @@ func setup() -> void:
 	targeting.ai = battle.ai
 	controls.button_up.connect(_on_button_up)
 	controls.button_down.connect(_on_button_down)
-	controls.aimed.connect(func(d: Vector2): rig.aim_drag(d, targeting.foe != null))
+	controls.aimed.connect(func(d: Vector2): if not rig.free or Game.settings.get("fire_look", true): rig.aim_drag(d, targeting.foe != null))
 	controls.tapped.connect(tap)
 	controls.pinched.connect(rig.pinch)
 	controls.wheeled.connect(rig.wheel)
@@ -251,23 +251,59 @@ func cycle_shell() -> void:
 func button_of(s: Slot) -> String:
 	return "armR" if s.arm == "R" else "armL"
 
+## 這隻手臂的開火鍵現在按著、而且按著就算要開火
+func _pressing(s: Slot) -> bool:
+	var b := button_of(s)
+	return controls.is_held(b) and (holds(s.kind) or controls.is_keyed(b) or not TouchControls.fires_on_release())
+
+## 扣扳機的那一下：不能打就說為什麼；能打就等砲塔對準，最多等 1 秒
+func _trigger(s: Slot) -> void:
+	var at := unit.pos + Vector3(0, 4, 0)
+	if not usable(s):
+		combat.noted.emit(at, "%s修理中" % ("右臂" if s.arm == "R" else "左臂") if repair.busy(s.part) else "%s停擺　%d 秒後應急" % ["右臂" if s.arm == "R" else "左臂", ceili(repair.patch_left(s.part))], "g")
+	elif not holds(s.kind):
+		if (s.cooldown > 1.0 or s.salvo > 0) and s.ammo > 0:
+			combat.noted.emit(at, "裝填中", "g")
+		s.want = 1.0
+
+## 手臂上有沒有彈夾或轉輪（有才出現「裝彈」鍵）
+func has_clip() -> bool:
+	return slots.any(func(s: Slot) -> bool: return s.part != null and s.part.alive and (s.loader != null or s.kind == "sct"))
+
+func can_reload() -> bool:
+	return slots.any(_short)
+
+## 這隻手臂的彈夾或轉輪缺彈，而且現在能補
+func _short(s: Slot) -> bool:
+	if not usable(s):
+		return false
+	if s.loader:
+		return s.loader.lacking(s.ammo) > 0 and not s.loader.is_refilling()
+	return s.kind == "sct" and s.drum > 0 and close.lacking(s) > 0
+
+## 「裝彈」鍵：還沒打空也先補滿，兩手都有就一起補。剩下的砲彈留著，缺幾發補幾發；打空的不用按，會自己補
+func reload_clips() -> void:
+	for s in slots:
+		if not _short(s):
+			continue
+		if s.loader:
+			s.loader.start_refill(s.ammo)
+		else:
+			close.reload(s)
+
 func _on_button_up(name: String, inside: bool) -> void:
 	if unit == null or not unit.alive or (controls.from_key and name.begins_with("arm")):
-		return                             # 鍵盤的開火鍵在按下時就開始打了，放開只是停火
+		return
 	for s in slots:
 		if name != button_of(s) or s.part == null or not s.part.alive:
 			continue
-		if inside and not usable(s):
-			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "%s修理中" % ("右臂" if s.arm == "R" else "左臂") if repair.busy(s.part) else "%s停擺　%d 秒後應急" % ["右臂" if s.arm == "R" else "左臂", ceili(repair.patch_left(s.part))], "g")
-			continue
 		if not inside:
-			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "取消射擊", "g")
-		elif holds(s.kind):
-			s.want = 0.0 if s.spin > 0.5 else 0.21     # 短按：補一小段射擊；按住夠久就放開即停
-		elif s.cooldown > 0.0 or s.salvo > 0:
-			combat.noted.emit(unit.pos + Vector3(0, 4, 0), "裝填中", "g")   # 不排隊，這次命令直接作廢
-		else:
-			s.want = 1.0
+			if TouchControls.fires_on_release() and controls.is_cancelling(name):
+				combat.noted.emit(unit.pos + Vector3(0, 4, 0), "取消射擊", "g")
+		elif holds(s.kind):                # 按住連射的：短按補一小段射擊，按住夠久就放開即停
+			s.want = 0.0 if s.spin > 0.5 or not usable(s) else 0.21
+		elif TouchControls.fires_on_release():
+			_trigger(s)
 	if not inside:
 		return
 	if name == "back" and back in ["msl", "how", "mrl"]:
@@ -278,16 +314,17 @@ func _on_button_down(name: String) -> void:
 		return
 	if not name.begins_with("arm") and not ["back", "shell"].has(name):      # 武器鍵有自己的聲音
 		Sound.i.click()
-	if controls.from_key and name.begins_with("arm"):      # 鍵盤：按下就打，按住裝填好繼續打（照舊版）
+	if name.begins_with("arm"):            # 按下就打，按著裝填好接著打；選了放開才打的，這一下只是開始瞄準（鍵盤、滑鼠不受影響）
 		for s in slots:
-			if name == button_of(s) and not holds(s.kind):
-				s.want = 1.0
+			if name == button_of(s) and s.part and s.part.alive and (controls.from_key or holds(s.kind) or not TouchControls.fires_on_release()):
+				_trigger(s)
 		return
 	match name:
 		"lock": targeting.toggle_auto(unit, rig.orbit)
 		"part": targeting.next_part()
 		"target": targeting.next_foe(unit, rig.orbit)
 		"shell": cycle_shell()
+		"reload": reload_clips()
 		"smoke": _smoke()
 		"repair": repair.press()
 		"charge": demolition.press()
@@ -483,13 +520,13 @@ func _process(dt: float) -> void:
 	for s in slots:
 		s.want = maxf(0.0, s.want - dt)
 		if s.kind == "can":
-			_cannon(s, s.want > 0.0 or controls.is_keyed(button_of(s)), ready, _aim_for(s, aim), dt)
+			_cannon(s, s.want > 0.0 or _pressing(s), ready, _aim_for(s, aim), dt)
 		elif s.kind == "gat":
-			_gatling(s, controls.is_held(button_of(s)) or s.want > 0.0, ready, _aim_for(s, aim), dt)
+			_gatling(s, _pressing(s) or s.want > 0.0, ready, _aim_for(s, aim), dt)
 		elif s.kind == "rkt":
-			_rocket_pod(s, s.want > 0.0 or controls.is_keyed(button_of(s)), ready, aim, dt)
+			_rocket_pod(s, s.want > 0.0 or _pressing(s), ready, aim, dt)
 		else:
-			var on := s.want > 0.0 or (controls.is_held(button_of(s)) if holds(s.kind) else controls.is_keyed(button_of(s)))
+			var on := s.want > 0.0 or _pressing(s)
 			if not on and s.kind == "pil":
 				s.idle = 0.0
 			s.spin = lerpf(s.spin, 1.0 if on else 0.0, minf(1.0, dt * 5.0)) if s.kind == "flm" else s.spin

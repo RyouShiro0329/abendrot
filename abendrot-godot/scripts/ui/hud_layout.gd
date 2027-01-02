@@ -7,12 +7,12 @@ extends RefCounted
 
 const LAYOUTS := [[0, "雙指"], [1, "三指"], [2, "四指"], [3, "左撇子"], [4, "自訂一"], [5, "自訂二"], [6, "自訂三"]]
 ## 自訂配置可以搬動的項目（搖桿是按哪裡就出現在哪裡，不用搬）
-const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖", "repair": "維修",
+const EDITABLE := {"armR": "右臂", "armL": "左臂", "back": "背部", "shell": "彈種", "reload": "裝彈", "free": "自由瞄準", "lock": "鎖定", "part": "部位", "target": "換目標", "evac": "撤離", "map": "小地圖", "repair": "維修",
 	"smoke": "煙幕", "charge": "爆破", "foe_view": "敵人命中螢幕", "self_view": "座機受損圖"}
-const SOMETIMES := ["repair", "smoke", "charge"]      # 可以搬、但排在別的鍵後面、不一定出現的鍵
+const SOMETIMES := ["repair", "smoke", "charge", "reload"]      # 可以搬、但排在別的鍵後面、不一定出現的鍵
 
 ## 畫成圓鍵的（其他是方鍵）。圓鍵的範圍是正方形，按得到的也是整個正方形
-const ROUND := ["back", "shell", "target", "lock", "part", "free", "repair", "smoke", "charge", "set"]
+const ROUND := ["back", "shell", "reload", "target", "lock", "part", "free", "repair", "smoke", "charge", "set"]
 
 var u := 20.0
 var fs := 12
@@ -74,7 +74,7 @@ func move(name: String, s: Vector2, x: float, y: float, scale := 1.0) -> void:
 	var size := rect_of(name).size * scale
 	_put(name, Rect2(Vector2(x, y) * s - size / 2.0, size))
 
-## 戰鬥中的版面。extra＝這一刻才有的鍵（repair、smoke、charge、store、shoulder、scope、rng_up／rng_dn、set、fly）；which＝按鍵配置；custom＝自訂配置的內容；
+## 戰鬥中的版面。extra＝這一刻才有的鍵（repair、smoke、charge、reload、store、shoulder、scope、rng_up／rng_dn、set、fly）；which＝按鍵配置；custom＝自訂配置的內容；
 ## keep_hidden＝被隱藏的項目也留著（編輯模式要看得到才能改回來）
 func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidden := false) -> void:
 	measure(s)
@@ -101,6 +101,8 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 	}
 	if extra.has("repair"):          # 「維修」，一直都在：左臂鍵的左邊
 		buttons["repair"] = _disc(s.x - p(239), s.y - p(64), p(55))
+	if extra.has("reload"):          # 「裝彈」：彈種鍵的正上方，按開火鍵的拇指往上就到
+		buttons["reload"] = _disc(s.x - p(100), s.y - p(194), p(55))
 	stick_right = which == 3 or (which >= 4 and bool((custom.get("stick", {}) as Dictionary).get("right", false)))
 	if which == 1 or which == 2:
 		move("armL", s, 0.075, 0.145)
@@ -110,7 +112,7 @@ func battle(s: Vector2, extra: Array, which: int, custom: Dictionary, keep_hidde
 		move("armR", s, 0.922, 0.145)
 		move("foe_view", s, 0.718, 0.19, 0.8)
 	if which == 3:
-		for name in ["armR", "armL", "back", "shell", "free", "lock", "part", "target", "repair"]:
+		for name in ["armR", "armL", "back", "shell", "free", "lock", "part", "target", "repair", "reload"]:
 			if not buttons.has(name):
 				continue
 			var b: Rect2 = buttons[name]

@@ -43,6 +43,14 @@ static func _slow(s: PlayerControl.Slot) -> float:
 
 # ───────────── 霰彈砲 ─────────────
 
+## 轉輪還缺幾發
+static func lacking(s: PlayerControl.Slot) -> int:
+	return maxi(0, mini(int(Arsenal.CLOSE.sct.drum), s.ammo) - s.drum)
+
+## 按了「裝彈」：不等停火，馬上開始一格一格補（再開火就停）
+func reload(s: PlayerControl.Slot) -> void:
+	s.idle = maxf(s.idle, IDLE)
+
 func _shotgun(s: PlayerControl.Slot, on: bool, ready: bool, aim: Vector3, dt: float) -> void:
 	var w: Dictionary = Arsenal.CLOSE.sct
 	s.cooldown -= dt
@@ -63,7 +71,7 @@ func _shotgun(s: PlayerControl.Slot, on: bool, ready: bool, aim: Vector3, dt: fl
 			Sound.i.play("breech", 0.16)
 		if s.cooldown <= 0.0:
 			s.drum = mini(int(w.drum), s.ammo)
-	elif s.drum < mini(int(w.drum), s.ammo) and s.drum > 0 and s.idle > IDLE:
+	elif lacking(s) > 0 and s.drum > 0 and s.idle > IDLE:
 		s.idle -= float(w.load) * _slow(s)
 		s.drum += 1
 		s.spin += TAU / 6.0
