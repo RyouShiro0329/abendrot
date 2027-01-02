@@ -93,6 +93,13 @@ func _refill() -> void:
 	say(was == 24 - int(w.clip) and full == int(w.clip), "補彈中打不出去，補完彈夾是滿的", "剩 %d、彈夾 %d" % [was, full])
 	say(tilt < 0.12, "補彈時右邊的砲回平", "仰角 %.2f" % tilt)
 	say(aimed > 0.25, "左手的武器照樣瞄準，不會被拉下來", "仰角 %.2f" % aimed)
+	if pilot.slots[1].kind == "gat":
+		var rotor: Node3D = pilot.slots[1].rotor
+		var was_z := rotor.rotation.z
+		for i in 30:
+			pilot.slots[1].want = 1.0
+			await wait(1)
+		say(absf(rotor.rotation.z - was_z) > 1.0, "左手機砲的砲管照樣會轉", "%.1f 弧度" % (rotor.rotation.z - was_z))
 	say(out < T025Loader.BRIDGE.y + 0.01, "過渡橋伸出去接上彈夾", "%.2f" % out)
 	await wait(2)
 	say(is_equal_approx(s.loader.bridge.position.x, T025Loader.BRIDGE.x), "補完過渡橋收回來", "")
