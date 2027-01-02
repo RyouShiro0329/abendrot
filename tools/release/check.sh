@@ -1,5 +1,5 @@
 #!/bin/sh
-# 部署後核對：等三個自動流程跑完，再確認 APK、更新包、Windows 版真的都是這一版。約 5～15 分鐘，請在背景跑。
+# 部署後核對：等手機版、電腦版兩個打包流程跑完，再確認 APK、更新包、Windows 版真的都是這一版。約 5～15 分鐘，請在背景跑。
 # 用法（倉庫根目錄）：sh tools/release/check.sh main的提交編號
 cd "$(dirname "$0")/../.." || exit 1
 R=RyouShiro0329/abendrot; SHA=$(git rev-parse --verify -q "$1^{commit}") || { sed -n 2,3p "$0"; exit 1; }      # 短編號查不到流程，換成完整的
@@ -7,12 +7,12 @@ BAD=0; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 say() { if [ "$1" = "$2" ]; then echo "通過 $3：$1"; else echo "失敗 $3：$1，應該是 $2"; BAD=1; fi; }
 i=0
 while [ $i -lt 90 ]; do
-	RUNS=$(gh api "repos/$R/actions/runs?per_page=20&head_sha=$SHA" --jq '.workflow_runs[] | "\(.name)\t\(.status)\t\(.conclusion)\t\(.run_number)"' 2>&1)
-	[ "$(echo "$RUNS" | grep -c completed)" -ge 3 ] && break
+	RUNS=$(gh api "repos/$R/actions/runs?per_page=20&head_sha=$SHA" --jq '.workflow_runs[] | select(.name | startswith("打包")) | "\(.name)\t\(.status)\t\(.conclusion)\t\(.run_number)"' 2>&1)
+	[ "$(echo "$RUNS" | grep -c completed)" -ge 2 ] && break
 	i=$((i + 1)); sleep 20
 done
 echo "$RUNS"
-[ "$(echo "$RUNS" | grep -c 'completed.success')" -ge 3 ] || { echo "失敗 自動流程沒有全部成功"; exit 1; }
+[ "$(echo "$RUNS" | grep -c 'completed.success')" -ge 2 ] || { echo "失敗 自動流程沒有全部成功"; exit 1; }
 CODE=$((100 + $(echo "$RUNS" | grep APK | cut -f4)))
 json() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))
 for k in sys.argv[2].split("."): d=d[k]

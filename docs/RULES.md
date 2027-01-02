@@ -72,7 +72,7 @@
 2. 主人在對話裡同意過部署才繼續。`SHELL` 要加一（得重裝 APK）時先告訴主人。
 3. `python3 tools/release/notes.py 說明檔 "VERSIONS 那一格"`：寫好三份紀錄，版本號自動查。
 4. `sh tools/release/ship.sh 提交訊息檔 PR內文檔`：提交、開 PR、合併、把開發分支對齊 `main`。
-5. `sh tools/release/check.sh main的提交編號`（背景）：等三個自動流程跑完，核對 APK、更新包、Windows 版都是這一版。
+5. `sh tools/release/check.sh main的提交編號`（背景）：等手機版、電腦版兩個打包流程跑完，核對 APK、更新包、Windows 版都是這一版。
 6. 用推播提醒主人，並把 `docs/VERSIONS.md` 那一行的「見 main」補成 `main` 的提交編號（下次提交一起帶上）。
 
 ## 六、回報給主人的格式
