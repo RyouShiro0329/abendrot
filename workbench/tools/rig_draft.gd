@@ -31,9 +31,7 @@ static func build(k: String, dir: String) -> Unit:
 	else:
 		add.call(tur, "rga_back")
 		add.call(tur, "rga_rack")
-		add.call(gun, "rga_m%d" % int(k), Vector3(-1.42, 0.25, -0.10))
-		for x: float in {6: [-0.74, -0.98, -1.22], 12: [-0.80, -1.16]}[int(k)]:
-			add.call(tur, "rga_m%d" % int(k), Vector3(x, 0.42, -1.70))
+	u.set_meta("feed", load(ProjectSettings.globalize_path("res://") + "../workbench/tools/mag_feed.gd").fit(u, dir, int(k)))      # 閂體、彈匣、吊臂、供彈槽：會動的都在 mag_feed.gd
 	for m: MeshInstance3D in u.find_children("*", "MeshInstance3D", true, false):
 		if gone.has(_res(m)):
 			m.visible = false

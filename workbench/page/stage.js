@@ -74,6 +74,10 @@ class Model {
       const w = h.walk, f = w.frames[Math.floor(this.time * 30) % w.frames.length];
       w.nodes.forEach((n, i) => setT(this.nodes[n].matrix, f, i * 12));
     }
+    if (this.act) {                                                       // 裝填動作：播一次就停
+      const w = this.act, f = w.frames[Math.min(w.frames.length - 1, Math.floor(this.actT * 30))];
+      w.nodes.forEach((n, i) => setT(this.nodes[n].matrix, f, i * 12));
+    }
     if (h.tur >= 0) this.nodes[h.tur].matrix.multiply(R.makeRotationY(this.yaw));
     if (h.arm >= 0) this.nodes[h.arm].matrix.multiply(R.makeRotationX(-this.pitch));
     for (const [n, s, t] of h.slide || []) this.nodes[n].matrix.elements[12] += s * (reach(t, this.pitch * 180 / Math.PI) - reach(t, 0));      // 座機的武器抬高時往外滑，讓開大腿
@@ -162,10 +166,11 @@ export class Stage {
     requestAnimationFrame(t => this.tick(t));
     const dt = Math.min(.1, (now - this.last) / 1000 || 0), m = this.cur; if (!m || now - this.last < 30) return;
     this.last = now;
-    const moving = this.walk && m.can.walk || this.spin && m.can.spin || this.flash;
+    const moving = this.walk && m.can.walk || this.spin && m.can.spin || m.act || this.flash;
     if (!moving && !this.dirty) return;
     if (this.walk && m.can.walk) { m.time += dt; this.off.y += (m.head.walk.speed || 3) * dt; }
     if (this.spin) m.steps += dt;
+    if (m.act && (m.actT += dt) * 30 >= m.act.frames.length) m.act = null;
     if (this.flash) { const f = this.flash; f.t += dt; const v = f.t < .9 ? Math.max(0, .9 * Math.cos(f.t * 14) ** 2) : 0; f.m.uniforms.uHit.value = v; if (f.t >= .9) this.flash = null; }
     this.render();
   }
@@ -177,6 +182,7 @@ export class Stage {
   start() { if (!this.live) { this.live = true; this.dirty = true; requestAnimationFrame(t => this.tick(t)); } }
   stop() { this.live = false; }
   paint(p) { const m = this.cur; if (m?.head.paints) { m.paint(p.pal); this.dirty = true; } }
+  play(a) { const m = this.cur; if (m) { m.act = a; m.actT = 0; this.dirty = true; } }
   turn_to(yaw, pitch) { for (const m of [this.main, this.alt]) if (m) { if (yaw != null) m.yaw = yaw; if (pitch != null) m.pitch = pitch; } this.dirty = true; }
   /* 畫面上的點 → 打到哪個部位、在那個節點上的哪一點 */
   pick(x, y) {

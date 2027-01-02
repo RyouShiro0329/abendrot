@@ -172,6 +172,7 @@ async function modelOne() {
     stage ??= make(); resize(); const ok = await stage.show(m.file, {tag: r?.tag, mate: opt.mate}); if (!ok || at.model !== m.file) return;
     stage.frame(true); $('#wait').hidden = true; const c = stage.cur.can;
     $('#turW').hidden = !c.tur; $('#armW').hidden = !c.arm; $('#walk').hidden = !c.walk; $('#spin').hidden = !c.spin; $('#mate').hidden = m.file === 'player'; paints();
+    const acts = stage.cur.head.acts || []; $('#acts').hidden = !acts.length; $('#acts').replaceChildren(...acts.map(a => h('button', {onclick: () => stage.play(a)}, a.n)));
     $('#tur').value = 0; $('#arm').value = 0; opt.near = true; modelMarks(); if (!document.hidden) stage.start();
   } catch (e) { console.error(e); $('#wait').textContent = '模型載入失敗，請退回去再點一次。'; }
 }

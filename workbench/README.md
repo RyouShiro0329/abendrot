@@ -19,7 +19,8 @@
 | `lines.json` | 無線電台詞：`groups` 照遊戲場合分組（`id`、`rev`、`name`、`when`、`ask`、`parts`），每一句是 `[誰講, 中文字幕, 原文, 有沒有查到, 出處]`，第四欄 `real`＝當年資料的原句、`form`＝用當年的詞和格式拼成、`own`＝自己編的；`ways` 三國講話的差別、`wrong` 那時候不這樣講的。用詞查證在 `docs/terms/` |
 | `page/` | 網頁：`app.js` 介面、`sound.js` 播放、`look.js` 新舊畫面、`lines.js` 台詞、`bar.js` 影片下面拖得動的播放列、`stage.js` 模型、`store.js` 存檔 |
 | `tools/record.gd` | 在真的遊戲裡演出每個場面，記下每個聲音的時間、大小、音高。座機要換武器的場面（`sct`、`flm`、`mrl`、`pil`）錄的時候加 `--mod=…`，寫在場面上面 |
-| `tools/export_models.gd` | 把正式模型匯出成網頁讀的檔案 |
+| `tools/export_models.gd` | 把正式模型匯出成網頁讀的檔案；有裝填動作的樣品（`mag_feed.gd`）連動作一起匯出，模型頁會多出動作按鈕 |
+| `tools/rig_draft.gd`、`tools/mag_feed.gd` | T-049 改裝樣品的組裝與裝填動作 |
 | `tools/cut_metal.py` | 煙幕彈、換彈種怎麼從原始錄音剪出來的（直接輸出到遊戲） |
 | `tools/pack.py` | 切影片、照遊戲實際時間把候選混成一樣長的音軌、拉成一樣響 |
 | `tools/pack_look.py` | 同一個場面的新舊兩版切成一樣長的影片，聲音照各自的實況混進去 |

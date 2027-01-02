@@ -167,7 +167,9 @@ func _unit(e: Dictionary) -> Dictionary:
 	for n in nodes:
 		var row := {"n": str(n.name), "p": _at(nodes, n.get_parent()), "t": _flat(n.transform), "m": -1, "c": 0, "k": ""}
 		var mi := n as MeshInstance3D
-		if mi and mi.mesh and mi.is_visible_in_tree():
+		var seen := mi != null and mi.mesh != null and mi.is_visible_in_tree()
+		if seen or mi and mi.mesh and u.has_meta("feed") and mi.mesh.resource_path.get_file().begins_with("rga_"):      # 裝填動作會用到、現在藏著的（空彈殼、正在上膛的那一發）
+			if not seen: row.t = HIDDEN
 			var pal: Array = mi.get_meta("pal", u.data.pal)
 			if not pals.has(pal):
 				pals.append(pal)
@@ -177,6 +179,9 @@ func _unit(e: Dictionary) -> Dictionary:
 			row.m = index[mi.mesh]
 			row.c = pals.find(pal)
 			row.k = str(mi.get_meta("part", ""))
+			if not seen:
+				rows.append(row)
+				continue
 			tri += _tris(mi.mesh)
 			var b := mi.global_transform * mi.mesh.get_aabb()
 			box = b if box.size == Vector3.ZERO else box.merge(b)
@@ -193,10 +198,48 @@ func _unit(e: Dictionary) -> Dictionary:
 		head["paints"] = Paints.all().map(func(p: Dictionary) -> Dictionary: return {"id": p.id, "n": p.n, "pal": p.pal})
 	if u.has_legs():
 		head["walk"] = await _gait(u, nodes)
+	if u.has_meta("feed"):
+		head["acts"] = _acts(u, nodes)
+		if u.get_meta("feed").size == 30: head["arm"] = -1              # 供彈槽要跟著砲管彎，網頁不會算，砲管就不給抬
 	_save(e.file, head, blob)
 	u.queue_free()
 	await process_frame
 	return {"file": e.file, "name": e.name, "tri": tri, "size": [snappedf(box.size.x, 0.1), snappedf(box.size.y, 0.1), snappedf(box.size.z, 0.1)]}
+
+## 裝填動作（tools/mag_feed.gd）：一格一格記下會動的節點。彈匣換了上層（砲身、吊臂、架子）的，換算回原本的上層
+const HIDDEN := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+func _acts(u: Unit, nodes: Array[Node3D]) -> Array:
+	var l: RefCounted = u.get_meta("feed")
+	var homes := nodes.map(func(n: Node3D) -> Node: return n.get_parent())
+	var list := []
+	for act: Array in ([["連打五發", 5, false, 30]] if l.size == 30 else [["打一發", 1, false, l.size], ["打完換彈匣", 1, true, 1]]):
+		if l.size != 30: l.on.show(act[3] - 1)
+		l.chambered = true
+		l.fire_t = 99.0
+		var shots := []
+		var fired := 0
+		var swapped := false
+		var rest := 12
+		while rest > 0 and shots.size() < 400:
+			if fired < act[1] and l.ready():
+				l.fire()
+				fired += 1
+			if act[2] and not swapped and l.fire_t > 0.6:
+				l.swap()
+				swapped = true
+			l.step(1.0 / 30.0)
+			if fired == act[1] and l.ready() and l.fire_t > 1.2: rest -= 1
+			var shot := []
+			for i in nodes.size():
+				var n := nodes[i]
+				shot.append((_flat((homes[i] as Node3D).global_transform.affine_inverse() * n.global_transform) if n.visible else HIDDEN) if u._tur.is_ancestor_of(n) else HIDDEN)
+			shots.append(shot)
+		var moving := range(nodes.size()).filter(func(i: int) -> bool: return shots.any(func(s: Array) -> bool: return s[i] != shots[0][i]))
+		list.append({"n": act[0], "nodes": moving, "frames": shots.map(func(s: Array) -> Array:
+			var row := []
+			for i: int in moving: row.append_array(s[i])
+			return row)})
+	return list
 
 ## 由上往下收集節點；編號畫面的分身（Ident）與命中外形不要
 func _walk_tree(n: Node, out_list: Array[Node3D]) -> void:
