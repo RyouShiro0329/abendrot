@@ -48,4 +48,6 @@ static func gear_icon(cat: String, id: String) -> String:
 		"eng": return "engine"
 	if id == "none":
 		return "none"
+	if Arsenal.T025.has(id):
+		return "shells"
 	return "rig" if id == "tools" else id
