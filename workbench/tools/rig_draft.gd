@@ -40,49 +40,29 @@ static func build(k: String, dir: String) -> Unit:
 			m.mesh = null
 	return u
 
-## 乙：敵人掘墓者的底盤、四條腿、裝甲板、引擎原封不動，砲塔整個拆掉，換上我方的 21 公分砲座和塗裝
+## 乙：敵人掘墓者的底盤、四條腿、裝甲板、砲塔照用，只換砲、塗裝和擋到砲塔轉動的東西（車頂零件、引擎）
 static func _quad(dir: String) -> Unit:
 	var u: Unit = load("res://assets/units/totengraeber_ausf_a.scn").instantiate()
 	u.data.flag = 0
 	u.data.pal = Paints.all()[0].pal
-	for part: String in ["opt"]:                       # 紅眼是敵方的記號
-		u.data.parts.erase(part)
+	u.data.parts.erase("opt")                          # 紅眼是敵方的記號
+	u.data.erase("eyes")
 	for eyes: Node in u.find_children("parts_opt_mesh", "", true, false):
 		eyes.free()
-	u.data.erase("eyes")
-	var hull := _by(u, "e_hull")
-	hull.mesh = _yellow(hull.mesh)
 	u.ready.connect(func() -> void: u._plant.call_deferred())
-	_by(u, "tur").mesh = load("%s/rgq_tur.res" % dir)
+	_by(u, "e_hull").mesh = load("%s/rgq_hull.res" % dir)
+	_by(u, "e_eng").mesh = load("%s/rgq_eng.res" % dir)
 	var gun := _by(u, "gun")
 	gun.mesh = load("%s/rgb_gun.res" % dir)
-	(u.get_node(u.data.tur) as Node3D).position.y += 0.34                # 墊高，讓開底盤車頂的工具箱和引擎蓋
-	(u.get_node(u.data.arm) as Node3D).position = Vector3(0, 0.82, 0.20)
-	var brl := MeshInstance3D.new()
-	brl.name = "rgb_brl"
-	brl.mesh = load("%s/rgb_brl.res" % dir)
-	brl.set_meta("part", "gun")
-	gun.add_child(brl)
+	var tur := u.get_node(u.data.tur) as Node3D
+	tur.position.y += 0.13
+	for a: Array in [[tur, "rgq_top", "tur"], [gun, "rgb_brl", "gun"]]:
+		var mi := MeshInstance3D.new()
+		mi.name = a[1]
+		mi.mesh = load("%s/%s.res" % [dir, a[1]])
+		mi.set_meta("part", a[2])
+		(a[0] as Node).add_child(mi)
 	return u
-
-## 駕駛席的紅色觀察縫改成我方的黃光（色鍵 9 紅 → 11 黃，只改發光件）
-static func _yellow(mesh: Mesh) -> ArrayMesh:
-	var out := ArrayMesh.new()
-	for i in mesh.get_surface_count():
-		var a := mesh.surface_get_arrays(i)
-		var c: PackedByteArray = a[Mesh.ARRAY_CUSTOM0].to_byte_array()          # 每個頂點四個數（0～1），半精度或單精度
-		var half: bool = c.size() == a[Mesh.ARRAY_VERTEX].size() * 8
-		var wide := 2 if half else 4
-		var at: Callable = func(k: int) -> int: return roundi((c.decode_half(k) if half else c.decode_float(k)) * 255.0)
-		for k in range(0, c.size(), wide * 4):
-			if at.call(k) == 9 and at.call(k + wide * 2) % 16 == 3:
-				if half:
-					c.encode_half(k, 11.0 / 255.0)
-				else:
-					c.encode_float(k, 11.0 / 255.0)
-		a[Mesh.ARRAY_CUSTOM0] = c.to_float32_array()
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, (mesh as ArrayMesh).surface_get_format(i))
-	return out
 
 static func _res(m: MeshInstance3D) -> String:
 	return m.mesh.resource_path.get_file().get_basename() if m.mesh else ""
