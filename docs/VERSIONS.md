@@ -4,7 +4,7 @@
 
 | 版本 | 日期 | commit | 說明 |
 |---|---|---|---|
-| v0.185.0 | 2027-01-02 | 見 main | 開火方式可選（設定 `fire_up`）、開火鍵轉視角開關（`fire_look`）、獨立的裝彈鍵（`battle/player_control.gd` 的 `reload_clips`、`units/t025_loader.gd` 缺幾發補幾發）；電腦 R＝裝彈、2＝彈種；新測試 `fire-keys.gd` |
+| v0.185.0 | 2027-01-02 | `875e9d5` | 開火方式可選（設定 `fire_up`）、開火鍵轉視角開關（`fire_look`）、獨立的裝彈鍵（`battle/player_control.gd` 的 `reload_clips`、`units/t025_loader.gd` 缺幾發補幾發）；電腦 R＝裝彈、2＝彈種；新測試 `fire-keys.gd` |
 | v0.184.0 | 2027-01-02 | `ebb5c6f` | 右手三門各國主砲（T-025）：17 磅砲、85 公釐砲、7.5 公分長管砲，彈夾制與車尾自動補彈（`units/t025_loader.gd`、`units/gun_slide.gd` 的 `level`、`battle/arsenal.gd` 的 `T025`，模型 `abendrot-game/cannons_t025.py`）；整套測試改由 GitHub 分 15 台跑（`.github/workflows/tests.yml`）；新測試 `t025.gd` |
 | v0.183.0 | 2027-01-02 | `69270e48` | 座機近距離重火力組：霰彈砲、噴火器、打樁機（左右手）、多管火箭（背部）（`battle/close_arms.gd`、`units/gun_slide.gd`、`units/rocket_rack.gd`、`battle/arsenal.gd` 的 `CLOSE`／`RACK`，模型 `abendrot-game/newarms.py`）；加掛裝甲真的加裝甲值、打不掉（`loadout.gd` 的 `COVER`）；座機加面數、大燈移出車殼、塗裝 12 種且彈藥不變色、預設黑金（`paints.json`、`unit.gdshader`）；新測試 `close-arms.gd`、`book-close.gd`、`add-armor.gd` |
 | v0.182.0 | 2027-01-02 | `6fd1a943` | 座機車體和骨盆接實（`mechs.py` 最後面的轉台）；整備頁「機體」可換四種塗裝（`battle/paints.gd`、`assets/data/paints.json`、`unit.gdshader` 的 `coat`／`trim`），預設純黑，原色和以前完全相同；新版座機、三號沒有放進來 |
